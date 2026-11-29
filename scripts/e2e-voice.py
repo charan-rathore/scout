@@ -1,0 +1,162 @@
+"""
+Browser check of the voice journey with a scripted SpeechRecognition / speechSynthesis (no microphone needed).
+It proves the wiring (mic -> transcript -> compiler -> research -> spoken reply), NOT recognition accuracy.
+
+  docker compose up --build            # or: pnpm dev (then SCOUT_URL=http://localhost:5173)
+  pip install playwright
+  python3 scripts/e2e-voice.py [screenshot_dir]
+
+Env: SCOUT_URL (default http://localhost:8080), CHROME_PATH (default: system Chrome, else Playwright's Chromium).
+Expects replay mode (the default) so the spoken replies match.
+"""
+import os, sys, json, tempfile, platform
+from playwright.sync_api import sync_playwright
+
+T = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="scout-e2e-")
+_default_chrome = {"Darwin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "Linux": "/usr/bin/google-chrome"}.get(platform.system())
+CHROME = os.environ.get("CHROME_PATH") or (_default_chrome if _default_chrome and os.path.exists(_default_chrome) else None)
+BASE = os.environ.get("SCOUT_URL", "http://localhost:8080").rstrip("/")
+
+MOCK = """
+(() => {
+  window.__said = [];
+  class FakeRec {
+    constructor(){ window.__rec = this; this.lang=''; }
+    start(){ window.__lang = this.lang; this.onstart && this.onstart(); }
+    stop(){ this.onend && this.onend(); }
+    abort(){ this.onerror && this.onerror({error:'aborted'}); this.onend && this.onend(); }
+    _emit(text, fin){ this.onresult && this.onresult({resultIndex:0, results:[{isFinal:fin, 0:{transcript:text}}]}); }
+    _fail(code){ this.onerror && this.onerror({error:code}); this.onend && this.onend(); }
+  }
+  window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
+  Object.defineProperty(window, 'speechSynthesis', { configurable:true, value:{
+    speak(u){ window.__said.push({text:u.text, lang:u.lang}); setTimeout(()=>u.onend&&u.onend(), 10); },
+    cancel(){}, getVoices(){ return []; } }});
+  window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+})();
+"""
+
+results = []
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+    print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
+
+def say(page, text):
+    page.get_by_role("button", name="Start speaking").click()
+    page.wait_for_function("() => !!window.__rec")
+    page.evaluate("t => window.__rec._emit(t, false)", text[: max(3, len(text)//2)])
+    page.evaluate("t => window.__rec._emit(t, true)", text)
+    page.evaluate("() => window.__rec.stop()")
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, headless=True) if CHROME else p.chromium.launch(headless=True)
+    errors = []
+
+    # ---------- desktop, voice flow ----------
+    ctx = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx.add_init_script(MOCK)
+    page = ctx.new_page()
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{BASE}/app")
+    page.wait_for_selector(".mic")
+    check("mic button is enabled when SpeechRecognition exists", not page.locator(".mic").evaluate("e => e.disabled"))
+    check("default language is Hindi", page.locator(".seg .is-on").inner_text().strip() == "हिन्दी")
+
+    # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
+    page.get_by_role("button", name="Use the sample sunscreen ad").click()
+    say(page, "ये ओपनिंग इंटरेस्टिंग है। इसी तरह के भारतीय सनस्क्रीन विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")
+    page.wait_for_selector(".card", timeout=20000)
+    page.wait_for_function("() => window.__said.length >= 1", timeout=20000)
+    said = page.evaluate("() => window.__said")
+    check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
+    check("rev 1 read aloud in Hindi", said[-1]["lang"] == "hi-IN" and "संशोधन 1 तैयार" in said[-1]["text"], said[-1]["text"])
+    check("replay data is labelled in the spoken reply", "सैंपल डेटा" in said[-1]["text"], said[-1]["text"])
+    check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
+    n1 = page.locator(".card").count()
+
+    # 2) change mind by voice
+    n_said = len(said)
+    say(page, "असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो")
+    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
+    said = page.evaluate("() => window.__said")
+    check("rev 2 spoken: under ₹500 + keep customer research", "संशोधन 2 तैयार" in said[-1]["text"], said[-1]["text"])
+    check("history shows two revisions", page.locator(".hist").count() == 2, str(page.locator(".hist").count()))
+    diff = page.locator(".diff").inner_text() if page.locator(".diff").count() else ""
+    check("customer research was kept (not re-searched)", ("Retained" in page.content() or "Kept" in page.content() or "kept" in diff.lower() or "retained" in diff.lower()), diff[:120])
+    page.screenshot(path=f"{T}/desktop-rev2.png")
+
+    # 3) restore by voice
+    n_said = len(said)
+    say(page, "पहले वाले पर वापस जाओ")
+    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
+    check("restore by voice made revision 3", page.locator(".hist").count() == 3, str(page.locator(".hist").count()))
+
+    # 4) English utterance after switching language
+    page.get_by_role("button", name="English").click()
+    n_said = len(page.evaluate("() => window.__said"))
+    say(page, "only show things under 1.5k")
+    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
+    said = page.evaluate("() => window.__said")
+    check("English recognition lang is en-IN", page.evaluate("() => window.__lang") == "en-IN")
+    check("English reply is spoken in English", said[-1]["lang"] == "en-IN" and "Revision 4 is ready" in said[-1]["text"], said[-1]["text"])
+
+    # 5) clarification is spoken, not only shown
+    page.get_by_role("button", name="New investigation").click()
+    check("New investigation really starts fresh (not undone by a late refresh)", page.locator(".ws-title").inner_text() == "New investigation" and page.locator(".card").count() == 0, page.locator(".ws-title").inner_text())
+    page.get_by_role("button", name="Remove captured context").click()
+    n_said = len(page.evaluate("() => window.__said"))
+    say(page, "find more like this")
+    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
+    said = page.evaluate("() => window.__said")
+    check("clarifying question is read aloud", "capture the ad first" in said[-1]["text"].lower() or "category" in said[-1]["text"].lower(), said[-1]["text"])
+
+    # 6) mic permission denied -> friendly message, typing still possible
+    page.get_by_role("button", name="Start speaking").click()
+    page.evaluate("() => window.__rec._fail('not-allowed')")
+    page.wait_for_selector(".voice-note-error")
+    check("blocked mic shows an actionable message", "blocked" in page.locator(".voice-note-error").inner_text().lower())
+    check("textarea still usable after mic error", not page.locator("#ask").evaluate("e => e.disabled"))
+
+    # listening state screenshot (desktop)
+    page.get_by_role("button", name="Start speaking").click()
+    page.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग', false)")
+    check("listening state is announced (aria-pressed)", page.locator(".mic").get_attribute("aria-pressed") == "true")
+    try:
+        page.wait_for_function("() => document.querySelector('#ask').value.includes('इंटरेस्टिंग')", timeout=3000)
+        ok_interim = True
+    except Exception:
+        ok_interim = False
+    check("interim transcript streams into the field", ok_interim, page.locator("#ask").input_value())
+    page.screenshot(path=f"{T}/desktop-listening.png")
+    real = [e for e in errors if "422" not in e]  # 422 = the API's deliberate "clarification needed" answer
+    check("no console errors during the voice flow (422 clarifications aside)", not real, "; ".join(real)[:300])
+    ctx.close()
+
+    # ---------- mobile ----------
+    mctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
+    mctx.add_init_script(MOCK)
+    m = mctx.new_page()
+    m.goto(f"{BASE}/app?demo=sunscreen")
+    m.wait_for_selector(".mic")
+    m.get_by_role("button", name="Start speaking").click()
+    m.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग है', false)")
+    m.screenshot(path=f"{T}/mobile-listening.png")
+    w = m.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
+    check("no horizontal overflow at 390px", w[0] <= w[1], str(w))
+    mctx.close()
+
+    # ---------- unsupported browser ----------
+    uctx = b.new_context(viewport={"width": 1100, "height": 800})
+    u = uctx.new_page()
+    u.add_init_script("delete window.SpeechRecognition; delete window.webkitSpeechRecognition;")
+    u.goto(f"{BASE}/app")
+    u.wait_for_selector(".mic")
+    check("unsupported browser: mic disabled with explanation", u.locator(".mic").evaluate("e => e.disabled") and "Chrome or Edge" in u.locator(".voice-note").inner_text())
+    check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
+    uctx.close()
+    b.close()
+
+failed = [r for r in results if not r[1]]
+print(f"\n{len(results)-len(failed)}/{len(results)} checks passed. Screenshots in {T}")
+sys.exit(1 if failed else 0)
