@@ -227,7 +227,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
-| RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | review | AC: equivalent input reuses prices; a changed angle refreshes prices |
+| RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
+| RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | review | AC: memory and SQL use the same defaults; price responses expire first |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -401,6 +402,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · RES-TTL provider response freshness
+- The executor supplies the task kind when writing response caches. Memory and SQL share defaults of 30 minutes for prices, 6 hours for ads and 24 hours for discussions. These are initial policy values; measure live staleness, hit rate and provider spend before tuning.
+- The clock-controlled regression failed because prices still hit the cache after one hour. The candidate refreshes prices and reuses the other two responses. PGlite stores the same three expiration intervals. Node 22 `pnpm check` passed (152 tests).
+- Existing SQL rows keep their recorded expirations until refreshed. Historical evidence remains attached to its revision. The policy is inspired by assigning different durability to inputs in [rust-analyzer’s implementation notes](https://rust-analyzer.github.io/blog/2023/07/24/durable-incrementality.html).
 
 ### 2026-11-30 · Codex · RES-CANON marketplace query inputs
 - A changed angle changed the Treg price query but reused the old evidence. Added topics to the price dependency projection. Equivalent normalized angles still share a key and old immutable revisions retain their receipts.
