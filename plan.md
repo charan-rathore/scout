@@ -211,6 +211,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | RW-02 | P0 | Immutable revisions, CAS commit, idempotency, restore-as-new-revision | Claude | RW-01 | done | duplicate + concurrent + restore tests on both stores |
 | RW-03 | P0 | Run lifecycle; cancelled runs can't publish; stale results can't change newer scope | Claude | RW-02 | done | cancellation + delayed-result tests |
 | RW-04 | P0 | Applicability: price, currency, country, brand origin, negation; unknown → needs_check | Claude | CON-01 | done | applicability tests |
+| RW-08 | P0 | Serialize terminal run transitions in both stores | Codex | RW-03 | doing | AC: concurrent terminal transitions cannot overwrite the winner |
 | RW-05 | P1 | Branching (two children of one revision) + compare view | | RW-02 | todo | AC: two revisions with same parent coexist; UI shows diff |
 
 ### Phase 3: providers and executor
