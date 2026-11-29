@@ -405,6 +405,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Grok · deploy repo stays in sync with canonical main
+- **Changed:** `AGENTS.md` now says that after a merge to https://github.com/charan-rathore/scout `main`, fast-forward https://github.com/harshsinha-12/scout `main` to that same commit. That fork is what Vercel builds for https://scout-cloud.vercel.app. `docs/hosted-cloud.md` and `docs/decisions.md` say the same. No force-push; stop if the fork is not a fast-forward.
+- **Verified:** the fork's `main` was `68a39ee`, eight commits behind canonical `main` `36bf439`, with no commits of its own. Fast-forwarded it to `36bf439` (`68a39ee..36bf439`). `git ls-remote` now shows that SHA on https://github.com/harshsinha-12/scout `main`.
+- **Not verified:** that this push started a Vercel production build, or that the new deployment finished healthy. The GitHub connection is what Harsh reported.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · demo script refreshed for the AI-native video
 - **Changed:** `docs/demo.md` rewritten: three ways to record (own keys in Docker: Sarvam + live research + the Google Doc; keyless Docker as a judge would; the public live link), a setup that builds a private `.env` with only the needed keys without printing them, a 3:00 script in the order create, Hindi revise, restore, Google Doc export, spoken clarification, a refreshed "if something breaks" table, and the rule not to show keys.
 - **Why the Google Doc step needs setup A:** Composio is deliberately **not** configured on the public cloud, otherwise any visitor could create documents in the owner's Drive.
