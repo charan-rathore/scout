@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Skater } from "../components/Skater";
 import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
 import { api, subscribe, ScoutApiError, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
@@ -554,6 +555,15 @@ export function Workspace() {
                   {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
                   <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
                 </p>
+              )}
+
+              {view.run && (
+                <Skater
+                  label={view.run.status === "running" ? "Research in progress" : "Research finished"}
+                  progress={view.run.status === "running" ? Math.min(0.9, (view.run.stats.externalCalls + view.run.stats.cacheHits + view.run.stats.reusedEvidence) / Math.max(1, view.revision.plan.length)) : 1}
+                  pops={view.run.stats.externalCalls + view.run.stats.cacheHits}
+                  marks={view.revision.plan.map((_, i, a) => (i + 1) / (a.length + 1))}
+                />
               )}
 
               {view.insights.length > 0 && (

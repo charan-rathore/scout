@@ -1455,3 +1455,63 @@
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
+
+/* ---------------------------------------------------------------- skater */
+.skater {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sk-line { stroke: var(--rule); stroke-width: 2; stroke-linecap: round; }
+.sk-trail { stroke: var(--rani); stroke-width: 2; stroke-linecap: round; }
+.sk-mark { fill: var(--ink-3); }
+.sk-deck { fill: var(--rani); }
+.sk-wheel { fill: var(--haldi); stroke: var(--ink); stroke-width: 1; }
+.sk-body { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sk-head { fill: var(--ink); }
+.skater-cream .sk-line { stroke: rgba(255, 246, 234, 0.28); }
+.skater-cream .sk-trail { stroke: var(--haldi); }
+.skater-cream .sk-mark { fill: rgba(255, 246, 234, 0.6); }
+.skater-cream .sk-deck { fill: var(--haldi); }
+.skater-cream .sk-wheel { stroke: var(--cream); }
+.skater-cream .sk-body { stroke: var(--cream); }
+.skater-cream .sk-head { fill: var(--cream); }
+
+.scroll-rider {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 10px;
+  width: min(560px, calc(100% - 2 * var(--gutter)));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 12px;
+  pointer-events: none;
+  transition: opacity var(--base) var(--out), transform var(--base) var(--out);
+}
+.scroll-rider.is-hidden { opacity: 0; transform: translate(-50%, 16px); }
+.scroll-rider .skater { height: 60px; }
+.sound-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--ink-2);
+  font: 500 var(--t-2xs) / 1 var(--sans);
+  cursor: pointer;
+}
+.sound-toggle[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-3); }
+.sound-toggle:focus-visible { outline: none; box-shadow: var(--focus); }
+.scroll-rider.is-dark .sound-toggle { background: rgba(20, 20, 20, 0.4); color: var(--cream); border-color: rgba(255, 246, 234, 0.3); }
+@media (max-width: 640px) {
+  .sound-toggle span { display: none; }
+}

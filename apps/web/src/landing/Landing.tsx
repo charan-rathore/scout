@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ScrollRider } from "./ScrollRider";
 import { Hero } from "./Hero";
 import { CameraStory } from "./CameraStory";
 import { Metrics } from "./Metrics";
@@ -152,6 +153,7 @@ export function Landing() {
         </section>
       </main>
 
+      <ScrollRider dark={onStage} />
       <footer className="foot">
         <span>Made for Build for Bharat, the Scaler × Wispr Flow hackathon.</span>
         <a href="https://github.com/charan-rathore/scout">Source on GitHub</a>
