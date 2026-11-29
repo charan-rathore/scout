@@ -13,6 +13,19 @@ export interface TaskResultRecord {
   at: string;
 }
 
+/** Aggregate, content-free counters for the public "Scout, live" board. Never includes text or ids. */
+export interface Totals {
+  investigations: number;
+  revisions: number;
+  runs: number;
+  externalCalls: number;
+  cacheHits: number;
+  reusedTasks: number;
+  costMicroUsd: number;
+  evidence: Record<string, number>;
+  lastRunAt: string | null;
+}
+
 export interface IdempotentHit {
   investigationId: string;
   revisionNumber: number;
@@ -47,6 +60,7 @@ export interface RewindStore {
   getEvidence(projectId: string, ids: string[]): Promise<Evidence[]>;
   recordTaskResult(r: TaskResultRecord): Promise<void>;
   taskResults(investigationId: string): Promise<TaskResultRecord[]>;
+  totals(): Promise<Totals>;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -131,5 +145,22 @@ export class MemoryStore implements RewindStore {
   }
   async taskResults(investigationId: string) {
     return this.results.filter((r) => r.investigationId === investigationId).map(clone);
+  }
+  async totals(): Promise<Totals> {
+    const runs = [...this.runs.values()];
+    const evidence: Record<string, number> = {};
+    for (const e of this.evidence.values()) evidence[e.taskKind] = (evidence[e.taskKind] ?? 0) + 1;
+    const sum = (f: (r: Run) => number) => runs.reduce((a, r) => a + f(r), 0);
+    return {
+      investigations: this.investigations.size,
+      revisions: [...this.revisions.values()].reduce((a, l) => a + l.length, 0),
+      runs: runs.length,
+      externalCalls: sum((r) => r.stats.externalCalls),
+      cacheHits: sum((r) => r.stats.cacheHits),
+      reusedTasks: sum((r) => r.stats.reusedEvidence),
+      costMicroUsd: sum((r) => r.stats.costMicroUsd),
+      evidence,
+      lastRunAt: runs.map((r) => r.startedAt).sort().at(-1) ?? null,
+    };
   }
 }

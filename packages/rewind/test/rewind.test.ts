@@ -217,6 +217,14 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(v2.evidence.find((e) => e.title === "Late dear")?.applicability ?? "excluded").toBe("excluded");
   });
 
+  it("totals count runs and evidence without exposing content", async () => {
+    const c = await rw.create(P, createOp);
+    await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "T ad", { priceInr: 300 })], consumer_discussions: [ev("consumer_discussions", "T post")] });
+    const t = await rw.totals();
+    expect(t).toMatchObject({ investigations: 1, revisions: 1, runs: 1 });
+    expect(t.evidence).toEqual({ comparable_ads: 1, consumer_discussions: 1 });
+  });
+
   it("tenants are isolated", async () => {
     const c = await rw.create(P, createOp);
     await expect(rw.view("someone_else", c.investigation.id)).rejects.toMatchObject({ code: "not_found" });

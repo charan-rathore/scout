@@ -78,6 +78,10 @@ then each item → checkApplicability(item, revision.scope)
 
 Consequences: revisions are immutable for free, restore costs nothing, late results can't leak into a newer scope, and excluded evidence stays in history.
 
+## Public, content-free totals
+
+`GET /v1/stats` returns only counts and sums (investigations, revisions, runs, searches, cache hits, reused tasks, spend, evidence per kind). No text, ids or URLs, asserted by tests. It is cached for 2 s in-process so the landing page's live board costs at most one aggregate query every 2 s per instance.
+
 ## Cache keys
 
-`taskCacheKey(kind, scope)` = kind + sha256 of the **normalised** scope fields that task reads (`TASK_DEPENDENCIES`). Customer discussions don't read `priceMax`, so a price change leaves their key, and their evidence, untouched. The executor's response cache is keyed by `provider | cacheKey`.
+`taskCacheKey(kind, scope)` = kind + sha256 of the **normalised** scope fields that task reads (`TASK_DEPENDENCIES`). Customer discussions don't read `priceMax`, so a price change leaves their key, and their evidence, untouched. The executor's response cache is keyed by `provider | cacheKey`, scoped per project, and persisted in Postgres (`research_cache`, 6 h TTL) so restarts and extra instances don't pay twice. A user may lower the per-run call cap; the server cap always applies, and each run records the limits it was held to.

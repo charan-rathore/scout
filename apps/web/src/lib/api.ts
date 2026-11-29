@@ -83,6 +83,7 @@ export interface Health {
   provider: string;
   store: string;
   googleDocs: boolean;
+  limits: { maxCalls: number; maxCostMicroUsd: number; taskTimeoutMs: number };
 }
 
 export interface ExportResult {
@@ -98,11 +99,18 @@ export const api = {
   list: () => call<{ investigations: Array<{ id: string; title: string; activeRevision: number; updatedAt: string }> }>("GET", "/v1/investigations"),
   capture: (c: { url?: string; title?: string; selectedText?: string; playbackSeconds?: number; interval?: [number, number]; source: "web" | "sample" }) =>
     call<Capture>("POST", "/v1/captures", c),
-  create: (text: string, captureId?: string) => call<InvestigationView>("POST", "/v1/investigations", { text, captureId, idempotencyKey: key() }),
+  create: (text: string, captureId?: string, maxCalls?: number) =>
+    call<InvestigationView>("POST", "/v1/investigations", { text, captureId, idempotencyKey: key(), budget: maxCalls ? { maxCalls } : undefined }),
   get: (id: string, revision?: number, signal?: AbortSignal) =>
     call<InvestigationView>("GET", `/v1/investigations/${id}${revision ? `?revision=${revision}` : ""}`, undefined, signal),
-  revise: (id: string, text: string, baseRevision: number, captureId?: string) =>
-    call<InvestigationView | { export: ExportResult }>("POST", `/v1/investigations/${id}/revise`, { text, baseRevision, captureId, idempotencyKey: key() }),
+  revise: (id: string, text: string, baseRevision: number, captureId?: string, maxCalls?: number) =>
+    call<InvestigationView | { export: ExportResult }>("POST", `/v1/investigations/${id}/revise`, {
+      text,
+      baseRevision,
+      captureId,
+      idempotencyKey: key(),
+      budget: maxCalls ? { maxCalls } : undefined,
+    }),
   restore: (id: string, baseRevision: number, targetRevision: number) =>
     call<InvestigationView>("POST", `/v1/investigations/${id}/restore`, { baseRevision, targetRevision, idempotencyKey: key() }),
   exportBrief: (id: string, revision: number, format: ExportResult["format"]) =>

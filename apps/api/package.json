@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.0",
