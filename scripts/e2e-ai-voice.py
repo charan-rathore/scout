@@ -16,6 +16,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else tempfile.mkdtemp(pre
 CHROME = os.environ.get("CHROME_PATH") or ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" if platform.system() == "Darwin" else None)
 SENTENCE = "Yeh opening interesting hai. Find similar Indian sunscreen ads under five hundred rupees and check whether customers complain about white cast."
 
+os.makedirs(OUT, exist_ok=True)
 wav = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else os.path.join(OUT, "sentence.wav")
 if not os.path.exists(wav):
     aiff = wav + ".aiff"
