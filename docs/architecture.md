@@ -14,7 +14,7 @@ flowchart LR
 
   subgraph API["Trusted: apps/api (Fastify)"]
     G[Gateway<br/>project scope, API key,<br/>Zod validation]
-    C[Intent compiler<br/>rules → optional model → guard]
+    C[AI understanding<br/>model proposes → rules verify → rules fallback]
     R[Rewind<br/>plan · CAS commit · runs ·<br/>applicability · views]
     E[Executor<br/>budget · timeout · retry ·<br/>dedupe · cache]
     S[Synthesis + price join<br/>deterministic]
