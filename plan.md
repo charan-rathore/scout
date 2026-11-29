@@ -233,7 +233,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EV-01 | P0 | Normalisers (ads, posts, listings), no-URL → dropped, never mint URLs | Claude | | done | normaliser tests incl. synthetic-permalink regression |
 | EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
 | EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
-| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | todo | AC: test with a malicious post title; ops unchanged |
+| EV-04 | P1 | Prompt-injection hygiene test: retrieved text cannot change ops or enter generated brief prose | Codex | | review | AC: planted ad copy and discussion title exercise create, revise and export; source links retained |
 
 ### Phase 5: Media Fingerprint
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -249,10 +249,11 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
-| WEB-07 | P1 | Live board: show recent runs as a sparkline (orders-per-10s style) from `/v1/stats` history | | WEB-06 | todo | AC: no content exposed; works offline-state |
+| WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
+| WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | review | AC: 0, 1 and 50 real points; offline and reduced motion |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
-| WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
+| CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
@@ -282,6 +283,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
+| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | review | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
+| OPS-02 | P0 | Restore Vercel Build Output from the merged landing PR head | Codex | | done | AC: static landing and workspace plus a working Node /v1 handler |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
@@ -399,6 +402,37 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-11-30 · Codex · RW-06 historical evidence
 - Indexed successful results by revision and task key. A reused or preserved task resolves through its recorded source or prior decision. Later reruns no longer rewrite old receipts.
 - The new regression failed on MemoryStore and SqlStore on base. Six targeted tests passed after the fix, including reuse and restore. Full GitHub CI pending.
+
+### 2026-11-30 · Codex · WEB-07 live reuse trend
+- The board plots up to 50 observed `/v1/stats` snapshots since page load. It starts with a dot, skips repeated responses and hides the chart when offline. No animation or fabricated history.
+- Node 22 `pnpm check` passed (154 tests). At 1440 and 390 px, the production web preview showed a sample point, then a trend after actual replay investigations and revisions incremented the API totals. Offline chart removal and reduced-motion rendering passed. Inspected both screenshots.
+- Live provider data and historical trends across browsing sessions were not exercised.
+
+### 2026-11-30 · Codex · EV-04 evidence boundary
+- Added a replay regression with harmless markers in retrieved ad copy and a discussion title. The test proves they reach evidence, compares operations, scopes and plans with the clean control, and checks that neither marker enters the generated brief.
+- The test failed on the original brief exporter. Generated briefs now use deterministic findings, neutral source labels and numbered links. The workspace and per-source vault notes retain the original evidence for inspection.
+- Verified the targeted API and export tests and Node 22 `pnpm check` (152 tests). Live delivery, model-based synthesis and human voice were not exercised.
+
+### 2026-11-30 · Codex · DB-03 migration idempotency
+- The CLI and CI now exercise the same ordered migration runner. An advisory transaction lock serialises the ledger check and SQL application. Earlier successful files stay committed if a later file fails.
+- Node 22 `pnpm check` passed (152 tests). PGlite applied the real portable schema, skipped Supabase-only SQL, skipped the applied file on repeat and accepted a corrected retry after transactional rollback.
+- Hosted Supabase and Docker were not exercised. No remote database was changed.
+
+### 2026-11-30 · Codex · CI-01 Vercel replay browser smoke
+- Added a Playwright job against the generated Build Output. The loopback harness reads the generated routing manifest and exercises its API rewrite and SPA fallback.
+- The base could not generate the artifact because the build script was absent. On the stacked OPS-02 build, both 1440 px and 390 px flows reached a completed, labelled replay with evidence and saved landing and workspace screenshots. Local verification used the existing Chromium headless shell.
+- Instinct confirmed Rewind and Media Fingerprint as the selected direction and reported an organiser extension to 30 Nov at 11:59 PM. The portal's account-specific fields and timezone remain unverified. Pinned the smoke runner to Ubuntu 24.04 after GitHub moved ubuntu-latest to an image unsupported by the pinned Playwright release. Hosted runtime and real microphone testing are separate checks.
+
+### 2026-11-30 · Codex · OPS-02 Vercel Build Output restored
+- Recovered the deployment files from the Claude branch after PR #2. Adapted the shared bootstrap to retain the current Sarvam ladder, phone routes and Postgres TLS. The no-key function reports an ephemeral replay store.
+- The rewrite test failed on the base because the helper was absent. Node 22 `pnpm check` passed (154 tests), the build generated both static and function artifacts, and loopback `/app` and `/v1/health` returned successfully.
+- The web build reports an existing CSS warning. Hosted Vercel deployment and live integrations were outside this verification. CI-01 adds the browser smoke against these artifacts.
+
+### 2026-11-30 · Codex · WEB-10 character and Rive board study
+- Created an original four-pose skater model sheet and a Rive skateboard with foot contacts, cruise, ollie and kickflip preview timelines. Stored the editable project in `docs/art/skater`.
+- Rive CLI 1.9.2 verified with zero errors or warnings. Inspected the artboard and rendered distinct frames for all three previews. No account or publishing was used.
+- Built a jointed character from a separate original cutout atlas. Verified both leg IK constraints, shoulder/elbow chains, the push, crouch and ollie, plus emitted `pop` and `land` events in the headless preview.
+- Added and rendered full-body kickflip, grind and pointing poses. Kickflip includes keyed pop and land events. Web choreography, audio playback, Android performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
 
 ### 2026-11-30 · Codex · RES-01 research and evaluation handoff
 - Restored the missing research reference from the handover as a current code-linked design. It maps precise dependency traces, early cutoff, optional demand-driven work, claim provenance and source-media alignment to Scout’s existing boundaries.

@@ -3,6 +3,7 @@ import { springEasing } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
 import { createGlobe } from "./globe";
 import { Odometer } from "./Metrics";
+import { appendReuseSample, reuseTrend } from "./reuse-trend";
 
 interface Totals {
   investigations: number;
@@ -25,6 +26,8 @@ const KINDS: Array<[string, string, string]> = [
 ];
 const API = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 const fmt = (n: number) => n.toLocaleString("en-IN");
+const TREND_WIDTH = 180;
+const TREND_HEIGHT = 36;
 
 /**
  * "Scout, live": the BFCM-style board, fed by this server's real, content-free counters
@@ -36,6 +39,7 @@ export function LiveBoard() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLElement>(null);
   const [t, setT] = useState<Totals | null>(null);
+  const [reuse, setReuse] = useState<ReturnType<typeof appendReuseSample>>([]);
   const [state, setState] = useState<"loading" | "ok" | "offline">("loading");
   const [clock, setClock] = useState(() => new Date());
 
@@ -51,7 +55,11 @@ export function LiveBoard() {
         const r = await fetch(`${API}/v1/stats`);
         if (!r.ok) throw new Error();
         const body = (await r.json()) as Totals;
-        if (alive) (setT(body), setState("ok"));
+        if (alive) {
+          setT(body);
+          setReuse((series) => appendReuseSample(series, body));
+          setState("ok");
+        }
       } catch {
         if (alive) setState("offline");
       }
@@ -69,6 +77,8 @@ export function LiveBoard() {
   const ev = t?.evidence ?? {};
   const maxEv = Math.max(1, ...KINDS.map(([k]) => ev[k] ?? 0));
   const show = state === "ok" && t;
+  const trend = show ? reuseTrend(reuse, TREND_WIDTH, TREND_HEIGHT) : [];
+  const point = trend[0];
 
   return (
     <section className="live" ref={root} aria-labelledby="live-h" style={{ ["--odo-ease" as string]: springEasing(11, 0.55, 1.2, 60) }}>
@@ -89,6 +99,17 @@ export function LiveBoard() {
           <div className="live-big is-saved">
             <span className="num">{show ? <Odometer value={fmt(t.savedByReuse)} go /> : "–"}</span>
             <small>searches saved by reuse and cache</small>
+            {point && (
+              <svg className="live-trend" viewBox={`-3 -3 ${TREND_WIDTH + 6} ${TREND_HEIGHT + 6}`} role="img"
+                aria-label="Searches saved across server readings since you opened this page">
+                {trend.length === 1 ? (
+                  <circle cx={point.x} cy={point.y} r="2.5" fill="currentColor" />
+                ) : (
+                  <polyline points={trend.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                )}
+              </svg>
+            )}
           </div>
           <dl className="live-mini">
             <div>
