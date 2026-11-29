@@ -252,7 +252,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-07 | P1 | Live board: show recent runs as a sparkline (orders-per-10s style) from `/v1/stats` history | | WEB-06 | todo | AC: no content exposed; works offline-state |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
-| WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
+| CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
@@ -396,6 +396,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · CI-01 Vercel replay browser smoke
+- Added a Playwright job against the generated Build Output. The loopback harness reads the generated routing manifest and exercises its API rewrite and SPA fallback.
+- The base could not generate the artifact because the build script was absent. On the stacked OPS-02 build, both 1440 px and 390 px flows reached a completed, labelled replay with evidence and saved landing and workspace screenshots. Local verification used the existing Chromium headless shell.
+- Instinct confirmed Rewind and Media Fingerprint as the selected direction and reported an organiser extension to 30 Nov at 11:59 PM. The portal's account-specific fields and timezone remain unverified. Pinned the smoke runner to Ubuntu 24.04 after GitHub moved ubuntu-latest to an image unsupported by the pinned Playwright release. Hosted runtime and real microphone testing are separate checks.
 
 ### 2026-11-30 · Codex · OPS-02 Vercel Build Output restored
 - Recovered the deployment files from the Claude branch after PR #2. Adapted the shared bootstrap to retain the current Sarvam ladder, phone routes and Postgres TLS. The no-key function reports an ephemeral replay store.
