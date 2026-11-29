@@ -29,6 +29,8 @@ const Env = z.object({
   AI_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(20),
   AI_DAILY_CALLS: z.coerce.number().int().positive().default(1500),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
+  /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
+  PHONE_SESSION_SECRET: z.string().min(16).optional(),
 });
 export type Config = z.infer<typeof Env>;
 
