@@ -145,6 +145,23 @@ describe("executor budgets", () => {
     expect(done.errors.length).toBe(2);
   });
 
+  it.each(["read", "write"])("keeps a provider success when the cache fails on %s", async (failure) => {
+    const rw = new Rewind(new MemoryStore());
+    const created = await rw.create(P, compileRules("sunscreen white cast ads") as CreateInvestigationOp);
+    const run = await rw.startRun(created.investigation.id, 1, "replay");
+    const provider = flaky(0);
+    const done = await executePlan({
+      rewind: rw, provider, projectId: P, run, scope: created.revision.scope, plan: created.revision.plan.slice(0, 1),
+      cache: {
+        async get() { if (failure === "read") throw new Error("cache unavailable"); return undefined; },
+        async set() { if (failure === "write") throw new Error("cache unavailable"); },
+      },
+    });
+    expect(done.status).toBe("completed");
+    expect(done.stats.costMicroUsd).toBe(10);
+    expect(provider.calls).toBe(1);
+  });
+
   it("serves a repeated identical task from cache", async () => {
     const rw = new Rewind(new MemoryStore());
     const cache = new MemoryResponseCache();
