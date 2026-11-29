@@ -12,11 +12,11 @@ import os, sys, json, subprocess, tempfile, platform
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("SCOUT_URL", "http://localhost:5173").rstrip("/")
-OUT = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix="scout-e2e-ai-")
+OUT = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else tempfile.mkdtemp(prefix="scout-e2e-ai-")
 CHROME = os.environ.get("CHROME_PATH") or ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" if platform.system() == "Darwin" else None)
 SENTENCE = "Yeh opening interesting hai. Find similar Indian sunscreen ads under five hundred rupees and check whether customers complain about white cast."
 
-wav = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, "sentence.wav")
+wav = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else os.path.join(OUT, "sentence.wav")
 if not os.path.exists(wav):
     aiff = wav + ".aiff"
     subprocess.run(["say", "-v", "Rishi", "-o", aiff, SENTENCE], check=True)
@@ -58,6 +58,10 @@ with sync_playwright() as p:
     print("   heard:", heard)
     check("transcript contains the spoken request (sunscreen, customers)", "sunscreen" in heard.lower() and "customer" in heard.lower(), heard)
     check("an investigation was created from the voice request", page.locator(".card").count() > 0 and page.locator(".hist").count() == 1)
+    chips = [c.strip() for c in page.locator(".scope-chips li:not(.lead)").all_inner_texts()]
+    print("   searching for:", chips)
+    check("the request is read back as chips (what Scout understood)", "sunscreen" in [c.lower() for c in chips] and any("500" in c for c in chips), str(chips))
+    check("the heard line shows what the speech recogniser heard", "sunscreen" in page.locator(".heard-said").inner_text().lower(), page.locator(".heard-said").inner_text())
     page.wait_for_function("() => window.__plays >= 1", timeout=30000)
     sp = seen.get("speak", [])
     check("the reply was spoken with Bulbul (server audio fetched and played)", sp and sp[0].status == 200 and "audio" in sp[0].headers.get("content-type", ""), str([(r.status, r.headers.get("content-type")) for r in sp]))
