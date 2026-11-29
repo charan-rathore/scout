@@ -24,7 +24,10 @@ const Env = z.object({
 export type Config = z.infer<typeof Env>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const c = Env.parse(env);
+  // `.env.example` ships empty placeholders (`TREG_TOKEN=`, `DATABASE_URL=`), and Docker Compose passes
+  // unset variables as "". An empty value means "not set", never "the empty string".
+  const present = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== ""));
+  const c = Env.parse(present);
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
   }
