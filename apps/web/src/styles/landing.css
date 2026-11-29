@@ -1394,6 +1394,12 @@
 .live-big.is-saved > span {
   color: var(--forest);
 }
+.live-trend {
+  display: block;
+  width: min(100%, 11.25rem);
+  height: auto;
+  color: var(--forest);
+}
 .live-mini {
   display: grid;
   grid-template-columns: repeat(3, auto);
