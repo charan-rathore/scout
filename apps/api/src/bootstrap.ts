@@ -45,7 +45,7 @@ export async function bootstrap(o: BootstrapOptions) {
       ? new TregProvider({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL })
       : new ReplayProvider(o.fixture(), { latencyMs: cfg.SCOUT_REPLAY_LATENCY_MS });
 
-  const aiStack = await ai(cfg);
+  const aiStack = await ai(cfg, sql?.db);
   const app = await buildApp({
     rewind,
     provider,
@@ -72,13 +72,15 @@ async function postgres(url: string): Promise<{ db: SqlClient; kind: string }> {
   return { db: pgPoolClient(pool as never), kind: "postgres" };
 }
 
-async function ai(cfg: Config) {
+async function ai(cfg: Config, db?: SqlClient) {
   const { SarvamAIClient } = await import("sarvamai");
-  const { createAi, createLimits } = await import("./ai/index.js");
+  const { createAi, createLimits, createSqlLimits } = await import("./ai/index.js");
+  const limitCfg = { perIpPerMinute: cfg.AI_PER_IP_PER_MINUTE, dailyCalls: cfg.AI_DAILY_CALLS };
   const sarvam = cfg.SARVAM_API_KEY ? (new SarvamAIClient({ apiSubscriptionKey: cfg.SARVAM_API_KEY }) as unknown as import("./ai/index.js").SarvamLike) : undefined;
   return {
     ai: createAi({ sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL }),
-    limits: cfg.AI_GATEWAY_LIMITS === "on" ? createLimits({ perIpPerMinute: cfg.AI_PER_IP_PER_MINUTE, dailyCalls: cfg.AI_DAILY_CALLS }) : undefined,
+    // Shared across instances when there is a database (serverless hosts); per-process otherwise.
+    limits: cfg.AI_GATEWAY_LIMITS === "on" ? (db ? createSqlLimits(db, limitCfg) : createLimits(limitCfg)) : undefined,
     tier: sarvam ? "own key" : cfg.SCOUT_AI_GATEWAY_URL ? "scout cloud" : "off",
   };
 }

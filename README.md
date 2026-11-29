@@ -48,7 +48,7 @@ Scout is AI-native and still starts with no keys. Each AI feature is served from
 
 A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*, *Offline mode*). A failing tier is skipped for 30 seconds and the next one takes over, so nothing breaks mid-demo. Server speech works in any browser, including phones; browser speech needs Chrome or Edge.
 
-Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
+`docker compose up` points a keyless install at the hosted Scout cloud by default (the badge reads *AI · Scout cloud*; audio is sent there, rate-limited and not stored). To stay fully offline, run `SCOUT_AI_GATEWAY_URL= docker compose up`. Or use your own key: `SARVAM_API_KEY=… docker compose up --build`. How the cloud is run: [docs/hosted-cloud.md](docs/hosted-cloud.md).
 
 ## Voice
 

@@ -2,11 +2,23 @@ import type { ApiError, Capture, InvestigationView, ScoutEvent } from "@scout/co
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
-function project(): string {
+/**
+ * Each browser gets its own private project id. The API scopes every investigation to the `x-scout-project` header, so a shared
+ * default would let every visitor of a hosted instance see each other's work. (There is no login yet; the id is the only
+ * boundary, and it is random and never listed.) If storage is blocked the id lives for the page's lifetime.
+ */
+let memoryProject: string | undefined;
+export function project(): string {
+  const make = () => `u-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
   try {
-    return localStorage.getItem("scout.project") ?? "demo";
+    let p = localStorage.getItem("scout.project");
+    if (!p) {
+      p = make();
+      localStorage.setItem("scout.project", p);
+    }
+    return p;
   } catch {
-    return "demo";
+    return (memoryProject ??= make());
   }
 }
 

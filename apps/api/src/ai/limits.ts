@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /**
  * Usage limits for the hosted gateway. The repo is public, so the gateway URL is too: without a cap a stranger
  * could spend the credits before anyone evaluates the demo. Simple, in-memory, per process.
@@ -39,4 +41,54 @@ export function createLimits(cfg: LimitConfig) {
     usedToday: () => used,
   };
 }
-export type Limits = ReturnType<typeof createLimits>;
+/** What the routes need. In-memory limiters answer synchronously; the shared one answers from the database. */
+export interface Limits {
+  check(ip: string): LimitResult | Promise<LimitResult>;
+}
+
+/**
+ * The same limits, shared by every instance. A serverless host (Vercel) runs many short-lived instances, so counters kept in
+ * memory would reset constantly and a "daily" cap would not be global. Counters live in Postgres: one atomic
+ * `insert ... on conflict do update` per counter. IPs are hashed (no raw addresses stored). The table has row level security on
+ * and no policies, so Supabase's public API cannot read or write it. If the database is unreachable we fall back to the
+ * in-memory limiter: still capped (per instance) rather than open.
+ */
+export interface SqlLike {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
+}
+export function createSqlLimits(db: SqlLike, cfg: LimitConfig): Limits {
+  const now = cfg.now ?? Date.now;
+  const memory = createLimits(cfg);
+  let ready: Promise<void> | undefined;
+  const ensure = () =>
+    (ready ??= (async () => {
+      await db.query("create table if not exists ai_usage (bucket text primary key, n integer not null default 0, created_at timestamptz not null default now())");
+      await db.query("alter table ai_usage enable row level security");
+    })().catch((e) => {
+      ready = undefined; // try again next call
+      throw e;
+    }));
+  const bump = async (bucket: string) => {
+    const r = await db.query<{ n: number }>("insert into ai_usage (bucket, n) values ($1, 1) on conflict (bucket) do update set n = ai_usage.n + 1 returning n", [bucket]);
+    return Number(r.rows[0]?.n ?? 0);
+  };
+  const hash = (ip: string) => createHash("sha256").update(ip).digest("hex").slice(0, 16);
+  return {
+    async check(ip: string): Promise<LimitResult> {
+      const t = now();
+      try {
+        await ensure();
+        const minute = Math.floor(t / 60_000);
+        if ((await bump(`m:${hash(ip)}:${minute}`)) > cfg.perIpPerMinute) {
+          return { ok: false, reason: "rate", retryAfterSeconds: Math.max(1, 60 - Math.floor((t % 60_000) / 1000)) };
+        }
+        const day = new Date(t).toISOString().slice(0, 10);
+        if ((await bump(`d:${day}`)) > cfg.dailyCalls) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
+        if (Math.random() < 0.01) await db.query("delete from ai_usage where created_at < now() - interval '2 days'").catch(() => undefined);
+        return { ok: true };
+      } catch {
+        return memory.check(ip);
+      }
+    },
+  };
+}
