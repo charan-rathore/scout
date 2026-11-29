@@ -60,6 +60,10 @@ Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
 | **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
 
+## Phone
+
+Scout can take a phone call: a Bolna voice agent (Sarvam speech, Sarvam-105B) talks to the caller and calls `POST /v1/phone/ask` mid-call. Sessions are signed per call, there is no public "create session" endpoint, and the call script is a dry run that refuses to dial between 22:00 and 08:00 IST. Setup and safety: [docs/phone.md](docs/phone.md).
+
 ## Architecture
 
 ```mermaid
