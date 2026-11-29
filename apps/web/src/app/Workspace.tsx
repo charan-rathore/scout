@@ -1,0 +1,564 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
+import { api, subscribe, ScoutApiError, type ExportResult, type Health } from "../lib/api";
+import { download, zip } from "../lib/zip";
+import { Markdown } from "./Markdown";
+
+const DEMO = {
+  capture: {
+    url: "https://fixtures.scout.invalid/ads/kesari-skin",
+    title: "Kesari Skin sunscreen ad (sample)",
+    selectedText: "Tired of the white cast? Invisible in 10 seconds.",
+    playbackSeconds: 3,
+    interval: [0, 4] as [number, number],
+    source: "sample" as const,
+  },
+  first: "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.",
+  next: ["Actually, focus on products below ₹500, but keep the earlier customer research.", "Make it Indian brands only", "Go back to the original"],
+};
+
+const APPLICABILITY: Record<EvidenceView["applicability"], { label: string; tone: string }> = {
+  active: { label: "New", tone: "new" },
+  reused: { label: "Retained", tone: "kept" },
+  preserved: { label: "Kept as you asked", tone: "kept" },
+  needs_check: { label: "Needs a check", tone: "check" },
+  excluded: { label: "Set aside", tone: "out" },
+};
+const CLAIM: Record<EvidenceView["claimType"], string> = {
+  observation: "Observation",
+  anecdote: "Customer said",
+  inferred_pattern: "Inferred",
+  hypothesis: "Hypothesis",
+};
+const COLUMNS: TaskKind[] = ["comparable_ads", "consumer_discussions", "price_check"];
+
+const host = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+};
+const fmtTime = (s?: number) => (s === undefined ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
+
+type Capt = typeof DEMO.capture & { id?: string };
+
+export function Workspace() {
+  const params = new URLSearchParams(location.search);
+  const isDemo = params.get("demo") === "sunscreen";
+  const [health, setHealth] = useState<Health | null>(null);
+  const [healthErr, setHealthErr] = useState<string | null>(null);
+  const [list, setList] = useState<Array<{ id: string; title: string; activeRevision: number }>>([]);
+  const [view, setView] = useState<InvestigationView | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
+  const [text, setText] = useState(isDemo ? DEMO.first : "");
+  const [capture, setCapture] = useState<Capt | null>(isDemo ? DEMO.capture : null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "ask" | "error" | "info"; text: string; options?: string[] } | null>(null);
+  const [selected, setSelected] = useState<EvidenceView | null>(null);
+  const [exported, setExported] = useState<ExportResult | null>(null);
+  const [showOut, setShowOut] = useState(false);
+  const askRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
+    api.list().then((r) => setList(r.investigations), () => undefined);
+  }, []);
+
+  const id = view?.investigation.id;
+  const running = view?.run?.status === "running";
+
+  const refresh = useCallback(async (invId: string, rev?: number) => {
+    const v = await api.get(invId, rev);
+    setView(v);
+    return v;
+  }, []);
+
+  // live progress: events are hints, state comes from GET; polling is the fallback
+  useEffect(() => {
+    if (!id || !running) return;
+    const off = subscribe(id, () => void refresh(id).catch(() => undefined));
+    const poll = setInterval(() => void refresh(id).catch(() => undefined), 900);
+    return () => {
+      off();
+      clearInterval(poll);
+    };
+  }, [id, running, refresh]);
+
+  const ensureCapture = async (): Promise<string | undefined> => {
+    if (!capture) return undefined;
+    if (capture.id) return capture.id;
+    const c = await api.capture(capture);
+    setCapture({ ...capture, id: c.id });
+    return c.id;
+  };
+
+  const submit = async (said = text) => {
+    const words = said.trim();
+    if (!words || busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const captureId = await ensureCapture();
+      if (!view || viewing) {
+        const v = await api.create(words, captureId);
+        setView(v);
+        setViewing(null);
+        setList((l) => [{ id: v.investigation.id, title: v.investigation.title, activeRevision: 1 }, ...l.filter((x) => x.id !== v.investigation.id)]);
+      } else {
+        const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId);
+        if ("export" in r) {
+          setExported(r.export);
+          setShowOut(true);
+        } else setView(r);
+      }
+      setText("");
+    } catch (e) {
+      const err = e as ScoutApiError;
+      if (err.code === "clarification_needed") {
+        const d = err.details as { options?: string[] } | undefined;
+        setNotice({ tone: "ask", text: err.message, options: d?.options });
+      } else if (err.code === "revision_conflict" && view) {
+        await refresh(view.investigation.id);
+        setNotice({ tone: "info", text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies." });
+      } else setNotice({ tone: "error", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openRevision = async (n: number) => {
+    if (!view) return;
+    const v = await refresh(view.investigation.id, n);
+    setViewing(n === v.investigation.activeRevision ? null : n);
+    setSelected(null);
+  };
+
+  const bringBack = async (n: number) => {
+    if (!view) return;
+    setBusy(true);
+    try {
+      const v = await api.restore(view.investigation.id, view.investigation.activeRevision, n);
+      setView(v);
+      setViewing(null);
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doExport = async (format: ExportResult["format"]) => {
+    if (!view) return;
+    const r = await api.exportBrief(view.investigation.id, view.revision.number, format);
+    setExported(r.export);
+    setShowOut(true);
+    if (r.export.format === "obsidian") download("Scout-Vault.zip", zip(r.export.files));
+  };
+
+  const grouped = useMemo(() => {
+    const g = new Map<TaskKind, EvidenceView[]>();
+    for (const k of COLUMNS) g.set(k, []);
+    for (const e of view?.evidence ?? []) g.get(e.taskKind)!.push(e);
+    return g;
+  }, [view]);
+
+  const plan = view?.revision.plan ?? [];
+  const taskState = (k: TaskKind) => {
+    const d = plan.find((p) => p.kind === k);
+    if (!d) return null;
+    const failed = view?.run?.errors.find((e) => e.task === k);
+    if (failed) return { label: "Couldn't finish", tone: "out", why: failed.message };
+    if (d.action === "reuse") return { label: "Reused", tone: "kept" };
+    if (d.action === "preserve") return { label: "Kept as you asked", tone: "kept" };
+    if (view?.revision.summary.includes(`${TASK_LABEL[k]} added.`) && !running) return { label: "Added", tone: "new" };
+    if (running && (grouped.get(k)?.filter((e) => e.applicability === "active").length ?? 0) === 0) return { label: "Searching", tone: "run" };
+    return { label: d.changedDependencies.length ? "Refreshed" : "Searched", tone: "new" };
+  };
+
+  const replay = view?.evidence.some((e) => e.provenance.mode === "replay") || health?.mode === "replay";
+
+  return (
+    <div className="ws">
+      <header className="ws-top">
+        <a href="/" className="ws-brand" aria-label="Scout home">
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden>
+            <rect width="32" height="32" rx="9" fill="var(--forest)" />
+            <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
+          </svg>
+          Scout
+        </a>
+        <h1 className="ws-title">{view?.investigation.title ?? "New investigation"}</h1>
+        {health && (
+          <span className={`mode mode-${health.mode}`} title={`${health.provider} · ${health.store}`}>
+            {health.mode === "live" ? "Live research" : `Replay${health.provider.includes("synthetic") ? ": sample data" : ""}`}
+          </span>
+        )}
+        <div className="ws-actions">
+          <button className="btn btn-quiet" disabled={!view || running} onClick={() => void doExport("obsidian")}>
+            Download Obsidian vault
+          </button>
+          <button className="btn btn-primary" disabled={!view || running} onClick={() => void doExport(health?.googleDocs ? "google_docs" : "markdown")}>
+            {health?.googleDocs ? "Send brief to Google Docs" : "Make the brief"}
+          </button>
+        </div>
+      </header>
+
+      {healthErr && (
+        <div className="banner banner-error" role="alert">
+          {healthErr}
+        </div>
+      )}
+
+      <div className="ws-body">
+        <aside className="rail" aria-label="Investigations and history">
+          <button
+            className="rail-new"
+            onClick={() => {
+              setView(null);
+              setViewing(null);
+              setSelected(null);
+              setText("");
+              askRef.current?.focus();
+            }}
+          >
+            New investigation
+          </button>
+          {list.length > 0 && (
+            <nav className="rail-list" aria-label="Your investigations">
+              {list.map((i) => (
+                <button key={i.id} className={`rail-item ${i.id === id ? "is-on" : ""}`} onClick={() => void refresh(i.id).then(() => setViewing(null))}>
+                  {i.title}
+                </button>
+              ))}
+            </nav>
+          )}
+          {view && (
+            <section className="history" aria-label="Revision history">
+              <h2>History</h2>
+              <ol>
+                {[...view.revisions].reverse().map((r) => {
+                  const active = r.number === view.investigation.activeRevision;
+                  const shown = r.number === view.revision.number;
+                  return (
+                    <li key={r.number} className={`hist ${active ? "is-active" : ""} ${shown ? "is-shown" : ""}`}>
+                      <button onClick={() => void openRevision(r.number)} aria-current={shown ? "true" : undefined}>
+                        <span className="hist-node" aria-hidden />
+                        <span className="hist-body">
+                          <b>
+                            Revision {r.number}
+                            {active ? <em>current</em> : null}
+                          </b>
+                          {r.summary.slice(0, 3).map((s) => (
+                            <span key={s}>{s}</span>
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+        </aside>
+
+        <main className="desk" id="main">
+          {capture && (
+            <section className="context" aria-label="What you were looking at">
+              <div className="context-thumb" aria-hidden>
+                <span className="num">{fmtTime(capture.playbackSeconds)}</span>
+              </div>
+              <div className="context-body">
+                <b>{capture.title}</b>
+                <span>
+                  {capture.selectedText} · {host(capture.url)}
+                </span>
+              </div>
+              <label className="context-interval">
+                <span>Moment</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={15}
+                  step={0.5}
+                  value={capture.playbackSeconds}
+                  onChange={(e) => setCapture({ ...capture, id: undefined, playbackSeconds: Number(e.target.value), interval: [Math.max(0, Number(e.target.value) - 2), Number(e.target.value) + 1] })}
+                  aria-label="Adjust the moment you're referring to, in seconds"
+                />
+                <span className="num">{fmtTime(capture.playbackSeconds)}</span>
+              </label>
+              <button className="context-x" onClick={() => setCapture(null)} aria-label="Remove captured context">
+                ×
+              </button>
+            </section>
+          )}
+
+          <form
+            className={`ask ${busy ? "is-busy" : ""}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <label htmlFor="ask" className="sr-only">
+              {view && !viewing ? "Change this investigation" : "What caught your attention?"}
+            </label>
+            <textarea
+              id="ask"
+              ref={askRef}
+              rows={2}
+              value={text}
+              placeholder={view && !viewing ? "Change your mind out loud: “only under ₹500, keep the customer research”" : "What caught your attention?"}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  void submit();
+                }
+              }}
+            />
+            <div className="ask-row">
+              <span className="ask-hint">Dictate with Wispr Flow or type. English, Hindi and Hinglish all work. ⌘/Ctrl + Enter to send.</span>
+              <button className="btn btn-primary" disabled={busy || !text.trim()}>
+                {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+              </button>
+            </div>
+            {view && !viewing && !running && (
+              <ul className="suggest" aria-label="Try saying">
+                {DEMO.next.map((s) => (
+                  <li key={s}>
+                    <button type="button" onClick={() => setText(s)}>
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form>
+
+          {notice && (
+            <div className={`banner banner-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
+              <p>{notice.text}</p>
+              {notice.options?.length ? (
+                <div className="banner-options">
+                  {notice.options.map((o) => (
+                    <button key={o} className="btn btn-quiet" onClick={() => void submit(`${text} ${o}`.trim())}>
+                      {o}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {viewing && view && (
+            <div className="banner banner-info" role="status">
+              <p>You're looking at revision {viewing}. Your current work is still revision {view.investigation.activeRevision}.</p>
+              <div className="banner-options">
+                <button className="btn btn-primary" onClick={() => void bringBack(viewing)} disabled={busy}>
+                  Bring back revision {viewing}
+                </button>
+                <button className="btn btn-quiet" onClick={() => void openRevision(view.investigation.activeRevision)}>
+                  Back to current
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!view && !busy && (
+            <section className="empty">
+              <h2>Start from something you noticed.</h2>
+              <p>
+                Capture an ad from the browser panel, or use the sample. Then say what caught your eye and what you want to know. Scout will look for
+                comparable ads and what customers say, and show where every finding came from.
+              </p>
+              {!capture && (
+                <button className="btn btn-quiet" onClick={() => setCapture(DEMO.capture)}>
+                  Use the sample sunscreen ad
+                </button>
+              )}
+            </section>
+          )}
+
+          {view && (
+            <>
+              {view.revision.number > 1 && (
+                <section className="diff" aria-label="What changed in this revision">
+                  {view.revision.summary.map((s) => (
+                    <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>
+                      {s}
+                    </span>
+                  ))}
+                  {view.run && view.run.status !== "running" && (
+                    <span className="diff-stat num">
+                      {view.run.stats.externalCalls} new search{view.run.stats.externalCalls === 1 ? "" : "es"}
+                      {view.run.stats.cacheHits ? `, ${view.run.stats.cacheHits} from cache` : ""}, {view.run.stats.reusedEvidence} reused
+                    </span>
+                  )}
+                </section>
+              )}
+
+              {view.insights.length > 0 && (
+                <section className="insights" aria-label="What the evidence suggests">
+                  {view.insights.map((i) => (
+                    <article key={i.text} className={`insight insight-${i.claimType}`}>
+                      <span>{i.claimType === "hypothesis" ? "Hypothesis to test" : "Inferred from the sources below"}</span>
+                      <p>{i.text}</p>
+                      <button
+                        className="insight-basis"
+                        onClick={() => setSelected(view.evidence.find((e) => e.id === i.basis[0]) ?? null)}
+                        aria-label={`Show the ${i.basis.length} sources behind this`}
+                      >
+                        {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
+                      </button>
+                    </article>
+                  ))}
+                </section>
+              )}
+
+              <div className="board">
+                {COLUMNS.filter((k) => plan.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0).map((k) => {
+                  const st = taskState(k);
+                  const items = grouped.get(k) ?? [];
+                  return (
+                    <section key={k} className="col" aria-label={TASK_LABEL[k]}>
+                      <header className="col-head">
+                        <h2>{TASK_LABEL[k]}</h2>
+                        {st && <span className={`state state-${st.tone}`} title={st.why}>{st.label}</span>}
+                      </header>
+                      {st?.tone === "run" && (
+                        <div className="skeletons" aria-hidden>
+                          <i />
+                          <i />
+                        </div>
+                      )}
+                      {st?.tone === "out" && <p className="col-fail">{st.why}. Other research is unaffected.</p>}
+                      <ul className="cards">
+                        {items.map((e, idx) => {
+                          const a = APPLICABILITY[e.applicability];
+                          return (
+                            <li key={e.id} style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}>
+                              <button className={`card card-${e.claimType} tone-${a.tone} ${selected?.id === e.id ? "is-sel" : ""}`} onClick={() => setSelected(e)}>
+                                <span className="card-top">
+                                  <span>{CLAIM[e.claimType]}</span>
+                                  <span className={`badge badge-${a.tone}`}>{a.label}</span>
+                                </span>
+                                <span className="card-title">{e.title}</span>
+                                {e.snippet && <span className="card-snip">{e.snippet}</span>}
+                                <span className="card-meta">
+                                  {e.attributes.priceInr ? <b className="num">₹{e.attributes.priceInr.toLocaleString("en-IN")}</b> : null}
+                                  {e.attributes.platform && <span>{e.attributes.platform}</span>}
+                                  <span>{host(e.url)}</span>
+                                </span>
+                                {e.note && <span className="card-note">{e.note}</span>}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
+              {replay && (
+                <p className="fine">
+                  Replay mode: these findings come from recorded data{health?.provider.includes("synthetic") ? " with invented brands" : ""}, not a live search. Same engine,
+                  same rules.
+                </p>
+              )}
+            </>
+          )}
+        </main>
+
+        <aside className={`inspector ${selected || showOut ? "is-open" : ""}`} aria-label="Details">
+          {showOut && exported ? (
+            <div className="out">
+              <header>
+                <h2>{exported.format === "obsidian" ? "Obsidian vault" : "Creative brief"}</h2>
+                <button className="x" onClick={() => setShowOut(false)} aria-label="Close">
+                  ×
+                </button>
+              </header>
+              {exported.fallbackFrom && <p className="banner banner-info">{exported.reason} Here's the brief as Markdown instead.</p>}
+              {exported.url && (
+                <a className="btn btn-primary" href={exported.url} target="_blank" rel="noreferrer">
+                  Open in Google Docs
+                </a>
+              )}
+              {exported.format === "obsidian" ? (
+                <>
+                  <p>Downloaded Scout-Vault.zip with {exported.files.length} files. Unzip it into your vault.</p>
+                  <ul className="files">
+                    {exported.files.map((f) => (
+                      <li key={f.path}>{f.path.replace("Scout-Vault/", "")}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <button className="btn btn-quiet" onClick={() => download("scout-brief.md", new Blob([exported.files[0]!.content], { type: "text/markdown" }))}>
+                    Download brief.md
+                  </button>
+                  <div className="brief">
+                    <Markdown source={exported.files[0]?.content ?? ""} />
+                  </div>
+                </>
+              )}
+            </div>
+          ) : selected ? (
+            <div className="insp">
+              <header>
+                <span className={`badge badge-${APPLICABILITY[selected.applicability].tone}`}>{APPLICABILITY[selected.applicability].label}</span>
+                <button className="x" onClick={() => setSelected(null)} aria-label="Close">
+                  ×
+                </button>
+              </header>
+              <h2>{selected.title}</h2>
+              {selected.snippet && <p className="insp-snip">{selected.snippet}</p>}
+              {selected.note && <p className="card-note">{selected.note}</p>}
+              <dl>
+                <dt>Kind</dt>
+                <dd>{CLAIM[selected.claimType]}</dd>
+                {selected.attributes.brand && (
+                  <>
+                    <dt>Brand</dt>
+                    <dd>
+                      {selected.attributes.brand}
+                      {selected.attributes.brandOrigin && selected.attributes.brandOrigin !== "unknown" ? `, ${selected.attributes.brandOrigin}` : ""}
+                    </dd>
+                  </>
+                )}
+                {selected.attributes.priceInr && (
+                  <>
+                    <dt>Price</dt>
+                    <dd className="num">₹{selected.attributes.priceInr.toLocaleString("en-IN")}</dd>
+                  </>
+                )}
+                {selected.attributes.matchedTopics?.length ? (
+                  <>
+                    <dt>Mentions</dt>
+                    <dd>{selected.attributes.matchedTopics.join(", ")}</dd>
+                  </>
+                ) : null}
+                <dt>Source</dt>
+                <dd>{host(selected.url)}</dd>
+                <dt>Found by</dt>
+                <dd>
+                  {selected.provenance.provider} using {selected.provenance.endpoint}
+                </dd>
+                <dt>Retrieved</dt>
+                <dd className="num">{new Date(selected.provenance.retrievedAt).toLocaleString("en-IN")}</dd>
+                <dt>Mode</dt>
+                <dd>{selected.provenance.mode === "live" ? "Live search" : "Recorded replay"}</dd>
+              </dl>
+              <a className="btn btn-quiet" href={selected.url} target="_blank" rel="noreferrer">
+                Open the source
+              </a>
+            </div>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}

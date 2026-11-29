@@ -1,0 +1,156 @@
+/* Scout design tokens.
+   Colour carries meaning and is never decorative:
+   forest  = Scout acting, verified observations, the active thread
+   haldi   = the moment you noticed (capture pin, playhead freeze)
+   indigo  = what customers said (anecdotes)
+   ochre   = what Scout inferred (patterns)
+   plum    = proposals (hypotheses) and things set aside for this revision */
+
+:root {
+  --paper: #f6f5ee;
+  --paper-2: #eeede4;
+  --mist: #e6e8de;
+  --rule: #d9dbcf;
+  --ink: #1f2421;
+  --ink-2: #4a514c;
+  --ink-3: #7b827c;
+  --forest: #1e4d3a;
+  --forest-2: #2f6b52;
+  --forest-soft: rgba(30, 77, 58, 0.08);
+  --haldi: #e3a92b;
+  --haldi-soft: rgba(227, 169, 43, 0.18);
+  --indigo: #3c5a86;
+  --indigo-soft: rgba(60, 90, 134, 0.1);
+  --ochre: #9a6b12;
+  --plum: #76506a;
+  --plum-soft: rgba(118, 80, 106, 0.1);
+  --white: #fffef9;
+
+  --display: "Bricolage Grotesque Variable", "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Geist Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Type scale: 1.25 (major third) from 16px */
+  --t-xs: 0.8rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.5625rem;
+  --t-2xl: 1.953rem;
+  --t-3xl: 2.441rem;
+  --t-4xl: clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem);
+
+  /* Motion: entrances ease out, nothing eases in; UI under 300 ms */
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --fast: 160ms;
+  --base: 240ms;
+
+  /* Radii follow hierarchy: surfaces > cards > controls > chips */
+  --r-surface: 22px;
+  --r-card: 14px;
+  --r-control: 10px;
+  --r-chip: 999px;
+
+  --shadow-card: 0 1px 0 rgba(31, 36, 33, 0.04), 0 8px 24px -12px rgba(30, 77, 58, 0.22);
+  --shadow-lift: 0 2px 0 rgba(31, 36, 33, 0.04), 0 22px 48px -20px rgba(30, 77, 58, 0.35);
+  --focus: 0 0 0 3px var(--paper), 0 0 0 5px var(--forest-2);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--t-md) / 1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+h1, h2, h3, h4, p, ul, ol, figure, blockquote {
+  margin: 0;
+}
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+}
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: 6px;
+}
+::selection {
+  background: var(--haldi-soft);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Buttons: one primary per view */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  border: 0;
+  border-radius: var(--r-control);
+  padding: 0.72em 1.1em;
+  white-space: nowrap;
+  font-weight: 550;
+  font-size: var(--t-sm);
+  text-decoration: none;
+  transition: transform var(--fast) var(--out), background-color var(--fast) var(--out), box-shadow var(--fast) var(--out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: var(--forest);
+  color: var(--white);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 18px -8px rgba(30, 77, 58, 0.7);
+}
+.btn-primary:hover {
+  background: #194232;
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.btn-quiet:hover {
+  background: var(--paper-2);
+}
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
