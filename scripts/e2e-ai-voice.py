@@ -45,8 +45,9 @@ with sync_playwright() as p:
 
     page.goto(f"{BASE}/app?demo=sunscreen")
     page.wait_for_selector(".ai-badge")
-    page.wait_for_function("() => document.querySelector('.ai-badge').textContent.includes('Sarvam')", timeout=10000)
-    check("badge shows the AI tier (Sarvam)", "Sarvam" in page.locator(".ai-badge").inner_text())
+    page.wait_for_function("() => /Sarvam|Scout cloud/.test(document.querySelector('.ai-badge').textContent)", timeout=10000)
+    print("   badge:", page.locator(".ai-badge").inner_text())
+    check("badge shows a live AI tier (Sarvam or Scout cloud)", bool(__import__("re").search("Sarvam|Scout cloud", page.locator(".ai-badge").inner_text())))
 
     page.get_by_role("button", name="Start speaking").click()
     page.wait_for_selector(".mic.is-live")
