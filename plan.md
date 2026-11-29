@@ -1,0 +1,362 @@
+# Scout: implementation plan (living document)
+
+> **Every agent and human reads this first, and updates it before ending a run.**
+> Claude, Codex, ChatGPT and teammates all work from this file, not from chat history.
+> Rules for editing it are in [§12](#12-collaboration-protocol). The newest run is at the top of the [run log](#16-run-log).
+
+**Product:** Scout: turn what you notice into what you know.
+**Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
+**Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
+
+---
+
+## 0. How to use this file
+
+1. Read §1 (status) and the last three run-log entries.
+2. Pick a backlog item in §8 whose status is `todo` and whose dependencies are `done`. Put your name in its **Owner** cell and set it to `doing` in the same commit as your first change (this is the lock).
+3. Work on a branch named `<owner>/<ID>-short-name` (e.g. `codex/EXT-01-side-panel`).
+4. Meet the item's acceptance criteria. Run `pnpm check` (typecheck + tests + build) and `cd workers/media && pytest` if you touched Python.
+5. Before you stop: update the item's status, add a run-log entry (§16) saying what changed, how you verified it, and what's next or blocked. Never mark something `done` that you did not verify.
+
+Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and verified) · `blocked` (say why).
+
+---
+
+## 1. Status at a glance
+
+| Area | State | Verified by |
+|---|---|---|
+| Contracts (Zod) | **done** v0.1.0 | typecheck; every API body parsed at the boundary |
+| Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
+| Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
+| Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
+| Treg adapter | **written, not live-called** | contract test with mocked HTTP; endpoint IDs from Treg's open-source catalogue. **Needs a token** (PROV-01) |
+| Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
+| Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
+| Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
+| Google Docs via Composio | **written, not live-called** | falls back to Markdown with a reason. Needs key + linked account (PROV-04) |
+| API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
+| Supabase schema + RLS | **written**; core migration runs in PGlite | RLS file not yet applied to a real Supabase project (DB-02) |
+| Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
+| Web: landing page (Thread hero, live compiler playground, revisions, evidence kinds, fingerprint) | **done** | screenshots at 1440 and 390 px; reduced-motion path |
+| Web: workspace (capture context, ask, progressive evidence, history + restore, inspector, brief, vault download) | **done** against the real API (replay) | Playwright-driven run of the full journey, zero console errors |
+| Browser extension (side panel capture) | **todo** | EXT-01 |
+| Deployment | **todo** | DEP-01..03 |
+| Usability study | **todo** | EVAL-05 |
+
+**Benchmark D (replay, synthetic fixture) from `pnpm demo:replay`:** a spoken revision made **2** provider calls where the same scope from scratch makes **3**, and restoring revision 1 makes **0**. This is a recorded-data result, not a live measurement. Re-run on a captured fixture before quoting publicly.
+
+---
+
+## 2. The product and the one journey we must nail
+
+Indian small-business owners, creators and freelance marketers notice something while browsing (a hook, an objection, a competitor's angle) and lose it in the friction of screenshots, tabs and prompt-writing. Scout binds a spoken observation to what's on screen, researches it with bounded, source-linked calls, and lets the user change their mind without starting over.
+
+**Demo journey (P0):** capture an ad → say *"Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast."* → evidence arrives progressively → say *"Actually, focus on products below ₹500, but keep the earlier customer research."* → Scout shows the new scope, what was retained, what refreshed, what was set aside, and keeps revision 1 → export a source-linked brief.
+
+The emotional beat: **the user changes their mind naturally and nothing restarts.**
+
+---
+
+## 3. Critical review of the original brief
+
+### Cut or deferred (complexity that doesn't earn its place yet)
+- **Separate packages for compiler / rewind / research / evidence / integrations**: kept as 5 small packages (`contracts`, `rewind`, `compiler`, `research`, `exports`) because they map to owners; "evidence" lives in `research/normalize.ts` and `rewind/applicability.ts`; integrations live with their callers. No empty packages.
+- **LLM in the critical path**: the demo grammar is compiled by deterministic rules. A model is an optional fallback *only* when rules ask for clarification, and `guardModelOp` puts back any explicit constraint the model drops. Synthesis is deterministic counting. This removes the biggest live-demo risk (latency, cost, hallucination) and makes "explicit constraints never disappear" a tested invariant rather than a hope.
+- **Event sourcing / CRDTs / Redis / vector DB / queues**: none. Revisions are immutable rows, evidence applicability is *derived* at read time from the plan + task results, so nothing ever needs rewriting. In-process response cache + Postgres `research_cache` table (ready, unused) are enough.
+- **Bidirectional Obsidian sync, multiplayer, branching/merging**: P2.
+
+### Contracts the brief was missing (now defined in `packages/contracts`)
+- `TaskDecision` (run / reuse / preserve / skip + `changedDependencies`): the thing that makes revisions explainable.
+- `Applicability` separate from `Evidence` (active / reused / preserved / excluded / needs_check), as the brief required.
+- `ClaimType` (observation / anecdote / inferred_pattern / hypothesis) carried to UI and exports.
+- `ExecutionMode` (live / replay) on every evidence record's provenance.
+- Error envelope with `clarification_needed` (422) and `revision_conflict` (409).
+- `ScoutEvent` with per-run `sequence` for SSE; client refetches authoritative state.
+
+### Risks, ranked
+1. **Treg data reality.** Meta's official Ad Library API only returns commercial ads delivered in the UK/EU (Treg's catalogue notes say so). India-only commercial ads need a scraping provider (AnyAPI / ScrapeCreators via Treg), which can break when Meta changes its page. *Mitigation:* endpoints are env-configurable; capture a real fixture early (PROV-02); replay mode is honest and labelled.
+2. **Price data.** Ads don't carry prices. Scout joins ad brand → marketplace listing price (`reconcilePrices`) and marks anything unverified `needs_check`. Brand matching is by name; expect misses, never guesses.
+3. **Wispr Flow integration.** The dictation app types into any focused text field, so our `<textarea>` works with zero code. Wispr also has a developer API (REST/WebSocket, 16 kHz PCM WAV), **access by approval only**. We don't depend on it (PROV-05).
+4. **Brand-origin table** is small and hand-maintained. Unknown → `needs_check`.
+5. **Media rights.** Fingerprint only owned, licensed or consented media. The sample is hand-written timings.
+6. **Deploy shape.** Fastify needs a long-running host; SSE must survive the proxy. Polling fallback already exists.
+
+### Most important demo blockers (in order)
+PROV-01 Treg token → PROV-02 captured fixture → DEP-01..03 hosted URL → EXT-01 capture from a real page.
+
+---
+
+## 4. Architecture
+
+Full diagram, trust boundaries and component responsibilities: **[docs/architecture.md](docs/architecture.md)**.
+
+```
+ Wispr Flow dictation ─┐                          (types into any text field)
+ Browser / side panel ─┤ capture: URL, title, selection, playback second (frozen)
+                       ▼
+              ┌──────────────────── apps/api (Fastify) ─────────────────────┐
+              │ auth + project scope → Zod validation                        │
+              │ compiler (rules → optional model → guard) → ResearchOp       │
+              │ Rewind: plan tasks, CAS-commit immutable revision            │
+              │ executor: bounded provider calls ──► Treg (live) │ Replay    │
+              │ publish evidence (refused if run cancelled)                  │
+              │ view = plan + task results + applicability + price join      │
+              │ synthesis (deterministic) · exports (MD / Obsidian / Docs)   │
+              └───────────────┬──────────────────────────┬──────────────────┘
+                              ▼                          ▼
+                 Postgres (Supabase / PGlite)      SSE progress hints
+                                                         ▼
+                                     apps/web: landing + workspace (React/Vite)
+ workers/media (Python, offline): FFmpeg → WhisperX → segments → fingerprint JSON
+```
+
+**Trust boundaries:** user input and every retrieved page/post/ad are untrusted data. Nothing retrieved is ever passed to a tool-calling model; the only model use is intent compilation of the *user's own words*, and its output is schema-validated and guarded. External writes (Google Docs) happen only on an explicit user action.
+
+---
+
+## 5. Repository map
+
+```
+apps/api            Fastify API: routes, SSE, Composio delivery, config      (owner: Claude)
+apps/web            Vite + React: landing (/) and workspace (/app)           (owner: Charan + Claude)
+packages/contracts  Zod schemas + types: the shared language                 (owner: Charan; changes need review)
+packages/rewind     Revisions, planning, applicability, stores (memory, SQL) (owner: Claude)
+packages/compiler   Intent rules, model guard                                (owner: Codex)
+packages/research   Providers (Treg, Replay), executor, normalisers, synthesis (owner: Claude)
+packages/exports    Brief Markdown, Obsidian vault, JSON Canvas              (owner: Codex)
+workers/media       Python: FFmpeg + WhisperX + segmentation + CLI           (owner: Harsh, proposed)
+supabase/migrations 0001_core.sql (portable) · 0002_supabase_rls.sql         (owner: Claude)
+evals/intent        Benchmark A cases (JSON), run by vitest                  (anyone may add cases)
+scripts/            demo-replay (Benchmark D), capture-fixtures (live → replay)
+docs/               architecture, design system, providers + licensing, decisions, demo
+```
+Ownership is a proposal until Charan confirms it (§15).
+
+---
+
+## 6. Provider integrations: verified status
+
+| Provider | What we use | What's verified | What isn't | Next |
+|---|---|---|---|---|
+| **Wispr Flow** | Native dictation into Scout's text fields (no SDK needed) | Dictation apps type into any focused field; our inputs are plain `<textarea>` | Dev API (`platform.wisprflow.ai`, REST/WebSocket, base64 16 kHz PCM WAV) is **approval-gated**; we have no access | PROV-05: apply; never use reverse-engineered SDKs |
+| **Treg** (treg.to, Apache-2.0) | `GET/POST https://treg.to/call/<endpoint-id>` with `X-Treg-Token`; reads `X-Treg-Cost-Micro`, `X-Treg-Call-Id` | Read from Treg's source (`routers/call.py`, `USAGE.md`) and catalogue YAML. Endpoints: `anyapi.facebook.ads_search` (ads), `scrapecreators.reddit.search.posts` (discussions), `crawl4ai.amazon.search.products` (prices) | No live call yet; India coverage per endpoint unknown; price per call shown by `treg catalog get <id>` | PROV-01/02 |
+| **WhisperX** | `workers/media` ASR + forced alignment | Licence BSD-2-Clause (checked in repo). Default Hindi aligner: `theainerd/Wav2Vec2-large-xlsr-hindi` | Hindi aligner licence; CPU latency on our machines | MF-02, LIC-01 |
+| **Composio** | `GOOGLEDOCS_CREATE_DOCUMENT_MARKDOWN` (`title`, `markdown_text`) via v3 tool execute | Tool slug and params from Composio docs | Live call; exact v3 response shape for the doc id | PROV-04 |
+| **Supabase** | Postgres via `DATABASE_URL`; RLS in 0002 | Core schema runs on PGlite (real Postgres) in tests | Applied to a real project; pooled connection under load | DB-01/02 |
+| **Obsidian** | Files only: Markdown + frontmatter + JSON Canvas 1.0 | Generated vault opens as files; canvas JSON validated in tests | Opened in Obsidian by a human | EXP-03 |
+
+---
+
+## 7. Data model and API (summary)
+
+**Tables** (`supabase/migrations/0001_core.sql`): `projects`, `project_members`, `captures`, `investigations` (active_revision pointer), `revisions` (immutable, PK investigation+number), `idempotency_keys`, `runs`, `evidence` (unique per project+content hash), `task_results` (append-only: run → cache key → evidence ids), `research_cache`, `media_assets`, `exports`.
+
+**Why `task_results` instead of a `revision_evidence` table:** a revision's evidence is derived from its plan's cache keys + task results + an applicability check against its scope. Late results attach to their own run; nothing is ever rewritten; restore is free.
+
+**API** (all under `/v1`, header `x-scout-project`, optional `Authorization: Bearer $SCOUT_API_KEY`):
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/health` | | mode, provider, store, googleDocs |
+| POST | `/captures` | `CaptureInput` | freezes context, returns `Capture` |
+| GET | `/investigations` | | list for project |
+| POST | `/investigations` | `{text, captureId?, idempotencyKey}` | 201 + `InvestigationView`; 422 `clarification_needed` with options |
+| GET | `/investigations/:id?revision=n` | | authoritative state |
+| GET | `/investigations/:id/revisions` | | history |
+| POST | `/investigations/:id/revise` | `{text, baseRevision, captureId?, idempotencyKey}` | compiles to revise / restore / export; 409 on stale base |
+| POST | `/investigations/:id/restore` | `{baseRevision, targetRevision, idempotencyKey}` | new revision, no new research |
+| POST | `/investigations/:id/export` | `{revision, format}` | `markdown` / `obsidian` / `google_docs` (falls back to Markdown with `reason`) |
+| POST | `/runs/:id/cancel` | | late results are refused |
+| GET | `/investigations/:id/events` | | SSE `ScoutEvent`s; hints only |
+| POST | `/media/:id/index` | | 501 until MF-03 |
+
+---
+
+## 8. Backlog
+
+Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
+Every P0 item lists acceptance criteria (AC) and the tests that prove them.
+
+### Phase 1: contracts and demo scenario
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| CON-01 | P0 | Zod contracts for scope, IR ops, evidence, applicability, revisions, runs, events, errors | Claude | | done | typecheck; API parses every body |
+| CON-02 | P0 | Demo script + intent eval set | Claude | | done | `evals/intent/cases.json` 12 cases pass |
+
+### Phase 2: Rewind
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| RW-01 | P0 | Dependency table → cache keys; plan run/reuse/preserve | Claude | CON-01 | done | `rewind.test.ts` "plans reuse…" |
+| RW-02 | P0 | Immutable revisions, CAS commit, idempotency, restore-as-new-revision | Claude | RW-01 | done | duplicate + concurrent + restore tests on both stores |
+| RW-03 | P0 | Run lifecycle; cancelled runs can't publish; stale results can't change newer scope | Claude | RW-02 | done | cancellation + delayed-result tests |
+| RW-04 | P0 | Applicability: price, currency, country, brand origin, negation; unknown → needs_check | Claude | CON-01 | done | applicability tests |
+| RW-05 | P1 | Branching (two children of one revision) + compare view | | RW-02 | todo | AC: two revisions with same parent coexist; UI shows diff |
+
+### Phase 3: providers and executor
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | **todo** | AC: each endpoint returns ≥5 India-relevant rows for "sunscreen white cast"; note cost per call here |
+| PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
+| PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | todo | AC: journey completes live in < 20 s per run; budget never exceeded; partial results shown if one endpoint fails |
+| EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
+| PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
+| PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
+| PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | | EXEC-01 | todo | AC: restart API, same task served from cache, `cacheHits` increments |
+
+### Phase 4: evidence and backend investigation
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| EV-01 | P0 | Normalisers (ads, posts, listings), no-URL → dropped, never mint URLs | Claude | | done | normaliser tests incl. synthetic-permalink regression |
+| EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
+| EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
+| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | todo | AC: test with a malicious post title; ops unchanged |
+
+### Phase 5: Media Fingerprint
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| MF-01 | P1 | Segmentation + retrieval + CLI | Claude | | done | `pytest` 5 cases |
+| MF-02 | P1 | Run WhisperX on one authorised 15–30 s ad (owned/consented); commit fingerprint (not the media) | Harsh | | todo | AC: word timestamps within ±0.3 s on 5 hand-checked words; record CPU time |
+| MF-03 | P1 | `POST /v1/media/:id/index` → job; store fingerprint in `media_assets` | Claude | MF-02 | todo | AC: API returns fingerprint; second request is a cache hit |
+| MF-04 | P1 | Workspace timeline: click segment → seek + use as capture interval | Charan | MF-03 | todo | AC: keyboard accessible; selected interval appears in capture |
+| MF-05 | P2 | OCR on frames; visual labels | | MF-02 | todo | |
+
+### Phase 6: frontend + Wispr interaction
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| WEB-01 | P0 | Landing page with Thread hero, live compiler playground | Claude | | done | screenshots 1440/390; reduced motion |
+| WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
+| WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
+| WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
+| WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
+| EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
+
+### Phase 7: export
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| EXP-01 | P0 | Brief Markdown (cites only in-scope sources, labels hypotheses) | Claude | | done | exports tests |
+| EXP-02 | P0 | Obsidian vault zip + JSON Canvas | Claude | | done | exports tests; zip writer |
+| EXP-03 | P1 | Open the vault in Obsidian, fix anything odd; screenshot for README | Harsh | | todo | AC: canvas renders, links resolve |
+
+### Phase 8: deploy, evaluate, rehearse
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DB-01 | P0 | Create Supabase project; run 0001; set `DATABASE_URL` (pooled) on API host | Charan | | todo | AC: `/v1/health` reports `store: postgres` |
+| DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | todo | AC: user A can't read user B's project (test) |
+| DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
+| DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
+| DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
+| EVAL-01 | P0 | Benchmark A in CI | Claude | | done | vitest |
+| EVAL-02 | P0 | Benchmark B (Rewind invariants) in CI | Claude | | done | vitest |
+| EVAL-03 | P1 | Benchmark C (fingerprint recall@K, timestamp error) on 3 labelled clips | Harsh | MF-02 | todo | |
+| EVAL-04 | P0 | Benchmark D on captured fixture; put numbers in README | Claude | PROV-02 | todo | |
+| EVAL-05 | P1 | Usability study: 5 → 20 Indian SMB owners/creators vs their current workflow | Charan | DEP-02 | todo | AC: consent form; time, interactions, app switches, accuracy, repeat use recorded |
+| SEC-01 | P1 | Replace shared API key with Supabase Auth JWT | | DB-02 | todo | |
+| LIC-01 | P1 | Confirm Hindi aligner model licence; record in docs/licensing.md | Harsh | | todo | |
+
+---
+
+## 9. Enhancement plans (after the vertical slice)
+
+- **Round 2 polish (by 30 Nov):** captured fixture, hosted URL, extension capture, Wispr dictation clip, README numbers.
+- **Finale (13 Dec):** live mode on stage with replay as a labelled fallback; Media Fingerprint on a consented ad; Benchmark C/D tables; 5+ user sessions with honest findings; branching (RW-05).
+- **Later product:** scheduled competitor monitoring (cron over saved scopes, reusing Rewind's cache keys), shared brand workspaces, Slack/Notion delivery via Composio, research-to-campaign feedback (user marks which hypothesis they ran and what happened).
+- **Paid-value hypothesis (unvalidated):** less recurring research effort and reusable brand intelligence. Not "more ad revenue".
+
+---
+
+## 10. Live demo path and fallbacks
+
+Step-by-step script and rehearsal checklist: **[docs/demo.md](docs/demo.md)**.
+
+| Failure | What the user sees | How |
+|---|---|---|
+| Treg down / slow | partial results with a per-column reason; other columns unaffected | executor marks task failed, run `partial` |
+| No Treg token | labelled replay ("Replay: sample data" badge, card hosts `fixtures.scout.invalid`) | `SCOUT_MODE=replay` |
+| Composio not connected | brief shown as Markdown + "Google Docs isn't connected yet" | export fallback |
+| Network drop mid-run | state restored from GET on reconnect | SSE is a hint; polling every 900 ms |
+| Ambiguous speech | one question with tappable options | 422 `clarification_needed` |
+| Two tabs edit at once | "This investigation changed…" and latest revision loads | 409 + refetch |
+| WhisperX unavailable | pre-indexed sample fingerprint | committed JSON |
+
+Never present replay as live. The badge and every card's provenance say which it is.
+
+---
+
+## 11. Evaluation
+
+| Benchmark | Where | Current |
+|---|---|---|
+| A. Intent fidelity | `evals/intent/cases.json` via `packages/compiler/test` | 12/12 (rules). Add every misparse you see. |
+| B. Rewind correctness | `packages/rewind/test` | all invariants pass on memory + Postgres |
+| C. Media Fingerprint | `workers/media/tests` | segmentation only; recall@K needs labelled clips (EVAL-03) |
+| D. Incremental research | `pnpm demo:replay`, `packages/research/test` | 2 vs 3 calls; restore 0 (synthetic replay) |
+| E. Product usefulness | EVAL-05 | not started. Round 1 targets (−50% active time, −40% interactions, −30% calls on revisions) are **hypotheses** |
+
+---
+
+## 12. Collaboration protocol
+
+- **Source of truth:** this file + `packages/contracts` + `docs/`. Not chat history.
+- **Lock by editing the table:** claim an item by setting Owner + `doing` in your first commit. Don't touch an item someone else holds without asking in the PR or chat.
+- **Branches + PRs:** `<owner>/<ID>-slug`. No direct pushes to `main` once branch protection is on (§15). Small PRs (< ~400 lines changed where possible).
+- **Contracts change first:** a change to `packages/contracts` gets its own PR, bumps `CONTRACTS_VERSION`, and is noted in the run log. Then the code.
+- **Tests are part of done.** `pnpm check` green. Python: `pytest`.
+- **Decisions:** anything a newcomer would ask "why?" about goes in [docs/decisions.md](docs/decisions.md) as a dated entry.
+- **Honesty:** report what you verified and how. Fixtures are labelled. Never fabricate evidence, numbers or integrations.
+- **Agents:** read [AGENTS.md](AGENTS.md). Claude also reads [CLAUDE.md](CLAUDE.md) (which only points back here).
+
+---
+
+## 13. Environment, accounts, credentials
+
+Copy `.env.example` → `.env` (never commit `.env`). The API reads:
+
+| Variable | Needed for | Who gets it |
+|---|---|---|
+| `SCOUT_MODE` | `replay` (default) or `live` | |
+| `TREG_TOKEN` | live research | Charan: treg.to account (GitHub sign-in), `$1` free credit to start |
+| `TREG_BASE_URL`, `TREG_*_ENDPOINT` | overrides if the catalogue changes | |
+| `DATABASE_URL` | Supabase Postgres (pooled URI). Unset → local PGlite in `.data/` | Charan: Supabase project |
+| `SCOUT_API_KEY` | optional shared secret until Supabase Auth | generate locally |
+| `ALLOWED_ORIGINS` | CORS for the web app's URL | |
+| `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID` | Google Docs export | Charan: Composio account, link Google |
+| `BUDGET_MAX_CALLS`, `BUDGET_MAX_COST_MICRO_USD` | per-run limits | |
+| `VITE_SCOUT_API` (web) | API base URL when not same-origin | |
+
+Accounts: GitHub (done), Treg, Supabase, Composio, Vercel, an API host, optionally Wispr developer platform (approval). Never paste keys into chat, issues, or fixtures.
+
+---
+
+## 14. Deployment
+
+1. **Database:** Supabase project → run `supabase/migrations/0001_core.sql` (SQL editor) → later `0002_supabase_rls.sql`.
+2. **API:** any long-running Node 20+ host. Command `pnpm install && pnpm --filter @scout/api start`. Env from §13. Health check `/v1/health`. (Vercel serverless is a poor fit: runs execute after the response and SSE needs a live connection.)
+3. **Web:** Vercel, root `apps/web`, build `pnpm --filter @scout/web build`, output `apps/web/dist`, env `VITE_SCOUT_API=<api url>`. Add a rewrite of `/app` → `/index.html`.
+4. **Media worker:** runs locally or in Colab on authorised files; commit fingerprint JSON, never the media.
+Check each host's current free tier before choosing; record the choice in docs/decisions.md.
+
+---
+
+## 15. Open decisions and owner actions
+
+- [ ] **Invite `harshsinha-12`** as a collaborator (Settings → Collaborators). The workspace's GitHub proxy blocked the invite API.
+- [ ] Turn on branch protection for `main` (require PR + CI) once Harsh and Codex are pushing.
+- [ ] Confirm module ownership in §5.
+- [ ] Treg account + token (PROV-01). Highest leverage action for the demo.
+- [ ] Supabase project (DB-01); API host choice (DEP-02).
+- [ ] Decide whether to apply for Wispr's developer API (PROV-05).
+- [ ] Confirm Round 2 requirements on the dashboard (format, video length, repo visibility).
+
+---
+
+## 16. Run log
+
+*Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-29 · Claude (Opus 5.5) · initial build
+- **Changed:** created the monorepo; contracts; Rewind engine with Memory + SQL stores; Postgres migrations (core + RLS); EN/HI/Hinglish rule compiler with model guard; Treg + Replay providers (endpoint IDs from Treg's open-source catalogue); bounded executor; deterministic synthesis + price join; brief/Obsidian/JSON Canvas exports; Fastify API with SSE; Python media worker (segmentation, CLI, WhisperX pipeline); landing page (Thread hero with arc-length Béziers and analytic springs, live compiler playground) and the workspace; scripts `demo:replay` and `capture:fixtures`; docs.
+- **Verified:** `pnpm check`: 49 vitest tests (incl. the 20 Rewind invariants on PGlite), typecheck clean, web build OK; `pytest` 5 passed; Playwright drove the whole workspace journey against the running API (zero console errors); screenshots reviewed at 1440 px and 390 px. Fixed a bug found in review: the Reddit normaliser turned synthetic permalinks into reddit.com URLs (regression test added).
+- **Not verified:** any live Treg / Composio / WhisperX call; RLS on real Supabase; extension; deploy.
+- **Next:** PROV-01 (Charan: Treg token) → PROV-02 captured fixture → DEP-01/02 → EXT-01 (Codex) → WEB-03 Wispr dictation clip.
+- **Blocked:** collaborator invite (proxy), so Charan adds `harshsinha-12` manually.
