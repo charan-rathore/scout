@@ -254,17 +254,11 @@ export class Rewind {
   }
 
   async finishRun(runId: string, status: Run["status"], stats: RunStats, errors: Run["errors"] = []) {
-    const run = await this.store.getRun(runId);
-    if (!run) throw notFound("Run");
-    if (run.status === "cancelled") return run; // cancellation wins
-    return this.store.updateRun(runId, { status, stats, errors, finishedAt: this.stamp() });
+    return this.store.closeRun(runId, { status, stats, errors, finishedAt: this.stamp() });
   }
 
   async cancelRun(runId: string) {
-    const run = await this.store.getRun(runId);
-    if (!run) throw notFound("Run");
-    if (TERMINAL.includes(run.status)) return run;
-    return this.store.updateRun(runId, { status: "cancelled", finishedAt: this.stamp() });
+    return this.store.closeRun(runId, { status: "cancelled", finishedAt: this.stamp() });
   }
 
   async getRun(runId: string) {

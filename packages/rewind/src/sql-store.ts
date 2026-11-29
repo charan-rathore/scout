@@ -1,6 +1,6 @@
 import { Evidence, Investigation, Revision, Run } from "@scout/contracts";
 import { conflict, notFound } from "./errors.js";
-import { projectEvidenceId, type IdempotentHit, type RewindStore, type TaskResultRecord, type Totals } from "./store.js";
+import { projectEvidenceId, runIsOpen, type IdempotentHit, type RewindStore, type RunClosure, type TaskResultRecord, type Totals } from "./store.js";
 
 /** The smallest SQL surface we need. Adapters exist for PGlite and node-postgres. */
 export interface SqlClient {
@@ -145,18 +145,18 @@ export class SqlStore implements RewindStore {
     const { rows } = await this.db.query(`select * from runs where id = $1`, [id]);
     return rows[0] ? this.toRun(rows[0]) : null;
   }
-  async updateRun(id: string, patch: Partial<Run>) {
-    const cur = await this.getRun(id);
-    if (!cur) throw notFound("Run");
-    const next = { ...cur, ...patch };
-    await this.db.query(`update runs set status = $2, stats = $3, errors = $4, finished_at = $5 where id = $1`, [
-      id,
-      next.status,
-      j(next.stats),
-      j(next.errors),
-      next.finishedAt ?? null,
-    ]);
-    return next;
+  async closeRun(id: string, patch: RunClosure) {
+    return this.db.transaction(async (tx) => {
+      const { rows } = await tx.query(`select * from runs where id = $1 for update`, [id]);
+      if (!rows[0]) throw notFound("Run");
+      const current = this.toRun(rows[0]);
+      if (!runIsOpen(current.status)) return current;
+      const next = { ...current, ...patch };
+      await tx.query(`update runs set status = $2, stats = $3, errors = $4, finished_at = $5 where id = $1`, [
+        id, next.status, j(next.stats), j(next.errors), next.finishedAt ?? null,
+      ]);
+      return next;
+    });
   }
   async runsFor(investigationId: string) {
     const { rows } = await this.db.query(`select * from runs where investigation_id = $1 order by started_at`, [investigationId]);

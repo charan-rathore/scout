@@ -53,7 +53,7 @@ export interface RewindStore {
 
   createRun(run: Run): Promise<void>;
   getRun(id: string): Promise<Run | null>;
-  updateRun(id: string, patch: Partial<Pick<Run, "status" | "stats" | "errors" | "finishedAt">>): Promise<Run>;
+  closeRun(id: string, patch: RunClosure): Promise<Run>;
   runsFor(investigationId: string): Promise<Run[]>;
 
   /** Dedupes on (projectId, contentHash); returns the stored record. */
@@ -63,6 +63,9 @@ export interface RewindStore {
   taskResults(investigationId: string): Promise<TaskResultRecord[]>;
   totals(): Promise<Totals>;
 }
+
+export type RunClosure = Pick<Run, "status" | "finishedAt"> & Partial<Pick<Run, "stats" | "errors">>;
+export const runIsOpen = (status: Run["status"]) => status === "queued" || status === "running";
 
 /** Convert provider identity into a storage identity without changing existing receipts. */
 export function projectEvidenceId(projectId: string, contentHash: string): string {
@@ -123,10 +126,10 @@ export class MemoryStore implements RewindStore {
   async getRun(id: string) {
     return clone(this.runs.get(id) ?? null);
   }
-  async updateRun(id: string, patch: Partial<Run>) {
+  async closeRun(id: string, patch: RunClosure) {
     const run = this.runs.get(id);
     if (!run) throw notFound("Run");
-    Object.assign(run, clone(patch));
+    if (runIsOpen(run.status)) Object.assign(run, clone(patch));
     return clone(run);
   }
   async runsFor(investigationId: string) {

@@ -217,6 +217,17 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(v2.evidence.find((e) => e.title === "Late dear")?.applicability ?? "excluded").toBe("excluded");
   });
 
+  it("commits at most one terminal state when cancel and finish race", async () => {
+    const created = await rw.create(P, createOp);
+    const run = await rw.startRun(created.investigation.id, 1, "replay");
+    const [cancelled, finished] = await Promise.all([
+      rw.cancelRun(run.id),
+      rw.finishRun(run.id, "completed", run.stats),
+    ]);
+    expect(cancelled.status).toBe(finished.status);
+    expect((await rw.getRun(run.id))?.status).toBe(cancelled.status);
+  });
+
   it("never adds evidence from a later rerun to an older revision with the same key", async () => {
     const { investigation } = await rw.create(P, createOp);
     const id = investigation.id;
