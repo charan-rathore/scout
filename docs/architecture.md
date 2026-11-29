@@ -85,3 +85,5 @@ Consequences: revisions are immutable for free, restore costs nothing, late resu
 ## Cache keys
 
 `taskCacheKey(kind, scope)` = kind + sha256 of the **normalised** scope fields that task reads (`TASK_DEPENDENCIES`). Customer discussions don't read `priceMax`, so a price change leaves their key, and their evidence, untouched. The executor's response cache is keyed by `provider | cacheKey`, scoped per project, and persisted in Postgres (`research_cache`, 6 h TTL) so restarts and extra instances don't pay twice. A user may lower the per-run call cap; the server cap always applies, and each run records the limits it was held to.
+
+Background reading and the ideas we took from it: [research.md](research.md).

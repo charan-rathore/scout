@@ -90,7 +90,7 @@ Build locally exactly as Vercel does: `node scripts/vercel-build.mjs` → `.verc
 | **Media Fingerprint** | Python worker: FFmpeg → WhisperX word alignment → labelled segments (hook, product, demo, offer) with exact seconds. Index once, query many times. |
 | **Exports** | Source-linked creative brief (Markdown, or Google Docs via Composio) and an Obsidian vault with a JSON Canvas research map. |
 
-Architecture and trust boundaries: [docs/architecture.md](docs/architecture.md) · Design system: [docs/design-system.md](docs/design-system.md) · Providers and licences: [docs/providers-and-licensing.md](docs/providers-and-licensing.md) · Demo script: [docs/demo.md](docs/demo.md)
+Architecture and trust boundaries: [docs/architecture.md](docs/architecture.md) · Design system: [docs/design-system.md](docs/design-system.md) · Providers and licences: [docs/providers-and-licensing.md](docs/providers-and-licensing.md) · Demo script: [docs/demo.md](docs/demo.md) · Research behind it: [docs/research.md](docs/research.md)
 
 ## Numbers we can stand behind (so far)
 
