@@ -164,7 +164,7 @@
                         <Rectangle width="144" height="308" name="Crop bounds"/>
                     </Shape>
                 </Node>
-                <Bone length="45" rotation="-0.32" name="Front elbow">
+                <Bone length="45" rotation="-0.32" name="Front elbow" id="0:251">
                     <Node x="0" y="0" scaleX="0.23" scaleY="0.23" rotation="-1.63" name="Forearm">
                         <ClippingShape sourceId="0:202" name="Atlas clip"/>
                         <Image x="-169" y="-529" originX="0" originY="0" assetId="0:200" name="Forearm artwork"/>
@@ -173,7 +173,26 @@
                         </Shape>
                     </Node>
                     <Bone length="2" name="Front wrist">
-                        <Node x="0" y="0" scaleX="0.18" scaleY="0.18" rotation="-1.55" name="Hand">
+                        <Shape opacity="0" name="Pointing hand" id="0:254">
+                            <PointsPath name="Silhouette" isClockwise="true">
+                                <StraightVertex x="-2" y="-4"/>
+                                <StraightVertex x="5" y="-4"/>
+                                <StraightVertex x="9" y="-6"/>
+                                <StraightVertex x="12" y="-6"/>
+                                <StraightVertex x="13" y="-3"/>
+                                <StraightVertex x="22" y="-2"/>
+                                <StraightVertex x="24" y="0"/>
+                                <StraightVertex x="23" y="2"/>
+                                <StraightVertex x="14" y="2"/>
+                                <StraightVertex x="14" y="5"/>
+                                <StraightVertex x="11" y="7"/>
+                                <StraightVertex x="4" y="7"/>
+                                <StraightVertex x="-2" y="4"/>
+                            </PointsPath>
+                            <Fill name="Skin"><SolidColor colorValue="FFD28C5C" name="Skin"/></Fill>
+                            <Stroke thickness="0.8" join="round" name="Contour"><SolidColor colorValue="FF141414" name="Ink"/></Stroke>
+                        </Shape>
+                        <Node x="0" y="0" scaleX="0.18" scaleY="0.18" rotation="-1.55" name="Hand" id="0:253">
                             <ClippingShape sourceId="0:203" name="Atlas clip"/>
                             <Image x="-458" y="-563" originX="0" originY="0" assetId="0:200" name="Hand artwork"/>
                             <Shape x="8" y="83" name="Hand crop" id="0:203">
@@ -289,7 +308,9 @@
                     </Shape>
                 </Node>
             </Node>
-            <NestedArtboard x="-140" y="-108" artboardId="0:1" isStateful="true" name="Board"/>
+            <Node name="Board axial roll" id="0:252">
+                <NestedArtboard x="-140" y="-108" artboardId="0:1" isStateful="true" name="Board"/>
+            </Node>
         </Node>
         <Event name="pop" id="0:245"/>
         <Event name="land" id="0:246"/>
@@ -307,6 +328,34 @@
             <KeyedObject objectId="0:223">
                 <KeyedProperty propertyKey="13"><KeyFrameDouble value="-65"/></KeyedProperty>
                 <KeyedProperty propertyKey="14"><KeyFrameDouble value="-23"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:238">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="388"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:251">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="-0.32"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:252">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:253">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:254">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0"/>
+                </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
         <LinearAnimation duration="30" name="Crouch contact" id="0:232">
@@ -426,12 +475,188 @@
                 <KeyedProperty property="trigger"><KeyFrameCallback frame="35"/></KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
+        <LinearAnimation duration="47" name="Kickflip contact" id="0:255">
+            <KeyedObject objectId="0:238">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="388"/>
+                    <KeyFrameDouble frame="6" value="388"/>
+                    <KeyFrameDouble frame="18" value="335"/>
+                    <KeyFrameDouble frame="24" value="325"/>
+                    <KeyFrameDouble frame="41" value="388"/>
+                    <KeyFrameDouble frame="47" value="388"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="6" value="-0.24"/>
+                    <KeyFrameDouble frame="20" value="-0.12"/>
+                    <KeyFrameDouble frame="30" value="0.1"/>
+                    <KeyFrameDouble frame="41" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:252">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="10" value="1"/>
+                    <KeyFrameDouble frame="16" value="0.04"/>
+                    <KeyFrameDouble frame="22" value="-1"/>
+                    <KeyFrameDouble frame="29" value="-0.05"/>
+                    <KeyFrameDouble frame="35" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="220"/>
+                    <KeyFrameDouble frame="6" value="239"/>
+                    <KeyFrameDouble frame="17" value="185"/>
+                    <KeyFrameDouble frame="24" value="176"/>
+                    <KeyFrameDouble frame="36" value="199"/>
+                    <KeyFrameDouble frame="42" value="236"/>
+                    <KeyFrameDouble frame="47" value="220"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:222">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="-23"/>
+                    <KeyFrameDouble frame="11" value="-23"/>
+                    <KeyFrameDouble frame="16" value="-65"/>
+                    <KeyFrameDouble frame="29" value="-64"/>
+                    <KeyFrameDouble frame="35" value="-23"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:223">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="-23"/>
+                    <KeyFrameDouble frame="11" value="-23"/>
+                    <KeyFrameDouble frame="18" value="-66"/>
+                    <KeyFrameDouble frame="29" value="-63"/>
+                    <KeyFrameDouble frame="35" value="-23"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="2.02"/>
+                    <KeyFrameDouble frame="10" value="2.45"/>
+                    <KeyFrameDouble frame="25" value="3.23"/>
+                    <KeyFrameDouble frame="38" value="2.24"/>
+                    <KeyFrameDouble frame="47" value="2.02"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.94"/>
+                    <KeyFrameDouble frame="10" value="0.64"/>
+                    <KeyFrameDouble frame="25" value="-0.24"/>
+                    <KeyFrameDouble frame="37" value="0.42"/>
+                    <KeyFrameDouble frame="47" value="0.94"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:245">
+                <KeyedProperty property="trigger"><KeyFrameCallback frame="6"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:246">
+                <KeyedProperty property="trigger"><KeyFrameCallback frame="41"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="24" name="Grind contact" id="0:256">
+            <KeyedObject objectId="0:238">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="388"/>
+                    <KeyFrameDouble frame="18" value="377"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="18" value="0.025"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="220"/>
+                    <KeyFrameDouble frame="18" value="228"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="2.02"/>
+                    <KeyFrameDouble frame="18" value="2.76"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.94"/>
+                    <KeyFrameDouble frame="18" value="0.26"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="24" name="Point at CTA" id="0:257">
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="220"/>
+                    <KeyFrameDouble frame="18" value="216"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="2.02"/>
+                    <KeyFrameDouble frame="20" value="-0.04"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.94"/>
+                    <KeyFrameDouble frame="20" value="1.73"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:251">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="-0.32"/>
+                    <KeyFrameDouble frame="20" value="0.04"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:253">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="12" value="1"/>
+                    <KeyFrameDouble frame="13" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:254">
+                <KeyedProperty propertyKey="18">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="12" value="0"/>
+                    <KeyFrameDouble frame="13" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
         <StateMachine name="Contact study" id="0:230">
             <StateMachineLayer name="Body" id="0:233">
                 <EntryState x="0" y="0"><StateTransition stateToId="0:234"/></EntryState>
                 <AnyState x="0" y="-90"/>
                 <ExitState x="520" y="0"/>
                 <AnimationState x="160" y="0" animationId="0:231" id="0:234">
+                    <StateTransition stateToId="0:261" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:258" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:262" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:259" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:263" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:260" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
                     <StateTransition stateToId="0:250">
                         <TransitionViewModelCondition>
                             <TransitionPropertyViewModelComparator>
@@ -495,6 +720,36 @@
                         </TransitionViewModelCondition>
                     </StateTransition>
                 </AnimationState>
+                <AnimationState x="340" y="160" animationId="0:255" reset="true" id="0:261">
+                    <StateTransition stateToId="0:234" duration="150" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:258" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="235" animationId="0:256" reset="true" id="0:262">
+                    <StateTransition stateToId="0:234" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:259" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="310" animationId="0:257" reset="true" id="0:263">
+                    <StateTransition stateToId="0:234" duration="150">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:260" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
             </StateMachineLayer>
         </StateMachine>
     </Artboard>
@@ -502,10 +757,16 @@
         <ViewModelPropertyBoolean name="crouch" id="0:241"/>
         <ViewModelPropertyBoolean name="push" id="0:244"/>
         <ViewModelPropertyBoolean name="ollie" id="0:248"/>
+        <ViewModelPropertyBoolean name="kickflip" id="0:258"/>
+        <ViewModelPropertyBoolean name="grind" id="0:259"/>
+        <ViewModelPropertyBoolean name="point" id="0:260"/>
         <ViewModelInstance exports="true" name="Default" id="0:242">
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:241"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:244"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:248"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:258"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:259"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:260"/>
         </ViewModelInstance>
     </ViewModel>
 </Rive>

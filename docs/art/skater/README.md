@@ -17,11 +17,14 @@ rive docs/art/skater --screenshot=/tmp/scout-board-ollie.png --data=previewTrick
 rive docs/art/skater --screenshot=/tmp/scout-board-kickflip.png --data=previewTrick=2 --advance=20
 rive docs/art/skater --artboard="Scout character" --screenshot=/tmp/scout-push.png --data=push=true --advance=24
 rive docs/art/skater --artboard="Scout character" --screenshot=/tmp/scout-ollie.png --data=ollie=true --advance=40
+rive docs/art/skater --artboard="Scout character" --screenshot=/tmp/scout-kickflip.png --data=kickflip=true --advance=27
+rive docs/art/skater --artboard="Scout character" --screenshot=/tmp/scout-grind.png --data=grind=true --advance=27
+rive docs/art/skater --artboard="Scout character" --screenshot=/tmp/scout-point.png --data=point=true --advance=30
 ```
 
 ## Character and web integration
 
-- Polish the cutout seams or skin the joint layers. Add full-body kickflip, grind and pointing poses. The board-only kickflip is available for reference.
-- Connect the web sound toggle to the rig’s frame events. The character ollie emits `pop` at frame 7 and `land` at frame 35. Extend the same events to other tricks as they are rigged.
+- Polish the cutout seams or skin the joint layers. The full character now has local standing, crouch, push, ollie, kickflip, grind and pointing previews.
+- Connect the web sound toggle to the rig’s frame events. The character ollie emits `pop` at frame 7 and `land` at frame 35. The kickflip emits them at frames 6 and 41.
 - Keep the viewport route and sound separate from the rig. Reuse the existing Catmull–Rom and damping functions, take anchors from the ask box, numbers rule, story, receipt edge, FAQ and closing button, and measure text exclusions during layout updates. The workspace uses completed searches, cache hits and revision changes as events.
 - Add the final export to `apps/web/public/skater.riv` after reviewing the full rig. Verify a static pointing pose for reduced motion, playback suspension off-screen, text clearance, desktop and phone-width recordings, and frame times on a mid-range Android device.
