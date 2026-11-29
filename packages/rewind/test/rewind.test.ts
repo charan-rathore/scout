@@ -217,6 +217,17 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(v2.evidence.find((e) => e.title === "Late dear")?.applicability ?? "excluded").toBe("excluded");
   });
 
+  it("commits at most one terminal state when cancel and finish race", async () => {
+    const created = await rw.create(P, createOp);
+    const run = await rw.startRun(created.investigation.id, 1, "replay");
+    const [cancelled, finished] = await Promise.all([
+      rw.cancelRun(run.id),
+      rw.finishRun(run.id, "completed", run.stats),
+    ]);
+    expect(cancelled.status).toBe(finished.status);
+    expect((await rw.getRun(run.id))?.status).toBe(cancelled.status);
+  });
+
   it("totals count runs and evidence without exposing content", async () => {
     const c = await rw.create(P, createOp);
     await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "T ad", { priceInr: 300 })], consumer_discussions: [ev("consumer_discussions", "T post")] });
