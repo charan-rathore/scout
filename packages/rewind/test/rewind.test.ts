@@ -225,6 +225,21 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(t.evidence).toEqual({ comparable_ads: 1, consumer_discussions: 1 });
   });
 
+  it("preserves both projects' receipts for an identical provider observation", async () => {
+    const first = await rw.create(P, createOp);
+    const secondProject = "another_project";
+    const second = await rw.create(secondProject, createOp);
+    const row = ev("comparable_ads", "Shared public ad");
+    for (const [projectId, commit] of [[P, first], [secondProject, second]] as const) {
+      const run = await rw.startRun(commit.investigation.id, 1, "replay");
+      const task = commit.revision.plan.find((task) => task.kind === "comparable_ads")!;
+      await rw.publishTaskResult(projectId, run.id, { kind: task.kind, cacheKey: task.cacheKey, ok: true, evidence: [row] });
+    }
+    for (const [projectId, commit] of [[P, first], [secondProject, second]] as const) {
+      expect((await rw.view(projectId, commit.investigation.id)).evidence.map(({ title }) => title)).toEqual([row.title]);
+    }
+  });
+
   it("tenants are isolated", async () => {
     const c = await rw.create(P, createOp);
     await expect(rw.view("someone_else", c.investigation.id)).rejects.toMatchObject({ code: "not_found" });
