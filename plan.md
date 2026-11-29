@@ -409,6 +409,7 @@ Database: Supabase → `DATABASE_URL=<session pooler URI> pnpm db:migrate`. Medi
 - Vercel: retried `create_git_project` and `create_project`; both return 403. The connector can read but not create projects, and the Vercel GitHub app is access-restricted. Owner action in §15 is unchanged.
 - Verified: typecheck, 93 tests; Playwright screenshots at 1440/390 with no page errors.
 - Next: Codex queue in the handover doc. LLM-01 is gated on EV-04.
+- Follow-up (00:35): compose now passes `DATABASE_SSL`, `DATABASE_CA_CERT`, `SARVAM/OPENAI/BOLNA_API_KEY` (it already had a `/v1/health` healthcheck). Added a test that `integrationsFrom` returns booleans only and never a key value. 94 tests pass.
 
 ### 2026-11-29 (23:50 IST) · Claude (Opus 5.5) · Vercel deploy + key vault (OPS-02)
 - Added: shared `bootstrap.ts`, Vercel function entry with `waitUntil`, Build Output API script, root `vercel.json`; `SARVAM/OPENAI/BOLNA_API_KEY` in config; `/v1/health.integrations` (booleans). README vault procedure; §8 "next ten" backlog with lanes and steps; §13–§15 updated.

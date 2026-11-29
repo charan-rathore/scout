@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.js";
+import { integrationsFrom, loadConfig } from "../src/config.js";
 
 describe("loadConfig", () => {
   it("starts with an empty environment (replay, local database, no keys)", () => {
@@ -20,5 +20,15 @@ describe("loadConfig", () => {
   it("live mode without a token fails loudly instead of silently falling back to replay", () => {
     expect(() => loadConfig({ SCOUT_MODE: "live", TREG_TOKEN: "" })).toThrow(/TREG_TOKEN/);
     expect(loadConfig({ SCOUT_MODE: "live", TREG_TOKEN: "t" }).SCOUT_MODE).toBe("live");
+  });
+});
+
+describe("integrationsFrom", () => {
+  it("reports booleans only and never leaks a key value", () => {
+    const secret = "sk-test-DO-NOT-LEAK-123";
+    const i = integrationsFrom(loadConfig({ OPENAI_API_KEY: secret, SARVAM_API_KEY: "  ", COMPOSIO_API_KEY: "x" }));
+    expect(i).toEqual({ database: false, treg: false, composio: false, sarvam: false, openai: true, bolna: false });
+    expect(JSON.stringify(i)).not.toContain(secret);
+    expect(Object.values(i).every((v) => typeof v === "boolean")).toBe(true);
   });
 });

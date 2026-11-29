@@ -9,7 +9,7 @@ You are working on **Scout** (github.com/charan-rathore/scout, MIT). Scout is a 
 ## Before you touch code
 1. Read `AGENTS.md`, then `plan.md` §1 (status), §4 (architecture), §5 (file ownership), §8 (backlog, especially "Now: the next ten") and the newest entries in §16 (run log).
 2. Work from branch `claude/WEB-06-landing-v2` (PR #2) until it is merged into `main`. Then branch from `main`. Name branches `codex/<ID>-short-name`.
-3. Setup: Node 22, `corepack enable`, `pnpm install`. Check with `pnpm check` (typecheck + 93 tests + build). Python worker: `pip install -r workers/media/requirements.txt`, `pytest workers/media`.
+3. Setup: Node 22, `corepack enable`, `pnpm install`. Check with `pnpm check` (typecheck + 94 tests + build). Python worker: `pip install -r workers/media/requirements.txt`, `pytest workers/media`.
 4. Local stack with no keys: `docker compose up` → http://localhost:8080 (replay mode, labelled sample data). Or `pnpm dev` (API :8787, web :5173).
 
 ## Rules that are not negotiable
