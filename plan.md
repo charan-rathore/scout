@@ -400,6 +400,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
 - **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
 
+### 2026-11-30 · Claude (Sonnet 5.5) · fix: unclosed CSS brace on main
+- **Changed:** closed the `.variants` rule in `apps/web/src/styles/app.css`. A merge-conflict resolution had dropped its `}`, so the AI badge, level meter, "I heard" line and chips (everything after it) were swallowed as nested CSS and unstyled.
+- **Found by:** the Docker build warning `Expected "}" to go with "{"` on a clean export of `main`. Behavior tests could not catch it; they do not assert styling.
+- **Verified:** brace depth 0, `vite build` with no CSS warning, the real-AI browser test and a screenshot of the badge and chips.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · phone channel, real-data fixes, "I heard"
 - **Changed:** `apps/api/src/phone.ts` + `bolna.ts` + `scripts/bolna-agent.ts|bolna-call.ts` + `docs/phone.md` (Bolna voice agent calls `POST /v1/phone/ask`); shared spoken replies in `@scout/exports` (a restore no longer claims new searches; Hindi insights) so web and phone speak the same words, with no contract change; the amount-pattern fix (`₹500, keep` was ₹5,00,000); the "I heard" line and searching-for chips. Captured and inspected real Treg responses for all three endpoints (kept outside the repo: real public posts and ads).
 - **Verified:** live-mode API journey on real Treg (create 3.1 s, revise 2.9 s, 0 errors); the real model through `/v1/phone/ask` over HTTP; `pnpm check` 122+ tests; offline e2e 22/22; real-AI e2e 11/11. Bolna key valid (read-only `/user/me`); **no call placed, no agent created**.
