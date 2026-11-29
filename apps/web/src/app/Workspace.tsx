@@ -92,9 +92,14 @@ export function Workspace() {
 
   const id = view?.investigation.id;
   const running = view?.run?.status === "running";
+  const shownId = useRef<string | undefined>(undefined);
+  shownId.current = id;
 
-  const refresh = useCallback(async (invId: string, rev?: number) => {
+  // `background` refreshes (polling, events) must never undo the user's navigation: if they clicked
+  // "New investigation" or opened another one while the request was in flight, drop the answer.
+  const refresh = useCallback(async (invId: string, rev?: number, background = false) => {
     const v = await api.get(invId, rev);
+    if (background && shownId.current !== invId) return v;
     setView(v);
     return v;
   }, []);
@@ -102,8 +107,8 @@ export function Workspace() {
   // live progress: events are hints, state comes from GET; polling is the fallback
   useEffect(() => {
     if (!id || !running) return;
-    const off = subscribe(id, () => void refresh(id).catch(() => undefined));
-    const poll = setInterval(() => void refresh(id).catch(() => undefined), 900);
+    const off = subscribe(id, () => void refresh(id, undefined, true).catch(() => undefined));
+    const poll = setInterval(() => void refresh(id, undefined, true).catch(() => undefined), 900);
     return () => {
       off();
       clearInterval(poll);
