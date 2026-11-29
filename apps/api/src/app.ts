@@ -71,6 +71,7 @@ export interface AppDeps {
   /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
   phoneSecret?: string;
   storeKind: string;
+  background?: (work: Promise<unknown>) => void;
   logger?: boolean;
   /** Per-project provider response cache; defaults to in-process memory. */
   cacheFor?: (projectId: string) => ResponseCache;
@@ -130,7 +131,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const run = await rewind.startRun(revision.investigationId, revision.number, deps.provider.mode);
     const ac = new AbortController();
     controllers.set(run.id, ac);
-    void executePlan({
+    const work = executePlan({
       rewind,
       provider: deps.provider,
       projectId,
@@ -144,6 +145,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     })
       .catch((e) => app.log.error(e))
       .finally(() => controllers.delete(run.id));
+    deps.background?.(work);
     return run;
   };
 
