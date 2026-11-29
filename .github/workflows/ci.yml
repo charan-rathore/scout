@@ -18,6 +18,37 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm demo:replay
+  vercel-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/vercel-build.mjs
+      - run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Smoke test the generated build
+        env:
+          SCOUT_MODE: replay
+          SCOUT_REPLAY_LATENCY_MS: 0
+        run: |
+          node scripts/serve-vercel-output.mjs &
+          trap 'kill "$!"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8080/v1/health
+          python scripts/e2e-vercel.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scout-vercel-smoke
+          path: ${{ runner.temp }}/scout-smoke/*.png
   python:
     runs-on: ubuntu-latest
     defaults:

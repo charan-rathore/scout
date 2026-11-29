@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { MemoryStore, Rewind } from "@scout/rewind";
+import { applyPatch, MemoryStore, planTasks, Rewind, taskCacheKey } from "@scout/rewind";
 import {
   MemoryResponseCache,
   ProviderError,
@@ -12,6 +12,7 @@ import {
   parseInr,
   reconcilePrices,
   synthesise,
+  tregRequest,
   type ReplayFixture,
   type ResearchProvider,
 } from "@scout/research";
@@ -22,6 +23,32 @@ const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../fixtures/synt
 const P = "proj_demo";
 const DEMO_1 = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.";
 const DEMO_2 = "Actually, focus on products below ₹500, but keep the earlier customer research.";
+
+it("only reuses marketplace evidence when the canonical query inputs match", () => {
+  const { scope } = compileRules(DEMO_1) as CreateInvestigationOp;
+  const previous = applyPatch(scope, { topics: ["White Cast"] });
+  const equivalent = applyPatch(scope, { topics: [" white cast "] });
+  const changed = applyPatch(scope, { topics: ["sticky feel"] });
+  const key = taskCacheKey("price_check", previous);
+
+  expect(tregRequest("price_check", equivalent)).toEqual(tregRequest("price_check", previous));
+  expect(taskCacheKey("price_check", equivalent)).toBe(key);
+  expect(tregRequest("price_check", changed)).not.toEqual(tregRequest("price_check", previous));
+  expect(planTasks({
+    previous,
+    next: changed,
+    existingTasks: ["price_check"],
+    requested: [],
+    preserve: [],
+    completed: new Map([[key, 1]]),
+    previousKeys: new Map([["price_check", key]]),
+  })).toEqual([expect.objectContaining({
+    kind: "price_check",
+    action: "run",
+    changedDependencies: ["topics"],
+    cacheKey: expect.not.stringMatching(key),
+  })]);
+});
 
 describe("normalisers", () => {
   it("parses INR and rejects other currencies", () => {

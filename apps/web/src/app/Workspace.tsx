@@ -85,7 +85,9 @@ export function Workspace() {
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => pref("scout.voiceLang", "hi-IN", isVoiceLang));
   const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
   const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
-  const speakNext = useRef(false); // the next finished run was asked for by voice: read it out
+  // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
+  // so a re-render with the previous (already finished) view can never read out the wrong result.
+  const speakNext = useRef<{ id: string; rev: number } | null>(null);
   const [heard, setHeard] = useState<{ id: string; rev: number; text: string } | null>(null); // what the user said, shown beside what Scout understood
   const [caps, setCaps] = useState<AiCapabilities | null>(null); // which AI tier serves speech and understanding
   const [serverFailed, setServerFailed] = useState(false); // server speech failed once: stay on browser speech this session
@@ -142,11 +144,12 @@ export function Workspace() {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
-    speakNext.current = viaVoice && readAloud;
+    speakNext.current = null;
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
         const v = await api.create(words, captureId, maxCalls);
+        if (viaVoice && readAloud) speakNext.current = { id: v.investigation.id, rev: v.revision.number };
         setView(v);
         setViewing(null);
         setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
@@ -156,9 +159,9 @@ export function Workspace() {
         if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
-          speakNext.current = false;
           if (viaVoice) tell(spokenAck("export", voiceLang));
         } else {
+          if (viaVoice && readAloud) speakNext.current = { id: r.investigation.id, rev: r.revision.number };
           setView(r);
           setHeard({ id: r.investigation.id, rev: r.revision.number, text: words });
         }
@@ -169,13 +172,11 @@ export function Workspace() {
       if (err.code === "clarification_needed") {
         const d = err.details as { options?: string[] } | undefined;
         setNotice({ tone: "ask", text: err.message, options: d?.options });
-        speakNext.current = false;
         if (viaVoice) tell([err.message, d?.options?.length ? (voiceLang === "hi-IN" ? `विकल्प: ${d.options.join(", ")}।` : `For example: ${d.options.join(", ")}.`) : ""].filter(Boolean).join(" "));
       } else if (err.code === "revision_conflict" && view) {
         await refresh(view.investigation.id);
         setNotice({ tone: "info", text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies." });
       } else setNotice({ tone: "error", text: err.message });
-      if (err.code !== "clarification_needed") speakNext.current = false;
     } finally {
       setBusy(false);
     }
@@ -265,10 +266,12 @@ export function Workspace() {
 
   // Read the result out once the run that voice started has finished.
   useEffect(() => {
-    if (!view || !speakNext.current) return;
+    const target = speakNext.current;
+    if (!view || !target) return;
+    if (view.investigation.id !== target.id || view.revision.number !== target.rev) return; // not the revision we asked for
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
-    speakNext.current = false;
+    speakNext.current = null;
     void speakSmart(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang, serverVoiceOut);
   }, [view, voiceLang, replay, serverVoiceOut]);
   useEffect(() => stopSpeaking, []);
