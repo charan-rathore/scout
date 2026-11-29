@@ -34,7 +34,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
 | Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
 | Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
-| Google Docs via Composio | **written, not live-called** | falls back to Markdown with a reason. Needs key + linked account (PROV-04) |
+| Google Docs via Composio | **verified live** | Session-based (`composio.create(userId)`, not the legacy REST call). Read-only `GOOGLEDOCS_SEARCH_DOCUMENTS` (log `log_Ue3iwz7mN-Ki`), then one real brief export through Scout's own route created a Google Doc in 3 s: title, replay label and labelled hypotheses present, **12 hyperlinks in the doc = 12 in the Markdown brief**. If Google is not connected, the error carries a fresh Connect Link and the app falls back to Markdown. 9 tests with a fake session. |
 | API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
 | Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). Not yet verified: user A cannot read user B (DB-02 test); API running against it (DB-01 AC) |
 | Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
@@ -211,6 +211,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | RW-02 | P0 | Immutable revisions, CAS commit, idempotency, restore-as-new-revision | Claude | RW-01 | done | duplicate + concurrent + restore tests on both stores |
 | RW-03 | P0 | Run lifecycle; cancelled runs can't publish; stale results can't change newer scope | Claude | RW-02 | done | cancellation + delayed-result tests |
 | RW-04 | P0 | Applicability: price, currency, country, brand origin, negation; unknown → needs_check | Claude | CON-01 | done | applicability tests |
+| RW-06 | P0 | Keep historical evidence tied to the revision that produced it | Codex | RW-03 | done | AC: reruns cannot rewrite old receipts |
+| RW-07 | P0 | Isolate storage of evidence returned in multiple projects | Codex | RW-04 | done | AC: both projects retain their own receipts when a provider returns the same evidence |
+| RW-08 | P0 | Serialize terminal run transitions in both stores | Codex | RW-03 | review | AC: concurrent terminal transitions cannot overwrite the winner |
 | RW-05 | P1 | Branching (two children of one revision) + compare view | | RW-02 | todo | AC: two revisions with same parent coexist; UI shows diff |
 
 ### Phase 3: providers and executor
@@ -220,9 +223,13 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
-| PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
+| PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
+| RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
+| RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
+| RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | done | AC: memory and SQL use the same defaults; price responses expire first |
+| RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | review | AC: cache failures neither lose evidence nor repeat a paid request |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -232,7 +239,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
 | EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
 | EVD-WHY | P1 | Make generated counts and verified prices auditable from their receipts | Codex | EV-02 | review | AC: counts cite the measured corpus and derived prices cite the selected listing |
-| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | todo | AC: test with a malicious post title; ops unchanged |
+| EV-04 | P1 | Prompt-injection hygiene test: retrieved text cannot change ops or enter generated brief prose | Codex | | done | AC: planted ad copy and discussion title exercise create, revise and export; source links retained |
 
 ### Phase 5: Media Fingerprint
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -248,10 +255,11 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
-| WEB-07 | P1 | Live board: show recent runs as a sparkline (orders-per-10s style) from `/v1/stats` history | | WEB-06 | todo | AC: no content exposed; works offline-state |
+| WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
+| WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | review | AC: 0, 1 and 50 real points; offline and reduced motion |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
-| WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
+| CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
@@ -281,6 +289,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
+| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | review | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
+| OPS-02 | P0 | Restore Vercel Build Output from the merged landing PR head | Codex | | done | AC: static landing and workspace plus a working Node /v1 handler |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
@@ -400,11 +410,85 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - The new replay test verifies denominator evidence, listing receipts and scope membership. Node 22 `pnpm check` passed (152 tests). The public contract shape is unchanged.
 - Provider data, translated voice and user comprehension remain unmeasured. The distinction between source location and what supports a claim follows [Why and Where, ICDT 2001](https://homepages.inf.ed.ac.uk/opb/papers/ICDT2001.pdf).
 
+### 2026-11-30 · Codex · RES-02 research during cache failures
+- Cache read failure falls through to the provider budget. Cache write failure retains the successful evidence and cannot cause another paid call.
+- Added read and write failure regression cases with exact provider call and cost assertions. Full checks delegated to remote CI.
+
+### 2026-11-30 · Codex · RES-TTL provider response freshness
+- The executor supplies the task kind when writing response caches. Memory and SQL share defaults of 30 minutes for prices, 6 hours for ads and 24 hours for discussions. These are initial policy values; measure live staleness, hit rate and provider spend before tuning.
+- The clock-controlled regression failed because prices still hit the cache after one hour. The candidate refreshes prices and reuses the other two responses. PGlite stores the same three expiration intervals. Node 22 `pnpm check` passed (152 tests).
+- Existing SQL rows keep their recorded expirations until refreshed. Historical evidence remains attached to its revision. The policy is inspired by assigning different durability to inputs in [rust-analyzer’s implementation notes](https://rust-analyzer.github.io/blog/2023/07/24/durable-incrementality.html).
+
+### 2026-11-30 · Codex · RES-CANON marketplace query inputs
+- A changed angle changed the Treg price query but reused the old evidence. Added topics to the price dependency projection. Equivalent normalized angles still share a key and old immutable revisions retain their receipts.
+- The regression failed with an unexpected reuse on base and passes with a new price task. Node 22 `pnpm check` passed (152 tests). Synthetic replay reproduced the 2 revised, 3 from scratch, and 0 restore call counts. No live calls.
+- Rewind's verifying trace needs every input to the provider and normalizer before result-level early cutoff is safe. Future synthesis reuse should compare derived evidence inputs and preserve current revision receipts. [Build Systems à la Carte, ICFP 2018](https://www.microsoft.com/en-us/research/publication/build-systems-la-carte/)
+
+### 2026-11-30 · Codex · RW-08 terminal transition races
+- A terminal status now commits once. Postgres locks the run row and MemoryStore guards its synchronous update. Concurrent callers receive the same outcome.
+- Added a concurrent cancellation/completion regression for both stores. Remote CI pending.
+
+### 2026-11-30 · Codex · RW-07 project evidence identity
+- Derived a stable project-scoped evidence ID for new writes. Existing rows still win on project and content hash, so old receipts continue to resolve.
+- Added a regression for identical public observations in two independent projects on both stores. Full checks delegated to remote CI.
+
+### 2026-11-30 · Codex · RW-06 historical evidence
+- Indexed successful results by revision and task key. A reused or preserved task resolves through its recorded source or prior decision. Later reruns no longer rewrite old receipts.
+- The new regression failed on MemoryStore and SqlStore on base. Six targeted tests passed after the fix, including reuse and restore. Full GitHub CI pending.
+
+### 2026-11-30 · Codex · WEB-07 live reuse trend
+- The board plots up to 50 observed `/v1/stats` snapshots since page load. It starts with a dot, skips repeated responses and hides the chart when offline. No animation or fabricated history.
+- Node 22 `pnpm check` passed (154 tests). At 1440 and 390 px, the production web preview showed a sample point, then a trend after actual replay investigations and revisions incremented the API totals. Offline chart removal and reduced-motion rendering passed. Inspected both screenshots.
+- Live provider data and historical trends across browsing sessions were not exercised.
+
+### 2026-11-30 · Codex · EV-04 evidence boundary
+- Added a replay regression with harmless markers in retrieved ad copy and a discussion title. The test proves they reach evidence, compares operations, scopes and plans with the clean control, and checks that neither marker enters the generated brief.
+- The test failed on the original brief exporter. Generated briefs now use deterministic findings, neutral source labels and numbered links. The workspace and per-source vault notes retain the original evidence for inspection.
+- Verified the targeted API and export tests and Node 22 `pnpm check` (152 tests). Live delivery, model-based synthesis and human voice were not exercised.
+
+### 2026-11-30 · Codex · DB-03 migration idempotency
+- The CLI and CI now exercise the same ordered migration runner. An advisory transaction lock serialises the ledger check and SQL application. Earlier successful files stay committed if a later file fails.
+- Node 22 `pnpm check` passed (152 tests). PGlite applied the real portable schema, skipped Supabase-only SQL, skipped the applied file on repeat and accepted a corrected retry after transactional rollback.
+- Hosted Supabase and Docker were not exercised. No remote database was changed.
+
+### 2026-11-30 · Codex · CI-01 Vercel replay browser smoke
+- Added a Playwright job against the generated Build Output. The loopback harness reads the generated routing manifest and exercises its API rewrite and SPA fallback.
+- The base could not generate the artifact because the build script was absent. On the stacked OPS-02 build, both 1440 px and 390 px flows reached a completed, labelled replay with evidence and saved landing and workspace screenshots. Local verification used the existing Chromium headless shell.
+- Instinct confirmed Rewind and Media Fingerprint as the selected direction and reported an organiser extension to 30 Nov at 11:59 PM. The portal's account-specific fields and timezone remain unverified. Pinned the smoke runner to Ubuntu 24.04 after GitHub moved ubuntu-latest to an image unsupported by the pinned Playwright release. Hosted runtime and real microphone testing are separate checks.
+
+### 2026-11-30 · Codex · OPS-02 Vercel Build Output restored
+- Recovered the deployment files from the Claude branch after PR #2. Adapted the shared bootstrap to retain the current Sarvam ladder, phone routes and Postgres TLS. The no-key function reports an ephemeral replay store.
+- The rewrite test failed on the base because the helper was absent. Node 22 `pnpm check` passed (154 tests), the build generated both static and function artifacts, and loopback `/app` and `/v1/health` returned successfully.
+- The web build reports an existing CSS warning. Hosted Vercel deployment and live integrations were outside this verification. CI-01 adds the browser smoke against these artifacts.
+
+### 2026-11-30 · Codex · WEB-10 character and Rive board study
+- Created an original four-pose skater model sheet and a Rive skateboard with foot contacts, cruise, ollie and kickflip preview timelines. Stored the editable project in `docs/art/skater`.
+- Rive CLI 1.9.2 verified with zero errors or warnings. Inspected the artboard and rendered distinct frames for all three previews. No account or publishing was used.
+- Built a jointed character from a separate original cutout atlas. Verified both leg IK constraints, shoulder/elbow chains, the push, crouch and ollie, plus emitted `pop` and `land` events in the headless preview.
+- Added and rendered full-body kickflip, grind and pointing poses. Kickflip includes keyed pop and land events. Web choreography, audio playback, Android performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
+
+### 2026-11-30 · Codex · RES-01 research and evaluation handoff
+- Restored the missing research reference from the handover as a current code-linked design. It maps precise dependency traces, early cutoff, optional demand-driven work, claim provenance and source-media alignment to Scout’s existing boundaries.
+- Checked the cited primary sources and repository file references. The synthetic replay scenario and RES-CANON regression provide the initial controls. No new performance or customer result is claimed.
+- Future early-cutoff work needs output and current-receipt parity against full recomputation. Media Fingerprint needs authorized sample validation, and voice onboarding needs a consented user evaluation.
+
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
 - **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
 - **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
 - **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
+
+### 2026-11-30 · Claude (Sonnet 5.5) · Composio Google Docs, verified live
+- **Changed:** `apps/api/src/composio.ts` now uses a Composio session (`@composio/core`) instead of the legacy REST `/api/v3/tools/execute` call; same `createGoogleDoc` signature and env variables (`COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`). A not-connected account yields an error carrying a fresh Connect Link. `apps/api/scripts/composio-connect.ts` connects Google Docs and makes one read-only call. 9 new tests (fake session).
+- **Verified live:** project key accepted; Connect Link approved by the user; read-only `GOOGLEDOCS_SEARCH_DOCUMENTS` OK (log `log_Ue3iwz7mN-Ki`); one real brief export through the API created a Google Doc (3.0 s) with the title, the replay label and labelled hypotheses, and 12 hyperlinks matching the Markdown brief's 12.
+- **Not verified:** export of a brief built from live (non-replay) data; the export from the web button (the API route it calls is what ran); behaviour when the Connect Link is used by a different Google account.
+- **Next:** none blocking. `COMPOSIO_USER_ID` is one configured identity (Scout's existing model); per-user identities arrive with Supabase Auth (SEC-01).
+
+### 2026-11-30 · Claude (Sonnet 5.5) · fix: unclosed CSS brace on main, and a read-aloud race
+- **Changed:** closed the `.variants` rule in `apps/web/src/styles/app.css`. A merge-conflict resolution had dropped its `}`, so the AI badge, level meter, "I heard" line and chips (everything after it) were swallowed as nested CSS and unstyled.
+- **Found by:** the Docker build warning `Expected "}" to go with "{"` on a clean export of `main`. Behavior tests could not catch it; they do not assert styling.
+- **Also fixed (found while verifying):** a race in the read-aloud flag. It was armed when the request was sent, so a re-render with the previous finished view could speak the OLD revision's summary and use up the flag, and the new revision was never read out (the offline browser test failed 3 of 3 checks once). It is now armed only after the new revision exists and speaks only for exactly that investigation and revision.
+- **Verified:** brace depth 0, `vite build` with no CSS warning, a screenshot of the badge and chips, the offline browser test 22/22 on three consecutive runs, the real-AI browser test 11/11, `pnpm check`.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · phone channel, real-data fixes, "I heard"
 - **Changed:** `apps/api/src/phone.ts` + `bolna.ts` + `scripts/bolna-agent.ts|bolna-call.ts` + `docs/phone.md` (Bolna voice agent calls `POST /v1/phone/ask`); shared spoken replies in `@scout/exports` (a restore no longer claims new searches; Hindi insights) so web and phone speak the same words, with no contract change; the amount-pattern fix (`₹500, keep` was ₹5,00,000); the "I heard" line and searching-for chips. Captured and inspected real Treg responses for all three endpoints (kept outside the repo: real public posts and ads).

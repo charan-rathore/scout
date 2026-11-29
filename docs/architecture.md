@@ -1,6 +1,6 @@
 # Architecture
 
-A modular monolith (one Node API + one static web app) plus an offline Python worker. One database. No queues, caches or vector stores beyond what's listed here.
+A modular monolith (one Node API + one static web app) plus an offline Python worker. One database. No queues, caches or vector stores beyond what's listed here. For implementation tradeoffs and evaluation, see [Research](research.md).
 
 ## Diagram
 
