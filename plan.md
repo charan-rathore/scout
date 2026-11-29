@@ -190,6 +190,11 @@ Ownership is a proposal until Charan confirms it (§15).
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
+### Repository documentation
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
+
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -385,6 +390,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
+- **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
+- **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
+- **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
+- **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · repeated ad creatives collapse into one card (contracts 0.3.0)
 - **Changed:** `Evidence.attributes.variants` (additive optional field, **CONTRACTS_VERSION 0.2.0 → 0.3.0**); `collapseVariants` in the ads normalizer; a "+N similar ads" label on the card and in the inspector.

@@ -1,46 +1,40 @@
 # Scout
 
-**Turn what you notice into what you know.** Browse like a human. Research like an entire marketing team.
+**Turn what you notice into what you know.**
 
-Scout is a voice-first research workspace for Indian small-business owners, creators and freelance marketers. You're watching a competitor's ad and something catches your eye. **Tap the mic and say what you noticed, in Hindi, English or Hinglish.** Scout binds that to the moment you were watching, finds comparable ads and what customers actually say, shows a source behind every finding, and **reads the result back to you**. When you change your mind (*"Actually, only under ₹500, keep the customer research"*) it reuses what still holds and refreshes only what changed. *"Go back to the original"* restores an earlier version with no new searches. You can speak every step; typing and Wispr Flow dictation also work.
+A voice-first creative research workspace for Indian small businesses, independent creators and marketers. Notice an interesting advertisement, speak about it, investigate the evidence and change direction without restarting the research.
 
-Built for **Build for Bharat**, the Scaler × Wispr Flow hackathon. Round 2 theme: **Livelihoods and small business**.
+Built for **Scaler × Wispr Flow — Build for Bharat** (Livelihoods and small business).
 
-> **Status:** a working prototype of one flow, in replay mode by default (recorded, clearly labelled sample data). Voice input, Hindi understanding and spoken replies are verified with scripted speech in Chrome; they have not yet been tested with a human voice on a real microphone. Live research through Treg is verified for one endpoint (Reddit). See [plan.md](plan.md) for exactly what is and isn't verified.
+[![CI](https://github.com/charan-rathore/scout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-rathore/scout/actions/workflows/ci.yml)
 
-## Run it (judges: this is the path)
+[Quick start](#quick-start) · [Demo](#try-the-voice-workflow) · [Architecture](#architecture) · [Verification](#verification) · [Contributing](CONTRIBUTING.md)
 
-```bash
-docker compose up --build      # no .env, no keys needed
-open http://localhost:8080/app?demo=sunscreen
-```
+> Prototype status: the default is **replay mode with synthetic, labelled evidence**. The core workflow is implemented; real microphone accuracy, full live-provider coverage and end-to-end media alignment are not yet established. See [current status and backlog](plan.md).
 
-Use **Chrome or Edge** (the microphone needs the browser's speech recognition; `localhost` counts as a secure origin). Allow the microphone, tap **Tap and speak**, and say, for example:
+## Quick start
 
-> *"Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast."*
-
-Then tap the mic again and say *"Actually, focus on products below ₹500, but keep the earlier customer research."* In Hindi: *"असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो"*. No microphone? Type the same sentences into the box.
-
-It starts in **replay mode** on a local database kept in a Docker volume, and says so on screen and out loud. A feature that needs a key (live research, Google Docs) shows that it is not configured instead of failing. [.env.example](.env.example) lists every variable. The app is on port **8080** (`ports: - "8080:80"` in [docker-compose.yml](docker-compose.yml)); change the left number to use another port.
-
-### Develop without Docker
+Requires Docker with Docker Compose v2. No API keys or environment file are needed for the default replay demo.
 
 ```bash
-pnpm install
-pnpm dev                 # API :8787 (replay mode, local Postgres via PGlite) + web :5173
-open http://localhost:5173/app?demo=sunscreen
+git clone https://github.com/charan-rathore/scout.git
+cd scout
+docker compose up --build
 ```
 
-Requirements: Node 20+, pnpm 10. Optional: Python 3.10+ and FFmpeg for the media worker.
+Open [the sunscreen demo](http://localhost:8080/app?demo=sunscreen) in Chrome or Edge. Wait for the API to become healthy. The database persists in a Docker volume. Stop the stack with `docker compose down`; do not add `-v` unless you intentionally want to delete its stored data.
 
-```bash
-pnpm check               # typecheck + 80 tests + production build
-pnpm demo:replay         # the demo journey in-process, with Benchmark D numbers
-cd workers/media && python -m pytest
-python3 scripts/e2e-voice.py    # Chrome check of the voice journey with scripted speech (needs `pip install playwright`; stack on :8080)
-```
+## Try the voice workflow
 
-Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`). The API does not read `.env` files by itself; export the variables (`set -a; . ./.env; set +a`) or pass them through Docker Compose, which reads `.env` automatically.
+1. Open the demo and allow microphone access. The sample advertisement context is preselected.
+2. Tap **Tap and speak**: “Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.”
+3. Inspect the evidence cards and listen to Scout's summary. Replay evidence is explicitly labelled and synthetic links are not real sources.
+4. Say “Actually, focus on products below ₹500, but keep the earlier customer research.” Or, in Hindi: “असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो”.
+5. Inspect the changes, then say “Go back to the original” to restore an earlier revision. Make a brief or export the knowledge as an Obsidian vault.
+
+Voice runs through the AI ladder described under [AI](#ai): with a Sarvam key or the Scout cloud the browser records a clip and Sarvam transcribes it (any browser, including phones); otherwise it uses the browser's own speech recognition and synthesis (Hindi or Indian English). Typing and dictating into the focused text field with Wispr Flow are alternatives. No Wispr developer API is required. Browser speech recognition may send audio to the browser vendor; Scout does not store that audio. Microphone access, network and installed speech voices vary by device.
+
+[Full demo script and fallbacks](docs/demo.md).
 
 ## AI
 
@@ -66,31 +60,104 @@ Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
 | **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
 
-## How it works
+## Architecture
 
-| Piece | What it does |
-|---|---|
-| **AI understanding** | A language model (Sarvam-105B) turns what you said into a typed operation: create, revise, restore, export or *ask you a question* (in your language). **The model proposes; the rules verify**: every price, brand, exclusion, "keep" and revision number you said out loud is put back if the model drops it, and restore/export/conflicts are decided by the rules. With no AI available the rule compiler (English, Hindi, Hinglish) runs alone. |
-## How it works
+```mermaid
+flowchart LR
+    UI["Web workspace / voice input"] --> API["Fastify API"]
+    API --> C["Intent compiler"]
+    C --> R["Rewind"]
+    R <--> DB[("Postgres / PGlite")]
+    R --> E["Research executor"]
+    E --> P["Replay fixtures / Treg"]
+    E --> R
+    R --> UI
+    R --> X["Brief / Obsidian / Google Docs"]
+    M["Offline media worker"] --> F["Fingerprint JSON"]
+```
 
-| Piece | What it does |
-|---|---|
-| **Rewind** | Every instruction becomes an immutable revision. A dependency table decides which research a change invalidates; everything else is reused. Restoring creates a new revision with no new searches. Duplicate submissions, concurrent edits, cancelled runs and late results are all handled and tested. |
-| **Research executor** | Bounded provider calls (count, cost, timeout, retries), deduped and cached, through [Treg](https://treg.to)'s catalogue: Meta ad library search, Reddit search and marketplace prices. |
-| **Evidence** | Every finding keeps its URL, provider, call id, retrieval time and whether it came from a live call or replay. Four kinds that are never blurred: observation, customer said, inferred, hypothesis. |
-| **Media Fingerprint** | Python worker: FFmpeg → WhisperX word alignment → labelled segments (hook, product, demo, offer) with exact seconds. Index once, query many times. |
-| **Exports** | Source-linked creative brief (Markdown, or Google Docs via Composio) and an Obsidian vault with a JSON Canvas research map. |
+| Component | Responsibility |
+| --- | --- |
+| Intent compiler | Convert spoken or typed instructions into validated create, revise, restore or export operations; ask for clarification when needed. |
+| Rewind | Immutable revision history, scope-dependent research reuse and stale-result protection. |
+| Research executor | Bounded provider calls, deduplication, cache and provenance. |
+| Media Fingerprint | Offline FFmpeg / WhisperX pipeline and timestamped segmentation; the API integration is not yet implemented. |
+| Exports | Source-linked Markdown and Obsidian vault; optional Google Docs integration. |
 
-Architecture and trust boundaries: [docs/architecture.md](docs/architecture.md) · Design system: [docs/design-system.md](docs/design-system.md) · Providers and licences: [docs/providers-and-licensing.md](docs/providers-and-licensing.md) · Demo script: [docs/demo.md](docs/demo.md)
+The compiler proposes operations; deterministic code owns state. See [architecture and trust boundaries](docs/architecture.md).
 
-## Numbers we can stand behind (so far)
+## Repository map
 
-From `pnpm demo:replay` on the **synthetic** fixture: a spoken revision made **2** provider calls where starting over with the same scope makes **3**. Restoring the first revision made **0**. These are recorded-data results that the test suite checks on every change. Also measured: one live Reddit search through Treg cost $0.0019; 80 automated tests pass; a 22-check Chrome test with scripted Hindi and English speech passes against the Docker stack. Not measured yet: speech-recognition accuracy on real Hinglish, live latency for all three providers, user-study results. The Round 1 impact targets are hypotheses, not results.
+| Path | Purpose |
+| --- | --- |
+| [apps/web](apps/web) | Vite / React interface, browser voice, research canvas |
+| [apps/api](apps/api) | Fastify routes, database bootstrap and exports |
+| [packages/contracts](packages/contracts) | Shared Zod schemas and types |
+| [packages/compiler](packages/compiler) | Intent rules, speech normalisation and model guard |
+| [packages/rewind](packages/rewind) | Revision state, dependency planning and SQL store |
+| [packages/research](packages/research) | Provider adapters, executor, evidence and synthesis |
+| [packages/exports](packages/exports) | Brief and portable vault formats |
+| [workers/media](workers/media) | Offline Python media processing and segmentation tests |
+| [supabase/migrations](supabase/migrations) | Database schema and RLS migrations |
+| [evals](evals), [scripts](scripts) | Intent cases, replay benchmark and browser smoke test |
+| [docs](docs), [plan.md](plan.md) | Architecture, decisions, status, ownership and run log |
 
-## Working on Scout
+## Development
 
-Humans and coding agents share one plan: read [plan.md](plan.md) and [AGENTS.md](AGENTS.md) before starting. Claim a backlog item, branch, test, update the run log.
+Node.js 20+ (CI uses 22), pnpm 10 (pinned in package.json), and Python 3.10+ for the optional media worker.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [localhost:5173](http://localhost:5173/app?demo=sunscreen). The API runs at port 8787.
+
+```bash
+pnpm check
+pnpm demo:replay
+```
+
+For the media segmentation tests, in a Python virtual environment:
+
+```bash
+cd workers/media
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+Full ASR additionally needs FFmpeg and the optional `[asr]` dependencies; model downloads and hardware requirements are separate.
+
+### Optional integrations
+
+Copy [.env.example](.env.example) to a private `.env` file only if you need integrations. Docker Compose reads it automatically; the API started directly does not, so export variables in your shell first.
+
+| Configuration | Effect |
+| --- | --- |
+| `SCOUT_MODE=live` + `TREG_TOKEN` | Live research; charges and provider failures are possible. |
+| `DATABASE_URL` | External Postgres; run the documented migration against a test database first. |
+| `COMPOSIO_API_KEY` + `COMPOSIO_USER_ID` | Optional Google Docs delivery; Markdown fallback if unavailable. |
+
+Never commit credentials. The default demo is not a production multi-tenant deployment: the API currently uses a project header and optional shared key, not verified per-user authentication. Do not expose it with private data or unrestricted paid credentials. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
+
+## Verification
+
+| Evidence | Scope |
+| --- | --- |
+| [Baseline CI run](https://github.com/charan-rathore/scout/actions/runs/46293550222) | Typecheck, Vitest, production web build, replay benchmark and Python segmentation tests on commit `331e4e0`. |
+| Replay benchmark | 2 simulated provider calls for the price revision versus 3 for a full rerun; restore plans 0. This is synthetic, not measured live savings. |
+| Scripted browser speech | Team run log reports 22 checks; tests replace recognition and synthesis, so they verify wiring, not real speech accuracy. |
+| Live Treg | Team run log reports one Reddit call; live ads and marketplace-price coverage still need verification. |
+| Media Fingerprint | Segmentation / CLI implemented; WhisperX on authorised real media and API indexing remain unverified. |
+
+The Round 1 impact targets are hypotheses, not achieved results. For the commands, regression scenarios and remaining release gates, see [verification guide](docs/verification.md). The [Actions page](https://github.com/charan-rathore/scout/actions) is the source for current CI status.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [plan.md](plan.md). Claim one backlog item, work on a separate branch, attach reproducible verification and update the run log. Do not merge before the required checks and independent review pass.
+
+Design and architecture: [design system](docs/design-system.md) · [decisions](docs/decisions.md) · [architecture](docs/architecture.md).
 
 ## Licence
 
-MIT. Third-party licences: [docs/providers-and-licensing.md](docs/providers-and-licensing.md).
+[MIT](LICENSE). Third-party code, model weights and source media have separate terms; see [providers and licensing](docs/providers-and-licensing.md).
