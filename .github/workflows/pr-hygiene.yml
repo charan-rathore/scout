@@ -1,0 +1,52 @@
+name: pr-hygiene
+# Enforces the team rules in CONTRIBUTING.md on every pull request:
+#  1. plan.md (the single living doc) is updated in the same PR
+#  2. PRs stay small (lean code): warn above 600 changed lines, fail above 1500
+#  3. contract changes bump CONTRACTS_VERSION
+#  4. new dependencies get a licence/vulnerability review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed files
+        id: diff
+        run: |
+          BASE=${{ github.event.pull_request.base.sha }}
+          git diff --name-only "$BASE"...HEAD > changed.txt
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"; cat changed.txt >> "$GITHUB_OUTPUT"; echo "EOF" >> "$GITHUB_OUTPUT"
+          LINES=$(git diff --numstat "$BASE"...HEAD -- . ':!pnpm-lock.yaml' ':!**/*.json' | awk '{s+=$1+$2} END {print s+0}')
+          echo "lines=$LINES" >> "$GITHUB_OUTPUT"
+      - name: plan.md updated
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-plan-update') }}
+        run: |
+          grep -qx "plan.md" changed.txt || { echo "::error::Update plan.md (item status + a run-log entry) in this PR. Add the label no-plan-update only for typo-level changes."; exit 1; }
+      - name: Lean PR size
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'large-pr') }}
+        run: |
+          L=${{ steps.diff.outputs.lines }}
+          echo "Changed lines (excluding lockfile/JSON): $L"
+          if [ "$L" -gt 1500 ]; then echo "::error::$L lines changed. Split the PR, or add the large-pr label with a reason in the description."; exit 1; fi
+          if [ "$L" -gt 600 ]; then echo "::warning::$L lines changed. Consider splitting."; fi
+      - name: Contract changes bump the version
+        run: |
+          if grep -q "^packages/contracts/" changed.txt; then
+            git diff ${{ github.event.pull_request.base.sha }}...HEAD -- packages/contracts/src/index.ts | grep -q '^+export const CONTRACTS_VERSION' \
+              || { echo "::error::packages/contracts changed but CONTRACTS_VERSION was not bumped."; exit 1; }
+          fi
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-3.0, AGPL-3.0

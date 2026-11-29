@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.1.0";
+export const CONTRACTS_VERSION = "0.2.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -231,6 +231,9 @@ export const RunStats = z.object({
   costMicroUsd: z.number().int().nonnegative().default(0),
   failures: z.number().int().nonnegative().default(0),
   durationMs: z.number().int().nonnegative().default(0),
+  /** The limits this run was held to, so every run carries its own receipt. */
+  maxCalls: z.number().int().positive().optional(),
+  maxCostMicroUsd: z.number().int().positive().optional(),
 });
 export type RunStats = z.infer<typeof RunStats>;
 
@@ -289,6 +292,8 @@ export const InstructionInput = z.object({
   text: z.string().min(1).max(2000),
   captureId: Id.optional(),
   idempotencyKey: z.string().min(8).max(80),
+  /** The user's own cap on provider calls for the run this instruction starts. The server cap still applies. */
+  budget: z.object({ maxCalls: z.number().int().min(1).max(20) }).optional(),
 });
 export type InstructionInput = z.infer<typeof InstructionInput>;
 

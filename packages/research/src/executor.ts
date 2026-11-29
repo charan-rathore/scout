@@ -15,9 +15,10 @@ export interface Budget {
 
 export const DEFAULT_BUDGET: Budget = { maxCalls: 8, maxCostMicroUsd: 50_000, taskTimeoutMs: 20_000, retries: 1 };
 
+/** Provider response cache. May be sync (memory) or async (Postgres). Keys include provider + task cache key + project. */
 export interface ResponseCache {
-  get(key: string): ProviderCallResult | undefined;
-  set(key: string, value: ProviderCallResult): void;
+  get(key: string): ProviderCallResult | undefined | Promise<ProviderCallResult | undefined>;
+  set(key: string, value: ProviderCallResult): void | Promise<void>;
 }
 
 /** In-process TTL cache keyed by provider + task cache key (which already encodes the scope fields). */
@@ -60,7 +61,16 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
   const { rewind, provider, run, scope } = input;
   const started = Date.now();
   let seq = 0;
-  const stats: RunStats = { externalCalls: 0, cacheHits: 0, reusedEvidence: 0, costMicroUsd: 0, failures: 0, durationMs: 0 };
+  const stats: RunStats = {
+    externalCalls: 0,
+    cacheHits: 0,
+    reusedEvidence: 0,
+    costMicroUsd: 0,
+    failures: 0,
+    durationMs: 0,
+    maxCalls: budget.maxCalls,
+    maxCostMicroUsd: budget.maxCostMicroUsd,
+  };
   const errors: Run["errors"] = [];
   const emit = (type: ScoutEvent["type"], payload: unknown) =>
     input.emit?.({
@@ -78,7 +88,7 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
 
   const attempt = async (kind: TaskKind, cacheKey: string): Promise<ProviderCallResult> => {
     const key = `${provider.name}|${cacheKey}`;
-    const cached = input.cache?.get(key);
+    const cached = await input.cache?.get(key);
     if (cached) {
       stats.cacheHits++;
       return cached;
@@ -102,7 +112,7 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
         try {
           const r = await provider.run(kind, scope, ac.signal);
           stats.costMicroUsd += r.costMicroUsd;
-          input.cache?.set(key, r);
+          await input.cache?.set(key, r);
           return r;
         } catch (e) {
           last = ac.signal.aborted && !cancelled() ? new ProviderError(`Timed out after ${budget.taskTimeoutMs} ms`, true) : e;

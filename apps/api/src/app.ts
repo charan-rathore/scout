@@ -17,7 +17,7 @@ import {
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
 import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
-import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, reconcilePrices, synthesise, type Budget, type ResearchProvider } from "@scout/research";
+import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, reconcilePrices, synthesise, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
@@ -61,6 +61,8 @@ export interface AppDeps {
   composio?: ComposioConfig;
   storeKind: string;
   logger?: boolean;
+  /** Per-project provider response cache; defaults to in-process memory. */
+  cacheFor?: (projectId: string) => ResponseCache;
 }
 
 class HttpError extends Error {
@@ -80,7 +82,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 256 * 1024 });
   await app.register(cors, { origin: deps.allowedOrigins ?? true });
   const bus = new EventBus();
-  const cache = new MemoryResponseCache();
+  const memoryCache = new MemoryResponseCache();
+  const cacheFor = deps.cacheFor ?? (() => memoryCache);
+  const serverBudget = deps.budget ?? DEFAULT_BUDGET;
+  /** The user may lower the call cap for a run, never raise it above the server's. */
+  const budgetFor = (user?: { maxCalls: number }): Budget => (user ? { ...serverBudget, maxCalls: Math.min(user.maxCalls, serverBudget.maxCalls) } : serverBudget);
   const controllers = new Map<string, AbortController>();
   const { rewind } = deps;
 
@@ -109,7 +115,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return p.data;
   };
 
-  const startRun = async (projectId: string, revision: Revision) => {
+  const startRun = async (projectId: string, revision: Revision, budget: Budget = serverBudget) => {
     const run = await rewind.startRun(revision.investigationId, revision.number, deps.provider.mode);
     const ac = new AbortController();
     controllers.set(run.id, ac);
@@ -120,8 +126,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       run,
       scope: revision.scope,
       plan: revision.plan,
-      budget: deps.budget ?? DEFAULT_BUDGET,
-      cache,
+      budget,
+      cache: cacheFor(projectId),
       signal: ac.signal,
       emit: (e) => bus.publish(e),
     })
@@ -161,7 +167,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
-  const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply) => {
+  const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget) => {
     if (op.operation === "export_investigation") {
       return reply.status(200).send({ export: await doExport(projectId, id, op.revision, op.format) });
     }
@@ -173,7 +179,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
           : (() => {
               throw new HttpError(422, "clarification_needed", "That sounds like a new investigation. Start one from the home screen.");
             })();
-    if (!res.replayed && res.revision.plan.some((d) => d.action === "run")) await startRun(projectId, res.revision);
+    if (!res.replayed && res.revision.plan.some((d) => d.action === "run")) await startRun(projectId, res.revision, budget);
     return reply.status(res.replayed ? 200 : 201).send(await view(projectId, id, res.revision.number));
   };
 
@@ -203,7 +209,26 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     provider: deps.provider.name,
     store: deps.storeKind,
     googleDocs: Boolean(deps.composio),
+    limits: { maxCalls: serverBudget.maxCalls, maxCostMicroUsd: serverBudget.maxCostMicroUsd, taskTimeoutMs: serverBudget.taskTimeoutMs },
   }));
+
+  /**
+   * Public, content-free counters for the landing page's live board. No auth, no project:
+   * only counts and sums, never text, ids or URLs. Cached for 2 s so a busy landing page
+   * costs at most one aggregate query every 2 s.
+   */
+  let totalsCache: { at: number; body: unknown } | null = null;
+  app.get("/v1/stats", async (_req, reply) => {
+    if (!totalsCache || Date.now() - totalsCache.at > 2000) {
+      const t = await rewind.totals();
+      totalsCache = {
+        at: Date.now(),
+        body: { ...t, mode: deps.provider.mode, savedByReuse: t.reusedTasks + t.cacheHits, at: new Date().toISOString() },
+      };
+    }
+    reply.header("cache-control", "public, max-age=2");
+    return totalsCache.body;
+  });
 
   app.post("/v1/captures", async (req, reply) => {
     const projectId = project(req);
@@ -231,7 +256,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const s = op.scope;
     const title = `${s.category.charAt(0).toUpperCase()}${s.category.slice(1)} ads${s.topics.length ? ` and ${s.topics.join(", ")}` : ""}${s.brandOrigin === "indian" ? ", Indian brands" : ""}`;
     const res = await rewind.create(projectId, op, { idempotencyKey: body.idempotencyKey, title });
-    if (!res.replayed) await startRun(projectId, res.revision);
+    if (!res.replayed) await startRun(projectId, res.revision, budgetFor(body.budget));
     return reply.status(res.replayed ? 200 : 201).send(await view(projectId, res.investigation.id));
   });
 
@@ -254,7 +279,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
     });
-    return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply);
+    return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply, budgetFor(body.budget));
   });
 
   app.post<{ Params: { id: string } }>("/v1/investigations/:id/restore", async (req, reply) => {

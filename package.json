@@ -18,7 +18,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @scout/web typecheck",
     "demo:replay": "tsx --tsconfig tsconfig.json scripts/demo-replay.ts",
     "capture:fixtures": "tsx --tsconfig tsconfig.json scripts/capture-fixtures.ts",
-    "check": "pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "db:migrate": "pnpm --filter @scout/api migrate"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",

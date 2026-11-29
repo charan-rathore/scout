@@ -38,7 +38,12 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
 | Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). Not yet verified: user A cannot read user B (DB-02 test); API running against it (DB-01 AC) |
 | Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
-| Web: landing page (Thread hero, live compiler playground, revisions, evidence kinds, fingerprint) | **done** | screenshots at 1440 and 390 px; reduced-motion path |
+| Web: landing v2 (Paper & Ink hero + rani "Set" camera story, jelly icon tiles, live board with globe, receipts, FAQ) | **done on branch `claude/WEB-06-landing-v2`** | screenshots at 1440 and 390 px, zero console errors; motion math unit-tested |
+| Live board (`GET /v1/stats`, content-free totals) | **done** | API + store tests assert counts only, no text/ids/URLs |
+| Provider response cache in Postgres (`research_cache`) | **done** | test: survives a new executor, project-scoped, expires |
+| User search budget + per-run receipts | **done** | API test: user can lower, never raise, the cap; run records limits |
+| `pnpm db:migrate` (Supabase / Postgres) | **done** | applied twice against a Postgres socket: applies once, then skips; RLS only where `auth` exists |
+| PR process: CODEOWNERS, pr-hygiene (plan.md updated, PR size, contract bump, dependency review), automated review | **done**, branch protection **owner action** | workflows in `.github/`; see §15 |
 | Web: workspace (capture context, ask, progressive evidence, history + restore, inspector, brief, vault download) | **done** against the real API (replay) | Playwright-driven run of the full journey, zero console errors |
 | **Voice in/out (Round 2 core)**: mic (hi-IN / en-IN), live transcript, send-on-silence, spoken replies, spoken clarifications, replay label out loud, fallbacks | **done, scripted-speech verified** | `apps/web/test/voice.test.ts` (12) + 22-check Chrome run with a scripted SpeechRecognition (dev server and Docker). **Not yet tried with a human voice on a real mic (VOICE-02).** |
 | Hindi / Devanagari understanding (`normalizeSpeech`) | **done** | Benchmark A 23 cases (11 new Hindi/regression), unit tests incl. number words and the verb "दो". Brand names in Devanagari not transliterated. |
@@ -206,7 +211,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
-| PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | | EXEC-01 | todo | AC: restart API, same task served from cache, `cacheHits` increments |
+| PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
+| CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -228,7 +234,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 6: frontend + Wispr interaction
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| WEB-01 | P0 | Landing page with Thread hero, live compiler playground | Claude | | done | screenshots 1440/390; reduced motion |
+| WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
+| WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
+| WEB-07 | P1 | Live board: show recent runs as a sparkline (orders-per-10s style) from `/v1/stats` history | | WEB-06 | todo | AC: no content exposed; works offline-state |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
 | WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
@@ -251,7 +259,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| DB-01 | P0 | Create Supabase project; run 0001; set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
+| DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
@@ -351,7 +359,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 15. Open decisions and owner actions
 
 - [ ] **Invite `harshsinha-12`** as a collaborator (Settings → Collaborators). The workspace's GitHub proxy blocked the invite API.
-- [ ] Turn on branch protection for `main` (require PR + CI) once Harsh and Codex are pushing.
+- [ ] **Branch protection for `main`** (the proxy blocked the API, so set it by hand): Settings → Branches → Add rule `main` → require a pull request (1 approval, code owners, dismiss stale approvals) → require status checks `node`, `python`, `rules`, `dependencies` (strict) → block force pushes and deletion. Leave "Do not allow bypassing" off so you can merge your own PRs as admin until Harsh can review.
+- [ ] Enable **Dependency graph** (Settings → Code security → Dependency graph). The `pr-hygiene / dependencies` check fails until it is on; it is deliberately left blocking.
+- [ ] Add repo secret `ANTHROPIC_API_KEY` to switch on the automated PR review (`claude-review` workflow).
+- [ ] Review and merge PR for `claude/WEB-06-landing-v2`.
 - [ ] Confirm module ownership in §5.
 - [ ] Treg account + token (PROV-01). Highest leverage action for the demo.
 - [ ] Supabase project (DB-01); API host choice (DEP-02).
@@ -363,6 +374,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-29 (late) · Claude (Opus 5.5) · landing v2, live board, backend controls, PR process
+- **Changed:** owner rejected landing v1; three directions mocked (Paper & Ink / The Set / Night Canvas), owner chose A+B. Rebuilt the landing: "Say what you saw. Know what works." hero with the real compiler in one input; our own superellipse icon tiles on underdamped springs; product window that lays flat on scroll; odometer metrics (only provable numbers); rani-pink Set with the Catmull-Rom camera rail, paper props, marigold threads, a cream koi and a BFCM-style ticker ribbon on a Bézier (`textPath`); "Scout, live" board with a canvas text globe fed by new `GET /v1/stats`; receipts, FAQ, closing. Backend: `SqlResponseCache` (research_cache), user search budget (contracts 0.2.0) with per-run receipts, `/v1/stats`, `pnpm db:migrate`. Tokens moved to ink + marigold + rani. Process: CODEOWNERS, pr-hygiene workflow (plan.md must change, PR size, contract bump, dependency review), claude-review workflow, REVIEW.md, CONTRIBUTING rewritten around this one living doc.
+- **Verified:** 57 vitest + 5 pytest green; web typecheck/build; Playwright screenshots of every section at 1440 and 390 px with zero console errors; live board read real counts from the running API; `db:migrate` applied once then skipped on a Postgres socket.
+- **Not verified:** workflows run on GitHub (first PR will tell); branch protection and the review secret (owner actions); any live Treg/Composio call (still no token); globe performance on low-end Android.
+- **Next:** owner review of WEB-06; PROV-01 Treg token; DB-01 Supabase; EXT-01 extension (Codex).
+- **Merged `main` (Harsh's voice prototype, PR #1) into this branch:** kept his hint copy beside the search budget, both web test folders, his Supabase status, both run-log entries. Closed the gap his log named: Postgres TLS (`DATABASE_SSL=auto|require|disable`, optional `DATABASE_CA_CERT`) for the API pool and `db:migrate`, with tests. After merge: 90 vitest + 5 pytest green.
 
 ### 2026-11-29 (late night) · Claude (Sonnet 5.5) · submission-requirements audit
 - **Changed:** `docker-compose.yml` publishes a literal `"8080:80"` (was `${SCOUT_PORT:-8080}:80`), so a judge's script that reads the file literally finds the port; `SCOUT_PORT` removed from `.env.example` and the README.

@@ -72,9 +72,10 @@ export function Workspace() {
   const [list, setList] = useState<Array<{ id: string; title: string; activeRevision: number }>>([]);
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
-  const [text, setText] = useState(isDemo ? DEMO.first : "");
+  const [text, setText] = useState(params.get("q") ?? (isDemo ? DEMO.first : ""));
   const [capture, setCapture] = useState<Capt | null>(isDemo ? DEMO.capture : null);
   const [busy, setBusy] = useState(false);
+  const [maxCalls, setMaxCalls] = useState(4);
   const [notice, setNotice] = useState<{ tone: "ask" | "error" | "info"; text: string; options?: string[] } | null>(null);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
@@ -137,12 +138,12 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
-        const v = await api.create(words, captureId);
+        const v = await api.create(words, captureId, maxCalls);
         setView(v);
         setViewing(null);
         setList((l) => [{ id: v.investigation.id, title: v.investigation.title, activeRevision: 1 }, ...l.filter((x) => x.id !== v.investigation.id)]);
       } else {
-        const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId);
+        const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, maxCalls);
         if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
@@ -254,7 +255,7 @@ export function Workspace() {
       <header className="ws-top">
         <a href="/" className="ws-brand" aria-label="Scout home">
           <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden>
-            <rect width="32" height="32" rx="9" fill="var(--forest)" />
+            <rect width="32" height="32" rx="10" fill="var(--ink)" />
             <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
             <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
           </svg>
@@ -454,6 +455,16 @@ export function Workspace() {
             />
             <div className="ask-row">
               <span className="ask-hint">Say it in Hindi, English or Hinglish. Typing and Wispr Flow dictation work too. ⌘/Ctrl + Enter to send.</span>
+              <label className="budget" title="The most provider searches this instruction may make. The server's own cap still applies.">
+                <span>Search budget</span>
+                <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>
+                  {[2, 4, 8].map((n) => (
+                    <option key={n} value={n}>
+                      up to {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button className="btn btn-primary" disabled={busy || !text.trim()}>
                 {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
               </button>
@@ -524,13 +535,25 @@ export function Workspace() {
                       {s}
                     </span>
                   ))}
-                  {view.run && view.run.status !== "running" && (
-                    <span className="diff-stat num">
-                      {view.run.stats.externalCalls} new search{view.run.stats.externalCalls === 1 ? "" : "es"}
-                      {view.run.stats.cacheHits ? `, ${view.run.stats.cacheHits} from cache` : ""}, {view.run.stats.reusedEvidence} reused
-                    </span>
-                  )}
                 </section>
+              )}
+
+              {view.run && (
+                <p className="receipt-line num" aria-label="Run receipt">
+                  <b>Receipt</b>
+                  <span>
+                    {view.run.status === "running" ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}
+                  </span>
+                  <span>
+                    {view.run.stats.externalCalls}
+                    {view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches
+                  </span>
+                  {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
+                  <span>{view.run.stats.reusedEvidence} reused</span>
+                  <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
+                  {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
+                  <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
+                </p>
               )}
 
               {view.insights.length > 0 && (

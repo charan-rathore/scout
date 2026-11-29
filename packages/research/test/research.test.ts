@@ -171,3 +171,29 @@ describe("executor budgets", () => {
     expect((await rw.view(P, c.investigation.id)).evidence).toHaveLength(0);
   });
 });
+
+describe("SqlResponseCache (Postgres)", () => {
+  it("survives a new executor, is project-scoped, and expires", async () => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { coreMigrationSql, pgliteClient } = await import("@scout/rewind");
+    const { SqlResponseCache } = await import("@scout/research");
+    const db = new PGlite();
+    await db.exec(coreMigrationSql());
+    const sql = pgliteClient(db as never);
+    const rw = new Rewind(new MemoryStore());
+    const provider = new ReplayProvider(fixture);
+    const run = async (project: string) => {
+      const c = await rw.create(project, compileRules(DEMO_1) as CreateInvestigationOp);
+      const r = await rw.startRun(c.investigation.id, 1, "replay");
+      return executePlan({ rewind: rw, provider, projectId: project, run: r, scope: c.revision.scope, plan: c.revision.plan, cache: new SqlResponseCache(sql, project) });
+    };
+    expect((await run("p1")).stats.externalCalls).toBe(2);
+    const again = await run("p1");
+    expect(again.stats.externalCalls).toBe(0);
+    expect(again.stats.cacheHits).toBe(2);
+    expect((await run("p2")).stats.externalCalls).toBe(2); // another tenant never sees p1's cache
+    const expired = new SqlResponseCache(sql, "p3", -1);
+    await expired.set("replay:synthetic|k", { evidence: [], externalCalls: 1, costMicroUsd: 0 });
+    expect(await expired.get("replay:synthetic|k")).toBeUndefined();
+  });
+});

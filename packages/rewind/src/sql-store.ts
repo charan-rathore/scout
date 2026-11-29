@@ -1,6 +1,6 @@
 import { Evidence, Investigation, Revision, Run } from "@scout/contracts";
 import { conflict, notFound } from "./errors.js";
-import type { IdempotentHit, RewindStore, TaskResultRecord } from "./store.js";
+import type { IdempotentHit, RewindStore, TaskResultRecord, Totals } from "./store.js";
 
 /** The smallest SQL surface we need. Adapters exist for PGlite and node-postgres. */
 export interface SqlClient {
@@ -202,5 +202,32 @@ export class SqlStore implements RewindStore {
       message: (r.message as string | null) ?? undefined,
       at: iso(r.created_at),
     }));
+  }
+
+  async totals(): Promise<Totals> {
+    const n = (v: unknown) => Number(v ?? 0);
+    const [c, r, e] = await Promise.all([
+      this.db.query<Record<string, unknown>>(
+        `select (select count(*) from investigations) inv, (select count(*) from revisions) rev, (select count(*) from runs) runs`,
+      ),
+      this.db.query<Record<string, unknown>>(
+        `select coalesce(sum((stats->>'externalCalls')::int),0) calls, coalesce(sum((stats->>'cacheHits')::int),0) hits,
+                coalesce(sum((stats->>'reusedEvidence')::int),0) reused, coalesce(sum((stats->>'costMicroUsd')::bigint),0) cost,
+                max(started_at) last from runs`,
+      ),
+      this.db.query<{ task_kind: string; n: unknown }>(`select task_kind, count(*) n from evidence group by task_kind`),
+    ]);
+    const a = c.rows[0]!, b = r.rows[0]!;
+    return {
+      investigations: n(a.inv),
+      revisions: n(a.rev),
+      runs: n(a.runs),
+      externalCalls: n(b.calls),
+      cacheHits: n(b.hits),
+      reusedTasks: n(b.reused),
+      costMicroUsd: n(b.cost),
+      evidence: Object.fromEntries(e.rows.map((x) => [x.task_kind, n(x.n)])),
+      lastRunAt: b.last ? iso(b.last) : null,
+    };
   }
 }

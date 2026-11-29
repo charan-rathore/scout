@@ -308,6 +308,11 @@ export class Rewind {
     return { investigation, revision, revisions, evidence, runs: runs.filter((r) => r.revisionNumber === n) };
   }
 
+  /** Content-free totals across all projects, for the public live board. */
+  async totals() {
+    return this.store.totals();
+  }
+
   async list(projectId: string) {
     return this.store.listInvestigations(projectId);
   }
