@@ -227,6 +227,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
+| RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | review | AC: equivalent input reuses prices; a changed angle refreshes prices |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -400,6 +401,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · RES-CANON marketplace query inputs
+- A changed angle changed the Treg price query but reused the old evidence. Added topics to the price dependency projection. Equivalent normalized angles still share a key and old immutable revisions retain their receipts.
+- The regression failed with an unexpected reuse on base and passes with a new price task. Node 22 `pnpm check` passed (152 tests). Synthetic replay reproduced the 2 revised, 3 from scratch, and 0 restore call counts. No live calls.
+- Rewind's verifying trace needs every input to the provider and normalizer before result-level early cutoff is safe. Future synthesis reuse should compare derived evidence inputs and preserve current revision receipts. [Build Systems à la Carte, ICFP 2018](https://www.microsoft.com/en-us/research/publication/build-systems-la-carte/)
 
 ### 2026-11-30 · Codex · RW-08 terminal transition races
 - A terminal status now commits once. Postgres locks the run row and MemoryStore guards its synchronous update. Concurrent callers receive the same outcome.

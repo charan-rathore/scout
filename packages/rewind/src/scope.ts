@@ -10,7 +10,7 @@ export const TASK_DEPENDENCIES: Record<TaskKind, readonly ScopeField[]> = {
   comparable_ads: ["market", "category", "topics", "brandOrigin", "priceMax", "priceMin", "exclude"],
   // Customer complaints about white cast don't depend on the price cap of the ads we compare against.
   consumer_discussions: ["market", "category", "topics", "exclude"],
-  price_check: ["market", "category", "brandOrigin", "priceMax", "priceMin"],
+  price_check: ["market", "category", "topics", "brandOrigin", "priceMax", "priceMin"],
 };
 
 /** Deterministic JSON: sorted keys, arrays sorted when order is not meaningful. */
