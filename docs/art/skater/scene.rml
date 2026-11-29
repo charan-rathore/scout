@@ -1,6 +1,7 @@
 <Rive version="1" kind="fragment">
-    <Artboard width="280" height="150" name="Scout skateboard" id="0:1"
+    <Artboard width="280" height="150" name="Scout skateboard" id="0:1" isComponent="true" styleId="0:3"
               defaultStateMachineId="0:30" viewModelId="0:40" viewModelInstanceId="0:41">
+        <LayoutComponentStyle name="Board layout" id="0:3"/>
         <Node x="140" y="108" name="Board pivot" id="0:2">
             <Node name="Deck roll" id="0:12">
                 <Node x="54" y="-9" name="Front foot contact"/>
@@ -145,6 +146,366 @@
         <ViewModelPropertyNumber name="previewTrick" id="0:42"/>
         <ViewModelInstance exports="true" name="Default" id="0:41">
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:42"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ComponentAsset artboardId="0:1" name="Scout skateboard"/>
+
+    <!-- Character study -->
+    <ImageAsset file="cutout-atlas.png" name="Scout character atlas" id="0:200"/>
+    <Artboard width="390" height="440" name="Scout character" id="0:100" x="340" styleId="0:102"
+              defaultStateMachineId="0:230" viewModelId="0:240" viewModelInstanceId="0:242">
+        <LayoutComponentStyle name="Character layout" id="0:102"/>
+        <Node x="190" y="220" name="Body root" id="0:101">
+            <RootBone x="-20" y="-78" length="54" rotation="2.02" name="Front shoulder" id="0:220">
+                <Node x="0" y="0" scaleX="0.24" scaleY="0.24" rotation="-1.72" name="Upper arm">
+                    <ClippingShape sourceId="0:201" name="Atlas clip"/>
+                    <Image x="-1106" y="-125" originX="0" originY="0" assetId="0:200" name="Upper arm artwork"/>
+                    <Shape x="-21" y="106" name="Upper arm crop" id="0:201">
+                        <Rectangle width="144" height="308" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+                <Bone length="45" rotation="-0.32" name="Front elbow">
+                    <Node x="0" y="0" scaleX="0.23" scaleY="0.23" rotation="-1.63" name="Forearm">
+                        <ClippingShape sourceId="0:202" name="Atlas clip"/>
+                        <Image x="-169" y="-529" originX="0" originY="0" assetId="0:200" name="Forearm artwork"/>
+                        <Shape x="-5" y="103.5" name="Forearm crop" id="0:202">
+                            <Rectangle width="92" height="257" name="Crop bounds"/>
+                        </Shape>
+                    </Node>
+                    <Bone length="2" name="Front wrist">
+                        <Node x="0" y="0" scaleX="0.18" scaleY="0.18" rotation="-1.55" name="Hand">
+                            <ClippingShape sourceId="0:203" name="Atlas clip"/>
+                            <Image x="-458" y="-563" originX="0" originY="0" assetId="0:200" name="Hand artwork"/>
+                            <Shape x="8" y="83" name="Hand crop" id="0:203">
+                                <Rectangle width="118" height="206" name="Crop bounds"/>
+                            </Shape>
+                        </Node>
+                    </Bone>
+                </Bone>
+            </RootBone>
+            <Node x="12" y="-94" scaleX="0.29" scaleY="0.29" rotation="0" name="Helmet and head">
+                <ClippingShape sourceId="0:207" name="Atlas clip"/>
+                <Image x="-182" y="-326" originX="0" originY="0" assetId="0:200" name="Helmet and head artwork"/>
+                <Shape x="3.5" y="-96.5" name="Helmet and head crop" id="0:207">
+                    <Rectangle width="227" height="307" name="Crop bounds"/>
+                </Shape>
+            </Node>
+            <Node x="0" y="0" scaleX="0.34" scaleY="0.34" rotation="0" name="Cream shirt">
+                <ClippingShape sourceId="0:208" name="Atlas clip"/>
+                <Image x="-478" y="-354" originX="0" originY="0" assetId="0:200" name="Cream shirt artwork"/>
+                <Shape x="-8.5" y="-120.5" name="Cream shirt crop" id="0:208">
+                    <Rectangle width="279" height="321" name="Crop bounds"/>
+                </Shape>
+            </Node>
+            <RootBone x="33" y="-80" length="54" rotation="0.94" name="Rear shoulder" id="0:221">
+                <Node x="0" y="0" scaleX="0.24" scaleY="0.24" rotation="-1.72" name="Upper arm">
+                    <ClippingShape sourceId="0:204" name="Atlas clip"/>
+                    <Image x="-1106" y="-125" originX="0" originY="0" assetId="0:200" name="Upper arm artwork"/>
+                    <Shape x="-21" y="106" name="Upper arm crop" id="0:204">
+                        <Rectangle width="144" height="308" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+                <Bone length="45" rotation="0.31" name="Rear elbow">
+                    <Node x="0" y="0" scaleX="0.23" scaleY="0.23" rotation="-1.63" name="Forearm">
+                        <ClippingShape sourceId="0:205" name="Atlas clip"/>
+                        <Image x="-169" y="-529" originX="0" originY="0" assetId="0:200" name="Forearm artwork"/>
+                        <Shape x="-5" y="103.5" name="Forearm crop" id="0:205">
+                            <Rectangle width="92" height="257" name="Crop bounds"/>
+                        </Shape>
+                    </Node>
+                    <Bone length="2" name="Rear wrist">
+                        <Node x="0" y="0" scaleX="0.18" scaleY="0.18" rotation="-1.55" name="Hand">
+                            <ClippingShape sourceId="0:206" name="Atlas clip"/>
+                            <Image x="-458" y="-563" originX="0" originY="0" assetId="0:200" name="Hand artwork"/>
+                            <Shape x="8" y="83" name="Hand crop" id="0:206">
+                                <Rectangle width="118" height="206" name="Crop bounds"/>
+                            </Shape>
+                        </Node>
+                    </Bone>
+                </Bone>
+            </RootBone>
+            <Node x="3" y="0" scaleX="0.31" scaleY="0.31" rotation="0" name="Pelvis">
+                <ClippingShape sourceId="0:209" name="Atlas clip"/>
+                <Image x="-778" y="-184" originX="0" originY="0" assetId="0:200" name="Pelvis artwork"/>
+                <Shape x="1" y="59" name="Pelvis crop" id="0:209">
+                    <Rectangle width="256" height="198" name="Crop bounds"/>
+                </Shape>
+            </Node>
+            <RootBone x="17" y="15" length="74" rotation="1.57" name="Front hip">
+                <Node x="0" y="0" scaleX="0.285" scaleY="0.285" rotation="-1.21" name="Front thigh">
+                    <ClippingShape sourceId="0:212" name="Atlas clip"/>
+                    <Image x="-725" y="-515" originX="0" originY="0" assetId="0:200" name="Front thigh artwork"/>
+                    <Shape x="53.5" y="115.5" name="Front thigh crop" id="0:212">
+                        <Rectangle width="209" height="311" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+                <Bone length="72" rotation="0" name="Front knee">
+                    <IKConstraint parentBoneCount="1" invertDirection="true" targetId="0:222" name="Front two-bone IK"/>
+                    <Node x="0" y="0" scaleX="0.28" scaleY="0.28" rotation="-1.7" name="Front shin">
+                        <ClippingShape sourceId="0:213" name="Atlas clip"/>
+                        <Image x="-1101" y="-522" originX="0" originY="0" assetId="0:200" name="Front shin artwork"/>
+                        <Shape x="-16.5" y="118" name="Front shin crop" id="0:213">
+                            <Rectangle width="155" height="318" name="Crop bounds"/>
+                        </Shape>
+                    </Node>
+                </Bone>
+            </RootBone>
+            <RootBone x="-19" y="15" length="74" rotation="1.57" name="Rear hip">
+                <Node x="0" y="0" scaleX="0.285" scaleY="0.285" rotation="-1.08" name="Rear thigh">
+                    <ClippingShape sourceId="0:214" name="Atlas clip"/>
+                    <Image x="-406" y="-925" originX="0" originY="0" assetId="0:200" name="Rear thigh artwork"/>
+                    <Shape x="58.5" y="110.5" name="Rear thigh crop" id="0:214">
+                        <Rectangle width="239" height="309" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+                <Bone length="72" rotation="0" name="Rear knee">
+                    <IKConstraint parentBoneCount="1" invertDirection="true" targetId="0:223" name="Rear two-bone IK"/>
+                    <Node x="0" y="0" scaleX="0.28" scaleY="0.28" rotation="-1.79" name="Rear shin">
+                        <ClippingShape sourceId="0:215" name="Atlas clip"/>
+                        <Image x="-803" y="-931" originX="0" originY="0" assetId="0:200" name="Rear shin artwork"/>
+                        <Shape x="-18.5" y="109.5" name="Rear shin crop" id="0:215">
+                            <Rectangle width="171" height="307" name="Crop bounds"/>
+                        </Shape>
+                    </Node>
+                </Bone>
+            </RootBone>
+        </Node>
+        <Node x="195" y="388" name="Board contact pivot" id="0:238">
+            <Node x="41" y="-23" name="Front ankle target" id="0:222">
+                <Node x="0" y="0" scaleX="0.25" scaleY="0.25" rotation="0" name="Front shoe">
+                    <ClippingShape sourceId="0:210" name="Atlas clip"/>
+                    <Image x="-104" y="-1006" originX="0" originY="0" assetId="0:200" name="Front shoe artwork"/>
+                    <Shape x="64.5" y="36" name="Front shoe crop" id="0:210">
+                        <Rectangle width="245" height="150" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+            </Node>
+            <Node x="-65" y="-23" name="Rear ankle target" id="0:223">
+                <Node x="0" y="0" scaleX="0.25" scaleY="0.25" rotation="0" name="Rear shoe">
+                    <ClippingShape sourceId="0:211" name="Atlas clip"/>
+                    <Image x="-1018" y="-1007" originX="0" originY="0" assetId="0:200" name="Rear shoe artwork"/>
+                    <Shape x="68" y="39" name="Rear shoe crop" id="0:211">
+                        <Rectangle width="248" height="142" name="Crop bounds"/>
+                    </Shape>
+                </Node>
+            </Node>
+            <NestedArtboard x="-140" y="-108" artboardId="0:1" isStateful="true" name="Board"/>
+        </Node>
+        <Event name="pop" id="0:245"/>
+        <Event name="land" id="0:246"/>
+
+        <LinearAnimation duration="1" name="Standing contact" id="0:231">
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="220"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="2.02"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15"><KeyFrameDouble value="0.94"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:223">
+                <KeyedProperty propertyKey="13"><KeyFrameDouble value="-65"/></KeyedProperty>
+                <KeyedProperty propertyKey="14"><KeyFrameDouble value="-23"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="30" name="Crouch contact" id="0:232">
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="220"/>
+                    <KeyFrameDouble frame="28" value="243"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="2.02"/>
+                    <KeyFrameDouble frame="28" value="2.28"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.94"/>
+                    <KeyFrameDouble frame="28" value="0.56"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="47" loopValue="loop" name="Push contact" id="0:236">
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="220"/>
+                    <KeyFrameDouble frame="15" value="238"/>
+                    <KeyFrameDouble frame="27" value="236"/>
+                    <KeyFrameDouble frame="47" value="220"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:223">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble frame="0" value="-65"/>
+                    <KeyFrameDouble frame="10" value="-41"/>
+                    <KeyFrameDouble frame="27" value="-80"/>
+                    <KeyFrameDouble frame="37" value="-76"/>
+                    <KeyFrameDouble frame="47" value="-65"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="-23"/>
+                    <KeyFrameDouble frame="8" value="-33"/>
+                    <KeyFrameDouble frame="15" value="-1"/>
+                    <KeyFrameDouble frame="27" value="-1"/>
+                    <KeyFrameDouble frame="37" value="-36"/>
+                    <KeyFrameDouble frame="47" value="-23"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="2.02"/>
+                    <KeyFrameDouble frame="17" value="1.48"/>
+                    <KeyFrameDouble frame="34" value="2.30"/>
+                    <KeyFrameDouble frame="47" value="2.02"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.94"/>
+                    <KeyFrameDouble frame="17" value="1.34"/>
+                    <KeyFrameDouble frame="34" value="0.63"/>
+                    <KeyFrameDouble frame="47" value="0.94"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="43" name="Ollie contact" id="0:249">
+            <KeyedObject objectId="0:238">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="388"/>
+                    <KeyFrameDouble frame="7" value="388"/>
+                    <KeyFrameDouble frame="16" value="343"/>
+                    <KeyFrameDouble frame="22" value="330"/>
+                    <KeyFrameDouble frame="35" value="388"/>
+                    <KeyFrameDouble frame="43" value="388"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="7" value="-0.2"/>
+                    <KeyFrameDouble frame="18" value="-0.04"/>
+                    <KeyFrameDouble frame="27" value="0.08"/>
+                    <KeyFrameDouble frame="35" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:101">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="220"/>
+                    <KeyFrameDouble frame="6" value="238"/>
+                    <KeyFrameDouble frame="14" value="192"/>
+                    <KeyFrameDouble frame="22" value="195"/>
+                    <KeyFrameDouble frame="29" value="207"/>
+                    <KeyFrameDouble frame="36" value="234"/>
+                    <KeyFrameDouble frame="43" value="220"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:220">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="2.02"/>
+                    <KeyFrameDouble frame="10" value="2.35"/>
+                    <KeyFrameDouble frame="20" value="3.04"/>
+                    <KeyFrameDouble frame="37" value="2.48"/>
+                    <KeyFrameDouble frame="43" value="2.02"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:221">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0.94"/>
+                    <KeyFrameDouble frame="10" value="0.8"/>
+                    <KeyFrameDouble frame="20" value="0.18"/>
+                    <KeyFrameDouble frame="37" value="0.62"/>
+                    <KeyFrameDouble frame="43" value="0.94"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:245">
+                <KeyedProperty property="trigger"><KeyFrameCallback frame="7"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:246">
+                <KeyedProperty property="trigger"><KeyFrameCallback frame="35"/></KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <StateMachine name="Contact study" id="0:230">
+            <StateMachineLayer name="Body" id="0:233">
+                <EntryState x="0" y="0"><StateTransition stateToId="0:234"/></EntryState>
+                <AnyState x="0" y="-90"/>
+                <ExitState x="520" y="0"/>
+                <AnimationState x="160" y="0" animationId="0:231" id="0:234">
+                    <StateTransition stateToId="0:250">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:248" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:235">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:241" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:237" duration="110">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:244" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="0" animationId="0:232" reset="true" id="0:235">
+                    <StateTransition stateToId="0:234" duration="180">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:241" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="80" animationId="0:236" reset="true" id="0:237">
+                    <StateTransition stateToId="0:250">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:248" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:234" duration="110">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:244" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="-80" animationId="0:249" reset="true" id="0:250">
+                    <StateTransition stateToId="0:234" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:240-0:248" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+    <ViewModel defaultInstanceId="0:242" name="Contact preview" id="0:240">
+        <ViewModelPropertyBoolean name="crouch" id="0:241"/>
+        <ViewModelPropertyBoolean name="push" id="0:244"/>
+        <ViewModelPropertyBoolean name="ollie" id="0:248"/>
+        <ViewModelInstance exports="true" name="Default" id="0:242">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:241"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:244"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:248"/>
         </ViewModelInstance>
     </ViewModel>
 </Rive>

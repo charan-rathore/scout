@@ -398,7 +398,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-11-30 · Codex · WEB-10 character and Rive board study
 - Created an original four-pose skater model sheet and a Rive skateboard with foot contacts, cruise, ollie and kickflip preview timelines. Stored the editable project in `docs/art/skater`.
 - Rive CLI 1.9.2 verified with zero errors or warnings. Inspected the artboard and rendered distinct frames for all three previews. No account or publishing was used.
-- The jointed character, web choreography, sound, mobile performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
+- Built a jointed character from a separate original cutout atlas. Verified both leg IK constraints, shoulder/elbow chains, the push, crouch and ollie, plus emitted `pop` and `land` events in the headless preview.
+- Full-body kickflip, grind, and pointing, web choreography, audio playback, Android performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
