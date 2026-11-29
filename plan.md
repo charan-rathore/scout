@@ -228,7 +228,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
 | RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
-| RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | review | AC: memory and SQL use the same defaults; price responses expire first |
+| RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | done | AC: memory and SQL use the same defaults; price responses expire first |
+| RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | review | AC: cache failures neither lose evidence nor repeat a paid request |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -402,6 +403,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · RES-02 research during cache failures
+- Cache read failure falls through to the provider budget. Cache write failure retains the successful evidence and cannot cause another paid call.
+- Added read and write failure regression cases with exact provider call and cost assertions. Full checks delegated to remote CI.
 
 ### 2026-11-30 · Codex · RES-TTL provider response freshness
 - The executor supplies the task kind when writing response caches. Memory and SQL share defaults of 30 minutes for prices, 6 hours for ads and 24 hours for discussions. These are initial policy values; measure live staleness, hit rate and provider spend before tuning.

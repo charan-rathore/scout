@@ -89,10 +89,14 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
 
   const attempt = async (kind: TaskKind, cacheKey: string): Promise<ProviderCallResult> => {
     const key = `${provider.name}|${cacheKey}`;
-    const cached = await input.cache?.get(key);
-    if (cached) {
-      stats.cacheHits++;
-      return cached;
+    try {
+      const cached = await input.cache?.get(key);
+      if (cached) {
+        stats.cacheHits++;
+        return cached;
+      }
+    } catch {
+      // Work can still proceed within its provider budget when the cache is unavailable.
     }
     const existing = inflight.get(key);
     if (existing) {
@@ -113,7 +117,11 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
         try {
           const r = await provider.run(kind, scope, ac.signal);
           stats.costMicroUsd += r.costMicroUsd;
-          await input.cache?.set(key, r, kind);
+          try {
+            await input.cache?.set(key, r, kind);
+          } catch {
+            // The paid result is usable. A cache write failure must not trigger another provider call.
+          }
           return r;
         } catch (e) {
           last = ac.signal.aborted && !cancelled() ? new ProviderError(`Timed out after ${budget.taskTimeoutMs} ms`, true) : e;
