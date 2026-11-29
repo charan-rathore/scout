@@ -372,3 +372,5 @@ export const ScoutEvent = z.discriminatedUnion("type", [
   EventBase.extend({ type: z.literal("run.finished"), payload: z.object({ status: RunStatus, stats: RunStats }) }),
 ]);
 export type ScoutEvent = z.infer<typeof ScoutEvent>;
+
+export * from "./spoken.js";
