@@ -405,6 +405,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Claude (Sonnet 5.5) · demo script refreshed for the AI-native video
+- **Changed:** `docs/demo.md` rewritten: three ways to record (own keys in Docker: Sarvam + live research + the Google Doc; keyless Docker as a judge would; the public live link), a setup that builds a private `.env` with only the needed keys without printing them, a 3:00 script in the order create, Hindi revise, restore, Google Doc export, spoken clarification, a refreshed "if something breaks" table, and the rule not to show keys.
+- **Why the Google Doc step needs setup A:** Composio is deliberately **not** configured on the public cloud, otherwise any visitor could create documents in the owner's Drive.
+- **Not verified:** a timed rehearsal (the script is untimed; aim for 2:50); the export step from the web button with live data.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · hosted Scout cloud on Vercel (AI-05)
 - **Changed:** deployed Charan's Vercel Build Output to a new project `scout-cloud` (account harshsinha-12, Hobby; Charan's team was not reachable from this login) with the Sarvam key and database URL as sensitive server-side variables, `SCOUT_MODE=replay`, and caps on (12 calls/min per visitor, 400/day overall). New shared Postgres limiter (`createSqlLimits`) because in-memory counters reset on every serverless instance; hashed IPs, RLS on, in-memory fallback. Each browser now gets a private random project id (a shared `demo` project would let visitors see each other's work). `docker compose up` defaults `SCOUT_AI_GATEWAY_URL` to the cloud (empty value opts out). `docs/hosted-cloud.md`.
 - **Verified (public URL):** `/v1/health` store postgres; Hindi audio -> Saaras text; Bulbul audio; 12/min cap (10 more calls then 429 across instances); a stranger's project list is empty; `ai_usage` holds only hashed IPs and has RLS on; real-AI browser test 11/11 on the live site; a keyless local app through the cloud shows "AI · Scout cloud", 11/11; offline regression 22/22.
