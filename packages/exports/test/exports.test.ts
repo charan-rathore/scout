@@ -37,7 +37,7 @@ describe("exports", () => {
 
   it("brief cites only in-scope sources and labels hypotheses", () => {
     const md = briefMarkdown(input);
-    expect(md).toContain("[Title ev_a](https://example.org/ev_a)");
+    expect(md).toContain("[Ad](<https://example.org/ev_a>)");
     expect(md).not.toContain("ev_c");
     expect(md).toMatch(/Lead with the objection\. \[2\]/);
     expect(md).toContain("not recommendations backed by performance data");

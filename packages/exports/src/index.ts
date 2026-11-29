@@ -14,7 +14,11 @@ export interface ExportFile {
 }
 
 const VISIBLE = new Set(["active", "reused", "preserved"]);
-const esc = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+const SOURCE_LABEL: Record<EvidenceView["taskKind"], string> = {
+  comparable_ads: "Ad",
+  consumer_discussions: "Customer discussion",
+  price_check: "Price listing",
+};
 const slug = (s: string) =>
   s
     .toLowerCase()
@@ -53,6 +57,8 @@ export function briefMarkdown(b: BriefInput): string {
   const patterns = b.insights.filter((i) => i.claimType === "inferred_pattern");
   const hyps = b.insights.filter((i) => i.claimType === "hypothesis");
 
+  // Keep retrieved titles and copy on the evidence cards. The generated brief uses
+  // deterministic findings and numbered links back to the original material.
   const out = [
     `# Creative brief: ${b.investigation.title}`,
     "",
@@ -73,11 +79,11 @@ export function briefMarkdown(b: BriefInput): string {
     "",
     "_An ad existing is an observation. It says nothing about how well it performed._",
     "",
-    ...(ads.length ? ads.map((a) => `- **${a.attributes.brand ?? "Advertiser"}**: ${a.snippet || a.title} ${cite([a.id])}`) : ["- None in scope."]),
+    ...(ads.length ? ads.map((a) => `- Comparable ad ${cite([a.id])}`) : ["- None in scope."]),
     "",
     "## Customer voice",
     "",
-    ...(voice.length ? voice.map((v) => `- "${v.title}" (${v.attributes.platform ?? "forum"}) ${cite([v.id])}`) : ["- None in scope."]),
+    ...(voice.length ? voice.map((v) => `- Customer discussion ${cite([v.id])}`) : ["- None in scope."]),
     "",
     "## Experiments to try",
     "",
@@ -88,7 +94,7 @@ export function briefMarkdown(b: BriefInput): string {
     "## Sources",
     "",
     ...visible.map(
-      (e) => `${n.get(e.id)}. [${esc(e.title)}](${e.url}) · ${e.provenance.provider} · retrieved ${e.provenance.retrievedAt.slice(0, 10)}${e.provenance.mode === "replay" ? " · replay" : ""}`,
+      (e) => `${n.get(e.id)}. [${SOURCE_LABEL[e.taskKind]}](<${e.url.replace(/[<>\s]/g, encodeURIComponent)}>) · ${e.provenance.provider} · retrieved ${e.provenance.retrievedAt.slice(0, 10)}${e.provenance.mode === "replay" ? " · replay" : ""}`,
     ),
     "",
   ];
