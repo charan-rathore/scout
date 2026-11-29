@@ -276,19 +276,41 @@ export class Rewind {
     if (!revision) throw notFound(`Revision ${n}`);
     const [results, runs] = await Promise.all([this.store.taskResults(investigationId), this.store.runsFor(investigationId)]);
     const cancelled = new Set(runs.filter((r) => r.status === "cancelled").map((r) => r.id));
-    const idsFor = (cacheKey: string) => [
-      ...new Set(results.filter((r) => r.ok && r.cacheKey === cacheKey && !cancelled.has(r.runId)).flatMap((r) => r.evidenceIds)),
-    ];
-    const parent = revision.parentNumber ? revisions.find((r) => r.number === revision.parentNumber) : undefined;
+    const resultIds = new Map<number, Map<string, Set<string>>>();
+    for (const result of results) {
+      if (!result.ok || result.revisionNumber > n || cancelled.has(result.runId)) continue;
+      let byKey = resultIds.get(result.revisionNumber);
+      if (!byKey) resultIds.set(result.revisionNumber, (byKey = new Map()));
+      let ids = byKey.get(result.cacheKey);
+      if (!ids) byKey.set(result.cacheKey, (ids = new Set()));
+      for (const id of result.evidenceIds) ids.add(id);
+    }
+    const revisionsByNumber = new Map(revisions.map((r) => [r.number, r]));
+    const idsFor = (owner: Revision, decision: Revision["plan"][number]): Iterable<string> => {
+      let current = owner;
+      let task = decision;
+      for (;;) {
+        if (task.reusedFromRevision !== undefined && task.reusedFromRevision <= current.number) {
+          return resultIds.get(task.reusedFromRevision)?.get(task.cacheKey) ?? [];
+        }
+        if (task.action === "run") return resultIds.get(current.number)?.get(task.cacheKey) ?? [];
+        const previous = current.parentNumber === null ? undefined : revisionsByNumber.get(current.parentNumber);
+        const inherited = previous?.plan.find((d) => d.kind === task.kind && d.cacheKey === task.cacheKey);
+        if (!previous || previous.number >= current.number || !inherited) return [];
+        current = previous;
+        task = inherited;
+      }
+    };
+    const parent = revision.parentNumber === null ? undefined : revisionsByNumber.get(revision.parentNumber);
 
     const wanted = new Map<string, { base: EvidenceView["applicability"] }>();
     for (const d of revision.plan) {
       const base = d.action === "run" ? "active" : d.action === "preserve" ? "preserved" : "reused";
-      for (const id of idsFor(d.cacheKey)) if (!wanted.has(id)) wanted.set(id, { base });
-      // Task reran under a new scope: carry its parent's evidence forward, re-checked against the new scope.
+      for (const id of idsFor(revision, d)) if (!wanted.has(id)) wanted.set(id, { base });
+      // Recheck the previous task's evidence against the new scope while its replacement runs.
       if (d.action === "run" && parent) {
         const pd = parent.plan.find((p) => p.kind === d.kind);
-        if (pd) for (const id of idsFor(pd.cacheKey)) if (!wanted.has(id)) wanted.set(id, { base: "reused" });
+        if (pd) for (const id of idsFor(parent, pd)) if (!wanted.has(id)) wanted.set(id, { base: "reused" });
       }
     }
     const evs = await this.store.getEvidence(projectId, [...wanted.keys()]);

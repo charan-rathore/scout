@@ -1,0 +1,29 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { waitUntil } from "@vercel/functions";
+import type { ReplayFixture } from "@scout/research";
+import fixture from "../../../packages/research/fixtures/synthetic-sunscreen.json" with { type: "json" };
+import { bootstrap } from "./bootstrap.js";
+import { loadConfig } from "./config.js";
+import { originalUrl } from "./vercel-url.js";
+
+/**
+ * Vercel Function entry. scripts/vercel-build.mjs bundles this into .vercel/output/functions/v1.func.
+ * The app is built once per instance and reused across requests. Runs that continue after a 202
+ * are kept alive with waitUntil. Keys come from Vercel's encrypted environment variables.
+ */
+let ready: ReturnType<typeof bootstrap> | undefined;
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  ready ??= bootstrap({
+    cfg: loadConfig(),
+    fixture: () => fixture as unknown as ReplayFixture,
+    background: (work) => waitUntil(work),
+    logger: false,
+  }).then(async (b) => {
+    await b.app.ready();
+    return b;
+  });
+  const { app } = await ready;
+  req.url = originalUrl(req.url ?? "/");
+  app.server.emit("request", req, res);
+}

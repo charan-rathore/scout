@@ -228,12 +228,39 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect((await rw.getRun(run.id))?.status).toBe(cancelled.status);
   });
 
+  it("never adds evidence from a later rerun to an older revision with the same key", async () => {
+    const { investigation } = await rw.create(P, createOp);
+    const id = investigation.id;
+    await completeRun(rw, id, 1, { comparable_ads: [ev("comparable_ads", "Original ad")] });
+    await rw.revise(P, id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["sticky feel"] }, preserve: [], requestedTasks: [] });
+    await rw.revise(P, id, { operation: "revise_investigation", baseRevision: 2, scopePatch: { topics: createOp.scope.topics }, preserve: [], requestedTasks: ["comparable_ads"] });
+    await completeRun(rw, id, 3, { comparable_ads: [ev("comparable_ads", "Refreshed ad")] });
+
+    expect((await rw.view(P, id, 1)).evidence.map((row) => row.title)).toEqual(["Original ad"]);
+    expect((await rw.view(P, id, 3)).evidence.map((row) => row.title)).toContain("Refreshed ad");
+  });
+
   it("totals count runs and evidence without exposing content", async () => {
     const c = await rw.create(P, createOp);
     await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "T ad", { priceInr: 300 })], consumer_discussions: [ev("consumer_discussions", "T post")] });
     const t = await rw.totals();
     expect(t).toMatchObject({ investigations: 1, revisions: 1, runs: 1 });
     expect(t.evidence).toEqual({ comparable_ads: 1, consumer_discussions: 1 });
+  });
+
+  it("preserves both projects' receipts for an identical provider observation", async () => {
+    const first = await rw.create(P, createOp);
+    const secondProject = "another_project";
+    const second = await rw.create(secondProject, createOp);
+    const row = ev("comparable_ads", "Shared public ad");
+    for (const [projectId, commit] of [[P, first], [secondProject, second]] as const) {
+      const run = await rw.startRun(commit.investigation.id, 1, "replay");
+      const task = commit.revision.plan.find((task) => task.kind === "comparable_ads")!;
+      await rw.publishTaskResult(projectId, run.id, { kind: task.kind, cacheKey: task.cacheKey, ok: true, evidence: [row] });
+    }
+    for (const [projectId, commit] of [[P, first], [secondProject, second]] as const) {
+      expect((await rw.view(projectId, commit.investigation.id)).evidence.map(({ title }) => title)).toEqual([row.title]);
+    }
   });
 
   it("tenants are isolated", async () => {

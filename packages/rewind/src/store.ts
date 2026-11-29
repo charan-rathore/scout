@@ -1,4 +1,5 @@
 import type { Evidence, Investigation, Revision, Run, TaskKind } from "@scout/contracts";
+import { sha256 } from "./scope.js";
 import { conflict, notFound } from "./errors.js";
 
 export interface TaskResultRecord {
@@ -65,6 +66,11 @@ export interface RewindStore {
 
 export type RunClosure = Pick<Run, "status" | "finishedAt"> & Partial<Pick<Run, "stats" | "errors">>;
 export const runIsOpen = (status: Run["status"]) => status === "queued" || status === "running";
+
+/** Convert provider identity into a storage identity without changing existing receipts. */
+export function projectEvidenceId(projectId: string, contentHash: string): string {
+  return `ev_${sha256(JSON.stringify([projectId, contentHash])).slice(0, 32)}`;
+}
 
 const clone = <T>(x: T): T => structuredClone(x);
 
@@ -133,9 +139,10 @@ export class MemoryStore implements RewindStore {
     const k = `${projectId}:${ev.contentHash}`;
     const existing = this.byHash.get(k);
     if (existing) return clone(this.evidence.get(existing)!);
-    this.evidence.set(ev.id, { ...clone(ev), projectId });
-    this.byHash.set(k, ev.id);
-    return clone(ev);
+    const stored = { ...clone(ev), id: projectEvidenceId(projectId, ev.contentHash) };
+    this.evidence.set(stored.id, { ...stored, projectId });
+    this.byHash.set(k, stored.id);
+    return stored;
   }
   async getEvidence(projectId: string, ids: string[]) {
     return ids
