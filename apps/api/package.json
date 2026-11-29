@@ -1,0 +1,26 @@
+{
+  "name": "@scout/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@fastify/cors": "^11.0.0",
+    "@scout/compiler": "workspace:*",
+    "@scout/contracts": "workspace:*",
+    "@scout/exports": "workspace:*",
+    "@scout/research": "workspace:*",
+    "@scout/rewind": "workspace:*",
+    "fastify": "^5.4.0",
+    "pg": "^8.16.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.20.0"
+  }
+}

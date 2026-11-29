@@ -1,0 +1,21 @@
+import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
+
+const p = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@scout/contracts": p("./packages/contracts/src/index.ts"),
+      "@scout/rewind": p("./packages/rewind/src/index.ts"),
+      "@scout/compiler": p("./packages/compiler/src/index.ts"),
+      "@scout/research": p("./packages/research/src/index.ts"),
+      "@scout/exports": p("./packages/exports/src/index.ts"),
+    },
+  },
+  test: {
+    include: ["packages/*/test/**/*.test.ts", "apps/api/test/**/*.test.ts", "evals/**/*.test.ts"],
+    environment: "node",
+    testTimeout: 20000,
+  },
+});

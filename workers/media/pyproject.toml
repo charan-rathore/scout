@@ -1,0 +1,20 @@
+[project]
+name = "scout-media"
+version = "0.1.0"
+description = "Scout Media Fingerprint worker: decode once, align speech, segment, keep timestamps."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+asr = ["whisperx>=3.4"]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["scout_media"]

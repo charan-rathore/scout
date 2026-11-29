@@ -1,0 +1,238 @@
+import { ResearchOp, type Scope, type ScopePatch, type TaskKind } from "@scout/contracts";
+
+export interface CompileContext {
+  /** The investigation the user is looking at, if any. */
+  current?: { revision: number; parentRevision: number | null; scope: Scope };
+  /** Frozen capture context: what "this" / "yeh" refers to. */
+  capture?: { id: string; title?: string; selectedText?: string };
+}
+
+/** Everything the rules found, before deciding which operation it is. Also used by the model guard. */
+export interface Extracted {
+  priceMax?: number | null;
+  priceMin?: number | null;
+  brandOrigin?: "indian" | "any";
+  category?: string;
+  topics: string[];
+  exclude: string[];
+  tasks: TaskKind[];
+  preserve: TaskKind[];
+  restore?: "original" | "previous" | number;
+  exportFormat?: "markdown" | "obsidian" | "google_docs";
+  deictic: boolean;
+  revisionCue: boolean;
+}
+
+const CATEGORIES: Array<[RegExp, string]> = [
+  [/\bsun ?screens?\b|\bspf\b|\bsunblock\b/i, "sunscreen"],
+  [/\bmoisturi[sz]ers?\b/i, "moisturiser"],
+  [/\bface ?wash(es)?\b|\bcleansers?\b/i, "face wash"],
+  [/\bserums?\b/i, "serum"],
+  [/\bshampoos?\b/i, "shampoo"],
+  [/\bhair ?oils?\b/i, "hair oil"],
+  [/\blipsticks?\b|\blip ?balms?\b/i, "lip care"],
+  [/\bkajal\b|\bkohl\b|\beyeliners?\b/i, "kajal"],
+  [/\bdeodorants?\b|\bdeos?\b/i, "deodorant"],
+];
+
+const TOPICS: Array<[RegExp, string]> = [
+  [/white ?cast|safed (parat|layer)|white layer/i, "white cast"],
+  [/\bsticky\b|chip ?chip/i, "sticky feel"],
+  [/\bgreasy\b|\boily\b|tel(iya)?\b/i, "greasy feel"],
+  [/\bpilling\b/i, "pilling"],
+  [/\btan(ning)?\b/i, "tanning"],
+  [/sensitive skin/i, "sensitive skin"],
+  [/\bacne\b|\bpimples?\b|breakouts?/i, "acne"],
+  [/\bfragrance\b|\bsmell\b|khushboo/i, "fragrance"],
+  [/\bprice\b.*\bhigh\b|expensive|mehenga/i, "price sensitivity"],
+];
+
+const num = (s: string) => {
+  const m = s.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k)?/i);
+  if (!m) return undefined;
+  const n = Number(m[1]) * (m[2] ? 1000 : 1);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
+const CUR = String.raw`(?:₹|rs\.?|inr|rupees?)?\s*`;
+const AMT = String.raw`(\d[\d,]*(?:\.\d+)?\s*k?)`;
+
+/** Pull every explicit constraint out of an English / Hindi / Hinglish instruction. */
+export function extract(text: string): Extracted {
+  const t = ` ${text.replace(/\s+/g, " ").trim()} `;
+  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, revisionCue: false };
+
+  // ---- price
+  const maxRe = [
+    new RegExp(String.raw`(?:under|below|less than|upto|up to|within|max(?:imum)?|cheaper than|sub)\s*${CUR}${AMT}`, "i"),
+    new RegExp(String.raw`${CUR}${AMT}\s*(?:rupees?\s*)?(?:se kam|se neeche|ke andar|tak|or less|and below|or under)`, "i"),
+  ];
+  const minRe = [
+    new RegExp(String.raw`(?:above|over|more than|at least|minimum)\s*${CUR}${AMT}`, "i"),
+    new RegExp(String.raw`${CUR}${AMT}\s*(?:se zyada|se upar|and above|or more)`, "i"),
+  ];
+  for (const re of maxRe) {
+    const m = t.match(re);
+    if (m?.[1]) {
+      out.priceMax = num(m[1]);
+      break;
+    }
+  }
+  for (const re of minRe) {
+    const m = t.match(re);
+    if (m?.[1]) {
+      out.priceMin = num(m[1]);
+      break;
+    }
+  }
+  if (/(remove|drop|forget|no|without)( the)? (price|budget) (cap|limit|filter)|any price|price (doesn'?t|does not) matter/i.test(t)) {
+    out.priceMax = null;
+    out.priceMin = null;
+  }
+
+  // ---- brand origin
+  if (/\b(only )?indian brands?( only)?\b|\bdesi brands?\b|\bonly indian\b|\bbharatiya\b|\bmade in india\b|\bindian (d2c|companies)\b/i.test(t)) {
+    out.brandOrigin = "indian";
+  }
+  if (/\b(all|any|international|global|foreign) brands?\b|\binclude international\b/i.test(t)) out.brandOrigin = "any";
+
+  // ---- category, topics
+  for (const [re, c] of CATEGORIES) if (re.test(t)) {
+    out.category = c;
+    break;
+  }
+  for (const [re, topic] of TOPICS) if (re.test(t) && !out.topics.includes(topic)) out.topics.push(topic);
+
+  // ---- negation: "not Lakmé", "except Neutrogena", "Minimalist nahi"
+  for (const m of t.matchAll(/\b(?:not|except|excluding|without|skip|no)\s+([A-Z][\p{L}'’.&-]+(?:\s+[A-Z][\p{L}'’.&-]+)?)/gu)) {
+    if (m[1] && !/^(I|Indian|Hindi|English)$/.test(m[1])) out.exclude.push(m[1]);
+  }
+  for (const m of t.matchAll(/\b([A-Z][\p{L}'’.&-]+)\s+(?:nahi|nahin|mat)\b/gu)) if (m[1]) out.exclude.push(m[1]);
+
+  // ---- tasks
+  if (/(similar|comparable|competitor|other|more|related|aise|jaise)[^.]{0,40}\bads?\b|\bad librar(y|ies)\b|\bads? (from|by|of)\b|\bcreatives?\b/i.test(t)) {
+    out.tasks.push("comparable_ads");
+  }
+  if (/customers?|consumers?|complain|reviews?|reddit|discussions?|people (say|think)|log kya|kya bol|objections?|feedback/i.test(t)) {
+    out.tasks.push("consumer_discussions");
+  }
+  if (/\bprices?\b|\bpricing\b|kitne ka|\bcost\b|\bmrp\b/i.test(t) || out.priceMax || out.priceMin) out.tasks.push("price_check");
+
+  // ---- preservation: "keep the customer research", "customer research rehne do"
+  const keep = /(keep|retain|preserve|don'?t (lose|touch|redo)|rakho|rehne do|mat badlo|same rakho)/i;
+  if (keep.test(t)) {
+    if (/(customer|consumer|discussion|complaint|review|reddit)/i.test(t)) out.preserve.push("consumer_discussions");
+    if (/\b(the|earlier|previous) ads\b|ads? (research|findings)/i.test(t) && !/focus/i.test(t)) out.preserve.push("comparable_ads");
+    // "keep the customer research" names a task to keep, not one to rerun
+    out.tasks = out.tasks.filter((k) => !out.preserve.includes(k));
+  }
+
+  // ---- restore / export
+  if (/(go back|restore|revert|wapas|pehle wala|original (one|version|investigation)|undo)/i.test(t)) {
+    const m = t.match(/(?:revision|version|v)\s*(\d+)/i);
+    out.restore = m ? Number(m[1]) : /undo|pichla|previous/i.test(t) ? "previous" : "original";
+  }
+  if (/\bexport\b|\bbrief\b.*(make|create|banao|bana do)|(make|create|banao)[^.]*\bbrief\b|\b(send|push|put|save|share)\b[^.]{0,30}\b(google docs?|docs|obsidian)\b|\bobsidian\b/i.test(t)) {
+    out.exportFormat = /google|docs/i.test(t) ? "google_docs" : /obsidian/i.test(t) ? "obsidian" : "markdown";
+  }
+
+  out.deictic = /\b(this|that|these|yeh|ye|yahi|is|iss)\b/i.test(t);
+  out.revisionCue = /\b(actually|instead|focus|only|now|also|change|switch|narrow|but|balki|sirf|ab)\b/i.test(t);
+  out.exclude = [...new Set(out.exclude)];
+  out.tasks = [...new Set(out.tasks)];
+  return out;
+}
+
+function patchFrom(x: Extracted, current: Scope): ScopePatch {
+  const p: ScopePatch = {};
+  if (x.priceMax !== undefined) p.priceMax = x.priceMax;
+  if (x.priceMin !== undefined) p.priceMin = x.priceMin;
+  if (x.brandOrigin && x.brandOrigin !== current.brandOrigin) p.brandOrigin = x.brandOrigin;
+  if (x.category && x.category !== current.category) p.category = x.category;
+  const topics = [...new Set([...current.topics, ...x.topics])];
+  if (topics.length !== current.topics.length) p.topics = topics;
+  const exclude = [...new Set([...current.exclude, ...x.exclude])];
+  if (exclude.length !== current.exclude.length) p.exclude = exclude;
+  return p;
+}
+
+/**
+ * Deterministic compiler. Handles the demo grammar fully and refuses, with a
+ * clarification, rather than guessing. A model can propose richer parses, but
+ * `guardModelOp` holds it to every constraint this function extracts.
+ */
+export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp {
+  const x = extract(text);
+  const cur = ctx.current;
+
+  if (x.priceMax && x.priceMin && x.priceMin > x.priceMax) {
+    return ResearchOp.parse({
+      operation: "clarify",
+      reason: "conflicting_constraints",
+      question: `You said above ₹${x.priceMin} and under ₹${x.priceMax}. Which one should I use?`,
+      options: [`Under ₹${x.priceMax}`, `Above ₹${x.priceMin}`],
+    });
+  }
+
+  if (x.exportFormat && cur) {
+    return ResearchOp.parse({ operation: "export_investigation", revision: cur.revision, format: x.exportFormat });
+  }
+
+  if (x.restore !== undefined && cur) {
+    const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
+    if (!target || target >= cur.revision + 1) {
+      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: [] });
+    }
+    return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
+  }
+
+  if (cur) {
+    const scopePatch = patchFrom(x, cur.scope);
+    const changes = Object.keys(scopePatch).length;
+    if (changes > 0 || x.preserve.length > 0 || x.tasks.length > 0) {
+      return ResearchOp.parse({
+        operation: "revise_investigation",
+        baseRevision: cur.revision,
+        scopePatch,
+        preserve: x.preserve,
+        requestedTasks: x.tasks.filter((k) => !cur.scope || true),
+      });
+    }
+    return ResearchOp.parse({
+      operation: "clarify",
+      reason: "unsupported",
+      question: "What should change? For example: a price cap, Indian brands only, or a new angle.",
+      options: ["Under ₹500", "Indian brands only", "Focus on customer complaints"],
+    });
+  }
+
+  // ---- new investigation
+  const category = x.category ?? (ctx.capture ? extract(`${ctx.capture.title ?? ""} ${ctx.capture.selectedText ?? ""}`).category : undefined);
+  if (!category) {
+    return ResearchOp.parse({
+      operation: "clarify",
+      reason: x.deictic && !ctx.capture ? "ambiguous_reference" : "missing_category",
+      question: x.deictic && !ctx.capture
+        ? "I don't have what you're looking at yet. Capture the ad first, or tell me the product category."
+        : "Which product category is this about?",
+      options: ["Sunscreen", "Moisturiser", "Face wash", "Serum"],
+    });
+  }
+  const tasks: TaskKind[] = x.tasks.length ? x.tasks : ["comparable_ads", "consumer_discussions"];
+  return ResearchOp.parse({
+    operation: "create_investigation",
+    scope: {
+      objective: text.trim().slice(0, 400),
+      market: "IN",
+      category,
+      topics: x.topics,
+      brandOrigin: x.brandOrigin ?? "any",
+      ...(x.priceMax ? { priceMax: x.priceMax } : {}),
+      ...(x.priceMin ? { priceMin: x.priceMin } : {}),
+      currency: "INR",
+      exclude: x.exclude,
+      ...(ctx.capture ? { captureId: ctx.capture.id } : {}),
+    },
+    requestedTasks: tasks,
+  });
+}

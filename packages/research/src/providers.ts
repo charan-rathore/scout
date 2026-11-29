@@ -1,0 +1,166 @@
+import type { Evidence, ExecutionMode, Scope, TaskKind } from "@scout/contracts";
+import { normaliseAds, normaliseDiscussions, normalisePrices } from "./normalize.js";
+
+export interface ProviderCallResult {
+  evidence: Evidence[];
+  externalCalls: number;
+  costMicroUsd: number;
+}
+
+/** A research provider turns one task + scope into evidence. It never touches state. */
+export interface ResearchProvider {
+  readonly name: string;
+  readonly mode: ExecutionMode;
+  run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult>;
+}
+
+export class ProviderError extends Error {
+  constructor(
+    message: string,
+    public readonly retryable: boolean,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ProviderError";
+  }
+}
+
+/** Query wording per task. Kept here, in one place, so evals can measure it. */
+export function queriesFor(kind: TaskKind, scope: Scope): string {
+  const angle = scope.topics[0] ?? "";
+  if (kind === "comparable_ads") return `${scope.category} ${angle}`.trim();
+  if (kind === "consumer_discussions") return `${scope.category} ${angle} india`.trim();
+  return `${scope.category} ${angle}`.trim();
+}
+
+/**
+ * Treg catalog endpoints Scout uses. IDs come from the open-source catalog
+ * (github.com/superdesigndev/treg, src/treg/catalog) and are overridable by env,
+ * because the catalog changes. Verify with `treg catalog get <id>` before demo day.
+ */
+export const TREG_ENDPOINTS = {
+  comparable_ads: process.env.TREG_ADS_ENDPOINT ?? "anyapi.facebook.ads_search",
+  consumer_discussions: process.env.TREG_DISCUSSIONS_ENDPOINT ?? "scrapecreators.reddit.search.posts",
+  price_check: process.env.TREG_PRICES_ENDPOINT ?? "crawl4ai.amazon.search.products",
+} as const;
+
+/** The exact HTTP request Scout sends to Treg for a task. Shared by the provider and the fixture-capture script. */
+export function tregRequest(kind: TaskKind, scope: Scope): { endpoint: string; method: "GET" | "POST"; query?: Record<string, string>; body?: unknown } {
+  const endpoint = TREG_ENDPOINTS[kind];
+  const q = queriesFor(kind, scope);
+  if (kind === "comparable_ads") return { endpoint, method: "POST", body: { query: q, country: scope.market, adType: "all" } };
+  if (kind === "consumer_discussions") return { endpoint, method: "GET", query: { query: q, sort: "relevance", timeframe: "year" } };
+  return { endpoint, method: "POST", body: { keywords: q, country: scope.market.toLowerCase(), limit: 20 } };
+}
+
+export interface TregOptions {
+  token: string;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
+}
+
+/**
+ * Live research through Treg (`/call/<endpoint id>`, header X-Treg-Token).
+ * Cost is read from X-Treg-Cost-Micro, provenance from X-Treg-Call-Id.
+ */
+export class TregProvider implements ResearchProvider {
+  readonly name = "treg";
+  readonly mode = "live" as const;
+  private base: string;
+  private f: typeof fetch;
+  private now: () => Date;
+
+  constructor(private opts: TregOptions) {
+    this.base = (opts.baseUrl ?? "https://treg.to").replace(/\/$/, "");
+    this.f = opts.fetchImpl ?? fetch;
+    this.now = opts.now ?? (() => new Date());
+  }
+
+  private async call(endpoint: string, init: { method: "GET" | "POST"; query?: Record<string, string>; body?: unknown }, signal: AbortSignal) {
+    const qs = init.query ? `?${new URLSearchParams(init.query)}` : "";
+    const res = await this.f(`${this.base}/call/${endpoint}${qs}`, {
+      method: init.method,
+      headers: {
+        "X-Treg-Token": this.opts.token,
+        accept: "application/json",
+        ...(init.body ? { "content-type": "application/json" } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      signal,
+    });
+    const cost = Number(res.headers.get("x-treg-cost-micro") ?? 0);
+    const callId = res.headers.get("x-treg-call-id") ?? undefined;
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      throw new ProviderError(`Treg ${endpoint} → ${res.status} ${detail}`, res.status >= 500 || res.status === 429, res.status);
+    }
+    return { body: (await res.json()) as unknown, cost: Number.isFinite(cost) ? cost : 0, callId };
+  }
+
+  async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
+    const req = tregRequest(kind, scope);
+    const r = await this.call(req.endpoint, req, signal);
+    const ctx = { provider: "treg", endpoint: req.endpoint, callId: r.callId, mode: "live" as const, retrievedAt: this.now().toISOString() };
+    const normalise = kind === "comparable_ads" ? normaliseAds : kind === "consumer_discussions" ? normaliseDiscussions : normalisePrices;
+    return { evidence: normalise(r.body, ctx, scope.topics).slice(0, 12), externalCalls: 1, costMicroUsd: r.cost };
+  }
+
+  /** Raw body, for recording replay fixtures. */
+  async raw(kind: TaskKind, scope: Scope, signal: AbortSignal) {
+    const req = tregRequest(kind, scope);
+    return this.call(req.endpoint, req, signal);
+  }
+}
+
+/** A recorded provider body for one task, captured from a real call or written by hand. */
+export interface ReplayFixture {
+  /** "captured" = recorded from a live Treg call; "synthetic" = hand-written demo data. */
+  origin: "captured" | "synthetic";
+  capturedAt: string;
+  note: string;
+  tasks: Partial<Record<TaskKind, unknown>>;
+}
+
+/**
+ * Replay mode: same contracts, same Rewind, recorded data. Every evidence card it
+ * produces carries mode "replay", and the UI labels it. Never presented as live.
+ */
+export class ReplayProvider implements ResearchProvider {
+  readonly name: string;
+  readonly mode = "replay" as const;
+  calls = 0;
+
+  constructor(
+    private fixture: ReplayFixture,
+    private opts: { latencyMs?: number; now?: () => Date } = {},
+  ) {
+    this.name = `replay:${fixture.origin}`;
+  }
+
+  async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
+    this.calls++;
+    const wait = this.opts.latencyMs ?? 0;
+    if (wait) {
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(resolve, wait);
+        signal.addEventListener("abort", () => (clearTimeout(t), reject(new ProviderError("aborted", false))), { once: true });
+      });
+    }
+    const body = this.fixture.tasks[kind];
+    if (body === undefined) throw new ProviderError(`No recorded data for ${kind}`, false);
+    const ctx = {
+      provider: this.name,
+      endpoint: TREG_ENDPOINTS[kind],
+      mode: "replay" as const,
+      retrievedAt: this.fixture.capturedAt,
+    };
+    const evidence =
+      kind === "comparable_ads"
+        ? normaliseAds(body, ctx, scope.topics)
+        : kind === "consumer_discussions"
+          ? normaliseDiscussions(body, ctx, scope.topics)
+          : normalisePrices(body, ctx, scope.topics);
+    return { evidence, externalCalls: 1, costMicroUsd: 0 };
+  }
+}

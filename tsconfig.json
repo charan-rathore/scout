@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@scout/contracts": ["./packages/contracts/src/index.ts"],
+      "@scout/rewind": ["./packages/rewind/src/index.ts"],
+      "@scout/compiler": ["./packages/compiler/src/index.ts"],
+      "@scout/research": ["./packages/research/src/index.ts"],
+      "@scout/exports": ["./packages/exports/src/index.ts"]
+    }
+  },
+  "include": ["packages/*/src", "packages/*/test", "apps/api/src", "apps/api/test", "scripts", "evals"]
+}

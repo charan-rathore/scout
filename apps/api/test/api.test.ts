@@ -1,0 +1,89 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import type { FastifyInstance } from "fastify";
+import { MemoryStore, Rewind } from "@scout/rewind";
+import { ReplayProvider, type ReplayFixture } from "@scout/research";
+import type { InvestigationView } from "@scout/contracts";
+import { buildApp, MemoryCaptures } from "../src/app.js";
+
+const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
+const H = { "x-scout-project": "demo" };
+
+async function settle(app: FastifyInstance, id: string, rev?: number): Promise<InvestigationView> {
+  for (let i = 0; i < 50; i++) {
+    const v = (await app.inject({ method: "GET", url: `/v1/investigations/${id}${rev ? `?revision=${rev}` : ""}`, headers: H })).json() as InvestigationView;
+    if (v.run && v.run.status !== "running") return v;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error("run never finished");
+}
+
+describe("API: the full demo journey (replay mode)", () => {
+  let app: FastifyInstance;
+  beforeEach(async () => {
+    app = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(fixture), captures: new MemoryCaptures(), storeKind: "memory" });
+  });
+
+  it("capture → speak → evidence → spoken correction → reuse → restore → export", async () => {
+    const cap = await app.inject({ method: "POST", url: "/v1/captures", headers: H, payload: { url: "https://example.org/ad", title: "Sunscreen ad", playbackSeconds: 3.2, source: "web" } });
+    expect(cap.statusCode).toBe(201);
+    const create = await app.inject({
+      method: "POST",
+      url: "/v1/investigations",
+      headers: H,
+      payload: { text: "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.", captureId: cap.json().id, idempotencyKey: "demo-create-001" },
+    });
+    expect(create.statusCode).toBe(201);
+    const id = create.json().investigation.id as string;
+    const v1 = await settle(app, id);
+    expect(v1.run!.status).toBe("completed");
+    expect(v1.evidence.length).toBeGreaterThan(6);
+    expect(v1.evidence.every((e) => e.provenance.mode === "replay")).toBe(true);
+
+    const rev = await app.inject({
+      method: "POST",
+      url: `/v1/investigations/${id}/revise`,
+      headers: H,
+      payload: { text: "Actually, focus on products below ₹500, but keep the earlier customer research.", baseRevision: 1, idempotencyKey: "demo-revise-001" },
+    });
+    expect(rev.statusCode).toBe(201);
+    const v2 = await settle(app, id, 2);
+    expect(v2.revision.summary).toContain("Customer research retained.");
+    expect(v2.run!.stats.externalCalls).toBe(2);
+    const sunveil = v2.evidence.find((e) => e.attributes.brand === "Sunveil" && e.taskKind === "comparable_ads");
+    expect(sunveil?.applicability).toBe("excluded");
+    expect(v2.insights.length).toBeGreaterThan(0);
+
+    // duplicate submit is harmless
+    const dup = await app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: H, payload: { text: "Actually, focus on products below ₹500, but keep the earlier customer research.", baseRevision: 1, idempotencyKey: "demo-revise-001" } });
+    expect(dup.statusCode).toBe(200);
+
+    // stale base revision → conflict
+    const stale = await app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: H, payload: { text: "Indian brands only", baseRevision: 1, idempotencyKey: "demo-revise-002" } });
+    expect(stale.statusCode).toBe(409);
+
+    const restore = await app.inject({ method: "POST", url: `/v1/investigations/${id}/restore`, headers: H, payload: { baseRevision: 2, targetRevision: 1, idempotencyKey: "demo-restore-01" } });
+    expect(restore.statusCode).toBe(201);
+    expect(restore.json().revision.number).toBe(3);
+
+    const ex = await app.inject({ method: "POST", url: `/v1/investigations/${id}/export`, headers: H, payload: { revision: 2, format: "google_docs" } });
+    const out = ex.json().export;
+    expect(out.fallbackFrom).toBe("google_docs");
+    expect(out.files[0].content).toContain("# Creative brief");
+  });
+
+  it("asks for clarification instead of guessing", async () => {
+    const r = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "find more like this", idempotencyKey: "clarify-0001" } });
+    expect(r.statusCode).toBe(422);
+    expect(r.json().error.code).toBe("clarification_needed");
+  });
+
+  it("isolates projects and enforces the API key when set", async () => {
+    const create = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "sunscreen white cast ads", idempotencyKey: "iso-create-01" } });
+    const id = create.json().investigation.id;
+    const other = await app.inject({ method: "GET", url: `/v1/investigations/${id}`, headers: { "x-scout-project": "other" } });
+    expect(other.statusCode).toBe(404);
+    const locked = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(fixture), captures: new MemoryCaptures(), storeKind: "memory", apiKey: "s3cret" });
+    expect((await locked.inject({ method: "GET", url: "/v1/investigations", headers: H })).statusCode).toBe(401);
+  });
+});

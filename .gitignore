@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.data/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+workers/media/samples/*.mp4
+workers/media/samples/*.wav
+.vercel

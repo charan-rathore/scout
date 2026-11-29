@@ -1,0 +1,34 @@
+{
+  "description": "Benchmark A: intent fidelity. Spoken-style instructions (English, Hindi, Hinglish) → expected operation and critical constraints. Add a case for every misparse seen in a demo or user test.",
+  "current": {
+    "revision": 1,
+    "parentRevision": null,
+    "scope": { "objective": "seed", "market": "IN", "category": "sunscreen", "topics": ["white cast"], "brandOrigin": "any", "currency": "INR", "exclude": [] }
+  },
+  "cases": [
+    { "id": "create-hinglish-demo", "text": "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.", "withCurrent": false,
+      "expect": { "operation": "create_investigation", "category": "sunscreen", "topics": ["white cast"], "tasks": ["comparable_ads", "consumer_discussions"] } },
+    { "id": "revise-demo", "text": "Actually, focus on products below ₹500, but keep the earlier customer research.", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 500, "preserve": ["consumer_discussions"] } },
+    { "id": "revise-hinglish-price", "text": "500 rupees se kam wale products dikhao, customer research rehne do", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 500, "preserve": ["consumer_discussions"] } },
+    { "id": "revise-indian-only", "text": "Actually make it Indian brands only. Keep the customer research, though.", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "brandOrigin": "indian", "preserve": ["consumer_discussions"] } },
+    { "id": "revise-k-suffix", "text": "only show things under 1.5k", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 1500 } },
+    { "id": "negation", "text": "Find sunscreen ads for white cast but not Lakmé", "withCurrent": false,
+      "expect": { "operation": "create_investigation", "exclude": ["Lakmé"] } },
+    { "id": "remove-cap", "text": "remove the price cap", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": null } },
+    { "id": "restore-original", "text": "go back to the original investigation", "withCurrent": true,
+      "expect": { "operation": "restore_revision", "targetRevision": 1 }, "currentRevision": 2 },
+    { "id": "conflict", "text": "show sunscreens above ₹800 and under ₹500", "withCurrent": false,
+      "expect": { "operation": "clarify", "reason": "conflicting_constraints" } },
+    { "id": "deictic-no-capture", "text": "find more like this", "withCurrent": false,
+      "expect": { "operation": "clarify", "reason": "ambiguous_reference" } },
+    { "id": "export-docs", "text": "send the brief to Google Docs", "withCurrent": true,
+      "expect": { "operation": "export_investigation", "format": "google_docs" } },
+    { "id": "moisturiser-sticky", "text": "What do customers say about sticky moisturisers? Show competitor ads too.", "withCurrent": false,
+      "expect": { "operation": "create_investigation", "category": "moisturiser", "topics": ["sticky feel"], "tasks": ["comparable_ads", "consumer_discussions"] } }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "assetId": "media_synthetic_1",
+  "contentHash": "synthetic",
+  "durationSeconds": 14.0,
+  "language": "en",
+  "pipeline": {
+    "asr": "none (hand-written word timings)",
+    "version": "0.1.0"
+  },
+  "segments": [
+    {
+      "start": 0.2,
+      "end": 3.6,
+      "label": "hook",
+      "labelSource": "heuristic",
+      "transcript": "Tired of the white cast? Mera sunscreen",
+      "onScreenText": [],
+      "frameRefs": []
+    },
+    {
+      "start": 4.6,
+      "end": 7.0,
+      "label": "product_intro",
+      "labelSource": "heuristic",
+      "transcript": "Introducing our new gel SPF",
+      "onScreenText": [],
+      "frameRefs": []
+    },
+    {
+      "start": 8.2,
+      "end": 10.4,
+      "label": "demonstration",
+      "labelSource": "heuristic",
+      "transcript": "Watch it blend in ten seconds",
+      "onScreenText": [],
+      "frameRefs": []
+    },
+    {
+      "start": 12.0,
+      "end": 13.8,
+      "label": "offer_cta",
+      "labelSource": "heuristic",
+      "transcript": "Shop now, link in bio",
+      "onScreenText": [],
+      "frameRefs": []
+    }
+  ],
+  "synthetic": true
+}

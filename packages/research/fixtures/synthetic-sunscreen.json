@@ -1,0 +1,145 @@
+{
+  "origin": "synthetic",
+  "capturedAt": "2026-11-29T12:00:00.000Z",
+  "note": "SYNTHETIC demo data. Brands, posts and prices are invented for exercising Rewind and the UI. Not research. Replace with a captured fixture (pnpm capture:fixtures) once a Treg token is available.",
+  "tasks": {
+    "comparable_ads": {
+      "ads": [
+        {
+          "id": "syn-ad-1",
+          "pageName": "Kesari Skin",
+          "brandOrigin": "indian",
+          "title": "Invisible in 10 seconds",
+          "text": "Tired of the white cast on your skin? Our gel sunscreen disappears in 10 seconds. SPF 50 PA++++, made for Indian summers.",
+          "platforms": ["INSTAGRAM"],
+          "startDate": 1793000000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/kesari-skin"
+        },
+        {
+          "id": "syn-ad-2",
+          "pageName": "Sunveil",
+          "brandOrigin": "indian",
+          "title": "No ghost face. Ever.",
+          "text": "SPF 50 that won't leave a white cast or a ghostly layer on deeper skin tones. Watch it blend on camera.",
+          "platforms": ["INSTAGRAM"],
+          "startDate": 1792500000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/sunveil"
+        },
+        {
+          "id": "syn-ad-3",
+          "pageName": "Monsoon Botanica",
+          "brandOrigin": "indian",
+          "title": "Built for humidity",
+          "text": "Sweat-proof sunscreen that stays matte through a Mumbai commute. Lightweight, no stickiness.",
+          "platforms": ["FACEBOOK"],
+          "startDate": 1791800000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/monsoon-botanica"
+        },
+        {
+          "id": "syn-ad-4",
+          "pageName": "Lumière Derm",
+          "brandOrigin": "international",
+          "title": "Dermatologist recommended",
+          "text": "Clinically tested invisible sunscreen. Zero white cast, fragrance free, for sensitive skin.",
+          "platforms": ["INSTAGRAM"],
+          "startDate": 1790000000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/lumiere-derm"
+        },
+        {
+          "id": "syn-ad-5",
+          "pageName": "Tvacha Lab",
+          "brandOrigin": "indian",
+          "title": "No white cast. No grease. ₹399.",
+          "text": "Starts with a customer saying 'mera sunscreen hamesha white dikhta tha'. Then a 5-second blend test.",
+          "platforms": ["INSTAGRAM"],
+          "startDate": 1793300000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/tvacha-lab"
+        },
+        {
+          "id": "syn-ad-6",
+          "pageName": "Aurelia Paris",
+          "brandOrigin": "international",
+          "title": "The luxury of light",
+          "text": "A mineral sunscreen with a silk finish. Crafted in France.",
+          "platforms": ["FACEBOOK"],
+          "startDate": 1789000000,
+          "sourceUrl": "https://fixtures.scout.invalid/ads/aurelia-paris"
+        }
+      ]
+    },
+    "consumer_discussions": {
+      "posts": [
+        {
+          "subreddit": "IndianSkincareAddicts",
+          "title": "Every sunscreen under 500 leaves a white cast on me. Recommendations?",
+          "selftext": "I'm wheatish to dusky and every affordable sunscreen makes me look grey in photos. Gel ones are better but sticky.",
+          "score": 214,
+          "num_comments": 96,
+          "created_at_iso": "2026-10-02T09:12:00.000Z",
+          "permalink": "/synthetic/1",
+          "url": "https://fixtures.scout.invalid/posts/1"
+        },
+        {
+          "subreddit": "IndianSkincareAddicts",
+          "title": "White cast vs sticky feel: which do you hate more?",
+          "selftext": "Poll-ish. For me white cast is a dealbreaker on video calls.",
+          "score": 132,
+          "num_comments": 58,
+          "created_at_iso": "2026-09-18T14:40:00.000Z",
+          "permalink": "/synthetic/2",
+          "url": "https://fixtures.scout.invalid/posts/2"
+        },
+        {
+          "subreddit": "IndianMakeupAddicts",
+          "title": "Sunscreen pilling under makeup in humid weather",
+          "selftext": "Mumbai humidity + sunscreen + foundation = pilling. Anyone solved this?",
+          "score": 88,
+          "num_comments": 41,
+          "created_at_iso": "2026-08-27T07:05:00.000Z",
+          "permalink": "/synthetic/3",
+          "url": "https://fixtures.scout.invalid/posts/3"
+        },
+        {
+          "subreddit": "IndianSkincareAddicts",
+          "title": "Do mineral sunscreens always have white cast on brown skin?",
+          "selftext": "Tinted ones are better but shade range is bad in India.",
+          "score": 176,
+          "num_comments": 72,
+          "created_at_iso": "2026-07-30T18:22:00.000Z",
+          "permalink": "/synthetic/4",
+          "url": "https://fixtures.scout.invalid/posts/4"
+        },
+        {
+          "subreddit": "india",
+          "title": "Why are good sunscreens so expensive here?",
+          "selftext": "500 rupees for 50 ml is a lot when you need to reapply.",
+          "score": 301,
+          "num_comments": 140,
+          "created_at_iso": "2026-06-11T11:00:00.000Z",
+          "permalink": "/synthetic/5",
+          "url": "https://fixtures.scout.invalid/posts/5"
+        },
+        {
+          "subreddit": "IndianSkincareAddicts",
+          "title": "Finally found one with no white cast for my dad",
+          "selftext": "He refused sunscreen for years because it 'made him look like a ghost'.",
+          "score": 95,
+          "num_comments": 23,
+          "created_at_iso": "2026-11-04T16:30:00.000Z",
+          "permalink": "/synthetic/6",
+          "url": "https://fixtures.scout.invalid/posts/6"
+        }
+      ]
+    },
+    "price_check": {
+      "rows": [
+        { "asin": "SYN0001", "title": "Kesari Skin Gel Sunscreen SPF 50, 50 g", "brand": "Kesari Skin", "brandOrigin": "indian", "price": "₹349", "rating": 4.2, "reviews": 1840, "url": "https://fixtures.scout.invalid/listings/kesari-skin" },
+        { "asin": "SYN0002", "title": "Sunveil Tinted Sunscreen SPF 50, 50 ml", "brand": "Sunveil", "brandOrigin": "indian", "price": "₹549", "rating": 4.0, "reviews": 920, "url": "https://fixtures.scout.invalid/listings/sunveil" },
+        { "asin": "SYN0003", "title": "Monsoon Botanica Matte Sunscreen, 50 g", "brand": "Monsoon Botanica", "brandOrigin": "indian", "price": "₹299", "rating": 4.1, "reviews": 2310, "url": "https://fixtures.scout.invalid/listings/monsoon-botanica" },
+        { "asin": "SYN0004", "title": "Lumière Derm Invisible Fluid SPF 50+, 50 ml", "brand": "Lumière Derm", "brandOrigin": "international", "price": "₹1,150", "rating": 4.4, "reviews": 610, "url": "https://fixtures.scout.invalid/listings/lumiere-derm" },
+        { "asin": "SYN0005", "title": "Tvacha Lab No-Cast Sunscreen, 50 g", "brand": "Tvacha Lab", "brandOrigin": "indian", "price": "₹399", "rating": 4.3, "reviews": 1275, "url": "https://fixtures.scout.invalid/listings/tvacha-lab" },
+        { "asin": "SYN0006", "title": "Aurelia Paris Mineral Silk SPF 30, 40 ml", "brand": "Aurelia Paris", "brandOrigin": "international", "price": "₹2,400", "rating": 4.5, "reviews": 88, "url": "https://fixtures.scout.invalid/listings/aurelia-paris" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import type { CreateInvestigationOp, Evidence, TaskKind } from "@scout/contracts";
+import {
+  MemoryStore,
+  Rewind,
+  SqlStore,
+  applyPatch,
+  changedFields,
+  checkApplicability,
+  coreMigrationSql,
+  pgliteClient,
+  planTasks,
+  taskCacheKey,
+  type RewindStore,
+} from "@scout/rewind";
+
+const P = "proj_demo";
+const createOp: CreateInvestigationOp = {
+  operation: "create_investigation",
+  scope: {
+    objective: "Find similar Indian sunscreen ads and check whether customers complain about white cast",
+    market: "IN",
+    category: "sunscreen",
+    topics: ["white cast"],
+    brandOrigin: "any",
+    currency: "INR",
+    exclude: [],
+  },
+  requestedTasks: ["comparable_ads", "consumer_discussions"],
+};
+
+let seq = 0;
+const ev = (kind: TaskKind, title: string, attrs: Evidence["attributes"] = {}): Evidence => ({
+  id: `ev_${title.replace(/\W/g, "").slice(0, 12)}${seq++}`,
+  taskKind: kind,
+  claimType: kind === "consumer_discussions" ? "anecdote" : "observation",
+  title,
+  snippet: "",
+  url: `https://example.org/${encodeURIComponent(title)}`,
+  attributes: attrs,
+  provenance: { provider: "test", endpoint: "t", retrievedAt: "2026-11-29T00:00:00Z", mode: "replay" },
+  contentHash: `h_${title}`,
+});
+
+async function completeRun(rw: Rewind, invId: string, rev: number, results: Partial<Record<TaskKind, Evidence[]>>) {
+  const view = await rw.view(P, invId, rev);
+  const run = await rw.startRun(invId, rev, "replay");
+  for (const d of view.revision.plan.filter((x) => x.action === "run")) {
+    await rw.publishTaskResult(P, run.id, { kind: d.kind, cacheKey: d.cacheKey, ok: true, evidence: results[d.kind] ?? [] });
+  }
+  await rw.finishRun(run.id, "completed", { externalCalls: 0, cacheHits: 0, reusedEvidence: 0, costMicroUsd: 0, failures: 0, durationMs: 0 });
+  return run;
+}
+
+describe("scope + planning (pure)", () => {
+  it("cache key ignores fields a task doesn't read", () => {
+    const a = createOp.scope as never;
+    const b = applyPatch(a, { priceMax: 500 });
+    expect(taskCacheKey("consumer_discussions", a)).toBe(taskCacheKey("consumer_discussions", b));
+    expect(taskCacheKey("comparable_ads", a)).not.toBe(taskCacheKey("comparable_ads", b));
+  });
+
+  it("normalises case and order so equal scopes hash equally", () => {
+    const a = applyPatch(createOp.scope as never, { topics: ["White Cast", "sticky feel"] });
+    const b = applyPatch(createOp.scope as never, { topics: ["sticky feel", "white cast"] });
+    expect(changedFields(a, b)).toEqual([]);
+  });
+
+  it("null in a patch removes a constraint", () => {
+    const capped = applyPatch(createOp.scope as never, { priceMax: 500 });
+    expect(applyPatch(capped, { priceMax: null }).priceMax).toBeUndefined();
+  });
+
+  it("plans reuse for unaffected tasks and runs affected ones", () => {
+    const prev = applyPatch(createOp.scope as never, {});
+    const next = applyPatch(prev, { priceMax: 500 });
+    const completed = new Map([
+      [taskCacheKey("comparable_ads", prev), 1],
+      [taskCacheKey("consumer_discussions", prev), 1],
+    ]);
+    const plan = planTasks({
+      previous: prev,
+      next,
+      existingTasks: ["comparable_ads", "consumer_discussions"],
+      requested: ["price_check"],
+      preserve: ["consumer_discussions"],
+      completed,
+      previousKeys: new Map(),
+    });
+    expect(plan.map((d) => [d.kind, d.action])).toEqual([
+      ["comparable_ads", "run"],
+      ["consumer_discussions", "reuse"],
+      ["price_check", "run"],
+    ]);
+    expect(plan[0]!.changedDependencies).toEqual(["priceMax"]);
+  });
+});
+
+describe("applicability", () => {
+  const scope = applyPatch(createOp.scope as never, { priceMax: 500, brandOrigin: "indian", exclude: ["Lakmé"] });
+  it("excludes over-cap, flags unknown price, never price-checks customer posts", () => {
+    expect(checkApplicability(ev("comparable_ads", "A", { priceInr: 649, brandOrigin: "indian" }), scope).applicability).toBe("excluded");
+    expect(checkApplicability(ev("comparable_ads", "B", { brandOrigin: "indian" }), scope).applicability).toBe("needs_check");
+    expect(checkApplicability(ev("consumer_discussions", "C"), scope).applicability).toBe("active");
+  });
+  it("respects negation and foreign brands", () => {
+    expect(checkApplicability(ev("comparable_ads", "Lakmé sun expert", { priceInr: 300, brandOrigin: "indian" }), scope).applicability).toBe("excluded");
+    expect(checkApplicability(ev("comparable_ads", "X", { priceInr: 300, brandOrigin: "international" }), scope).applicability).toBe("excluded");
+  });
+});
+
+const stores: Array<[string, () => Promise<RewindStore>]> = [
+  ["MemoryStore", async () => new MemoryStore()],
+  [
+    "SqlStore (PGlite)",
+    async () => {
+      const db = new PGlite();
+      await db.exec(coreMigrationSql());
+      return new SqlStore(pgliteClient(db as never));
+    },
+  ],
+];
+
+describe.each(stores)("Rewind invariants on %s", (_name, make) => {
+  let rw: Rewind;
+  beforeEach(async () => {
+    rw = new Rewind(await make());
+  });
+
+  it("revision 2 reuses customer research and refreshes price-dependent ads", async () => {
+    const c = await rw.create(P, createOp, { idempotencyKey: "create-key-1" });
+    const dear = ev("comparable_ads", "Dear ad", { priceInr: 649, brandOrigin: "indian" });
+    const cheap = ev("comparable_ads", "Cheap ad", { priceInr: 349, brandOrigin: "indian" });
+    const post = ev("consumer_discussions", "White cast everywhere");
+    await completeRun(rw, c.investigation.id, 1, { comparable_ads: [dear, cheap], consumer_discussions: [post] });
+
+    const r2 = await rw.revise(P, c.investigation.id, {
+      operation: "revise_investigation",
+      baseRevision: 1,
+      scopePatch: { priceMax: 500 },
+      preserve: ["consumer_discussions"],
+      requestedTasks: [],
+    }, "revise-key-1");
+    expect(r2.revision.number).toBe(2);
+    expect(r2.revision.plan.find((d) => d.kind === "consumer_discussions")!.action).toBe("reuse");
+    expect(r2.revision.summary.join(" ")).toMatch(/Price capped at ₹500.*Customer research retained/);
+    const r3 = await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 2, scopePatch: {}, preserve: [], requestedTasks: ["price_check"] });
+    expect(r3.revision.summary).toContain("Price checks added.");
+
+    const v = await rw.view(P, c.investigation.id, 2);
+    const by = Object.fromEntries(v.evidence.map((e) => [e.title, e.applicability]));
+    expect(by["White cast everywhere"]).toBe("reused");
+    expect(by["Dear ad"]).toBe("excluded");
+    expect(by["Cheap ad"]).toBe("reused");
+
+    // revision 1 is untouched
+    const v1 = await rw.view(P, c.investigation.id, 1);
+    expect(v1.revision.scope.priceMax).toBeUndefined();
+    expect(v1.evidence.find((e) => e.title === "Dear ad")!.applicability).toBe("active");
+  });
+
+  it("duplicate submissions do not create duplicate revisions", async () => {
+    const a = await rw.create(P, createOp, { idempotencyKey: "same-create" });
+    const b = await rw.create(P, createOp, { idempotencyKey: "same-create" });
+    expect(b.replayed).toBe(true);
+    expect(b.investigation.id).toBe(a.investigation.id);
+    const op = { operation: "revise_investigation" as const, baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] };
+    const r1 = await rw.revise(P, a.investigation.id, op, "same-revise");
+    const r2 = await rw.revise(P, a.investigation.id, op, "same-revise");
+    expect(r2.replayed).toBe(true);
+    expect(r2.revision.number).toBe(r1.revision.number);
+    expect((await rw.view(P, a.investigation.id)).revisions).toHaveLength(2);
+  });
+
+  it("concurrent edits on the same base: exactly one wins, the other gets a conflict", async () => {
+    const c = await rw.create(P, createOp);
+    const mk = (n: number) => ({ operation: "revise_investigation" as const, baseRevision: 1, scopePatch: { priceMax: n }, preserve: [], requestedTasks: [] });
+    const results = await Promise.allSettled([rw.revise(P, c.investigation.id, mk(400), "k-aaaaaaaa"), rw.revise(P, c.investigation.id, mk(600), "k-bbbbbbbb")]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason.code).toBe("revision_conflict");
+  });
+
+  it("restore creates a new revision and needs no new research", async () => {
+    const c = await rw.create(P, createOp);
+    await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "Ad", { priceInr: 649 })], consumer_discussions: [ev("consumer_discussions", "Post")] });
+    await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] });
+    const r3 = await rw.restore(P, c.investigation.id, { operation: "restore_revision", baseRevision: 2, targetRevision: 1 });
+    expect(r3.revision.number).toBe(3);
+    expect(r3.revision.parentNumber).toBe(2);
+    expect(r3.revision.plan.every((d) => d.action === "reuse")).toBe(true);
+    expect(r3.revision.summary[0]).toBe("Restored revision 1.");
+    const v = await rw.view(P, c.investigation.id, 3);
+    expect(v.evidence.find((e) => e.title === "Ad")!.applicability).toBe("reused");
+  });
+
+  it("cancelled runs cannot publish, and their keys are not treated as completed", async () => {
+    const c = await rw.create(P, createOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    await rw.cancelRun(run.id);
+    const d = c.revision.plan[0]!;
+    await expect(rw.publishTaskResult(P, run.id, { kind: d.kind, cacheKey: d.cacheKey, ok: true, evidence: [ev(d.kind, "Late")] })).rejects.toMatchObject({ code: "run_closed" });
+    const r2 = await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["white cast", "sticky feel"] }, preserve: [], requestedTasks: [] });
+    expect(r2.revision.plan.every((x) => x.action === "run")).toBe(true);
+  });
+
+  it("a delayed result for an old revision never changes the newer revision's scope", async () => {
+    const c = await rw.create(P, createOp);
+    const slow = await rw.startRun(c.investigation.id, 1, "replay");
+    await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] });
+    const ads = c.revision.plan.find((d) => d.kind === "comparable_ads")!;
+    await rw.publishTaskResult(P, slow.id, { kind: "comparable_ads", cacheKey: ads.cacheKey, ok: true, evidence: [ev("comparable_ads", "Late dear", { priceInr: 900 })] });
+    const v2 = await rw.view(P, c.investigation.id, 2);
+    expect(v2.revision.scope.priceMax).toBe(500);
+    // it may be carried forward, but only after being re-checked against revision 2's scope
+    expect(v2.evidence.find((e) => e.title === "Late dear")?.applicability ?? "excluded").toBe("excluded");
+  });
+
+  it("tenants are isolated", async () => {
+    const c = await rw.create(P, createOp);
+    await expect(rw.view("someone_else", c.investigation.id)).rejects.toMatchObject({ code: "not_found" });
+  });
+});

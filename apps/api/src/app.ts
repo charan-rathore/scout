@@ -1,0 +1,306 @@
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import cors from "@fastify/cors";
+import { createHash, randomUUID } from "node:crypto";
+import { z } from "zod";
+import {
+  ApiError,
+  Capture,
+  CaptureInput,
+  CONTRACTS_VERSION,
+  ExportInput,
+  InstructionInput,
+  RestoreInput,
+  ReviseInput,
+  type InvestigationView,
+  type ResearchOp,
+  type Revision,
+} from "@scout/contracts";
+import { compile, type CompileContext } from "@scout/compiler";
+import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
+import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, reconcilePrices, synthesise, type Budget, type ResearchProvider } from "@scout/research";
+import { briefMarkdown, obsidianVault } from "@scout/exports";
+import { EventBus } from "./bus.js";
+import { createGoogleDoc, type ComposioConfig } from "./composio.js";
+
+export interface CaptureRepo {
+  put(c: Capture): Promise<void>;
+  get(projectId: string, id: string): Promise<Capture | null>;
+}
+
+export class MemoryCaptures implements CaptureRepo {
+  private m = new Map<string, Capture>();
+  async put(c: Capture) {
+    this.m.set(c.id, c);
+  }
+  async get(projectId: string, id: string) {
+    const c = this.m.get(id);
+    return c && c.projectId === projectId ? c : null;
+  }
+}
+
+export class SqlCaptures implements CaptureRepo {
+  constructor(private db: SqlClient) {}
+  async put(c: Capture) {
+    await this.db.query(`insert into projects (id, name) values ($1, $1) on conflict (id) do nothing`, [c.projectId]);
+    await this.db.query(`insert into captures (id, project_id, content_hash, payload) values ($1, $2, $3, $4)`, [c.id, c.projectId, c.contentHash, JSON.stringify(c)]);
+  }
+  async get(projectId: string, id: string) {
+    const { rows } = await this.db.query<{ payload: unknown }>(`select payload from captures where project_id = $1 and id = $2`, [projectId, id]);
+    const p = rows[0]?.payload;
+    return p ? Capture.parse(typeof p === "string" ? JSON.parse(p) : p) : null;
+  }
+}
+
+export interface AppDeps {
+  rewind: Rewind;
+  provider: ResearchProvider;
+  captures: CaptureRepo;
+  budget?: Budget;
+  apiKey?: string;
+  allowedOrigins?: string[];
+  composio?: ComposioConfig;
+  storeKind: string;
+  logger?: boolean;
+}
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    public code: ApiError["error"]["code"],
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+const ProjectHeader = z.string().regex(/^[a-z0-9_-]{2,60}$/i);
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 256 * 1024 });
+  await app.register(cors, { origin: deps.allowedOrigins ?? true });
+  const bus = new EventBus();
+  const cache = new MemoryResponseCache();
+  const controllers = new Map<string, AbortController>();
+  const { rewind } = deps;
+
+  app.setErrorHandler((err, _req, reply) => {
+    const send = (status: number, code: ApiError["error"]["code"], message: string, details?: unknown) =>
+      reply.status(status).send({ error: { code, message, details } } satisfies ApiError);
+    if (err instanceof HttpError) return send(err.status, err.code, err.message, err.details);
+    if (err instanceof RewindError) {
+      const status = err.code === "not_found" ? 404 : err.code === "revision_conflict" ? 409 : 422;
+      return send(status, err.code === "run_closed" ? "validation_failed" : err.code, err.message, err.details);
+    }
+    if (err instanceof z.ZodError) return send(400, "validation_failed", "Request did not match the contract.", err.issues);
+    const e = err as { statusCode?: number; message?: string };
+    if (e.statusCode && e.statusCode < 500) return send(e.statusCode, "validation_failed", e.message ?? "Bad request");
+    app.log.error(err);
+    return send(500, "internal", "Something went wrong on our side.");
+  });
+
+  /** Project scoping + optional shared-secret auth. Supabase Auth replaces this (plan.md SEC-01). */
+  const project = (req: FastifyRequest) => {
+    if (deps.apiKey && req.headers.authorization !== `Bearer ${deps.apiKey}`) {
+      throw new HttpError(401, "unauthorized", "Missing or wrong API key.");
+    }
+    const p = ProjectHeader.safeParse(req.headers["x-scout-project"] ?? "demo");
+    if (!p.success) throw new HttpError(400, "validation_failed", "x-scout-project must be 2–60 letters, digits, _ or -.");
+    return p.data;
+  };
+
+  const startRun = async (projectId: string, revision: Revision) => {
+    const run = await rewind.startRun(revision.investigationId, revision.number, deps.provider.mode);
+    const ac = new AbortController();
+    controllers.set(run.id, ac);
+    void executePlan({
+      rewind,
+      provider: deps.provider,
+      projectId,
+      run,
+      scope: revision.scope,
+      plan: revision.plan,
+      budget: deps.budget ?? DEFAULT_BUDGET,
+      cache,
+      signal: ac.signal,
+      emit: (e) => bus.publish(e),
+    })
+      .catch((e) => app.log.error(e))
+      .finally(() => controllers.delete(run.id));
+    return run;
+  };
+
+  const view = async (projectId: string, id: string, revision?: number): Promise<InvestigationView> => {
+    const v = await rewind.view(projectId, id, revision);
+    const evidence = reconcilePrices(v.evidence, v.revision.scope);
+    const order = { active: 0, reused: 1, preserved: 2, needs_check: 3, excluded: 4 } as const;
+    evidence.sort((a, b) => order[a.applicability] - order[b.applicability]);
+    return {
+      investigation: v.investigation,
+      revision: v.revision,
+      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt })),
+      run: v.runs.at(-1),
+      evidence,
+      insights: synthesise(evidence, v.revision.scope),
+    };
+  };
+
+  const compileFor = async (projectId: string, text: string, ctx: CompileContext) => {
+    const { op } = await compile(text, ctx);
+    if (op.operation === "clarify") {
+      throw new HttpError(422, "clarification_needed", op.question, op);
+    }
+    return op;
+  };
+
+  const captureCtx = async (projectId: string, captureId?: string): Promise<CompileContext["capture"]> => {
+    if (!captureId) return undefined;
+    const c = await deps.captures.get(projectId, captureId);
+    if (!c) throw new HttpError(404, "not_found", "Capture not found.");
+    return { id: c.id, title: c.title, selectedText: c.selectedText };
+  };
+
+  /** Apply a compiled op to an existing investigation and (if needed) start research. */
+  const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply) => {
+    if (op.operation === "export_investigation") {
+      return reply.status(200).send({ export: await doExport(projectId, id, op.revision, op.format) });
+    }
+    const res =
+      op.operation === "restore_revision"
+        ? await rewind.restore(projectId, id, op, idempotencyKey)
+        : op.operation === "revise_investigation"
+          ? await rewind.revise(projectId, id, op, idempotencyKey)
+          : (() => {
+              throw new HttpError(422, "clarification_needed", "That sounds like a new investigation. Start one from the home screen.");
+            })();
+    if (!res.replayed && res.revision.plan.some((d) => d.action === "run")) await startRun(projectId, res.revision);
+    return reply.status(res.replayed ? 200 : 201).send(await view(projectId, id, res.revision.number));
+  };
+
+  const doExport = async (projectId: string, id: string, revision: number, format: "markdown" | "obsidian" | "google_docs") => {
+    const v = await view(projectId, id, revision);
+    const input = { investigation: v.investigation, revision: v.revision, evidence: v.evidence, insights: v.insights, generatedAt: new Date().toISOString() };
+    const md = briefMarkdown(input);
+    if (format === "markdown") return { format, files: [{ path: "brief.md", content: md }] };
+    if (format === "obsidian") return { format, files: obsidianVault(input) };
+    if (!deps.composio) {
+      return { format: "markdown" as const, fallbackFrom: "google_docs", reason: "Google Docs isn't connected yet.", files: [{ path: "brief.md", content: md }] };
+    }
+    try {
+      const doc = await createGoogleDoc(deps.composio, `Scout brief: ${v.investigation.title}`, md);
+      return { format, url: doc.url, files: [{ path: "brief.md", content: md }] };
+    } catch (e) {
+      return { format: "markdown" as const, fallbackFrom: "google_docs", reason: (e as Error).message, files: [{ path: "brief.md", content: md }] };
+    }
+  };
+
+  /* ------------------------------------------------------------ routes */
+
+  app.get("/v1/health", async () => ({
+    ok: true,
+    contracts: CONTRACTS_VERSION,
+    mode: deps.provider.mode,
+    provider: deps.provider.name,
+    store: deps.storeKind,
+    googleDocs: Boolean(deps.composio),
+  }));
+
+  app.post("/v1/captures", async (req, reply) => {
+    const projectId = project(req);
+    const input = CaptureInput.parse({ ...(req.body as object), projectId });
+    const capture: Capture = {
+      ...input,
+      selectedText: input.selectedText?.slice(0, 4000),
+      id: `cap_${randomUUID().slice(0, 12)}`,
+      createdAt: new Date().toISOString(),
+      contentHash: createHash("sha256").update(JSON.stringify([input.url, input.title, input.selectedText, input.mediaAssetId, input.playbackSeconds])).digest("hex"),
+    };
+    await deps.captures.put(capture);
+    return reply.status(201).send(capture);
+  });
+
+  app.get("/v1/investigations", async (req) => ({ investigations: await rewind.list(project(req)) }));
+
+  app.post("/v1/investigations", async (req, reply) => {
+    const projectId = project(req);
+    const body = InstructionInput.parse(req.body);
+    const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
+    if (op.operation !== "create_investigation") {
+      throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
+    }
+    const s = op.scope;
+    const title = `${s.category.charAt(0).toUpperCase()}${s.category.slice(1)} ads${s.topics.length ? ` and ${s.topics.join(", ")}` : ""}${s.brandOrigin === "indian" ? ", Indian brands" : ""}`;
+    const res = await rewind.create(projectId, op, { idempotencyKey: body.idempotencyKey, title });
+    if (!res.replayed) await startRun(projectId, res.revision);
+    return reply.status(res.replayed ? 200 : 201).send(await view(projectId, res.investigation.id));
+  });
+
+  app.get<{ Params: { id: string }; Querystring: { revision?: string } }>("/v1/investigations/:id", async (req) => {
+    const r = req.query.revision ? Number(req.query.revision) : undefined;
+    return view(project(req), req.params.id, Number.isFinite(r) ? r : undefined);
+  });
+
+  app.get<{ Params: { id: string } }>("/v1/investigations/:id/revisions", async (req) => {
+    const v = await view(project(req), req.params.id);
+    return { revisions: v.revisions, active: v.investigation.activeRevision };
+  });
+
+  /** Spoken follow-up: compiled into revise / restore / export against baseRevision. */
+  app.post<{ Params: { id: string } }>("/v1/investigations/:id/revise", async (req, reply) => {
+    const projectId = project(req);
+    const body = ReviseInput.parse(req.body);
+    const base = await rewind.view(projectId, req.params.id, body.baseRevision);
+    const op = await compileFor(projectId, body.text, {
+      current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
+      capture: await captureCtx(projectId, body.captureId),
+    });
+    return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply);
+  });
+
+  app.post<{ Params: { id: string } }>("/v1/investigations/:id/restore", async (req, reply) => {
+    const projectId = project(req);
+    const body = RestoreInput.parse(req.body);
+    return applyOp(projectId, req.params.id, { operation: "restore_revision", ...body }, body.idempotencyKey, reply);
+  });
+
+  app.post<{ Params: { id: string } }>("/v1/investigations/:id/export", async (req) => {
+    const projectId = project(req);
+    const body = ExportInput.parse(req.body);
+    return { export: await doExport(projectId, req.params.id, body.revision, body.format) };
+  });
+
+  app.post<{ Params: { id: string } }>("/v1/runs/:id/cancel", async (req) => {
+    project(req);
+    controllers.get(req.params.id)?.abort();
+    const run = await rewind.cancelRun(req.params.id);
+    return { run };
+  });
+
+  app.post("/v1/media/:id/index", async () => {
+    throw new HttpError(501, "provider_unavailable", "Media indexing runs in the Python worker (workers/media). The API endpoint lands with MF-03 in plan.md.");
+  });
+
+  /** Server-sent events: progress hints for one investigation. */
+  app.get<{ Params: { id: string }; Querystring: { after?: string; run?: string } }>("/v1/investigations/:id/events", async (req, reply) => {
+    const projectId = project(req);
+    await rewind.view(projectId, req.params.id); // 404s across tenants
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache, no-transform",
+      connection: "keep-alive",
+      "access-control-allow-origin": (req.headers.origin as string) ?? "*",
+    });
+    const write = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+    for (const e of bus.since(req.params.id, req.query.run, Number(req.query.after ?? -1))) write(e);
+    const off = bus.subscribe(req.params.id, write);
+    const ping = setInterval(() => res.write(": ping\n\n"), 15000);
+    req.raw.on("close", () => {
+      off();
+      clearInterval(ping);
+    });
+  });
+
+  return app;
+}

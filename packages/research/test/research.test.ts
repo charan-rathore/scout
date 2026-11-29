@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { MemoryStore, Rewind } from "@scout/rewind";
+import {
+  MemoryResponseCache,
+  ProviderError,
+  ReplayProvider,
+  TregProvider,
+  executePlan,
+  normaliseAds,
+  normaliseDiscussions,
+  parseInr,
+  reconcilePrices,
+  synthesise,
+  type ReplayFixture,
+  type ResearchProvider,
+} from "@scout/research";
+import { compileRules } from "@scout/compiler";
+import type { CreateInvestigationOp, ReviseOp, ScoutEvent } from "@scout/contracts";
+
+const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
+const P = "proj_demo";
+const DEMO_1 = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.";
+const DEMO_2 = "Actually, focus on products below ₹500, but keep the earlier customer research.";
+
+describe("normalisers", () => {
+  it("parses INR and rejects other currencies", () => {
+    expect(parseInr("₹1,150")).toBe(1150);
+    expect(parseInr("Rs. 349.00")).toBe(349);
+    expect(parseInr("$9.99")).toBeUndefined();
+  });
+  it("drops rows with no verifiable URL", () => {
+    const ctx = { provider: "t", endpoint: "e", mode: "replay" as const, retrievedAt: "2026-01-01T00:00:00Z" };
+    expect(normaliseAds({ ads: [{ pageName: "X", text: "y" }] }, ctx, [])).toHaveLength(0);
+    expect(normaliseDiscussions({ posts: [{ title: "t", subreddit: "s", permalink: "/r/s/1" }] }, ctx, [])[0]!.url).toBe("https://www.reddit.com/r/s/1");
+  });
+  it("never invents a reddit.com URL for a non-Reddit permalink (fixtures stay visibly fake)", () => {
+    const ctx = { provider: "t", endpoint: "e", mode: "replay" as const, retrievedAt: "2026-01-01T00:00:00Z" };
+    const [e] = normaliseDiscussions({ posts: [{ title: "t", subreddit: "s", permalink: "/synthetic/1", url: "https://fixtures.scout.invalid/posts/1" }] }, ctx, []);
+    expect(e!.url).toBe("https://fixtures.scout.invalid/posts/1");
+    const synthetic = fixture.tasks.consumer_discussions;
+    for (const ev of normaliseDiscussions(synthetic, ctx, [])) expect(ev.url).not.toContain("reddit.com");
+  });
+});
+
+describe("Treg adapter (contract, mocked HTTP)", () => {
+  it("calls /call/<endpoint>, sends the token, reads cost and call id", async () => {
+    const seen: Array<{ url: string; init: RequestInit }> = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      seen.push({ url, init });
+      return new Response(JSON.stringify({ posts: [{ title: "White cast", subreddit: "x", permalink: "/r/x/1" }] }), {
+        headers: { "x-treg-cost-micro": "1800", "x-treg-call-id": "call_1" },
+      });
+    }) as unknown as typeof fetch;
+    const p = new TregProvider({ token: "trg_test", fetchImpl });
+    const scope = (compileRules(DEMO_1) as CreateInvestigationOp).scope;
+    const r = await p.run("consumer_discussions", scope, new AbortController().signal);
+    expect(seen[0]!.url).toMatch(/^https:\/\/treg\.to\/call\/scrapecreators\.reddit\.search\.posts\?query=sunscreen/);
+    expect((seen[0]!.init.headers as Record<string, string>)["X-Treg-Token"]).toBe("trg_test");
+    expect(r.costMicroUsd).toBe(1800);
+    expect(r.evidence[0]!.provenance).toMatchObject({ provider: "treg", callId: "call_1", mode: "live" });
+  });
+  it("marks 429/5xx retryable and 4xx not", async () => {
+    const mk = (status: number) => new TregProvider({ token: "t", fetchImpl: (async () => new Response("no", { status })) as never });
+    const scope = (compileRules(DEMO_1) as CreateInvestigationOp).scope;
+    await expect(mk(429).run("comparable_ads", scope, new AbortController().signal)).rejects.toMatchObject({ retryable: true });
+    await expect(mk(401).run("comparable_ads", scope, new AbortController().signal)).rejects.toMatchObject({ retryable: false });
+  });
+});
+
+describe("Benchmark D: incremental research on the demo journey", () => {
+  it("revision 2 makes fewer external calls than a full rerun and keeps customer research", async () => {
+    const rw = new Rewind(new MemoryStore());
+    const provider = new ReplayProvider(fixture);
+    const op1 = compileRules(DEMO_1) as CreateInvestigationOp;
+    const c = await rw.create(P, op1);
+    const run1 = await rw.startRun(c.investigation.id, 1, "replay");
+    const events: ScoutEvent[] = [];
+    const done1 = await executePlan({ rewind: rw, provider, projectId: P, run: run1, scope: c.revision.scope, plan: c.revision.plan, emit: (e) => events.push(e) });
+    expect(done1.status).toBe("completed");
+    expect(done1.stats.externalCalls).toBe(2);
+    expect(events.map((e) => e.sequence)).toEqual([...events.keys()]);
+
+    const op2 = compileRules(DEMO_2, { current: { revision: 1, parentRevision: null, scope: c.revision.scope } }) as ReviseOp;
+    const r2 = await rw.revise(P, c.investigation.id, op2);
+    const run2 = await rw.startRun(c.investigation.id, 2, "replay");
+    const done2 = await executePlan({ rewind: rw, provider, projectId: P, run: run2, scope: r2.revision.scope, plan: r2.revision.plan });
+    // ads refresh + price check run; customer research reused
+    expect(done2.stats.externalCalls).toBe(2);
+    const fullRerunCalls = r2.revision.plan.length; // 3 tasks if nothing were reused
+    expect(done2.stats.externalCalls).toBeLessThan(fullRerunCalls);
+
+    const view = await rw.view(P, c.investigation.id, 2);
+    const ev = reconcilePrices(view.evidence, view.revision.scope);
+    const ads = Object.fromEntries(ev.filter((e) => e.taskKind === "comparable_ads").map((e) => [e.attributes.brand, e.applicability]));
+    expect(ads["Sunveil"]).toBe("excluded"); // ₹549
+    expect(ads["Kesari Skin"]).toBe("active"); // ₹349
+    expect(ads["Lumière Derm"]).toBe("excluded");
+    expect(ev.filter((e) => e.taskKind === "consumer_discussions").every((e) => e.applicability === "reused")).toBe(true);
+    expect(ev.every((e) => e.provenance.mode === "replay")).toBe(true);
+
+    const insights = synthesise(ev, view.revision.scope);
+    expect(insights.some((i) => i.claimType === "inferred_pattern" && /customer posts mention "white cast"/.test(i.text))).toBe(true);
+    for (const i of insights) expect(i.basis.length).toBeGreaterThan(0);
+  });
+});
+
+describe("executor budgets", () => {
+  const flaky = (failures: number): ResearchProvider & { calls: number } => ({
+    name: "flaky",
+    mode: "replay",
+    calls: 0,
+    async run() {
+      this.calls++;
+      if (this.calls <= failures) throw new ProviderError("503", true);
+      return { evidence: [], externalCalls: 1, costMicroUsd: 10 };
+    },
+  });
+
+  it("retries a retryable failure once, then succeeds", async () => {
+    const rw = new Rewind(new MemoryStore());
+    const c = await rw.create(P, compileRules("sunscreen white cast ads") as CreateInvestigationOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    const p = flaky(1);
+    const done = await executePlan({ rewind: rw, provider: p, projectId: P, run, scope: c.revision.scope, plan: c.revision.plan.slice(0, 1) });
+    expect(done.status).toBe("completed");
+    expect(p.calls).toBe(2);
+  });
+
+  it("stops at the call budget and reports partial results honestly", async () => {
+    const rw = new Rewind(new MemoryStore());
+    const c = await rw.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    const done = await executePlan({
+      rewind: rw,
+      provider: flaky(99),
+      projectId: P,
+      run,
+      scope: c.revision.scope,
+      plan: c.revision.plan,
+      budget: { maxCalls: 2, maxCostMicroUsd: 1e6, taskTimeoutMs: 1000, retries: 3 },
+    });
+    expect(done.status).toBe("failed");
+    expect(done.stats.externalCalls).toBeLessThanOrEqual(2);
+    expect(done.errors.length).toBe(2);
+  });
+
+  it("serves a repeated identical task from cache", async () => {
+    const rw = new Rewind(new MemoryStore());
+    const cache = new MemoryResponseCache();
+    const provider = new ReplayProvider(fixture);
+    for (const _ of [1, 2]) {
+      const c = await rw.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+      const run = await rw.startRun(c.investigation.id, 1, "replay");
+      await executePlan({ rewind: rw, provider, projectId: P, run, scope: c.revision.scope, plan: c.revision.plan, cache });
+    }
+    expect(provider.calls).toBe(2); // second investigation hit the cache for both tasks
+  });
+
+  it("a cancelled run discards results that arrive late", async () => {
+    const rw = new Rewind(new MemoryStore());
+    const c = await rw.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    const ac = new AbortController();
+    const slow = new ReplayProvider(fixture, { latencyMs: 200 });
+    const pending = executePlan({ rewind: rw, provider: slow, projectId: P, run, scope: c.revision.scope, plan: c.revision.plan, signal: ac.signal });
+    await rw.cancelRun(run.id);
+    ac.abort();
+    const done = await pending;
+    expect(done.status).toBe("cancelled");
+    expect((await rw.view(P, c.investigation.id)).evidence).toHaveLength(0);
+  });
+});

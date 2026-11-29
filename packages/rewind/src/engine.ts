@@ -1,0 +1,314 @@
+import {
+  CreateInvestigationOp,
+  ReviseOp,
+  RestoreOp,
+  type Evidence,
+  type EvidenceView,
+  type ExecutionMode,
+  type Investigation,
+  type Revision,
+  type Run,
+  type RunStats,
+  type TaskDecision,
+  type TaskKind,
+} from "@scout/contracts";
+import { checkApplicability } from "./applicability.js";
+import { RewindError, notFound } from "./errors.js";
+import { planTasks, summarise } from "./plan.js";
+import { applyPatch, normaliseScope } from "./scope.js";
+import type { RewindStore, TaskResultRecord } from "./store.js";
+
+export interface RewindOptions {
+  now?: () => Date;
+  newId?: (prefix: string) => string;
+}
+
+export interface CommitResult {
+  investigation: Investigation;
+  revision: Revision;
+  /** True when an idempotency key matched an earlier commit: nothing new was written. */
+  replayed: boolean;
+}
+
+export interface RevisionView {
+  investigation: Investigation;
+  revision: Revision;
+  revisions: Revision[];
+  evidence: EvidenceView[];
+  runs: Run[];
+}
+
+const TERMINAL: Run["status"][] = ["completed", "failed", "cancelled", "partial"];
+
+let counter = 0;
+const defaultId = (prefix: string) =>
+  `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * Rewind: Git-like versioning for a research investigation, without the Git words.
+ * Owns every state transition. Research providers and models never write state directly.
+ */
+export class Rewind {
+  private now: () => Date;
+  private newId: (prefix: string) => string;
+
+  constructor(
+    private store: RewindStore,
+    opts: RewindOptions = {},
+  ) {
+    this.now = opts.now ?? (() => new Date());
+    this.newId = opts.newId ?? defaultId;
+  }
+
+  private stamp() {
+    return this.now().toISOString();
+  }
+
+  private async replayed(projectId: string, key: string | undefined): Promise<CommitResult | null> {
+    if (!key) return null;
+    const hit = await this.store.findIdempotent(projectId, key);
+    if (!hit) return null;
+    const investigation = await this.store.getInvestigation(projectId, hit.investigationId);
+    const revision = await this.store.getRevision(hit.investigationId, hit.revisionNumber);
+    if (!investigation || !revision) return null;
+    return { investigation, revision, replayed: true };
+  }
+
+  /** cacheKey → first revision whose (non-cancelled) run completed it successfully. */
+  private async completedKeys(investigationId: string): Promise<Map<string, number>> {
+    const [results, runs] = await Promise.all([this.store.taskResults(investigationId), this.store.runsFor(investigationId)]);
+    const cancelled = new Set(runs.filter((r) => r.status === "cancelled").map((r) => r.id));
+    const out = new Map<string, number>();
+    for (const r of results) if (r.ok && !cancelled.has(r.runId) && !out.has(r.cacheKey)) out.set(r.cacheKey, r.revisionNumber);
+    return out;
+  }
+
+  async create(projectId: string, rawOp: CreateInvestigationOp, opts: { title?: string; idempotencyKey?: string } = {}) {
+    const again = await this.replayed(projectId, opts.idempotencyKey);
+    if (again) return again;
+    const op = CreateInvestigationOp.parse(rawOp);
+    const scope = normaliseScope(op.scope);
+    const at = this.stamp();
+    const plan = planTasks({
+      previous: null,
+      next: scope,
+      existingTasks: [],
+      requested: op.requestedTasks,
+      preserve: [],
+      completed: new Map(),
+      previousKeys: new Map(),
+    });
+    const investigation: Investigation = {
+      id: this.newId("inv"),
+      projectId,
+      title: opts.title ?? scope.objective.slice(0, 120),
+      activeRevision: 1,
+      createdAt: at,
+      updatedAt: at,
+    };
+    const revision: Revision = {
+      investigationId: investigation.id,
+      number: 1,
+      parentNumber: null,
+      scope,
+      operation: { ...op, scope },
+      plan,
+      summary: summarise(null, scope, plan),
+      createdAt: at,
+      idempotencyKey: opts.idempotencyKey,
+    };
+    await this.store.createInvestigation(investigation, revision);
+    return { investigation, revision, replayed: false };
+  }
+
+  private async loadBase(projectId: string, investigationId: string, base: number) {
+    const investigation = await this.store.getInvestigation(projectId, investigationId);
+    if (!investigation) throw notFound("Investigation");
+    const baseRev = await this.store.getRevision(investigationId, base);
+    if (!baseRev) throw notFound(`Revision ${base}`);
+    return { investigation, baseRev };
+  }
+
+  private async nextNumber(investigationId: string) {
+    const revs = await this.store.listRevisions(investigationId);
+    return Math.max(...revs.map((r) => r.number)) + 1;
+  }
+
+  async revise(projectId: string, investigationId: string, rawOp: ReviseOp, idempotencyKey?: string): Promise<CommitResult> {
+    const again = await this.replayed(projectId, idempotencyKey);
+    if (again) return again;
+    const op = ReviseOp.parse(rawOp);
+    const { investigation, baseRev } = await this.loadBase(projectId, investigationId, op.baseRevision);
+    const next = applyPatch(baseRev.scope, op.scopePatch);
+    const plan = planTasks({
+      previous: baseRev.scope,
+      next,
+      existingTasks: baseRev.plan.map((d) => d.kind),
+      requested: op.requestedTasks,
+      preserve: op.preserve,
+      completed: await this.completedKeys(investigationId),
+      previousKeys: new Map(baseRev.plan.map((d) => [d.kind, d.cacheKey])),
+    });
+    return this.commit(projectId, investigation, baseRev, next, op, plan, idempotencyKey);
+  }
+
+  /** Restoring never rewinds history: it commits a new revision with the old scope. */
+  async restore(projectId: string, investigationId: string, rawOp: RestoreOp, idempotencyKey?: string): Promise<CommitResult> {
+    const again = await this.replayed(projectId, idempotencyKey);
+    if (again) return again;
+    const op = RestoreOp.parse(rawOp);
+    const { investigation, baseRev } = await this.loadBase(projectId, investigationId, op.baseRevision);
+    const target = await this.store.getRevision(investigationId, op.targetRevision);
+    if (!target) throw notFound(`Revision ${op.targetRevision}`);
+    const plan = planTasks({
+      previous: baseRev.scope,
+      next: target.scope,
+      existingTasks: target.plan.map((d) => d.kind),
+      requested: [],
+      preserve: [],
+      completed: await this.completedKeys(investigationId),
+      previousKeys: new Map(),
+    });
+    return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey);
+  }
+
+  private async commit(
+    projectId: string,
+    investigation: Investigation,
+    baseRev: Revision,
+    next: Revision["scope"],
+    op: Revision["operation"],
+    plan: TaskDecision[],
+    idempotencyKey?: string,
+  ): Promise<CommitResult> {
+    const at = this.stamp();
+    const revision: Revision = {
+      investigationId: investigation.id,
+      number: await this.nextNumber(investigation.id),
+      parentNumber: baseRev.number,
+      scope: next,
+      operation: op,
+      plan,
+      summary: summarise(baseRev.scope, next, plan, baseRev.plan.map((d) => d.kind)),
+      createdAt: at,
+      idempotencyKey,
+    };
+    if (op.operation === "restore_revision") revision.summary.unshift(`Restored revision ${op.targetRevision}.`);
+    try {
+      await this.store.commitRevision(projectId, baseRev.number, revision, at);
+    } catch (e) {
+      // A racing duplicate with the same idempotency key lost the CAS; return the winner.
+      const again = await this.replayed(projectId, idempotencyKey);
+      if (again) return again;
+      throw e;
+    }
+    return { investigation: { ...investigation, activeRevision: revision.number, updatedAt: at }, revision, replayed: false };
+  }
+
+  /* -------------------------------------------------------------- runs */
+
+  async startRun(investigationId: string, revisionNumber: number, mode: ExecutionMode): Promise<Run> {
+    const run: Run = {
+      id: this.newId("run"),
+      investigationId,
+      revisionNumber,
+      status: "running",
+      mode,
+      stats: { externalCalls: 0, cacheHits: 0, reusedEvidence: 0, costMicroUsd: 0, failures: 0, durationMs: 0 },
+      errors: [],
+      startedAt: this.stamp(),
+    };
+    await this.store.createRun(run);
+    return run;
+  }
+
+  /**
+   * Publish a task's evidence. Refuses if the run was cancelled or already closed,
+   * so late or abandoned work can't leak into any revision.
+   */
+  async publishTaskResult(
+    projectId: string,
+    runId: string,
+    r: { kind: TaskKind; cacheKey: string; ok: boolean; evidence: Evidence[]; message?: string },
+  ): Promise<Evidence[]> {
+    const run = await this.store.getRun(runId);
+    if (!run) throw notFound("Run");
+    if (TERMINAL.includes(run.status)) {
+      throw new RewindError("run_closed", `Run ${runId} is ${run.status}; result discarded.`);
+    }
+    const stored: Evidence[] = [];
+    for (const ev of r.evidence) stored.push(await this.store.upsertEvidence(projectId, ev));
+    const rec: TaskResultRecord = {
+      runId,
+      investigationId: run.investigationId,
+      revisionNumber: run.revisionNumber,
+      kind: r.kind,
+      cacheKey: r.cacheKey,
+      ok: r.ok,
+      evidenceIds: stored.map((e) => e.id),
+      message: r.message,
+      at: this.stamp(),
+    };
+    await this.store.recordTaskResult(rec);
+    return stored;
+  }
+
+  async finishRun(runId: string, status: Run["status"], stats: RunStats, errors: Run["errors"] = []) {
+    const run = await this.store.getRun(runId);
+    if (!run) throw notFound("Run");
+    if (run.status === "cancelled") return run; // cancellation wins
+    return this.store.updateRun(runId, { status, stats, errors, finishedAt: this.stamp() });
+  }
+
+  async cancelRun(runId: string) {
+    const run = await this.store.getRun(runId);
+    if (!run) throw notFound("Run");
+    if (TERMINAL.includes(run.status)) return run;
+    return this.store.updateRun(runId, { status: "cancelled", finishedAt: this.stamp() });
+  }
+
+  async getRun(runId: string) {
+    return this.store.getRun(runId);
+  }
+
+  /* -------------------------------------------------------------- views */
+
+  async view(projectId: string, investigationId: string, revisionNumber?: number): Promise<RevisionView> {
+    const investigation = await this.store.getInvestigation(projectId, investigationId);
+    if (!investigation) throw notFound("Investigation");
+    const revisions = await this.store.listRevisions(investigationId);
+    const n = revisionNumber ?? investigation.activeRevision;
+    const revision = revisions.find((r) => r.number === n);
+    if (!revision) throw notFound(`Revision ${n}`);
+    const [results, runs] = await Promise.all([this.store.taskResults(investigationId), this.store.runsFor(investigationId)]);
+    const cancelled = new Set(runs.filter((r) => r.status === "cancelled").map((r) => r.id));
+    const idsFor = (cacheKey: string) => [
+      ...new Set(results.filter((r) => r.ok && r.cacheKey === cacheKey && !cancelled.has(r.runId)).flatMap((r) => r.evidenceIds)),
+    ];
+    const parent = revision.parentNumber ? revisions.find((r) => r.number === revision.parentNumber) : undefined;
+
+    const wanted = new Map<string, { base: EvidenceView["applicability"] }>();
+    for (const d of revision.plan) {
+      const base = d.action === "run" ? "active" : d.action === "preserve" ? "preserved" : "reused";
+      for (const id of idsFor(d.cacheKey)) if (!wanted.has(id)) wanted.set(id, { base });
+      // Task reran under a new scope: carry its parent's evidence forward, re-checked against the new scope.
+      if (d.action === "run" && parent) {
+        const pd = parent.plan.find((p) => p.kind === d.kind);
+        if (pd) for (const id of idsFor(pd.cacheKey)) if (!wanted.has(id)) wanted.set(id, { base: "reused" });
+      }
+    }
+    const evs = await this.store.getEvidence(projectId, [...wanted.keys()]);
+    const evidence: EvidenceView[] = evs.map((ev) => {
+      const check = checkApplicability(ev, revision.scope);
+      const base = wanted.get(ev.id)!.base;
+      // Explicit constraints win over "keep it": an excluded phrase is still excluded.
+      if (check.applicability !== "active") return { ...ev, applicability: check.applicability, note: check.note };
+      return { ...ev, applicability: base };
+    });
+    return { investigation, revision, revisions, evidence, runs: runs.filter((r) => r.revisionNumber === n) };
+  }
+
+  async list(projectId: string) {
+    return this.store.listInvestigations(projectId);
+  }
+}
