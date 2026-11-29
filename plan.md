@@ -231,7 +231,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EV-01 | P0 | Normalisers (ads, posts, listings), no-URL → dropped, never mint URLs | Claude | | done | normaliser tests incl. synthetic-permalink regression |
 | EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
 | EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
-| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | doing | AC: test with a malicious post title; ops unchanged |
+| EV-04 | P1 | Prompt-injection hygiene test: retrieved text cannot change ops or enter generated brief prose | Codex | | review | AC: planted ad copy and discussion title exercise create, revise and export; source links retained |
 
 ### Phase 5: Media Fingerprint
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -393,6 +393,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · EV-04 evidence boundary
+- Added a replay regression with harmless markers in retrieved ad copy and a discussion title. The test proves they reach evidence, compares operations, scopes and plans with the clean control, and checks that neither marker enters the generated brief.
+- The test failed on the original brief exporter. Generated briefs now use deterministic findings, neutral source labels and numbered links. The workspace and per-source vault notes retain the original evidence for inspection.
+- Verified the targeted API and export tests and Node 22 `pnpm check` (152 tests). Live delivery, model-based synthesis and human voice were not exercised.
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
