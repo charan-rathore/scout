@@ -914,3 +914,8 @@
     border-top: 1px solid var(--rule);
   }
 }
+
+.variants {
+  color: var(--ochre);
+  font-weight: 600;
+}
