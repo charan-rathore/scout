@@ -24,7 +24,8 @@ try {
       continue;
     }
     const sql = readFileSync(dir + file, "utf8");
-    if (sql.includes("auth.uid()") && !hasAuth) {
+    const code = sql.replace(/--.*$/gm, ""); // comments may mention auth.uid(); only code counts
+    if (code.includes("auth.uid()") && !hasAuth) {
       console.log(`  skip  ${file} (needs Supabase auth schema)`);
       continue;
     }
