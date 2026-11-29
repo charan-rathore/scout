@@ -217,6 +217,18 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(v2.evidence.find((e) => e.title === "Late dear")?.applicability ?? "excluded").toBe("excluded");
   });
 
+  it("never adds evidence from a later rerun to an older revision with the same key", async () => {
+    const { investigation } = await rw.create(P, createOp);
+    const id = investigation.id;
+    await completeRun(rw, id, 1, { comparable_ads: [ev("comparable_ads", "Original ad")] });
+    await rw.revise(P, id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["sticky feel"] }, preserve: [], requestedTasks: [] });
+    await rw.revise(P, id, { operation: "revise_investigation", baseRevision: 2, scopePatch: { topics: createOp.scope.topics }, preserve: [], requestedTasks: ["comparable_ads"] });
+    await completeRun(rw, id, 3, { comparable_ads: [ev("comparable_ads", "Refreshed ad")] });
+
+    expect((await rw.view(P, id, 1)).evidence.map((row) => row.title)).toEqual(["Original ad"]);
+    expect((await rw.view(P, id, 3)).evidence.map((row) => row.title)).toContain("Refreshed ad");
+  });
+
   it("totals count runs and evidence without exposing content", async () => {
     const c = await rw.create(P, createOp);
     await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "T ad", { priceInr: 300 })], consumer_discussions: [ev("consumer_discussions", "T post")] });
