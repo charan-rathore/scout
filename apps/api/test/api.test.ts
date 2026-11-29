@@ -82,6 +82,16 @@ describe("API: the full demo journey (replay mode)", () => {
     expect((await settle(app, big.json().investigation.id)).run!.stats.maxCalls).toBe(8);
   });
 
+  it("publishes content-free live totals", async () => {
+    const r = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "Find similar sunscreen ads and check if customers complain about white cast", idempotencyKey: "stats-0001" } });
+    await settle(app, r.json().investigation.id);
+    const s = (await app.inject({ method: "GET", url: "/v1/stats" })).json();
+    expect(s.investigations).toBe(1);
+    expect(s.externalCalls).toBe(2);
+    expect(s.evidence.comparable_ads).toBeGreaterThan(0);
+    expect(JSON.stringify(s)).not.toMatch(/sunscreen|http|inv_/); // counts only, nothing identifying
+  });
+
   it("asks for clarification instead of guessing", async () => {
     const r = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "find more like this", idempotencyKey: "clarify-0001" } });
     expect(r.statusCode).toBe(422);

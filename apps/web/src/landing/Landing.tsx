@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Hero } from "./Hero";
 import { CameraStory } from "./CameraStory";
+import { Metrics } from "./Metrics";
+import { LiveBoard } from "./LiveBoard";
 import { AskBox } from "./AskBox";
 
 const OLD_WAY = ["Screenshot the ad", "Copy the link", "Open the ad library", "Search Reddit", "Open ChatGPT", "Re-explain what you saw", "Paste five links", "Start again when the budget changes", "Rebuild the brief"];
@@ -16,7 +18,7 @@ const FAQ: Array<[string, string]> = [
 function Mark() {
   return (
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="var(--forest)" />
+      <rect width="32" height="32" rx="10" fill="var(--ink)" />
       <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
       <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
     </svg>
@@ -47,17 +49,20 @@ export function Landing() {
           <a href="#receipts">Receipts</a>
           <a href="#faq">Questions</a>
         </nav>
-        <a className="btn btn-quiet" href="/app?demo=sunscreen">
-          Open Scout
+        <a className="btn btn-primary" href="/app?demo=sunscreen">
+          Try Scout
         </a>
       </header>
 
       <main id="main">
         <Hero />
+        <Metrics />
 
         <div id="story">
           <CameraStory />
         </div>
+
+        <LiveBoard />
 
         <section className="band contrast" aria-labelledby="contrast-h">
           <h2 id="contrast-h">Nine tabs, or one sentence.</h2>
@@ -67,6 +72,7 @@ export function Landing() {
               <ul className="tabs">
                 {OLD_WAY.map((s, i) => (
                   <li key={s} style={{ ["--i" as string]: i }}>
+                    <i aria-hidden />
                     {s}
                   </li>
                 ))}
@@ -139,8 +145,8 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="closing">
-          <h2>Noticed something today?</h2>
+        <section className="closing" aria-labelledby="closing-h">
+          <h2 id="closing-h">Noticed something today?</h2>
           <p>Say it. Scout will bring back the receipts.</p>
           <AskBox compact />
         </section>

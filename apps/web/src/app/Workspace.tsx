@@ -184,7 +184,7 @@ export function Workspace() {
       <header className="ws-top">
         <a href="/" className="ws-brand" aria-label="Scout home">
           <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden>
-            <rect width="32" height="32" rx="9" fill="var(--forest)" />
+            <rect width="32" height="32" rx="10" fill="var(--ink)" />
             <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
             <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
           </svg>

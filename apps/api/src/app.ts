@@ -212,6 +212,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     limits: { maxCalls: serverBudget.maxCalls, maxCostMicroUsd: serverBudget.maxCostMicroUsd, taskTimeoutMs: serverBudget.taskTimeoutMs },
   }));
 
+  /**
+   * Public, content-free counters for the landing page's live board. No auth, no project:
+   * only counts and sums, never text, ids or URLs. Cached for 2 s so a busy landing page
+   * costs at most one aggregate query every 2 s.
+   */
+  let totalsCache: { at: number; body: unknown } | null = null;
+  app.get("/v1/stats", async (_req, reply) => {
+    if (!totalsCache || Date.now() - totalsCache.at > 2000) {
+      const t = await rewind.totals();
+      totalsCache = {
+        at: Date.now(),
+        body: { ...t, mode: deps.provider.mode, savedByReuse: t.reusedTasks + t.cacheHits, at: new Date().toISOString() },
+      };
+    }
+    reply.header("cache-control", "public, max-age=2");
+    return totalsCache.body;
+  });
+
   app.post("/v1/captures", async (req, reply) => {
     const projectId = project(req);
     const input = CaptureInput.parse({ ...(req.body as object), projectId });

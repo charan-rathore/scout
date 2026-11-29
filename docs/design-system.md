@@ -1,65 +1,48 @@
-# Scout design system
+# Scout design system (v2: Paper & Ink + The Set)
 
-Scout should feel like a calm research desk that keeps up with your thinking, not a dashboard and not a chatbot.
+Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-white, black type, colour only where it carries meaning. **The Set** for story (the camera move, the closing): a rani-pink tabletop with paper props, marigold string and grain. Never more than one loud thing on screen.
 
-## Principles
-1. **One memorable thing per screen.** On the landing page it's the Thread; in the workspace it's the moment your evidence lands. Everything else is quiet.
-2. **Colour carries meaning, never decoration.** If you can't say what a colour means, don't use it.
-3. **Motion answers a person or explains a change.** Entrances ease out; nothing eases in. UI transitions stay under 300 ms. The one long, orchestrated sequence is the hero.
-4. **Honest labels.** Replay vs live, observation vs anecdote vs inference vs hypothesis, retained vs new vs set aside. Every one is visible.
-5. **Write like a person.** Sentence case, plain verbs, no all-caps labels, no arrows on buttons, errors say what to do next.
-
-## Tokens (`apps/web/src/styles/tokens.css`)
-
-| Token | Hex | Means |
+## Colour (apps/web/src/styles/tokens.css)
+| Token | Hex | Meaning |
 |---|---|---|
-| `--paper` | `#F6F5EE` | page |
-| `--ink` | `#1F2421` | text (charcoal) |
-| `--forest` / `--forest-2` | `#1E4D3A` / `#2F6B52` | Scout acting, observations, the active thread, primary action |
-| `--haldi` | `#E3A92B` | **the moment you noticed**: capture pin, playhead, "new" |
-| `--indigo` | `#3C5A86` | what customers said |
-| `--ochre` | `#9A6B12` | what Scout inferred |
-| `--plum` | `#76506A` | hypotheses, and things set aside in this revision |
+| `--paper` | `#FAF9F6` | page |
+| `--ink` | `#141414` | text, primary action, observations |
+| `--haldi` (marigold) | `#FFC233` | **the moment you noticed**: playhead, capture, threads, "new" |
+| `--rani` / `--rani-deep` | `#D6195F` / `#A8104A` | the stage; hypotheses and things set aside |
+| `--cream` | `#FFF6EA` | type and paper on the stage |
+| `--indigo` | `#3C5BD8` | what customers said |
+| `--forest` | `#0B7A5C` | retained / reused (small semantic use only) |
 
-Type: **Bricolage Grotesque** (display, optical sizes, tight tracking), **Geist** (UI and body), **Mukta** (Devanagari fallback). Scale 1.25 from 16 px. Numbers use tabular figures.
+## Type
+- **Instrument Serif 400**: the voice. Headlines at −0.035 to −0.045em, line-height 0.86–0.95. Italic for a whole second line, never a single accented word.
+- **Geist**: interface and body (16 px base, 1.25 scale).
+- **Bricolage Grotesque 800**: only on The Set (section labels, captions, the closing). Tracking −0.045em.
+- **Mukta**: Devanagari fallback.
 
-Radii follow hierarchy: surface 22 · card 14 · control 10 · chip pill.
+## Icons
+Our own tiles, never other companies' logos. iOS-style superellipse (|x|⁵ + |y|⁵ = 1) with base gradient, glyph, specular sheen and an inner hairline (`landing/Icons.tsx`). Official brand marks, if ever needed, come from each brand's press kit.
 
-## The Thread (landing hero)
-A 13-second scripted sequence, rendered as a pure function of time `t` so it can be replayed, scrubbed, and shown at its final frame under `prefers-reduced-motion`.
-- The reel plays a CSS-drawn ad for an invented brand; at 4.1 s the playhead freezes and a haldi pin drops (analytic damped spring, ζ≈0.55).
-- The thread is pulled out of the playhead and runs along the unplayed timeline before S-curving into the evidence. It is drawn at constant speed using an **arc-length table** (Bézier `t` is not distance).
-- Each card appears exactly when the drawing tip passes its anchor: `t = t0 + (t1 − t0) · easeOutCubic⁻¹(s / L)`.
-- Revision 2: the first thread dims to a dashed history line, a second strand draws, over-budget ads fall to a "set aside" shelf (spring, ζ≈0.82), retained cards re-tether to the new strand.
-- The dictation waveform is a speech-like envelope (syllable rate ~4–6 Hz × phrase swell × word gaps) from 1-D value noise.
+## Motion (apps/web/src/lib/motion.ts)
+Every motion is either a **pure function of time/scroll** or a **spring**. Nothing eases in.
+| Piece | Technique |
+|---|---|
+| Story camera | Centripetal Catmull-Rom rail through chapter keyframes; smootherstep (C2) hold-then-glide; SmoothDamp lag (critically damped); log-space zoom; bank ∝ lateral velocity; subject framed right of centre to leave room for the caption |
+| Threads | G1-continuous cubic Bézier fans; SVG `pathLength=1` dash reveal |
+| Ticker ribbon | Text on a Bézier via SVG `textPath`, animated `startOffset` |
+| Prop entrances | A real damped spring sampled into CSS `linear()` (`springEasing`) |
+| Hero tiles | Underdamped springs at a fixed 240 Hz substep; pointer magnet; click impulse gives volume-preserving squash and stretch |
+| Product window | Scroll-linked rotateX → 0 through SmoothDamp |
+| Koi | Follow-the-leader joint chain with distance + bend constraints; Catmull-Rom outline; contact shadow |
+| Globe | Orthographic sphere; depth-sorted glyphs foreshortened by normal·z; slerped great-circle arcs lifted by sin(πt); orbit sway around India |
+| Odometers | Digit reels rolling on a spring easing |
 
-Math lives in `apps/web/src/lib/motion.ts` with no DOM dependencies.
+Reduced motion: every rig snaps to its target, idle loops stop, the page still tells the whole story.
 
-## Workspace layout
-```
-┌ top bar: mark · investigation title · mode badge · Obsidian · Make the brief ┐
-├ rail: new · list · history (revision thread) ┬ desk ───────────────┬ inspector ┤
-│                                              │ captured context    │ evidence  │
-│                                              │ ask (Wispr field)   │ details / │
-│                                              │ what changed        │ brief     │
-│                                              │ insights            │           │
-│                                              │ board: ads · customers · prices │
-└──────────────────────────────────────────────┴─────────────────────┴───────────┘
-```
-On narrow screens the rail stacks on top and the inspector becomes a bottom sheet.
-
-## Components and states
-- **Evidence card:** claim stripe colour, kind label, applicability badge (New, Retained, Kept as you asked, Needs a check, Set aside), title, two-line snippet, price, platform, source host, optional note explaining *why* (e.g. "₹549 is above your ₹500 cap").
-- **Column state:** Searching (skeletons), Searched, Refreshed, Reused, Added, Couldn't finish (with reason; other columns unaffected).
-- **Clarification:** a plum banner with the question and tappable options.
-- **Viewing an old revision:** haldi banner, "Bring back revision n" and "Back to current".
-
-## References studied
-Granola (warm, human, editorial), Linear ("don't compete for attention you haven't earned"; restrained motion), Emil Kowalski's *Great Animations* (fast, purposeful, interruptible; UI motion < 300 ms), Freya Holmér on splines and arc length, Kaam Ki Baat and Voice Memory (our own earlier work). Taken as principles, not copied.
+## Copy
+Sentence case. Active verbs ("Research it", "Make the brief"). Honest labels everywhere: replay vs live, observation vs customer said vs inferred vs hypothesis. Numbers on the page come from code, tests or the live `/v1/stats` endpoint.
 
 ## Checklist for any UI change
-- [ ] Screenshot at 1440 and 390 px; look at it.
-- [ ] Keyboard: visible focus, logical order, Escape closes the inspector (todo WEB-05).
-- [ ] Reduced motion: final state, no loops.
+- [ ] Screenshots at 1440 and 390 px, looked at.
+- [ ] Reduced-motion path works.
 - [ ] Every new colour has a meaning in the table above.
-- [ ] Copy: sentence case, active verbs, no filler.
+- [ ] No number without a source.

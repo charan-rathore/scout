@@ -21,7 +21,18 @@ export interface Creature {
   destroy(): void;
 }
 
-export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boolean }): Creature {
+export interface Palette {
+  body: [string, string];
+  fin: string;
+  spots: string;
+  eye: string;
+  trail: [number, number, number];
+  shadow: string;
+}
+const DEFAULT: Palette = { body: ["#2f6b52", "#1e4d3a"], fin: "rgba(47,107,82,0.55)", spots: "rgba(227,169,43,0.9)", eye: "#f6f5ee", trail: [227, 169, 43], shadow: "rgba(15,42,31,0.28)" };
+
+export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boolean; palette?: Palette }): Creature {
+  const P = opts.palette ?? DEFAULT;
   const ctx = canvas.getContext("2d")!;
   let w = 0, h = 0, dpr = 1;
   const resize = () => {
@@ -105,7 +116,7 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
       for (let i = 1; i < trail.length; i++) {
         const a = trail[i - 1]!, b = trail[i]!;
         const age = (time - b.t) / 3.2;
-        ctx.strokeStyle = `rgba(227,169,43,${0.55 * (1 - age) ** 2})`;
+        ctx.strokeStyle = `rgba(${P.trail.join(",")},${0.55 * (1 - age) ** 2})`;
         ctx.lineWidth = 2.2 * (1 - age) + 0.4;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -137,7 +148,7 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
       ctx.ellipse(p.x + Math.cos(ang) * len * 0.7, p.y + Math.sin(ang) * len * 0.7, len, len * 0.38, ang + side * 0.5, 0, Math.PI * 2);
       ctx.fill();
     };
-    ctx.fillStyle = "rgba(47,107,82,0.55)";
+    ctx.fillStyle = P.fin;
     const wave = Math.sin(time * 6) * 0.25;
     fin(3, 1, 13, 0.5 + wave);
     fin(3, -1, 13, 0.5 - wave);
@@ -153,10 +164,10 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
     ctx.fill();
 
     const g = ctx.createLinearGradient(nose.x, nose.y, tail.x, tail.y);
-    g.addColorStop(0, "#2f6b52");
-    g.addColorStop(1, "#1e4d3a");
+    g.addColorStop(0, P.body[0]);
+    g.addColorStop(1, P.body[1]);
     ctx.fillStyle = g;
-    ctx.shadowColor = "rgba(15,42,31,0.28)"; // it swims above the page: a soft contact shadow
+    ctx.shadowColor = P.shadow; // it swims above the page: a soft contact shadow
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 14;
     ctx.beginPath();
@@ -166,13 +177,13 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
     ctx.shadowColor = "transparent";
 
     // haldi markings along the spine (the "noticed" colour), and eyes
-    ctx.fillStyle = "rgba(227,169,43,0.9)";
+    ctx.fillStyle = P.spots;
     for (const j of [2, 5, 8]) {
       ctx.beginPath();
       ctx.arc(joints[j]!.x, joints[j]!.y, WIDTH(j) * 0.32, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = "#f6f5ee";
+    ctx.fillStyle = P.eye;
     for (const s of [1, -1]) {
       const ex = h0.x + Math.cos(hAng + s * 1.1) * 7, ey = h0.y + Math.sin(hAng + s * 1.1) * 7;
       ctx.beginPath();
