@@ -2,36 +2,65 @@
 
 **Turn what you notice into what you know.** Browse like a human. Research like an entire marketing team.
 
-Scout is a voice-first research workspace for Indian small-business owners, creators and freelance marketers. You're watching a competitor's ad and something catches your eye. You say what you noticed, in English, Hindi or Hinglish, with Wispr Flow or the keyboard. Scout binds that to the moment you were watching, finds comparable ads and what customers actually say, and shows a source behind every finding. When you change your mind (*"Actually, only under ₹500, keep the customer research"*) it reuses what still holds and refreshes only what changed. Earlier versions stay one tap away.
+Scout is a voice-first research workspace for Indian small-business owners, creators and freelance marketers. You're watching a competitor's ad and something catches your eye. **Tap the mic and say what you noticed, in Hindi, English or Hinglish.** Scout binds that to the moment you were watching, finds comparable ads and what customers actually say, shows a source behind every finding, and **reads the result back to you**. When you change your mind (*"Actually, only under ₹500, keep the customer research"*) it reuses what still holds and refreshes only what changed. *"Go back to the original"* restores an earlier version with no new searches. You can speak every step; typing and Wispr Flow dictation also work.
 
-Built for **Build for Bharat**, the Scaler × Wispr Flow hackathon.
+Built for **Build for Bharat**, the Scaler × Wispr Flow hackathon. Round 2 theme: **Livelihoods and small business**.
 
-> **Status:** working vertical slice in replay mode (recorded, clearly labelled data). Live research through Treg is implemented but not yet run with a real token. See [plan.md](plan.md) for exactly what is and isn't verified.
+> **Status:** a working prototype of one flow, in replay mode by default (recorded, clearly labelled sample data). Voice input, Hindi understanding and spoken replies are verified with scripted speech in Chrome; they have not yet been tested with a human voice on a real microphone. Live research through Treg is verified for one endpoint (Reddit). See [plan.md](plan.md) for exactly what is and isn't verified.
 
-## Run it
+## Run it (judges: this is the path)
+
+```bash
+docker compose up --build      # no .env, no keys needed
+open http://localhost:8080/app?demo=sunscreen
+```
+
+Use **Chrome or Edge** (the microphone needs the browser's speech recognition; `localhost` counts as a secure origin). Allow the microphone, tap **Tap and speak**, and say, for example:
+
+> *"Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast."*
+
+Then tap the mic again and say *"Actually, focus on products below ₹500, but keep the earlier customer research."* In Hindi: *"असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो"*. No microphone? Type the same sentences into the box.
+
+It starts in **replay mode** on a local database kept in a Docker volume, and says so on screen and out loud. A feature that needs a key (live research, Google Docs) shows that it is not configured instead of failing. [.env.example](.env.example) lists every variable. To use another port: `SCOUT_PORT=9000 docker compose up`.
+
+### Develop without Docker
 
 ```bash
 pnpm install
 pnpm dev                 # API :8787 (replay mode, local Postgres via PGlite) + web :5173
-open http://localhost:5173            # landing page
-open http://localhost:5173/app?demo=sunscreen   # the workspace with the sample ad
+open http://localhost:5173/app?demo=sunscreen
 ```
 
 Requirements: Node 20+, pnpm 10. Optional: Python 3.10+ and FFmpeg for the media worker.
 
 ```bash
-pnpm check               # typecheck + 49 tests + production build
+pnpm check               # typecheck + 80 tests + production build
 pnpm demo:replay         # the demo journey in-process, with Benchmark D numbers
 cd workers/media && python -m pytest
+python3 scripts/e2e-voice.py    # Chrome check of the voice journey with scripted speech (needs `pip install playwright`; stack on :8080)
 ```
 
-Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`). See [.env.example](.env.example).
+Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`). The API does not read `.env` files by itself; export the variables (`set -a; . ./.env; set +a`) or pass them through Docker Compose, which reads `.env` automatically.
+
+## Voice
+
+| | |
+|---|---|
+| **Speech in** | The browser's SpeechRecognition (Chrome/Edge) with a Hindi (`hi-IN`) or Indian English (`en-IN`) switch. Live transcript while you speak; optional *send when I stop*. No API key. |
+| **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
+| **Speech out** | speechSynthesis reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
+| **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
+| **Privacy** | Scout stores no audio. Chrome's recogniser streams audio to the browser vendor's speech service; a server-side or on-device option is on the roadmap. |
 
 ## How it works
 
 | Piece | What it does |
 |---|---|
-| **Intent compiler** | Turns what you said into a typed operation: create, revise, restore, export or *ask you a question*. Rules handle the demo grammar in English, Hindi and Hinglish; an optional model is held to every constraint you said out loud. |
+| **Intent compiler** | Turns what you said into a typed operation: create, revise, restore, export or *ask you a question*. Rules handle the demo grammar in English, Hindi (Devanagari) and Hinglish; an optional model is held to every constraint you said out loud. |
+## How it works
+
+| Piece | What it does |
+|---|---|
 | **Rewind** | Every instruction becomes an immutable revision. A dependency table decides which research a change invalidates; everything else is reused. Restoring creates a new revision with no new searches. Duplicate submissions, concurrent edits, cancelled runs and late results are all handled and tested. |
 | **Research executor** | Bounded provider calls (count, cost, timeout, retries), deduped and cached, through [Treg](https://treg.to)'s catalogue: Meta ad library search, Reddit search and marketplace prices. |
 | **Evidence** | Every finding keeps its URL, provider, call id, retrieval time and whether it came from a live call or replay. Four kinds that are never blurred: observation, customer said, inferred, hypothesis. |
@@ -42,7 +71,7 @@ Architecture and trust boundaries: [docs/architecture.md](docs/architecture.md) 
 
 ## Numbers we can stand behind (so far)
 
-From `pnpm demo:replay` on the **synthetic** fixture: a spoken revision made **2** provider calls where starting over with the same scope makes **3**. Restoring the first revision made **0**. These are recorded-data results that the test suite checks on every change. Live numbers and user-study results will be added when they exist. The Round 1 impact targets are hypotheses, not results.
+From `pnpm demo:replay` on the **synthetic** fixture: a spoken revision made **2** provider calls where starting over with the same scope makes **3**. Restoring the first revision made **0**. These are recorded-data results that the test suite checks on every change. Also measured: one live Reddit search through Treg cost $0.0019; 80 automated tests pass; a 22-check Chrome test with scripted Hindi and English speech passes against the Docker stack. Not measured yet: speech-recognition accuracy on real Hinglish, live latency for all three providers, user-study results. The Round 1 impact targets are hypotheses, not results.
 
 ## Working on Scout
 

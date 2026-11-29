@@ -4,13 +4,14 @@ import { Rewind, SqlStore, coreMigrationSql, pgPoolClient, pgliteClient, type Sq
 import { ReplayProvider, SqlResponseCache, TregProvider, type ReplayFixture, type ResearchProvider } from "@scout/research";
 import { buildApp, SqlCaptures } from "./app.js";
 import { loadConfig } from "./config.js";
+import { sslFor } from "./db-ssl.js";
 
 const cfg = loadConfig();
 
 async function database(): Promise<{ db: SqlClient; kind: string }> {
   if (cfg.DATABASE_URL) {
     const { default: pg } = await import("pg");
-    const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 5 });
+    const pool = new pg.Pool({ connectionString: cfg.DATABASE_URL, max: 5, ssl: sslFor(cfg.DATABASE_URL) });
     return { db: pgPoolClient(pool as never), kind: "postgres" };
   }
   const { PGlite } = await import("@electric-sql/pglite");

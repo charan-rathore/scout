@@ -39,9 +39,9 @@ export function queriesFor(kind: TaskKind, scope: Scope): string {
  * because the catalog changes. Verify with `treg catalog get <id>` before demo day.
  */
 export const TREG_ENDPOINTS = {
-  comparable_ads: process.env.TREG_ADS_ENDPOINT ?? "anyapi.facebook.ads_search",
-  consumer_discussions: process.env.TREG_DISCUSSIONS_ENDPOINT ?? "scrapecreators.reddit.search.posts",
-  price_check: process.env.TREG_PRICES_ENDPOINT ?? "crawl4ai.amazon.search.products",
+  comparable_ads: process.env.TREG_ADS_ENDPOINT || "anyapi.facebook.ads_search",
+  consumer_discussions: process.env.TREG_DISCUSSIONS_ENDPOINT || "scrapecreators.reddit.search.posts",
+  price_check: process.env.TREG_PRICES_ENDPOINT || "crawl4ai.amazon.search.products",
 } as const;
 
 /** The exact HTTP request Scout sends to Treg for a task. Shared by the provider and the fixture-capture script. */

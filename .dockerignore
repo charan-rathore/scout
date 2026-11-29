@@ -1,0 +1,16 @@
+.git
+node_modules
+**/node_modules
+**/dist
+.data
+.env
+.env.*
+!.env.example
+.agents
+.claude
+skills-lock.json
+**/*.log
+.DS_Store
+coverage
+.venv
+**/__pycache__

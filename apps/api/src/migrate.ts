@@ -8,11 +8,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { sslFor } from "./db-ssl.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("Set DATABASE_URL (Supabase: Project settings → Database → connection string).");
 const dir = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
-const client = new pg.Client({ connectionString: url });
+const client = new pg.Client({ connectionString: url, ssl: sslFor(url) });
 await client.connect();
 try {
   await client.query(`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`);

@@ -14,7 +14,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/*/test/**/*.test.ts", "apps/api/test/**/*.test.ts", "apps/web/src/**/*.test.ts", "evals/**/*.test.ts"],
+    include: ["packages/*/test/**/*.test.ts", "apps/api/test/**/*.test.ts", "apps/web/test/**/*.test.ts", "apps/web/src/**/*.test.ts", "evals/**/*.test.ts"],
     environment: "node",
     testTimeout: 20000,
   },

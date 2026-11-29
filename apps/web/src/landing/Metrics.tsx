@@ -6,7 +6,7 @@ const STATS = [
   { value: "2", of: "/3", label: "searches when you change your mind, instead of starting over", note: "recorded walkthrough" },
   { value: "0", of: "", label: "new searches to bring back an earlier version", note: "every revision is kept" },
   { value: "100", of: "%", label: "of findings link to their source. No link, no finding.", note: "enforced in code" },
-  { value: "62", of: "", label: "automated checks run on every change before it ships", note: "CI on GitHub" },
+  { value: "90", of: "+", label: "automated checks run on every change before it ships", note: "CI on GitHub" },
 ];
 
 /** Odometer: each digit is a column of 0–9 that rolls to its value on a real spring (CSS linear() easing). */

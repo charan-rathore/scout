@@ -30,13 +30,13 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
-| Treg adapter | **written, not live-called** | contract test with mocked HTTP; endpoint IDs from Treg's open-source catalogue. **Needs a token** (PROV-01) |
+| Treg adapter | **token works; 1 of 3 endpoints called live** | Reddit search returned real posts, $0.0019 (29 Nov). Ads ($0.002) and Amazon ($0.0135) are priced in the catalogue but **not yet called live**. Contract test with mocked HTTP. |
 | Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
 | Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
 | Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
 | Google Docs via Composio | **written, not live-called** | falls back to Markdown with a reason. Needs key + linked account (PROV-04) |
 | API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
-| Supabase schema + RLS | **written**; core migration runs in PGlite | RLS file not yet applied to a real Supabase project (DB-02) |
+| Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). Not yet verified: user A cannot read user B (DB-02 test); API running against it (DB-01 AC) |
 | Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
 | Web: landing v2 (Paper & Ink hero + rani "Set" camera story, jelly icon tiles, live board with globe, receipts, FAQ) | **done on branch `claude/WEB-06-landing-v2`** | screenshots at 1440 and 390 px, zero console errors; motion math unit-tested |
 | Live board (`GET /v1/stats`, content-free totals) | **done** | API + store tests assert counts only, no text/ids/URLs |
@@ -45,6 +45,10 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | `pnpm db:migrate` (Supabase / Postgres) | **done** | applied twice against a Postgres socket: applies once, then skips; RLS only where `auth` exists |
 | PR process: CODEOWNERS, pr-hygiene (plan.md updated, PR size, contract bump, dependency review), automated review | **done**, branch protection **owner action** | workflows in `.github/`; see §15 |
 | Web: workspace (capture context, ask, progressive evidence, history + restore, inspector, brief, vault download) | **done** against the real API (replay) | Playwright-driven run of the full journey, zero console errors |
+| **Voice in/out (Round 2 core)**: mic (hi-IN / en-IN), live transcript, send-on-silence, spoken replies, spoken clarifications, replay label out loud, fallbacks | **done, scripted-speech verified** | `apps/web/test/voice.test.ts` (12) + 22-check Chrome run with a scripted SpeechRecognition (dev server and Docker). **Not yet tried with a human voice on a real mic (VOICE-02).** |
+| Hindi / Devanagari understanding (`normalizeSpeech`) | **done** | Benchmark A 23 cases (11 new Hindi/regression), unit tests incl. number words and the verb "दो". Brand names in Devanagari not transliterated. |
+| `docker compose up` with no .env / keys | **done** | built from scratch, healthy, 22/22 browser checks against http://localhost:8080, data survives API restart |
+| Round 2 pitch deck (PDF) | **done, 18 pages** | text extracts with pdftotext; in the session artifacts, not the repo |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
 | Deployment | **todo** | DEP-01..03 |
 | Usability study | **todo** | EVAL-05 |
@@ -201,7 +205,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 3: providers and executor
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | **todo** | AC: each endpoint returns ≥5 India-relevant rows for "sunscreen white cast"; note cost per call here |
+| PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | **doing** | Token works (team balance $0.9933 on 29 Nov). All 3 endpoints exist; prices $0.002 / $0.00188 / $0.0135. Reddit called live OK. **Remaining:** call ads + Amazon live; check India relevance of rows |
 | PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | todo | AC: journey completes live in < 20 s per run; budget never exceeded; partial results shown if one endpoint fails |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
@@ -237,6 +241,12 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
 | WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
+| VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
+| VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
+| VOICE-03 | P1 | Transliterate Devanagari brand names so "लैक्मे नहीं" excludes Lakmé | | VOICE-01 | todo | AC: Benchmark A case |
+| VOICE-04 | P2 | Server-side STT option for non-Chrome browsers (Wispr dev API if approved, else another provider; price it first) | | PROV-05 | todo | |
+| DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
+| SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
 | EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
 
 ### Phase 7: export
@@ -249,8 +259,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| DB-01 | P0 | Create Supabase project; `DATABASE_URL=… pnpm db:migrate`; set `DATABASE_URL` (pooled) on API host | Charan | | todo | AC: `/v1/health` reports `store: postgres`; `pnpm db:migrate` prints apply 0001, 0002 |
-| DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | todo | AC: user A can't read user B's project (test) |
+| DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
+| DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
@@ -369,6 +379,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** 57 vitest + 5 pytest green; web typecheck/build; Playwright screenshots of every section at 1440 and 390 px with zero console errors; live board read real counts from the running API; `db:migrate` applied once then skipped on a Postgres socket.
 - **Not verified:** workflows run on GitHub (first PR will tell); branch protection and the review secret (owner actions); any live Treg/Composio call (still no token); globe performance on low-end Android.
 - **Next:** owner review of WEB-06; PROV-01 Treg token; DB-01 Supabase; EXT-01 extension (Codex).
+- **Merged `main` (Harsh's voice prototype, PR #1) into this branch:** kept his hint copy beside the search budget, both web test folders, his Supabase status, both run-log entries. Closed the gap his log named: Postgres TLS (`DATABASE_SSL=auto|require|disable`, optional `DATABASE_CA_CERT`) for the API pool and `db:migrate`, with tests. After merge: 90 vitest + 5 pytest green.
+
+### 2026-11-29 (night) · Claude (Sonnet 5.5) · Round 2 voice-first prototype
+- **Changed:** `normalizeSpeech` (Devanagari + Hindi number words → the Roman Hinglish the rules already parse) and two rule fixes (the "above" pattern now accepts the word *rupees*; "brief … docs … send" word order). In-app voice: mic button, hi-IN/en-IN switch, live transcript, send-on-silence, read-aloud, spoken clarifications/acks, replay label spoken, fallbacks (`apps/web/src/lib/voice*.ts`, `Workspace.tsx`). Fixed a race where a late background refresh undid "New investigation". Phones show the work area (mic) before the investigation list. Docker: `Dockerfile`, `docker-compose.yml`, `deploy/nginx.conf`, `.dockerignore`; empty env values now mean "unset" (`loadConfig`); `.env.example` lists every variable. Deck PDF (18 pages) built outside the repo. README + `docs/demo.md` rewritten for the voice-first flow.
+- **Verified:** `pnpm check`: 80 tests, typecheck, build OK. Chrome (system) + a scripted SpeechRecognition/speechSynthesis: 22 checks pass against the dev server and against `docker compose up` (Hindi create/revise/restore, English switch, spoken clarification, blocked mic, unsupported browser, 390 px no overflow, screenshots viewed at 1440 and 390). Docker built from scratch with no .env; API healthy; data survives an API restart. Treg: token works, 3 endpoint prices read from the catalogue, 1 live Reddit call ($0.0019). Supabase: migrations 0001 + 0002 applied through the Session pooler (SELECT 1 and `public.investigations` checked).
+- **Not verified:** speech recognition with a human voice on a real mic (VOICE-02); Hindi voice availability on the demo machine; live ads + Amazon calls; API against Supabase (needs TLS option in the pg pool); Composio; extension; hosted live link; the usability study. Deck market figures are cited from press reports, the sizing is assumptions.
+- **Next:** (human) record the ≤ 3:00 YouTube demo from `docs/demo.md`, confirm the repo is public, submit; (agent) VOICE-02 analysis once recordings exist, PROV-03 live end to end, TLS option for `DATABASE_URL`.
+- **Blocked:** nothing. Delivered as a PR from `orchestrator/supabase-check/voice-prototype` into `main`, one commit per task.
 
 ### 2026-11-29 · Claude (Opus 5.5) · initial build
 - **Changed:** created the monorepo; contracts; Rewind engine with Memory + SQL stores; Postgres migrations (core + RLS); EN/HI/Hinglish rule compiler with model guard; Treg + Replay providers (endpoint IDs from Treg's open-source catalogue); bounded executor; deterministic synthesis + price join; brief/Obsidian/JSON Canvas exports; Fastify API with SSE; Python media worker (segmentation, CLI, WhisperX pipeline); landing page (Thread hero with arc-length Béziers and analytic springs, live compiler playground) and the workspace; scripts `demo:replay` and `capture:fixtures`; docs.

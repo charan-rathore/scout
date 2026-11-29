@@ -3,6 +3,27 @@ import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } 
 import { api, subscribe, ScoutApiError, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
+import { speak, stopSpeaking, synthesisSupported, useVoiceInput } from "../lib/voice";
+import { isVoiceLang, spokenAck, spokenSummary, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
+
+const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    const v = JSON.parse(raw) as unknown;
+    return ok(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const savePref = (key: string, v: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* private mode: preferences just won't persist */
+  }
+};
+const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
 const DEMO = {
   capture: {
@@ -60,6 +81,10 @@ export function Workspace() {
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
   const askRef = useRef<HTMLTextAreaElement>(null);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => pref("scout.voiceLang", "hi-IN", isVoiceLang));
+  const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
+  const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
+  const speakNext = useRef(false); // the next finished run was asked for by voice: read it out
 
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
@@ -68,9 +93,14 @@ export function Workspace() {
 
   const id = view?.investigation.id;
   const running = view?.run?.status === "running";
+  const shownId = useRef<string | undefined>(undefined);
+  shownId.current = id;
 
-  const refresh = useCallback(async (invId: string, rev?: number) => {
+  // `background` refreshes (polling, events) must never undo the user's navigation: if they clicked
+  // "New investigation" or opened another one while the request was in flight, drop the answer.
+  const refresh = useCallback(async (invId: string, rev?: number, background = false) => {
     const v = await api.get(invId, rev);
+    if (background && shownId.current !== invId) return v;
     setView(v);
     return v;
   }, []);
@@ -78,8 +108,8 @@ export function Workspace() {
   // live progress: events are hints, state comes from GET; polling is the fallback
   useEffect(() => {
     if (!id || !running) return;
-    const off = subscribe(id, () => void refresh(id).catch(() => undefined));
-    const poll = setInterval(() => void refresh(id).catch(() => undefined), 900);
+    const off = subscribe(id, () => void refresh(id, undefined, true).catch(() => undefined));
+    const poll = setInterval(() => void refresh(id, undefined, true).catch(() => undefined), 900);
     return () => {
       off();
       clearInterval(poll);
@@ -94,11 +124,17 @@ export function Workspace() {
     return c.id;
   };
 
-  const submit = async (said = text) => {
+  const tell = (line: string) => {
+    if (readAloud) speak(line, voiceLang);
+  };
+
+  const submit = async (said = text, viaVoice = false) => {
     const words = said.trim();
     if (!words || busy) return;
+    stopSpeaking();
     setBusy(true);
     setNotice(null);
+    speakNext.current = viaVoice && readAloud;
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
@@ -111,6 +147,8 @@ export function Workspace() {
         if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
+          speakNext.current = false;
+          if (viaVoice) tell(spokenAck("export", voiceLang));
         } else setView(r);
       }
       setText("");
@@ -119,13 +157,36 @@ export function Workspace() {
       if (err.code === "clarification_needed") {
         const d = err.details as { options?: string[] } | undefined;
         setNotice({ tone: "ask", text: err.message, options: d?.options });
+        speakNext.current = false;
+        if (viaVoice) tell([err.message, d?.options?.length ? (voiceLang === "hi-IN" ? `विकल्प: ${d.options.join(", ")}।` : `For example: ${d.options.join(", ")}.`) : ""].filter(Boolean).join(" "));
       } else if (err.code === "revision_conflict" && view) {
         await refresh(view.investigation.id);
         setNotice({ tone: "info", text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies." });
       } else setNotice({ tone: "error", text: err.message });
+      if (err.code !== "clarification_needed") speakNext.current = false;
     } finally {
       setBusy(false);
     }
+  };
+
+  const voice = useVoiceInput({
+    lang: voiceLang,
+    onInterim: setText,
+    onFinal: (said) => {
+      setText(said);
+      if (autoSend) void submit(said, true);
+    },
+  });
+  const toggleMic = () => {
+    if (voice.listening) return voice.stop();
+    setNotice(null);
+    setText("");
+    voice.start();
+  };
+  const pickLang = (l: VoiceLang) => {
+    setVoiceLang(l);
+    savePref("scout.voiceLang", l);
+    if (voice.listening) voice.stop();
   };
 
   const openRevision = async (n: number) => {
@@ -178,6 +239,16 @@ export function Workspace() {
   };
 
   const replay = view?.evidence.some((e) => e.provenance.mode === "replay") || health?.mode === "replay";
+
+  // Read the result out once the run that voice started has finished.
+  useEffect(() => {
+    if (!view || !speakNext.current) return;
+    const st = view.run?.status;
+    if (st === "running" || st === "queued") return;
+    speakNext.current = false;
+    speak(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang);
+  }, [view, voiceLang, replay]);
+  useEffect(() => stopSpeaking, []);
 
   return (
     <div className="ws">
@@ -302,6 +373,69 @@ export function Workspace() {
               void submit();
             }}
           >
+            <div className="voice">
+              <button
+                type="button"
+                className={`mic ${voice.listening ? "is-live" : ""}`}
+                onClick={toggleMic}
+                disabled={!voice.supported || busy}
+                aria-pressed={voice.listening}
+                aria-label={voice.listening ? "Stop listening" : "Start speaking"}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                <span>{voice.listening ? "Listening. Tap when done" : busy ? "Working" : view && !viewing ? "Tap and change your mind" : "Tap and speak"}</span>
+              </button>
+              <div className="voice-opts">
+                <div className="seg" role="group" aria-label="Speech language">
+                  {VOICE_LANGS.map((l) => (
+                    <button key={l.code} type="button" className={voiceLang === l.code ? "is-on" : ""} aria-pressed={voiceLang === l.code} title={l.hint} onClick={() => pickLang(l.code)}>
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="chk">
+                  <input
+                    type="checkbox"
+                    checked={autoSend}
+                    onChange={(e) => {
+                      setAutoSend(e.target.checked);
+                      savePref("scout.autoSend", e.target.checked);
+                    }}
+                  />
+                  Send when I stop
+                </label>
+                {synthesisSupported() && (
+                  <label className="chk">
+                    <input
+                      type="checkbox"
+                      checked={readAloud}
+                      onChange={(e) => {
+                        setReadAloud(e.target.checked);
+                        savePref("scout.readAloud", e.target.checked);
+                        if (!e.target.checked) stopSpeaking();
+                      }}
+                    />
+                    Read results aloud
+                  </label>
+                )}
+              </div>
+            </div>
+            <div className="sr-only" aria-live="polite">
+              {voice.listening ? "Listening" : ""}
+            </div>
+            {!voice.supported && (
+              <p className="voice-note" role="status">
+                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+              </p>
+            )}
+            {voice.error && (
+              <p className="voice-note voice-note-error" role="alert">
+                {voice.error}
+              </p>
+            )}
             <label htmlFor="ask" className="sr-only">
               {view && !viewing ? "Change this investigation" : "What caught your attention?"}
             </label>
@@ -310,7 +444,7 @@ export function Workspace() {
               ref={askRef}
               rows={2}
               value={text}
-              placeholder={view && !viewing ? "Change your mind out loud: “only under ₹500, keep the customer research”" : "What caught your attention?"}
+              placeholder={voice.listening ? "Listening…" : view && !viewing ? "Change your mind out loud: “only under ₹500, keep the customer research”" : "What caught your attention? Tap the mic and say it, or type."}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -320,7 +454,7 @@ export function Workspace() {
               }}
             />
             <div className="ask-row">
-              <span className="ask-hint">Dictate with Wispr Flow or type. English, Hindi and Hinglish all work. ⌘/Ctrl + Enter to send.</span>
+              <span className="ask-hint">Say it in Hindi, English or Hinglish. Typing and Wispr Flow dictation work too. ⌘/Ctrl + Enter to send.</span>
               <label className="budget" title="The most provider searches this instruction may make. The server's own cap still applies.">
                 <span>Search budget</span>
                 <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>

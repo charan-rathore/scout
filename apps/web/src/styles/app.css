@@ -780,3 +780,137 @@
   font-size: var(--t-xs);
   color: var(--ink-2);
 }
+
+/* ---- Voice: the main way in ---------------------------------------- */
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 14px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.mic {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px 0 16px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--forest);
+  color: var(--paper);
+  font: 600 var(--t-md) var(--sans);
+  cursor: pointer;
+  transition: background var(--base) var(--out), transform var(--fast, 120ms) var(--out);
+}
+.mic:hover:not([disabled]) {
+  background: var(--forest-2);
+}
+.mic:active:not([disabled]) {
+  transform: scale(0.98);
+}
+.mic[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mic svg {
+  flex: none;
+}
+.mic.is-live,
+.mic.is-live:hover:not([disabled]) {
+  background: var(--haldi);
+  color: var(--ink);
+}
+.mic.is-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--haldi);
+  animation: mic-pulse 1.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes mic-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic.is-live::after {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+.voice-opts {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.seg button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 var(--t-sm) var(--sans), "Mukta";
+  cursor: pointer;
+}
+.seg button.is-on {
+  background: var(--white);
+  color: var(--forest);
+  box-shadow: 0 0 0 1px var(--forest);
+}
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.chk input {
+  accent-color: var(--forest);
+  width: 16px;
+  height: 16px;
+}
+.voice-note {
+  margin: 0 0 10px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.voice-note-error {
+  color: var(--plum);
+}
+@media (max-width: 640px) {
+  .mic {
+    width: 100%;
+    justify-content: center;
+    min-height: 56px;
+  }
+}
+
+/* On a phone the mic comes first; history and past investigations follow the work. */
+@media (max-width: 980px) {
+  .desk {
+    order: -1;
+  }
+  .rail {
+    border-bottom: 0 !important;
+    border-top: 1px solid var(--rule);
+  }
+}
