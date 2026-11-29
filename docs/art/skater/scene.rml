@@ -1,0 +1,150 @@
+<Rive version="1" kind="fragment">
+    <Artboard width="280" height="150" name="Scout skateboard" id="0:1"
+              defaultStateMachineId="0:30" viewModelId="0:40" viewModelInstanceId="0:41">
+        <Node x="140" y="108" name="Board pivot" id="0:2">
+            <Node name="Deck roll" id="0:12">
+                <Node x="54" y="-9" name="Front foot contact"/>
+                <Node x="-50" y="-9" name="Back foot contact"/>
+                <Shape y="-6" name="Grip tape">
+                    <Rectangle width="142" height="5" cornerRadiusTL="2" name="Grip"/>
+                    <Fill name="Ink"><SolidColor colorValue="FF141414" name="Ink"/></Fill>
+                </Shape>
+                <Shape y="4" name="Ply highlight">
+                    <Rectangle width="134" height="1.5" cornerRadiusTL="0.7" name="Edge"/>
+                    <Fill name="Cream"><SolidColor colorValue="FFFFF6EA" name="Cream"/></Fill>
+                </Shape>
+                <Shape name="Deck">
+                    <PointsPath name="Profile" isClockwise="true">
+                        <StraightVertex x="-101" y="-10"/>
+                        <CubicMirroredVertex x="-67" y="-3" rotation="0" distance="14"/>
+                        <CubicMirroredVertex x="62" y="-3" rotation="0" distance="18"/>
+                        <StraightVertex x="101" y="-12"/>
+                        <CubicMirroredVertex x="82" y="3" rotation="2.85" distance="8"/>
+                        <CubicMirroredVertex x="0" y="8" rotation="3.141593" distance="26"/>
+                        <CubicMirroredVertex x="-80" y="3" rotation="3.41" distance="9"/>
+                    </PointsPath>
+                    <Fill name="Rani"><SolidColor colorValue="FFD6195F" name="Rani"/></Fill>
+                    <Stroke thickness="2.5" join="round" name="Outline"><SolidColor colorValue="FF141414" name="Ink"/></Stroke>
+                </Shape>
+                <Node x="-59" name="Rear truck">
+                    <Shape x="1" y="19" name="Rear hub">
+                        <Ellipse width="6" height="6" name="Hub"/>
+                        <Fill name="Ink"><SolidColor colorValue="FF141414" name="Ink"/></Fill>
+                    </Shape>
+                    <Shape x="1" y="19" name="Rear wheel">
+                        <Ellipse width="24" height="24" name="Tire"/>
+                        <Fill name="Haldi"><SolidColor colorValue="FFFFC233" name="Haldi"/></Fill>
+                        <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF141414" name="Ink"/></Stroke>
+                    </Shape>
+                    <Shape x="-3" y="10" rotation="-0.28" name="Rear axle">
+                        <Rectangle width="24" height="7" cornerRadiusTL="2" name="Truck"/>
+                        <Fill name="Ink"><SolidColor colorValue="FF141414" name="Ink"/></Fill>
+                    </Shape>
+                </Node>
+                <Node x="60" name="Front truck">
+                    <Shape x="1" y="19" name="Front hub">
+                        <Ellipse width="6" height="6" name="Hub"/>
+                        <Fill name="Ink"><SolidColor colorValue="FF141414" name="Ink"/></Fill>
+                    </Shape>
+                    <Shape x="1" y="19" name="Front wheel">
+                        <Ellipse width="24" height="24" name="Tire"/>
+                        <Fill name="Haldi"><SolidColor colorValue="FFFFC233" name="Haldi"/></Fill>
+                        <Stroke thickness="2.5" name="Outline"><SolidColor colorValue="FF141414" name="Ink"/></Stroke>
+                    </Shape>
+                    <Shape x="-3" y="10" rotation="0.28" name="Front axle">
+                        <Rectangle width="24" height="7" cornerRadiusTL="2" name="Truck"/>
+                        <Fill name="Ink"><SolidColor colorValue="FF141414" name="Ink"/></Fill>
+                    </Shape>
+                </Node>
+            </Node>
+        </Node>
+
+        <LinearAnimation duration="1" name="Cruise" id="0:20"/>
+        <LinearAnimation duration="40" name="Ollie" id="0:21">
+            <KeyedObject objectId="0:2">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="108"/>
+                    <KeyFrameDouble frame="7" value="108"/>
+                    <KeyFrameDouble frame="16" value="55"/>
+                    <KeyFrameDouble frame="22" value="50"/>
+                    <KeyFrameDouble frame="33" value="108"/>
+                    <KeyFrameDouble frame="40" value="108"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="7" value="-0.31"/>
+                    <KeyFrameDouble frame="19" value="-0.035"/>
+                    <KeyFrameDouble frame="28" value="0.06"/>
+                    <KeyFrameDouble frame="33" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="43" name="Kickflip" id="0:22">
+            <KeyedObject objectId="0:2">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble frame="0" value="108"/>
+                    <KeyFrameDouble frame="6" value="108"/>
+                    <KeyFrameDouble frame="18" value="48"/>
+                    <KeyFrameDouble frame="24" value="48"/>
+                    <KeyFrameDouble frame="36" value="108"/>
+                    <KeyFrameDouble frame="43" value="108"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="6" value="-0.26"/>
+                    <KeyFrameDouble frame="15" value="-0.05"/>
+                    <KeyFrameDouble frame="30" value="0.08"/>
+                    <KeyFrameDouble frame="36" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:12">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="9" value="1"/>
+                    <KeyFrameDouble frame="15" value="0.09"/>
+                    <KeyFrameDouble frame="20" value="-1"/>
+                    <KeyFrameDouble frame="26" value="-0.09"/>
+                    <KeyFrameDouble frame="32" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <StateMachine name="Board study" id="0:30">
+            <StateMachineLayer name="Board" id="0:31">
+                <EntryState x="0" y="0"><StateTransition stateToId="0:32"/></EntryState>
+                <AnyState x="0" y="-90"/>
+                <ExitState x="520" y="0"/>
+                <AnimationState x="160" y="0" animationId="0:20" id="0:32">
+                    <StateTransition stateToId="0:33">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:40-0:42" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:34">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="0:40-0:42" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="2"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="340" y="-55" animationId="0:21" reset="true" id="0:33">
+                    <StateTransition stateToId="0:32" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="340" y="55" animationId="0:22" reset="true" id="0:34">
+                    <StateTransition stateToId="0:32" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+    <ViewModel defaultInstanceId="0:41" name="Board preview" id="0:40">
+        <ViewModelPropertyNumber name="previewTrick" id="0:42"/>
+        <ViewModelInstance exports="true" name="Default" id="0:41">
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:42"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

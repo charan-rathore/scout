@@ -395,6 +395,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Codex · WEB-10 character and Rive board study
+- Created an original four-pose skater model sheet and a Rive skateboard with foot contacts, cruise, ollie and kickflip preview timelines. Stored the editable project in `docs/art/skater`.
+- Rive CLI 1.9.2 verified with zero errors or warnings. Inspected the artboard and rendered distinct frames for all three previews. No account or publishing was used.
+- The jointed character, web choreography, sound, mobile performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
+
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
 - **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
