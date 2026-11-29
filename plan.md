@@ -223,6 +223,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
+| RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | doing | AC: memory and SQL use the same defaults; price responses expire first |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
