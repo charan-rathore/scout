@@ -3,6 +3,7 @@ import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } 
 import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
+import { scopeChips } from "../lib/scope-chips";
 import { recorderSupported, speakSmart, stopSpeaking, synthesisSupported, useRecorderInput, useVoiceInput } from "../lib/voice";
 import { isVoiceLang, spokenAck, spokenSummary, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
 
@@ -85,6 +86,7 @@ export function Workspace() {
   const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
   const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
   const speakNext = useRef(false); // the next finished run was asked for by voice: read it out
+  const [heard, setHeard] = useState<{ id: string; rev: number; text: string } | null>(null); // what the user said, shown beside what Scout understood
   const [caps, setCaps] = useState<AiCapabilities | null>(null); // which AI tier serves speech and understanding
   const [serverFailed, setServerFailed] = useState(false); // server speech failed once: stay on browser speech this session
   const micRef = useRef<HTMLButtonElement>(null);
@@ -147,6 +149,7 @@ export function Workspace() {
         const v = await api.create(words, captureId, maxCalls);
         setView(v);
         setViewing(null);
+        setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
         setList((l) => [{ id: v.investigation.id, title: v.investigation.title, activeRevision: 1 }, ...l.filter((x) => x.id !== v.investigation.id)]);
       } else {
         const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, maxCalls);
@@ -155,7 +158,10 @@ export function Workspace() {
           setShowOut(true);
           speakNext.current = false;
           if (viaVoice) tell(spokenAck("export", voiceLang));
-        } else setView(r);
+        } else {
+          setView(r);
+          setHeard({ id: r.investigation.id, rev: r.revision.number, text: words });
+        }
       }
       setText("");
     } catch (e) {
@@ -550,6 +556,20 @@ export function Workspace() {
 
           {view && (
             <>
+              <section className="heard" aria-label="What I understood">
+                {heard && heard.id === view.investigation.id && heard.rev === view.revision.number && (
+                  <p className="heard-said">
+                    <span>I heard</span> “{heard.text}”
+                  </p>
+                )}
+                <ul className="scope-chips" aria-label="What I am searching for">
+                  <li className="lead">Searching for</li>
+                  {scopeChips(view.revision.scope).map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </section>
+
               {view.revision.number > 1 && (
                 <section className="diff" aria-label="What changed in this revision">
                   {view.revision.summary.map((s) => (

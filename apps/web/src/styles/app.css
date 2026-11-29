@@ -961,3 +961,45 @@
   color: var(--ochre);
   font-weight: 600;
 }
+
+/* ---- What I heard / what I'm searching for ----------------------------- */
+.heard {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+.heard-said {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.heard-said span {
+  margin-right: 6px;
+  color: var(--ink-3);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-size: var(--t-xs);
+}
+.scope-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scope-chips li {
+  padding: 3px 11px;
+  border-radius: var(--r-chip);
+  background: var(--forest-soft);
+  color: var(--forest);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.scope-chips li.lead {
+  padding-left: 0;
+  background: none;
+  color: var(--ink-3);
+  font-weight: 500;
+}
