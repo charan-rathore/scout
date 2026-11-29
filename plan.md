@@ -398,7 +398,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-11-30 · Codex · CI-01 Vercel replay browser smoke
 - Added a Playwright job against the generated Build Output. The loopback harness reads the generated routing manifest and exercises its API rewrite and SPA fallback.
 - The base could not generate the artifact because the build script was absent. On the stacked OPS-02 build, both 1440 px and 390 px flows reached a completed, labelled replay with evidence and saved landing and workspace screenshots. Local verification used the existing Chromium headless shell.
-- Instinct confirmed Rewind and Media Fingerprint as the selected direction and reported an organiser extension to 30 Nov at 11:59 PM. The portal's account-specific fields and timezone remain unverified. Hosted runtime, GitHub Actions and real microphone testing are separate checks.
+- Instinct confirmed Rewind and Media Fingerprint as the selected direction and reported an organiser extension to 30 Nov at 11:59 PM. The portal's account-specific fields and timezone remain unverified. Pinned the smoke runner to Ubuntu 24.04 after GitHub moved ubuntu-latest to an image unsupported by the pinned Playwright release. Hosted runtime and real microphone testing are separate checks.
 
 ### 2026-11-30 · Codex · OPS-02 Vercel Build Output restored
 - Recovered the deployment files from the Claude branch after PR #2. Adapted the shared bootstrap to retain the current Sarvam ladder, phone routes and Postgres TLS. The no-key function reports an ephemeral replay store.
