@@ -44,3 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return c;
 }
+
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return Env.shape.DATABASE_URL.parse(env.DATABASE_URL?.trim() || undefined);
+}

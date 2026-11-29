@@ -22,6 +22,7 @@
     "db:migrate": "pnpm --filter @scout/api migrate"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "@electric-sql/pglite": "^0.3.16",
     "@types/node": "^22.10.0",
     "tsx": "^4.20.0",

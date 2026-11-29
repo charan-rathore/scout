@@ -9,6 +9,8 @@
     "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
+    "@composio/core": "^0.32.0",
+    "@vercel/functions": "^3.12.0",
     "@electric-sql/pglite": "^0.3.0",
     "@fastify/cors": "^11.0.0",
     "@scout/compiler": "workspace:*",
