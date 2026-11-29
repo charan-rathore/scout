@@ -628,6 +628,7 @@ export function Workspace() {
                                 <span className="card-meta">
                                   {e.attributes.priceInr ? <b className="num">₹{e.attributes.priceInr.toLocaleString("en-IN")}</b> : null}
                                   {e.attributes.platform && <span>{e.attributes.platform}</span>}
+                                  {e.attributes.variants ? <span className="variants">+{e.attributes.variants - 1} similar ad{e.attributes.variants - 1 === 1 ? "" : "s"}</span> : null}
                                   <span>{host(e.url)}</span>
                                 </span>
                                 {e.note && <span className="card-note">{e.note}</span>}
@@ -718,6 +719,12 @@ export function Workspace() {
                   <>
                     <dt>Mentions</dt>
                     <dd>{selected.attributes.matchedTopics.join(", ")}</dd>
+                  </>
+                ) : null}
+                {selected.attributes.variants ? (
+                  <>
+                    <dt>Variants</dt>
+                    <dd>The same creative runs as {selected.attributes.variants} ads from this advertiser; shown once.</dd>
                   </>
                 ) : null}
                 <dt>Source</dt>

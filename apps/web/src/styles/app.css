@@ -915,6 +915,10 @@
   }
 }
 
+.variants {
+  color: var(--ochre);
+  font-weight: 600;
+
 /* ---- AI tier badge + live level meter ---------------------------------- */
 .ai-badge {
   display: inline-flex;
