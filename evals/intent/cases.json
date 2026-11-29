@@ -51,6 +51,16 @@
     { "id": "hi-conflict", "text": "५०० रुपये से कम और ८०० रुपये से ज़्यादा सनस्क्रीन", "withCurrent": false,
       "expect": { "operation": "clarify", "reason": "conflicting_constraints" } },
     { "id": "hi-moisturiser-sticky", "text": "चिपचिपे मॉइस्चराइज़र के बारे में ग्राहक क्या कहते हैं? प्रतिस्पर्धी विज्ञापन भी दिखाओ", "withCurrent": false,
-      "expect": { "operation": "create_investigation", "category": "moisturiser", "topics": ["sticky feel"], "tasks": ["comparable_ads", "consumer_discussions"] } }
+      "expect": { "operation": "create_investigation", "category": "moisturiser", "topics": ["sticky feel"], "tasks": ["comparable_ads", "consumer_discussions"] } },
+    { "id": "comma-then-k-word", "text": "Actually, only under ₹500, keep the customer research", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 500, "preserve": ["consumer_discussions"] } },
+    { "id": "comma-then-k-word-above", "text": "show sunscreens above ₹300, kids ones too", "withCurrent": false,
+      "expect": { "operation": "create_investigation", "category": "sunscreen" } },
+    { "id": "indian-grouping", "text": "only under ₹1,500", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 1500 } },
+    { "id": "lakh-grouping", "text": "under 5,00,000", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 500000 } },
+    { "id": "hi-comma-keep", "text": "₹500 से कम, कस्टमर रिसर्च रखो", "withCurrent": true,
+      "expect": { "operation": "revise_investigation", "priceMax": 500, "preserve": ["consumer_discussions"] } }
   ]
 }
