@@ -17,7 +17,7 @@ import {
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
 import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
-import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, reconcilePrices, synthesise, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
+import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
@@ -149,7 +149,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const view = async (projectId: string, id: string, revision?: number): Promise<InvestigationView> => {
     const v = await rewind.view(projectId, id, revision);
-    const evidence = reconcilePrices(v.evidence, v.revision.scope);
+    const { evidence, insights } = researchFindings(v.evidence, v.revision.scope);
     const order = { active: 0, reused: 1, preserved: 2, needs_check: 3, excluded: 4 } as const;
     evidence.sort((a, b) => order[a.applicability] - order[b.applicability]);
     return {
@@ -158,7 +158,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt })),
       run: v.runs.at(-1),
       evidence,
-      insights: synthesise(evidence, v.revision.scope),
+      insights,
     };
   };
 

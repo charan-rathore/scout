@@ -11,6 +11,7 @@ import {
   normaliseDiscussions,
   parseInr,
   reconcilePrices,
+  researchFindings,
   synthesise,
   type ReplayFixture,
   type ResearchProvider,
@@ -102,6 +103,35 @@ describe("Benchmark D: incremental research on the demo journey", () => {
     const insights = synthesise(ev, view.revision.scope);
     expect(insights.some((i) => i.claimType === "inferred_pattern" && /customer posts mention "white cast"/.test(i.text))).toBe(true);
     for (const i of insights) expect(i.basis.length).toBeGreaterThan(0);
+  });
+});
+
+describe("claim receipts", () => {
+  it("includes denominator evidence and the listings used to reconcile prices", async () => {
+    const provider = new ReplayProvider(fixture);
+    const rewind = new Rewind(new MemoryStore());
+    const start = compileRules(DEMO_1) as CreateInvestigationOp;
+    const { investigation, revision } = await rewind.create(P, {
+      ...start,
+      scope: { ...start.scope, priceMax: 500 },
+      requestedTasks: ["comparable_ads", "consumer_discussions", "price_check"],
+    });
+    const run = await rewind.startRun(investigation.id, 1, "replay");
+    await executePlan({ rewind, provider, projectId: P, run, scope: revision.scope, plan: revision.plan });
+    const view = await rewind.view(P, investigation.id);
+    const { evidence, insights } = researchFindings(view.evidence, revision.scope);
+    const inScope = evidence.filter((row) => ["active", "reused", "preserved"].includes(row.applicability));
+    const posts = inScope.filter((row) => row.taskKind === "consumer_discussions");
+    const ads = inScope.filter((row) => row.taskKind === "comparable_ads");
+    const count = insights.find((i) => i.text.includes('customer posts mention "white cast"'));
+    expect(count?.basis).toEqual(posts.map((row) => row.id));
+    expect(insights.find((i) => i.text.includes("ads address"))?.basis).toEqual(ads.map((row) => row.id));
+
+    const kesariListing = inScope.find((row) => row.taskKind === "price_check" && row.attributes.brand === "Kesari Skin");
+    expect(kesariListing).toBeDefined();
+    const priced = insights.find((i) => i.text.includes("verified price"));
+    expect(priced?.basis).toContain(kesariListing?.id);
+    expect(priced?.basis.every((id) => inScope.some((row) => row.id === id))).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { MemoryStore, Rewind } from "@scout/rewind";
-import { ReplayProvider, executePlan, reconcilePrices, synthesise, type ReplayFixture } from "@scout/research";
+import { ReplayProvider, executePlan, researchFindings, type ReplayFixture } from "@scout/research";
 import { compileRules } from "@scout/compiler";
 import type { CreateInvestigationOp, ReviseOp } from "@scout/contracts";
 
@@ -39,7 +39,7 @@ const r3 = await rw.restore(P, c.investigation.id, { operation: "restore_revisio
 const restoreCalls = r3.revision.plan.filter((d) => d.action === "run").length;
 
 const view = await rw.view(P, c.investigation.id, 2);
-const ev = reconcilePrices(view.evidence, view.revision.scope);
+const { evidence: ev, insights } = researchFindings(view.evidence, view.revision.scope);
 const count = (a: string) => ev.filter((e) => e.applicability === a).length;
 console.log(`\nBenchmark D (replay, ${fixture.origin} fixture)`);
 console.log(`  revision via Rewind     ${run2.stats.externalCalls} provider calls`);
@@ -47,4 +47,4 @@ console.log(`  same scope from scratch ${runF.stats.externalCalls} provider call
 console.log(`  restore revision 1      ${restoreCalls} provider calls`);
 console.log(`  evidence in rev 2       active=${count("active")} reused=${count("reused")} excluded=${count("excluded")} needs_check=${count("needs_check")}`);
 console.log(`\nInsights:`);
-for (const i of synthesise(ev, view.revision.scope)) console.log(`  [${i.claimType}] ${i.text}`);
+for (const i of insights) console.log(`  [${i.claimType}] ${i.text}`);

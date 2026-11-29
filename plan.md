@@ -231,7 +231,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EV-01 | P0 | Normalisers (ads, posts, listings), no-URL → dropped, never mint URLs | Claude | | done | normaliser tests incl. synthetic-permalink regression |
 | EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
 | EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
-| EVD-WHY | P1 | Make generated counts and verified prices auditable from their receipts | Codex | EV-02 | doing | AC: counts cite the measured corpus and derived prices cite the selected listing |
+| EVD-WHY | P1 | Make generated counts and verified prices auditable from their receipts | Codex | EV-02 | review | AC: counts cite the measured corpus and derived prices cite the selected listing |
 | EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | todo | AC: test with a malicious post title; ops unchanged |
 
 ### Phase 5: Media Fingerprint
@@ -394,6 +394,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · EVD-WHY claim receipts
+- The synthesis and price join share the same evidence snapshot. Counted claims cite the full measured corpus, and verified prices cite both the ad and any visible listing used in the join. Spoken Hindi supports the inclusive price cap.
+- The new replay test verifies denominator evidence, listing receipts and scope membership. Node 22 `pnpm check` passed (152 tests). The public contract shape is unchanged.
+- Provider data, translated voice and user comprehension remain unmeasured. The distinction between source location and what supports a claim follows [Why and Where, ICDT 2001](https://homepages.inf.ed.ac.uk/opb/papers/ICDT2001.pdf).
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.

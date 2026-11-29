@@ -79,7 +79,7 @@ export function spokenInsight(text: string, lang: SpokenLang): string {
   if (m) return `${m[2]} ग्राहक पोस्ट में से ${m[1]} में "${m[3]}" का ज़िक्र है।`;
   m = text.match(/^(\d+) of (\d+) comparable ads address "(.+)" in their copy\.$/);
   if (m) return `${m[2]} विज्ञापनों में से ${m[1]} अपने टेक्स्ट में "${m[3]}" की बात करते हैं।`;
-  m = text.match(/^(\d+) comparable ads? (?:have|has) a verified price under ₹([\d,]+)\.$/);
-  if (m) return `${m[1]} विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹${m[2]} से कम है।`;
+  m = text.match(/^(\d+) comparable ads? (?:have|has) a verified price (under|at or below) ₹([\d,]+)\.$/);
+  if (m) return `${m[1]} विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹${m[3]} ${m[2] === "under" ? "से कम" : "या उससे कम"} है।`;
   return text;
 }

@@ -15,9 +15,14 @@ const VISIBLE = new Set(["active", "reused", "preserved"]);
  * The price is copied with a note saying where it came from, never invented.
  */
 export function reconcilePrices(evidence: EvidenceView[], scope: Scope): EvidenceView[] {
+  return reconcile(evidence, scope).evidence;
+}
+
+function reconcile(evidence: EvidenceView[], scope: Scope) {
+  const priceSources = new Map<string, string>();
   const listings = evidence.filter((e) => e.taskKind === "price_check" && e.attributes.priceInr && e.attributes.brand);
-  if (!listings.length) return evidence;
-  return evidence.map((e) => {
+  if (!listings.length) return { evidence, priceSources };
+  const reconciled = evidence.map((e) => {
     if (e.taskKind !== "comparable_ads" || e.attributes.priceInr || !e.attributes.brand) return e;
     const brand = norm(e.attributes.brand);
     const hits = listings.filter((l) => {
@@ -26,6 +31,7 @@ export function reconcilePrices(evidence: EvidenceView[], scope: Scope): Evidenc
     });
     if (!hits.length) return e;
     const cheapest = hits.reduce((a, b) => (a.attributes.priceInr! <= b.attributes.priceInr! ? a : b));
+    priceSources.set(e.id, cheapest.id);
     const withPrice = { ...e, attributes: { ...e.attributes, priceInr: cheapest.attributes.priceInr } };
     const check = checkApplicability(withPrice, scope);
     const priceNote = `Price ₹${cheapest.attributes.priceInr} from a linked listing.`;
@@ -33,13 +39,24 @@ export function reconcilePrices(evidence: EvidenceView[], scope: Scope): Evidenc
     const base = e.applicability === "needs_check" ? "active" : e.applicability;
     return { ...withPrice, applicability: base, note: priceNote };
   });
+  return { evidence: reconciled, priceSources };
+}
+
+/** Join listings and synthesise from the same evidence snapshot. */
+export function researchFindings(evidence: EvidenceView[], scope: Scope) {
+  const joined = reconcile(evidence, scope);
+  return { evidence: joined.evidence, insights: synthesise(joined.evidence, scope, joined.priceSources) };
 }
 
 /**
  * Deterministic synthesis. Patterns are counts over visible evidence, labelled
  * inferred; hypotheses are explicitly proposals. No model, so nothing to hallucinate.
  */
-export function synthesise(evidence: EvidenceView[], scope: Scope): Insight[] {
+export function synthesise(
+  evidence: EvidenceView[],
+  scope: Scope,
+  priceSources: ReadonlyMap<string, string> = new Map(),
+): Insight[] {
   const visible = evidence.filter((e) => VISIBLE.has(e.applicability));
   const discussions = visible.filter((e) => e.taskKind === "consumer_discussions");
   const ads = visible.filter((e) => e.taskKind === "comparable_ads");
@@ -51,7 +68,7 @@ export function synthesise(evidence: EvidenceView[], scope: Scope): Insight[] {
       out.push({
         claimType: "inferred_pattern",
         text: `${talk.length} of ${discussions.length} customer posts mention "${topic}".`,
-        basis: talk.map((t) => t.id),
+        basis: discussions.map((d) => d.id),
       });
     }
     const adsOn = ads.filter((a) => a.attributes.matchedTopics?.includes(topic));
@@ -59,23 +76,35 @@ export function synthesise(evidence: EvidenceView[], scope: Scope): Insight[] {
       out.push({
         claimType: "inferred_pattern",
         text: `${adsOn.length} of ${ads.length} comparable ads address "${topic}" in their copy.`,
-        basis: adsOn.map((a) => a.id),
+        basis: ads.map((a) => a.id),
       });
     }
     if (talk.length && adsOn.length < Math.max(1, ads.length / 2)) {
       out.push({
         claimType: "hypothesis",
         text: `Customers raise "${topic}" more often than ads answer it. Test an opening that names it in the first 3 seconds.`,
-        basis: [...talk.slice(0, 3), ...adsOn.slice(0, 2)].map((e) => e.id),
+        basis: [...discussions, ...ads].map((e) => e.id),
       });
     }
   }
-  const priced = ads.filter((a) => a.attributes.priceInr);
-  if (scope.priceMax && priced.length) {
+  const cap = scope.priceMax;
+  const visibleIds = new Set(visible.map((row) => row.id));
+  const priced = ads.filter((ad) => {
+    const price = ad.attributes.priceInr;
+    const source = priceSources.get(ad.id);
+    return cap !== undefined && price !== undefined && price <= cap && (!source || visibleIds.has(source));
+  });
+  if (cap !== undefined && priced.length) {
+    const basis = new Set<string>();
+    for (const ad of priced) {
+      basis.add(ad.id);
+      const source = priceSources.get(ad.id);
+      if (source) basis.add(source);
+    }
     out.push({
       claimType: "inferred_pattern",
-      text: `${priced.length} comparable ad${priced.length === 1 ? "" : "s"} have a verified price under ₹${scope.priceMax}.`,
-      basis: priced.map((p) => p.id),
+      text: `${priced.length} comparable ${priced.length === 1 ? "ad has" : "ads have"} a verified price at or below ₹${cap}.`,
+      basis: [...basis],
     });
   }
   return out;
