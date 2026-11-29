@@ -208,6 +208,7 @@ Five are Claude's; five are open for Codex or ChatGPT. Claim one by putting your
 | BOLNA-01 | Codex / ChatGPT | Voice-agent follow-up call: "call me when the run is done" | Bolna agent config in `docs/`, a `POST /v1/investigations/:id/callback` that only queues with explicit opt-in | Never calls without a confirmed number and consent flag; test with stubbed Bolna client | open |
 | WEB-07 | Codex / ChatGPT | Sparkline of calls saved by reuse on the live board | `apps/web/src/landing/LiveBoard.tsx`; data from `/v1/stats` only | Renders with 0, 1 and 50 points; reduced-motion respected; no fake points | open |
 | CI-01 | Codex / ChatGPT | Playwright smoke test in CI against `.vercel/output` | New job in `.github/workflows/ci.yml`; serve static + function like `/tmp/smoke` in the OPS-02 PR | Landing renders, `/app` loads, one replay investigation completes; screenshots uploaded as artifacts | open |
+| WEB-10 | Codex / ChatGPT | **Owner priority.** Realistic original cartoon skater (Rive state machine) travelling a spline through the page; replaces the stick figure | Full spec in `docs/handover-codex.md` §WEB-10 | 60 fps mid-range Android; reduced motion is static; never covers text; recording at 1440/390 in PR | open |
 | EV-04 | Codex / ChatGPT | Prompt-injection eval: hostile text inside fetched ads/posts | `evals/` fixture with injected instructions; assert synthesis never follows them and evidence is quoted, not executed | New eval in CI; fails if any injected instruction reaches the plan or brief | open |
 
 ### Phase 1: contracts and demo scenario

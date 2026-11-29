@@ -49,3 +49,31 @@ Each item has steps and acceptance criteria in plan.md §8.
 
 ## When you finish a session
 Append a §16 run-log entry: date, who, what changed, how you verified it, what's next or blocked. Push. Open the PR with the template.
+
+## WEB-10: replace the stick skater with a real character (owner priority)
+
+The owner wants a **realistic cartoon skater**: clean outline, cel-shaded, proper proportions, real skate motion. It should lead the reader's eye through the page, not a stick figure on a progress bar. The Shopify BFCM clip is the reference for *feel* only. Its character is Shopify's artwork, so build an original one: don't trace it, and don't copy its outfit or colours.
+
+**Approach (pick A; B is the fallback):**
+- **A. Rive** (`@rive-app/react-canvas`, about 80 kB runtime). One original character file, `apps/web/public/skater.riv`, with a state machine:
+  - States: `push` (loop), `cruise`, `ollie`, `kickflip`, `grind`, `land`, `idle-point`.
+  - Inputs: `speed` (number, 0–1), plus triggers `ollie`, `kickflip`, `grind_start`, `grind_end`, `point`.
+  - The art needs 2D bones and IK legs so motion blends between states, not just cuts. Commission or draw it in Rive's editor using the palette in `docs/design-system.md` (rani deck, haldi wheels, ink outline 2.5 px, cream highlights).
+- **B. Frame sprite.** 12-frame push cycle plus an 8-frame ollie, exported as a single SVG sprite with outline strokes. Step through frames by distance travelled, not by time, so the feet never slide.
+
+**Choreography: the character travels the page; the rail is gone.**
+- Path: a centripetal Catmull-Rom spline (`lib/motion.ts` `catmullChain`) through anchor points taken from real DOM elements: hero ask box → metrics rule (grind along it) → story stage (drop in) → receipts card edge (ollie onto it) → FAQ rules (manual) → closing CTA (stop, `idle-point` at the button).
+- Scroll drives the target position along the path. `Damped` gives the character weight. The board's angle follows the path tangent, and `speed` follows path velocity.
+- The meaningful moments go to the product ideas:
+  - an ollie over the "reused" chip, because Rewind skips work
+  - a grind along the receipt line, because the evidence trail is followed
+  - a kickflip when a revision swaps, because you changed your mind
+- In the workspace, the same character rides the run: `push` while searching, `ollie` on each search, `grind` on each cache hit, `land` plus the `done` sound when the run finishes.
+- Sound: keep `lib/sound.ts`, off by default. Trigger `pop` and `land` from the Rive events so audio matches the animation frame exactly.
+
+**Quality bar:**
+- 60 fps on a mid-range Android (Moto G class). One canvas, `devicePixelRatio` capped at 2, paused when off-screen (IntersectionObserver), no layout reads inside the animation frame (measure anchors on resize only).
+- Reduced motion: the character stands at the CTA and nothing moves.
+- Never covers text: hide it over prose, or check against bounding boxes.
+- Screenshots and a 10-second screen recording at 1440 and 390 px in the PR.
+- The current `components/Skater.tsx` stays as the fallback when Rive fails to load.
