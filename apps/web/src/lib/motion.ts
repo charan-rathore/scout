@@ -1,31 +1,25 @@
 /**
- * Motion math for Scout. Pure functions of time, no DOM.
+ * Motion math for Scout. Pure functions and tiny state, no DOM.
  *
- * Why pure functions of t (and not per-frame integration)?
- *  - The hero is scrubbable and replayable: any t gives the same frame.
- *  - prefers-reduced-motion is trivial: evaluate at the end time.
- *  - No frame-rate dependence (the classic `a = lerp(a, b, k)` per-frame bug).
- *
- * References: Freya Holmér on splines and arc length; the closed-form damped
- * harmonic oscillator; Emil Kowalski's "Great Animations" (UI motion < 300 ms,
- * ease-out for entrances, springs where things should feel physical).
+ * Ideas borrowed from game development and from Freya Holmér's work on splines:
+ *  - Camera rails are centripetal Catmull-Rom splines: they pass through every keyframe,
+ *    are C1-continuous, and never cusp or loop on uneven spacing.
+ *  - Followers use a critically damped spring step (Unity's SmoothDamp): frame-rate independent,
+ *    no overshoot, interruptible at any moment. Never `a = lerp(a, b, k)` per frame.
+ *  - Holds and departures use smootherstep (C2), so the camera starts and stops without a jolt.
+ *  - Entrances use a real damped spring, sampled into CSS `linear()` easing.
  */
+
+export type Pt = { x: number; y: number };
 
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const invLerp = (a: number, b: number, v: number) => (a === b ? 0 : (v - a) / (b - a));
-export const remap = (a: number, b: number, c: number, d: number, v: number) => lerp(c, d, clamp(invLerp(a, b, v)));
 export const smoothstep = (t: number) => ((t = clamp(t)), t * t * (3 - 2 * t));
-export const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
-/** Inverse of easeOutCubic: given progress y, when (0..1) is it reached? */
-export const invEaseOutCubic = (y: number) => 1 - Math.cbrt(1 - clamp(y));
-export const easeOutQuint = (t: number) => 1 - Math.pow(1 - clamp(t), 5);
-export const easeInOutSine = (t: number) => -(Math.cos(Math.PI * clamp(t)) - 1) / 2;
+export const smootherstep = (t: number) => ((t = clamp(t)), t * t * t * (t * (6 * t - 15) + 10));
 
 /**
- * Step response of a damped spring released at t=0 from 0 toward 1.
- * omega: natural frequency (rad/s), zeta: damping ratio (1 = critical, <1 = overshoot).
- * Closed form, so it is exact at any t.
+ * Step response of a damped spring released at t=0 from 0 toward 1. Closed form, exact at any t.
+ * omega: natural frequency (rad/s). zeta: damping ratio (1 = critical, < 1 overshoots).
  */
 export function spring(t: number, omega = 14, zeta = 0.72): number {
   if (t <= 0) return 0;
@@ -34,84 +28,62 @@ export function spring(t: number, omega = 14, zeta = 0.72): number {
   return 1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + ((zeta * omega) / wd) * Math.sin(wd * t));
 }
 
-/** Apple-style parameters → (omega, zeta). duration ≈ perceptual settle time, bounce 0..1. */
-export function springParams(duration = 0.5, bounce = 0.15) {
-  const zeta = 1 - bounce;
-  const omega = (2 * Math.PI) / duration;
-  return { omega, zeta };
+/** Sample the spring into a CSS `linear()` easing: plain CSS transitions that overshoot and settle like physics. */
+export function springEasing(omega = 14, zeta = 0.6, duration = 0.7, samples = 40): string {
+  const pts: string[] = [];
+  for (let i = 0; i <= samples; i++) pts.push(spring((i / samples) * duration, omega, zeta).toFixed(4));
+  pts[pts.length - 1] = "1";
+  return `linear(${pts.join(", ")})`;
 }
 
-/** Frame-rate independent exponential smoothing (for pointer-following). */
-export const expDecay = (a: number, b: number, decay: number, dt: number) => b + (a - b) * Math.exp(-decay * dt);
+/* ------------------------------------------------ Catmull-Rom (camera rails) */
 
-/* ------------------------------------------------------------- Béziers */
-
-export type Pt = { x: number; y: number };
-export type Cubic = [Pt, Pt, Pt, Pt];
-
-export function cubicAt([p0, p1, p2, p3]: Cubic, t: number): Pt {
-  const u = 1 - t;
-  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-  return { x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y };
+/** Centripetal Catmull-Rom (alpha 0.5) between p1 and p2, via the Barry–Goldman pyramid. */
+export function catmullRom(p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number, alpha = 0.5): Pt {
+  const d = (a: Pt, b: Pt) => Math.max(1e-4, Math.pow(Math.hypot(b.x - a.x, b.y - a.y), alpha));
+  const t0 = 0, t1 = d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3);
+  const u = lerp(t1, t2, t);
+  const L = (a: Pt, b: Pt, ta: number, tb: number): Pt => {
+    const k = (u - ta) / (tb - ta);
+    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) };
+  };
+  const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+  return L(L(A1, A2, t0, t2), L(A2, A3, t1, t3), t1, t2);
 }
 
-export const line = (a: Pt, b: Pt): Cubic => [a, { x: lerp(a.x, b.x, 1 / 3), y: lerp(a.y, b.y, 1 / 3) }, { x: lerp(a.x, b.x, 2 / 3), y: lerp(a.y, b.y, 2 / 3) }, b];
+/** A rail through `pts`, sampled at u ∈ [0, pts.length − 1]. Mirrored phantom ends give sensible start/end tangents. */
+export function catmullChain(pts: Pt[], u: number): Pt {
+  const n = pts.length - 1;
+  const i = clamp(Math.floor(u), 0, n - 1);
+  const g = (k: number) => pts[clamp(k, 0, n)]!;
+  const p0 = i === 0 ? { x: 2 * g(0).x - g(1).x, y: 2 * g(0).y - g(1).y } : g(i - 1);
+  const p3 = i + 1 === n ? { x: 2 * g(n).x - g(n - 1).x, y: 2 * g(n).y - g(n - 1).y } : g(i + 2);
+  return catmullRom(p0, g(i), g(i + 1), p3, clamp(u - i));
+}
 
-/**
- * A path of cubic segments with an arc-length table. `t` on a Bézier is not
- * distance: equal steps in t move at uneven speed. Drawing the thread at a
- * steady pace, and placing beads at exact distances, needs the table.
- */
-export class ArcPath {
-  readonly length: number;
-  private samples: Array<{ s: number; p: Pt }> = [];
+/* ------------------------------------------- critically damped follow */
 
-  constructor(public readonly segments: Cubic[], resolution = 64) {
-    let s = 0;
-    let prev = segments[0]![0];
-    this.samples.push({ s: 0, p: prev });
-    for (const seg of segments) {
-      for (let i = 1; i <= resolution; i++) {
-        const p = cubicAt(seg, i / resolution);
-        s += Math.hypot(p.x - prev.x, p.y - prev.y);
-        this.samples.push({ s, p });
-        prev = p;
-      }
-    }
-    this.length = s;
+/** SmoothDamp over N numbers (Game Programming Gems 4 §1.10). The "weight" in a game camera. */
+export class Damped {
+  v: number[];
+  constructor(public x: number[]) {
+    this.v = x.map(() => 0);
   }
-
-  /** Point at arc length s (binary search + lerp between samples). */
-  at(s: number): Pt {
-    const xs = this.samples;
-    if (s <= 0) return xs[0]!.p;
-    if (s >= this.length) return xs[xs.length - 1]!.p;
-    let lo = 0, hi = xs.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (xs[mid]!.s < s) lo = mid;
-      else hi = mid;
+  step(target: number[], smoothTime: number, dt: number) {
+    const omega = 2 / Math.max(1e-4, smoothTime);
+    const k = omega * dt;
+    const e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
+    for (let i = 0; i < this.x.length; i++) {
+      const change = this.x[i]! - target[i]!;
+      const temp = (this.v[i]! + omega * change) * dt;
+      this.v[i] = (this.v[i]! - omega * temp) * e;
+      this.x[i] = target[i]! + (change + temp) * e;
     }
-    const a = xs[lo]!, b = xs[hi]!;
-    const k = (s - a.s) / (b.s - a.s || 1);
-    return { x: lerp(a.p.x, b.p.x, k), y: lerp(a.p.y, b.p.y, k) };
+    return this.x;
   }
-
-  /** Arc length of the sample nearest to x (paths here are monotone in x or y). */
-  distanceNear(target: Pt): number {
-    let best = 0, bd = Infinity;
-    for (const { s, p } of this.samples) {
-      const d = (p.x - target.x) ** 2 + (p.y - target.y) ** 2;
-      if (d < bd) (bd = d), (best = s);
-    }
-    return best;
-  }
-
-  toD(): string {
-    const [first] = this.segments;
-    if (!first) return "";
-    const f = (n: number) => n.toFixed(1);
-    return `M${f(first[0].x)},${f(first[0].y)}` + this.segments.map((c) => ` C${f(c[1].x)},${f(c[1].y)} ${f(c[2].x)},${f(c[2].y)} ${f(c[3].x)},${f(c[3].y)}`).join("");
+  snap(target: number[]) {
+    this.x = [...target];
+    this.v = this.v.map(() => 0);
   }
 }
 
@@ -121,20 +93,5 @@ const hash = (n: number) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
 };
-/** Smooth 1-D value noise in [0,1]. */
-export function noise1(x: number): number {
-  const i = Math.floor(x);
-  const f = x - i;
-  return lerp(hash(i), hash(i + 1), smoothstep(f));
-}
-
-/**
- * A speech-like amplitude envelope: syllables at ~4–6 Hz, phrase-level swell,
- * and silence between words. Drives the dictation waveform.
- */
-export function speechEnvelope(t: number, seed = 0): number {
-  const syllable = 0.5 + 0.5 * Math.sin(t * 2 * Math.PI * (4.6 + noise1(t * 0.7 + seed) * 1.4));
-  const phrase = 0.55 + 0.45 * noise1(t * 1.3 + seed * 3);
-  const gap = smoothstep(remap(0.18, 0.32, 0, 1, noise1(t * 2.1 + seed * 7)));
-  return clamp(syllable * phrase * gap);
-}
+/** Smooth 1-D value noise in [0, 1]: idle wander that never repeats exactly. */
+export const noise1 = (x: number) => lerp(hash(Math.floor(x)), hash(Math.floor(x) + 1), smoothstep(x - Math.floor(x)));

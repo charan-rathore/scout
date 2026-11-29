@@ -51,7 +51,7 @@ export function Workspace() {
   const [list, setList] = useState<Array<{ id: string; title: string; activeRevision: number }>>([]);
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
-  const [text, setText] = useState(isDemo ? DEMO.first : "");
+  const [text, setText] = useState(params.get("q") ?? (isDemo ? DEMO.first : ""));
   const [capture, setCapture] = useState<Capt | null>(isDemo ? DEMO.capture : null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ask" | "error" | "info"; text: string; options?: string[] } | null>(null);

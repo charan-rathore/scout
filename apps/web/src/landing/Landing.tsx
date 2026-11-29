@@ -1,16 +1,17 @@
-import { ThreadStage } from "./ThreadStage";
-import { Playground } from "./Playground";
-import fingerprint from "../../../../workers/media/samples/synthetic-fingerprint.json";
+import { useEffect, useState } from "react";
+import { Hero } from "./Hero";
+import { CameraStory } from "./CameraStory";
+import { AskBox } from "./AskBox";
 
-const SEG_LABEL: Record<string, string> = {
-  hook: "Hook",
-  problem: "Problem",
-  product_intro: "Product",
-  demonstration: "Demo",
-  social_proof: "Proof",
-  offer_cta: "Offer",
-  other: "Other",
-};
+const OLD_WAY = ["Screenshot the ad", "Copy the link", "Open the ad library", "Search Reddit", "Open ChatGPT", "Re-explain what you saw", "Paste five links", "Start again when the budget changes", "Rebuild the brief"];
+
+const FAQ: Array<[string, string]> = [
+  ["Is this live research or a demo?", "Both modes exist and Scout always tells you which one you're seeing. Live mode calls real ad-library, Reddit and marketplace sources through Treg. Replay mode uses recorded data and every card says so."],
+  ["Will it post, message or spend anything on my behalf?", "No. Scout only reads public sources within the search budget you set. It writes to Google Docs only when you press the button."],
+  ["Can I trust the findings?", "Every finding links to where it came from, with when it was retrieved. Scout separates what exists (an ad), what someone said (a post), what it counted, and what it suggests you test, and never presents an ad's existence as proof it works."],
+  ["Do I need to write prompts in English?", "No. Speak or type the way you think: English, Hindi or Hinglish. If you're vague, Scout asks one short question instead of guessing."],
+  ["What happens when I change my mind?", "Scout works out which research depends on what you changed, redoes only that, and keeps every earlier version. Going back costs nothing."],
+];
 
 function Mark() {
   return (
@@ -23,178 +24,130 @@ function Mark() {
 }
 
 export function Landing() {
-  const dur = fingerprint.durationSeconds;
+  const [onStage, setOnStage] = useState(false);
+  useEffect(() => {
+    const el = document.querySelector(".story-pin");
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
     <div className="landing">
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="nav">
+      <header className={`nav ${onStage ? "is-dark" : ""}`}>
         <a href="/" className="brand" aria-label="Scout home">
           <Mark />
           <span>Scout</span>
         </a>
         <nav aria-label="Sections" className="nav-links">
-          <a href="#speak">Speak</a>
-          <a href="#rewind">Change your mind</a>
-          <a href="#evidence">Evidence</a>
-          <a href="#media">Media</a>
+          <a href="#story">How it works</a>
+          <a href="#receipts">Receipts</a>
+          <a href="#faq">Questions</a>
         </nav>
-        <a className="btn btn-primary" href="/app">
+        <a className="btn btn-quiet" href="/app?demo=sunscreen">
           Open Scout
         </a>
       </header>
 
       <main id="main">
-        <section className="hero">
-          <div className="hero-copy">
-            <h1>Turn what you notice into what you know.</h1>
-            <div>
-            <p className="lede">
-              You spot an ad that works. Say what caught your eye, in English, Hindi or Hinglish. Scout finds comparable ads and what customers
-              actually say, with a source behind every finding.
-            </p>
-            <div className="hero-cta">
-              <a className="btn btn-primary" href="/app?demo=sunscreen">
-                Try the sunscreen walkthrough
-              </a>
-              <a className="btn btn-quiet" href="#rewind">
-                How revisions work
-              </a>
+        <Hero />
+
+        <div id="story">
+          <CameraStory />
+        </div>
+
+        <section className="band contrast" aria-labelledby="contrast-h">
+          <h2 id="contrast-h">Nine tabs, or one sentence.</h2>
+          <div className="contrast-grid">
+            <div className="old">
+              <p className="contrast-label">Today, every time</p>
+              <ul className="tabs">
+                {OLD_WAY.map((s, i) => (
+                  <li key={s} style={{ ["--i" as string]: i }}>
+                    {s}
+                  </li>
+                ))}
+              </ul>
             </div>
+            <div className="new">
+              <p className="contrast-label">With Scout</p>
+              <p className="said">“Yeh opening interesting hai. Find similar ads, check if customers complain about white cast.”</p>
+              <p className="then">Then, when the budget changes: “Only under ₹500. Keep the customer research.”</p>
             </div>
           </div>
-          <ThreadStage />
         </section>
 
-        <section className="band" id="speak" aria-labelledby="speak-h">
+        <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
           <div className="band-head">
-            <h2 id="speak-h">Half a sentence is enough.</h2>
-            <p>
-              Ideas show up while you watch, not while you write search queries. Scout turns what you say into a scope it can check: category, the
-              customer problem, price, which brands. When you're vague, it asks one question instead of guessing.
-            </p>
+            <h2 id="receipts-h">Your curiosity, with receipts.</h2>
+            <p>What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
           </div>
-          <Playground />
+          <div className="receipt-row">
+            <article className="receipt" aria-label="Example receipt for one finding">
+              <header>
+                <b>Finding</b>
+                <span className="badge-k">Customer said</span>
+              </header>
+              <p className="receipt-q">“Every sunscreen under 500 leaves a white cast on me.”</p>
+              <dl>
+                <dt>Source</dt>
+                <dd>reddit.com/r/IndianSkincareAddicts</dd>
+                <dt>Found by</dt>
+                <dd>Treg · Reddit search</dd>
+                <dt>Retrieved</dt>
+                <dd className="num">29 Nov 2026, 18:04</dd>
+                <dt>Mode</dt>
+                <dd>Live search</dd>
+                <dt>Why it's here</dt>
+                <dd>Mentions “white cast”, your angle</dd>
+              </dl>
+              <p className="receipt-foot">Sample receipt. Real ones link to the post.</p>
+            </article>
+            <ul className="controls">
+              <li>
+                <h3>You set the budget</h3>
+                <p>A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish.</p>
+              </li>
+              <li>
+                <h3>You see what changed</h3>
+                <p>Every revision lists what was kept, refreshed, added or set aside, and why: “₹549 is above your ₹500 cap.”</p>
+              </li>
+              <li>
+                <h3>You choose what leaves</h3>
+                <p>Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own.</p>
+              </li>
+              <li>
+                <h3>Unknown stays unknown</h3>
+                <p>If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess.</p>
+              </li>
+            </ul>
+          </div>
         </section>
 
-        <section className="band band-rewind" id="rewind" aria-labelledby="rewind-h">
-          <div className="band-head">
-            <h2 id="rewind-h">Change your mind without starting over.</h2>
-            <p>
-              Every instruction becomes a revision. Scout works out which research depends on what you changed, reuses the rest, and keeps the
-              earlier version one tap away.
-            </p>
-          </div>
-          <ol className="revs" aria-label="An investigation's history">
-            <li className="rev">
-              <div className="rev-node" aria-hidden />
-              <div className="rev-body">
-                <h3>Revision 1</h3>
-                <p className="rev-said">“Find similar sunscreen ads and check if customers complain about white cast.”</p>
-                <ul className="rev-lines">
-                  <li>Comparable ads: searched</li>
-                  <li>Customer research: searched</li>
-                </ul>
-              </div>
-            </li>
-            <li className="rev">
-              <div className="rev-node is-active" aria-hidden />
-              <div className="rev-body">
-                <h3>Revision 2</h3>
-                <p className="rev-said">“Actually, under ₹500. Keep the customer research.”</p>
-                <ul className="rev-lines">
-                  <li className="is-kept">Customer research retained</li>
-                  <li className="is-run">Comparable ads need refreshing: the price changed</li>
-                  <li className="is-run">Price checks added</li>
-                  <li className="is-out">Ads above ₹500 set aside, still in history</li>
-                </ul>
-              </div>
-            </li>
-            <li className="rev">
-              <div className="rev-node" aria-hidden />
-              <div className="rev-body">
-                <h3>Revision 3</h3>
-                <p className="rev-said">“Go back to the original.”</p>
-                <ul className="rev-lines">
-                  <li className="is-kept">Restored revision 1 from saved research, no new searches</li>
-                </ul>
-              </div>
-            </li>
-          </ol>
-          <p className="fine">
-            In the recorded walkthrough, revision 2 makes 2 provider calls where a fresh start would make 3. Restoring makes none. Both are checked
-            by the test suite on every change.
-          </p>
-        </section>
-
-        <section className="band" id="evidence" aria-labelledby="ev-h">
-          <div className="band-head">
-            <h2 id="ev-h">Four kinds of finding, never blurred.</h2>
-            <p>An ad running is not proof it works. A Reddit post is one person. Scout labels each finding so you know how much weight it can carry.</p>
-          </div>
-          <dl className="kinds">
-            <div className="kind kind-ad">
-              <dt>Observation</dt>
-              <dd>A public artefact that exists: an ad in a library, a product listing with a price.</dd>
-            </div>
-            <div className="kind kind-post">
-              <dt>Customer said</dt>
-              <dd>A real post or comment. Useful for language and objections, not a market statistic.</dd>
-            </div>
-            <div className="kind kind-pattern">
-              <dt>Inferred</dt>
-              <dd>Counted by Scout across the sources in front of you, and linked to each one.</dd>
-            </div>
-            <div className="kind kind-hypothesis">
-              <dt>Hypothesis</dt>
-              <dd>An experiment worth running. Never presented as a recommendation backed by results.</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="band" id="media" aria-labelledby="media-h">
-          <div className="band-head">
-            <h2 id="media-h">Watch a video once. Ask about it many times.</h2>
-            <p>
-              For video you own or have permission to use, Scout's media fingerprint aligns speech to the timeline, marks the hook, the demo and
-              the offer, and keeps every segment linked to its exact seconds.
-            </p>
-          </div>
-          <div className="fp" role="img" aria-label="Fingerprint of a 14 second sample ad: hook, product, demo, offer">
-            <div className="fp-track">
-              {fingerprint.segments.map((s) => (
-                <div key={s.start} className={`fp-seg fp-${s.label}`} style={{ left: `${(s.start / dur) * 100}%`, width: `${((s.end - s.start) / dur) * 100}%` }}>
-                  <b>{SEG_LABEL[s.label] ?? s.label}</b>
-                  <span className="num">
-                    {s.start.toFixed(1)}–{s.end.toFixed(1)}s
-                  </span>
-                </div>
-              ))}
-            </div>
-            <ol className="fp-lines">
-              {fingerprint.segments.map((s) => (
-                <li key={s.start}>
-                  <span className="num">{s.start.toFixed(1)}s</span>
-                  <q>{s.transcript}</q>
-                </li>
-              ))}
-            </ol>
-            <p className="fine">Hand-written sample timings. Segment labels are the worker's interpretation, not verified facts.</p>
+        <section className="band faq" id="faq" aria-labelledby="faq-h">
+          <h2 id="faq-h">Fair questions.</h2>
+          <div className="faq-list">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
         <section className="closing">
-          <h2>Spend your curiosity, not your afternoon.</h2>
-          <p>Browse like a human. Research like an entire marketing team.</p>
-          <a className="btn btn-primary" href="/app?demo=sunscreen">
-            Open Scout
-          </a>
+          <h2>Noticed something today?</h2>
+          <p>Say it. Scout will bring back the receipts.</p>
+          <AskBox compact />
         </section>
       </main>
 
       <footer className="foot">
-        <span>Built for Build for Bharat, the Scaler × Wispr Flow hackathon.</span>
+        <span>Built for Build for Bharat, the Scaler × Wispr Flow hackathon. Turn what you notice into what you know.</span>
         <a href="https://github.com/charan-rathore/scout">Source on GitHub</a>
       </footer>
     </div>
