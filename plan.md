@@ -386,7 +386,7 @@ Database: Supabase → `DATABASE_URL=<session pooler URI> pnpm db:migrate`. Medi
 
 ## 15. Open decisions and owner actions
 
-- [ ] **Import the repo on Vercel** (the Vercel connector got 403 creating projects): vercel.com/new → import `charan-rathore/scout` → leave Root Directory empty, framework *Other*; `vercel.json` sets the build. Then add keys under Settings → Environment Variables (README table). `main` deploys once the `claude/WEB-06-landing-v2` PR is merged; until then use that branch's preview URL.
+- [ ] **Import the repo on Vercel** (the Vercel connector got 403 creating projects, retried 2026-11-30; also give the Vercel GitHub app access to `scout` under GitHub → Settings → Applications → Vercel): vercel.com/new → import `charan-rathore/scout` → leave Root Directory empty, framework *Other*; `vercel.json` sets the build. Then add keys under Settings → Environment Variables (README table). `main` deploys once the `claude/WEB-06-landing-v2` PR is merged; until then use that branch's preview URL.
 - [ ] **Invite `harshsinha-12`** as a collaborator (Settings → Collaborators). The workspace's GitHub proxy blocked the invite API.
 - [ ] **Branch protection for `main`** (the proxy blocked the API, so set it by hand): Settings → Branches → Add rule `main` → require a pull request (1 approval, code owners, dismiss stale approvals) → require status checks `node`, `python`, `rules`, `dependencies` (strict) → block force pushes and deletion. Leave "Do not allow bypassing" off so you can merge your own PRs as admin until Harsh can review.
 - [ ] Enable **Dependency graph** (Settings → Code security → Dependency graph). The `pr-hygiene / dependencies` check fails until it is on; it is deliberately left blocking.
@@ -403,6 +403,12 @@ Database: Supabase → `DATABASE_URL=<session pooler URI> pnpm db:migrate`. Medi
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 (00:30 IST) · Claude (Opus 5.5) · skater rhythm track, sounds, Codex handover
+- Added WEB-09: `components/Skater.tsx` (procedural skater, SmoothDamp ride, ollies), `lib/sound.ts` (synthesized clicks, off by default), landing `ScrollRider`, and the run-progress skater in the workspace. `docs/handover-codex.md` is the prompt for Codex/ChatGPT.
+- Vercel: retried `create_git_project` and `create_project`; both return 403. The connector can read but not create projects, and the Vercel GitHub app is access-restricted. Owner action in §15 is unchanged.
+- Verified: typecheck, 93 tests; Playwright screenshots at 1440/390 with no page errors.
+- Next: Codex queue in the handover doc. LLM-01 is gated on EV-04.
 
 ### 2026-11-29 (23:50 IST) · Claude (Opus 5.5) · Vercel deploy + key vault (OPS-02)
 - Added: shared `bootstrap.ts`, Vercel function entry with `waitUntil`, Build Output API script, root `vercel.json`; `SARVAM/OPENAI/BOLNA_API_KEY` in config; `/v1/health.integrations` (booleans). README vault procedure; §8 "next ten" backlog with lanes and steps; §13–§15 updated.
