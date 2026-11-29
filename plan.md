@@ -26,7 +26,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.1.0 | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.3.0 | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -189,6 +189,11 @@ Ownership is a proposal until Charan confirms it (§15).
 
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
+
+### Repository documentation
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -385,6 +390,19 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
+- **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
+- **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
+- **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
+- **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
+
+### 2026-11-30 · Claude (Sonnet 5.5) · repeated ad creatives collapse into one card (contracts 0.3.0)
+- **Changed:** `Evidence.attributes.variants` (additive optional field, **CONTRACTS_VERSION 0.2.0 → 0.3.0**); `collapseVariants` in the ads normalizer; a "+N similar ads" label on the card and in the inspector.
+- **Why:** a live Treg capture returned 30 ads that were 19 distinct creatives; one advertiser filled 17 cards, which inflated every pattern ("19 of 19 ads") and cluttered the board. After the fix the same capture reads "9 of 9 ads".
+- **Verified:** 2 new normalizer tests; `pnpm check`; the insight counts re-run on the real capture.
+- **Not verified:** whether other providers' ad shapes repeat creatives the same way (only the Treg/AnyAPI shape was seen).
+- **Next:** none blocking. Contract changes ship alone, per CONTRIBUTING rule 5.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · AI-native: Sarvam ladder, model-first understanding
 - **Changed:** `apps/api/src/ai/*` (providers for Saaras v4, Bulbul v3, Sarvam-105B; gateway client; limits; ladder; `/v1/ai/capabilities|transcribe|speak|understand`); `compile()` is model-first with the rules as verifier (`guardModelOp` owns prices, brand origin, exclusions, category/topics, open revision, `preserve`); rules learn "X ko hata do"; web records speech (silence stop, live level), plays Bulbul replies, shows an AI-tier badge and falls back to browser speech; config, compose and `.env.example` gain the new variables; deck and README wording moved from "no AI needed" to AI-native.
