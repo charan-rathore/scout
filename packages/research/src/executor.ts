@@ -1,4 +1,5 @@
 import type { Evidence, Run, RunStats, Scope, ScoutEvent, TaskDecision, TaskKind } from "@scout/contracts";
+import { responseTtlMs } from "./cache-policy.js";
 import type { Rewind } from "@scout/rewind";
 import { ProviderError, type ProviderCallResult, type ResearchProvider } from "./providers.js";
 
@@ -18,21 +19,21 @@ export const DEFAULT_BUDGET: Budget = { maxCalls: 8, maxCostMicroUsd: 50_000, ta
 /** Provider response cache. May be sync (memory) or async (Postgres). Keys include provider + task cache key + project. */
 export interface ResponseCache {
   get(key: string): ProviderCallResult | undefined | Promise<ProviderCallResult | undefined>;
-  set(key: string, value: ProviderCallResult): void | Promise<void>;
+  set(key: string, value: ProviderCallResult, kind?: TaskKind): void | Promise<void>;
 }
 
 /** In-process TTL cache keyed by provider + task cache key (which already encodes the scope fields). */
 export class MemoryResponseCache implements ResponseCache {
   private m = new Map<string, { v: ProviderCallResult; exp: number }>();
-  constructor(private ttlMs = 6 * 60 * 60 * 1000) {}
+  constructor(private ttlMs?: number) {}
   get(key: string) {
     const hit = this.m.get(key);
     if (!hit) return undefined;
-    if (hit.exp < Date.now()) return void this.m.delete(key);
+    if (hit.exp <= Date.now()) return void this.m.delete(key);
     return hit.v;
   }
-  set(key: string, v: ProviderCallResult) {
-    this.m.set(key, { v, exp: Date.now() + this.ttlMs });
+  set(key: string, v: ProviderCallResult, kind?: TaskKind) {
+    this.m.set(key, { v, exp: Date.now() + (this.ttlMs ?? responseTtlMs(kind)) });
   }
 }
 
@@ -117,7 +118,7 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
           const r = await provider.run(kind, scope, ac.signal);
           stats.costMicroUsd += r.costMicroUsd;
           try {
-            await input.cache?.set(key, r);
+            await input.cache?.set(key, r, kind);
           } catch {
             // The paid result is usable. A cache write failure must not trigger another provider call.
           }

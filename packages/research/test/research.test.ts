@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { MemoryStore, Rewind } from "@scout/rewind";
+import { applyPatch, MemoryStore, planTasks, Rewind, taskCacheKey } from "@scout/rewind";
 import {
   MemoryResponseCache,
   ProviderError,
@@ -12,6 +12,7 @@ import {
   parseInr,
   reconcilePrices,
   synthesise,
+  tregRequest,
   type ReplayFixture,
   type ResearchProvider,
 } from "@scout/research";
@@ -22,6 +23,32 @@ const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../fixtures/synt
 const P = "proj_demo";
 const DEMO_1 = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.";
 const DEMO_2 = "Actually, focus on products below ₹500, but keep the earlier customer research.";
+
+it("only reuses marketplace evidence when the canonical query inputs match", () => {
+  const { scope } = compileRules(DEMO_1) as CreateInvestigationOp;
+  const previous = applyPatch(scope, { topics: ["White Cast"] });
+  const equivalent = applyPatch(scope, { topics: [" white cast "] });
+  const changed = applyPatch(scope, { topics: ["sticky feel"] });
+  const key = taskCacheKey("price_check", previous);
+
+  expect(tregRequest("price_check", equivalent)).toEqual(tregRequest("price_check", previous));
+  expect(taskCacheKey("price_check", equivalent)).toBe(key);
+  expect(tregRequest("price_check", changed)).not.toEqual(tregRequest("price_check", previous));
+  expect(planTasks({
+    previous,
+    next: changed,
+    existingTasks: ["price_check"],
+    requested: [],
+    preserve: [],
+    completed: new Map([[key, 1]]),
+    previousKeys: new Map([["price_check", key]]),
+  })).toEqual([expect.objectContaining({
+    kind: "price_check",
+    action: "run",
+    changedDependencies: ["topics"],
+    cacheKey: expect.not.stringMatching(key),
+  })]);
+});
 
 describe("normalisers", () => {
   it("parses INR and rejects other currencies", () => {
@@ -174,6 +201,29 @@ describe("executor budgets", () => {
     expect(provider.calls).toBe(2); // second investigation hit the cache for both tasks
   });
 
+  it("expires marketplace responses earlier than ads and customer discussions", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const cache = new MemoryResponseCache();
+      const rw = new Rewind(new MemoryStore());
+      const provider = new ReplayProvider(fixture);
+      const operation = compileRules(DEMO_1) as CreateInvestigationOp;
+      const run = async () => {
+        const c = await rw.create(P, { ...operation, requestedTasks: ["comparable_ads", "consumer_discussions", "price_check"] });
+        const r = await rw.startRun(c.investigation.id, 1, "replay");
+        return executePlan({ rewind: rw, provider, projectId: P, run: r, scope: c.revision.scope, plan: c.revision.plan, cache });
+      };
+      expect((await run()).stats.externalCalls).toBe(3);
+      vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+      const refreshed = await run();
+      expect(refreshed.status).toBe("completed");
+      expect(refreshed.stats.externalCalls).toBe(1);
+      expect(refreshed.stats.cacheHits).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a cancelled run discards results that arrive late", async () => {
     const rw = new Rewind(new MemoryStore());
     const c = await rw.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
@@ -209,6 +259,11 @@ describe("SqlResponseCache (Postgres)", () => {
     expect(again.stats.externalCalls).toBe(0);
     expect(again.stats.cacheHits).toBe(2);
     expect((await run("p2")).stats.externalCalls).toBe(2); // another tenant never sees p1's cache
+    await new SqlResponseCache(sql, "p1").set("replay:synthetic|price_check:test", { evidence: [], externalCalls: 1, costMicroUsd: 0 }, "price_check");
+    const { rows } = await sql.query<{ ttl: number }>(
+      "select extract(epoch from expires_at - fetched_at)::int as ttl from research_cache where project_id = 'p1' order by ttl",
+    );
+    expect(rows.map((row) => row.ttl)).toEqual([1_800, 21_600, 86_400]);
     const expired = new SqlResponseCache(sql, "p3", -1);
     await expired.set("replay:synthetic|k", { evidence: [], externalCalls: 1, costMicroUsd: 0 });
     expect(await expired.get("replay:synthetic|k")).toBeUndefined();
