@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
-import { api, subscribe, ScoutApiError, type ExportResult, type Health } from "../lib/api";
+import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
-import { speak, stopSpeaking, synthesisSupported, useVoiceInput } from "../lib/voice";
+import { recorderSupported, speakSmart, stopSpeaking, synthesisSupported, useRecorderInput, useVoiceInput } from "../lib/voice";
 import { isVoiceLang, spokenAck, spokenSummary, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
@@ -85,9 +85,13 @@ export function Workspace() {
   const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
   const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
   const speakNext = useRef(false); // the next finished run was asked for by voice: read it out
+  const [caps, setCaps] = useState<AiCapabilities | null>(null); // which AI tier serves speech and understanding
+  const [serverFailed, setServerFailed] = useState(false); // server speech failed once: stay on browser speech this session
+  const micRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
+    void aiApi.capabilities().then(setCaps);
     api.list().then((r) => setList(r.investigations), () => undefined);
   }, []);
 
@@ -124,8 +128,10 @@ export function Workspace() {
     return c.id;
   };
 
+  const serverSpeech = !!caps && caps.transcribe !== "off" && recorderSupported() && !serverFailed;
+  const serverVoiceOut = !!caps && caps.speak !== "off" && !serverFailed;
   const tell = (line: string) => {
-    if (readAloud) speak(line, voiceLang);
+    if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
   };
 
   const submit = async (said = text, viaVoice = false) => {
@@ -169,14 +175,25 @@ export function Workspace() {
     }
   };
 
-  const voice = useVoiceInput({
+  const onSaid = (said: string) => {
+    setText(said);
+    if (autoSend) void submit(said, true);
+  };
+  const browserVoice = useVoiceInput({ lang: voiceLang, onInterim: setText, onFinal: onSaid });
+  const recorder = useRecorderInput({
     lang: voiceLang,
-    onInterim: setText,
-    onFinal: (said) => {
-      setText(said);
-      if (autoSend) void submit(said, true);
+    onFinal: onSaid,
+    onUnavailable: () => {
+      setServerFailed(true);
+      setNotice({ tone: "info", text: "Cloud speech isn't available right now, so I'm using your browser's speech recognition. Tap the mic again." });
     },
+    onLevel: (v) => micRef.current?.style.setProperty("--level", String(v)),
   });
+  // Server speech (Sarvam Saaras) when the ladder offers it, otherwise the browser's recogniser.
+  const useServer = serverSpeech;
+  const voice = useServer ? recorder : browserVoice;
+  const micOk = useServer || browserVoice.supported;
+  const busyListening = voice.listening || (useServer && recorder.transcribing);
   const toggleMic = () => {
     if (voice.listening) return voice.stop();
     setNotice(null);
@@ -246,8 +263,8 @@ export function Workspace() {
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
     speakNext.current = false;
-    speak(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang);
-  }, [view, voiceLang, replay]);
+    void speakSmart(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang, serverVoiceOut);
+  }, [view, voiceLang, replay, serverVoiceOut]);
   useEffect(() => stopSpeaking, []);
 
   return (
@@ -376,9 +393,10 @@ export function Workspace() {
             <div className="voice">
               <button
                 type="button"
+                ref={micRef}
                 className={`mic ${voice.listening ? "is-live" : ""}`}
                 onClick={toggleMic}
-                disabled={!voice.supported || busy}
+                disabled={!micOk || busy || (useServer && recorder.transcribing)}
                 aria-pressed={voice.listening}
                 aria-label={voice.listening ? "Stop listening" : "Start speaking"}
               >
@@ -386,9 +404,13 @@ export function Workspace() {
                   <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
                   <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
-                <span>{voice.listening ? "Listening. Tap when done" : busy ? "Working" : view && !viewing ? "Tap and change your mind" : "Tap and speak"}</span>
+                <span>{voice.listening ? "Listening. Tap when done" : useServer && recorder.transcribing ? "Understanding…" : busy ? "Working" : view && !viewing ? "Tap and change your mind" : "Tap and speak"}</span>
+                {useServer && <i className="meter" aria-hidden />}
               </button>
               <div className="voice-opts">
+                <span className={`ai-badge ai-${serverFailed || !caps ? "off" : caps.transcribe === "off" && caps.speak === "off" ? "off" : "on"}`} title={serverFailed ? "Cloud speech failed; using browser speech and rules" : caps ? `Speech and understanding: ${caps.label}` : "Checking AI…"}>
+                  {serverFailed || !caps ? "Offline mode" : caps.transcribe === "off" && caps.speak === "off" ? "Offline mode" : `AI · ${caps.label}`}
+                </span>
                 <div className="seg" role="group" aria-label="Speech language">
                   {VOICE_LANGS.map((l) => (
                     <button key={l.code} type="button" className={voiceLang === l.code ? "is-on" : ""} aria-pressed={voiceLang === l.code} title={l.hint} onClick={() => pickLang(l.code)}>
@@ -424,9 +446,9 @@ export function Workspace() {
               </div>
             </div>
             <div className="sr-only" aria-live="polite">
-              {voice.listening ? "Listening" : ""}
+              {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
             </div>
-            {!voice.supported && (
+            {!micOk && (
               <p className="voice-note" role="status">
                 Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
               </p>

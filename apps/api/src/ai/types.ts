@@ -1,0 +1,35 @@
+import type { IntentModel } from "@scout/compiler";
+
+export type AiLang = "hi-IN" | "en-IN";
+/** Where a capability is served from. `direct` = our own key, `gateway` = Scout cloud, `off` = browser/rules fallback. */
+export type Tier = "direct" | "gateway" | "off";
+
+export interface Transcript {
+  text: string;
+  language?: string;
+  provider: string;
+}
+export interface Speech {
+  audio: Uint8Array;
+  mime: string;
+  provider: string;
+}
+
+/** What an AI backend can do. Every method is optional: a backend offers only what it has. */
+export interface AiProviders {
+  readonly name: string;
+  transcribe?(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<Transcript>;
+  speak?(text: string, lang: AiLang): Promise<Speech>;
+  understand?: IntentModel;
+}
+
+export interface Capabilities {
+  transcribe: Tier;
+  speak: Tier;
+  understand: Tier;
+  /** Human label for the UI badge, e.g. "Sarvam", "Scout cloud (Sarvam)", "offline". */
+  label: string;
+}
+
+export const MAX_AUDIO_BYTES = 1_500_000; // about 60 s of compressed speech
+export const MAX_SPEAK_CHARS = 400;

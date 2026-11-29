@@ -86,3 +86,122 @@ describe("speech normalisation (Hindi / Devanagari)", () => {
     expect(normalizeSpeech("constructor toString सौ")).toContain("100");
   });
 });
+
+describe("AI-native compile: the model proposes, the rules verify", () => {
+  const rev2 = { current: { ...current, revision: 2, parentRevision: 1 } };
+  const stub = (proposal: unknown): IntentModel => ({ name: "stub", propose: async () => proposal });
+  const scope = (over: Record<string, unknown> = {}) => ({ objective: "x", market: "IN", category: "sunscreen", topics: [], brandOrigin: "any", currency: "INR", exclude: [], ...over });
+
+  it("uses the model's operation when rules could not place the request", async () => {
+    const r = await compile("ads for SPF-ish stuff for the gel thing", {}, stub({ operation: "create_investigation", scope: scope({ category: "sunscreen gel" }), requestedTasks: ["comparable_ads"] }));
+    expect(r.source).toMatch(/model/);
+    expect(r.op.operation).toBe("create_investigation");
+  });
+
+  it("asks the model first even when the rules could answer, then verifies the result", async () => {
+    const r = await compile("only show things under 1.5k", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: { priceMax: 1500 }, preserve: [], requestedTasks: [] }));
+    expect(r.source).toBe("model");
+    expect(r.op.operation === "revise_investigation" && r.op.scopePatch.priceMax).toBe(1500);
+  });
+
+  it("puts back a price the model got wrong, and the revision the conversation is on", async () => {
+    const r = await compile("only show things under 1.5k", rev2, stub({ operation: "revise_investigation", baseRevision: 7, scopePatch: { priceMax: 150 }, preserve: [], requestedTasks: [] }));
+    expect(r.source).toBe("model+guard");
+    expect(r.repairs.join(",")).toMatch(/priceMax=1500/);
+    expect(r.repairs.join(",")).toMatch(/baseRevision=2/);
+    if (r.op.operation === "revise_investigation") expect(r.op.baseRevision).toBe(2);
+  });
+
+  it("restores 'keep the customer research' if the model dropped it, and does not also re-run it", async () => {
+    const r = await compile("Actually, focus on products below ₹500, but keep the earlier customer research.", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: ["consumer_discussions", "price_check"] }));
+    if (r.op.operation !== "revise_investigation") throw new Error("expected revise");
+    expect(r.op.preserve).toEqual(["consumer_discussions"]);
+    expect(r.op.requestedTasks).toEqual(["price_check"]);
+  });
+
+  it("does not let the model turn a restore into something else", async () => {
+    const r = await compile("go back to the original investigation", rev2, stub({ operation: "create_investigation", scope: scope(), requestedTasks: ["comparable_ads"] }));
+    expect(r.op.operation).toBe("restore_revision");
+    expect(r.repairs.join(",")).toMatch(/operation=restore_revision/);
+  });
+
+  it("does not let the model turn an export into something else", async () => {
+    const r = await compile("send the brief to Google Docs", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: {}, preserve: [], requestedTasks: [] }));
+    expect(r.op.operation).toBe("export_investigation");
+  });
+
+  it("keeps the rules' category name when the model words it differently", async () => {
+    const r = await compile("Find sunscreen ads for white cast", {}, stub({ operation: "create_investigation", scope: scope({ category: "sun cream" }), requestedTasks: ["comparable_ads"] }));
+    if (r.op.operation !== "create_investigation") throw new Error("expected create");
+    expect(r.op.scope.category).toBe("sunscreen");
+  });
+
+  it("will not create while an investigation is open, nor revise when none is", async () => {
+    const create = stub({ operation: "create_investigation", scope: scope(), requestedTasks: ["comparable_ads"] });
+    expect((await compile("only under 500", rev2, create)).source).toBe("rules");
+    const revise = stub({ operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] });
+    expect((await compile("find sunscreen ads", {}, revise)).source).toBe("rules");
+  });
+
+  it("prefers a concrete rules operation over a model 'clarify'", async () => {
+    const r = await compile("Find sunscreen ads for white cast", {}, stub({ operation: "clarify", reason: "unsupported", question: "What?", options: [] }));
+    expect(r.op.operation).toBe("create_investigation");
+  });
+
+  it("takes the model's question when both cannot proceed (it is worded in the user's language)", async () => {
+    const q = "आप किस प्रोडक्ट की बात कर रहे हैं?";
+    const r = await compile("find more like this", {}, stub({ operation: "clarify", reason: "ambiguous_reference", question: q, options: [] }));
+    expect(r.op.operation === "clarify" && r.op.question).toBe(q);
+  });
+
+  it("keeps conflicting constraints under the rules' control", async () => {
+    const r = await compile("show sunscreens above ₹800 and under ₹500", {}, stub({ operation: "create_investigation", scope: scope({ priceMax: 500 }), requestedTasks: ["comparable_ads"] }));
+    expect(r.op.operation === "clarify" && r.op.reason).toBe("conflicting_constraints");
+  });
+
+  it("falls back to the rules when the model throws or returns junk", async () => {
+    const boom: IntentModel = { name: "boom", propose: async () => { throw new Error("down"); } };
+    expect((await compile("Find sunscreen ads for white cast", {}, boom)).source).toBe("rules");
+    expect((await compile("Find sunscreen ads for white cast", {}, stub("not json"))).source).toBe("rules");
+  });
+});
+
+describe("AI-native guard: what the user said outranks what the model inferred", () => {
+  const rev2 = { current: { ...current, revision: 2, parentRevision: 1 } };
+  const stub = (proposal: unknown): IntentModel => ({ name: "stub", propose: async () => proposal });
+
+  it("drops a model-invented 'preserve' when the user never said to keep anything", async () => {
+    const r = await compile("ab sirf sticky feel ke complaints dekho", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: { topics: ["sticky feel"] }, preserve: ["comparable_ads", "consumer_discussions"], requestedTasks: [] }));
+    if (r.op.operation !== "revise_investigation") throw new Error("expected revise");
+    expect(r.op.preserve).toEqual([]);
+    expect(r.op.requestedTasks).toContain("consumer_discussions");
+    expect(r.repairs.join(",")).toMatch(/preserve dropped/);
+  });
+
+  it("puts back an exclusion and a topic the model missed", async () => {
+    const r = await compile("Lakmé ko hata do aur sticky feel dekho", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: {}, preserve: [], requestedTasks: [] }));
+    if (r.op.operation !== "revise_investigation") throw new Error("expected revise");
+    expect(r.op.scopePatch.exclude).toEqual(["Lakmé"]);
+    expect(r.op.scopePatch.topics).toEqual(["sticky feel"]);
+  });
+
+  it("does not duplicate a topic the model already phrased more fully", async () => {
+    const r = await compile("sticky feel dekho", rev2, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: { topics: ["sticky feel complaints"] }, preserve: [], requestedTasks: [] }));
+    if (r.op.operation !== "revise_investigation") throw new Error("expected revise");
+    expect(r.op.scopePatch.topics).toEqual(["sticky feel complaints"]);
+  });
+
+  it("honours 'keep' when the user did say it, and keeps already-excluded brands when adding one", async () => {
+    const withExcl = { current: { ...rev2.current, scope: { ...rev2.current.scope, exclude: ["Neutrogena"] } } };
+    const r = await compile("Lakmé hatao, customer research rehne do", withExcl, stub({ operation: "revise_investigation", baseRevision: 2, scopePatch: { exclude: ["Lakmé"] }, preserve: ["consumer_discussions"], requestedTasks: [] }));
+    if (r.op.operation !== "revise_investigation") throw new Error("expected revise");
+    expect(r.op.preserve).toEqual(["consumer_discussions"]);
+    expect(r.op.scopePatch.exclude?.sort()).toEqual(["Lakmé", "Neutrogena"]);
+  });
+
+  it("the rules alone understand 'X ko hata do' as an exclusion", () => {
+    const op = compileRules("Lakmé ko hata do", rev2);
+    expect(op.operation).toBe("revise_investigation");
+    if (op.operation === "revise_investigation") expect(op.scopePatch.exclude).toEqual(["Lakmé"]);
+  });
+});

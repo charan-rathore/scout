@@ -2,6 +2,12 @@
 
 Dated, newest first. Each entry: decision · why · what would change it.
 
+### 2026-11-30 · AI-native understanding: the model proposes, the rules verify
+`compile()` asks the model (Sarvam-105B, `sarvam-105b-conversations`) first and holds its proposal to what the user said: explicit price, brand origin, exclusions (which only ever grow), the category and topics the rules recognise, the open revision, and `preserve` (honoured only when the user said to keep something). The rules keep authority over restore, export, conflicting constraints and create-vs-revise, and a model "clarify" is taken only when the rules also cannot proceed (its question is worded in the user's language). No model, a failure, or junk output means the rules run alone. *Why:* real utterances (Hindi, code-mixed, new phrasings) are what rules cannot enumerate; wrong prices and stale evidence are what a model must never decide. *Evidence:* real calls on five spoken requests in 200 to 440 ms; the first run over-preserved tasks and dropped an exclusion, which is why the guard now owns `preserve` and exclusions. *Revisit* with the real-utterance benchmark (VOICE-02).
+
+### 2026-11-30 · AI ladder: own key, then Scout cloud, then offline
+Each AI capability (speech to text, speech out, understanding) is served from the first tier that works: our own `SARVAM_API_KEY`, else a hosted Scout API (`SCOUT_AI_GATEWAY_URL`) that holds the keys, else off (browser speech + rules + replay). A failing tier is skipped for 30 s. *Why:* AI-native, but a judge's `docker compose up` has no keys, and the repo is public. The gateway exposes only narrow routes (transcribe, speak, understand) with size limits, per-IP and daily caps, and a speech cache, so a stranger cannot spend the credits before the demo is evaluated; audio is not stored. The UI always shows the live tier, so nothing is ambiguous. *Revisit* if the hosted gateway needs auth or per-install tokens.
+
 ### 2026-11-29 · Voice runs in the browser, behind one hook
 In-app voice uses the Web Speech API (SpeechRecognition + speechSynthesis) in `apps/web/src/lib/voice.ts`. *Why:* the judges run `docker compose up` with no keys, so voice cannot depend on a paid or approval-gated service (Wispr's developer API is by approval and we don't have it). *Costs:* Chrome/Edge only; Chrome streams audio to the browser vendor's speech service; Hindi accuracy is unmeasured. *Mitigation:* typing and Wispr Flow dictation keep working; the recogniser is one hook, so a server-side STT can replace it (VOICE-04). *Revisit* when VOICE-02 measures word-error rate on real utterances.
 
@@ -14,7 +20,7 @@ Hindi speech returns Devanagari; the rules match Roman Hinglish. `normalizeSpeec
 ### 2026-11-29 · Docker: two images, nginx proxy, local database in a volume
 `docker compose up` builds `api` (Fastify + PGlite on a volume, non-root) and `web` (nginx; `/v1` proxied with buffering off for server-sent events). *Why:* judges need one command; same-origin avoids CORS config. Supabase is opt-in via `DATABASE_URL` (use the Session pooler; the direct host is IPv6-only).
 
-### 2026-11-29 · Rules first, model optional, guard always
+### 2026-11-29 · Rules first, model optional, guard always *(superseded by "AI-native understanding" above)*
 Deterministic rules compile the demo grammar (EN/HI/Hinglish). A model is consulted only when rules ask for clarification, and `guardModelOp` restores any explicit price, brand-origin, exclusion or preserve constraint it drops. *Why:* demo reliability, zero cost, and a testable "constraints never disappear" invariant. *Revisit* when Benchmark A shows real user phrasings the rules miss more than ~10% of the time.
 
 ### 2026-11-29 · Applicability derived at read time

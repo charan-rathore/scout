@@ -18,6 +18,7 @@
     "@scout/rewind": "workspace:*",
     "fastify": "^5.4.0",
     "pg": "^8.16.0",
+    "sarvamai": "^1.1.23",
     "zod": "^3.25.0"
   },
   "devDependencies": {

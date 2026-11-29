@@ -21,6 +21,8 @@ import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, reconcilePrices, synt
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
+import { registerAiRoutes } from "./ai/routes.js";
+import type { Ai, Limits } from "./ai/index.js";
 
 export interface CaptureRepo {
   put(c: Capture): Promise<void>;
@@ -59,6 +61,12 @@ export interface AppDeps {
   apiKey?: string;
   allowedOrigins?: string[];
   composio?: ComposioConfig;
+  /** AI ladder: own Sarvam key -> hosted Scout cloud -> off. Absent = rules and browser speech only. */
+  ai?: Ai;
+  /** Usage limits, set only on the hosted gateway. */
+  aiLimits?: Limits;
+  /** Behind a reverse proxy (hosted): take the client IP from X-Forwarded-For. */
+  trustProxy?: boolean;
   storeKind: string;
   logger?: boolean;
   /** Per-project provider response cache; defaults to in-process memory. */
@@ -79,7 +87,7 @@ class HttpError extends Error {
 const ProjectHeader = z.string().regex(/^[a-z0-9_-]{2,60}$/i);
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 256 * 1024 });
+  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 256 * 1024, trustProxy: deps.trustProxy ?? false });
   await app.register(cors, { origin: deps.allowedOrigins ?? true });
   const bus = new EventBus();
   const memoryCache = new MemoryResponseCache();
@@ -152,7 +160,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const compileFor = async (projectId: string, text: string, ctx: CompileContext) => {
-    const { op } = await compile(text, ctx);
+    const { op } = await compile(text, ctx, deps.ai?.intentModel());
     if (op.operation === "clarify") {
       throw new HttpError(422, "clarification_needed", op.question, op);
     }
@@ -201,6 +209,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   /* ------------------------------------------------------------ routes */
+
+  await registerAiRoutes(app, {
+    ai: deps.ai,
+    limits: deps.aiLimits,
+    guard: (req) => void project(req),
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
 
   app.get("/v1/health", async () => ({
     ok: true,

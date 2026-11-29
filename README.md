@@ -42,21 +42,35 @@ python3 scripts/e2e-voice.py    # Chrome check of the voice journey with scripte
 
 Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`). The API does not read `.env` files by itself; export the variables (`set -a; . ./.env; set +a`) or pass them through Docker Compose, which reads `.env` automatically.
 
+## AI
+
+Scout is AI-native and still starts with no keys. Each AI feature is served from the first tier that works:
+
+| Tier | When | Serves |
+|---|---|---|
+| **Own key** | `SARVAM_API_KEY` is set | Saaras v4 speech to text, Bulbul v3 speech, Sarvam-105B understanding, called directly |
+| **Scout cloud** | no key, `SCOUT_AI_GATEWAY_URL` set | the same calls, forwarded to a hosted Scout API that holds the keys (rate-limited, audio not stored) |
+| **Offline** | neither, or both unreachable | browser speech, the rule compiler, recorded replay data |
+
+A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*, *Offline mode*). A failing tier is skipped for 30 seconds and the next one takes over, so nothing breaks mid-demo. Server speech works in any browser, including phones; browser speech needs Chrome or Edge.
+
+Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
+
 ## Voice
 
 | | |
 |---|---|
-| **Speech in** | The browser's SpeechRecognition (Chrome/Edge) with a Hindi (`hi-IN`) or Indian English (`en-IN`) switch. Live transcript while you speak; optional *send when I stop*. No API key. |
+| **Speech in** | With AI available: Sarvam Saaras v4 on a recorded clip (stops when you stop speaking, live level meter; works on any browser). Otherwise the browser's SpeechRecognition (Chrome/Edge) with live transcript. Hindi (`hi-IN`) or Indian English (`en-IN`) switch; optional *send when I stop*. |
 | **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
-| **Speech out** | speechSynthesis reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
+| **Speech out** | Bulbul v3 (Sarvam) audio when AI is available, otherwise the device voice via speechSynthesis. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
-| **Privacy** | Scout stores no audio. Chrome's recogniser streams audio to the browser vendor's speech service; a server-side or on-device option is on the roadmap. |
+| **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
 
 ## How it works
 
 | Piece | What it does |
 |---|---|
-| **Intent compiler** | Turns what you said into a typed operation: create, revise, restore, export or *ask you a question*. Rules handle the demo grammar in English, Hindi (Devanagari) and Hinglish; an optional model is held to every constraint you said out loud. |
+| **AI understanding** | A language model (Sarvam-105B) turns what you said into a typed operation: create, revise, restore, export or *ask you a question* (in your language). **The model proposes; the rules verify**: every price, brand, exclusion, "keep" and revision number you said out loud is put back if the model drops it, and restore/export/conflicts are decided by the rules. With no AI available the rule compiler (English, Hindi, Hinglish) runs alone. |
 ## How it works
 
 | Piece | What it does |
