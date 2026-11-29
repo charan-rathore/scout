@@ -110,7 +110,7 @@ type Ctx = Omit<EvidenceDraft, "taskKind" | "claimType" | "title" | "url" | "sni
 
 /** Meta Ad Library rows (AnyAPI / ScrapeCreators shapes). An ad existing is an observation, not proof it works. */
 export function normaliseAds(body: unknown, ctx: Ctx, topics: string[]): Evidence[] {
-  return findRows(body, ["pageName", "page_name", "ad_archive_id", "sourceUrl"])
+  const ads = findRows(body, ["pageName", "page_name", "ad_archive_id", "sourceUrl"])
     .map((r) => {
       const snap = (r.snapshot ?? {}) as Record<string, unknown>;
       const brand = str(r.pageName ?? r.page_name ?? snap.page_name);
@@ -136,6 +136,39 @@ export function normaliseAds(body: unknown, ctx: Ctx, topics: string[]): Evidenc
       );
     })
     .filter((e): e is Evidence => !!e);
+  return collapseVariants(ads);
+}
+
+/**
+ * Advertisers run the same creative as many ads (one real capture: 17 of 30 results were Dot & Key repeats). Counting each
+ * as a separate ad inflates every pattern and clutters the board, so identical copy from one advertiser becomes one card
+ * that says how many variants it stands for. Ads with no copy are never merged (nothing says they are the same).
+ */
+export function collapseVariants(ads: Evidence[]): Evidence[] {
+  const key = (e: Evidence) => {
+    const copy = e.snippet.toLowerCase().replace(/\s+/g, " ").trim();
+    return copy.length < 20 ? null : `${(e.attributes.brand ?? "").toLowerCase()}|${copy.slice(0, 300)}`;
+  };
+  const groups = new Map<string, Evidence[]>();
+  const order: Array<Evidence | string> = [];
+  for (const e of ads) {
+    const k = key(e);
+    if (k === null) {
+      order.push(e);
+      continue;
+    }
+    const g = groups.get(k);
+    if (g) g.push(e);
+    else {
+      groups.set(k, [e]);
+      order.push(k);
+    }
+  }
+  return order.map((o) => {
+    if (typeof o !== "string") return o;
+    const [first, ...rest] = groups.get(o)!;
+    return rest.length ? { ...first!, attributes: { ...first!.attributes, variants: rest.length + 1 } } : first!;
+  });
 }
 
 /** Reddit posts: what consumers said. Anecdotes, never facts about the product. */
