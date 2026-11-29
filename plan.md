@@ -26,7 +26,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.1.0 | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.3.0 | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -374,6 +374,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · repeated ad creatives collapse into one card (contracts 0.3.0)
+- **Changed:** `Evidence.attributes.variants` (additive optional field, **CONTRACTS_VERSION 0.2.0 → 0.3.0**); `collapseVariants` in the ads normalizer; a "+N similar ads" label on the card and in the inspector.
+- **Why:** a live Treg capture returned 30 ads that were 19 distinct creatives; one advertiser filled 17 cards, which inflated every pattern ("19 of 19 ads") and cluttered the board. After the fix the same capture reads "9 of 9 ads".
+- **Verified:** 2 new normalizer tests; `pnpm check`; the insight counts re-run on the real capture.
+- **Not verified:** whether other providers' ad shapes repeat creatives the same way (only the Treg/AnyAPI shape was seen).
+- **Next:** none blocking. Contract changes ship alone, per CONTRIBUTING rule 5.
 
 ### 2026-11-29 (late) · Claude (Opus 5.5) · landing v2, live board, backend controls, PR process
 - **Changed:** owner rejected landing v1; three directions mocked (Paper & Ink / The Set / Night Canvas), owner chose A+B. Rebuilt the landing: "Say what you saw. Know what works." hero with the real compiler in one input; our own superellipse icon tiles on underdamped springs; product window that lays flat on scroll; odometer metrics (only provable numbers); rani-pink Set with the Catmull-Rom camera rail, paper props, marigold threads, a cream koi and a BFCM-style ticker ribbon on a Bézier (`textPath`); "Scout, live" board with a canvas text globe fed by new `GET /v1/stats`; receipts, FAQ, closing. Backend: `SqlResponseCache` (research_cache), user search budget (contracts 0.2.0) with per-run receipts, `/v1/stats`, `pnpm db:migrate`. Tokens moved to ink + marigold + rani. Process: CODEOWNERS, pr-hygiene workflow (plan.md must change, PR size, contract bump, dependency review), claude-review workflow, REVIEW.md, CONTRIBUTING rewritten around this one living doc.
