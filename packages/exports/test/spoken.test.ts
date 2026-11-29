@@ -5,6 +5,7 @@ describe("spokenInsight", () => {
   it("speaks the known patterns in Hindi", () => {
     expect(spokenInsight('4 of 6 customer posts mention "white cast".', "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" का ज़िक्र है।');
     expect(spokenInsight('9 of 9 comparable ads address "white cast" in their copy.', "hi-IN")).toContain("9 विज्ञापनों में से 9");
+    expect(spokenInsight("1 comparable ad has a verified price at or below ₹500.", "hi-IN")).toBe("1 विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹500 या उससे कम है।");
     expect(spokenInsight("3 comparable ads have a verified price under ₹500.", "hi-IN")).toBe("3 विज्ञापनों की जुड़ी लिस्टिंग की कीमत ₹500 से कम है।");
   });
   it("leaves English and unknown wording untouched", () => {
