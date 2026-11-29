@@ -22,6 +22,8 @@ export interface Extracted {
   exportFormat?: "markdown" | "obsidian" | "google_docs";
   deictic: boolean;
   revisionCue: boolean;
+  /** The user said to keep something ("keep", "rehne do", "mat badlo"). Gates any model-proposed `preserve`. */
+  keepCue: boolean;
 }
 
 const CATEGORIES: Array<[RegExp, string]> = [
@@ -62,7 +64,7 @@ const AMT = String.raw`(\d[\d,]*(?:\.\d+)?\s*k?)`;
 export function extract(text: string): Extracted {
   // Devanagari / Hindi number words → Roman Hinglish tokens; English input passes through untouched.
   const t = ` ${normalizeSpeech(text).replace(/\s+/g, " ").trim()} `;
-  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, revisionCue: false };
+  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, revisionCue: false, keepCue: false };
 
   // ---- price
   const maxRe = [
@@ -110,6 +112,8 @@ export function extract(text: string): Extracted {
     if (m[1] && !/^(I|Indian|Hindi|English)$/.test(m[1])) out.exclude.push(m[1]);
   }
   for (const m of t.matchAll(/\b([A-Z][\p{L}'’.&-]+)\s+(?:nahi|nahin|mat)\b/gu)) if (m[1]) out.exclude.push(m[1]);
+  // "Lakmé ko hata do", "Lakmé hatao", "Lakmé mat dikhao"
+  for (const m of t.matchAll(/\b([A-Z][\p{L}'’.&-]+)\s+(?:ko\s+)?(?:hata\s*do|hata\s*dena|hatao|nikal\s*do|mat\s*dikhao)\b/gu)) if (m[1]) out.exclude.push(m[1]);
 
   // ---- tasks
   if (/(similar|comparable|competitor|other|more|related|aise|jaise)[^.]{0,40}\bads?\b|\bad librar(y|ies)\b|\bads? (from|by|of)\b|\bcreatives?\b/i.test(t)) {
@@ -123,6 +127,7 @@ export function extract(text: string): Extracted {
   // ---- preservation: "keep the customer research", "customer research rehne do"
   const keep = /(keep|retain|preserve|don'?t (lose|touch|redo)|rakho|rehne do|mat badlo|same rakho)/i;
   if (keep.test(t)) {
+    out.keepCue = true;
     if (/(customer|consumer|discussion|complaint|review|reddit)/i.test(t)) out.preserve.push("consumer_discussions");
     if (/\b(the|earlier|previous) ads\b|ads? (research|findings)/i.test(t) && !/focus/i.test(t)) out.preserve.push("comparable_ads");
     // "keep the customer research" names a task to keep, not one to rerun

@@ -15,10 +15,11 @@ export interface CompileResult {
 }
 
 /**
- * Hold a model proposal to the explicit constraints in the user's words.
- * Invariant: an explicit user constraint can't disappear through model regeneration.
+ * Hold a model proposal to what the user actually said. Rules verify, the model never overrides them:
+ * explicit prices, brand origin, exclusions, "keep" tasks, the category the rules recognise, and the
+ * revision the conversation is on are all put back if the model dropped or changed them.
  */
-export function guardModelOp(text: string, proposed: ResearchOp): { op: ResearchOp; repairs: string[] } {
+export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileContext = {}): { op: ResearchOp; repairs: string[] } {
   const x = extract(text);
   const repairs: string[] = [];
   if (proposed.operation === "create_investigation") {
@@ -26,34 +27,78 @@ export function guardModelOp(text: string, proposed: ResearchOp): { op: Research
     if (x.priceMax && s.priceMax !== x.priceMax) (s.priceMax = x.priceMax), repairs.push(`priceMax=${x.priceMax}`);
     if (x.priceMin && s.priceMin !== x.priceMin) (s.priceMin = x.priceMin), repairs.push(`priceMin=${x.priceMin}`);
     if (x.brandOrigin && s.brandOrigin !== x.brandOrigin) (s.brandOrigin = x.brandOrigin), repairs.push(`brandOrigin=${x.brandOrigin}`);
+    if (x.category && s.category !== x.category) (s.category = x.category), repairs.push(`category=${x.category}`);
     for (const e of x.exclude) if (!s.exclude.includes(e)) s.exclude = [...s.exclude, e], repairs.push(`exclude+${e}`);
+    for (const t of x.topics) if (!s.topics.includes(t)) s.topics = [...s.topics, t], repairs.push(`topic+${t}`);
+    if (ctx.capture && !s.captureId) s.captureId = ctx.capture.id;
     return { op: ResearchOp.parse({ ...proposed, scope: s }), repairs };
   }
   if (proposed.operation === "revise_investigation") {
     const p = { ...proposed.scopePatch };
+    let baseRevision = proposed.baseRevision;
+    if (ctx.current && baseRevision !== ctx.current.revision) (baseRevision = ctx.current.revision), repairs.push(`baseRevision=${ctx.current.revision}`);
     if (x.priceMax !== undefined && p.priceMax !== x.priceMax) (p.priceMax = x.priceMax), repairs.push(`priceMax=${x.priceMax}`);
     if (x.priceMin !== undefined && p.priceMin !== x.priceMin) (p.priceMin = x.priceMin), repairs.push(`priceMin=${x.priceMin}`);
     if (x.brandOrigin && p.brandOrigin !== x.brandOrigin) (p.brandOrigin = x.brandOrigin), repairs.push(`brandOrigin=${x.brandOrigin}`);
-    const preserve = [...new Set([...proposed.preserve, ...x.preserve])];
-    if (preserve.length !== proposed.preserve.length) repairs.push(`preserve+${x.preserve.join(",")}`);
-    return { op: ResearchOp.parse({ ...proposed, scopePatch: p, preserve }), repairs };
+
+    // topics the rules recognised must be present (a model phrase that contains the topic counts: "sticky feel complaints")
+    const have = p.topics ?? ctx.current?.scope.topics ?? [];
+    const missingTopics = x.topics.filter((t) => !have.some((m) => m.toLowerCase().includes(t.toLowerCase())));
+    if (missingTopics.length) (p.topics = [...(p.topics ?? []), ...missingTopics]), repairs.push(`topic+${missingTopics.join(",")}`);
+
+    // exclusions only ever grow: a patch replaces the list, so merge with what is already excluded and what the rules heard
+    if (p.exclude || x.exclude.length) {
+      const merged = [...new Set([...(ctx.current?.scope.exclude ?? []), ...(p.exclude ?? []), ...x.exclude])];
+      if (merged.length !== (p.exclude ?? []).length || merged.some((e) => !(p.exclude ?? []).includes(e))) repairs.push(`exclude=${merged.join(",")}`);
+      p.exclude = merged;
+    }
+
+    // "preserve" is a promise about the user's own words: honoured only when they said to keep something
+    const preserve = x.keepCue ? [...new Set([...proposed.preserve, ...x.preserve])] : [];
+    if (preserve.length !== proposed.preserve.length || preserve.some((k) => !proposed.preserve.includes(k))) repairs.push(x.keepCue ? `preserve+${x.preserve.join(",")}` : "preserve dropped (no keep cue)");
+
+    // tasks the rules found in the words must run unless explicitly kept
+    const requestedTasks = [...new Set([...proposed.requestedTasks, ...x.tasks])].filter((k) => !preserve.includes(k));
+    return { op: ResearchOp.parse({ ...proposed, baseRevision, scopePatch: p, preserve, requestedTasks }), repairs };
   }
   return { op: proposed, repairs };
 }
 
-/** Rules first; a model only adds value where rules asked for clarification on wording they don't know. */
+/**
+ * AI-native understanding: when a model is available it proposes the operation first and the rules verify it.
+ * Without a model, or if it fails, errors, or returns something that is not a valid operation, the rules run alone.
+ *
+ * The rules keep authority over what they can decide deterministically:
+ *  - conflicting constraints, restore and export (a model may not turn these into something else);
+ *  - whether we are creating (no current investigation) or revising (one is open);
+ *  - a concrete operation they already found beats a model "clarify" (clarifications are only taken from the
+ *    model when the rules also cannot proceed, because its question is worded in the user's language).
+ */
 export async function compile(text: string, ctx: CompileContext = {}, model?: IntentModel): Promise<CompileResult> {
   const ruled = compileRules(text, ctx);
-  if (!model || ruled.operation !== "clarify" || ruled.reason === "conflicting_constraints") {
-    return { op: ruled, source: "rules", repairs: [] };
-  }
+  const byRules: CompileResult = { op: ruled, source: "rules", repairs: [] };
+  if (!model || (ruled.operation === "clarify" && ruled.reason === "conflicting_constraints")) return byRules;
   try {
     const raw = await model.propose(text, ctx);
     const parsed = ResearchOp.safeParse(raw);
-    if (!parsed.success) return { op: ruled, source: "rules", repairs: [] };
-    const { op, repairs } = guardModelOp(text, parsed.data);
+    if (!parsed.success) return byRules;
+    const proposed = parsed.data;
+
+    if (ruled.operation === "restore_revision" || ruled.operation === "export_investigation") {
+      if (proposed.operation === ruled.operation) {
+        // same operation: the rules' arguments (target revision, format) are the verified ones
+        return { op: ruled, source: "model+guard", repairs: JSON.stringify(proposed) === JSON.stringify(ruled) ? [] : [`${ruled.operation} arguments from rules`] };
+      }
+      return { op: ruled, source: "model+guard", repairs: [`operation=${ruled.operation}`] };
+    }
+    const open = Boolean(ctx.current);
+    if (!open && proposed.operation !== "create_investigation" && proposed.operation !== "clarify") return byRules;
+    if (open && proposed.operation === "create_investigation") return byRules;
+    if (proposed.operation === "clarify") return ruled.operation === "clarify" ? { op: proposed, source: "model", repairs: [] } : byRules;
+
+    const { op, repairs } = guardModelOp(text, proposed, ctx);
     return { op, source: repairs.length ? "model+guard" : "model", repairs };
   } catch {
-    return { op: ruled, source: "rules", repairs: [] };
+    return byRules;
   }
 }
