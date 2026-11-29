@@ -2,6 +2,9 @@
 
 Dated, newest first. Each entry: decision · why · what would change it.
 
+### 2026-11-30 · The public site deploys from Harsh's fork
+Vercel project `scout-cloud` (https://scout-cloud.vercel.app) builds production from https://github.com/harshsinha-12/scout `main`. Canonical pull requests stay on https://github.com/charan-rathore/scout. *Why:* the Vercel project is on Harsh's account, and that account's GitHub is the one connected to it. After each merge to canonical `main`, fast-forward the fork's `main` to the same commit so the live site and the canonical tree match. Do not force-push. *Revisit* if the project moves to a single repo or to Charan's Vercel team.
+
 ### 2026-11-30 · AI-native understanding: the model proposes, the rules verify
 `compile()` asks the model (Sarvam-105B, `sarvam-105b-conversations`) first and holds its proposal to what the user said: explicit price, brand origin, exclusions (which only ever grow), the category and topics the rules recognise, the open revision, and `preserve` (honoured only when the user said to keep something). The rules keep authority over restore, export, conflicting constraints and create-vs-revise, and a model "clarify" is taken only when the rules also cannot proceed (its question is worded in the user's language). No model, a failure, or junk output means the rules run alone. *Why:* real utterances (Hindi, code-mixed, new phrasings) are what rules cannot enumerate; wrong prices and stale evidence are what a model must never decide. *Evidence:* real calls on five spoken requests in 200 to 440 ms; the first run over-preserved tasks and dropped an exclusion, which is why the guard now owns `preserve` and exclusions. *Revisit* with the real-utterance benchmark (VOICE-02).
 

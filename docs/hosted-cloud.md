@@ -39,6 +39,10 @@ cannot see each other's investigations (there is no login yet; the id is the onl
 
 ## Run it
 
+Production builds from **https://github.com/harshsinha-12/scout** `main` (the GitHub account connected to this Vercel project). Canonical history stays on https://github.com/charan-rathore/scout. After a merge to canonical `main`, fast-forward the fork's `main` to that same commit. The steps and the no-force-push rule are in [AGENTS.md](../AGENTS.md).
+
+The CLI deploy below is the fallback when a Git push cannot run, or when only an environment variable changed:
+
 ```bash
 # redeploy (from the repo root, linked to the project)
 npx vercel@latest deploy --prod --yes
