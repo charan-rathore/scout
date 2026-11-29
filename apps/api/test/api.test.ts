@@ -72,6 +72,16 @@ describe("API: the full demo journey (replay mode)", () => {
     expect(out.files[0].content).toContain("# Creative brief");
   });
 
+  it("lets the user lower the search budget, never raise it, and records it on the run", async () => {
+    const r = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "Find similar sunscreen ads and check if customers complain about white cast", idempotencyKey: "budget-0001", budget: { maxCalls: 1 } } });
+    const v = await settle(app, r.json().investigation.id);
+    expect(v.run!.stats.maxCalls).toBe(1);
+    expect(v.run!.stats.externalCalls).toBeLessThanOrEqual(1);
+    expect(v.run!.status).toBe("partial");
+    const big = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "moisturiser ads sticky complaints", idempotencyKey: "budget-0002", budget: { maxCalls: 20 } } });
+    expect((await settle(app, big.json().investigation.id)).run!.stats.maxCalls).toBe(8);
+  });
+
   it("asks for clarification instead of guessing", async () => {
     const r = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "find more like this", idempotencyKey: "clarify-0001" } });
     expect(r.statusCode).toBe(422);

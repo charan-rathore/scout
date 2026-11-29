@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Rewind, SqlStore, coreMigrationSql, pgPoolClient, pgliteClient, type SqlClient } from "@scout/rewind";
-import { ReplayProvider, TregProvider, type ReplayFixture, type ResearchProvider } from "@scout/research";
+import { ReplayProvider, SqlResponseCache, TregProvider, type ReplayFixture, type ResearchProvider } from "@scout/research";
 import { buildApp, SqlCaptures } from "./app.js";
 import { loadConfig } from "./config.js";
 
@@ -37,6 +37,7 @@ const app = await buildApp({
   budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
   composio: cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
   storeKind: kind,
+  cacheFor: (projectId) => new SqlResponseCache(db, projectId),
   logger: true,
 });
 await app.listen({ port: cfg.PORT, host: cfg.HOST });
