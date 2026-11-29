@@ -956,3 +956,8 @@
     transition: none;
   }
 }
+
+.variants {
+  color: var(--ochre);
+  font-weight: 600;
+}
