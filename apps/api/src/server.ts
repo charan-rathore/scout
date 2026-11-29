@@ -27,7 +27,19 @@ function provider(): ResearchProvider {
   return new ReplayProvider(fixture, { latencyMs: cfg.SCOUT_REPLAY_LATENCY_MS });
 }
 
+async function ai() {
+  const { SarvamAIClient } = await import("sarvamai");
+  const { createAi, createLimits } = await import("./ai/index.js");
+  const sarvam = cfg.SARVAM_API_KEY ? (new SarvamAIClient({ apiSubscriptionKey: cfg.SARVAM_API_KEY }) as unknown as import("./ai/index.js").SarvamLike) : undefined;
+  return {
+    ai: createAi({ sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL }),
+    limits: cfg.AI_GATEWAY_LIMITS === "on" ? createLimits({ perIpPerMinute: cfg.AI_PER_IP_PER_MINUTE, dailyCalls: cfg.AI_DAILY_CALLS }) : undefined,
+    tier: sarvam ? "own key" : cfg.SCOUT_AI_GATEWAY_URL ? "scout cloud" : "off",
+  };
+}
+
 const { db, kind } = await database();
+const aiStack = await ai();
 const app = await buildApp({
   rewind: new Rewind(new SqlStore(db)),
   provider: provider(),
@@ -36,8 +48,11 @@ const app = await buildApp({
   allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
   budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
   composio: cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
+  ai: aiStack.ai,
+  aiLimits: aiStack.limits,
+  trustProxy: cfg.TRUST_PROXY === "on",
   storeKind: kind,
   logger: true,
 });
 await app.listen({ port: cfg.PORT, host: cfg.HOST });
-app.log.info(`Scout API · mode=${cfg.SCOUT_MODE} · store=${kind}`);
+app.log.info(`Scout API · mode=${cfg.SCOUT_MODE} · store=${kind} · ai=${aiStack.tier}${aiStack.limits ? " (limits on)" : ""}`);

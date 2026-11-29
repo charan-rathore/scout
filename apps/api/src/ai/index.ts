@@ -1,0 +1,104 @@
+import type { CompileContext, IntentModel } from "@scout/compiler";
+import { gatewayProviders } from "./gateway.js";
+import { sarvamProviders, type SarvamLike } from "./sarvam.js";
+import type { AiLang, AiProviders, Capabilities, Speech, Tier, Transcript } from "./types.js";
+
+export * from "./types.js";
+export { createLimits, type Limits } from "./limits.js";
+export { sarvamProviders, sarvamIntentModel, extractJson, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
+export { gatewayProviders, GatewayError } from "./gateway.js";
+
+export interface AiOptions {
+  /** Our own Sarvam client (built from SARVAM_API_KEY). When present, AI runs `direct`. */
+  sarvam?: SarvamLike;
+  sttMode?: string;
+  /** A hosted Scout API holding the keys. Used when there is no key of our own. */
+  gatewayUrl?: string;
+  fetch?: typeof fetch;
+  now?: () => number;
+}
+
+export interface Ai {
+  capabilities(): Promise<Capabilities>;
+  transcribe(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<(Transcript & { tier: Tier }) | null>;
+  speak(text: string, lang: AiLang): Promise<(Speech & { tier: Tier }) | null>;
+  /** A model for the compiler, or undefined when no AI is reachable (the rules then run alone). */
+  intentModel(): IntentModel | undefined;
+}
+
+const DOWN_FOR_MS = 30_000;
+const CAPS_TTL_MS = 30_000;
+
+/**
+ * The fallback ladder, decided per call:
+ *   1. our own key (direct)  ->  2. the hosted Scout cloud (gateway)  ->  3. off (the app falls back to browser speech + rules).
+ * A failing tier is skipped for 30 s so a dead gateway does not slow every request.
+ */
+export function createAi(opts: AiOptions): Ai {
+  const now = opts.now ?? Date.now;
+  const direct: AiProviders | undefined = opts.sarvam ? sarvamProviders(opts.sarvam, { sttMode: opts.sttMode }) : undefined;
+  const gw = opts.gatewayUrl ? gatewayProviders(opts.gatewayUrl, opts.fetch) : undefined;
+  let gwDownUntil = 0;
+  let capsCache: { at: number; value: Capabilities } | undefined;
+
+  const gwUsable = () => gw && now() >= gwDownUntil;
+  const gwFailed = () => {
+    gwDownUntil = now() + DOWN_FOR_MS;
+    capsCache = undefined;
+  };
+
+  async function viaLadder<T>(pick: (p: AiProviders) => ((...a: never[]) => Promise<T>) | undefined, run: (p: AiProviders) => Promise<T>): Promise<{ value: T; tier: Tier } | null> {
+    if (direct && pick(direct)) {
+      try {
+        return { value: await run(direct), tier: "direct" };
+      } catch {
+        /* out of credits or a provider error: try the next tier */
+      }
+    }
+    if (gw && gwUsable() && pick(gw)) {
+      try {
+        return { value: await run(gw), tier: "gateway" };
+      } catch {
+        gwFailed();
+      }
+    }
+    return null;
+  }
+
+  return {
+    async capabilities() {
+      if (direct) return { transcribe: "direct", speak: "direct", understand: "direct", label: "Sarvam" };
+      const off: Capabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
+      if (!gw || !gwUsable()) return off;
+      if (capsCache && now() - capsCache.at < CAPS_TTL_MS) return capsCache.value;
+      const remote = await gw.capabilities();
+      if (!remote) {
+        gwFailed();
+        return off;
+      }
+      const t = (x: Tier): Tier => (x === "off" ? "off" : "gateway");
+      const value: Capabilities = { transcribe: t(remote.transcribe), speak: t(remote.speak), understand: t(remote.understand), label: "Scout cloud" };
+      capsCache = { at: now(), value };
+      return value;
+    },
+    async transcribe(audio, mime, lang) {
+      const r = await viaLadder((p) => p.transcribe, (p) => p.transcribe!(audio, mime, lang));
+      return r ? { ...r.value, tier: r.tier } : null;
+    },
+    async speak(text, lang) {
+      const r = await viaLadder((p) => p.speak, (p) => p.speak!(text, lang));
+      return r ? { ...r.value, tier: r.tier } : null;
+    },
+    intentModel() {
+      if (!direct?.understand && !gw) return undefined;
+      return {
+        name: "ladder:understand",
+        async propose(text: string, ctx: CompileContext) {
+          const r = await viaLadder((p) => p.understand?.propose as never, (p) => p.understand!.propose(text, ctx));
+          if (!r) throw new Error("no AI backend reachable");
+          return r.value;
+        },
+      };
+    },
+  };
+}

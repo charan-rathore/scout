@@ -1,0 +1,95 @@
+import type { CompileContext, IntentModel } from "@scout/compiler";
+import type { AiLang, AiProviders, Speech, Transcript } from "./types.js";
+
+/** The slice of the Sarvam SDK we use, so tests can fake it. The real SarvamAIClient satisfies it. */
+export interface SarvamLike {
+  speechToText: { transcribe(req: { file: File; model?: string; mode?: string; language_code?: string }): Promise<{ transcript: string; language_code?: string }> };
+  textToSpeech: { convert(req: { text: string; language_code: string; model?: string; speaker?: string; output_audio_codec?: string }): Promise<{ audios: string[] }> };
+  chat: { completions(req: { model: string; messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; temperature?: number; max_tokens?: number }): Promise<{ choices: Array<{ message?: { content?: string | null } }> }> };
+}
+
+export const SARVAM_MODELS = { stt: "saaras:v4", tts: "bulbul:v3", chat: "sarvam-105b-conversations" } as const;
+
+const EXT: Array<[RegExp, string]> = [
+  [/webm/i, "webm"],
+  [/ogg|opus/i, "ogg"],
+  [/mp4|m4a|aac/i, "mp4"],
+  [/wav/i, "wav"],
+  [/mpeg|mp3/i, "mp3"],
+];
+const extFor = (mime: string) => EXT.find(([re]) => re.test(mime))?.[1] ?? "webm";
+
+/** The model's job: turn one spoken instruction into a ResearchOp proposal. Rules verify it afterwards (see guardModelOp). */
+export const INTENT_SYSTEM_PROMPT = `You convert ONE spoken instruction from an Indian small-business owner (Hindi, English or Hinglish; it may be transcribed in Devanagari) into ONE JSON object. Output JSON only: no prose, no code fences.
+
+Operations:
+- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<product category, e.g. sunscreen>","topics":["<customer problem/angle, e.g. white cast>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"]}  (requestedTasks default: comparable_ads and consumer_discussions)
+- revise_investigation (only if "current" is given): {"operation":"revise_investigation","baseRevision":<current.revision>,"scopePatch":{<only fields that change; null removes priceMax/priceMin>},"preserve":[<tasks the user said to keep>],"requestedTasks":[<tasks to run>]}
+- restore_revision: {"operation":"restore_revision","baseRevision":<current.revision>,"targetRevision":<n>}   ("go back to the original" = 1)
+- export_investigation: {"operation":"export_investigation","revision":<current.revision>,"format":"markdown"|"obsidian"|"google_docs"}
+- clarify: {"operation":"clarify","reason":"ambiguous_reference"|"missing_category"|"unsupported"|"conflicting_constraints","question":"<short question in the user's language>","options":[<up to 4 short options>]}
+
+Rules:
+- Amounts are rupees ("1.5k" = 1500, "paanch sau" = 500, "पाँच सौ" = 500). Never invent a number, brand or category the user did not say.
+- If "current" is given, the user is continuing that investigation: use revise_investigation (or restore/export). Use create_investigation only if "current" is null.
+- "preserve" lists tasks ONLY when the user explicitly says to keep them ("keep", "rehne do", "same rakho"). Otherwise use [].
+- "exclude" holds brands/terms the user wants removed ("not X", "X nahi", "X hata do"). In a revise, scopePatch.exclude is the FULL new list.
+- Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check.
+- If they say "this"/"yeh"/"isi" and no capture is given, use clarify, and write the question in the user's language.
+
+Examples (utterance + current -> output):
+"only under 500, keep the customer research" + current rev 1 -> {"operation":"revise_investigation","baseRevision":1,"scopePatch":{"priceMax":500},"preserve":["consumer_discussions"],"requestedTasks":["price_check"]}
+"Lakmé ko hata do aur sticky feel dekho" + current rev 2 -> {"operation":"revise_investigation","baseRevision":2,"scopePatch":{"exclude":["Lakmé"],"topics":["sticky feel"]},"preserve":[],"requestedTasks":["consumer_discussions"]}
+"find moisturiser ads, customers say sticky" + current null -> {"operation":"create_investigation","scope":{"objective":"find moisturiser ads, customers say sticky","market":"IN","category":"moisturiser","topics":["sticky feel"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}`;
+
+/** Pull the first JSON object out of a model reply (tolerates code fences and <think> blocks). */
+export function extractJson(reply: string): unknown {
+  const cleaned = reply.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/```(?:json)?/gi, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("no JSON object in model reply");
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+const SPEAKER: Record<AiLang, string | undefined> = { "hi-IN": undefined, "en-IN": undefined }; // model default voices; tune after a listening test
+
+export function sarvamIntentModel(client: SarvamLike): IntentModel {
+  return {
+    name: `sarvam:${SARVAM_MODELS.chat}`,
+    async propose(text: string, ctx: CompileContext) {
+      const user = JSON.stringify({
+        utterance: text,
+        current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
+        capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
+      });
+      const r = await client.chat.completions({
+        model: SARVAM_MODELS.chat,
+        temperature: 0,
+        max_tokens: 700,
+        messages: [
+          { role: "system", content: INTENT_SYSTEM_PROMPT },
+          { role: "user", content: user },
+        ],
+      });
+      return extractJson(r.choices[0]?.message?.content ?? "");
+    },
+  };
+}
+
+export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } = {}): AiProviders {
+  return {
+    name: "sarvam",
+    async transcribe(audio, mime, lang): Promise<Transcript> {
+      const file = new File([audio], `clip.${extFor(mime)}`, { type: mime.split(";")[0] || "audio/webm" });
+      const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });
+      return { text: (r.transcript ?? "").trim(), language: r.language_code, provider: `sarvam:${SARVAM_MODELS.stt}` };
+    },
+    async speak(text, lang): Promise<Speech> {
+      const r = await client.textToSpeech.convert({ text, language_code: lang, model: SARVAM_MODELS.tts, speaker: SPEAKER[lang], output_audio_codec: "mp3" });
+      const b64 = r.audios?.[0];
+      if (!b64) throw new Error("Sarvam returned no audio");
+      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: `sarvam:${SARVAM_MODELS.tts}` };
+    },
+    understand: sarvamIntentModel(client),
+  };
+}
