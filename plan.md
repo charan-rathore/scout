@@ -223,7 +223,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
-| RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | doing | AC: primary sources, mapped to code and measurable follow-ups |
+| RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -394,6 +394,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · RES-01 research and evaluation handoff
+- Restored the missing research reference from the handover as a current code-linked design. It maps precise dependency traces, early cutoff, optional demand-driven work, claim provenance and source-media alignment to Scout’s existing boundaries.
+- Checked the cited primary sources and repository file references. The synthetic replay scenario and RES-CANON regression provide the initial controls. No new performance or customer result is claimed.
+- Future early-cutoff work needs output and current-receipt parity against full recomputation. Media Fingerprint needs authorized sample validation, and voice onboarding needs a consented user evaluation.
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
