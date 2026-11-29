@@ -66,6 +66,9 @@ importers:
       pg:
         specifier: ^8.16.0
         version: 8.23.1
+      sarvamai:
+        specifier: ^1.1.23
+        version: 1.1.23
       zod:
         specifier: ^3.25.0
         version: 3.25.76
@@ -994,6 +997,10 @@ packages:
     resolution: {integrity: sha512-b3rppTKm9T+PsVCBEOUR46GWI7fdOs00VKZ1+9c1EWDaDMvjQc6tUwuFyIprgGgTcWoVHSKrU8H31ZHA2e0RHA==}
     engines: {node: '>=10'}
 
+  sarvamai@1.1.23:
+    resolution: {integrity: sha512-7qbnCBehMnU9P30Pi396r+shcZOjTxcAgo/aWNpJibJ1+XAhkmU/xIDG9P6iQPnWK0pLWD9iB5JvsNkJJK7+Mg==}
+    engines: {node: '>=18.0.0'}
+
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
@@ -1161,6 +1168,18 @@ packages:
     resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
     engines: {node: '>=8'}
     hasBin: true
+
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
 
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
@@ -1947,6 +1966,13 @@ snapshots:
 
   safe-stable-stringify@2.5.0: {}
 
+  sarvamai@1.1.23:
+    dependencies:
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   scheduler@0.28.0: {}
 
   secure-json-parse@4.1.1: {}
@@ -2091,6 +2117,8 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  ws@8.23.1: {}
 
   xtend@4.0.2: {}
 
