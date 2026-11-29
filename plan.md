@@ -187,6 +187,29 @@ Ownership is a proposal until Charan confirms it (§15).
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
+### Now: the next ten (2026-11-29)
+
+Five are Claude's; five are open for Codex or ChatGPT. Claim one by putting your name in *Owner* in the same PR that starts it. Every item follows the same procedure:
+
+1. `git checkout main && git pull`, then `git checkout -b <agent>/<ID>-short-name` (e.g. `codex/SARVAM-01-stt`).
+2. Read §4 (architecture), §5 (who owns which files) and the item's *Steps*. Keep changes inside the files it names.
+3. Write the test first; it should fail. Make it pass. `pnpm check` (typecheck + tests + build) must be green.
+4. Keys: read them only through `apps/api/src/config.ts`. Add the name to `.env.example`, §13 and the README vault table. Never commit a value.
+5. Open a PR using the template. Update this table's *Status*, §1 if the headline changed, and add a §16 run-log entry. CI and review must pass before merge.
+
+| ID | Lane | Item | Steps | AC / tests | Status |
+|---|---|---|---|---|---|
+| OPS-02 | Claude | Vercel: static web + `/v1` function, key vault | `scripts/vercel-build.mjs`, `apps/api/src/{bootstrap,vercel}.ts` | Bundled function passes an end-to-end smoke run (create → completed → stats). `/v1/health.integrations` shows booleans only | **doing**: code done, owner must import the repo on Vercel (§15) |
+| RES-01 | Claude | `docs/research.md`: papers and articles on incremental recomputation, provenance, deep-research agents, response caching; what Treg is and how it bills | New doc, linked from architecture.md | Every claim cites a source; each idea maps to a Scout file or a backlog ID | todo |
+| WEB-08 | Claude | Type, colour and alignment pass after a review of hume.ai and the other references | `apps/web/src/styles/*`, `landing/*`, `docs/design-system.md` | Screenshots at 1440 and 390 px before/after; WCAG AA contrast on all text; no layout shift | todo |
+| LLM-01 | Claude | OpenAI intent model behind the existing rule guard | `packages/compiler` adapter + `OPENAI_API_KEY`; guard stays authoritative | Model output that drops a spoken constraint is rejected (unit test with a stub model); no key → rules only | todo |
+| EVAL-04 | Claude | Live Treg run on the deployed preview; real numbers into README | needs `TREG_TOKEN`, `DATABASE_URL` in Vercel | Benchmark D numbers recorded with date, cost and call ids; replay numbers stay labelled | todo |
+| SARVAM-01 | Codex / ChatGPT | Server-side Hindi/Hinglish speech-to-text via Sarvam | `POST /v1/transcribe` (audio in memory only, never stored) → `apps/web/src/lib/voice*.ts` uses it when health says `sarvam: true` | Test with a stub HTTP server; audio never written to disk or DB; browser SpeechRecognition stays the fallback | open |
+| BOLNA-01 | Codex / ChatGPT | Voice-agent follow-up call: "call me when the run is done" | Bolna agent config in `docs/`, a `POST /v1/investigations/:id/callback` that only queues with explicit opt-in | Never calls without a confirmed number and consent flag; test with stubbed Bolna client | open |
+| WEB-07 | Codex / ChatGPT | Sparkline of calls saved by reuse on the live board | `apps/web/src/landing/LiveBoard.tsx`; data from `/v1/stats` only | Renders with 0, 1 and 50 points; reduced-motion respected; no fake points | open |
+| CI-01 | Codex / ChatGPT | Playwright smoke test in CI against `.vercel/output` | New job in `.github/workflows/ci.yml`; serve static + function like `/tmp/smoke` in the OPS-02 PR | Landing renders, `/app` loads, one replay investigation completes; screenshots uploaded as artifacts | open |
+| EV-04 | Codex / ChatGPT | Prompt-injection eval: hostile text inside fetched ads/posts | `evals/` fixture with injected instructions; assert synthesis never follows them and evidence is quoted, not executed | New eval in CI; fails if any injected instruction reaches the plan or brief | open |
+
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -261,8 +284,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
-| DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
-| DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
+| DEP-01 | P0 | Web on Vercel (see OPS-02) | Claude | | **doing** | AC: landing loads < 2 s on 4G throttle |
+| DEP-02 | P0 | API as a Vercel Function (OPS-02); long-running host only if SSE proves necessary | Claude | DB-01 | **doing** | AC: polling fallback verified on the preview; SSE is a hint, not required |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
 | EVAL-01 | P0 | Benchmark A in CI | Claude | | done | vitest |
 | EVAL-02 | P0 | Benchmark B (Rewind invariants) in CI | Claude | | done | vitest |
@@ -340,24 +363,30 @@ Copy `.env.example` → `.env` (never commit `.env`). The API reads:
 | `ALLOWED_ORIGINS` | CORS for the web app's URL | |
 | `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID` | Google Docs export | Charan: Composio account, link Google |
 | `BUDGET_MAX_CALLS`, `BUDGET_MAX_COST_MICRO_USD` | per-run limits | |
-| `VITE_SCOUT_API` (web) | API base URL when not same-origin | |
+| `SARVAM_API_KEY`, `OPENAI_API_KEY`, `BOLNA_API_KEY` | reserved for SARVAM-01, LLM-01, BOLNA-01; today they only flip `/v1/health.integrations` | Charan |
+| `DATABASE_SSL`, `DATABASE_CA_CERT` | Postgres TLS mode / CA | |
+| `VITE_SCOUT_API` (web) | API base URL when not same-origin (not needed on Vercel) | |
 
-Accounts: GitHub (done), Treg, Supabase, Composio, Vercel, an API host, optionally Wispr developer platform (approval). Never paste keys into chat, issues, or fixtures.
+Accounts: GitHub (done), Treg, Supabase, Composio, Vercel, an API host, optionally Wispr developer platform (approval). Never paste keys into chat, issues, or fixtures. **On Vercel the vault is Project → Settings → Environment Variables (type Sensitive).** Procedure in the README.
 
 ---
 
 ## 14. Deployment
 
-1. **Database:** Supabase project → run `supabase/migrations/0001_core.sql` (SQL editor) → later `0002_supabase_rls.sql`.
-2. **API:** any long-running Node 20+ host. Command `pnpm install && pnpm --filter @scout/api start`. Env from §13. Health check `/v1/health`. (Vercel serverless is a poor fit: runs execute after the response and SSE needs a live connection.)
-3. **Web:** Vercel, root `apps/web`, build `pnpm --filter @scout/web build`, output `apps/web/dist`, env `VITE_SCOUT_API=<api url>`. Add a rewrite of `/app` → `/index.html`.
-4. **Media worker:** runs locally or in Colab on authorised files; commit fingerprint JSON, never the media.
-Check each host's current free tier before choosing; record the choice in docs/decisions.md.
+**One Vercel project at the repo root** (`vercel.json` → `node scripts/vercel-build.mjs`, Build Output API v3):
+- `static/` ← `apps/web/dist`; `/app/*` rewrites to `index.html`.
+- `functions/v1.func` ← esbuild bundle of `apps/api/src/vercel.ts`; all `/v1/*` routes go there. Runs that continue after a 202 are kept alive with `waitUntil`; `maxDuration` 60 s.
+- Without `DATABASE_URL` the function uses an in-memory store (health says *ephemeral*); different instances won't share state, so set `DATABASE_URL` for anything you show.
+- SSE works only when the poll and the run land on the same instance; the web app's 900 ms polling is the source of truth, events are hints.
+- Verify locally: `node scripts/vercel-build.mjs`, then serve `.vercel/output` as in the OPS-02 smoke test.
+
+Database: Supabase → `DATABASE_URL=<session pooler URI> pnpm db:migrate`. Media worker: local or Colab on authorised files; commit fingerprint JSON, never media. Docker Compose (`:8080`) remains the offline path.
 
 ---
 
 ## 15. Open decisions and owner actions
 
+- [ ] **Import the repo on Vercel** (the Vercel connector got 403 creating projects): vercel.com/new → import `charan-rathore/scout` → leave Root Directory empty, framework *Other*; `vercel.json` sets the build. Then add keys under Settings → Environment Variables (README table). `main` deploys once the `claude/WEB-06-landing-v2` PR is merged; until then use that branch's preview URL.
 - [ ] **Invite `harshsinha-12`** as a collaborator (Settings → Collaborators). The workspace's GitHub proxy blocked the invite API.
 - [ ] **Branch protection for `main`** (the proxy blocked the API, so set it by hand): Settings → Branches → Add rule `main` → require a pull request (1 approval, code owners, dismiss stale approvals) → require status checks `node`, `python`, `rules`, `dependencies` (strict) → block force pushes and deletion. Leave "Do not allow bypassing" off so you can merge your own PRs as admin until Harsh can review.
 - [ ] Enable **Dependency graph** (Settings → Code security → Dependency graph). The `pr-hygiene / dependencies` check fails until it is on; it is deliberately left blocking.
@@ -374,6 +403,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-29 (23:50 IST) · Claude (Opus 5.5) · Vercel deploy + key vault (OPS-02)
+- Added: shared `bootstrap.ts`, Vercel function entry with `waitUntil`, Build Output API script, root `vercel.json`; `SARVAM/OPENAI/BOLNA_API_KEY` in config; `/v1/health.integrations` (booleans). README vault procedure; §8 "next ten" backlog with lanes and steps; §13–§15 updated.
+- Verified: `pnpm typecheck`, 93 tests pass; bundled function served locally: health → create (201) → run completed → stats counted 1 run.
+- Blocked: Vercel connector returned 403 on project creation (account is Hobby, connector lacks create rights). Owner imports the repo (§15). No keys were handled.
+- Next: RES-01, WEB-08, then LLM-01.
 
 ### 2026-11-29 (late) · Claude (Opus 5.5) · landing v2, live board, backend controls, PR process
 - **Changed:** owner rejected landing v1; three directions mocked (Paper & Ink / The Set / Night Canvas), owner chose A+B. Rebuilt the landing: "Say what you saw. Know what works." hero with the real compiler in one input; our own superellipse icon tiles on underdamped springs; product window that lays flat on scroll; odometer metrics (only provable numbers); rani-pink Set with the Catmull-Rom camera rail, paper props, marigold threads, a cream koi and a BFCM-style ticker ribbon on a Bézier (`textPath`); "Scout, live" board with a canvas text globe fed by new `GET /v1/stats`; receipts, FAQ, closing. Backend: `SqlResponseCache` (research_cache), user search budget (contracts 0.2.0) with per-run receipts, `/v1/stats`, `pnpm db:migrate`. Tokens moved to ink + marigold + rani. Process: CODEOWNERS, pr-hygiene workflow (plan.md must change, PR size, contract bump, dependency review), claude-review workflow, REVIEW.md, CONTRIBUTING rewritten around this one living doc.
