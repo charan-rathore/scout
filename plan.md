@@ -247,6 +247,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
+| WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
 | WEB-07 | P1 | Live board: show recent runs as a sparkline (orders-per-10s style) from `/v1/stats` history | | WEB-06 | todo | AC: no content exposed; works offline-state |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
