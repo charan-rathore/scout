@@ -21,7 +21,7 @@ Use **Chrome or Edge** (the microphone needs the browser's speech recognition; `
 
 Then tap the mic again and say *"Actually, focus on products below ₹500, but keep the earlier customer research."* In Hindi: *"असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो"*. No microphone? Type the same sentences into the box.
 
-It starts in **replay mode** on a local database kept in a Docker volume, and says so on screen and out loud. A feature that needs a key (live research, Google Docs) shows that it is not configured instead of failing. [.env.example](.env.example) lists every variable. To use another port: `SCOUT_PORT=9000 docker compose up`.
+It starts in **replay mode** on a local database kept in a Docker volume, and says so on screen and out loud. A feature that needs a key (live research, Google Docs) shows that it is not configured instead of failing. [.env.example](.env.example) lists every variable. The app is on port **8080** (`ports: - "8080:80"` in [docker-compose.yml](docker-compose.yml)); change the left number to use another port.
 
 ### Develop without Docker
 
