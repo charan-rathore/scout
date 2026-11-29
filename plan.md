@@ -247,7 +247,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
-| WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | doing | AC: 0, 1 and 50 real points; offline and reduced motion |
+| WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | review | AC: 0, 1 and 50 real points; offline and reduced motion |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
 | WEB-04 | P1 | Playwright test in CI for the journey (replay) | Codex | | todo | AC: CI green with screenshots as artifacts |
@@ -393,6 +393,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · WEB-07 live reuse trend
+- The board plots up to 50 observed `/v1/stats` snapshots since page load. It starts with a dot, skips repeated responses and hides the chart when offline. No animation or fabricated history.
+- Node 22 `pnpm check` passed (154 tests). At 1440 and 390 px, the production web preview showed a sample point, then a trend after actual replay investigations and revisions incremented the API totals. Offline chart removal and reduced-motion rendering passed. Inspected both screenshots.
+- Live provider data and historical trends across browsing sessions were not exercised.
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
