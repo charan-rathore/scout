@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.2.0";
+export const CONTRACTS_VERSION = "0.3.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -171,6 +171,8 @@ export const Evidence = z.object({
       startedAt: z.string().optional(),
       engagement: z.number().nonnegative().optional(),
       matchedTopics: z.array(z.string()).optional(),
+      /** Ads only: how many near-identical ads from the same advertiser were collapsed into this one (>= 2). */
+      variants: z.number().int().min(2).optional(),
     })
     .default({}),
   provenance: z.object({

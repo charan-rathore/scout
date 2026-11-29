@@ -32,9 +32,33 @@ Open [the sunscreen demo](http://localhost:8080/app?demo=sunscreen) in Chrome or
 4. Say “Actually, focus on products below ₹500, but keep the earlier customer research.” Or, in Hindi: “असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो”.
 5. Inspect the changes, then say “Go back to the original” to restore an earlier revision. Make a brief or export the knowledge as an Obsidian vault.
 
-Voice uses the browser's speech recognition and speech synthesis (Hindi or Indian English). Typing and dictating into the focused text field with Wispr Flow are alternatives. No Wispr developer API is required. Browser speech recognition may send audio to the browser vendor; Scout does not store that audio. Microphone access, network and installed speech voices vary by device.
+Voice runs through the AI ladder described under [AI](#ai): with a Sarvam key or the Scout cloud the browser records a clip and Sarvam transcribes it (any browser, including phones); otherwise it uses the browser's own speech recognition and synthesis (Hindi or Indian English). Typing and dictating into the focused text field with Wispr Flow are alternatives. No Wispr developer API is required. Browser speech recognition may send audio to the browser vendor; Scout does not store that audio. Microphone access, network and installed speech voices vary by device.
 
 [Full demo script and fallbacks](docs/demo.md).
+
+## AI
+
+Scout is AI-native and still starts with no keys. Each AI feature is served from the first tier that works:
+
+| Tier | When | Serves |
+|---|---|---|
+| **Own key** | `SARVAM_API_KEY` is set | Saaras v4 speech to text, Bulbul v3 speech, Sarvam-105B understanding, called directly |
+| **Scout cloud** | no key, `SCOUT_AI_GATEWAY_URL` set | the same calls, forwarded to a hosted Scout API that holds the keys (rate-limited, audio not stored) |
+| **Offline** | neither, or both unreachable | browser speech, the rule compiler, recorded replay data |
+
+A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*, *Offline mode*). A failing tier is skipped for 30 seconds and the next one takes over, so nothing breaks mid-demo. Server speech works in any browser, including phones; browser speech needs Chrome or Edge.
+
+Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
+
+## Voice
+
+| | |
+|---|---|
+| **Speech in** | With AI available: Sarvam Saaras v4 on a recorded clip (stops when you stop speaking, live level meter; works on any browser). Otherwise the browser's SpeechRecognition (Chrome/Edge) with live transcript. Hindi (`hi-IN`) or Indian English (`en-IN`) switch; optional *send when I stop*. |
+| **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
+| **Speech out** | Bulbul v3 (Sarvam) audio when AI is available, otherwise the device voice via speechSynthesis. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
+| **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
+| **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
 
 ## Architecture
 

@@ -44,6 +44,39 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
 
 export const key = () => `k_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
+export type AiTier = "direct" | "gateway" | "off";
+export interface AiCapabilities {
+  transcribe: AiTier;
+  speak: AiTier;
+  understand: AiTier;
+  /** For the badge: "Sarvam", "Scout cloud" or "Offline (browser speech and rules)". */
+  label: string;
+}
+export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
+
+/** Server-side speech (Sarvam, directly or through the Scout cloud). Every call can fail; callers fall back to the browser. */
+export const aiApi = {
+  capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
+
+  async transcribe(audio: Blob, lang: string): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio });
+    } catch {
+      throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
+    }
+    const json = (await res.json().catch(() => ({}))) as { error?: ApiError["error"] } & { text?: string; language?: string; provider?: string; tier?: string };
+    if (!res.ok) throw new ScoutApiError(res.status, json.error?.code ?? "internal", json.error?.message ?? `HTTP ${res.status}`, json.error?.details);
+    return { text: json.text ?? "", language: json.language, provider: json.provider ?? "", tier: json.tier ?? "" };
+  },
+
+  async speak(text: string, lang: string): Promise<Blob> {
+    const res = await fetch(`${BASE}/v1/ai/speak`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ text, lang }) });
+    if (!res.ok) throw new ScoutApiError(res.status, "provider_unavailable", `speech unavailable (${res.status})`);
+    return res.blob();
+  },
+};
+
 export interface Health {
   ok: boolean;
   mode: "live" | "replay";

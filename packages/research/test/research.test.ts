@@ -197,3 +197,23 @@ describe("SqlResponseCache (Postgres)", () => {
     expect(await expired.get("replay:synthetic|k")).toBeUndefined();
   });
 });
+
+describe("ad variants (real ads repeat the same creative)", () => {
+  const ctx = { provider: "p", endpoint: "e", mode: "replay", retrievedAt: "2026-11-30T00:00:00.000Z" } as never;
+  const copy = "Sunscreen that feels light on skin, yet strong on sun! SPF 50+ with new age UV filters";
+  const ad = (id: string, over: Record<string, unknown> = {}) => ({ id, pageName: "Dot & Key", text: copy, sourceUrl: `https://www.facebook.com/ads/library/?id=${id}`, ...over });
+
+  it("collapses identical copy from one advertiser into one card and says how many it stands for", () => {
+    const ev = normaliseAds({ ads: [ad("1"), ad("2"), ad("3"), ad("4", { pageName: "Foxtale" }), ad("5", { text: "A completely different creative about SPF 30 and a matte finish" })] }, ctx, []);
+    expect(ev).toHaveLength(3);
+    expect(ev[0]!.attributes.variants).toBe(3);
+    expect(ev.find((e) => e.attributes.brand === "Foxtale")!.attributes.variants).toBeUndefined();
+    expect(ev.filter((e) => e.attributes.brand === "Dot & Key")).toHaveLength(2);
+  });
+
+  it("is case and whitespace insensitive, keeps the first one, and never merges ads that have no copy", () => {
+    const ev = normaliseAds({ ads: [ad("1"), ad("2", { text: copy.toUpperCase().replace(/ /g, "  ") }), ad("3", { text: "" }), ad("4", { text: "" })] }, ctx, []);
+    expect(ev.map((e) => e.url)).toEqual(["https://www.facebook.com/ads/library/?id=1", "https://www.facebook.com/ads/library/?id=3", "https://www.facebook.com/ads/library/?id=4"]);
+    expect(ev[0]!.attributes.variants).toBe(2);
+  });
+});
