@@ -360,6 +360,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - [ ] **Invite `harshsinha-12`** as a collaborator (Settings → Collaborators). The workspace's GitHub proxy blocked the invite API.
 - [ ] **Branch protection for `main`** (the proxy blocked the API, so set it by hand): Settings → Branches → Add rule `main` → require a pull request (1 approval, code owners, dismiss stale approvals) → require status checks `node`, `python`, `rules`, `dependencies` (strict) → block force pushes and deletion. Leave "Do not allow bypassing" off so you can merge your own PRs as admin until Harsh can review.
+- [ ] Enable **Dependency graph** (Settings → Code security → Dependency graph). The `pr-hygiene / dependencies` check fails until it is on; it is deliberately left blocking.
 - [ ] Add repo secret `ANTHROPIC_API_KEY` to switch on the automated PR review (`claude-review` workflow).
 - [ ] Review and merge PR for `claude/WEB-06-landing-v2`.
 - [ ] Confirm module ownership in §5.
