@@ -20,6 +20,15 @@ const Env = z.object({
   COMPOSIO_API_KEY: z.string().optional(),
   COMPOSIO_USER_ID: z.string().optional(),
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
+  /** AI ladder: our own Sarvam key -> the hosted Scout cloud -> off (browser speech + rules). */
+  SARVAM_API_KEY: z.string().optional(),
+  SARVAM_STT_MODE: z.enum(["transcribe", "codemix", "translit", "verbatim"]).default("codemix"),
+  SCOUT_AI_GATEWAY_URL: z.string().url().optional(),
+  /** Turn on only for the hosted gateway: per-IP and daily caps on the /v1/ai routes. */
+  AI_GATEWAY_LIMITS: z.enum(["on", "off"]).default("off"),
+  AI_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(20),
+  AI_DAILY_CALLS: z.coerce.number().int().positive().default(1500),
+  TRUST_PROXY: z.enum(["on", "off"]).default("off"),
 });
 export type Config = z.infer<typeof Env>;
 

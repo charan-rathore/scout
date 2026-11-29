@@ -48,6 +48,9 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | **Voice in/out (Round 2 core)**: mic (hi-IN / en-IN), live transcript, send-on-silence, spoken replies, spoken clarifications, replay label out loud, fallbacks | **done, scripted-speech verified** | `apps/web/test/voice.test.ts` (12) + 22-check Chrome run with a scripted SpeechRecognition (dev server and Docker). **Not yet tried with a human voice on a real mic (VOICE-02).** |
 | Hindi / Devanagari understanding (`normalizeSpeech`) | **done** | Benchmark A 23 cases (11 new Hindi/regression), unit tests incl. number words and the verb "दो". Brand names in Devanagari not transliterated. |
 | `docker compose up` with no .env / keys | **done** | built from scratch, healthy, 22/22 browser checks against http://localhost:8080, data survives API restart |
+| **AI ladder**: own Sarvam key → hosted Scout cloud → offline (STT Saaras v4, TTS Bulbul v3, understanding Sarvam-105B) | **done, verified on the real APIs** | 13 API tests (faked SDK, in-process gateway) + real calls: Hindi and Hinglish audio in 3 STT modes (220 to 500 ms), Bulbul round trip, 5 spoken requests understood (200 to 440 ms). Hosted gateway **not deployed yet** (AI-05). |
+| AI-native understanding (model proposes, rules verify) | **done** | 17 new compiler tests; Benchmark A unchanged; real-model run found and fixed over-preserve and dropped exclusions |
+| Web server-speech path + AI badge + level meter | **done** | `scripts/e2e-ai-voice.py`: 9 checks with Chrome's fake mic playing a Hinglish sentence through real Sarvam, incl. fallback to browser speech; offline regression 22/22 |
 | Round 2 pitch deck (PDF) | **done, 18 pages** | text extracts with pdftotext; in the session artifacts, not the repo |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
 | Deployment | **todo** | DEP-01..03 |
@@ -71,7 +74,7 @@ The emotional beat: **the user changes their mind naturally and nothing restarts
 
 ### Cut or deferred (complexity that doesn't earn its place yet)
 - **Separate packages for compiler / rewind / research / evidence / integrations**: kept as 5 small packages (`contracts`, `rewind`, `compiler`, `research`, `exports`) because they map to owners; "evidence" lives in `research/normalize.ts` and `rewind/applicability.ts`; integrations live with their callers. No empty packages.
-- **LLM in the critical path**: the demo grammar is compiled by deterministic rules. A model is an optional fallback *only* when rules ask for clarification, and `guardModelOp` puts back any explicit constraint the model drops. Synthesis is deterministic counting. This removes the biggest live-demo risk (latency, cost, hallucination) and makes "explicit constraints never disappear" a tested invariant rather than a hope.
+- **LLM in the critical path** (now accepted, with guards): Sarvam-105B proposes the operation first; `guardModelOp` and the rules put back every explicit constraint, own restore/export/conflicts, and take over entirely if the model is slow, down or wrong. Synthesis stays deterministic counting, so no model can invent a number or a link. Latency measured at 200 to 440 ms on real calls.
 - **Event sourcing / CRDTs / Redis / vector DB / queues**: none. Revisions are immutable rows, evidence applicability is *derived* at read time from the plan + task results, so nothing ever needs rewriting. In-process response cache + Postgres `research_cache` table (ready, unused) are enough.
 - **Bidirectional Obsidian sync, multiplayer, branching/merging**: P2.
 
@@ -106,7 +109,7 @@ Full diagram, trust boundaries and component responsibilities: **[docs/architect
                        ▼
               ┌──────────────────── apps/api (Fastify) ─────────────────────┐
               │ auth + project scope → Zod validation                        │
-              │ compiler (rules → optional model → guard) → ResearchOp       │
+              │ AI understanding (model → rules verify → rules) → ResearchOp │
               │ Rewind: plan tasks, CAS-commit immutable revision            │
               │ executor: bounded provider calls ──► Treg (live) │ Replay    │
               │ publish evidence (refused if run cancelled)                  │
@@ -245,6 +248,14 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
 | VOICE-03 | P1 | Transliterate Devanagari brand names so "लैक्मे नहीं" excludes Lakmé | | VOICE-01 | todo | AC: Benchmark A case |
 | VOICE-04 | P2 | Server-side STT option for non-Chrome browsers (Wispr dev API if approved, else another provider; price it first) | | PROV-05 | todo | |
+| AI-01 | **P0** | AI ladder in the API (direct / gateway / off) + `/v1/ai/*` routes | Claude | | done | tests + real Sarvam calls |
+| AI-02 | **P0** | Model-first understanding with rules guard | Claude | AI-01 | done | compiler tests; real model on 5 utterances |
+| AI-03 | **P0** | Web: server STT, Bulbul replies, badge, fallback | Claude | AI-01 | done | e2e-ai-voice 9/9; offline 22/22 |
+| AI-04 | P1 | Hindi brief + translated evidence (Sarvam-105B, Mayura), Devanagari brand transliteration (closes VOICE-03) | | AI-01 | todo | |
+| AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | todo | AC: a no-key `docker compose up` shows "AI · Scout cloud" |
+| AI-06 | P1 | "Here's what I understood" confirmation card, spoken and correctable | | AI-02 | todo | |
+| PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | | AI-05 | todo | AC: a real call creates and revises an investigation |
+| VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
 | EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
@@ -374,6 +385,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · AI-native: Sarvam ladder, model-first understanding
+- **Changed:** `apps/api/src/ai/*` (providers for Saaras v4, Bulbul v3, Sarvam-105B; gateway client; limits; ladder; `/v1/ai/capabilities|transcribe|speak|understand`); `compile()` is model-first with the rules as verifier (`guardModelOp` owns prices, brand origin, exclusions, category/topics, open revision, `preserve`); rules learn "X ko hata do"; web records speech (silence stop, live level), plays Bulbul replies, shows an AI-tier badge and falls back to browser speech; config, compose and `.env.example` gain the new variables; deck and README wording moved from "no AI needed" to AI-native.
+- **Verified (real APIs, small spend):** Saaras v4 on Hindi and Hinglish audio (codemix best for our rules; translit returns "paanch sau" which the rules cannot parse); Bulbul output round-tripped through Saaras; Sarvam-105B on five spoken requests, 200 to 440 ms. Chrome with a fake microphone playing a Hinglish WAV: transcript, investigation created, Bulbul audio played, fallback when cloud speech fails (9/9). Offline regression 22/22. `pnpm check`: 110 tests.
+- **Found by the real run:** the model returned `create` while an investigation was open, over-preserved tasks, and dropped an exclusion; fixed in the prompt (examples) and the guard (`preserve` needs a keep cue; exclusions merge), each with a test.
+- **Not verified:** the hosted gateway (not deployed), Bulbul voice quality by ear (speaker is the model default), real human voices (VOICE-05), Bolna, Composio live.
+- **Next:** deploy the gateway (AI-05), confirmation card (AI-06), score the 20 recordings (VOICE-05), Bolna phone channel (PHONE-01), Hindi brief (AI-04).
 
 ### 2026-11-29 (late) · Claude (Opus 5.5) · landing v2, live board, backend controls, PR process
 - **Changed:** owner rejected landing v1; three directions mocked (Paper & Ink / The Set / Night Canvas), owner chose A+B. Rebuilt the landing: "Say what you saw. Know what works." hero with the real compiler in one input; our own superellipse icon tiles on underdamped springs; product window that lays flat on scroll; odometer metrics (only provable numbers); rani-pink Set with the Catmull-Rom camera rail, paper props, marigold threads, a cream koi and a BFCM-style ticker ribbon on a Bézier (`textPath`); "Scout, live" board with a canvas text globe fed by new `GET /v1/stats`; receipts, FAQ, closing. Backend: `SqlResponseCache` (research_cache), user search budget (contracts 0.2.0) with per-run receipts, `/v1/stats`, `pnpm db:migrate`. Tokens moved to ink + marigold + rani. Process: CODEOWNERS, pr-hygiene workflow (plan.md must change, PR size, contract bump, dependency review), claude-review workflow, REVIEW.md, CONTRIBUTING rewritten around this one living doc.

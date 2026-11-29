@@ -7,6 +7,7 @@
  * recognition. Scout stores no audio, only the transcript the user sends.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { aiApi, ScoutApiError } from "./api";
 import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
 
 interface RecognitionResultLike {
@@ -41,8 +42,42 @@ const ctor = (): RecognitionCtor | null => {
 export const recognitionSupported = () => ctor() !== null;
 export const synthesisSupported = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
+let currentAudio: HTMLAudioElement | null = null;
+
 export function stopSpeaking() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
   if (synthesisSupported()) window.speechSynthesis.cancel();
+}
+
+/**
+ * Speak a reply. With `server` on, Bulbul (Sarvam) audio is fetched from the API and played; if that fails for any
+ * reason (no key, offline, blocked autoplay) it quietly falls back to the device voice.
+ */
+export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: () => void) {
+  if (server) {
+    try {
+      stopSpeaking();
+      const blob = await aiApi.speak(text, lang);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      currentAudio = audio;
+      const done = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudio === audio) currentAudio = null;
+        onEnd?.();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      await audio.play();
+      return;
+    } catch {
+      /* fall through to the device voice */
+    }
+  }
+  speak(text, lang, onEnd);
 }
 
 export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
@@ -132,4 +167,116 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
   const stop = useCallback(() => recRef.current?.stop(), []);
 
   return { supported: recognitionSupported(), listening, error, start, stop };
+}
+
+/* ---------------------------------------------------------------- recorded speech (server STT) */
+
+export const recorderSupported = () =>
+  typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+
+const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? "";
+
+const SPEECH_RMS = 0.025; // loudness that counts as speech
+const SILENCE_MS = 1100; // stop this long after the last speech
+const NO_SPEECH_MS = 7000;
+const MAX_MS = 15000;
+
+export interface RecorderInput extends VoiceInput {
+  transcribing: boolean;
+}
+
+/**
+ * Push-to-talk with server speech recognition: record, stop on silence, send the clip to /v1/ai/transcribe.
+ * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
+ * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
+ */
+export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void }): RecorderInput {
+  const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
+  const handlers = useRef(opts);
+  handlers.current = opts;
+
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const start = useCallback(async () => {
+    if (!recorderSupported()) return;
+    stopSpeaking(); // never record our own voice
+    setError(null);
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      const name = (e as DOMException).name;
+      setError(voiceErrorMessage(name === "NotFoundError" ? "audio-capture" : "not-allowed"));
+      return;
+    }
+    const mime = pickMime();
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+
+    const ac = new AudioContext();
+    const analyser = ac.createAnalyser();
+    analyser.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Uint8Array(analyser.fftSize);
+    const t0 = performance.now();
+    let heard = false;
+    let lastVoice = t0;
+    let raf = 0;
+    let stopped = false;
+
+    const finish = () => {
+      if (stopped) return;
+      stopped = true;
+      cancelAnimationFrame(raf);
+      handlers.current.onLevel?.(0);
+      if (rec.state !== "inactive") rec.stop();
+    };
+    stopRef.current = finish;
+
+    const tick = () => {
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      const rms = Math.sqrt(sum / buf.length);
+      handlers.current.onLevel?.(Math.min(1, rms * 6));
+      const t = performance.now();
+      if (rms > SPEECH_RMS) {
+        heard = true;
+        lastVoice = t;
+      }
+      if ((heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
+      raf = requestAnimationFrame(tick);
+    };
+
+    rec.onstop = async () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      void ac.close();
+      stopRef.current = null;
+      setListening(false);
+      if (!heard) return setError(voiceErrorMessage("no-speech"));
+      setTranscribing(true);
+      try {
+        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang);
+        if (!r.text) setError("I couldn't make that out. Tap the mic and try again.");
+        else handlers.current.onFinal(r.text);
+      } catch (e) {
+        const err = e as ScoutApiError;
+        // no key, gateway down, or budget used up: the caller switches to browser speech
+        if (err.status === 503 || err.status === 429 || err.status === 0) handlers.current.onUnavailable(err.message);
+        else setError(err.message);
+      } finally {
+        setTranscribing(false);
+      }
+    };
+    rec.start();
+    setListening(true);
+    raf = requestAnimationFrame(tick);
+  }, []);
+
+  const stop = useCallback(() => stopRef.current?.(), []);
+  return { supported: recorderSupported(), listening, transcribing, error, start: () => void start(), stop };
 }
