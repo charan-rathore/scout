@@ -211,7 +211,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | RW-02 | P0 | Immutable revisions, CAS commit, idempotency, restore-as-new-revision | Claude | RW-01 | done | duplicate + concurrent + restore tests on both stores |
 | RW-03 | P0 | Run lifecycle; cancelled runs can't publish; stale results can't change newer scope | Claude | RW-02 | done | cancellation + delayed-result tests |
 | RW-04 | P0 | Applicability: price, currency, country, brand origin, negation; unknown → needs_check | Claude | CON-01 | done | applicability tests |
-| RW-06 | P0 | Keep historical evidence tied to the revision that produced it | Codex | RW-03 | doing | AC: reruns cannot rewrite old receipts |
+| RW-06 | P0 | Keep historical evidence tied to the revision that produced it | Codex | RW-03 | review | AC: reruns cannot rewrite old receipts |
 | RW-05 | P1 | Branching (two children of one revision) + compare view | | RW-02 | todo | AC: two revisions with same parent coexist; UI shows diff |
 
 ### Phase 3: providers and executor
@@ -395,6 +395,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · RW-06 historical evidence
+- Indexed successful results by revision and task key. A reused or preserved task resolves through its recorded source or prior decision. Later reruns no longer rewrite old receipts.
+- The new regression failed on MemoryStore and SqlStore on base. Six targeted tests passed after the fix, including reuse and restore. Full GitHub CI pending.
 
 ### 2026-11-30 · Codex · RES-01 research and evaluation handoff
 - Restored the missing research reference from the handover as a current code-linked design. It maps precise dependency traces, early cutoff, optional demand-driven work, claim provenance and source-media alignment to Scout’s existing boundaries.
