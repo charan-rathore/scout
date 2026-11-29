@@ -56,6 +56,10 @@ A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*
 
 Try it with a key: `SARVAM_API_KEY=… docker compose up --build`.
 
+## Phone
+
+Scout can take a phone call: a Bolna voice agent (Sarvam speech, Sarvam-105B) talks to the caller and calls `POST /v1/phone/ask` mid-call. Sessions are signed per call, there is no public "create session" endpoint, and the call script is a dry run that refuses to dial between 22:00 and 08:00 IST. Setup and safety: [docs/phone.md](docs/phone.md).
+
 ## Voice
 
 | | |
