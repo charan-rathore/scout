@@ -1,6 +1,6 @@
 import { Evidence, Investigation, Revision, Run } from "@scout/contracts";
 import { conflict, notFound } from "./errors.js";
-import type { IdempotentHit, RewindStore, TaskResultRecord, Totals } from "./store.js";
+import { projectEvidenceId, type IdempotentHit, type RewindStore, type TaskResultRecord, type Totals } from "./store.js";
 
 /** The smallest SQL surface we need. Adapters exist for PGlite and node-postgres. */
 export interface SqlClient {
@@ -164,12 +164,13 @@ export class SqlStore implements RewindStore {
   }
 
   async upsertEvidence(projectId: string, ev: Evidence) {
+    const stored = { ...ev, id: projectEvidenceId(projectId, ev.contentHash) };
     const { rows } = await this.db.query<{ payload: unknown }>(
       `insert into evidence (id, project_id, task_kind, claim_type, content_hash, payload)
        values ($1, $2, $3, $4, $5, $6)
        on conflict (project_id, content_hash) do update set content_hash = excluded.content_hash
        returning payload`,
-      [ev.id, projectId, ev.taskKind, ev.claimType, ev.contentHash, j(ev)],
+      [stored.id, projectId, stored.taskKind, stored.claimType, stored.contentHash, j(stored)],
     );
     return Evidence.parse(asObj(rows[0]!.payload));
   }
