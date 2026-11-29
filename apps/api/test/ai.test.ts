@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { buildApp, MemoryCaptures } from "../src/app.js";
-import { createAi, createLimits, extractJson, sarvamProviders, type SarvamLike } from "../src/ai/index.js";
+import { createAi, createLimits, createSqlLimits, extractJson, sarvamProviders, type SarvamLike } from "../src/ai/index.js";
 
 const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const AUDIO = Buffer.alloc(4000, 7);
@@ -187,5 +187,70 @@ describe("gateway limits and input checks", () => {
     const hosted = await app({ apiKey: "s3cret", ai: createAi({ sarvam: fakeSarvam().sdk }) });
     expect((await hosted.inject({ method: "GET", url: "/v1/ai/capabilities" })).statusCode).toBe(401);
     expect((await hosted.inject({ method: "GET", url: "/v1/ai/capabilities", headers: { authorization: "Bearer s3cret" } })).statusCode).toBe(200);
+  });
+});
+
+describe("shared limits (what a serverless host needs)", () => {
+  async function pg() {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { pgliteClient } = await import("@scout/rewind");
+    return pgliteClient(new PGlite() as never);
+  }
+
+  it("two instances share one count: the per-IP cap holds across them", async () => {
+    const db = await pg();
+    const a = createSqlLimits(db, { perIpPerMinute: 2, dailyCalls: 1000, now: () => 1_800_000_000_000 });
+    const b = createSqlLimits(db, { perIpPerMinute: 2, dailyCalls: 1000, now: () => 1_800_000_000_000 });
+    expect((await a.check("1.2.3.4")).ok).toBe(true);
+    expect((await b.check("1.2.3.4")).ok).toBe(true);
+    const third = await a.check("1.2.3.4");
+    expect(third).toMatchObject({ ok: false, reason: "rate" });
+    expect((await b.check("5.6.7.8")).ok).toBe(true); // another visitor is unaffected
+  });
+
+  it("the daily cap is global across instances and resets the next day", async () => {
+    const db = await pg();
+    let t = Date.UTC(2026, 10, 30, 10, 0);
+    const a = createSqlLimits(db, { perIpPerMinute: 99, dailyCalls: 3, now: () => t });
+    const b = createSqlLimits(db, { perIpPerMinute: 99, dailyCalls: 3, now: () => t });
+    expect((await a.check("ip1")).ok).toBe(true);
+    expect((await b.check("ip2")).ok).toBe(true);
+    expect((await a.check("ip3")).ok).toBe(true);
+    expect(await b.check("ip4")).toMatchObject({ ok: false, reason: "daily" });
+    t += 24 * 3600_000;
+    expect((await a.check("ip5")).ok).toBe(true);
+  });
+
+  it("stores hashed IPs only, never raw addresses", async () => {
+    const db = await pg();
+    await createSqlLimits(db, { perIpPerMinute: 5, dailyCalls: 50 }).check("203.0.113.77");
+    const rows = (await db.query<{ bucket: string }>("select bucket from ai_usage")).rows.map((r) => r.bucket).join(" ");
+    expect(rows).not.toContain("203.0.113.77");
+    expect(rows).toMatch(/^d:|m:[a-f0-9]{16}:/m);
+  });
+
+  it("turns row level security on for its table so the public API cannot touch it", async () => {
+    const db = await pg();
+    await createSqlLimits(db, { perIpPerMinute: 5, dailyCalls: 50 }).check("x");
+    const r = await db.query<{ relrowsecurity: boolean }>("select relrowsecurity from pg_class where relname = 'ai_usage'");
+    expect(r.rows[0]?.relrowsecurity).toBe(true);
+  });
+
+  it("falls back to an in-memory cap (not wide open) when the database is down", async () => {
+    const dead = { query: async () => { throw new Error("connection refused"); } };
+    const l = createSqlLimits(dead, { perIpPerMinute: 2, dailyCalls: 1000 });
+    expect((await l.check("a")).ok).toBe(true);
+    expect((await l.check("a")).ok).toBe(true);
+    expect(await l.check("a")).toMatchObject({ ok: false, reason: "rate" });
+  });
+
+  it("the routes enforce it end to end", async () => {
+    const db = await pg();
+    const { sdk } = fakeSarvam();
+    const hosted = await app({ ai: createAi({ sarvam: sdk }), aiLimits: createSqlLimits(db, { perIpPerMinute: 2, dailyCalls: 1000 }) });
+    const call = () => hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ek", lang: "hi-IN" } });
+    expect((await call()).statusCode).toBe(200);
+    expect((await call()).statusCode).toBe(200);
+    expect((await call()).statusCode).toBe(429);
   });
 });

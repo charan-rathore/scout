@@ -20,9 +20,9 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
   const { ai, limits, fail } = o;
   const speechCache = new Map<string, { audio: Uint8Array; mime: string; provider: string }>(); // saves credits on repeated sentences
 
-  const enter = (req: FastifyRequest) => {
+  const enter = async (req: FastifyRequest) => {
     o.guard?.(req);
-    const r = limits?.check(req.ip);
+    const r = await limits?.check(req.ip);
     if (r && !r.ok) fail(429, "budget_exceeded", r.reason === "daily" ? "Scout cloud's daily AI budget is used up. Falling back to offline mode." : "Too many requests. Try again in a moment.", { retryAfterSeconds: r.retryAfterSeconds });
   };
   const unavailable = () => fail(503, "provider_unavailable", "No AI backend is reachable. The app falls back to browser speech and rules.");
@@ -36,7 +36,7 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
     r.addContentTypeParser(/^audio\/.*/, { parseAs: "buffer", bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) => done(null, body));
 
     r.post<{ Querystring: { lang?: string } }>("/v1/ai/transcribe", { bodyLimit: MAX_AUDIO_BYTES }, async (req) => {
-      enter(req);
+      await enter(req);
       const audio = req.body as Buffer | undefined;
       if (!Buffer.isBuffer(audio) || audio.length < 200) fail(400, "validation_failed", "Send the recorded audio as the request body (content-type audio/webm, audio/ogg, audio/mp4 or audio/wav).");
       const lang = req.query.lang === "en-IN" || req.query.lang === "hi-IN" ? (req.query.lang as AiLang) : "auto";
@@ -48,7 +48,7 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
   });
 
   app.post("/v1/ai/speak", async (req, reply) => {
-    enter(req);
+    await enter(req);
     const p = SpeakBody.safeParse(req.body);
     if (!p.success) fail(400, "validation_failed", "Body must be {text (1 to 400 characters), lang: hi-IN | en-IN}.", p.error.issues);
     const { text, lang } = p.data!;
@@ -68,7 +68,7 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
   });
 
   app.post("/v1/ai/understand", async (req) => {
-    enter(req);
+    await enter(req);
     const p = UnderstandBody.safeParse(req.body);
     if (!p.success) fail(400, "validation_failed", "Body must be {text, ctx}.", p.error.issues);
     const model = ai?.intentModel();
