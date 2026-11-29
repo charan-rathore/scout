@@ -22,6 +22,7 @@ import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
 import { registerAiRoutes } from "./ai/routes.js";
+import { registerPhoneRoutes } from "./phone.js";
 import type { Ai, Limits } from "./ai/index.js";
 
 export interface CaptureRepo {
@@ -67,6 +68,8 @@ export interface AppDeps {
   aiLimits?: Limits;
   /** Behind a reverse proxy (hosted): take the client IP from X-Forwarded-For. */
   trustProxy?: boolean;
+  /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
+  phoneSecret?: string;
   storeKind: string;
   logger?: boolean;
   /** Per-project provider response cache; defaults to in-process memory. */
@@ -218,6 +221,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       throw new HttpError(status, code, message, details);
     },
   });
+
+  if (deps.phoneSecret) {
+    await registerPhoneRoutes(app, {
+      secret: deps.phoneSecret,
+      fail: (status, code, message) => {
+        throw new HttpError(status, code, message);
+      },
+    });
+  }
 
   app.get("/v1/health", async () => ({
     ok: true,

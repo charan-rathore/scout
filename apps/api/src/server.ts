@@ -52,6 +52,7 @@ const app = await buildApp({
   ai: aiStack.ai,
   aiLimits: aiStack.limits,
   trustProxy: cfg.TRUST_PROXY === "on",
+  phoneSecret: cfg.PHONE_SESSION_SECRET,
   storeKind: kind,
   cacheFor: (projectId) => new SqlResponseCache(db, projectId),
   logger: true,

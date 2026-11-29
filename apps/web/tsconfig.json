@@ -7,7 +7,8 @@
     "noEmit": true,
     "paths": {
       "@scout/contracts": ["../../packages/contracts/src/index.ts"],
-      "@scout/compiler": ["../../packages/compiler/src/index.ts"]
+      "@scout/compiler": ["../../packages/compiler/src/index.ts"],
+      "@scout/exports": ["../../packages/exports/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

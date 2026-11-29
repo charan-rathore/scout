@@ -58,7 +58,9 @@ const num = (s: string) => {
 };
 
 const CUR = String.raw`(?:₹|rs\.?|inr|rupees?)?\s*`;
-const AMT = String.raw`(\d[\d,]*(?:\.\d+)?\s*k?)`;
+// An amount: 500, 1,500, 5,00,000 (Indian grouping), 1.5, 1.5k, 2 k. A comma only belongs to the number when 2-3 digits follow it,
+// and a "k" only counts as thousands when it ends the word. ("under ₹500, keep the research" is 500, not 500 x "k"eep.)
+const AMT = String.raw`(\d+(?:,\d{2,3})*(?:\.\d+)?(?:\s?k\b)?)`;
 
 /** Pull every explicit constraint out of an English / Hindi / Hinglish instruction. */
 export function extract(text: string): Extracted {

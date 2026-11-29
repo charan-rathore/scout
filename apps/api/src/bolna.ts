@@ -1,0 +1,114 @@
+/**
+ * Bolna phone agent for Scout: Sarvam speech (Saaras v4, Bulbul), Sarvam-105B as the call's LLM, and one tool, `scout_ask`,
+ * that posts the caller's words to /v1/phone/ask and reads back the `speak` field. Pure builders plus thin fetch helpers
+ * (fetch is injected so tests never touch the network). Nothing here dials a phone: placing a call is a separate, explicit step.
+ */
+export const BOLNA_BASE = "https://api.bolna.ai";
+
+export const SCOUT_PHONE_PROMPT = `You are Scout, a friendly research assistant on a phone call with an Indian small-business owner, creator or marketer. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and one question at a time. Never read out links, emojis, markdown or lists.
+
+Private call context: {{session}}. Never speak, spell or ask the caller for it. It is only an argument to your tool.
+
+Your job: help the caller research competitors' ads and what customers say. Ask what ad or product they noticed. As soon as they say what they want to know, or want changed, call scout_ask with their words exactly as spoken (do not translate, shorten or rewrite them), then read the "speak" result aloud in their language, in short sentences.
+
+When they change their mind ("only under 500", "keep the customer research", "go back to the original", "make the brief"), call scout_ask again with those words. Set start_new to true only if they clearly want a different topic. If the result says the data is recorded sample data, say so. If the tool fails, apologise once and ask them to say it again. Never invent findings: only say what the tool returned. When the caller is done, thank them and end the call.`;
+
+export interface ScoutAgentOptions {
+  /** Public base URL of the Scout API that Bolna's servers can reach, e.g. https://scout.example.com */
+  publicUrl: string;
+  name?: string;
+}
+
+export function scoutAgentConfig(o: ScoutAgentOptions) {
+  const url = `${o.publicUrl.replace(/\/+$/, "")}/v1/phone/ask`;
+  return {
+    agent_config: {
+      agent_name: o.name ?? "Scout (phone demo)",
+      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। आपने कोई विज्ञापन देखा जिसके बारे में जानना है? बताइए, मैं देखकर बताती हूँ।",
+      tasks: [
+        {
+          task_type: "conversation",
+          toolchain: { execution: "sequential", pipelines: [["transcriber", "llm", "synthesizer"]] },
+          tools_config: {
+            llm_agent: {
+              agent_type: "simple_llm_agent",
+              agent_flow_type: "streaming",
+              llm_config: { provider: "sarvam", model: "sarvam-105b-conversations", max_tokens: 150, temperature: 0.2 },
+            },
+            transcriber: { provider: "sarvam", model: "saaras:v4", language: "hi", stream: true, encoding: "linear16", sampling_rate: 16000, endpointing: 300 },
+            synthesizer: {
+              provider: "sarvam",
+              provider_config: { model: "bulbul:v4-flash", speed: 1, voice: "Simran", language: "hi", loudness: 1, voice_id: "simran_enhi_customer" },
+              stream: true,
+              buffer_size: 250,
+              audio_format: "wav",
+            },
+            input: { provider: "plivo", format: "wav" },
+            output: { provider: "plivo", format: "wav" },
+            api_tools: {
+              tools: [
+                {
+                  key: "custom_task",
+                  name: "scout_ask",
+                  description:
+                    "Call whenever the caller says what they noticed, what they want to know, or what to change. Pass their words exactly. Read the returned speak field aloud as it is; never read links.",
+                  parameters: {
+                    type: "object",
+                    required: ["session", "utterance"],
+                    properties: {
+                      session: { type: "string", description: "Private per-call context variable. Supplied in user_data and the prompt; never ask the caller or speak it." },
+                      utterance: { type: "string", description: "The caller's request in their own words, verbatim." },
+                      start_new: { type: "boolean", description: "True only if the caller clearly wants to start a different topic." },
+                    },
+                    additionalProperties: false,
+                  },
+                  pre_call_message: "एक मिनट, देखती हूँ।",
+                },
+              ],
+              tools_params: {
+                scout_ask: {
+                  url,
+                  method: "POST",
+                  param: { session: "%(session)s", utterance: "%(utterance)s", start_new: "%(start_new)s" },
+                  headers: { "Content-Type": "application/json" },
+                  api_token: null,
+                },
+              },
+            },
+          },
+          task_config: { call_terminate: 420, hangup_after_silence: 12, optimize_latency: true, backchanneling: false, use_fillers: false },
+        },
+      ],
+    },
+    agent_prompts: { task_1: { system_prompt: SCOUT_PHONE_PROMPT } },
+  };
+}
+
+/** Quiet hours: no outbound calls to a person between 22:00 and 08:00 India time unless the caller of this function says otherwise. */
+export function isQuietHours(now: Date = new Date(), tz = "Asia/Kolkata", from = 22, to = 8): boolean {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: tz }).format(now));
+  return from > to ? hour >= from || hour < to : hour >= from && hour < to;
+}
+
+const E164 = /^\+[1-9]\d{7,14}$/;
+export const isE164 = (s: string) => E164.test(s);
+
+export async function createAgent(apiKey: string, config: ReturnType<typeof scoutAgentConfig>, f: typeof fetch = fetch): Promise<{ agent_id: string }> {
+  const res = await f(`${BOLNA_BASE}/v2/agent`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(config) });
+  const j = (await res.json().catch(() => ({}))) as { agent_id?: string; message?: string; detail?: unknown };
+  if (!res.ok || !j.agent_id) throw new Error(`Bolna create agent failed (${res.status}): ${JSON.stringify(j).slice(0, 300)}`);
+  return { agent_id: j.agent_id };
+}
+
+export async function placeCall(
+  apiKey: string,
+  o: { agentId: string; to: string; session: string; from?: string },
+  f: typeof fetch = fetch,
+): Promise<{ execution_id: string; status: string }> {
+  if (!isE164(o.to)) throw new Error("Phone number must be in E.164 format, e.g. +919876543210.");
+  const body = { agent_id: o.agentId, recipient_phone_number: o.to, ...(o.from ? { from_phone_number: o.from } : {}), user_data: { session: o.session } };
+  const res = await f(`${BOLNA_BASE}/call`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = (await res.json().catch(() => ({}))) as { execution_id?: string; status?: string; message?: string };
+  if (!res.ok || !j.execution_id) throw new Error(`Bolna call failed (${res.status}): ${JSON.stringify(j).slice(0, 300)}`);
+  return { execution_id: j.execution_id, status: j.status ?? "queued" };
+}

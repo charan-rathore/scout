@@ -30,7 +30,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
-| Treg adapter | **token works; 1 of 3 endpoints called live** | Reddit search returned real posts, $0.0019 (29 Nov). Ads ($0.002) and Amazon ($0.0135) are priced in the catalogue but **not yet called live**. Contract test with mocked HTTP. |
+| Treg adapter | **verified live on all 3 endpoints** | Ads $0.0011, Reddit $0.00188, Amazon $0.0135 per call. Real rows are India-relevant: 30 ads from 11 advertisers (Dot & Key, Foxtale, Minimalist, Purplle), 25 posts from Indian subreddits, 20 Amazon.in listings in ₹. A live API journey (create, then revise) takes about 3 s a run with 0 errors. |
 | Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
 | Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
 | Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
@@ -50,6 +50,9 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | `docker compose up` with no .env / keys | **done** | built from scratch, healthy, 22/22 browser checks against http://localhost:8080, data survives API restart |
 | **AI ladder**: own Sarvam key → hosted Scout cloud → offline (STT Saaras v4, TTS Bulbul v3, understanding Sarvam-105B) | **done, verified on the real APIs** | 13 API tests (faked SDK, in-process gateway) + real calls: Hindi and Hinglish audio in 3 STT modes (220 to 500 ms), Bulbul round trip, 5 spoken requests understood (200 to 440 ms). Hosted gateway **not deployed yet** (AI-05). |
 | AI-native understanding (model proposes, rules verify) | **done** | 17 new compiler tests; Benchmark A unchanged; real-model run found and fixed over-preserve and dropped exclusions |
+| Amount parsing fix | **done** | A live revise read "only under ₹500, keep…" as ₹5,00,000 (the comma plus the "k" of "keep"); the model-first guard then enforced the wrong number. Fixed (Indian grouping works), 5 Benchmark A cases + 2 tests. |
+| "I heard" line + searching-for chips | **done** | `scopeChips` (4 tests); real-AI browser test 11/11 reads back *sunscreen · white cast · Indian brands only · under ₹500* |
+| Phone channel (Bolna voice agent calls `/v1/phone/ask`) | **built and tested; no call placed yet** | 14 tests with a fake fetch; HMAC-signed per-call sessions; verified over HTTP with the real model (Hinglish create, Hindi revise, restore, Hindi clarifying question). Dry-run scripts; refuses 22:00 to 08:00 IST. Bolna account has **0 phone numbers** and the agent is not created yet (see `docs/phone.md`). |
 | Web server-speech path + AI badge + level meter | **done** | `scripts/e2e-ai-voice.py`: 9 checks with Chrome's fake mic playing a Hinglish sentence through real Sarvam, incl. fallback to browser speech; offline regression 22/22 |
 | Round 2 pitch deck (PDF) | **done, 18 pages** | text extracts with pdftotext; in the session artifacts, not the repo |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
@@ -213,9 +216,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 3: providers and executor
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | **doing** | Token works (team balance $0.9933 on 29 Nov). All 3 endpoints exist; prices $0.002 / $0.00188 / $0.0135. Reddit called live OK. **Remaining:** call ads + Amazon live; check India relevance of rows |
+| PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | done | All 3 endpoints live and India-relevant (see status). Costs: $0.0011 / $0.00188 / $0.0135. |
 | PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
-| PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | todo | AC: journey completes live in < 20 s per run; budget never exceeded; partial results shown if one endpoint fails |
+| PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
@@ -258,8 +261,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-03 | **P0** | Web: server STT, Bulbul replies, badge, fallback | Claude | AI-01 | done | e2e-ai-voice 9/9; offline 22/22 |
 | AI-04 | P1 | Hindi brief + translated evidence (Sarvam-105B, Mayura), Devanagari brand transliteration (closes VOICE-03) | | AI-01 | todo | |
 | AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | todo | AC: a no-key `docker compose up` shows "AI · Scout cloud" |
-| AI-06 | P1 | "Here's what I understood" confirmation card, spoken and correctable | | AI-02 | todo | |
-| PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | | AI-05 | todo | AC: a real call creates and revises an investigation |
+| AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
+| PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
 | VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
@@ -396,6 +399,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
 - **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
 - **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
+
+### 2026-11-30 · Claude (Sonnet 5.5) · phone channel, real-data fixes, "I heard"
+- **Changed:** `apps/api/src/phone.ts` + `bolna.ts` + `scripts/bolna-agent.ts|bolna-call.ts` + `docs/phone.md` (Bolna voice agent calls `POST /v1/phone/ask`); shared spoken replies in `@scout/exports` (a restore no longer claims new searches; Hindi insights) so web and phone speak the same words, with no contract change; the amount-pattern fix (`₹500, keep` was ₹5,00,000); the "I heard" line and searching-for chips. Captured and inspected real Treg responses for all three endpoints (kept outside the repo: real public posts and ads).
+- **Verified:** live-mode API journey on real Treg (create 3.1 s, revise 2.9 s, 0 errors); the real model through `/v1/phone/ask` over HTTP; `pnpm check` 122+ tests; offline e2e 22/22; real-AI e2e 11/11. Bolna key valid (read-only `/user/me`); **no call placed, no agent created**.
+- **Found by the real data:** repeated creatives inflated counts (fixed in the ad-variants PR); "₹500, keep" became ₹5,00,000 and the model-first guard enforced it.
+- **Not verified:** a real Bolna call (the account has no phone number), the agent config against Bolna's validator (dry run only), a live run through the browser, Bulbul voice by ear.
+- **Next:** deploy the Scout cloud or open a tunnel; choose a Bolna number; `bolna-agent.ts --apply`; one demo call to the user's phone after 08:00 IST. Then the deck/video refresh and the 20 recordings (VOICE-05).
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · repeated ad creatives collapse into one card (contracts 0.3.0)
 - **Changed:** `Evidence.attributes.variants` (additive optional field, **CONTRACTS_VERSION 0.2.0 → 0.3.0**); `collapseVariants` in the ads normalizer; a "+N similar ads" label on the card and in the inspector.

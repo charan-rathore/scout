@@ -7,7 +7,7 @@ const view = (over: Record<string, unknown> = {}) =>
     investigation: { id: "i", title: "t", activeRevision: 2 },
     revision: { number: 2, summary: [] },
     evidence: [ev("comparable_ads"), ev("comparable_ads"), ev("consumer_discussions"), ev("price_check", "excluded")],
-    run: { status: "completed", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 3 } },
+    run: { revisionNumber: 2, status: "completed", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 3 } },
     ...over,
   }) as never;
 
@@ -56,11 +56,18 @@ describe("spokenSummary", () => {
     expect(s).not.toMatch(/recorded/);
   });
   it("reads a zero-search revision as reuse", () => {
-    const s = spokenSummary(view({ run: { status: "completed", stats: { externalCalls: 0, cacheHits: 0, reusedEvidence: 4 } } }), "en-IN", { replay: false });
+    const s = spokenSummary(view({ run: { revisionNumber: 2, status: "completed", stats: { externalCalls: 0, cacheHits: 0, reusedEvidence: 4 } } }), "en-IN", { replay: false });
     expect(s).toContain("kept your earlier work");
   });
+  it("a restore starts no run: it says no new searches were needed, even though the view carries the previous run", () => {
+    const restored = view({ revision: { number: 3, summary: [] }, run: { revisionNumber: 2, status: "partial", stats: { externalCalls: 2, cacheHits: 0, reusedEvidence: 1 } } });
+    const en = spokenSummary(restored, "en-IN", { replay: false });
+    expect(en).toContain("No new searches needed");
+    expect(en).not.toContain("could not finish");
+    expect(spokenSummary(restored, "hi-IN", { replay: false })).toContain("कोई नई खोज नहीं");
+  });
   it("is honest when part of the run failed", () => {
-    expect(spokenSummary(view({ run: { status: "partial", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 0 } } }), "en-IN", { replay: false })).toContain("could not finish");
+    expect(spokenSummary(view({ run: { revisionNumber: 2, status: "partial", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 0 } } }), "en-IN", { replay: false })).toContain("could not finish");
   });
   it("speaks Hindi in Devanagari, including the replay label", () => {
     const s = spokenSummary(view(), "hi-IN", { replay: true });
