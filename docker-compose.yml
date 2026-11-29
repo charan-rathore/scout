@@ -1,4 +1,4 @@
-# docker compose up --build   →   http://localhost:8080
+# docker compose up --build   →   http://localhost:8080   (change the left number in `ports:` below to use another port)
 # Works with no .env and no keys: it starts in replay mode (recorded, labelled sample data) on a local
 # database kept in the `scout-data` volume. Every setting below is optional; see .env.example.
 name: scout
@@ -40,7 +40,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${SCOUT_PORT:-8080}:80"
+      - "8080:80"
     restart: unless-stopped
 
 volumes:
