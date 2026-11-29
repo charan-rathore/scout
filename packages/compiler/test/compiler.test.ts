@@ -205,3 +205,19 @@ describe("AI-native guard: what the user said outranks what the model inferred",
     if (op.operation === "revise_investigation") expect(op.scopePatch.exclude).toEqual(["Lakmé"]);
   });
 });
+
+describe("amounts: a comma and a following word are not 'thousands'", () => {
+  const rev1 = { current: { ...current, revision: 1, parentRevision: null } };
+  it("the guard no longer overrides a correct model price with a misread one", async () => {
+    const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: ["consumer_discussions"], requestedTasks: ["price_check"] }) };
+    const r = await compile("Actually, only under ₹500, keep the customer research", rev1, m);
+    expect(r.source).toBe("model");
+    expect(r.op.operation === "revise_investigation" && r.op.scopePatch.priceMax).toBe(500);
+  });
+  it("still reads real thousands suffixes", () => {
+    for (const [said, n] of [["only under 1.5k", 1500], ["below 2k", 2000], ["under 2 k", 2000], ["under ₹750", 750]] as const) {
+      const op = compileRules(said, rev1);
+      expect(op.operation === "revise_investigation" && op.scopePatch.priceMax, said).toBe(n);
+    }
+  });
+});
