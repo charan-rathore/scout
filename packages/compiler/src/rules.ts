@@ -1,4 +1,5 @@
 import { ResearchOp, type Scope, type ScopePatch, type TaskKind } from "@scout/contracts";
+import { normalizeSpeech } from "./speech.js";
 
 export interface CompileContext {
   /** The investigation the user is looking at, if any. */
@@ -59,7 +60,8 @@ const AMT = String.raw`(\d[\d,]*(?:\.\d+)?\s*k?)`;
 
 /** Pull every explicit constraint out of an English / Hindi / Hinglish instruction. */
 export function extract(text: string): Extracted {
-  const t = ` ${text.replace(/\s+/g, " ").trim()} `;
+  // Devanagari / Hindi number words → Roman Hinglish tokens; English input passes through untouched.
+  const t = ` ${normalizeSpeech(text).replace(/\s+/g, " ").trim()} `;
   const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, revisionCue: false };
 
   // ---- price
@@ -69,7 +71,7 @@ export function extract(text: string): Extracted {
   ];
   const minRe = [
     new RegExp(String.raw`(?:above|over|more than|at least|minimum)\s*${CUR}${AMT}`, "i"),
-    new RegExp(String.raw`${CUR}${AMT}\s*(?:se zyada|se upar|and above|or more)`, "i"),
+    new RegExp(String.raw`${CUR}${AMT}\s*(?:rupees?\s*)?(?:se zyada|se upar|and above|or more)`, "i"),
   ];
   for (const re of maxRe) {
     const m = t.match(re);
@@ -132,7 +134,7 @@ export function extract(text: string): Extracted {
     const m = t.match(/(?:revision|version|v)\s*(\d+)/i);
     out.restore = m ? Number(m[1]) : /undo|pichla|previous/i.test(t) ? "previous" : "original";
   }
-  if (/\bexport\b|\bbrief\b.*(make|create|banao|bana do)|(make|create|banao)[^.]*\bbrief\b|\b(send|push|put|save|share)\b[^.]{0,30}\b(google docs?|docs|obsidian)\b|\bobsidian\b/i.test(t)) {
+  if (/\bexport\b|\bbrief\b.*(make|create|banao|bana do)|(make|create|banao)[^.]*\bbrief\b|\b(send|push|put|save|share)\b[^.]{0,30}\b(google docs?|docs|obsidian)\b|\b(google docs?|obsidian)\b[^.]{0,30}\b(send|push|save|share)\b|\bobsidian\b/i.test(t)) {
     out.exportFormat = /google|docs/i.test(t) ? "google_docs" : /obsidian/i.test(t) ? "obsidian" : "markdown";
   }
 

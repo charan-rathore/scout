@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compile, compileRules, guardModelOp, type IntentModel } from "@scout/compiler";
+import { compile, compileRules, guardModelOp, normalizeSpeech, type IntentModel } from "@scout/compiler";
 import { Scope, type ResearchOp } from "@scout/contracts";
 
 const suite = JSON.parse(readFileSync(new URL("../../../evals/intent/cases.json", import.meta.url), "utf8"));
@@ -59,5 +59,30 @@ describe("model guard", () => {
     const r = await compile("find more like this", {}, junk);
     expect(r.source).toBe("rules");
     expect(r.op.operation).toBe("clarify");
+  });
+});
+
+describe("speech normalisation (Hindi / Devanagari)", () => {
+  it("leaves English and Roman Hinglish untouched", () => {
+    for (const s of ["only show things under 1.5k", "500 rupees se kam wale products dikhao", ""]) expect(normalizeSpeech(s)).toBe(s);
+  });
+  it("converts Devanagari digits and Hindi number words", () => {
+    expect(normalizeSpeech("₹५०० से कम")).toContain("500");
+    expect(normalizeSpeech("पाँच सौ रुपये")).toContain("500 rupees");
+    expect(normalizeSpeech("डेढ़ हज़ार रुपये")).toContain("1500 rupees");
+    expect(normalizeSpeech("ढाई सौ रुपये")).toContain("250 rupees");
+    expect(normalizeSpeech("एक हज़ार पाँच सौ रुपये")).toContain("1500 rupees");
+    expect(normalizeSpeech("सौ रुपये")).toContain("100 rupees");
+  });
+  it("does not read the verb 'दो' (give) as the number two", () => {
+    expect(normalizeSpeech("कस्टमर रिसर्च रहने दो")).not.toMatch(/\b2\b/);
+    expect(normalizeSpeech("कीमत की सीमा हटा दो")).not.toMatch(/\b2\b/);
+  });
+  it("tells 'से कम' (under) from 'कम से कम' (at least)", () => {
+    expect(normalizeSpeech("कम से कम ५०० रुपये")).toContain("at least");
+    expect(normalizeSpeech("५०० रुपये से कम")).toContain("se kam");
+  });
+  it("does not trust inherited object keys as number words", () => {
+    expect(normalizeSpeech("constructor toString सौ")).toContain("100");
   });
 });
