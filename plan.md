@@ -34,7 +34,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
 | Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
 | Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
-| Google Docs via Composio | **written, not live-called** | falls back to Markdown with a reason. Needs key + linked account (PROV-04) |
+| Google Docs via Composio | **verified live** | Session-based (`composio.create(userId)`, not the legacy REST call). Read-only `GOOGLEDOCS_SEARCH_DOCUMENTS` (log `log_Ue3iwz7mN-Ki`), then one real brief export through Scout's own route created a Google Doc in 3 s: title, replay label and labelled hypotheses present, **12 hyperlinks in the doc = 12 in the Markdown brief**. If Google is not connected, the error carries a fresh Connect Link and the app falls back to Markdown. 9 tests with a fake session. |
 | API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
 | Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). Not yet verified: user A cannot read user B (DB-02 test); API running against it (DB-01 AC) |
 | Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
@@ -220,9 +220,10 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
-| PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | todo | AC: "Send brief to Google Docs" opens a doc with links intact; on failure shows Markdown + reason |
+| PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
+| RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -401,11 +402,22 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Built a jointed character from a separate original cutout atlas. Verified both leg IK constraints, shoulder/elbow chains, the push, crouch and ollie, plus emitted `pop` and `land` events in the headless preview.
 - Added and rendered full-body kickflip, grind and pointing poses. Kickflip includes keyed pop and land events. Web choreography, audio playback, Android performance and 1440/390 recordings remain open. Current CLI publishing requires signing into a Rive account.
 
+### 2026-11-30 · Codex · RES-01 research and evaluation handoff
+- Restored the missing research reference from the handover as a current code-linked design. It maps precise dependency traces, early cutoff, optional demand-driven work, claim provenance and source-media alignment to Scout’s existing boundaries.
+- Checked the cited primary sources and repository file references. The synthetic replay scenario and RES-CANON regression provide the initial controls. No new performance or customer result is claimed.
+- Future early-cutoff work needs output and current-receipt parity against full recomputation. Media Fingerprint needs authorized sample validation, and voice onboarding needs a consented user evaluation.
+
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
 - **Verified:** inspected main at 331e4e0, package scripts, Docker configuration, API routes, test suites and Actions logs. Baseline CI was green (90 Vitest tests; Python job passed). The previous dependency-review job failed because dependency graph support is disabled; main was unprotected and rulesets empty at audit time.
 - **Not verified:** candidate build/test execution locally (GitHub DNS unavailable in the execution environment); real microphone, live ads/prices, real-media ASR and deployed authentication remain separate gates. PR CI and independent review pending.
 - **Next:** owner enables dependency graph and branch protection; reconcile README/plan with the active WEB-06 branch before merge, retaining its deployment instructions if that work lands. Do not merge until required checks and review pass.
+
+### 2026-11-30 · Claude (Sonnet 5.5) · Composio Google Docs, verified live
+- **Changed:** `apps/api/src/composio.ts` now uses a Composio session (`@composio/core`) instead of the legacy REST `/api/v3/tools/execute` call; same `createGoogleDoc` signature and env variables (`COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`). A not-connected account yields an error carrying a fresh Connect Link. `apps/api/scripts/composio-connect.ts` connects Google Docs and makes one read-only call. 9 new tests (fake session).
+- **Verified live:** project key accepted; Connect Link approved by the user; read-only `GOOGLEDOCS_SEARCH_DOCUMENTS` OK (log `log_Ue3iwz7mN-Ki`); one real brief export through the API created a Google Doc (3.0 s) with the title, the replay label and labelled hypotheses, and 12 hyperlinks matching the Markdown brief's 12.
+- **Not verified:** export of a brief built from live (non-replay) data; the export from the web button (the API route it calls is what ran); behaviour when the Connect Link is used by a different Google account.
+- **Next:** none blocking. `COMPOSIO_USER_ID` is one configured identity (Scout's existing model); per-user identities arrive with Supabase Auth (SEC-01).
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · fix: unclosed CSS brace on main, and a read-aloud race
 - **Changed:** closed the `.variants` rule in `apps/web/src/styles/app.css`. A merge-conflict resolution had dropped its `}`, so the AI badge, level meter, "I heard" line and chips (everything after it) were swallowed as nested CSS and unstyled.
