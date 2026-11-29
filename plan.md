@@ -231,7 +231,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EV-01 | P0 | Normalisers (ads, posts, listings), no-URL → dropped, never mint URLs | Claude | | done | normaliser tests incl. synthetic-permalink regression |
 | EV-02 | P0 | Price join ad ↔ listing; deterministic synthesis | Claude | EV-01 | done | Benchmark D test |
 | EV-03 | P1 | Expand brand-origin table with a cited source per brand | Harsh | | todo | AC: each entry has a source link in docs/decisions.md |
-| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | todo | AC: test with a malicious post title; ops unchanged |
+| EV-04 | P1 | Prompt-injection hygiene test: retrieved text containing instructions never changes ops | Codex | | doing | AC: test with a malicious post title; ops unchanged |
 
 ### Phase 5: Media Fingerprint
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
