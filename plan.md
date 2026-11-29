@@ -280,7 +280,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
-| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | doing | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
+| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | review | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
@@ -394,6 +394,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Codex · DB-03 migration idempotency
+- The CLI and CI now exercise the same ordered migration runner. An advisory transaction lock serialises the ledger check and SQL application. Earlier successful files stay committed if a later file fails.
+- Node 22 `pnpm check` passed (152 tests). PGlite applied the real portable schema, skipped Supabase-only SQL, skipped the applied file on repeat and accepted a corrected retry after transactional rollback.
+- Hosted Supabase and Docker were not exercised. No remote database was changed.
 
 ### 2026-11-29 · ChatGPT · DOC-01 repository documentation and verification guide
 - **Changed:** README quick start, voice demo, repository map, architecture and evidence boundaries; added docs/verification.md and strengthened the PR template. No runtime code or dependency changes. Existing branch work remains untouched.
