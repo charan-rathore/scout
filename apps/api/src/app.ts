@@ -63,6 +63,13 @@ export interface AppDeps {
   logger?: boolean;
   /** Per-project provider response cache; defaults to in-process memory. */
   cacheFor?: (projectId: string) => ResponseCache;
+  /**
+   * Keeps background work (a run executing after its 202) alive. A long-lived server needs nothing;
+   * a serverless host passes its `waitUntil` so the run is not frozen when the response ends.
+   */
+  background?: (work: Promise<unknown>) => void;
+  /** Which optional integrations have keys set. Reported as booleans only, never values. */
+  integrations?: Record<string, boolean>;
 }
 
 class HttpError extends Error {
@@ -119,7 +126,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const run = await rewind.startRun(revision.investigationId, revision.number, deps.provider.mode);
     const ac = new AbortController();
     controllers.set(run.id, ac);
-    void executePlan({
+    const work = executePlan({
       rewind,
       provider: deps.provider,
       projectId,
@@ -133,6 +140,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     })
       .catch((e) => app.log.error(e))
       .finally(() => controllers.delete(run.id));
+    deps.background?.(work);
     return run;
   };
 
@@ -209,6 +217,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     provider: deps.provider.name,
     store: deps.storeKind,
     googleDocs: Boolean(deps.composio),
+    integrations: deps.integrations ?? {},
     limits: { maxCalls: serverBudget.maxCalls, maxCostMicroUsd: serverBudget.maxCostMicroUsd, taskTimeoutMs: serverBudget.taskTimeoutMs },
   }));
 

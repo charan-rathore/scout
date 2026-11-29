@@ -20,6 +20,10 @@ const Env = z.object({
   COMPOSIO_API_KEY: z.string().optional(),
   COMPOSIO_USER_ID: z.string().optional(),
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
+  /** Reserved for upcoming adapters (plan.md backlog). Read so /v1/health can say whether each is set. */
+  SARVAM_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  BOLNA_API_KEY: z.string().optional(),
 });
 export type Config = z.infer<typeof Env>;
 
@@ -32,4 +36,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
   }
   return c;
+}
+
+/** Booleans for /v1/health: which keys are present. Never returns a value or a prefix of one. */
+export function integrationsFrom(c: Config): Record<string, boolean> {
+  return {
+    database: Boolean(c.DATABASE_URL),
+    treg: Boolean(c.TREG_TOKEN),
+    composio: Boolean(c.COMPOSIO_API_KEY && c.COMPOSIO_USER_ID),
+    sarvam: Boolean(c.SARVAM_API_KEY),
+    openai: Boolean(c.OPENAI_API_KEY),
+    bolna: Boolean(c.BOLNA_API_KEY),
+  };
 }

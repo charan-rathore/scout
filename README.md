@@ -42,6 +42,29 @@ python3 scripts/e2e-voice.py    # Chrome check of the voice journey with scripte
 
 Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`). The API does not read `.env` files by itself; export the variables (`set -a; . ./.env; set +a`) or pass them through Docker Compose, which reads `.env` automatically.
 
+## Hosted on Vercel, and where the keys go
+
+One Vercel project serves both halves: the web app as static files and the API as one Node function at `/v1/*` ([scripts/vercel-build.mjs](scripts/vercel-build.mjs), Build Output API v3). Every push to a branch gets a preview URL; `main` is production.
+
+**The vault is Vercel's encrypted environment variables.** Keys never go in git, chat, issues or PR text. To add or rotate one:
+
+1. Open the project on Vercel → **Settings → Environment Variables**.
+2. Add the key by its exact name below, choose **Sensitive**, tick Production and Preview.
+3. Redeploy (Deployments → ⋯ → Redeploy). Check `GET /v1/health`: `integrations` shows `true` for each key it can see. It never shows a value.
+
+| Name | What it turns on | Without it |
+|---|---|---|
+| `DATABASE_URL` | Supabase Postgres (Session pooler URI, port 5432). Investigations survive restarts and are shared across function instances. Run `pnpm db:migrate` once against it. | In-memory store, labelled *ephemeral* in health. Fine for a quick look, not for a demo. |
+| `TREG_TOKEN` + `SCOUT_MODE=live` | Real searches through Treg. | Recorded replay data, labelled on every screen. |
+| `COMPOSIO_API_KEY` + `COMPOSIO_USER_ID` | Brief goes straight to Google Docs. | Markdown download. |
+| `SARVAM_API_KEY` | Reserved: server-side Hindi/Hinglish speech (backlog). | Browser speech recognition. |
+| `OPENAI_API_KEY` | Reserved: model intent compiler behind the rule guard (backlog). | Rules-only compiler. |
+| `BOLNA_API_KEY` | Reserved: voice-agent follow-up calls (backlog). | Feature hidden. |
+| `SCOUT_API_KEY` | Optional shared secret on every `/v1` call. | Open demo API, scoped by project header. |
+| `DATABASE_SSL`, `DATABASE_CA_CERT` | TLS mode and CA for Postgres. | `auto`: TLS for any non-local host. |
+
+Build locally exactly as Vercel does: `node scripts/vercel-build.mjs` → `.vercel/output/`.
+
 ## Voice
 
 | | |
@@ -52,7 +75,7 @@ Live research: put a Treg token in `.env` (`SCOUT_MODE=live`, `TREG_TOKEN=…`).
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
 | **Privacy** | Scout stores no audio. Chrome's recogniser streams audio to the browser vendor's speech service; a server-side or on-device option is on the roadmap. |
 
-## How it works
+## Understanding what you said
 
 | Piece | What it does |
 |---|---|
@@ -71,7 +94,7 @@ Architecture and trust boundaries: [docs/architecture.md](docs/architecture.md) 
 
 ## Numbers we can stand behind (so far)
 
-From `pnpm demo:replay` on the **synthetic** fixture: a spoken revision made **2** provider calls where starting over with the same scope makes **3**. Restoring the first revision made **0**. These are recorded-data results that the test suite checks on every change. Also measured: one live Reddit search through Treg cost $0.0019; 80 automated tests pass; a 22-check Chrome test with scripted Hindi and English speech passes against the Docker stack. Not measured yet: speech-recognition accuracy on real Hinglish, live latency for all three providers, user-study results. The Round 1 impact targets are hypotheses, not results.
+From `pnpm demo:replay` on the **synthetic** fixture: a spoken revision made **2** provider calls where starting over with the same scope makes **3**. Restoring the first revision made **0**. These are recorded-data results that the test suite checks on every change. Also measured: one live Reddit search through Treg cost $0.0019; 93 automated tests pass; a 22-check Chrome test with scripted Hindi and English speech passes against the Docker stack. Not measured yet: speech-recognition accuracy on real Hinglish, live latency for all three providers, user-study results. The Round 1 impact targets are hypotheses, not results.
 
 ## Working on Scout
 
