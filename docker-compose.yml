@@ -1,0 +1,47 @@
+# docker compose up --build   →   http://localhost:8080
+# Works with no .env and no keys: it starts in replay mode (recorded, labelled sample data) on a local
+# database kept in the `scout-data` volume. Every setting below is optional; see .env.example.
+name: scout
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      SCOUT_MODE: ${SCOUT_MODE:-replay}
+      SCOUT_REPLAY_LATENCY_MS: ${SCOUT_REPLAY_LATENCY_MS:-700}
+      TREG_TOKEN: ${TREG_TOKEN:-}
+      TREG_BASE_URL: ${TREG_BASE_URL:-https://treg.to}
+      TREG_ADS_ENDPOINT: ${TREG_ADS_ENDPOINT:-anyapi.facebook.ads_search}
+      TREG_DISCUSSIONS_ENDPOINT: ${TREG_DISCUSSIONS_ENDPOINT:-scrapecreators.reddit.search.posts}
+      TREG_PRICES_ENDPOINT: ${TREG_PRICES_ENDPOINT:-crawl4ai.amazon.search.products}
+      BUDGET_MAX_CALLS: ${BUDGET_MAX_CALLS:-8}
+      BUDGET_MAX_COST_MICRO_USD: ${BUDGET_MAX_COST_MICRO_USD:-50000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      SCOUT_API_KEY: ${SCOUT_API_KEY:-}
+      COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
+      COMPOSIO_USER_ID: ${COMPOSIO_USER_ID:-}
+    volumes:
+      - scout-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${SCOUT_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  scout-data:
