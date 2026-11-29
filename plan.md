@@ -224,6 +224,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
+| RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | doing | AC: cache failures neither lose evidence nor repeat a paid request |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
