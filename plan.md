@@ -50,7 +50,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | `docker compose up` with no .env / keys | **done** | built from scratch, healthy, 22/22 browser checks against http://localhost:8080, data survives API restart |
 | Round 2 pitch deck (PDF) | **done, 18 pages** | text extracts with pdftotext; in the session artifacts, not the repo |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
-| Deployment | **todo** | DEP-01..03 |
+| Deployment | **code ready, not live** | Vercel build (static web + `/v1` function) smoke-tested locally; waiting on the owner to import the repo on Vercel (connector 403). OPS-02 |
 | Usability study | **todo** | EVAL-05 |
 
 **Benchmark D (replay, synthetic fixture) from `pnpm demo:replay`:** a spoken revision made **2** provider calls where the same scope from scratch makes **3**, and restoring revision 1 makes **0**. This is a recorded-data result, not a live measurement. Re-run on a captured fixture before quoting publicly.
