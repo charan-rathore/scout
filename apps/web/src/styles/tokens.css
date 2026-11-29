@@ -13,7 +13,7 @@
   --rule: #e6e4de;
   --ink: #141414;
   --ink-2: #55534e;
-  --ink-3: #8c8a84;
+  --ink-3: #6f6d67; /* 4.9:1 on paper: AA for small text */
   --forest: #0b7a5c;
   --forest-2: #12a37c;
   --forest-soft: rgba(11, 122, 92, 0.09);
@@ -24,7 +24,7 @@
   --cream: #fff6ea;
   --indigo: #3c5bd8;
   --indigo-soft: rgba(60, 91, 216, 0.1);
-  --ochre: #9a6b12;
+  --ochre: #8a5f10;
   --plum: #a8104a;
   --plum-soft: rgba(168, 16, 74, 0.08);
   --white: #fffef9;
@@ -32,8 +32,10 @@
   --display: "Bricolage Grotesque Variable", "Mukta", ui-sans-serif, system-ui, sans-serif;
   --sans: "Geist Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Type scale: 1.25 (major third) from 16px */
-  --t-xs: 0.8rem;
+  /* Type scale: 1.25 (major third) from 16px, plus two fixed small steps for labels and captions.
+     Nothing on the page uses a size outside this list. */
+  --t-2xs: 0.75rem;
+  --t-xs: 0.8125rem;
   --t-sm: 0.875rem;
   --t-md: 1rem;
   --t-lg: 1.25rem;
@@ -41,6 +43,10 @@
   --t-2xl: 1.953rem;
   --t-3xl: 2.441rem;
   --t-4xl: clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem);
+
+  /* Tracking tightens as size grows; body text is never tracked. */
+  --track-display: -0.035em;
+  --track-head: -0.02em;
 
   /* Motion: entrances ease out, nothing eases in; UI under 300 ms */
   --out: cubic-bezier(0.23, 1, 0.32, 1);

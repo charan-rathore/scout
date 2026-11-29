@@ -153,7 +153,7 @@ export function Landing() {
       </main>
 
       <footer className="foot">
-        <span>Built for Build for Bharat, the Scaler × Wispr Flow hackathon. Turn what you notice into what you know.</span>
+        <span>Made for Build for Bharat, the Scaler × Wispr Flow hackathon.</span>
         <a href="https://github.com/charan-rathore/scout">Source on GitHub</a>
       </footer>
     </div>

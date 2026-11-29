@@ -46,3 +46,14 @@ Sentence case. Active verbs ("Research it", "Make the brief"). Honest labels eve
 - [ ] Reduced-motion path works.
 - [ ] Every new colour has a meaning in the table above.
 - [ ] No number without a source.
+
+## Type, colour and alignment rules (WEB-08, 2026-11-29)
+
+From a side-by-side review against hume.ai and the other references. What we took is discipline, not a look: one light display serif at moderate sizes, one sans for everything else, and a single content edge.
+
+- **Sizes come only from tokens.** `--t-2xs` (12 px) for captions and notes, `--t-xs` (13 px) for labels and chips, then the 1.25 scale. The landing page had eight one-off sizes between 0.68 and 0.88 rem; they are now snapped to tokens. A new size needs a new token and a reason.
+- **Tracking tightens with size and only there.** `--track-display` (−0.035 em) for serif display sizes, `--track-head` (−0.02 em) for headings. Body text is never tracked.
+- **One content edge.** Every section, rule and the footer starts at `max(gutter, (100% − max) / 2 + gutter)`. Rules sit on the content edge, never on the gutter.
+- **Contrast is AA for small text.** `--ink-3` darkened from #8c8a84 (3.3:1) to #6f6d67 (4.9:1). `--ochre` darkened to #8a5f10. Footer text on rani-deep is cream at 88%. Haldi on rani is allowed only at 22 px and up (3.1:1, large text).
+- **Numbers are true at rest.** With reduced motion, the odometers show their final value. Without it, a digit column keeps full width until it rolls, so "100" never shows a clipped "C00".
+- **Bricolage stays on the Set.** It appears in the camera story and the closing band, which is a deliberate bookend. Everywhere else, display is Instrument Serif.
