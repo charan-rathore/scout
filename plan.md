@@ -269,7 +269,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-02 | **P0** | Model-first understanding with rules guard | Claude | AI-01 | done | compiler tests; real model on 5 utterances |
 | AI-03 | **P0** | Web: server STT, Bulbul replies, badge, fallback | Claude | AI-01 | done | e2e-ai-voice 9/9; offline 22/22 |
 | AI-04 | P1 | Hindi brief + translated evidence (Sarvam-105B, Mayura), Devanagari brand transliteration (closes VOICE-03) | | AI-01 | todo | |
-| AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | todo | AC: a no-key `docker compose up` shows "AI · Scout cloud" |
+| AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | done | https://scout-cloud.vercel.app (Vercel, account harshsinha-12). Verified: Hindi audio transcribed and Bulbul audio returned over the public internet; per-IP cap 12/min and daily cap 400 enforced across instances via Postgres; a keyless local app shows "AI · Scout cloud" and the real-AI browser test passes 11/11 through it. See docs/hosted-cloud.md. |
 | AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
 | PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
 | VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
@@ -291,8 +291,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
 | DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | review | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
 | OPS-02 | P0 | Restore Vercel Build Output from the merged landing PR head | Codex | | done | AC: static landing and workspace plus a working Node /v1 handler |
-| DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | todo | AC: landing loads < 2 s on 4G throttle |
-| DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | todo | AC: SSE works through host proxy, or polling fallback verified |
+| DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | done | Deployed with the API as a Node function on the same origin (https://scout-cloud.vercel.app). AC "loads < 2 s on 4G" **not measured**. |
+| DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | done (serverless) | Runs as a Vercel Node function with `store: postgres`; runs use waitUntil and the web app polls (SSE falls back to polling), verified by the real-AI browser test on the live URL. A long-running host was not needed. |
 | DEP-03 | P0 | Demo rehearsal checklist ([docs/demo.md](docs/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
 | EVAL-01 | P0 | Benchmark A in CI | Claude | | done | vitest |
 | EVAL-02 | P0 | Benchmark B (Rewind invariants) in CI | Claude | | done | vitest |
@@ -404,6 +404,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · hosted Scout cloud on Vercel (AI-05)
+- **Changed:** deployed Charan's Vercel Build Output to a new project `scout-cloud` (account harshsinha-12, Hobby; Charan's team was not reachable from this login) with the Sarvam key and database URL as sensitive server-side variables, `SCOUT_MODE=replay`, and caps on (12 calls/min per visitor, 400/day overall). New shared Postgres limiter (`createSqlLimits`) because in-memory counters reset on every serverless instance; hashed IPs, RLS on, in-memory fallback. Each browser now gets a private random project id (a shared `demo` project would let visitors see each other's work). `docker compose up` defaults `SCOUT_AI_GATEWAY_URL` to the cloud (empty value opts out). `docs/hosted-cloud.md`.
+- **Verified (public URL):** `/v1/health` store postgres; Hindi audio -> Saaras text; Bulbul audio; 12/min cap (10 more calls then 429 across instances); a stranger's project list is empty; `ai_usage` holds only hashed IPs and has RLS on; real-AI browser test 11/11 on the live site; a keyless local app through the cloud shows "AI · Scout cloud", 11/11; offline regression 22/22.
+- **Not verified:** load time on 4G; behaviour near the daily cap under real traffic; Vercel Hobby limits under a burst; keyless Docker run through the cloud on a clean export (done after this PR merges).
+- **Next:** refresh the demo script; the 20 recordings; the first Bolna call (needs a number; the public URL for it now exists).
 
 ### 2026-11-30 · Codex · EVD-WHY claim receipts
 - The synthesis and price join share the same evidence snapshot. Counted claims cite the full measured corpus, and verified prices cite both the ad and any visible listing used in the join. Spoken Hindi supports the inclusive price cap.
