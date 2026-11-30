@@ -467,6 +467,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - README now opens with a **Live** line pointing to https://scout-cloud.vercel.app/, the hosted app and its backend API on Vercel.
 - The landing story's skater line is now always a thought cloud floating clear above his head, joined by two rising puffs, instead of a speech balloon placed at a fixed offset that covered his head during ollies and gestures. The rig exposes `head()` (the crown, or a raised hand if higher), and the cloud is anchored 72 px above that point each frame, on the side he faces.
 - Verified: web typecheck, 44 web tests; screenshots at 1920×1080 and 1366×768 through all five chapters show the head never covered.
+- README diagram: official logos (Wispr Flow, Vercel, Supabase, Google Maps, Meta, Reddit, Instagram) in place of generic badges; profile reads "Maps link or a Bolna call"; creative studio reads "storyboard → Gemini video → Bulbul voice". Re-rendered with `scripts/render-diagram.py` from the saved screens.
 
 ### 2026-11-30 · Claude (Opus 5.5) · README problem section: quick commerce and Gen Z (DOCS-10)
 
