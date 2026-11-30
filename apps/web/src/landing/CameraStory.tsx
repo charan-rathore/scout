@@ -59,14 +59,14 @@ const TAPE: Array<[string, string]> = [
   ["BRIEF", "9 SOURCES"],
   ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
 ];
-/** The skater's part in each chapter: a gesture, a line in a speech bubble, and the trick on the way in. */
 /**
- * Each chapter: land the trick, take the headphones off to the neck, show or say the line, then put
- * them back on and ride on. `think` makes it a thought cloud instead of a speech balloon.
+ * The skater's part in each chapter: a gesture, a thought, and the trick on the way in. Land the trick,
+ * take the headphones off to the neck, think the line (a cloud above his head, never covering him), then
+ * put them back on and ride on.
  */
-const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip"; think?: boolean }> = [
+const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip" }> = [
   { g: "point", say: "Wait. That opening!", trick: "ollie" },
-  { g: null, say: "Bas bol do.", trick: "ollie", think: true },
+  { g: null, say: "Bas bol do.", trick: "ollie" },
   { g: "point", say: "Every card has a receipt.", trick: "ollie" },
   { g: null, say: "Under ₹1,500? Kickflip.", trick: "kickflip" },
   { g: "wave", say: "Brief's ready. Shoot at 11!", trick: "ollie" },
@@ -159,6 +159,7 @@ export function CameraStory() {
     let shown = 0;
     const sk = new Damped([KEYS[0]!.x]);
     let facing = 1, beat1 = 0, beat2 = 0;
+    const thought = { x: 0, y: 0, init: false };
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -222,8 +223,18 @@ export function CameraStory() {
         if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
         skate.update(reduced ? 0 : dt, reduced ? 0 : speed);
         rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.4 * facing).toFixed(2)} 1.4)`);
-        // the comic bubble rides above the head, on the side the skater faces
-        if (bubble.current) bubble.current.style.transform = `translate(${(at.x + (facing > 0 ? 30 : -30)).toFixed(1)}px, ${(at.y - 250).toFixed(1)}px)`;
+        // the thought rises from the head: anchored to the rig's real crown (raised hands included), never on top of him
+        if (bubble.current) {
+          const h = skate.head(), r = (at.deg * Math.PI) / 180, lx = h.x * 1.4 * facing, ly = h.y * 1.4;
+          const hx = at.x + lx * Math.cos(r) - ly * Math.sin(r), hy = at.y + lx * Math.sin(r) + ly * Math.cos(r);
+          // ease the anchor so the cloud floats instead of bobbing with every push
+          const k = reduced ? 1 : Math.min(1, dt * 7);
+          thought.x += (hx - thought.x) * (thought.init ? k : 1);
+          thought.y += (hy - thought.y) * (thought.init ? k : 1);
+          thought.init = true;
+          bubble.current.style.transform = `translate(${thought.x.toFixed(1)}px, ${thought.y.toFixed(1)}px)`;
+          bubble.current.dataset.face = facing > 0 ? "r" : "l";
+        }
         roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
@@ -338,7 +349,10 @@ export function CameraStory() {
             <g ref={rider} />
           </svg>
 
-          <div className={`sk-bubble ${ACT[chapter]!.think ? "is-think" : ""} ${talking ? "on" : ""}`} ref={bubble} aria-hidden>
+          {/* his thoughts: a cloud that floats clear above his head, joined to it by two rising puffs */}
+          <div className={`sk-bubble sk-thought ${talking ? "on" : ""}`} ref={bubble} data-face="r" aria-hidden>
+            <i className="sk-puff p1" />
+            <i className="sk-puff p2" />
             <p key={chapter}>{ACT[chapter]!.say}</p>
           </div>
 

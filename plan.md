@@ -462,6 +462,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · README live link; the skater thinks above his head (WEB-07)
+
+- README now opens with a **Live** line pointing to https://scout-cloud.vercel.app/, the hosted app and its backend API on Vercel.
+- The landing story's skater line is now always a thought cloud floating clear above his head, joined by two rising puffs, instead of a speech balloon placed at a fixed offset that covered his head during ollies and gestures. The rig exposes `head()` (the crown, or a raised hand if higher), and the cloud is anchored 72 px above that point each frame, on the side he faces.
+- Verified: web typecheck, 44 web tests; screenshots at 1920×1080 and 1366×768 through all five chapters show the head never covered.
+
 ### 2026-11-30 · Claude (Opus 5.5) · README problem section: quick commerce and Gen Z (DOCS-10)
 
 - "The problem" now opens with why neighbourhood shops are losing customers to quick commerce (about 2 lakh kiranas closed per AICPDF; ₹64,000 crore of quick-commerce orders in FY25) and why Gen Z, who find brands on Reels, no longer reach them; then how Scout helps a shop post Gen Z-targeted Reels from one sentence. Every figure links to its source and is labelled as market context, not Scout demand.

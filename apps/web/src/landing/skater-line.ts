@@ -178,6 +178,8 @@ export interface LineSkater {
   gesture: (g: Gesture | Gesture[] | null) => void;
   /** For tests and the lab page: jump to a push phase with full push weight. */
   debugPush: (phase: number) => void;
+  /** The top of the head (hair crown) in the rig's own frame, as last drawn. A caption anchors above this, never on it. */
+  head: () => { x: number; y: number };
   readonly root: SVGGElement;
 }
 
@@ -240,6 +242,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   let gWant = new Set<Gesture>();
   const str = [v(0, 0), v(0, 0)], strV = [v(0, 0), v(0, 0)]; // hoodie strings on springs
   let lastNeck = v(0, 0);
+  let crown = v(0, -190);
 
   function draw(k: Key, board: { air: number; pitch: number; tuck: number }, front: V, back: V, backOnBoard: boolean, ba: number, fs: number, arm: number, armUp: number, dt: number) {
     // ---- board frame: origin at deck centre top; pitch about the tail when popping
@@ -358,6 +361,8 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     };
     const band = hp > 0.5 ? smoothOpen([cupAt([-1.5, 13]), add(neckBase, add(mul(fwd, 10), mul(up, 2))), add(neckBase, add(mul(fwd, 12), mul(up, -2)))]) : smoothOpen(([[-1.5, 13], [-4, 25], [0, 31.5]] as Array<[number, number]>).map(H));
     P.hair.set(smoothClosed(hair, 0.85), curls + band);
+    // the highest point of the head or a raised hand, whichever is higher: captions must clear both
+    crown = H([2, 32]);
     const cup = ([[-6, 9], [-6.2, 15.5], [-1.6, 18.2], [2.6, 16], [2.4, 9.6], [-1.6, 7]] as Array<[number, number]>).map(cupAt);
     P.cup.set(smoothClosed(cup, 0.9), line(cupAt([-3.6, 11]), cupAt([-3.8, 14.6])));
 
@@ -424,6 +429,8 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
       finger = capsulePath(add(na.wrist, mul(d, 8)), add(na.wrist, mul(d, 10 + 8 * pw)), 2.6, 2.2, 0.2, 0.2, 0.2);
     }
     P.nearHand.set(nh.d + finger, nh.detail);
+    const top = Math.min(crown.y, fa.wrist.y - 18, na.wrist.y - 18);
+    crown = v(crown.x, top);
 
     // ---- ground shadow and speed lines
     const s = 1 - clamp(board.air / 70) * 0.55;
@@ -433,6 +440,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
 
   return {
     root,
+    head: () => ({ x: crown.x, y: crown.y }),
     ollie(kind = "ollie") {
       if (ollieAt < 0) (ollieAt = 0), (flipKind = kind);
     },
