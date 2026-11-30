@@ -73,10 +73,10 @@ export function Landing() {
                 <b>Finding</b>
                 <span className="badge-k">Customer said</span>
               </header>
-              <p className="receipt-q">“Every sunscreen under 500 leaves a white cast on me.”</p>
+              <p className="receipt-q">“Colour ran in the first wash. Was it even hand block?”</p>
               <dl>
                 <dt>Source</dt>
-                <dd>reddit.com/r/IndianSkincareAddicts</dd>
+                <dd>reddit.com/r/IndianFashionAddicts</dd>
                 <dt>Found by</dt>
                 <dd>Treg · Reddit search</dd>
                 <dt>Retrieved</dt>
@@ -84,7 +84,7 @@ export function Landing() {
                 <dt>Mode</dt>
                 <dd>Live search</dd>
                 <dt>Why it's here</dt>
-                <dd>Mentions “white cast”, your angle</dd>
+                <dd>Doubts “hand block”, your angle</dd>
               </dl>
               <p className="receipt-foot">Sample receipt. Real ones link to the post.</p>
             </article>
@@ -95,7 +95,7 @@ export function Landing() {
               </li>
               <li>
                 <h3>You see what changed</h3>
-                <p>Every revision lists what was kept, refreshed, added or set aside, and why: “₹549 is above your ₹500 cap.”</p>
+                <p>Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”</p>
               </li>
               <li>
                 <h3>You choose what leaves</h3>

@@ -167,15 +167,15 @@ export function Hero() {
           <i />
           <i />
           <i />
-          <span>scout.app / sunscreen ads and white cast</span>
+          <span>scout.app / block-print kurta ads</span>
         </div>
         <div className="peek-body">
           <aside>
             <b>History</b>
-            <span className="is-on">Revision 2 · under ₹500</span>
+            <span className="is-on">Revision 2 · under ₹1,500</span>
             <span>Revision 1 · started</span>
             <p className="peek-said">
-              <small>Said, 0:42</small>“Actually, only under ₹500. Keep the customer research.”
+              <small>Said, 0:42</small>“Actually, only under ₹1,500. Keep the customer research.”
             </p>
           </aside>
           <div className="peek-main">
@@ -189,9 +189,9 @@ export function Hero() {
             </div>
             <div className="peek-cols">
               {[
-                ["Comparable ads", [["Kesari Skin", "Invisible in 10 seconds", "₹349"], ["Monsoon Botanica", "Built for humidity", "₹299"]]],
-                ["Customer research", [["r/IndianSkincareAddicts", "“Every sunscreen under 500 leaves a white cast”", "Retained"], ["r/IndianSkincareAddicts", "“White cast vs sticky feel?”", "Retained"]]],
-                ["Price checks", [["Listing", "Kesari Skin Gel SPF 50, 50 g", "₹349"], ["Listing", "Tvacha Lab No-Cast, 50 g", "₹399"]]],
+                ["Comparable ads", [["Sanganer Studio", "Printed by hand. Not by machine.", "₹1,299"], ["Jaipur Haat", "Cotton block print under ₹999", "₹949"]]],
+                ["Customer research", [["r/IndianFashionAddicts", "“Colour ran in the first wash”", "Retained"], ["r/jaipur", "“Real hand block or screen print?”", "Retained"]]],
+                ["Price checks", [["Listing", "Indigo dabu kurta, cotton, M", "₹1,299"], ["Listing", "Sanganeri buti kurta, cotton", "₹1,149"]]],
               ].map(([h, rows]) => (
                 <div key={h as string}>
                   <h5>{h as string}</h5>

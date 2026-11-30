@@ -6,7 +6,7 @@ import { play } from "../lib/sound";
 const TABS: Array<[tab: string, color: string, chore: string]> = [
   ["Screenshot 0:03.png", "#9aa0a6", "Screenshot the ad"],
   ["Ad Library", "#1877f2", "Find similar ads, one search at a time"],
-  ["r/IndianSkincare…", "#ff4500", "Search Reddit for complaints"],
+  ["r/jaipur", "#ff4500", "Search Reddit for complaints"],
   ["ChatGPT", "#10a37f", "Re-explain what you saw"],
   ["ChatGPT (2)", "#10a37f", "Paste five links"],
   ["Amazon.in", "#ff9900", "Check prices by hand"],
@@ -14,7 +14,7 @@ const TABS: Array<[tab: string, color: string, chore: string]> = [
   ["Brief v3 FINAL", "#4285f4", "Write the brief"],
   ["Brief v3 FINAL (2)", "#4285f4", "Redo it all when the budget changes"],
 ];
-const SAID = "Yeh opening interesting hai. Find similar ads, check if customers complain about white cast.";
+const SAID = "Yeh opening interesting hai. Find similar block-print ads, and what buyers complain about.";
 
 /**
  * Before and after as one small machine. Nine squeezed tabs close one by one (a tick each,
@@ -111,7 +111,7 @@ export function Contrast() {
             “{SAID.slice(0, typed)}
             {done ? "”" : <span className="caret" />}
           </p>
-          <p className={`cx-then ${done ? "is-on" : ""}`}>Then, when the budget changes: “Only under ₹500. Keep the customer research.” Only the ads are searched again.</p>
+          <p className={`cx-then ${done ? "is-on" : ""}`}>Then, when the budget changes: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again.</p>
           <button type="button" className="cx-replay" onClick={() => setRun((n) => n + 1)} disabled={!done}>
             Play it again
           </button>

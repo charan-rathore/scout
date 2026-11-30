@@ -1,8 +1,8 @@
 /**
  * The moment Scout captures: a phone playing a sponsored Reel, built to read as a real device at a
  * glance. Titanium band with side buttons, Dynamic Island, a live status bar, and a Reels UI over a
- * studio product shot: a sunscreen tube with a light sweep, and a before/after swatch that answers
- * "white cast" in the ad's own visual language. The scrubber marks 0:03, the second Scout froze.
+ * rival block-print studio's reel from Jaipur: a carved wooden block stamping indigo motifs onto cotton,
+ * the kind of opening a seller stops scrolling for. The scrubber marks 0:03, the second Scout froze.
  *
  * Brand, handle and numbers are invented (labelled on the set as an illustration).
  */
@@ -33,33 +33,61 @@ export function AdPhone({ captured }: { captured: boolean }) {
       <i className="ph-btn ph-btn-b" />
       <i className="ph-btn ph-btn-c" />
       <div className="ph-screen">
-        {/* the ad itself: a warm studio set */}
+        {/* the ad itself: a rival studio's reel, a carved wooden block stamping indigo onto cotton */}
         <div className="ph-set">
-          <div className="ph-glow" />
-          <div className="ph-floor" />
-          <div className="ph-tube">
-            <div className="ph-tube-cap" />
-            <div className="ph-tube-body">
-              <b>KESARI</b>
-              <span>Invisible gel</span>
-              <em>SPF 50 · PA++++</em>
-              <i className="ph-sweep" />
-            </div>
+          <div className="ph-cloth" />
+          <div className="ph-prints" aria-hidden>
+            {Array.from({ length: 9 }, (_, i) => (
+              <svg key={i} viewBox="0 0 60 60" style={{ ["--k" as string]: i }}>
+                <use href="#butti" x="2" y="2" />
+                <use href="#butti" x="32" y="17" />
+                <use href="#butti" x="4" y="32" />
+                <circle cx="44" cy="6" r="1.6" />
+                <circle cx="24" cy="50" r="1.6" />
+                <circle cx="52" cy="48" r="1.6" />
+              </svg>
+            ))}
           </div>
-          <div className="ph-swatch" aria-hidden>
-            <span className="is-cast">
-              <i />
-              other
-            </span>
-            <span>
-              <i />
-              ours
-            </span>
+          <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+            <defs>
+              {/* a Sanganeri butti: five petals, a seed, two leaves; one carved block makes one */}
+              <g id="butti">
+                <g transform="translate(12 11)">
+                  {[0, 72, 144, 216, 288].map((a) => (
+                    <ellipse key={a} cx="0" cy="-5.2" rx="2.9" ry="4.6" transform={`rotate(${a})`} />
+                  ))}
+                  <circle r="2.2" fill="#f4ead8" />
+                  <circle r="1.1" />
+                  <path d="M-1 6 C-7 9 -9 14 -6 17 C-3 13 -1 10 -1 6Z" />
+                  <path d="M1 6 C7 8 10 12 8 15 C4 12 2 9 1 6Z" />
+                </g>
+              </g>
+            </defs>
+          </svg>
+          <div className="ph-block" aria-hidden>
+            <svg viewBox="0 0 64 64">
+              <defs>
+                <linearGradient id="teak" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stopColor="#c08552" />
+                  <stop offset="1" stopColor="#6d3a1c" />
+                </linearGradient>
+              </defs>
+              {/* the block's body, its carved face edge, and a turned wooden knob */}
+              <rect x="6" y="22" width="52" height="34" rx="6" fill="#4a2410" />
+              <rect x="6" y="18" width="52" height="34" rx="6" fill="url(#teak)" />
+              <path d="M12 26h40M12 32h40M12 38h40M12 44h40" stroke="rgba(60,25,8,0.25)" strokeWidth="1" />
+              <ellipse cx="32" cy="16" rx="11" ry="5" fill="#7a3f1d" />
+              <rect x="25" y="2" width="14" height="14" rx="7" fill="url(#teak)" />
+              <ellipse cx="32" cy="5" rx="5" ry="2.2" fill="rgba(255,225,180,0.45)" />
+            </svg>
           </div>
           <p className="ph-overlay">
-            Tired of the
+            Printed by hand.
             <br />
-            white cast?
+            Not by machine.
+          </p>
+          <p className="ph-price">
+            Dabu kurta · cotton <b>₹1,299</b>
           </p>
         </div>
 
@@ -110,11 +138,11 @@ export function AdPhone({ captured }: { captured: boolean }) {
         <div className="ph-meta">
           <p className="ph-who">
             <i className="ph-avatar" />
-            <b>kesari.skin</b>
+            <b>sanganer.studio</b>
             <span className="ph-follow">Follow</span>
           </p>
           <p className="ph-sponsored">Sponsored</p>
-          <p className="ph-caption">10-second blend test on real skin ☀️ no cast, no grease…</p>
+          <p className="ph-caption">Every kurta stamped by hand in Sanganer, Jaipur 🪵 indigo dabu, cotton…</p>
           <p className="ph-cta">
             Shop now
             <svg viewBox="0 0 24 24" aria-hidden>

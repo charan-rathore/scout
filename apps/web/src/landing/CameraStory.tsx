@@ -10,7 +10,7 @@ import { createCreature, type Creature } from "./creature";
 const KOI = { body: ["#fff6ea", "#ffd9b8"] as [string, string], fin: "rgba(255,246,234,0.55)", spots: "#ff8a1f", eye: "#141414", trail: [255, 194, 51] as [number, number, number], shadow: "rgba(110,0,40,0.35)" };
 const TIPS = [
   "Say “keep the customer research” and Scout reuses it. No new searches, no cost.",
-  "“Only under ₹500” redoes just the ads that depend on price.",
+  "“Only under ₹1,500” redoes just the ads that depend on price.",
   "Say “go back to the first version”. Restoring a revision is free.",
   "Speak Hinglish. Scout keeps your words in the brief, exactly as said.",
 ];
@@ -38,28 +38,28 @@ interface Key {
 }
 
 const KEYS: Key[] = [
-  { x: 110, y: 195, z: 1.15, title: "Notice", line: "You're scrolling. An opening grabs you. Scout freezes that exact second." },
-  { x: 450, y: 60, z: 1.05, title: "Say it", line: "Speak the way you think, in Hinglish if you like. No prompt engineering." },
-  { x: 1290, y: -150, z: 0.8, title: "Scout searches", line: "Comparable ads and real customer posts, inside a budget you set, each with its source." },
-  { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Only under ₹500, keep the customer research. Only what depends on price is redone." },
-  { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "A brief where every line points back to its evidence. Google Docs or Obsidian." },
+  { x: 110, y: 195, z: 1.15, title: "Notice", line: "9:40 pm, Jaipur. Meera runs a block-print studio. A rival's reel opens on the block hitting the cloth, and she stops scrolling." },
+  { x: 450, y: 60, z: 1.05, title: "Say it", line: "She holds one key and says it in Hinglish, the way she'd tell her cousin. No prompt to write." },
+  { x: 1290, y: -150, z: 0.8, title: "Scout searches", line: "Similar block-print ads and what buyers actually say, inside the budget she set. Every card keeps its source." },
+  { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Next morning: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again." },
+  { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "By 11, she walks into the shoot with a brief where every line points to its proof." },
 ];
 
-const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ ₹349 VERIFIED ✶ 4 OF 6 POSTS MENTION WHITE CAST ✶ EVERY LINE SOURCED ✶ ".repeat(4);
-const SAY = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check if customers complain about white cast.";
+const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ ₹1,299 VERIFIED ✶ 5 OF 8 BUYERS ASK IF IT'S REAL HAND BLOCK ✶ EVERY LINE SOURCED ✶ ".repeat(4);
+const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
 type Card = { id: string; x: number; y: number; r: number; kind: "ad" | "post" | "pattern" | "hyp"; title: string; meta: string; fate?: "out" | "new" | "kept" };
 /** What a card's receipt says when you hover it: where it came from and how Scout got it. */
 const RECEIPT: Record<Card["kind"], string> = { ad: "Meta Ad Library · via Treg · 18:04", post: "Reddit search · via Treg · 18:04", pattern: "Counted by Scout from 4 posts", hyp: "Scout's suggestion, labelled as one" };
 const CARDS: Card[] = [
-  { id: "a1", x: 900, y: -470, r: -2.2, kind: "ad", title: "Invisible in 10 seconds", meta: "Kesari Skin · ₹349" },
-  { id: "a2", x: 1170, y: -470, r: 1.4, kind: "ad", title: "No ghost face. Ever.", meta: "Sunveil · ₹549", fate: "out" },
-  { id: "a3", x: 1440, y: -470, r: -1, kind: "ad", title: "Dermatologist recommended", meta: "Lumière Derm · ₹1,150", fate: "out" },
-  { id: "p1", x: 900, y: 90, r: 1.8, kind: "post", title: "“Every sunscreen under 500 leaves a white cast on me.”", meta: "r/IndianSkincareAddicts", fate: "kept" },
-  { id: "p2", x: 1170, y: 90, r: -1.6, kind: "post", title: "“White cast vs sticky feel: which do you hate more?”", meta: "r/IndianSkincareAddicts", fate: "kept" },
-  { id: "p3", x: 1440, y: 90, r: 2.4, kind: "pattern", title: "4 of 6 customer posts mention white cast", meta: "Counted by Scout, 4 sources", fate: "kept" },
-  { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Built for humidity", meta: "Monsoon Botanica · ₹299", fate: "new" },
-  { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Name the white cast in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
+  { id: "a1", x: 900, y: -470, r: -2.2, kind: "ad", title: "Printed by hand. Not by machine.", meta: "Sanganer Studio · ₹1,299" },
+  { id: "a2", x: 1170, y: -470, r: 1.4, kind: "ad", title: "Dabu indigo from Bagru", meta: "Neel Ghar · ₹1,890", fate: "out" },
+  { id: "a3", x: 1440, y: -470, r: -1, kind: "ad", title: "Festive sets, hand-stamped", meta: "Rangrez & Co · ₹2,450", fate: "out" },
+  { id: "p1", x: 900, y: 90, r: 1.8, kind: "post", title: "“Colour ran in the first wash. Was it even hand block?”", meta: "r/IndianFashionAddicts", fate: "kept" },
+  { id: "p2", x: 1170, y: 90, r: -1.6, kind: "post", title: "“How do I tell real hand block from screen print?”", meta: "r/jaipur", fate: "kept" },
+  { id: "p3", x: 1440, y: 90, r: 2.4, kind: "pattern", title: "5 of 8 buyer posts doubt it's real hand block", meta: "Counted by Scout, 5 sources", fate: "kept" },
+  { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new" },
+  { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Show the block hitting the cloth in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
 /** The 3D skater's canvas, in world px; RIDER_FOOT is where the wheels touch, measured from its top. */
 const RIDER = 320;
@@ -326,7 +326,7 @@ export function CameraStory() {
             >
               <span className="w-kind">
                 {KIND[c.kind]}
-                {state(c) === "out" && <em>Over ₹500</em>}
+                {state(c) === "out" && <em>Over ₹1,500</em>}
                 {state(c) === "new" && <em>New</em>}
                 {state(c) === "kept" && <em>Retained</em>}
               </span>
@@ -338,7 +338,7 @@ export function CameraStory() {
 
           <div className={`w-chip ${chapter >= 3 ? "on" : ""}`} style={{ left: CHIP.x, top: CHIP.y }}>
             <b>Revision 2</b>
-            <span>“Actually, only under ₹500. Keep the customer research.”</span>
+            <span>“Actually, only under ₹1,500. Keep the customer research.”</span>
             <ul>
               <li className="k">Customer research retained</li>
               <li className="r">Ads refreshed for price</li>
@@ -349,11 +349,11 @@ export function CameraStory() {
           {/* 5. the brief */}
           <div className={`w-brief ${chapter >= 4 ? "on" : ""}`} style={{ left: BRIEF.x, top: BRIEF.y, width: BRIEF.w, minHeight: BRIEF.h }}>
             <small>Creative brief · revision 2</small>
-            <h4>Sunscreen ads and white cast, under ₹500</h4>
+            <h4>Block-print kurta ads, under ₹1,500</h4>
             <p>
-              Customers raise white cast more often than ads answer it <sup>1–3</sup>. Two in-budget ads lead with blend tests <sup>4, 5</sup>.
+              Buyers doubt it's real hand block more often than ads prove it <sup>1–3</sup>. Two in-budget ads open on the block in action <sup>4, 5</sup>.
             </p>
-            <p className="w-hyp">Test: name the white cast in the first 3 seconds.</p>
+            <p className="w-hyp">Test: show the block hitting the cloth in the first 3 seconds.</p>
             <ol>
               {inBrief.map((c) => (
                 <li key={c.id}>{c.meta}</li>
