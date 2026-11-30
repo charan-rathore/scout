@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
-import { currentWorkspace } from "../lib/accounts";
+import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
@@ -140,8 +140,17 @@ export function StoryboardPage() {
             {profile && <p>{profile.name}</p>}
             {!profile && (
               <>
-                <p>Set up a business profile to write a storyboard.</p>
-                <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
+                {currentAccountType() && currentAccountType() !== "business" ? (
+                  <>
+                    <p>Which brand is this storyboard for? Paste its website or Google Maps link and Scout will learn it.</p>
+                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Choose the brand</a>
+                  </>
+                ) : (
+                  <>
+                    <p>Set up a business profile to write a storyboard.</p>
+                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
+                  </>
+                )}
               </>
             )}
             {profile && runPending && (

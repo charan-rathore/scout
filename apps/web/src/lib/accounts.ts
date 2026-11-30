@@ -1,4 +1,4 @@
-export const accountTypes = { business: "Business", freelancer: "Freelancer", agency: "Agency" } as const;
+export const accountTypes = { business: "Business", freelancer: "Marketer", agency: "Agency" } as const;
 export type AccountType = keyof typeof accountTypes;
 
 export interface WorkspaceSummary {
@@ -17,9 +17,13 @@ export type AccountSession =
   | { enabled: true; signedIn: true; accountType: AccountType | null; agencyName: string | null; workspaces: WorkspaceSummary[] };
 
 let workspace: WorkspaceSummary | undefined;
+let account: AccountType | undefined;
 export const currentWorkspace = () => workspace;
-export function openWorkspace(next: WorkspaceSummary | undefined) {
+/** "business" means the owner is building their own brand; anyone else writes storyboards for brands they pick. */
+export const currentAccountType = () => account;
+export function openWorkspace(next: WorkspaceSummary | undefined, type?: AccountType | null) {
   workspace = next;
+  account = type ?? undefined;
 }
 
 export function legacyProject() {
@@ -38,8 +42,8 @@ export const accountsApi = {
   session: (signal: AbortSignal) => request<AccountSession>("session", { signal }),
   logout: () => request<void>("logout", { method: "POST" }),
   create: (input: {
-    requestId: string; accountType: AccountType; agencyName?: string; name: string; goal: string;
-    language: string; sourceLink?: string; legacyProject?: string;
+    requestId: string; accountType: AccountType; agencyName?: string; name?: string; goal?: string;
+    language?: string; sourceLink?: string; legacyProject?: string;
   }) => request<{ projectId: string }>("workspaces", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   }),

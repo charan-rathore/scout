@@ -174,4 +174,48 @@ describe("Google accounts and saved workspace ownership", () => {
       await lite.close();
     }
   }, 20_000);
+
+  it("starts a marketer with no details, defaults the workspace, and still asks a business for its own", async () => {
+    const lite = new PGlite();
+    let app: App | undefined;
+    try {
+      await applyMigrations(lite);
+      const db = pgliteClient(lite);
+      const google = mockSupabase();
+      app = await buildApp({ auth: config, accounts: new Accounts(db), authFetch: google.send, rewind: new Rewind(new SqlStore(db)),
+        provider: new ReplayProvider(fixture("research/fixtures/synthetic-sunscreen.json") as ReplayFixture),
+        storeKind: "pglite", captures: new SqlCaptures(db), profiles: new SqlProfiles(db), storyboards: new SqlStoryboards(db) });
+      const signIn = async (user: string) => {
+        const begin = await app!.inject({ url: `/v1/auth/google?${new URLSearchParams({ returnTo: "/app" })}` });
+        const code = randomUUID();
+        google.challenges.set(code, { user, challenge: new URL(begin.headers.location!).searchParams.get("code_challenge")! });
+        const done = await app!.inject({ url: `/v1/auth/callback?code=${code}`, headers: { cookie: String(begin.headers["set-cookie"]).split(";")[0]! } });
+        return (done.headers["set-cookie"] as string[])[1]!.split(";")[0]!;
+      };
+      const [marketer, owner] = [await signIn(users[0]!), await signIn(users[1]!)];
+      const add = (cookie: string, payload: Record<string, unknown>) =>
+        app!.inject({ method: "POST", url: "/v1/auth/workspaces", headers: { cookie, origin }, payload });
+
+      const first = { requestId: randomUUID(), accountType: "freelancer" };
+      const created = await add(marketer, first);
+      expect(created.statusCode).toBe(201);
+      expect((await add(marketer, first)).json()).toEqual(created.json());
+      const session = (await app.inject({ url: "/v1/auth/session", headers: { cookie: marketer } })).json();
+      expect(session).toMatchObject({ accountType: "freelancer", workspaces: [{
+        projectId: created.json().projectId, name: "Ad inspiration", language: "en-IN", sourceLink: null, role: "owner",
+      }] });
+      expect(session.workspaces[0].goal).toMatch(/ad inspiration/i);
+      const asMarketer = { cookie: marketer, origin, "x-scout-project": created.json().projectId };
+      expect((await app.inject({ url: "/v1/business/profile?optional=1", headers: asMarketer })).statusCode).toBe(204);
+      expect((await app.inject({ url: "/v1/investigations", headers: asMarketer })).json()).toEqual({ investigations: [] });
+
+      const business = { requestId: randomUUID(), accountType: "business" };
+      expect((await add(owner, business)).statusCode).toBe(400);
+      expect((await add(owner, { ...business, name: "Masala & Co", goal: "More walk-ins" })).statusCode).toBe(400);
+      expect((await add(owner, { ...business, name: "Masala & Co", goal: "More walk-ins", language: "en-IN", sourceLink: "https://masalaandco.example/" })).statusCode).toBe(201);
+    } finally {
+      await app?.close();
+      await lite.close();
+    }
+  }, 20_000);
 });

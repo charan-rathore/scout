@@ -11,7 +11,7 @@ export const WorkspaceInput = z.object({
   requestId: z.uuid(),
   accountType: AccountType,
   agencyName: z.string().trim().min(1).max(100).optional(),
-  name: z.string().trim().min(1).max(100),
+  name: z.string().trim().min(1).max(100).optional(),
   sourceLink: z.string().trim().max(500).url().refine((value) => {
     try {
       const url = new URL(value);
@@ -20,12 +20,20 @@ export const WorkspaceInput = z.object({
       return false;
     }
   }).optional(),
-  language: z.enum(["en-IN", "hi-IN"]),
-  goal: z.string().trim().min(1).max(280),
+  language: z.enum(["en-IN", "hi-IN"]).optional(),
+  goal: z.string().trim().min(1).max(280).optional(),
   legacyProject: z.string().regex(browserProject).optional(),
 }).refine(({ accountType, agencyName }) => (accountType === "agency") === Boolean(agencyName), {
   path: ["agencyName"], message: "An agency account needs an agency name.",
-});
+}).refine(({ accountType, name, goal, language }) => accountType === "freelancer" || Boolean(name && goal && language), {
+  path: ["name"], message: "Tell Scout the business name, your goal and the language.",
+// A marketer ("freelancer") can start with nothing: no data is collected until they write a storyboard for a brand.
+}).transform((input) => ({
+  ...input,
+  name: input.name ?? "Ad inspiration",
+  goal: input.goal ?? "Find ad inspiration and turn it into storyboards.",
+  language: input.language ?? ("en-IN" as const),
+}));
 type WorkspaceInput = z.infer<typeof WorkspaceInput>;
 type Workspace = Pick<WorkspaceInput, "name" | "language" | "goal"> & {
   projectId: string;
