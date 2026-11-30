@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compile, compileRules, extract, guardModelOp, normalizeSpeech, subjectFrom, type CompileContext, type IntentModel } from "@scout/compiler";
+import { compile, compileRules, extract, guardModelOp, normalizeSpeech, subjectFrom, tidySubject, type CompileContext, type IntentModel } from "@scout/compiler";
 import { Scope, type ResearchOp } from "@scout/contracts";
 
 const suite = JSON.parse(readFileSync(new URL("../../../evals/intent/cases.json", import.meta.url), "utf8"));
@@ -317,5 +317,33 @@ describe("any subject, not just beauty: the user's words name it, the attached c
       await compile("find more like this", { capture: sunscreenCapture }, m);
       expect(seen[0]!.capture).toEqual(sunscreenCapture);
     });
+  });
+});
+
+describe("the subject is what the user asks about, not the word \"ad\"", () => {
+  it.each([
+    ["credit card ad", "credit card"],
+    ["running shoes ads", "running shoes"],
+    ["home loan advertisements", "home loan"],
+    ["food delivery app creatives", "food delivery app"],
+    ["ads", "ads"],
+    ["adidas", "adidas"],
+    ["address book app", "address book app"],
+    ["sunscreen", "sunscreen"],
+  ])("%s -> %s", (given, want) => expect(tidySubject(given)).toBe(want));
+
+  it("applies to a model's proposal, for a new investigation and for a change of subject", async () => {
+    const create: IntentModel = { name: "m", propose: async () => ({ operation: "create_investigation", scope: { objective: "x", market: "IN", category: "credit card ad", topics: [], brandOrigin: "any", currency: "INR", exclude: [] }, requestedTasks: ["comparable_ads"] }) };
+    const r = await compile("I like the credit card ad, find similar", {}, create);
+    expect(r.op.operation === "create_investigation" && r.op.scope.category).toBe("credit card");
+
+    const revise: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { category: "running shoes ads" }, preserve: [], requestedTasks: ["comparable_ads"] }) };
+    const r2 = await compile("actually look at running shoes ads", { current: { revision: 1, parentRevision: null, scope: Scope.parse({ objective: "x", category: "sunscreen" }) } }, revise);
+    expect(r2.op.operation === "revise_investigation" && r2.op.scopePatch.category).toBe("running shoes");
+  });
+
+  it("applies to the rules alone too", async () => {
+    const r = await compile("show me ads for the credit card ad category and what customers say", {});
+    expect(r.op.operation === "create_investigation" && r.op.scope.category).not.toMatch(/\bads?$/i);
   });
 });

@@ -18,7 +18,7 @@ import {
   type ResearchProvider,
 } from "@scout/research";
 import { compileRules } from "@scout/compiler";
-import type { CreateInvestigationOp, ReviseOp, ScoutEvent } from "@scout/contracts";
+import { Scope, type CreateInvestigationOp, type EvidenceView, type ReviseOp, type ScoutEvent } from "@scout/contracts";
 
 const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const P = "proj_demo";
@@ -317,5 +317,42 @@ describe("ad variants (real ads repeat the same creative)", () => {
     const ev = normaliseAds({ ads: [ad("1"), ad("2", { text: copy.toUpperCase().replace(/ /g, "  ") }), ad("3", { text: "" }), ad("4", { text: "" })] }, ctx, []);
     expect(ev.map((e) => e.url)).toEqual(["https://www.facebook.com/ads/library/?id=1", "https://www.facebook.com/ads/library/?id=3", "https://www.facebook.com/ads/library/?id=4"]);
     expect(ev[0]!.attributes.variants).toBe(2);
+  });
+});
+
+describe("synthesis with no angle: who is advertising", () => {
+  const scope = (topics: string[] = []) => Scope.parse({ objective: "x", category: "credit card", topics });
+  let n = 0;
+  const ad = (brand: string | undefined, applicability: EvidenceView["applicability"] = "active"): EvidenceView =>
+    ({
+      id: `ev_ad${n++}`,
+      taskKind: "comparable_ads",
+      claimType: "observation",
+      title: `${brand ?? "?"}: ad`,
+      snippet: "",
+      url: `https://example.org/${n}`,
+      attributes: brand ? { brand } : {},
+      provenance: { provider: "t", endpoint: "e", retrievedAt: "2026-11-30T00:00:00Z", mode: "live" },
+      contentHash: `h${n}`,
+      applicability,
+    }) as EvidenceView;
+
+  it("counts advertisers and names the ones that repeat, citing every ad it counted", () => {
+    const ads = [ad("Google"), ad("Google"), ad("Google"), ad("PayPal"), ad("paypal "), ad("Wint Wealth"), ad("Funda")];
+    const [i] = synthesise(ads, scope());
+    expect(i!.claimType).toBe("inferred_pattern");
+    expect(i!.text).toBe("7 comparable ads come from 4 advertisers. Most frequent: Google (3), PayPal (2).");
+    expect(i!.basis).toEqual(ads.map((a) => a.id));
+  });
+
+  it("says so when nobody repeats, and when only one advertiser appears", () => {
+    expect(synthesise([ad("A"), ad("B"), ad("C")], scope())[0]!.text).toBe("3 comparable ads come from 3 advertisers; none appears more than once.");
+    expect(synthesise([ad("Solo"), ad("Solo"), ad("Solo")], scope())[0]!.text).toBe("3 comparable ads come from 1 advertiser. Most frequent: Solo (3).");
+  });
+
+  it("stays quiet when there is too little to count, ignores unnamed and hidden ads, and never runs when an angle was named", () => {
+    expect(synthesise([ad("A"), ad("B")], scope())).toEqual([]);
+    expect(synthesise([ad("A"), ad("B"), ad(undefined), ad("C", "excluded")], scope())).toEqual([]);
+    expect(synthesise([ad("A"), ad("A"), ad("B"), ad("C")], scope(["fees"])).some((i) => /advertisers/.test(i.text))).toBe(false);
   });
 });

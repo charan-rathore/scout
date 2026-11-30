@@ -108,6 +108,23 @@ const CUR = String.raw`(?:₹|rs\.?|inr|rupees?)?\s*`;
 // and a "k" only counts as thousands when it ends the word. ("under ₹500, keep the research" is 500, not 500 x "k"eep.)
 const AMT = String.raw`(\d+(?:,\d{2,3})*(?:\.\d+)?(?:\s?k\b)?)`;
 
+/**
+ * "credit card ad" -> "credit card". The subject is what the user is asking about; "ad" is what they want to see of it, and the
+ * research already looks for ads (`credit card ads` would search for "credit card ad ads"). Applies to rules and model alike.
+ * A subject that is only such a word is left alone.
+ */
+export function tidySubject(category: string): string {
+  const tidy = category.replace(/(?:\s+(?:ads?|advertisements?|advertising|creatives?|campaigns?))+\s*$/i, "").trim();
+  return tidy || category.trim();
+}
+
+/** Apply `tidySubject` to whichever operation carries a subject. */
+export function tidyOp(op: ResearchOp): ResearchOp {
+  if (op.operation === "create_investigation") return { ...op, scope: { ...op.scope, category: tidySubject(op.scope.category) } };
+  if (op.operation === "revise_investigation" && op.scopePatch.category) return { ...op, scopePatch: { ...op.scopePatch, category: tidySubject(op.scopePatch.category) } };
+  return op;
+}
+
 /** The subject of a capture, for "find more like this": a known category in its title or text, else what its title says it is. */
 function captureSubject(c: { title?: string; selectedText?: string }): string | undefined {
   const text = `${c.title ?? ""} ${c.selectedText ?? ""}`;
