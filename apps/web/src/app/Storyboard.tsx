@@ -52,7 +52,11 @@ export function StoryboardPage() {
     if (!id) return;
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([api.health(signal), api.profile(signal), api.get(id, revision, signal), api.storyboard(id, signal)])
+    const view = api.get(id, revision, signal);
+    const savedBoard = view.then(async ({ revision }) =>
+      (await api.storyboard(id, revision.number, signal)) ?? api.storyboard(id, undefined, signal),
+    );
+    Promise.all([api.health(signal), api.profile(signal), view, savedBoard])
       .then(([health, profile, view, saved]) => {
         setContext({ health, profile, view });
         setBoard(saved);
@@ -104,7 +108,7 @@ export function StoryboardPage() {
         </select>
       </label>
       <button className="btn btn-primary" disabled={busy}>
-        {busy ? "Writing storyboard…" : current || previous ? "Replace storyboard" : "Write storyboard"}
+        {busy ? "Writing storyboard…" : current ? "Replace storyboard" : "Write storyboard"}
       </button>
     </form>
   );

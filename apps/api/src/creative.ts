@@ -1,9 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
 import { StoryboardInput, type ApiError, type InvestigationView } from "@scout/contracts";
 import { StoryboardError, buildStoryboard, type StoryboardModel } from "@scout/creative";
 import type { Ai } from "./ai/index.js";
 import type { ProfileRepo } from "./profiles.js";
 import type { StoryboardRepo } from "./storyboards.js";
+
+const RevisionQuery = z.coerce.number().int().positive().optional();
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -47,10 +50,11 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
     }
   });
 
-  app.get<{ Params: { id: string }; Querystring: { optional?: string } }>("/v1/investigations/:id/storyboard", async (req, reply) => {
+  app.get<{ Params: { id: string }; Querystring: { optional?: string; revision?: string } }>("/v1/investigations/:id/storyboard", async (req, reply) => {
     const projectId = o.project(req);
     await o.view(projectId, req.params.id); // 404 across projects
-    const sb = await o.storyboards.latest(projectId, req.params.id);
+    const revision = RevisionQuery.parse(req.query.revision);
+    const sb = await o.storyboards.latest(projectId, req.params.id, revision);
     if (!sb && req.query.optional === "1") return reply.status(204).send();
     if (!sb) o.fail(404, "not_found", "No storyboard yet for this investigation.");
     return sb;

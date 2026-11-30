@@ -76,6 +76,32 @@ describe("storyboard API", () => {
     expect(saved.json().id).toBe(sb.id);
   });
 
+  it("returns the saved storyboard for a requested historical revision", async () => {
+    const app = await make({ replayCreativeSample: true });
+    await makeProfile(app);
+    const view = await investigate(app);
+    const id = view.investigation.id;
+    const first = await storyboard(app, id, { revision: 1, idea: "First draft" });
+    expect(first.statusCode).toBe(201);
+
+    const revised = await app.inject({
+      method: "POST", url: `/v1/investigations/${id}/revise`, headers: A,
+      payload: { text: "Actually, focus on products below ₹500, but keep the earlier customer research.", baseRevision: 1, idempotencyKey: "storyboard-revision-2" },
+    });
+    expect(revised.statusCode).toBe(201);
+    expect(revised.json().revision.number).toBe(2);
+
+    const url = `/v1/investigations/${id}/storyboard`;
+    const get = (query: string, headers = A) => app.inject({ url: `${url}?${query}`, headers });
+    expect((await get("revision=2&optional=1")).statusCode).toBe(204);
+    const second = await storyboard(app, id, { revision: 2, idea: "Second draft" });
+    expect(second.statusCode).toBe(201);
+    expect((await get("revision=1")).json()).toMatchObject({ id: first.json().id, revision: 1, idea: "First draft" });
+    expect((await get("revision=2")).json()).toMatchObject({ id: second.json().id, revision: 2, idea: "Second draft" });
+    expect((await get("revision=0")).statusCode).toBe(400);
+    expect((await get("revision=1&optional=1", B)).statusCode).toBe(404);
+  });
+
   it("writes a storyboard from the profile and the research, keeps only claims it can verify, and stores it", async () => {
     const app = await make({ ai: fakeAi(goodStoryboard) });
     await makeProfile(app);
@@ -168,10 +194,15 @@ describe("SqlStoryboards on real Postgres (PGlite)", () => {
     await lite.exec(coreMigrationSql());
     const repo = new SqlStoryboards(pgliteClient(lite as never));
     await repo.put(sb());
-    await repo.put(sb({ id: "sb_2", title: "Newer", createdAt: "2026-11-30T02:00:00Z" }));
+    await repo.put(sb({ id: "sb_2", title: "Newer", revision: 2, createdAt: "2026-11-30T02:00:00Z" }));
     await repo.put(sb({ id: "sb_3", projectId: "p2", title: "Elsewhere" }));
     await repo.put(sb({ id: "sb_4", investigationId: "inv_2", title: "Other investigation" }));
+    await repo.put(sb({ id: "sb_5", title: "Newer draft for revision 1", createdAt: "2026-11-30T01:30:00Z" }));
     expect((await repo.latest("p1", "inv_1"))!.title).toBe("Newer");
+    expect((await repo.latest("p1", "inv_1", 1))?.id).toBe("sb_5");
+    expect((await repo.latest("p1", "inv_1", 2))?.id).toBe("sb_2");
+    expect(await repo.latest("p1", "inv_1", 3)).toBeNull();
+    expect(await repo.latest("p2", "inv_1", 2)).toBeNull();
     expect((await repo.latest("p2", "inv_1"))!.title).toBe("Elsewhere");
     expect((await repo.latest("p1", "inv_2"))!.title).toBe("Other investigation");
     expect(await repo.latest("p3", "inv_1")).toBeNull();

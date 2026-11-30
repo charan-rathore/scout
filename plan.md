@@ -248,7 +248,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PHONE-02 | P2 | Bolna onboarding interview call (3 minutes, `call_terminate: 180`) that fills the profile | | ONB-03 | todo (not blocked: Bolna calls from its default number; the owner's own number, kept in local configuration and never committed, is only the recipient) | AC: consent and recording line first; ends itself at 3 minutes; transcript -> profile fields marked `interview` |
 | RENDER-01 | **P0** | A dedicated render route (own function, raised `maxDuration`, pinned ffmpeg 7.0.2 static, bounded audio pad, kill timer) that assembles a reel from stills and voice-over and uploads it to storage | | REEL-01, STORE-01 | todo | Measured feasible: 30 s / 720p about 21 s, 44 s about 29 s, 44 s / 1080p about 58 s, 120 s about 79 s on 1 vCPU, synthetic inputs (docs/backend-plan.md §4). AC: a real 30 to 44 s reel from real images, verified with ffprobe, under 90 s |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
-| UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | doing | Implemented and verified locally at 1440 and 390 px with the café replay fixture. Ready for review. IMG-01 covers generated stills. |
+| UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | review | PR #52. Verified locally at 1440 and 390 px with the café replay fixture, including reopening saved storyboard drafts by revision. IMG-01 covers generated stills. |
 | IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` (Gemini once credited, a Treg image model meanwhile) | | UI-01 | todo (blocked on Gemini credit for the Gemini path) | AC in docs/handoff.md §3.2 |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
@@ -438,6 +438,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · Codex · Reopen saved storyboard revisions (UI-01)
+
+- PR #52 follow-up. Load the most recent storyboard for the selected research revision from the draft payload. Keep the investigation-wide lookup for callers that omit the revision and for the link to a draft from another revision.
+- Verified with `pnpm check` (357 tests and the web build). In keyless Chromium replay at 1440 and 390 px, saved distinct drafts for revisions 1 and 2, reopened both URLs and checked the original claim sources. The URL without a revision reopened the active draft. Live testing remains with the owner.
 
 ### 2026-11-30 · Codex · Judge-facing onboarding and storyboard screens (UI-01)
 

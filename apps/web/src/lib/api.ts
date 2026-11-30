@@ -112,7 +112,8 @@ export const api = {
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
-  storyboard: (id: string, signal?: AbortSignal) => optional<Storyboard>(storyboardPath(id), signal),
+  storyboard: (id: string, revision?: number, signal?: AbortSignal) =>
+    optional<Storyboard>(storyboardPath(id), signal, revision === undefined ? {} : { revision: String(revision) }),
   createStoryboard: (id: string, input: StoryboardInput) => call<Storyboard>("POST", storyboardPath(id), input),
   list: () => call<{ investigations: Array<{ id: string; title: string; activeRevision: number; updatedAt: string }> }>("GET", "/v1/investigations"),
   capture: (c: { url?: string; title?: string; selectedText?: string; playbackSeconds?: number; interval?: [number, number]; source: "web" | "sample" }) =>
@@ -138,9 +139,10 @@ export const api = {
 
 const storyboardPath = (id: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboard`;
 
-async function optional<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+async function optional<T>(path: string, signal?: AbortSignal, query: Record<string, string> = {}): Promise<T | null> {
+  const params = new URLSearchParams({ ...query, optional: "1" });
   try {
-    return await call<T | null>("GET", `${path}?optional=1`, undefined, signal);
+    return await call<T | null>("GET", `${path}?${params}`, undefined, signal);
   } catch (error) {
     if (error instanceof ScoutApiError && error.status === 404) return null;
     throw error;
