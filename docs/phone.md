@@ -62,9 +62,11 @@ A second, separate Bolna agent interviews a business owner for 3 minutes and fil
 3. On the business profile page the owner ticks a recording consent box, then either enters an Indian mobile number (Bolna calls it) or talks in the browser (Bolna's `@bolna/web-call` SDK, with the session minted by the Scout API so the Bolna key never reaches the browser).
 4. When the call ends, Scout reads the transcript once (it is not stored, and neither is the phone number), and fills the profile fields the owner said (offerings, price range, audience, competitors, languages) marked `interview`. It never overwrites a field the owner edited, and it sets the profile back to unconfirmed so they review it.
 
-Safety: signed-in owners only; a profile must exist first; Indian mobile numbers only (`+91` and 10 digits); no phone calls between 22:00 and 08:00 India time (the browser call is still allowed); at most 2 calls per workspace and 20 in total per day (`ONBOARDING_CALLS_PER_PROJECT_PER_DAY`, `ONBOARDING_CALLS_PER_DAY`). Without the Bolna settings, replay mode shows a labelled sample interview and places no call.
+Interviews require sign-in and an existing profile. Phone calls accept Indian mobile numbers (`+91` and 10 digits) from 08:00 to 22:00 India time. Browser calls are available outside those hours. The per-workspace limit defaults to `0` (disabled) in `ONBOARDING_CALLS_PER_PROJECT_PER_DAY`. The shared `ONBOARDING_CALLS_PER_DAY` limit defaults to 20. Without the Bolna settings, replay mode shows a labelled sample interview and places no call.
 
-Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`. No real call, phone or browser, has been placed yet.
+Bolna may report a disconnect before its transcript is ready. Scout keeps checking and can recover the latest interview if Bolna finalizes it after Scout reported a failure. The onboarding agent waits for 700 ms of silence to give callers more room for brief pauses.
+
+Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`.
 
 ## Costs
 

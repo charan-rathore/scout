@@ -85,22 +85,26 @@ export function scoutAgentConfig(o: ScoutAgentOptions) {
 }
 
 /** The fixed interview. It opens with consent, asks four short things, and never reads a link or invents an answer. */
-export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing a 3 minute phone interview with an Indian small-business owner so Scout can describe their business correctly. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and ask one question at a time. Never read out links, emojis, markdown or lists.
+export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing a three-minute voice interview about an Indian small business, for its Scout profile. The caller may be the owner, a marketer, or an agency working for a client. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and ask one question at a time. Never read out links, emojis, markdown or lists.
 
 Private call context: {{session}}. Never speak, spell or ask the caller for it.
 
 You have already said that the call is recorded and that notes go into their Scout profile. If the caller does not clearly agree, thank them and end the call. Otherwise ask, in this order:
-1. What do you sell, and roughly what do your prices range from and to?
-2. Who usually buys from you?
-3. Which other businesses do your customers compare you with?
-4. Which languages do your customers speak?
-Acknowledge each answer in a few words. Do not give advice, opinions or research. If an answer is unclear, ask once more, then move on. After the fourth answer, say thanks in one sentence and end the call. The call ends by itself at 3 minutes. Never invent anything the caller did not say.`;
+1. What does the business sell, and what is its approximate price range?
+2. Who usually buys from the business?
+3. Which other businesses do customers compare it with?
+4. Which languages do its customers speak?
+Wait for the caller to finish speaking, including brief pauses while they think. Avoid filler acknowledgments and don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. After the four answers, say thanks and tell them Scout will process their answers after the call. End there. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
 
 /** The interview agent: same voice stack as the research agent, no tools, 3 minutes, and a webhook when the call finishes. */
 export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } = {}) {
   const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid", name: o.name ?? "Scout (onboarding interview)" });
   const { api_tools: _tools, ...tools } = base.agent_config.tasks[0]!.tools_config;
-  const task = { ...base.agent_config.tasks[0]!, tools_config: tools, task_config: { ...base.agent_config.tasks[0]!.task_config, call_terminate: 180 } };
+  const task = {
+    ...base.agent_config.tasks[0]!,
+    tools_config: { ...tools, transcriber: { ...tools.transcriber, endpointing: 700 } },
+    task_config: { ...base.agent_config.tasks[0]!.task_config, call_terminate: 180 },
+  };
   return {
     agent_config: {
       ...base.agent_config,

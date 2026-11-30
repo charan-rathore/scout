@@ -24,7 +24,7 @@ export interface CallRepo {
   byExecution(executionId: string): Promise<CallRecord | null>;
   setExecution(id: string, executionId: string): Promise<void>;
   /** Take the right to process a finished call. False when another request already has it (or it is done). */
-  claim(id: string): Promise<boolean>;
+  claim(id: string, recoverFrom?: string): Promise<boolean>;
   finish(id: string, status: "done" | "failed", applied: string[], error?: string): Promise<void>;
   /** Calls started in the last 24 hours, for one project or for everyone. */
   countToday(projectId?: string): Promise<number>;
@@ -59,9 +59,11 @@ export class MemoryCalls implements CallRepo {
     const row = this.rows.get(id);
     if (row) row.executionId = executionId;
   }
-  async claim(id: string) {
+  async claim(id: string, recoverFrom?: string) {
     const row = this.rows.get(id);
-    if (!row || !(row.status === "calling" || (row.status === "processing" && Date.now() - row.touched > STALE_MS))) return false;
+    if (!row || !(row.status === "calling" ||
+      (row.status === "processing" && Date.now() - row.touched > STALE_MS) ||
+      (row.status === "failed" && recoverFrom !== undefined && row.error === recoverFrom))) return false;
     row.status = "processing";
     row.touched = Date.now();
     return true;
@@ -133,11 +135,13 @@ export class SqlCalls implements CallRepo {
     await this.ensure();
     await this.db.query("update onboarding_calls set execution_id = $2, updated_at = now() where id = $1", [id, executionId]);
   }
-  async claim(id: string) {
+  async claim(id: string, recoverFrom?: string) {
     await this.ensure();
     const { rows } = await this.db.query(`update onboarding_calls set status = 'processing', updated_at = now()
-      where id = $1 and (status = 'calling' or (status = 'processing' and updated_at < now() - make_interval(secs => $2)))
-      returning id`, [id, STALE_MS / 1000]);
+      where id = $1 and (status = 'calling'
+        or (status = 'processing' and updated_at < now() - make_interval(secs => $2))
+        or (status = 'failed' and error = $3))
+      returning id`, [id, STALE_MS / 1000, recoverFrom ?? null]);
     return rows.length === 1;
   }
   async finish(id: string, status: "done" | "failed", applied: string[], error?: string) {

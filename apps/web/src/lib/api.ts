@@ -134,8 +134,9 @@ export interface RenderLinks {
 export interface InterviewInfo {
   available: boolean;
   mode: "live" | "replay" | null;
-  remaining: number;
+  remaining: number | null;
   active?: InterviewCall;
+  recovered?: InterviewCall;
 }
 export interface WebsiteContacts { emails: string[]; phones: string[]; sourceUrl: string }
 export interface InterviewCall {

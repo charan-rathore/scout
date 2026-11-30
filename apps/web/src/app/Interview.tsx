@@ -23,13 +23,18 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
       if (controller.signal.aborted) return;
       setInfo(next);
       onAvailability?.(next.available);
+      if (next.recovered) {
+        setPhase({ kind: "ended", call: next.recovered });
+        onApplied();
+        return;
+      }
       const call = next.active;
       if (call) setPhase({ kind: "live", call, started: Date.now() });
     }, () => {
       if (!controller.signal.aborted) setError("Scout couldn’t check the interview. Reload to try again.");
     });
     return () => controller.abort();
-  }, [onAvailability]);
+  }, [onAvailability, onApplied]);
 
   const live = phase.kind === "live" ? phase : undefined;
   useEffect(() => {
@@ -81,7 +86,9 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
         await api.webInterviewSession(id);
       }
       setPhase({ kind: "live", call: { id, channel, status: "calling", applied: [], error: null }, started: Date.now() });
-      setInfo((current) => current && { ...current, remaining: Math.max(0, current.remaining - 1) });
+      setInfo((current) => current && current.remaining !== null
+        ? { ...current, remaining: Math.max(0, current.remaining - 1) }
+        : current);
     } catch (e) {
       web.current?.stop();
       web.current = undefined;
@@ -110,7 +117,7 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
       )}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {idle && info.remaining === 0 && <p>You’ve used today’s interview calls for this workspace. Try again tomorrow.</p>}
-      {(idle || phase.kind === "starting") && info.remaining > 0 && (
+      {(idle || phase.kind === "starting") && (info.remaining === null || info.remaining > 0) && (
         <div className="account-form">
           <fieldset disabled={phase.kind === "starting"}>
             <label className="account-bring">
