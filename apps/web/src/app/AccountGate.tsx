@@ -1,5 +1,7 @@
 import { createContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
+import { SoundToggle } from "../landing/SoundToggle";
+import { chirp } from "../lib/feel";
 import { accountsApi, legacyProject, openWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { businessSetupHref, setupDestination } from "../lib/workflow";
@@ -11,7 +13,7 @@ type SignedIn = Extract<AccountSession, { signedIn: true }>;
 export const AccountControls = createContext<ReactNode>(null);
 
 export function AppBrand({ className = "creative-brand" }: { className?: string }) {
-  return <a href="/" className={className} aria-label="Scout home"><Mark size={26} /> Scout</a>;
+  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={26} /> Scout</a>;
 }
 
 const roles = {
@@ -35,7 +37,7 @@ function AccountScreen({ title, controls, back, variant, children }: {
   title: string; controls?: ReactNode; back?: string; variant?: "signin"; children: ReactNode;
 }) {
   return <div className="account-screen">
-    <header className="creative-header"><AppBrand />{controls}</header>
+    <header className="creative-header"><AppBrand /><div className="header-end"><SoundToggle />{controls}</div></header>
     <main className={`account-main ${variant === "signin" ? "account-main-signin" : ""}`}>
       <section className="account-panel" aria-labelledby="account-heading">
         {back && <a className="account-back" href={back}><span aria-hidden="true">←</span> Choose a different role</a>}

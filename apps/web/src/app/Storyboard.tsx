@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
@@ -89,8 +90,10 @@ export function StoryboardPage() {
     }
     setBusy(true);
     setError("");
+    play("whoosh", 0.6);
     try {
       setBoard(await api.createStoryboard(research.id, result.data));
+      play("flip");
     } catch (e) {
       setError((e as Error).message);
     } finally {

@@ -462,6 +462,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · App pages share the landing page's motion and sound (WEB-16)
+
+- Every app page (research workspace, business profile, storyboard, account and sign-in screens) now uses the landing page's feel. `lib/feel.ts` defines `--spring` (it was used by the landing CSS but never defined), adds a soft tick under every press, the bird's chirp on logo hover, and `useCue`, which plays a sound only on a real transition (never on page load, never when switching investigations). `styles/feel.css` holds spring-and-blur entrances (the landing's cap-in) for cards, shots, insights and panels with a stagger, hover lift, and the hero's italic rani accent on the workspace and profile headings. All motion stops under prefers-reduced-motion.
+- Sounds: whoosh when research, a profile or a storyboard starts; chime and receipt printer when results land or a video finishes; card flip when opening sources, when shots arrive and per generated image; chime on profile confirm, approval and a successful interview; a soft thud on failure. The landing's sound toggle is in every app header; the workspace pins it in the brand row on phones.
+- Landing: the "Nine tabs, or one sentence" section had no space above the pink story band; it now has the same padding below as above, and the "tabs open" pill no longer covers the last checklist line on phones.
+- Verified: typecheck, 44 web tests (new `test/feel.test.ts` for the cue rules), production build. Screenshots at 1440 px and 390 px of the landing section, workspace (empty and with results), profile (empty and filled), storyboard (empty and with shots), reviewed. In Chrome, counted Web Audio voices: tick on press, whoosh on Investigate, chime and printer on results, flip on opening sources, and silence when reloading a finished investigation. Not verified: how the sounds feel to a listener; the render and interview cues in a live run (replay only).
+- Next: none required. If the sounds feel too busy, lower the press tick in `installFeel`.
+
 ### 2026-11-30 · Claude · Keyless Docker can reach the hosted AI gateway again (DOCKER-02)
 
 - Found that `https://scout-cloud.vercel.app/v1/ai/*` (capabilities, understand, structure, speak, transcribe) answered `401 Sign in to continue` after Google sign-in went live, so a keyless `docker compose up` silently lost cloud speech and fell back to browser speech and rules.

@@ -2618,6 +2618,8 @@
 
 /* ======================== nine tabs, one sentence */
 /* ------------------------------------------------- nine tabs → one sentence */
+/* The pink story starts right after this section; give the cards the same air below as the heading has above. */
+.contrast2 { padding-bottom: clamp(72px, 9vw, 128px); }
 .contrast2 h2 { margin-bottom: 28px; }
 .cx {
   display: grid;
@@ -2685,7 +2687,8 @@
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 6px 18px;
   margin: 0;
-  padding: 20px 22px;
+  /* the bottom clears the "tabs open" pill, which sits over this list's corner */
+  padding: 20px 22px 56px;
   list-style: none;
   background: #f6f5f1;
   flex: 1;

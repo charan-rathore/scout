@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { play } from "../lib/sound";
 import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
 import { api, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
@@ -118,8 +119,10 @@ export function BusinessProfilePage() {
     setBusy(true);
     setError("");
     setSaved(false);
+    play("whoosh", 0.6);
     try {
       const created = await api.createProfile(result.data.link);
+      play("done");
       setContacts(null);
       setInterviewAvailable(undefined);
       setProfile(created);
@@ -153,6 +156,7 @@ export function BusinessProfilePage() {
     setSaved(false);
     try {
       setProfile(await api.editProfile(update));
+      play("done");
       if (guided) {
         location.assign(setupDestination());
         return;
@@ -170,7 +174,7 @@ export function BusinessProfilePage() {
     <WorkflowShell page={guided ? "onboarding" : "profile"} research={research}>
       <div className="creative-intro">
         <div>
-          <h1>{profile?.name ?? (guided ? "Set up your business profile" : "Business profile")}</h1>
+          <h1>{profile?.name ?? (guided ? <>Set up your <em>business profile</em></> : <>Business <em>profile</em></>)}</h1>
           {profile ? <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p> :
             <p>Start with a business website or Google Maps link.</p>}
         </div>

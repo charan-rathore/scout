@@ -1,5 +1,6 @@
 import { useContext, type ReactNode } from "react";
 import { AccountControls, AppBrand } from "./AccountGate";
+import { SoundToggle } from "../landing/SoundToggle";
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import "../styles/workflow.css";
 
@@ -17,7 +18,7 @@ export function WorkflowShell({ page, research, children }: {
           <a href={workflowHref("/app", research)}>Research</a>
           {research && <a href={workflowHref("/app/storyboard", research)} aria-current={page === "storyboard" ? "page" : undefined}>Storyboard</a>}
         </nav>}
-        {account}
+        <div className="header-end"><SoundToggle />{account}</div>
       </header>
       <main className="creative-main" id="main">{children}</main>
     </div>

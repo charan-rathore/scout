@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useCue } from "../lib/feel";
 import { api, type InterviewCall, type InterviewInfo } from "../lib/api";
 
 const LABEL: Record<string, string> = {
@@ -13,6 +14,8 @@ type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: Int
 export function Interview({ onApplied, onAvailability }: { onApplied: () => void; onAvailability?: (available: boolean) => void }) {
   const [info, setInfo] = useState<InterviewInfo>();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  // A pop when the call connects; a chime only when it ends with notes, a soft thud when it fails.
+  useCue(phase.kind === "ended" ? `ended-${phase.call.status}` : phase.kind, { live: "pop", "ended-done": "done", "ended-failed": "land" });
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const web = useRef<{ stop(): void } | undefined>(undefined);
