@@ -464,6 +464,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 (11:45 IST) · Claude (Opus 5.5) · WEB-12 (PR from `claude/WEB-12-3d-skater-phone`)
+- Skater: rebuilt as an original 3D character (three.js, lazy chunk). It renders to an ID mask, and an edge shader draws only the outlines, cream on rani, so the set shows through the body. It has hair, headphones, cuffs and hems, and two-bone IK. The 2D rig remains the no-WebGL fallback. It rides clear of the evidence columns.
+- Phone: `AdPhone.tsx`, a believable device (titanium band, Dynamic Island, status bar, glass) playing a sponsored Reel with a studio-lit product, a before/after swatch and a 0:03 scrubber mark; threads start from the mark.
+- Scout active: a Mac menu bar in the hero shot (Wispr Flow mic orange, Scout lit in haldi, "listening" drop-down). In the app, `/` or ⌘K focuses Scout so Wispr Flow's key dictates straight into it; the listening state shows in the page and tab title (`lib/hotkey.ts`).
+- Koi back under the cards while Scout searches; clicking it shows tips about reuse and restore.
+- Specs: `docs/next-tracks.md` (LANG-01..04 live interpreting for sellers; RW-GIT-01..05 GitHub-for-voice), rows in §8.
+- Verified: typecheck, 355 tests, Vercel output served locally, Playwright with WebGL (swiftshader) at 1440/390.
+- Open: the owner's screen recording never reached this session (only a preview card), so the outline style is matched from the bfcm.shop frame grid. The line weight and hair still need the owner's eye.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · handoff, the CDN cache for stats, and the Gemini result (HANDOFF-01)
 - **Added:** `docs/handoff.md`: what is live and verified, the blockers that wait on the owner, what is left in priority order with acceptance criteria (screens, images, voice-over-first reel, real capture and similarity, Wispr clip; then cost control, jobs, storage, voice interview and the 3-minute Bolna agent, MCP, Langfuse, auth), how the repo and its CI rules work, known bugs, and the measured facts. Written so a new session or another agent can continue without this conversation.
 - **Gemini, measured:** the key lists 65 models (image, Omni video, TTS, music) but **every generation call returns HTTP 402 "prepayment credits are depleted"** (both image models tried). Nothing Gemini can be verified until the owner tops up in AI Studio. The image step is therefore specified as provider-neutral (`ImageProvider`) with a Treg image model as the fallback.
