@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.3.0";
+export const CONTRACTS_VERSION = "0.4.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -329,6 +329,76 @@ export const InvestigationView = z.object({
   ),
 });
 export type InvestigationView = z.infer<typeof InvestigationView>;
+
+/* ------------------------------------------------- business profile (onboarding) */
+
+/** Where a profile field came from. A field with no source was never filled. */
+export const ProfileSourceKind = z.enum(["website", "maps", "interview", "manual"]);
+export type ProfileSourceKind = z.infer<typeof ProfileSourceKind>;
+
+/** A recurring thing the business's own customers say. Every quote is a verbatim excerpt of a retrieved review (checked, not trusted). */
+export const CustomerVoiceTheme = z.object({
+  theme: z.string().min(1).max(120),
+  sentiment: z.enum(["positive", "negative", "mixed"]),
+  quotes: z
+    .array(z.object({ text: z.string().min(1).max(400), rating: z.number().min(0).max(5).optional(), source: z.string().max(200) }))
+    .min(1)
+    .max(4),
+});
+export type CustomerVoiceTheme = z.infer<typeof CustomerVoiceTheme>;
+
+export const ProfileSource = z.object({
+  kind: ProfileSourceKind,
+  url: z.string().max(500).optional(),
+  provider: z.string().max(80).optional(),
+  callId: z.string().max(80).optional(),
+  mode: ExecutionMode,
+  retrievedAt: z.string(),
+});
+export type ProfileSource = z.infer<typeof ProfileSource>;
+
+/**
+ * What Scout knows about one business, built from its website and Google Maps listing and refined by a voice interview.
+ * `category` uses the same open vocabulary as `Scope.category`. Numbers (rating, review count) come from the listing, never from a model.
+ */
+export const ProfileFields = z.object({
+  name: z.string().min(1).max(120),
+  category: z.string().min(1).max(80).optional(),
+  summary: z.string().max(600).optional(),
+  offerings: z.array(z.string().min(1).max(80)).max(10).default([]),
+  priceRange: z.object({ min: z.number().nonnegative().optional(), max: z.number().positive().optional(), currency: z.literal("INR").default("INR") }).optional(),
+  location: z.object({ address: z.string().max(240).optional(), city: z.string().max(80).optional() }).optional(),
+  rating: z.object({ value: z.number().min(0).max(5), count: z.number().int().nonnegative(), source: z.literal("google_maps") }).optional(),
+  audience: z.string().max(240).optional(),
+  tone: z.string().max(120).optional(),
+  languages: z.array(z.string().min(1).max(30)).max(6).default([]),
+  competitors: z.array(z.string().min(1).max(80)).max(10).default([]),
+  customerVoice: z.array(CustomerVoiceTheme).max(8).default([]),
+  website: z.string().url().max(500).optional(),
+  mapsUrl: z.string().url().max(500).optional(),
+});
+export type ProfileFields = z.infer<typeof ProfileFields>;
+
+export const BusinessProfile = ProfileFields.extend({
+  id: Id,
+  projectId: Id,
+  sources: z.array(ProfileSource).default([]),
+  /** Field name -> where it came from (`name: "maps"`). */
+  fieldSources: z.record(ProfileSourceKind).default({}),
+  /** The owner has looked at it and said it is right. Research uses a profile whether or not it is confirmed, and says so. */
+  confirmed: z.boolean().default(false),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type BusinessProfile = z.infer<typeof BusinessProfile>;
+
+/** A website or Google Maps link, as the owner pasted it. */
+export const ProfileLinkInput = z.object({ link: z.string().trim().min(4).max(500) });
+export type ProfileLinkInput = z.infer<typeof ProfileLinkInput>;
+
+/** The owner's corrections. Any field they send is recorded as `manual`. */
+export const ProfileEditInput = ProfileFields.partial().extend({ confirmed: z.boolean().optional() });
+export type ProfileEditInput = z.infer<typeof ProfileEditInput>;
 
 export const ApiError = z.object({
   error: z.object({
