@@ -9,7 +9,7 @@ import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
 import type { GoogleAuthConfig } from "./account-routes.js";
-import { geminiImageProvider } from "@scout/creative";
+import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
 import { SqlRenders } from "./renders.js";
@@ -126,6 +126,11 @@ export async function bootstrap(o: BootstrapOptions) {
       }),
       silentVoice: cfg.SCOUT_MODE === "replay",
       limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
+      media: cfg.GEMINI_API_KEY ? {
+        music: cfg.SCOUT_REEL_MUSIC === "on" ? lyriaMusicProvider(cfg.GEMINI_API_KEY) : undefined,
+        video: cfg.SCOUT_REEL_MOTION_SHOTS > 0 ? omniVideoProvider(cfg.GEMINI_API_KEY) : undefined,
+        motionShots: cfg.SCOUT_REEL_MOTION_SHOTS,
+      } : undefined,
     },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",

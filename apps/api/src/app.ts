@@ -33,7 +33,7 @@ import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
-import { registerRenderRoutes, type RenderLimits, type RenderTools } from "./render-routes.js";
+import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
@@ -104,6 +104,7 @@ export interface AppDeps {
   render?: {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
     silentVoice?: boolean; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
+    media?: ReelMedia;
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
@@ -408,6 +409,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,
     renderer: deps.render?.renderer,
+    media: deps.render?.media,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },

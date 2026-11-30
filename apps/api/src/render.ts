@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Storyboard } from "@scout/contracts";
+import { planCuts, type BeatGrid } from "@scout/creative";
 
 /**
  * Turns a storyboard, a still for every shot and a voice-over line for every shot into a captioned vertical reel (720x1280, 30 fps,
@@ -39,6 +40,13 @@ export interface RenderInput {
   /** A directory holding a font with Devanagari and Latin glyphs, used for captions. */
   fontsDir: string;
   onProgress(step: string, percent: number): Promise<void> | void;
+  /**
+   * An optional music bed. With a beat grid, cuts land on its beats (the hook ends on the first bar,
+   * the proof opens on the drop) and the bed ducks under the voice-over; without one it only ducks.
+   */
+  music?: { bytes: Buffer; grid?: BeatGrid };
+  /** Optional moving footage per shot (from a video model); a shot without a clip uses its still. */
+  clips?: Map<number, { bytes: Buffer }>;
 }
 export interface RenderResult {
   reel: Buffer;
@@ -156,11 +164,29 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     }
     const measured = timeline.reduce((total, entry) => total + entry.frames, 0);
     if (measured > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(measured)} seconds. Shorten the storyboard to fit 44 seconds.`);
-    const extra = Math.max(0, MIN_FRAMES - measured);
-    const totalFrames = measured + extra;
-    timeline.forEach((entry, index) => {
-      entry.frames += Math.floor(extra / timeline.length) + Number(index < extra % timeline.length);
-    });
+    let totalFrames: number;
+    if (input.music?.grid) {
+      // on the beat: every shot keeps at least the frames its voice-over needs, then snaps forward
+      let cuts;
+      try {
+        cuts = planCuts(timeline.map((e) => ({ n: e.shot.n, beat: e.shot.beat, need: e.frames / FPS })), input.music.grid, { min: MIN_FRAMES / FPS, max: MAX_FRAMES / FPS });
+      } catch (e) {
+        throw new RenderError((e as Error).message);
+      }
+      let at = 0;
+      timeline.forEach((entry, i) => {
+        const end = Math.round(cuts[i]!.to * FPS);
+        entry.frames = end - at;
+        at = end;
+      });
+      totalFrames = at;
+    } else {
+      const extra = Math.max(0, MIN_FRAMES - measured);
+      totalFrames = measured + extra;
+      timeline.forEach((entry, index) => {
+        entry.frames += Math.floor(extra / timeline.length) + Number(index < extra % timeline.length);
+      });
+    }
 
     // 2. One scene per shot: the still, scaled to 9:16, with its voice-over padded to the scene's exact length.
     const captions: Cue[] = [];
@@ -174,9 +200,16 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       const start = firstFrame / FPS;
       const name = `scene-${shot.n}.mkv`;
       const audioIn = voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
-      await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-loop", "1", "-framerate", String(FPS), "-i", image, ...audioIn,
+      const clip = input.clips?.get(shot.n);
+      let videoIn = ["-loop", "1", "-framerate", String(FPS), "-i", image];
+      if (clip) {
+        const clipFile = join(work, `clip-${shot.n}.mp4`);
+        await writeFile(clipFile, clip.bytes);
+        videoIn = ["-stream_loop", "-1", "-i", clipFile]; // loop a short clip to fill a longer line; its own sound is dropped
+      }
+      await run(ffmpeg, [...QUIET, ...PROTOCOLS, ...videoIn, ...audioIn,
         "-map", "0:v:0", "-map", "1:a:0",
-        "-vf", `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1`,
+        "-vf", `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1,fps=${FPS}`,
         "-af", `aresample=48000,apad=whole_dur=${length}`, "-t", length,
         "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });
@@ -196,9 +229,22 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     const caption = `subtitles=captions.srt:${dir}:force_style='${font},Alignment=2,MarginV=26,MarginL=18,MarginR=18,FontSize=11'`;
     const title = `subtitles=titles.srt:${dir}:force_style='${font},Alignment=6,MarginV=18,MarginL=18,MarginR=18,FontSize=14'`;
     if (titles.length) await writeFile(join(work, "titles.srt"), srt(titles));
-    await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-f", "concat", "-safe", "1", "-i", "scenes.ffconcat",
+    const end = totalFrames / FPS;
+    let sound = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"];
+    const musicIn: string[] = [];
+    if (input.music) {
+      await writeFile(join(work, "music.audio"), input.music.bytes);
+      musicIn.push("-stream_loop", "-1", "-i", "music.audio");
+      // the bed ducks whenever the voice speaks (sidechain), fades on the last bar, and the mix is set to -14 LUFS for social feeds
+      sound = ["-filter_complex",
+        `[0:a]asplit=2[vo][key];[1:a]aresample=48000,volume=0.6,afade=t=out:st=${Math.max(0, end - 1.2).toFixed(3)}:d=1.2[bed];` +
+        `[bed][key]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[duck];` +
+        `[vo][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[mix]`,
+        "-map", "0:v:0", "-map", "[mix]"];
+    }
+    await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-f", "concat", "-safe", "1", "-i", "scenes.ffconcat", ...musicIn,
       "-vf", titles.length ? `${title},${caption}` : caption,
-      "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-t", seconds(totalFrames),
+      ...sound, "-t", seconds(totalFrames),
       "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
       "-c:a", "aac", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", "reel.mp4"], { cwd: work, timeout: 90_000, env });
     await input.onProgress("Finishing", 95);
