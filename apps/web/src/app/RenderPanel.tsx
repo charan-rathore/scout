@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCue } from "../lib/feel";
 import type { Storyboard } from "@scout/contracts";
 import { api, type RenderJobView, type RenderState } from "../lib/api";
 
@@ -14,6 +15,8 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
   const id = board.investigationId;
   const job = state?.job;
   const active = job?.status === "queued" || job?.status === "running";
+  useCue(state?.approvedAt ? "approved" : "draft", { approved: "done" }, board.id);
+  useCue(job?.status, { done: ["done", "print"], failed: "land" }, job?.id);
 
   useEffect(() => {
     const controller = new AbortController();

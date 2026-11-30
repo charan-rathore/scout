@@ -23,6 +23,9 @@ import { scopeChips } from "../lib/scope-chips";
 import { readResearchLocation, workflowHref } from "../lib/workflow";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand } from "./AccountGate";
+import { SoundToggle } from "../landing/SoundToggle";
+import { useCue } from "../lib/feel";
+import { play } from "../lib/sound";
 import "../styles/app.css";
 import {
   recorderSupported,
@@ -209,6 +212,8 @@ export function Workspace() {
     ? { id: view.investigation.id, revision: view.revision.number }
     : undefined;
   const running = view?.run?.status === "running";
+  // Results landing is the moment the landing page celebrates: a chime and the receipt printer, once per run.
+  useCue(view?.run?.status, { completed: ["done", "print"], partial: ["done", "print"], failed: "land" }, view?.run?.id);
   const shownId = useRef<string | undefined>(undefined);
   shownId.current = id;
 
@@ -314,6 +319,7 @@ export function Workspace() {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
+    play("whoosh", 0.6);
     speakNext.current = null;
     try {
       const captureId = await ensureCapture();
@@ -426,6 +432,7 @@ export function Workspace() {
     if (voice.listening) return voice.stop();
     setNotice(null);
     setText("");
+    play("pop", 0.5);
     voice.start();
   };
   const pickLang = (l: VoiceLang) => {
@@ -468,6 +475,7 @@ export function Workspace() {
     );
     setExported(r.export);
     setShowOut(true);
+    play("print");
     if (r.export.format === "obsidian")
       download("Scout-Vault.zip", zip(r.export.files));
   };
@@ -545,6 +553,7 @@ export function Workspace() {
           </span>
         )}
         <div className="ws-actions">
+          <SoundToggle />
           <button
             className="btn btn-quiet"
             disabled={!view || running}
@@ -1029,7 +1038,7 @@ export function Workspace() {
               }}
             >
               <p className="empty-kicker">New investigation</p>
-              <h2>{workspace ? "What would you like to research?" : "Start from something you noticed."}</h2>
+              <h2>{workspace ? <>What would you like to <em>research?</em></> : <>Start from something <em>you noticed.</em></>}</h2>
               {workspace ? <p>Tell Scout what you want to explore for this business. Ask for ad ideas, competitor campaigns, or what customers are saying.</p> : <p>
                 Show Scout what you saw, then say what caught your eye, in
                 Hindi, English or both. It finds comparable ads and what buyers
@@ -1235,12 +1244,10 @@ export function Workspace() {
                       <p>{i.text}</p>
                       <button
                         className="insight-basis"
-                        onClick={() =>
-                          setSelected(
-                            view.evidence.find((e) => e.id === i.basis[0]) ??
-                              null,
-                          )
-                        }
+                        onClick={() => {
+                          play("flip", 0.7);
+                          setSelected(view.evidence.find((e) => e.id === i.basis[0]) ?? null);
+                        }}
                         aria-label={`Show the ${i.basis.length} sources behind this`}
                       >
                         {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
@@ -1299,7 +1306,7 @@ export function Workspace() {
                             >
                               <button
                                 className={`card card-${e.claimType} tone-${a.tone} ${selected?.id === e.id ? "is-sel" : ""}`}
-                                onClick={() => setSelected(e)}
+                                onClick={() => { play("flip", 0.7); setSelected(e); }}
                               >
                                 <span className="card-top">
                                   <span>{CLAIM[e.claimType]}</span>

@@ -11,6 +11,8 @@ import "@fontsource/mukta/devanagari-600.css";
 import "./styles/tokens.css";
 import { Landing } from "./landing/Landing";
 import "./styles/landing.css";
+import "./styles/feel.css";
+import { installFeel } from "./lib/feel";
 
 // The workspace is its own chunk: the landing page doesn't pay for it.
 const Workspace = lazy(() => import("./app/Workspace").then((m) => ({ default: m.Workspace })));
@@ -19,6 +21,7 @@ const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default:
 const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ default: m.AccountGate })));
 const isApp = location.pathname.startsWith("/app");
 const path = location.pathname.replace(/\/$/, "");
+installFeel({ ticks: isApp });
 const AppPage = path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : Workspace;
 
 createRoot(document.getElementById("root")!).render(
