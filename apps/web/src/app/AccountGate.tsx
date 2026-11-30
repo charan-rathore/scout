@@ -213,11 +213,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
     }
   }
 
-  // While the account loads, show nothing but a thin bar that only fades in if it takes a while: changing pages
-  // should not flash a "Loading" card.
+  // While the account loads, show nothing but the bird, and only if it takes a while: changing pages should not
+  // flash a "Loading" card.
   if (!session) return error
     ? <AccountScreen title="Scout workspace" variant="signin"><p role="alert">{error}</p></AccountScreen>
-    : <div className="gate-wait" role="status" aria-label="Loading Scout"><span /></div>;
+    : <div className="gate-wait" role="status" aria-label="Loading Scout"><span><Mark size={64} /></span></div>;
   if (!session.enabled && !signIn && !setup && !managing && !role) return children;
   if (!session.enabled) {
     return <AccountScreen title="No accounts on this server" variant="signin"><div className="account-signin">

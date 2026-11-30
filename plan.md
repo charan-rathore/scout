@@ -465,7 +465,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-11-30 · Claude (Opus 5.5) · Demo opens on its research; no loading card between pages (ACC-04)
 
 - The demo workspace now opens its latest investigation (Ajanta Sweets: sweets ads and family gifting) instead of an empty "New investigation".
-- Changing pages no longer flashes a "Scout workspace · Loading…" card: while the account loads the page shows nothing, and a thin top bar fades in only after 500 ms. The extra profile check before every page is skipped once this tab has seen the workspace's profile confirmed.
+- Changing pages no longer flashes a "Scout workspace · Loading…" card: while the account loads the page shows nothing, and the Scout bird fades in at the centre only after 500 ms. The extra profile check before every page is skipped once this tab has seen the workspace's profile confirmed.
 - Verified: web typecheck; local smoke of /app and /app/profile (no loading card, no page errors). Not verified against production auth or the demo there.
 
 ### 2026-11-30 · Claude (Opus 5.5) · Pitch deck PDF at the repo root (DOCS-07)
