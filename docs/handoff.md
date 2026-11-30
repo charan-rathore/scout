@@ -29,8 +29,9 @@ Contracts are at **0.5.1** (`BusinessProfile`, `Storyboard`). Tests: 355. CI che
 6. **Not provided yet:** Langfuse keys; a host for the worker (a small VM with Docker: 2 vCPU / 4 GB is plenty).
 7. **The final end-to-end run is the owner's**, by his instruction. Agents prepare everything; do not publish video, call a phone or spend large sums on his behalf.
 
-## 2b. Known: the CDN does not cache `/v1/stats`
-Two attempts (`s-maxage`, then `Vercel-CDN-Cache-Control` with `Vary` removed) both still report `x-vercel-cache: MISS`, `age: 0`. It no longer matters much since the transaction pooler removed the database saturation. Cheapest remaining fix: have the web app poll less often and pause in a hidden tab. Other ideas are in the newest `plan.md` run-log entries.
+## 2b. Verified CDN cache for `/v1/stats`
+
+The first checks after deployment returned `MISS`. After the deploy fork reached `bec82c5`, four production requests returned three `HIT`s followed by `STALE` at age 10 seconds. A later check returned `STALE` followed by two `HIT`s. Every request returned HTTP 200.
 
 ## 3. What is left, in priority order
 
