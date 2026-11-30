@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Scout — pitch deck</title>
+<style>
+@font-face{font-family:Serif;src:url(file:///home/claude/scout/apps/web/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:Serif;font-style:italic;src:url(file:///home/claude/scout/apps/web/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Sans;font-weight:100 900;src:url(file:///home/claude/scout/apps/web/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2)}
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--paper:#faf9f6;--ink:#141414;--ink2:#3d3b37;--ink3:#6f6d67;--rani:#d6195f;--haldi:#ffc233;--indigo:#3c5bd8;--cream:#fff6ea;--rule:rgba(20,20,20,.12)}
+body{font-family:Sans,system-ui;color:var(--ink);background:var(--paper)}
+section{width:1280px;height:720px;padding:64px 80px;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column}
+.n{position:absolute;right:80px;bottom:40px;font-size:13px;color:var(--ink3)}
+.foot{position:absolute;left:80px;bottom:40px;font-size:13px;color:var(--ink3)}
+h1{font:400 92px/0.92 Serif;letter-spacing:-.035em}
+h2{font:400 58px/1 Serif;letter-spacing:-.03em;margin-bottom:30px;max-width:24ch}
+h1 em,h2 em{font-style:italic;color:var(--ink3)}
+p,li{font-size:24px;line-height:1.45;color:var(--ink2);max-width:62ch}
+ul{list-style:none;display:grid;gap:12px}
+ul li{padding-left:22px;position:relative}
+ul li:before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--rani)}
+.grid{display:grid;gap:22px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:#fff;border-radius:18px;padding:22px 24px;box-shadow:inset 0 0 0 1px var(--rule)}
+.card h3{font:600 22px/1.25 Sans;margin-bottom:8px;color:var(--ink)}
+.card p{font-size:19px;line-height:1.45}
+.card .k{font:400 64px/1 Serif;letter-spacing:-.02em;color:var(--ink);margin-bottom:6px}
+.tag{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--haldi);color:#2a0a17;font:600 14px Sans;margin-bottom:22px}
+.dark{background:var(--rani);color:var(--cream)}
+.dark h1,.dark h2{color:var(--cream)}.dark p,.dark li{color:rgba(255,246,234,.9)}.dark .n,.dark .foot{color:rgba(255,246,234,.7)}
+.dark ul li:before{background:var(--haldi)}
+.step{border-top:3px solid var(--ink);padding-top:14px}
+.step b{display:block;font:400 34px/1 Serif;margin-bottom:8px}
+.step p{font-size:19px}
+.card .quote,.quote{font:400 44px/1.12 Serif;color:var(--ink);max-width:28ch}
+.small{font-size:15px;color:var(--ink3)}
+table{border-collapse:collapse;width:100%;font-size:19px}
+td,th{text-align:left;padding:12px 12px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
+th{font-weight:600;color:var(--ink);font-size:16px}
+</style></head><body>
+
+<section class="dark">
+  <span class="tag">Build for Bharat · Livelihoods and small businesses</span>
+  <h1>Scout.<br><em style="color:var(--haldi)">Say what you saw. Know what works.</em></h1>
+  <p style="margin-top:36px;font-size:24px">A voice-first research agent for India's small sellers. You speak what caught your eye in an ad, in Hindi, English or Hinglish. Scout brings back comparable ads and what real customers say, each with a receipt. When you change your mind, only the research that depends on it is redone.</p>
+  <p class="foot">Charan Rathore · Harsh Sinha &nbsp;·&nbsp; github.com/charan-rathore/scout &nbsp;·&nbsp; scout-cloud.vercel.app</p>
+</section>
+
+<section>
+  <h2>The problem: small sellers research the slow, expensive way</h2>
+  <div class="grid g2" style="margin-top:6px">
+    <ul>
+      <li>A seller sees a rival's reel that works. To learn from it she screenshots it, opens the ad library, searches Reddit, checks Amazon prices and re-explains it all to a chatbot, in English.</li>
+      <li>When the budget or the angle changes, she starts again. Nothing she found is kept or reusable.</li>
+      <li>AI answers come without sources, so she can't tell what's real from what's made up, or show her team where a claim came from.</li>
+    </ul>
+    <div class="card" style="align-self:start">
+      <p class="quote">“Nine tabs, or one sentence.”</p>
+      <p style="margin-top:16px">Agencies are out of reach for most of India's small businesses, and the tools that exist assume an English-typing marketer at a desk, not an owner scrolling Reels at 9:40 pm.</p>
+    </div>
+  </div>
+  <p class="n">2</p>
+</section>
+
+<section>
+  <h2>Who it's for</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Owner-sellers</h3><p>Meera runs a block-print studio in Jaipur and sells on Instagram and Amazon.in. She thinks in Hinglish, decides fast, and has no marketing team.</p></div>
+    <div class="card"><h3>D2C founders and creators</h3><p>Small teams launching products who need to know what competitors claim and what buyers complain about, before they shoot their next ad.</p></div>
+    <div class="card"><h3>Freelance marketers</h3><p>People who brief agencies and clients, and need a sourced brief they can defend line by line.</p></div>
+  </div>
+  <p style="margin-top:30px">What they share: they notice things while scrolling on a phone, they speak more easily than they type, and they change their minds often. Budgets matter: every rupee of research has to count.</p>
+  <p class="n">3</p>
+</section>
+
+<section>
+  <h2>How Scout works: one evening, one sentence</h2>
+  <div class="grid g5" style="margin-top:8px">
+    <div class="step"><b>Notice</b><p>Capture the second of the reel that caught your eye.</p></div>
+    <div class="step"><b>Say it</b><p>Hold one key and speak, in Hindi, English or Hinglish. Sarvam speech, or Wispr Flow dictation.</p></div>
+    <div class="step"><b>Scout searches</b><p>Comparable ads, Reddit posts and Amazon.in prices through Treg, inside a budget you set.</p></div>
+    <div class="step"><b>Change your mind</b><p>“Only under ₹1,500, keep the customer research.” Only the price-dependent ads are searched again.</p></div>
+    <div class="step"><b>Take it with you</b><p>A brief where every line points to its source. Google Docs, Markdown or Obsidian.</p></div>
+  </div>
+  <p style="margin-top:40px">If she is vague (“show me more like this”), Scout asks one short question back, out loud, in her language, instead of guessing.</p>
+  <p class="n">4</p>
+</section>
+
+<section>
+  <h2>What makes it different</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Rewind: version control for what you said</h3><p>Every spoken change is an immutable revision. A dependency table decides which research a change affects; everything else is reused. Going back to an earlier version costs nothing.</p></div>
+    <div class="card"><h3>Receipts on everything</h3><p>Four kinds of evidence are kept apart: an ad that exists, something a customer said, something Scout counted, and an idea to test. Every finding links to its source and fetch time.</p></div>
+    <div class="card"><h3>Bounded by design</h3><p>A cap on searches and spend for every question. Scout stops at the line and says what it couldn't finish. Paid responses are cached and reused.</p></div>
+    <div class="card"><h3>Honest about live and replay</h3><p>Live research and recorded sample data are labelled on every screen, so a demo is never mistaken for live results.</p></div>
+  </div>
+  <p class="n">5</p>
+</section>
+
+<section>
+  <h2>It works today: what we have verified</h2>
+  <table>
+    <tr><th style="width:34%">Piece</th><th>Evidence</th></tr>
+    <tr><td>Live research through Treg</td><td>All three sources verified live: ad search $0.0011, Reddit $0.00188, Amazon.in $0.0135 per call. Recorded real data: 30 ads from 11 advertisers, 25 posts from Indian subreddits, 20 Amazon.in listings in ₹.</td></tr>
+    <tr><td>Hosted site in live mode</td><td>One real run cost about 3,000 µ$. A $0.50 daily cap, priced per call kind, allows about 30 full journeys a day.</td></tr>
+    <tr><td>Voice (Sarvam)</td><td>Hindi and Hinglish speech-to-text in 220–500 ms; spoken replies and clarifying questions.</td></tr>
+    <tr><td>Export (Composio)</td><td>A real brief created a Google Doc in 3 s, with every source link intact.</td></tr>
+    <tr><td>Engineering</td><td>357 automated tests; one-command Docker start with no keys; revision engine tested on in-memory and Postgres stores.</td></tr>
+  </table>
+  <p class="n">6</p>
+</section>
+
+<section>
+  <h2>What it depends on, and how we handle each risk</h2>
+  <table style="font-size:17px">
+    <tr><th style="width:22%">Dependency</th><th style="width:30%">Used for</th><th>If it fails</th></tr>
+    <tr><td>Treg</td><td>Paid ad, Reddit and marketplace data, per call</td><td>Labelled replay of recorded data; response cache; hard spend caps. Early access with no SLA, so no single point of failure in the demo.</td></tr>
+    <tr><td>Sarvam</td><td>Indian-language speech in and out, understanding</td><td>Falls back to the browser's own speech; typing and Wispr Flow dictation always work.</td></tr>
+    <tr><td>Wispr Flow</td><td>System-wide dictation into Scout (press / to focus)</td><td>Scout's own mic button.</td></tr>
+    <tr><td>Composio</td><td>Brief straight to Google Docs</td><td>Markdown and Obsidian export.</td></tr>
+    <tr><td>Postgres (Supabase), Vercel</td><td>Revisions, cache, hosting</td><td>Runs fully local with PGlite in Docker, no keys.</td></tr>
+    <tr><td>Bolna</td><td>Phone channel for sellers without a laptop</td><td>Built and tested; first real call not placed yet.</td></tr>
+  </table>
+  <p class="n">7</p>
+</section>
+
+<section>
+  <h2>Economics</h2>
+  <div class="grid g3">
+    <div class="card"><p class="k">≈1.6¢</p><p>Data cost of one full question at today's Treg prices (one ad, one Reddit and one Amazon.in search).</p></div>
+    <div class="card"><p class="k">2 of 3</p><p>Searches a typical spoken revision makes, instead of three to start over. Restoring an earlier version makes none.</p></div>
+    <div class="card"><p class="k">₹0</p><p>To start: the app runs with no keys on recorded data, so sellers see value before paying.</p></div>
+  </div>
+  <p style="margin-top:30px"><b>Pricing to test (not yet validated):</b> free for the first 10 questions a month; a seller plan around ₹299 a month for 100 questions; agency seats priced per client. Data costs scale with questions asked, and reuse makes each revision cheaper than the first question.</p>
+  <p class="n">8</p>
+</section>
+
+<section>
+  <h2>Launch plan</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Weeks 1–4: 25 sellers</h3><p>Jaipur block-print and Surat textile sellers through artisan clusters and seller WhatsApp groups. Onboard in person, in Hindi. Track: questions per week, revisions per question, briefs exported.</p></div>
+    <div class="card"><h3>Months 2–3: where sellers already are</h3><p>A Chrome side panel to capture ads while scrolling; the phone channel for sellers who never open a laptop; storyboards that turn a brief into a shot list for the next reel.</p></div>
+    <div class="card"><h3>Months 4–6: speak every language</h3><p>Live interpreting for seller calls (speak Hindi, the buyer hears Tamil or English) using Sarvam and Bolna; team sharing of revisions; paid plans.</p></div>
+  </div>
+  <p style="margin-top:28px">What we'll learn first: whether owners trust a sourced brief enough to change their next ad, and how often they change their minds when changing costs almost nothing.</p>
+  <p class="n">9</p>
+</section>
+
+<section class="dark">
+  <h1 style="font-size:78px">Changing your mind<br><em style="color:var(--haldi)">shouldn't mean starting over.</em></h1>
+  <p style="margin-top:34px;font-size:23px">Scout: voice-first, sourced, bounded research for India's small sellers. Starts with one command, works without keys, and goes live with Treg and Sarvam.</p>
+  <p style="margin-top:22px;font-size:20px">Code: github.com/charan-rathore/scout &nbsp;·&nbsp; Live: scout-cloud.vercel.app</p>
+  <p class="foot">Team: Charan Rathore, Harsh Sinha</p>
+</section>
+</body></html>
