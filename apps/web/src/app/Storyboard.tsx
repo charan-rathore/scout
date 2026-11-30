@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
+import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
+import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
 
 const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -68,6 +70,7 @@ export function StoryboardPage() {
 
   const research = id ? { id, revision: context?.view.revision.number ?? revision } : undefined;
   const current = board?.revision === research?.revision ? board : null;
+  const images = useStoryboardImages(current);
   const previous = board && !current ? board : null;
   const profile = context?.profile;
   const replay = context?.health.mode === "replay";
@@ -98,11 +101,12 @@ export function StoryboardPage() {
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""} placeholder={context?.view.revision.scope.objective.slice(0, 160)} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""}
+          placeholder={currentWorkspace()?.goal ?? context?.view.revision.scope.objective.slice(0, 160)} />
       </label>
       <label className="creative-field">
         Voice-over language
-        <select name="language" defaultValue={current?.language ?? "en-IN"}>
+        <select name="language" defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
         </select>
@@ -144,6 +148,7 @@ export function StoryboardPage() {
               <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
+            {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 
@@ -152,7 +157,7 @@ export function StoryboardPage() {
             {current ? (
               <>
                 <details className="creative-grounding">
-                  <summary>{current.grounding.verified} claims verified · {current.grounding.dropped} dropped</summary>
+                  <summary>{current.grounding.verified} {current.grounding.verified === 1 ? "claim" : "claims"} verified · {current.grounding.dropped} dropped</summary>
                   {current.shots.some(({ claims }) => claims.length > 0) ? (
                     <ol>
                       {current.shots.filter(({ claims }) => claims.length > 0).map((shot) => (
@@ -182,6 +187,8 @@ export function StoryboardPage() {
                           {shot.onScreenText && <><dt>On-screen text</dt><dd>{shot.onScreenText}</dd></>}
                         </dl>
                       </div>
+                      <ShotImage key={`${current.id}:${shot.n}`} board={current} shot={shot}
+                        available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady} />
                       {shot.claims.length > 0 && (
                         <details className="creative-claims" id={`shot-${shot.n}-sources`}>
                           <summary>Claim sources for shot {shot.n}</summary>

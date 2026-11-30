@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { R2Config } from "./object-store.js";
 
 /** Every environment variable the API reads. Documented in .env.example. */
 const Env = z.object({
@@ -8,8 +9,11 @@ const Env = z.object({
   SCOUT_MODE: z.enum(["replay", "live"]).default("replay"),
   SCOUT_REPLAY_FIXTURE: z.string().optional(),
   SCOUT_REPLAY_LATENCY_MS: z.coerce.number().int().min(0).default(700),
-  /** Optional shared secret. When set, every /v1 request needs `Authorization: Bearer <key>`. */
+  /** Shared key for legacy project routes and server-to-server AI gateway requests. */
   SCOUT_API_KEY: z.string().optional(),
+  SCOUT_AUTH_ORIGIN: z.url().optional(),
+  SUPABASE_AUTH_URL: z.url().optional(),
+  SUPABASE_AUTH_PUBLISHABLE_KEY: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   DATABASE_URL: z.string().optional(),
   /** Connections one API process may hold. A serverless host runs many processes against a pooler with a small total (Supabase session mode: 15), so keep this low there. */
@@ -36,6 +40,14 @@ const Env = z.object({
   RUN_DAILY_CALLS: z.coerce.number().int().positive().default(300),
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
   LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().positive().optional(),
+  SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_IMAGE_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(100_000),
+  /** Private media storage on Cloudflare R2 (S3 API). The endpoint and both keys, or none: stills then live in Postgres. CLOUDFLARE_TOKEN and CLOUDFLARE_ACCOUNT_ID are not read. */
+  CLOUDFLARE_S3_ENDPOINT: z.string().optional(),
+  CLOUDFLARE_ACCESS_KEY: z.string().optional(),
+  CLOUDFLARE_SECRET_ACCESS_KEY: z.string().optional(),
+  CLOUDFLARE_R2_BUCKET: z.string().default("scout-media"),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
@@ -47,10 +59,40 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // unset variables as "". An empty value means "not set", never "the empty string".
   const present = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== ""));
   const c = Env.parse(present);
+  if (c.SCOUT_AUTH_ORIGIN || c.SUPABASE_AUTH_URL || c.SUPABASE_AUTH_PUBLISHABLE_KEY) {
+    if (!c.SCOUT_AUTH_ORIGIN || !c.SUPABASE_AUTH_URL || !c.SUPABASE_AUTH_PUBLISHABLE_KEY) {
+      throw new Error("Google sign-in needs SCOUT_AUTH_ORIGIN, SUPABASE_AUTH_URL and SUPABASE_AUTH_PUBLISHABLE_KEY.");
+    }
+    for (const value of [c.SCOUT_AUTH_ORIGIN, c.SUPABASE_AUTH_URL]) {
+      const url = new URL(value);
+      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if ((url.protocol !== "https:" && !(loopback && url.protocol === "http:")) || url.href !== `${url.origin}/`) {
+        throw new Error("Scout and Supabase auth origins must be bare HTTPS origins or local HTTP origins.");
+      }
+    }
+  }
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
   }
+  if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
+    throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
+  }
+  const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY];
+  if (r2.some(Boolean)) {
+    if (!r2.every(Boolean)) {
+      throw new Error("R2 media storage needs CLOUDFLARE_S3_ENDPOINT, CLOUDFLARE_ACCESS_KEY and CLOUDFLARE_SECRET_ACCESS_KEY.");
+    }
+    if (!/^https:\/\/[^/?#]+$/.test(c.CLOUDFLARE_S3_ENDPOINT!)) throw new Error("CLOUDFLARE_S3_ENDPOINT must be a bare https:// origin without a bucket path.");
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.CLOUDFLARE_R2_BUCKET)) throw new Error("CLOUDFLARE_R2_BUCKET is not a valid bucket name.");
+  }
   return c;
+}
+
+/** The R2 settings when media storage is configured; `loadConfig` has already checked the three required ones come together. */
+export function r2Config(c: Config): R2Config | undefined {
+  return c.CLOUDFLARE_S3_ENDPOINT && c.CLOUDFLARE_ACCESS_KEY && c.CLOUDFLARE_SECRET_ACCESS_KEY
+    ? { endpoint: c.CLOUDFLARE_S3_ENDPOINT, accessKeyId: c.CLOUDFLARE_ACCESS_KEY, secretAccessKey: c.CLOUDFLARE_SECRET_ACCESS_KEY, bucket: c.CLOUDFLARE_R2_BUCKET }
+    : undefined;
 }
 
 export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {

@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @scout/web typecheck",
     "demo:replay": "tsx --tsconfig tsconfig.json scripts/demo-replay.ts",
+    "reel:render": "tsx --tsconfig tsconfig.json scripts/render-storyboard.ts",
     "capture:fixtures": "tsx --tsconfig tsconfig.json scripts/capture-fixtures.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "db:migrate": "pnpm --filter @scout/api migrate"
