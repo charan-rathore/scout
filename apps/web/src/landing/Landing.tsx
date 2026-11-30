@@ -43,6 +43,7 @@ export function Landing() {
           <a href="#story">How it works</a>
           <a href="#receipts">Receipts</a>
           <a href="#faq">Questions</a>
+          <a href="/app/profile">Business profile</a>
         </nav>
         <SoundToggle />
         <a className="btn btn-primary" href="/app?demo=sunscreen">
