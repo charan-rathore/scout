@@ -11,9 +11,9 @@ import { Damped, clamp, noise1, type Pt } from "../lib/motion";
  */
 
 const N = 16;
-const SPACING = 10;
+const SPACING = 13;
 const MAX_BEND = 0.32; // radians between consecutive segments
-const WIDTH = (i: number) => 3 + 16 * Math.sin(Math.PI * Math.pow((i + 1) / (N + 1), 0.55)) * (1 - i / (N * 1.3));
+const WIDTH = (i: number) => 4 + 21 * Math.sin(Math.PI * Math.pow((i + 1) / (N + 1), 0.55)) * (1 - i / (N * 1.3));
 
 export interface Creature {
   /** Point the scout should swim to (CSS px in canvas space). null = wander. */

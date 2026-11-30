@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
-import { play, roll } from "../lib/sound";
-import { createSkater, restPose, trick, type Pose } from "./skater-rig";
+import { play } from "../lib/sound";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
 import { createCreature, type Creature } from "./creature";
 
@@ -61,9 +60,6 @@ const CARDS: Card[] = [
   { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new" },
   { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Show the block hitting the cloth in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
-/** Meera's canvas, in world px (about 30% of the screen); RIDER_FOOT is where the wheels touch, from its top. */
-const RIDER = 380;
-const RIDER_FOOT = RIDER / 2 + (86 * RIDER) / 200;
 const CW = 240;
 const CH = 120;
 const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Customer said", pattern: "Inferred", hyp: "Hypothesis" };
@@ -71,6 +67,14 @@ const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Custome
 const BUBBLE = { x: 330, y: -30, w: 330 };
 const CHIP = { x: 1760, y: -175 };
 const BRIEF = { x: 2380, y: -250, w: 330, h: 500 };
+/** Where the koi swims in each chapter (world coords): the moment, the words, the posts, the revision, the brief. */
+const FOCUS = [
+  { x: 300, y: 330 },
+  { x: 520, y: 150 },
+  { x: 1260, y: 260 },
+  { x: 1700, y: 0 },
+  { x: 2300, y: 120 },
+];
 const PLAYHEAD = { x: PHONE_PIN.x, y: PHONE_PIN.y - 50 };
 
 /**
@@ -88,8 +92,6 @@ export function CameraStory() {
   const section = useRef<HTMLElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const rider = useRef<SVGGElement>(null);
-  const rider3 = useRef<HTMLCanvasElement>(null);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -105,7 +107,7 @@ export function CameraStory() {
   }, [reduced]);
 
   // the koi only swims in while the research is on the table; a click on it shows a tip
-  const koiOn = chapter >= 2 && chapter <= 3;
+  const koiOn = true;
   const onPinClick = (e: React.MouseEvent) => {
     const c = koiRef.current, cv = koi.current;
     if (!c || !cv || !koiOn) return;
@@ -122,26 +124,8 @@ export function CameraStory() {
   }, [tip]);
 
   useEffect(() => {
-    const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
-    if (!sec || !wd || !gr || !rg) return;
-    const skate = createSkater(rg);
-    // the 3D skater loads on demand (three.js is its own chunk); until then, or without WebGL, the 2D rig rides
-    const cv = rider3.current;
-    let s3: import("./meera3d").Meera | null = null, alive = true, res = 0;
-    if (cv)
-      void import("./meera3d").then((m) => {
-        if (!alive) return;
-        s3 = m.createMeera(cv);
-        if (s3) {
-          cv.style.display = "block";
-          rg.style.display = "none";
-        }
-      });
-    let wheel = 0;
-    const track = rideTrack(document.getElementById("ribbon-path") as unknown as SVGPathElement | null);
-    const sk = new Damped([KEYS[0]!.x]);
-    const pose: Pose = restPose();
-    let pushPhase = -1, facing = 1, trickKind: "ollie" | "kickflip" | null = null, trickAt = 0, popped = false, landed = false;
+    const sec = section.current, wd = world.current, gr = grid.current;
+    if (!sec || !wd || !gr) return;
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -180,51 +164,11 @@ export function CameraStory() {
       const g = 28 * z;
       gr.style.backgroundSize = `${g}px ${g}px`;
       gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
-      // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
-      if (track) {
-        // keep clear of the evidence: once the cards are on the table, ride on their right, past the last column
-        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.8) : ch >= 2 ? 0.8 : 0.62;
-        const want = x + (lane * innerWidth - ax) / z;
-        if (reduced) sk.snap([want]);
-        else sk.step([want], 0.55, dt);
-        const sx = sk.x[0]!, speed = sk.v[0]!;
-        const at = track(sx);
-        if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
-        Object.assign(pose, restPose());
-        pose.lean = 0.1 + clamp(Math.abs(speed) / 1400, 0, 0.22);
-        wheel = (wheel + (speed * dt) / 5) % (Math.PI * 2);
-        pose.wheel = wheel;
-        if (trickKind) {
-          const tr = trick(trickKind, now - trickAt);
-          if (tr.popped && !popped) (popped = true), play("pop");
-          if (tr.landed && !landed) (landed = true), play("land");
-          if (tr.done) trickKind = null;
-          else Object.assign(pose, { crouch: tr.crouch, air: tr.air, pitch: tr.pitch, flip: tr.flip, feetUp: tr.feetUp, swing: tr.swing });
-        } else if (!reduced && Math.abs(speed) > 160) {
-          pushPhase = (pushPhase < 0 ? 0 : pushPhase + dt * 1.5) % 1;
-          pose.push = pushPhase;
-        } else pushPhase = -1;
-        if (s3 && cv) {
-          const r = sec.getBoundingClientRect();
-          if (r.bottom > 0 && r.top < innerHeight) {
-            const want = Math.min(2.5, Math.round(devicePixelRatio * Math.max(1, z) * 4) / 4);
-            if (want !== res) s3.resize(RIDER, (res = want));
-            s3.pose({ ...pose, dt, speed });
-            s3.render();
-          }
-          cv.style.left = `${(at.x - RIDER / 2).toFixed(1)}px`;
-          cv.style.top = `${(at.y - RIDER_FOOT).toFixed(1)}px`;
-          cv.style.transform = `rotate(${at.deg.toFixed(2)}deg) scaleX(${facing})`;
-        } else skate.pose(pose);
-        rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.6 * facing).toFixed(2)} 1.6)`);
-        roll(reduced || trickKind ? 0 : clamp(Math.abs(speed) / 900));
-      }
+      // the koi is the scout: it swims to whatever this chapter is about, ahead of the reader's eye
+      const f = FOCUS[ch]!;
+      koiRef.current?.setFocus(reduced ? null : { x: ax + (f.x - x) * z, y: ay + (f.y - y) * z });
       if (ch !== lastCh) {
-        if (lastCh >= 0 && ch > lastCh && !reduced) {
-          trickKind = ch === 3 ? "kickflip" : "ollie";
-          trickAt = now;
-          popped = landed = false;
-        }
+        if (lastCh >= 0 && !reduced) play("tick", 0.6);
         setChapter((lastCh = ch));
       }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
@@ -235,10 +179,7 @@ export function CameraStory() {
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      roll(0);
-      skate.root.remove();
-      alive = false;
-      s3?.dispose();
+
     };
   }, [reduced]);
 
@@ -289,13 +230,6 @@ export function CameraStory() {
           <div className="w-reel" style={{ left: 0, top: -50 }}>
             <AdPhone captured={chapter >= 0} />
           </div>
-
-          {/* the skater rides above the reel but under the evidence, so it never covers a card's words */}
-          <svg className="story-rider" width="1" height="1">
-            <g ref={rider} />
-          </svg>
-
-          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
 
           {/* 2. what you said */}
           <div className={`w-bubble ${chapter >= 1 ? "on" : ""}`} style={{ left: BUBBLE.x, top: BUBBLE.y, width: BUBBLE.w }}>
@@ -393,31 +327,3 @@ export function CameraStory() {
   );
 }
 
-/**
- * Samples the ribbon once into a table and returns a lookup by world x: the point on the
- * ribbon's top edge (offset along the normal by half the band width) and the slope there.
- */
-function rideTrack(path: SVGPathElement | null) {
-  if (!path || typeof path.getTotalLength !== "function") return null;
-  const len = path.getTotalLength();
-  const N = 480, half = 27;
-  const rows: Array<{ x: number; y: number; deg: number }> = [];
-  for (let i = 0; i <= N; i++) {
-    const a = path.getPointAtLength((len * i) / N);
-    const b = path.getPointAtLength(Math.min(len, (len * i) / N + 2));
-    const tx = b.x - a.x, ty = b.y - a.y, m = Math.hypot(tx, ty) || 1;
-    rows.push({ x: a.x + (ty / m) * half, y: a.y + (-tx / m) * half, deg: (Math.atan2(ty, tx) * 180) / Math.PI });
-  }
-  return (wx: number) => {
-    let lo = 0, hi = rows.length - 1;
-    if (wx <= rows[0]!.x) return rows[0]!;
-    if (wx >= rows[hi]!.x) return rows[hi]!;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (rows[mid]!.x < wx) lo = mid;
-      else hi = mid;
-    }
-    const A = rows[lo]!, B = rows[hi]!, t = (wx - A.x) / (B.x - A.x || 1);
-    return { x: wx, y: A.y + (B.y - A.y) * t, deg: A.deg + (B.deg - A.deg) * t };
-  };
-}

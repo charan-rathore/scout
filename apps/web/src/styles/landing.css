@@ -1620,20 +1620,6 @@
 }
 .foot-gh:hover { background: rgba(255, 246, 234, 0.14); transform: rotate(-8deg); }
 
-.story-rider {
-  position: absolute;
-  overflow: visible;
-  pointer-events: none;
-  filter: drop-shadow(0 10px 8px rgba(80, 0, 30, 0.35));
-}
-
-.story-rider3 {
-  position: absolute;
-  display: none;
-  pointer-events: none;
-  filter: drop-shadow(0 14px 10px rgba(80, 0, 30, 0.3));
-}
-
 .story-koi {
   position: absolute;
   inset: 0;
