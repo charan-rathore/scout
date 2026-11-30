@@ -462,6 +462,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Pitch deck PDF at the repo root (DOCS-07)
+
+- `Scout-Pitch-Deck.pdf` (the Round 2 deck, rendered from `docs/deck/src`) now sits at the repo root and is the first link in the README, so visitors see it on the front page. Re-render with `docs/deck/src/deck_ribbon.py` then `deck_render.py`, and copy `docs/deck/Scout-Round2-Deck.pdf` here.
+
 ### 2026-11-30 · Claude (Opus 5.5) · Round 2 deck in the repo, page 4 in the landing style, better skater hands (DOCS-06)
 
 - Brought deck v3 (receipt ribbon, narrating skater) from the unmerged `claude/WEB-13-landing-redesign` branch into `docs/deck/src`, made it render anywhere (repo-relative fonts, script-relative paths, Chrome detection), and rendered `docs/deck/Scout-Round2-Deck.pdf` and `.pptx`.
