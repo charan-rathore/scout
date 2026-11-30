@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { waitUntil } from "@vercel/functions";
+import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import type { ReplayFixture } from "@scout/research";
 // Real Treg responses recorded on 2026-11-30 (trimmed, labelled replay). The invented sample stays for tests and keyless local runs.
 import fixture from "../../../evals/fixtures/captured-sunscreen.json" with { type: "json" };
@@ -18,7 +18,13 @@ let ready: ReturnType<typeof bootstrap> | undefined;
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   ready ??= bootstrap({
-    cfg: loadConfig(),
+    // The session pooler allows few connections in total (Supabase: 15) and every serverless instance holds its own: default to 3 here.
+    cfg: (() => {
+      const c = loadConfig();
+      return process.env.DATABASE_POOL_MAX?.trim() ? c : { ...c, DATABASE_POOL_MAX: 3 };
+    })(),
+    // Close idle connections before the instance is frozen, so frozen instances do not hold the pooler's slots.
+    onPool: (pool) => attachDatabasePool(pool as never),
     fixture: () => fixture as unknown as ReplayFixture,
     onboardingFixture: () => onboardingFixture as unknown as OnboardingFixture,
     background: (work) => waitUntil(work),
