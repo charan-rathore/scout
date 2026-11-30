@@ -3327,3 +3327,8 @@
     display: none;
   }
 }
+.arch-stat b,
+.arch-stat b * {
+  font: 500 1.8rem/1 var(--serif);
+  color: var(--haldi);
+}

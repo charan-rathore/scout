@@ -238,7 +238,7 @@ export function HeroDemo() {
           {step === 1 && <>3 of 4 searches · $0.016 · every card linked to its source</>}
           {step >= 2 && (
             <>
-              <b>Revision 2</b> 1 new search · 2 reused · 2 ads set aside, still in history
+              <b>Revision 2</b> 2 searches · 1 reused · 2 ads set aside, still in history
             </>
           )}
         </p>
