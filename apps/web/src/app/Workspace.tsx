@@ -5,6 +5,7 @@ import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
 import { scopeChips } from "../lib/scope-chips";
+import { readResearchLocation, workflowHref } from "../lib/workflow";
 import { recorderSupported, speakSmart, stopSpeaking, synthesisSupported, useRecorderInput, useVoiceInput } from "../lib/voice";
 import { isVoiceLang, spokenAck, spokenSummary, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
 
@@ -69,6 +70,7 @@ type Capt = typeof DEMO.capture & { id?: string };
 export function Workspace() {
   const params = new URLSearchParams(location.search);
   const isDemo = params.get("demo") === "sunscreen";
+  const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
   const [list, setList] = useState<Array<{ id: string; title: string; activeRevision: number }>>([]);
@@ -77,6 +79,7 @@ export function Workspace() {
   const [text, setText] = useState(params.get("q") ?? (isDemo ? DEMO.first : ""));
   const [capture, setCapture] = useState<Capt | null>(isDemo ? DEMO.capture : null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(Boolean(entry));
   const [maxCalls, setMaxCalls] = useState(4);
   const [notice, setNotice] = useState<{ tone: "ask" | "error" | "info"; text: string; options?: string[] } | null>(null);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
@@ -101,7 +104,26 @@ export function Workspace() {
     api.list().then((r) => setList(r.investigations), () => undefined);
   }, []);
 
+  const entryId = entry?.id;
+  const entryRevision = entry?.revision;
+  useEffect(() => {
+    if (!entryId) return;
+    const controller = new AbortController();
+    api.get(entryId, entryRevision, controller.signal).then((saved) => {
+      if (controller.signal.aborted) return;
+      setView(saved);
+      setViewing(saved.revision.number === saved.investigation.activeRevision ? null : saved.revision.number);
+      setOpening(false);
+    }, (e: Error) => {
+      if (controller.signal.aborted) return;
+      setNotice({ tone: "error", text: e.message });
+      setOpening(false);
+    });
+    return () => controller.abort();
+  }, [entryId, entryRevision]);
+
   const id = view?.investigation.id;
+  const research = view ? { id: view.investigation.id, revision: view.revision.number } : undefined;
   const running = view?.run?.status === "running";
   const shownId = useRef<string | undefined>(undefined);
   shownId.current = id;
@@ -142,7 +164,7 @@ export function Workspace() {
 
   const submit = async (said = text, viaVoice = false) => {
     const words = said.trim();
-    if (!words || busy) return;
+    if (!words || busy || opening) return;
     stopSpeaking();
     setBusy(true);
     setNotice(null);
@@ -313,8 +335,10 @@ export function Workspace() {
 
       <div className="ws-body">
         <aside className="rail" aria-label="Investigations and history">
+          <a className="btn btn-quiet" href={workflowHref("/app/profile", research ?? entry)}>Business profile</a>
           <button
             className="rail-new"
+            disabled={opening}
             onClick={() => {
               setView(null);
               setViewing(null);
@@ -328,7 +352,7 @@ export function Workspace() {
           {list.length > 0 && (
             <nav className="rail-list" aria-label="Your investigations">
               {list.map((i) => (
-                <button key={i.id} className={`rail-item ${i.id === id ? "is-on" : ""}`} onClick={() => void refresh(i.id).then(() => setViewing(null))}>
+                <button key={i.id} disabled={opening} className={`rail-item ${i.id === id ? "is-on" : ""}`} onClick={() => void refresh(i.id).then(() => setViewing(null))}>
                   {i.title}
                 </button>
               ))}
@@ -364,6 +388,7 @@ export function Workspace() {
         </aside>
 
         <main className="desk" id="main">
+          {opening && <p role="status">Opening investigation…</p>}
           {capture && (
             <section className="context" aria-label="What you were looking at">
               <div className="context-thumb" aria-hidden>
@@ -506,7 +531,7 @@ export function Workspace() {
                   ))}
                 </select>
               </label>
-              <button className="btn btn-primary" disabled={busy || !text.trim()}>
+              <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
                 {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
               </button>
             </div>
@@ -609,6 +634,12 @@ export function Workspace() {
                   {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
                   <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
                 </p>
+              )}
+
+              {research && !running && view.run?.status !== "queued" && (
+                <div className="storyboard-next">
+                  <a className="btn btn-quiet" href={workflowHref("/app/storyboard", research)}>Open storyboard</a>
+                </div>
               )}
 
               {view.insights.length > 0 && (

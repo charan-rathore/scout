@@ -11,14 +11,18 @@ import "./styles/landing.css";
 
 // The workspace is its own chunk: the landing page doesn't pay for it.
 const Workspace = lazy(() => import("./app/Workspace").then((m) => ({ default: m.Workspace })));
+const Profile = lazy(() => import("./app/BusinessProfile").then((m) => ({ default: m.BusinessProfilePage })));
+const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default: m.StoryboardPage })));
 const isApp = location.pathname.startsWith("/app");
-if (isApp) void import("./styles/app.css");
+const path = location.pathname.replace(/\/$/, "");
+const AppPage = path === "/app/profile" ? Profile : path === "/app/storyboard" ? Storyboard : Workspace;
+if (AppPage === Workspace && isApp) void import("./styles/app.css");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {isApp ? (
       <Suspense fallback={null}>
-        <Workspace />
+        <AppPage />
       </Suspense>
     ) : (
       <Landing />

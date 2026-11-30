@@ -42,6 +42,9 @@ describe("business profile API", () => {
     const other = await app.inject({ method: "GET", url: "/v1/business/profile", headers: B });
     expect(other.statusCode).toBe(404);
     expect(other.json().error.code).toBe("not_found");
+    const empty = await app.inject({ method: "GET", url: "/v1/business/profile?optional=1", headers: B });
+    expect(empty.statusCode).toBe(204);
+    expect(empty.body).toBe("");
   });
 
   it("uses the valid fields of a model answer that contains nulls (it used to discard everything)", async () => {
@@ -65,7 +68,11 @@ describe("business profile API", () => {
     await post(app, LINK);
     const res = await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { tone: "friendly and unpretentious", competitors: ["Third Wave"], confirmed: true } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ tone: "friendly and unpretentious", competitors: ["Third Wave"], confirmed: true, fieldSources: { tone: "manual", competitors: "manual", name: "maps" } });
+    expect(res.json()).toMatchObject({
+      tone: "friendly and unpretentious", competitors: ["Third Wave"], confirmed: true, offerings: PROPOSAL.offerings,
+      customerVoice: [{ theme: "slow service when busy" }],
+      fieldSources: { tone: "manual", competitors: "manual", name: "maps", offerings: "website", customerVoice: "maps" },
+    });
     expect((await app.inject({ method: "GET", url: "/v1/business/profile", headers: A })).json().confirmed).toBe(true);
     expect((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: B, payload: { tone: "x" } })).statusCode).toBe(404);
     expect((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { name: "" } })).statusCode).toBe(400);

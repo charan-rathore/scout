@@ -1,0 +1,44 @@
+{
+  "origin": "synthetic",
+  "capturedAt": "2026-11-30T00:00:00.000Z",
+  "note": "Invented café ads, discussions and listings for replaying the Masala & Co. onboarding and storyboard journey. No live research.",
+  "tasks": {
+    "comparable_ads": {
+      "ads": [
+        {
+          "id": "sample-cafe-ad-1",
+          "pageName": "Sunday Cup",
+          "title": "A quiet start to Sunday",
+          "text": "The reel opens on filter coffee pouring into a steel tumbler, then shows a table set for breakfast.",
+          "platforms": ["INSTAGRAM"],
+          "sourceUrl": "https://fixtures.scout.invalid/ads/sunday-cup"
+        },
+        {
+          "id": "sample-cafe-ad-2",
+          "pageName": "Morning Batch",
+          "title": "From the griddle to the table",
+          "text": "A close-up of pancakes comes first. The next cut shows a breakfast table filling up.",
+          "platforms": ["INSTAGRAM"],
+          "sourceUrl": "https://fixtures.scout.invalid/ads/morning-batch"
+        }
+      ]
+    },
+    "consumer_discussions": {
+      "posts": [
+        {
+          "subreddit": "synthetic-cafe",
+          "title": "What makes a café worth a Sunday breakfast?",
+          "selftext": "I look for good filter coffee, a quiet corner and a menu I can read before going.",
+          "url": "https://fixtures.scout.invalid/posts/sunday-breakfast"
+        },
+        {
+          "subreddit": "synthetic-cafe",
+          "title": "Do you pick a café by the menu or the photos?",
+          "selftext": "I want to see what a plate of breakfast looks like before I choose a place.",
+          "url": "https://fixtures.scout.invalid/posts/cafe-photos"
+        }
+      ]
+    },
+    "price_check": { "rows": [] }
+  }
+}

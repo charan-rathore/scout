@@ -1,0 +1,203 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
+import { api, type Health } from "../lib/api";
+import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
+import { WorkflowShell } from "./WorkflowShell";
+
+const BEAT: Record<StoryShot["beat"], string> = {
+  hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
+};
+type Context = { health: Health; profile: BusinessProfile | null; view: InvestigationView };
+
+function ClaimSource({ claim, view, profile }: { claim: StoryClaim; view: InvestigationView; profile: BusinessProfile | null }) {
+  const evidence = view.evidence.find(({ id }) => id === claim.evidenceId);
+  const reviews = profile?.customerVoice.flatMap((theme) => theme.quotes) ?? [];
+  const normalise = (text: string) => text.toLowerCase().normalize("NFKC").replace(/[\p{P}\p{S}\s]+/gu, " ").trim();
+  const fragments = claim.quote.split(/…|\.{3}/).map(normalise).filter(Boolean);
+  const review = reviews.find(({ text }) => {
+    let rest = normalise(text);
+    return fragments.length > 0 && fragments.every((fragment) => {
+      const index = rest.indexOf(fragment);
+      if (index < 0) return false;
+      rest = rest.slice(index + fragment.length);
+      return true;
+    });
+  });
+  const isReview = claim.source === "customer_voice";
+  const sourceUrl = !isReview && publicSource(evidence?.url);
+  const listingUrl = isReview && review && profile?.sources.some(({ mode }) => mode === "live") && publicSource(profile.mapsUrl);
+  return (
+    <li>
+      <strong>{claim.text}</strong>
+      <figure>
+        <blockquote>“{claim.quote}”</blockquote>
+        <figcaption>{isReview ? review?.source ?? "Customer review" : evidence?.title ?? "Research evidence"}{evidence?.provenance.mode === "replay" && " · Replay evidence"}</figcaption>
+      </figure>
+      {sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer">Open research source</a>}
+      {listingUrl && <a href={listingUrl} target="_blank" rel="noreferrer">Open Google Maps listing</a>}
+    </li>
+  );
+}
+
+export function StoryboardPage() {
+  const requested = readResearchLocation();
+  const id = requested?.id;
+  const revision = requested?.revision;
+  const [context, setContext] = useState<Context>();
+  const [board, setBoard] = useState<Storyboard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const view = api.get(id, revision, signal);
+    const savedBoard = view.then(async ({ revision }) =>
+      (await api.storyboard(id, revision.number, signal)) ?? api.storyboard(id, undefined, signal),
+    );
+    Promise.all([api.health(signal), api.profile(signal), view, savedBoard])
+      .then(([health, profile, view, saved]) => {
+        setContext({ health, profile, view });
+        setBoard(saved);
+      }, (e: Error) => {
+        if (!signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [id, revision]);
+
+  const research = id ? { id, revision: context?.view.revision.number ?? revision } : undefined;
+  const current = board?.revision === research?.revision ? board : null;
+  const previous = board && !current ? board : null;
+  const profile = context?.profile;
+  const replay = context?.health.mode === "replay";
+  const runPending = context?.view.run?.status === "running" || context?.view.run?.status === "queued";
+  const seconds = current?.shots.reduce((total, shot) => total + shot.seconds, 0);
+
+  async function write(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!research?.revision) return;
+    const form = new FormData(event.currentTarget);
+    const result = StoryboardInput.safeParse({ revision: research.revision, idea: form.get("idea"), language: form.get("language") });
+    if (!result.success) {
+      setError("Enter a creative idea up to 400 characters and choose a language.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      setBoard(await api.createStoryboard(research.id, result.data));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const form = profile && !runPending && (
+    <form className="creative-form" onSubmit={write} key={current?.id}>
+      <label className="creative-field">
+        Creative idea
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""} placeholder={context?.view.revision.scope.objective.slice(0, 160)} />
+      </label>
+      <label className="creative-field">
+        Voice-over language
+        <select name="language" defaultValue={current?.language ?? "en-IN"}>
+          <option value="en-IN">English</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </label>
+      <button className="btn btn-primary" disabled={busy}>
+        {busy ? "Writing storyboard…" : current ? "Replace storyboard" : "Write storyboard"}
+      </button>
+    </form>
+  );
+
+  return (
+    <WorkflowShell page="storyboard" research={research}>
+      <div className="creative-intro">
+        <div>
+          {current && <p className="creative-kicker">Storyboard</p>}
+          <h1>{current?.title ?? "Storyboard"}</h1>
+          {context && <p>{context.view.investigation.title} · Revision {context.view.revision.number}</p>}
+        </div>
+        {current && <span className="creative-tag num">{current.shots.length} shots · {seconds} s</span>}
+      </div>
+      {replay && <p className="creative-replay">{context.health.creativeReplay ?
+        "Replay sample · Scripted storyboard and replay sources." : "Replay research · The evidence comes from a saved dataset."}</p>}
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+      {id && !context && !error && <p role="status">Loading your storyboard…</p>}
+      {!id && <a className="btn btn-primary" href="/app">Choose an investigation</a>}
+
+      {context && (
+        <div className="creative-layout creative-story-layout">
+          <section className="creative-notes creative-brief" aria-labelledby="creative-idea">
+            <h2 id="creative-idea">Creative brief</h2>
+            {profile && <p>{profile.name}</p>}
+            {!profile && (
+              <>
+                <p>Set up a business profile to write a storyboard.</p>
+                <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
+              </>
+            )}
+            {profile && runPending && (
+              <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
+            )}
+            {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
+            {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
+          </section>
+
+          <section aria-label="Shot sequence">
+            <p className="sr-only" role="status">{busy ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
+            {current ? (
+              <>
+                <details className="creative-grounding">
+                  <summary>{current.grounding.verified} claims verified · {current.grounding.dropped} dropped</summary>
+                  {current.shots.some(({ claims }) => claims.length > 0) ? (
+                    <ol>
+                      {current.shots.filter(({ claims }) => claims.length > 0).map((shot) => (
+                        <li key={shot.n}>
+                          <a href={`#shot-${shot.n}-sources`} onClick={() => {
+                            const details = document.getElementById(`shot-${shot.n}-sources`);
+                            if (details instanceof HTMLDetailsElement) details.open = true;
+                          }}>Shot {shot.n} · {shot.claims.length} {shot.claims.length === 1 ? "source" : "sources"}</a>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : <p>No source-backed claims in this storyboard.</p>}
+                </details>
+                <ol className="creative-shots">
+                  {[...current.shots].sort((a, b) => a.n - b.n).map((shot) => (
+                    <li key={shot.n} className="creative-shot">
+                      <header><h2>Shot {shot.n} <span>{BEAT[shot.beat]}</span></h2><span className="num">{shot.seconds} s</span></header>
+                      <div className="creative-shot-copy">
+                        <div className="creative-frame">
+                          <h3>Visual direction</h3>
+                          <p>{shot.visual}</p>
+                          {shot.onScreenText && <p className="creative-overlay">{shot.onScreenText}</p>}
+                        </div>
+                        <dl>
+                          <dt>Voice-over</dt>
+                          <dd>{shot.voiceover}</dd>
+                          {shot.onScreenText && <><dt>On-screen text</dt><dd>{shot.onScreenText}</dd></>}
+                        </dl>
+                      </div>
+                      {shot.claims.length > 0 && (
+                        <details className="creative-claims" id={`shot-${shot.n}-sources`}>
+                          <summary>Claim sources for shot {shot.n}</summary>
+                          <ul>{shot.claims.map((claim, i) => (
+                            <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current.profileId ? profile : null} />
+                          ))}</ul>
+                        </details>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : <div className="creative-empty"><h2>Shots appear here</h2><p>The storyboard includes visual direction, voice-over, on-screen copy and sources for verified claims.</p></div>}
+          </section>
+        </div>
+      )}
+    </WorkflowShell>
+  );
+}
