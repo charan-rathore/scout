@@ -54,9 +54,9 @@ export function createMemorySpendGuard(dailyCapMicroUsd: number, now: () => numb
   };
 }
 
-export function createSqlSpendGuard(db: SqlLike, dailyCapMicroUsd: number, now: () => number = Date.now): SpendGuard {
+export function createSqlSpendGuard(db: SqlLike, dailyCapMicroUsd: number, now: () => number = Date.now, name = "live-cost"): SpendGuard {
   let ready: Promise<void> | undefined;
-  const bucket = (day: string) => `live-cost:${day}`;
+  const bucket = (day: string) => `${name}:${day}`;
   const add = (day: string, delta: number) =>
     db.query<{ n: number }>(
       "insert into ai_usage (bucket, n) values ($1, greatest($2, 0)) on conflict (bucket) do update set n = greatest(0, ai_usage.n + $2) returning n",

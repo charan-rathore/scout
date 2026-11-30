@@ -4,6 +4,7 @@ import { api, type Health } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
+import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
 
 const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -69,6 +70,7 @@ export function StoryboardPage() {
 
   const research = id ? { id, revision: context?.view.revision.number ?? revision } : undefined;
   const current = board?.revision === research?.revision ? board : null;
+  const images = useStoryboardImages(current);
   const previous = board && !current ? board : null;
   const profile = context?.profile;
   const replay = context?.health.mode === "replay";
@@ -146,6 +148,7 @@ export function StoryboardPage() {
               <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
+            {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 
@@ -154,7 +157,7 @@ export function StoryboardPage() {
             {current ? (
               <>
                 <details className="creative-grounding">
-                  <summary>{current.grounding.verified} claims verified · {current.grounding.dropped} dropped</summary>
+                  <summary>{current.grounding.verified} {current.grounding.verified === 1 ? "claim" : "claims"} verified · {current.grounding.dropped} dropped</summary>
                   {current.shots.some(({ claims }) => claims.length > 0) ? (
                     <ol>
                       {current.shots.filter(({ claims }) => claims.length > 0).map((shot) => (
@@ -184,6 +187,8 @@ export function StoryboardPage() {
                           {shot.onScreenText && <><dt>On-screen text</dt><dd>{shot.onScreenText}</dd></>}
                         </dl>
                       </div>
+                      <ShotImage key={`${current.id}:${shot.n}`} board={current} shot={shot}
+                        available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady} />
                       {shot.claims.length > 0 && (
                         <details className="creative-claims" id={`shot-${shot.n}-sources`}>
                           <summary>Claim sources for shot {shot.n}</summary>

@@ -13,6 +13,7 @@ describe("database migrations", () => {
         { name: "0002_supabase_rls.sql", status: "needs_supabase" },
         { name: "0003_business_profiles.sql", status: "applied" },
         { name: "0004_storyboards.sql", status: "applied" },
+        { name: "0005_storyboard_images.sql", status: "applied" },
         { name: "0006_workspace_accounts.sql", status: "applied" },
       ]));
       expect(await run()).toEqual(initial.map(({ name, status }) => ({ name, status: status === "applied" ? "already_applied" : status })));

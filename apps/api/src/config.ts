@@ -39,6 +39,9 @@ const Env = z.object({
   RUN_DAILY_CALLS: z.coerce.number().int().positive().default(300),
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
   LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().positive().optional(),
+  SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_IMAGE_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(100_000),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
@@ -64,6 +67,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
+  }
+  if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
+    throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }
   return c;
 }
