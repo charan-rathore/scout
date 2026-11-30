@@ -28,7 +28,8 @@ Rules:
 - The research ads are INSIGHT about which hooks and angles are in use. Never copy their wording, never name their brands, never imitate their creative.
 - Anything FACTUAL goes in "claims" (what customers say, what other ads do, any number or price). source "customer_voice": the quote is copied word for word from business.customerVoice[].quotes. source "evidence": an evidenceId from research.evidence and a quote copied word for word from that card's title or snippet. A claim whose quote is not exact is thrown away. Creative lines (hooks, offers, calls to action) are not claims.
 - Never invent a price, discount, rating, award, guarantee or offering that is not in the business data.
-- At most 3 claims per shot; use none when a shot is pure creative.`,
+- At most 3 claims per shot; use none when a shot is pure creative.
+- If the input has "repair", your previous draft ("repair.previous") made factual claims that could not be verified ("repair.dropped": the shot number and the claim). Return the full corrected storyboard in the same format. For each listed claim do ONE of: quote a real excerpt exactly from the sources, or delete the factual statement from that shot's voiceover and on-screen text and make the line creative instead. Never keep a line that asserts what customers say or what other ads do unless it is backed by an exact quote in "claims".`,
 };
 
 export const STRUCTURED_TASKS: Record<StructuredTask, { system: string; maxInputChars: number; maxTokens: number }> = {

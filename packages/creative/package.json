@@ -6,5 +6,5 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "zod": "^4.6.7", "@scout/contracts": "workspace:*", "@scout/onboarding": "workspace:*" }
+  "dependencies": { "@scout/contracts": "workspace:*", "@scout/onboarding": "workspace:*" }
 }

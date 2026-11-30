@@ -6,6 +6,7 @@
 
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
+**Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md).**
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
 ---
@@ -201,6 +202,11 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | review | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Review branch only, merge held. |
 
+### Selective client retry mitigation
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DEMO-MIT | P0 | Remove retained-key client retry pending server startup recovery | Instinct | | review | Exact four client files reversed; publication/brief/contracts unchanged. 252 tests plus recorded browser replay pass. Old duplicate/conflict risks restored, not a recovery fix. Merge/deploy held. |
+
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -239,7 +245,12 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | STORY-01 | **P0** | Grounded storyboard: profile + liked ad + customer voice -> shot-by-shot script; a machine check that every factual claim quotes real evidence | Claude | ONB-02 | doing (backend done) | Done: contract v0.5.0, `packages/creative` (8 tests), `POST/GET /v1/investigations/:id/storyboard`, `storyboard` task prompt, migration 0004, `apps/api/test/storyboard.test.ts` (5). Claims survive only if the quote is in a visible evidence card or a verified review quote; the result says verified / dropped. **Todo:** the web screens, images (needs the Gemini key), voice-over and the ffmpeg reel; the real model has not written one yet (needs the deploy) |
 | MCP-01 | P1 | Scout as an MCP server (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: tools over stdio and HTTP; a client can run the demo journey |
 | OBS-01 | P1 | Langfuse tracing for every model call, plus Benchmark A as a tracked eval | | | todo (needs Langfuse keys from the owner) | AC: a trace per compile / understand / profile call with cost, latency and prompt version |
-| PHONE-02 | P2 | Bolna onboarding interview call that fills the profile | | ONB-03 | todo (needs a Bolna phone number) | AC: consent line first; transcript -> profile fields marked `interview` |
+| PHONE-02 | P2 | Bolna onboarding interview call (3 minutes, `call_terminate: 180`) that fills the profile | | ONB-03 | todo (not blocked: Bolna calls from its default number; the owner's number +91 9219747114 is the recipient) | AC: consent and recording line first; ends itself at 3 minutes; transcript -> profile fields marked `interview` |
+| RENDER-01 | **P0** | A dedicated render route (own function, raised `maxDuration`, pinned ffmpeg 7.0.2 static, bounded audio pad, kill timer) that assembles a reel from stills and voice-over and uploads it to storage | | REEL-01, STORE-01 | todo | Measured feasible: 30 s / 720p about 21 s, 44 s about 29 s, 44 s / 1080p about 58 s, 120 s about 79 s on 1 vCPU, synthetic inputs (docs/backend-plan.md §4). AC: a real 30 to 44 s reel from real images, verified with ffprobe, under 90 s |
+| REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
+| COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
+| JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
+| STORE-01 | P1 | Private media storage (Supabase Storage, signed URLs, retention) for images, audio, reels, thumbnails | | JOBS-01 | todo | AC: generated media outlives the provider's expiring URLs |
 | AUTH-01 | P1 | Supabase Auth (phone OTP), user / business / role tables (owner, marketer), the "user A cannot read user B" test | | ONB-02 | todo | closes SEC-01 |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
 | SIM-01 | **P0** | "Similar" means similar: seed the search from the captured ad, re-rank by similarity, show why | | CAP-01 | todo | AC: the Cred-style query returns CRED-like fintech ads first |
@@ -426,6 +437,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Instinct · Selective client retry mitigation review
+- Scope: against main 5a6e347 (PR37 dependency update included), restore prior Workspace/api retry behavior and remove the pending-operation helper/tests only. Preserve publication ownership, brief links/wrapping and v0.5.0 contracts. Add this row/log without changing other owners status or claims.
+- Reason: four private MemoryStore/SQL controls confirm retained-key retries can return 200 without a run after the server commits a revision/key then fails before startup. PR34 was merged by another account after the blocker was recorded. No recovery contract or budget/mode behavior selected.
+- Verified: exact four-file reversal locally, pnpm check 25 files / 252 tests, typecheck/build, Vercel Build Output browser create/revise/inspect/restore/brief/download at 1440/390 with 44 source links and zero page/API errors. Recorded fixture, typed input, AI off and ephemeral local store only.
+- Limits: this restores prior duplicate-investigation and revision-conflict risks after response loss, not full recovery. Current-integrator coordination and then-current regression/performance gate still hold merge/deployment. No live-provider or human-mic proof.
+
+
 ### 2026-11-30 · Instinct · Demo reliability review candidate
 - Changed: reject publication under the wrong project before writes; render angle-delimited brief links with HTTP(S)-only targets and wrap the brief grid; retain an operation key after an uncertain response until success or an input change.
 - Verified locally on main 898ca70 plus this patch: pnpm check passed 26 files / 260 tests, typecheck and build. Browser replay at 1440 and 390 px, create/revise/inspect/restore/export; 44 rendered source links and downloaded Markdown checked; dropped-create-response retry kept one investigation and reused its key.
@@ -440,6 +458,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `pnpm check`; 7 new tests (the exact production error, pool timeout, too many clients, a dropped connection, an unrelated error stays 500, error-code detection, the stats header). **Not verified:** the effect under real load on the deployed site (re-measured after deploy); that the web app retries on a 503 (it was not changed).
 - **Owner action:** switch `DATABASE_URL` on Vercel to the Supabase transaction pooler (port 6543).
 
+### 2026-11-30 · Claude (Sonnet 5.5) · first real-model run of onboarding and storyboard, and what it found (FIX-A)
+- **Live run** (production, real Treg and the real Sarvam model, one throwaway project): a profile from a Maps link, then a research run, then a storyboard. Profile facts were right (Toit, Brewpub, Bengaluru, 4.5 stars from 63,034 reviews). Storyboard: 6 shots, 22 s, no competitor brand named in the script.
+- **Bug 1 (profile):** the model contributed nothing (no offerings, tone, languages or customer themes). Reproduced with the same builder and real data: the gateway returned a complete 10-field answer (1,911 characters) and my strict, all-or-nothing validation discarded all of it, most likely over `null` for fields the model could not fill (zod's `.optional()` rejects null). My fixtures never contained a null, so the tests missed it; the builder also swallowed the failure silently.
+- **Bug 2 (storyboard):** the claim check dropped one unverifiable claim (grounding verified 0, dropped 1) but the voice-over line that asserted it ("Customers say the food here is exactly why they keep coming back") stayed in the script.
+- **Changed:** `sanitiseProposal` and `readProposal` read model output field by field (trim, clip, de-duplicate, `null` means not provided, loose numbers and "neutral" accepted, malformed claims counted as dropped) and never throw; `onWarn` reports a failing or unusable model, and the API logs it; a **repair pass** asks the model once to either quote the source exactly or stop asserting the dropped claims, keeps whichever draft has fewer unverified claims, and reports the counts of the one kept; the `storyboard` prompt explains `repair`. zod is no longer imported by `packages/onboarding` or `packages/creative`, so those packages no longer declare it.
+- **Verified:** `pnpm check` (351 tests, web build). New tests include the exact failure (a complete answer with nulls keeps every valid field), loose values, malformed claims, the repair pass (asks once with the dropped claims and the previous draft; keeps the better draft; warns when it does not help or fails; skipped when everything verified), and API-level versions of both bugs.
+- **Not verified:** the live re-run after deploy (done next); Hindi storyboards; that a repaired draft is better prose, only that it has fewer unverified claims.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · production database connections: EMAXCONNSESSION (OPS-01)
 - **Found:** after the onboarding code deployed, `GET /v1/business/profile` returned a 500. The Vercel runtime log said `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`. The Supabase **session** pooler allows 15 connections in total, and every serverless instance kept a pool of up to 5, including while frozen. `/v1/stats` (polled by the landing page) was failing intermittently too: 500 on one request, 200 on the next. This is not specific to the new routes; they only surfaced it.
 - **Changed:** `DATABASE_POOL_MAX` (default 5; the Vercel entry defaults to 3), idle connections dropped after 10 s, a connection attempt fails after 8 s instead of hanging, and the Vercel entry calls `attachDatabasePool` (from `@vercel/functions`, already a dependency) so idle connections are closed before an instance is frozen.
@@ -450,6 +476,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Why:** the dependency review failed on a new package declaring `zod@^3.25.0`: "Zod can exhaust memory while validating oversized constrained collections" (high; vulnerable `< 4.6.6`, there is no patched 3.x). The whole repo was on 3.25.76, so this was an existing exposure that a new declaration surfaced, not something introduced by that PR.
 - **Changed:** every workspace package now declares `zod ^4.6.7` (lockfile resolves 4.6.7, already present as a transitive). Code changes: two `z.record(...)` calls need a key schema in zod 4 (`BusinessProfile.fieldSources`, the AI `understand` body). `CONTRACTS_VERSION` 0.5.0 -> 0.5.1 (no shape change). `@composio/core` allows `zod >=3.25.76 <5`.
 - **Verified:** `pnpm typecheck` clean; `pnpm check` (260 tests, web build). **Not verified:** the browser bundle at runtime beyond the CI Vercel smoke test; request bodies were already limited to 256 KB by Fastify, which bounds the advisory's memory risk but does not remove it.
+
+### 2026-11-30 · Claude (Sonnet 5.5) · backend plan v2, and a measured answer: a long Vercel function can render a reel
+- **Why:** the owner asked whether a longer Vercel function works for reel rendering, whether a VM is needed, and for a backend plan in the repo.
+- **Measured** (`scripts/render-probe/`, a throwaway preview deployment, removed afterwards; production untouched): on the project's plan a function has 1 vCPU and about 2.3 GB; a 30 s / 720x1280 reel assembles in about 21 s, 44 s in about 29 s, 44 s at 1080x1920 in about 58 s, a 120 s reel in 78.6 s (so the raised limit is honored past 60 s); ffmpeg peak memory 134 to 221 MB. Output dimensions and duration were checked with ffprobe every time. Synthetic inputs, so real photos will take longer (expect 1x to 2x).
+- **Found:** (1) `apad` + `-shortest` + `-c:v copy` never terminates on ffmpeg 7.0.2 (fine on 7.1.1): the same idiom is in the Scalio assembler; use `apad=whole_dur=D` + `-t D` and pin one ffmpeg version. (2) my own probe clamped width and height to 120, which made the first pass a 120x120 video: caught because the output was downloaded and inspected.
+- **Added:** `docs/backend-plan.md`; decisions for no credits, the 3-minute call, Redis and the long-function approach; backlog items RENDER-01, REDIS-01, JOBS-01, COST-01, STORE-01.
+- **Not verified:** a render with real images and real voice-over; concurrent renders on the one vCPU; the 300 s ceiling itself (proven to 79 s); the bundled ffmpeg is a GPL build.
+- **Next:** REEL-01 and RENDER-01 on real stills (Treg image model until the Gemini key arrives); JOBS-01; the owner to provide a Redis URL, a worker host and a calling number.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · grounded storyboard backend (STORY-01, backend)
 - **Changed:** contract `Storyboard` (v0.5.0, own commit). New `packages/creative`: `buildStoryboard` turns a business profile and an investigation's visible evidence into a shot-by-shot script. Hooks, visuals and offers are creative; every **factual claim** must carry a quote and is kept only if its words are in the cited evidence card or in one of the profile's already-verified review quotes (a card the user excluded cannot back a claim). The result records how many claims survived and how many were dropped. API: `POST/GET /v1/investigations/:id/storyboard` (needs a profile, needs an AI, per-visitor limit, tenant scoped), a named `storyboard` task with a fixed prompt (competitor ads are insight only: never copied or named), table `storyboards` (migration 0004, same DDL on first use).
