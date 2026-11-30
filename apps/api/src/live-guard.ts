@@ -36,13 +36,14 @@ export interface SpendGuard {
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
+/** A cap of 0 (or less) means no cap: every reservation is granted, and the spend is still counted. */
 export function createMemorySpendGuard(dailyCapMicroUsd: number, now: () => number = Date.now): SpendGuard {
   const used = new Map<string, number>();
   return {
     async reserve(microUsd) {
       const day = dayOf(now());
       const so = used.get(day) ?? 0;
-      if (so + microUsd > dailyCapMicroUsd) return null;
+      if (dailyCapMicroUsd > 0 && so + microUsd > dailyCapMicroUsd) return null;
       used.set(day, so + microUsd);
       for (const d of used.keys()) if (d !== day) used.delete(d);
       return {
@@ -64,6 +65,18 @@ export function createSqlSpendGuard(db: SqlLike, dailyCapMicroUsd: number, now: 
     );
   return {
     async reserve(microUsd) {
+      if (dailyCapMicroUsd <= 0) {
+        // No cap: never refuse, and a counter that cannot be reached must not stop the work. The spend is still counted when it can be.
+        const day = dayOf(now());
+        try {
+          await (ready ??= ensureUsageTable(db).catch((e) => {
+            ready = undefined;
+            throw e;
+          }));
+          await add(day, microUsd);
+        } catch { /* counting is best effort without a cap */ }
+        return { async settle(actual) { await add(day, Math.round(actual) - microUsd).catch(() => undefined); } };
+      }
       try {
         await (ready ??= ensureUsageTable(db).catch((e) => {
           ready = undefined;

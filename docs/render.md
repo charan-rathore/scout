@@ -29,7 +29,7 @@ Set these on Vercel (Production), then redeploy:
 | Variable | Value | Why |
 |---|---|---|
 | `SCOUT_VIDEO_CLIPS` | `on` | turns AI motion on |
-| `GEMINI_VIDEO_DAILY_CAP_MICRO_USD` | `6000000` | all visitors together, per UTC day, in micro-USD. The default is 3,000,000 ($3). One 30 second video at 720p is about $2.10, so 6,000,000 lets you make two a day |
+| `GEMINI_VIDEO_DAILY_CAP_MICRO_USD` | `6000000` | all visitors together, per UTC day, in micro-USD. The default is 3,000,000 ($3). One 30 second video at 720p is about $2.10, so 6,000,000 lets you make two a day. `0` means no cap. The same `0` works for `GEMINI_IMAGE_DAILY_CAP_MICRO_USD`, `RENDER_PER_PROJECT_PER_DAY` and `RENDER_PER_DAY` |
 | `GEMINI_VIDEO_RESOLUTION` | `720p` (default) | `360p` costs about a third (about $0.70 for 30 seconds), useful while testing |
 
 What to expect: after you approve, the page shows "Each shot will be animated by AI… costs about $X" before you press **Generate video**. Rendering then takes a few minutes: clips are made three at a time, a 3 second 360p clip took about 22 seconds in a real test, and longer, higher-resolution clips take longer. A clip is saved the moment it arrives, so if a render is cut off (the function limit is 300 seconds) or fails, **Try again** reuses the clips already made and does not pay for them twice. If one clip fails (for example the image is blocked by the provider's safety rules), that shot keeps its still image, the video still finishes, and the page says how many shots stayed as images. If the daily cap is reached, the render stops with a clear message.
