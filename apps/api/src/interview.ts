@@ -222,18 +222,20 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
     if (!provider || !o.model) o.fail(503, "provider_unavailable", "The onboarding interview isn’t switched on for this Scout server.");
     const projectId = o.project(req);
     if (!(await o.profiles.latest(projectId))) o.fail(422, "clarification_needed", "Build the business profile first. The interview adds to it.");
-    if ((await calls.countToday(projectId)) >= o.limits.perProjectPerDay) o.fail(429, "budget_exceeded", "You’ve used today’s interview calls for this workspace. Try again tomorrow.");
+    const workspaceLimit = o.limits.perProjectPerDay;
+    if (workspaceLimit > 0 && (await calls.countToday(projectId)) >= workspaceLimit) o.fail(429, "budget_exceeded", "You’ve used today’s interview calls for this workspace. Try again tomorrow.");
     if ((await calls.countToday()) >= o.limits.perDay) o.fail(429, "budget_exceeded", "Scout has made all of today’s interview calls. Try again tomorrow.");
     return calls.create(projectId, channel);
   }
 
   app.get("/v1/onboarding/call", async (req) => {
     const projectId = o.project(req);
-    const [used, recent] = await Promise.all([calls.countToday(projectId), provider && calls.latest(projectId)]);
+    const workspaceLimit = o.limits.perProjectPerDay;
+    const [used, recent] = await Promise.all([workspaceLimit > 0 ? calls.countToday(projectId) : 0, provider && calls.latest(projectId)]);
     const active = recent && (recent.status === "calling" || recent.status === "processing") &&
       Date.now() - Date.parse(recent.createdAt) < 8 * 60_000 && (recent.channel === "phone" || recent.executionId || o.webhookSecret);
     const recovered = recent && recoverable(recent) && o.model ? await refresh(recent) : undefined;
-    return { available: Boolean(provider && o.model), mode: provider?.mode ?? null, remaining: Math.max(0, o.limits.perProjectPerDay - used),
+    return { available: Boolean(provider && o.model), mode: provider?.mode ?? null, remaining: workspaceLimit > 0 ? Math.max(0, workspaceLimit - used) : null,
       ...(active ? { active: publicView(recent) } : {}),
       ...(recovered?.status === "done" ? { recovered: publicView(recovered) } : {}) };
   });

@@ -86,7 +86,9 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
         await api.webInterviewSession(id);
       }
       setPhase({ kind: "live", call: { id, channel, status: "calling", applied: [], error: null }, started: Date.now() });
-      setInfo((current) => current && { ...current, remaining: Math.max(0, current.remaining - 1) });
+      setInfo((current) => current && current.remaining !== null
+        ? { ...current, remaining: Math.max(0, current.remaining - 1) }
+        : current);
     } catch (e) {
       web.current?.stop();
       web.current = undefined;
@@ -115,7 +117,7 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
       )}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {idle && info.remaining === 0 && <p>You’ve used today’s interview calls for this workspace. Try again tomorrow.</p>}
-      {(idle || phase.kind === "starting") && info.remaining > 0 && (
+      {(idle || phase.kind === "starting") && (info.remaining === null || info.remaining > 0) && (
         <div className="account-form">
           <fieldset disabled={phase.kind === "starting"}>
             <label className="account-bring">

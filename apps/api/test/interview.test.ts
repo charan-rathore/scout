@@ -88,7 +88,7 @@ describe("the interview routes (replay sample)", () => {
   it("asks for a profile and consent first, then fills the profile from a sample call and keeps projects apart", async () => {
     const app = await make();
     try {
-      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: true, mode: "replay", remaining: 2 });
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: true, mode: "replay", remaining: null });
       expect((await startPhone(app)).statusCode).toBe(422);
       expect((await profile(app)).statusCode).toBe(201);
       expect((await startPhone(app, { phone, consent: false })).statusCode).toBe(400);
@@ -107,7 +107,7 @@ describe("the interview routes (replay sample)", () => {
       expect(saved.fieldSources).toMatchObject({ offerings: "interview", competitors: "interview" });
       expect(saved.fieldSources.name).not.toBe("interview");
       expect(saved.sources).toContainEqual(expect.objectContaining({ kind: "interview", provider: "bolna", callId: id, mode: "replay" }));
-      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json().remaining).toBe(1);
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json().remaining).toBeNull();
     } finally {
       await app.close();
     }
@@ -128,10 +128,23 @@ describe("the interview routes (replay sample)", () => {
     }
   });
 
+  it("allows more than two calls in a workspace when only the shared cap applies", async () => {
+    const app = await make({ ...replayCalls, limits: { perProjectPerDay: 0, perDay: 3 } });
+    try {
+      await profile(app);
+      expect((await startPhone(app)).statusCode).toBe(201);
+      expect((await startPhone(app)).statusCode).toBe(201);
+      expect((await startPhone(app)).statusCode).toBe(201);
+      expect((await startPhone(app)).json().error.message).toMatch(/all of today/);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("says the interview is unavailable when no provider is configured", async () => {
     const app = await make({});
     try {
-      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: false, mode: null, remaining: 2 });
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: false, mode: null, remaining: null });
       expect((await startPhone(app)).statusCode).toBe(503);
     } finally {
       await app.close();

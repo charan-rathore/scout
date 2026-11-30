@@ -368,7 +368,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     calls: deps.interview?.calls ?? new MemoryCalls(),
     provider: deps.interview?.provider,
     model: deps.interview?.model,
-    limits: deps.interview?.limits ?? { perProjectPerDay: 2, perDay: 20 },
+    limits: deps.interview?.limits ?? { perProjectPerDay: 0, perDay: 20 },
     webhookSecret: deps.interview?.webhookSecret,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
