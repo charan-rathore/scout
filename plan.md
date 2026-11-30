@@ -458,6 +458,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude · Generation caps can be switched off (0 = no cap)
+
+- The owner hit "The daily image-generation cap has been reached" with Google's own limits nowhere near (Tier 1, peak 5 of 100 requests per minute). Their database showed today's `gemini-image-cost` counter at exactly the 1,000,000 cap they had set: ten attempts used it up, and a failed attempt is never refunded. Now `GEMINI_IMAGE_DAILY_CAP_MICRO_USD`, `GEMINI_VIDEO_DAILY_CAP_MICRO_USD`, `RENDER_PER_PROJECT_PER_DAY` and `RENDER_PER_DAY` accept `0` for no cap. With no cap the spend guards never refuse, still count the spend when they can, and are not stopped by an unreachable counter (before, any database error was reported as "cap reached"). Defaults are unchanged.
+- The Treg research cap `LIVE_DAILY_COST_MICRO_USD` also accepts `0` now (no guard is built, the same as unset). The per-visitor and AI-gateway limits are switches: set `RUN_LIMITS` and `AI_GATEWAY_LIMITS` to `off`.
+- Left as they are on purpose: the onboarding phone-call caps (anyone can type any Indian mobile number, so removing them would allow unlimited calls to strangers), and the per-run research budget (`BUDGET_MAX_CALLS`, `BUDGET_MAX_COST_MICRO_USD`), which limits one investigation, not a day.
+- Verified: `pnpm check`; tests for config, both spend guards (including a database that throws) and render limits of 0 and of 2. Not verified: the hosted site, which needs the variables set to `0` and a redeploy. A counter reset for today is a one-line SQL update the owner can run.
 ### 2026-11-30 · Claude · Review fixes for the merged WEB-14 and REEL-02 PR (#67)
 
 - Three review comments on #67 were still valid on `main`. (1) Landing demo: with reduced motion, the "Say it" and "Change your mind" buttons reset the typed count, which blanked the sentence; stepping now keeps the whole sentence visible. (2) Architecture diagram: SMIL packet and burst animations ignore the CSS reduced-motion rule; with that preference they are no longer rendered at all. (3) Render job: optional media (music, hook-and-proof clips, per-shot Omni clips) now shares a 200 second budget from the job's start on the 300 second function. When it is spent, remaining optional media is skipped and those shots keep their stills, so assembly always has time; each call's timeout is capped by what is left.
