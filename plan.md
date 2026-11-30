@@ -475,6 +475,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 (13:45 IST) · Claude (Opus 5.5) · story, app polish, pitch deck (branch `claude/WEB-12-3d-skater-phone`, PR #51)
+- Owner decisions: the story is Meera's day (a Jaipur block-print seller); the phone plays a rival's block-print reel. **No skater for now.** Skater rigs, the Figma-generated art and three.js are removed. The koi is the guide: it swims to whatever each chapter is about, and a click gives a tip.
+- App: serif headings like the landing page; the empty state shows three steps (capture, say, change your mind) and tappable example prompts; a disabled primary button now reads as quiet.
+- Submission: `docs/pitch/scout-pitch-deck.pdf` (10 pages; source `deck.html`) and `docs/submission.md`. The demo script stays in `docs/demo.md`.
+- Verified: 357 tests; Vercel output served locally; screenshots at 1440 and 1280. **Not verified here:** `docker compose up`, because this sandbox has no Docker daemon. Run it on a machine with Docker before submitting.
+- Open: the owner picks the State on the form; merge PR #51 so the live site updates; record the video.
+
 ### 2026-11-30 (11:45 IST) · Claude (Opus 5.5) · WEB-12 (PR from `claude/WEB-12-3d-skater-phone`)
 - Skater: rebuilt as an original 3D character (three.js, lazy chunk). It renders to an ID mask, and an edge shader draws only the outlines, cream on rani, so the set shows through the body. It has hair, headphones, cuffs and hems, and two-bone IK. The 2D rig remains the no-WebGL fallback. It rides clear of the evidence columns.
 - Phone: `AdPhone.tsx` shows a device with a titanium band, Dynamic Island, status bar and glass, playing an illustrative block-print Reel. Threads start at its 0:03 scrubber mark.

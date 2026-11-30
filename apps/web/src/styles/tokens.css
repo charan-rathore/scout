@@ -7,6 +7,7 @@
    plum    = proposals (hypotheses) and things set aside for this revision */
 
 :root {
+  --serif: "Instrument Serif", "Mukta", Georgia, serif;
   --paper: #faf9f6;
   --paper-2: #f1efea;
   --mist: #ecebe6;
@@ -149,6 +150,13 @@ button {
 .btn[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+/* a primary action that isn't ready yet reads as quiet, not as a grey block */
+.btn-primary[disabled] {
+  opacity: 1;
+  background: var(--paper-2);
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 
 @media (prefers-reduced-motion: reduce) {

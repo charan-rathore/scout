@@ -579,15 +579,33 @@ export function Workspace() {
           {!view && !busy && (
             <section className="empty">
               <h2>Start from something you noticed.</h2>
-              <p>
-                Capture an ad from the browser panel, or use the sample. Then say what caught your eye and what you want to know. Scout will look for
-                comparable ads and what customers say, and show where every finding came from.
-              </p>
-              {!capture && (
-                <button className="btn btn-quiet" onClick={() => setCapture(DEMO.capture)}>
-                  Use the sample sunscreen ad
-                </button>
-              )}
+              <ol className="empty-steps">
+                <li>
+                  <b>Capture the moment</b>
+                  <span>From the browser panel, or use the sample ad above. Scout keeps the exact second you stopped on.</span>
+                </li>
+                <li>
+                  <b>Say what you want to know</b>
+                  <span>Tap the mic, or press <kbd>/</kbd> and hold your Wispr Flow key. Hindi, English or Hinglish.</span>
+                </li>
+                <li>
+                  <b>Change your mind freely</b>
+                  <span>Budget, angle, brands. Scout reruns only what your change affects, and every version is kept.</span>
+                </li>
+              </ol>
+              <div className="empty-try">
+                <small>Try saying</small>
+                {[DEMO.first, "What do buyers complain about in block-print kurtas under ₹1,500?", "Show me café ads in Jaipur and what reviewers praise"].map((q) => (
+                  <button key={q} type="button" onClick={() => setText(q)}>
+                    {q.length > 70 ? `${q.slice(0, 68)}…` : q}
+                  </button>
+                ))}
+                {!capture && (
+                  <button type="button" onClick={() => setCapture(DEMO.capture)}>
+                    Use the sample ad
+                  </button>
+                )}
+              </div>
             </section>
           )}
 
