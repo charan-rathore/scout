@@ -265,7 +265,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | LIVE-01 | P1 | Turn the hosted site to live Treg research with the daily cap on | **Charan / Harsh** | HARD-01, PROV-02 | done | On since 2026-11-30 ~08:30 IST: `SCOUT_MODE=live`, `RUN_LIMITS=on`, `LIVE_DAILY_COST_MICRO_USD=500000`. `/v1/health` says `mode: live, provider: treg, store: postgres`. One real run on the public site: +2 calls, 2,980 µ$ (ads 1,100 + discussions 1,880, matching Treg's prices), +24 evidence cards, counted from `/v1/stats`. A cap hit shows a plain reason; nothing silently falls back. **Not verified:** the card-level provenance on the live site, a 429 or a cap hit on it, a price-capped revise on live data |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
-| EXEC-02 | P0 | Report evidence publication failures instead of false completion | ChatGPT | EXEC-01 | doing | Fault injection on MemoryStore and PGlite; failure/partial run, unaffected evidence and no repeat paid call |
+| EXEC-02 | P0 | Report evidence publication failures instead of false completion | ChatGPT | EXEC-01 | review | Fault injection on MemoryStore and PGlite; failure/partial run, unaffected evidence and no repeat paid call |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
@@ -458,6 +458,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · ChatGPT · EXEC-02 evidence write failure
+- **Changed:** a failed evidence publication is now classified as a failed task, not successful completion. Only Rewind's typed `run_closed` is an intentional discard. The outer task handler records the failure with a user-safe message; successful sibling evidence and provider cost accounting remain intact. No automatic paid retry or transactional persistence redesign.
+- **Verification:** regression-first commit 15e10c4 injects failures at `recordTaskResult` in MemoryStore and SqlStore/PGlite, using the existing replay fixture; checks all-failure and partial-failure scenarios, persisted status, receipt and no duplicate provider calls. Baseline and candidate CI results to be attached in the PR. Real deployed database failure not exercised.
+- **References:** https://sre.google/sre-book/testing-reliability/ and https://docs.aws.amazon.com/wellarchitected/latest/framework/rel04.html motivate fault injection and explicit failure boundaries; expected behavior comes from Scout's existing task/run contract.
+
 
 ### 2026-11-30 · Claude · Generation caps can be switched off (0 = no cap)
 
