@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { ApiError, Storyboard } from "@scout/contracts";
 import { gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
 import type { ObjectStore } from "./object-store.js";
+import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
+import type { SpendGuard } from "./live-guard.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
 import type { RenderJob, RenderRepo } from "./renders.js";
 import type { StoryboardImages } from "./storyboard-images.js";
@@ -45,6 +47,8 @@ interface Options {
   /** Replay mode may render with silent audio, labelled as such. Anywhere else a missing voice is an error. */
   silentVoice: boolean;
   background?: (work: Promise<unknown>) => void;
+  /** AI motion: each shot's still becomes a short generated clip. Without it the video holds the stills. */
+  motion?: { provider: ClipProvider; spend: SpendGuard };
   limits: RenderLimits;
   /** Test seams. */
   tools?: RenderTools;
@@ -58,6 +62,10 @@ const Params = z.object({ id: z.string().min(1).max(80), storyboardId: z.string(
 const JobId = z.string().regex(/^render_[a-f0-9]{20}$/);
 const base = "/v1/investigations/:id/storyboards/:storyboardId";
 const FILES = { "reel.mp4": { type: "video/mp4", key: "reelKey" }, "poster.jpg": { type: "image/jpeg", key: "posterKey" } } as const;
+
+const MIN_REEL_SECONDS = 30;
+/** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
+const clipPrompt = (visual: string) => `Animate this image into a short vertical video. ${visual} Use natural, subtle motion and a gentle camera move. Keep the same subject and composition. No text, captions, logos or speech.`;
 
 const view = (job: RenderJob) => ({ id: job.id, status: job.status, step: job.step, progress: job.progress, durationSeconds: job.durationSeconds, error: job.error });
 
@@ -83,16 +91,44 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     return o.tools ?? { ffmpeg: await findFfmpeg(), fontsDir: await findFontsDir() };
   }
 
-  async function state(key: { projectId: string; storyboardId: string }) {
+  async function state(key: { projectId: string; storyboardId: string }, sb: Storyboard) {
     const t = await tools();
+    const reelSeconds = Math.max(MIN_REEL_SECONDS, sb.shots.reduce((total, shot) => total + shot.seconds, 0));
     return {
       available: Boolean(o.objects && t.ffmpeg && t.fontsDir),
+      /** A rough price for the AI motion, so the owner sees it before pressing the button. */
+      motion: o.motion ? { estimateMicroUsd: Math.round(reelSeconds * o.motion.provider.microUsdPerSecond) } : null,
       approvedAt: await o.renders.approvedAt(key),
       job: await settle(await o.renders.latest(key)).then((job) => (job ? view(job) : null)),
     };
   }
 
+  /** One shot's clip: reuse a finished one from storage, otherwise reserve the spend, ask for it and keep it. A failed clip leaves the still. */
+  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }) {
+    const { motion, objects } = o;
+    if (!motion || !objects) return undefined;
+    return async (shot: Storyboard["shots"][number], still: Still, seconds: number) => {
+      const key = `clips/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${shot.n}.mp4`;
+      const kept = await objects.get(key);
+      if (kept) return kept;
+      const length = clipSeconds(seconds);
+      const ticket = await motion.spend.reserve(length * motion.provider.microUsdPerSecond);
+      if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
+      try {
+        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(240_000) });
+        await objects.put(key, clip, "video/mp4");
+        return clip;
+      } catch (error) {
+        app.log.warn({ shot: shot.n, error: error instanceof ClipError ? error.detail ?? error.message : error }, "AI clip failed; keeping the still");
+        if (error instanceof ClipError) await ticket.settle(0);
+        counts.fallbacks += 1;
+        return null;
+      }
+    };
+  }
+
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
+    const counts = { fallbacks: 0 };
     try {
       if (!(await o.renders.start(job.id))) return;
       const stills = new Map<number, Still>();
@@ -110,7 +146,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         if (track) music = { bytes: track.bytes, grid: gridFromBpm(brief.bpm, brief.seconds, { dropBar: brief.dropBar }) };
       }
       const clips = new Map<number, { bytes: Buffer }>();
-      if (o.media?.video && (o.media.motionShots ?? 0) > 0) {
+      // `motion` (every shot, capped, cached) replaces this lighter hook-and-proof motion: a shot is never animated, or paid for, twice.
+      if (o.media?.video && !o.motion && (o.media.motionShots ?? 0) > 0) {
         const hook = pickHook(sb);
         const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
         for (const [i, shot] of order.entries()) {
@@ -120,7 +157,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         }
       }
       const result = await (o.renderer ?? renderReel)({
-        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips,
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts),
         async voice(text, language) {
           const voice = await o.speak?.(text, language);
           if (voice) return voice;
@@ -132,7 +169,10 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const prefix = `reels/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${job.id}`;
       await o.objects!.put(`${prefix}/reel.mp4`, result.reel, "video/mp4");
       await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
-      await o.renders.complete(job.id, { reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds });
+      await o.renders.complete(job.id, {
+        reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds,
+        note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images because the AI clip failed.` : undefined,
+      });
     } catch (error) {
       if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
       await o.renders.fail(job.id, error instanceof RenderError ? error.message : "The video couldn’t be made. You can try again.").catch(() => undefined);
@@ -140,8 +180,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
   }
 
   app.get<{ Params: { id: string; storyboardId: string } }>(`${base}/render`, async (req, reply) => {
-    const { key } = await board(req);
-    return reply.header("Cache-Control", "private, no-store").send(await state(key));
+    const { found, key } = await board(req);
+    return reply.header("Cache-Control", "private, no-store").send(await state(key, found));
   });
 
   app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/approve`, async (req, reply) => {
@@ -150,7 +190,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
     if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
     await o.renders.approve(key);
-    return reply.header("Cache-Control", "private, no-store").send(await state(key));
+    return reply.header("Cache-Control", "private, no-store").send(await state(key, found));
   });
 
   app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/render`, async (req, reply) => {

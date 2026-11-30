@@ -37,6 +37,11 @@ export interface RenderInput {
   /** The voice-over for a line, or null for silence (only used by the replay sample). */
   voice(text: string, language: Storyboard["language"]): Promise<Voice | null>;
   ffmpeg: string;
+  /**
+   * Optionally turn a shot's still into a motion clip (an mp4) that will play for `seconds`. Null keeps the still for that shot.
+   * The clip's own audio is never used: the voice-over is.
+   */
+  clip?(shot: Storyboard["shots"][number], still: Still, seconds: number): Promise<Buffer | null>;
   /** A directory holding a font with Devanagari and Latin glyphs, used for captions. */
   fontsDir: string;
   onProgress(step: string, percent: number): Promise<void> | void;
@@ -131,6 +136,10 @@ export const srt = (cues: Cue[]) => cues.map(({ from, to, text }, i) =>
 const seconds = (frames: number) => (frames / FPS).toFixed(6);
 const EXTENSION = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 
+const CLIP_CONCURRENCY = 3;
+/** Where a step's percentage sits between two bounds. */
+const between = (from: number, to: number, done: number, total: number) => from + Math.round((done / total) * (to - from));
+
 export async function renderReel(input: RenderInput): Promise<RenderResult> {
   const { board, ffmpeg } = input;
   const shots = [...board.shots].sort((a, b) => a.n - b.n);
@@ -144,9 +153,9 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     const env = { ...process.env, FONTCONFIG_FILE: join(work, "fonts.conf") };
 
     // 1. Voice-over for every shot, and how long each takes to say.
-    const timeline = [];
+    const timeline: Array<{ shot: (typeof shots)[number]; image: string; voiceFile?: string; voiceSeconds: number; frames: number; clipFile?: string; still: Still }> = [];
     for (const [index, shot] of shots.entries()) {
-      await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, 5 + Math.round((index / shots.length) * 35));
+      await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, between(5, input.clip ? 20 : 40, index, shots.length));
       const still = input.stills.get(shot.n);
       if (!still) throw new RenderError(`Shot ${shot.n} has no image.`);
       const image = join(work, `still-${shot.n}.${EXTENSION[still.mimeType]}`);
@@ -160,7 +169,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
         voiceSeconds = await duration(ffmpeg, voiceFile);
         if (!Number.isFinite(voiceSeconds) || voiceSeconds <= 0) throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot.n}.`);
       }
-      timeline.push({ shot, image, voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + (voice ? 0.35 : 0)) * FPS) });
+      timeline.push({ shot, image, still, voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + (voice ? 0.35 : 0)) * FPS) });
     }
     const measured = timeline.reduce((total, entry) => total + entry.frames, 0);
     if (measured > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(measured)} seconds. Shorten the storyboard to fit 44 seconds.`);
@@ -188,28 +197,49 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       });
     }
 
-    // 2. One scene per shot: the still, scaled to 9:16, with its voice-over padded to the scene's exact length.
+    // 2. Optional footage. Clips the caller already has (`clips`) are used as they are; `clip` asks for the rest, each as long as its scene.
+    for (const entry of timeline) {
+      const given = input.clips?.get(entry.shot.n);
+      if (!given) continue;
+      entry.clipFile = join(work, `clip-${entry.shot.n}.mp4`);
+      await writeFile(entry.clipFile, given.bytes);
+    }
+    if (input.clip) {
+      let next = 0;
+      let done = 0;
+      await input.onProgress(`Animating shot 1 of ${timeline.length}`, 20);
+      await Promise.all(Array.from({ length: Math.min(CLIP_CONCURRENCY, timeline.length) }, async () => {
+        while (next < timeline.length) {
+          const entry = timeline[next++]!;
+          const bytes = entry.clipFile ? null : await input.clip!(entry.shot, entry.still, entry.frames / FPS);
+          if (bytes) {
+            entry.clipFile = join(work, `clip-${entry.shot.n}.mp4`);
+            await writeFile(entry.clipFile, bytes);
+          }
+          done += 1;
+          await input.onProgress(`Animating shot ${Math.min(done + 1, timeline.length)} of ${timeline.length}`, between(20, 70, done, timeline.length));
+        }
+      }));
+    }
+
+    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its voice-over padded to the scene's exact length.
     const captions: Cue[] = [];
     const titles: Cue[] = [];
     const concat = ["ffconcat version 1.0"];
     let firstFrame = 0;
     for (const [index, entry] of timeline.entries()) {
-      await input.onProgress(`Building scene ${index + 1} of ${timeline.length}`, 40 + Math.round((index / timeline.length) * 40));
-      const { shot, image, voiceFile, voiceSeconds, frames } = entry;
+      await input.onProgress(`Building scene ${index + 1} of ${timeline.length}`, input.clip ? between(70, 85, index, timeline.length) : between(40, 80, index, timeline.length));
+      const { shot, image, voiceFile, voiceSeconds, frames, clipFile } = entry;
       const length = seconds(frames);
       const start = firstFrame / FPS;
       const name = `scene-${shot.n}.mkv`;
       const audioIn = voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
-      const clip = input.clips?.get(shot.n);
-      let videoIn = ["-loop", "1", "-framerate", String(FPS), "-i", image];
-      if (clip) {
-        const clipFile = join(work, `clip-${shot.n}.mp4`);
-        await writeFile(clipFile, clip.bytes);
-        videoIn = ["-stream_loop", "-1", "-i", clipFile]; // loop a short clip to fill a longer line; its own sound is dropped
-      }
-      await run(ffmpeg, [...QUIET, ...PROTOCOLS, ...videoIn, ...audioIn,
+      const scale = `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1`;
+      const videoIn = clipFile ? [...PROTOCOLS, "-i", clipFile] : [...PROTOCOLS, "-loop", "1", "-framerate", String(FPS), "-i", image];
+      // A clip is held on its last frame if the scene runs longer; its own audio track is never mapped.
+      await run(ffmpeg, [...QUIET, ...videoIn, ...audioIn,
         "-map", "0:v:0", "-map", "1:a:0",
-        "-vf", `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1,fps=${FPS}`,
+        "-vf", clipFile ? `fps=${FPS},${scale},tpad=stop_mode=clone:stop_duration=${length}` : scale,
         "-af", `aresample=48000,apad=whole_dur=${length}`, "-t", length,
         "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });

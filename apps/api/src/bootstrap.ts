@@ -13,6 +13,7 @@ import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@sco
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
 import { SqlRenders } from "./renders.js";
+import { omniClipProvider } from "./omni.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 
@@ -46,6 +47,7 @@ export async function bootstrap(o: BootstrapOptions) {
     origin: cfg.SCOUT_AUTH_ORIGIN, supabaseUrl: cfg.SUPABASE_AUTH_URL, publishableKey: cfg.SUPABASE_AUTH_PUBLISHABLE_KEY,
   } satisfies GoogleAuthConfig : undefined;
   if (auth && !sql) throw new Error("Google sign-in needs a SQL database with the workspace accounts migration.");
+  if (cfg.SCOUT_VIDEO_CLIPS === "on" && !sql) throw new Error("AI motion clips need a database for the shared daily spending cap.");
   if (cfg.SCOUT_STORYBOARD_IMAGES === "on" && !sql) throw new Error("Storyboard image generation needs a database for saved stills and the shared daily cap.");
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
@@ -125,6 +127,10 @@ export async function bootstrap(o: BootstrapOptions) {
         return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
       }),
       silentVoice: cfg.SCOUT_MODE === "replay",
+      motion: cfg.SCOUT_VIDEO_CLIPS === "on" && sql && cfg.GEMINI_API_KEY ? {
+        provider: omniClipProvider({ apiKey: cfg.GEMINI_API_KEY, model: cfg.GEMINI_VIDEO_MODEL, resolution: cfg.GEMINI_VIDEO_RESOLUTION }),
+        spend: createSqlSpendGuard(sql.db, cfg.GEMINI_VIDEO_DAILY_CAP_MICRO_USD, Date.now, "gemini-video-cost"),
+      } : undefined,
       limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
       media: cfg.GEMINI_API_KEY ? {
         music: cfg.SCOUT_REEL_MUSIC === "on" ? lyriaMusicProvider(cfg.GEMINI_API_KEY) : undefined,

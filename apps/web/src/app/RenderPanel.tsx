@@ -90,11 +90,14 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
       {state.approvedAt && state.available && !job && (
         <>
           <p className="creative-feedback" role="status">Storyboard approved.</p>
+          <p>{state.motion
+            ? `Each shot will be animated by AI into a short clip, then joined with your voice-over and captions. It takes a few minutes and costs about ${dollars(state.motion.estimateMicroUsd)}.`
+            : "The video holds each image while the voice-over plays, with captions. It takes about a minute."}</p>
           <button className="btn btn-primary" disabled={busy}
             onClick={() => void act(async () => { const { job: started } = await api.startRender(id, board.id); setState({ ...state, job: started }); })}>{busy ? "Starting…" : "Generate video"}</button>
         </>
       )}
-      {active && <Progress job={job} />}
+      {active && <Progress job={job} slow={Boolean(state.motion)} />}
       {job?.status === "failed" && (
         <>
           <p className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</p>
@@ -106,6 +109,7 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
       {finished && (
         <>
           <video className="render-video" controls playsInline preload="metadata" poster={finished.poster} src={finished.reel} />
+          {job?.step && job.step !== "Done" && <p role="status">{job.step}</p>}
           <div className="creative-actions">
             <a className="btn btn-primary" href={finished.download} download="scout-reel.mp4">Download video</a>
             <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
@@ -117,10 +121,12 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
   );
 }
 
-function Progress({ job }: { job: RenderJobView }) {
+const dollars = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(2)}`;
+
+function Progress({ job, slow }: { job: RenderJobView; slow: boolean }) {
   return (
     <div role="status">
-      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} This takes about a minute.</p>
+      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} {slow ? "This takes a few minutes. You can leave this page open." : "This takes about a minute."}</p>
       <progress max={100} value={job.progress} aria-label="Video progress" />
     </div>
   );
