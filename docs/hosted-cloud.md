@@ -23,7 +23,7 @@ Sarvam speech and understanding. It is also a live link to try the product.
 | `AI_DAILY_CALLS` | `400` (all visitors together) |
 | `TRUST_PROXY` | `on` (take the client IP from `X-Forwarded-For`) |
 | `SCOUT_REPLAY_LATENCY_MS` | `300` |
-| `CLOUDFLARE_S3_ENDPOINT`, `CLOUDFLARE_ACCESS_KEY`, `CLOUDFLARE_SECRET_ACCESS_KEY` (sensitive), `CLOUDFLARE_R2_BUCKET` | Private R2 bucket `scout-media` for generated stills. Set all four or none. `/v1/health` then says `media: r2` |
+| `CLOUDFLARE_S3_ENDPOINT`, `CLOUDFLARE_ACCESS_KEY`, `CLOUDFLARE_SECRET_ACCESS_KEY` (sensitive) | Private R2 bucket `scout-media` (override with `CLOUDFLARE_R2_BUCKET`) for generated stills. Set all three or none. `/v1/health` then says `media: r2` |
 
 ## Live research (on since 2026-11-30)
 

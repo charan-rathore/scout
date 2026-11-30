@@ -43,11 +43,11 @@ const Env = z.object({
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_IMAGE_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(100_000),
-  /** Private media storage on Cloudflare R2 (S3 API). All four, or none: stills then live in Postgres. */
+  /** Private media storage on Cloudflare R2 (S3 API). The endpoint and both keys, or none: stills then live in Postgres. CLOUDFLARE_TOKEN and CLOUDFLARE_ACCOUNT_ID are not read. */
   CLOUDFLARE_S3_ENDPOINT: z.string().optional(),
   CLOUDFLARE_ACCESS_KEY: z.string().optional(),
   CLOUDFLARE_SECRET_ACCESS_KEY: z.string().optional(),
-  CLOUDFLARE_R2_BUCKET: z.string().optional(),
+  CLOUDFLARE_R2_BUCKET: z.string().default("scout-media"),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
@@ -77,20 +77,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
     throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }
-  const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY, c.CLOUDFLARE_R2_BUCKET];
+  const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY];
   if (r2.some(Boolean)) {
     if (!r2.every(Boolean)) {
-      throw new Error("R2 media storage needs CLOUDFLARE_S3_ENDPOINT, CLOUDFLARE_ACCESS_KEY, CLOUDFLARE_SECRET_ACCESS_KEY and CLOUDFLARE_R2_BUCKET.");
+      throw new Error("R2 media storage needs CLOUDFLARE_S3_ENDPOINT, CLOUDFLARE_ACCESS_KEY and CLOUDFLARE_SECRET_ACCESS_KEY.");
     }
     if (!/^https:\/\/[^/?#]+$/.test(c.CLOUDFLARE_S3_ENDPOINT!)) throw new Error("CLOUDFLARE_S3_ENDPOINT must be a bare https:// origin without a bucket path.");
-    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.CLOUDFLARE_R2_BUCKET!)) throw new Error("CLOUDFLARE_R2_BUCKET is not a valid bucket name.");
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.CLOUDFLARE_R2_BUCKET)) throw new Error("CLOUDFLARE_R2_BUCKET is not a valid bucket name.");
   }
   return c;
 }
 
-/** The R2 settings when media storage is configured; `loadConfig` has already checked they are all present. */
+/** The R2 settings when media storage is configured; `loadConfig` has already checked the three required ones come together. */
 export function r2Config(c: Config): R2Config | undefined {
-  return c.CLOUDFLARE_S3_ENDPOINT && c.CLOUDFLARE_ACCESS_KEY && c.CLOUDFLARE_SECRET_ACCESS_KEY && c.CLOUDFLARE_R2_BUCKET
+  return c.CLOUDFLARE_S3_ENDPOINT && c.CLOUDFLARE_ACCESS_KEY && c.CLOUDFLARE_SECRET_ACCESS_KEY
     ? { endpoint: c.CLOUDFLARE_S3_ENDPOINT, accessKeyId: c.CLOUDFLARE_ACCESS_KEY, secretAccessKey: c.CLOUDFLARE_SECRET_ACCESS_KEY, bucket: c.CLOUDFLARE_R2_BUCKET }
     : undefined;
 }
