@@ -7,19 +7,18 @@ describe("database migrations", () => {
     const db = new PGlite();
     try {
       const run = () => applyMigrations(db);
-      expect(await run()).toEqual([
+      const initial = await run();
+      expect(initial).toEqual(expect.arrayContaining([
         { name: "0001_core.sql", status: "applied" },
         { name: "0002_supabase_rls.sql", status: "needs_supabase" },
         { name: "0003_business_profiles.sql", status: "applied" },
         { name: "0004_storyboards.sql", status: "applied" },
-      ]);
-      expect(await run()).toEqual([
-        { name: "0001_core.sql", status: "already_applied" },
-        { name: "0002_supabase_rls.sql", status: "needs_supabase" },
-        { name: "0003_business_profiles.sql", status: "already_applied" },
-        { name: "0004_storyboards.sql", status: "already_applied" },
-      ]);
-      expect((await db.query("select name from schema_migrations")).rows).toEqual([{ name: "0001_core.sql" }, { name: "0003_business_profiles.sql" }, { name: "0004_storyboards.sql" }]);
+        { name: "0005_storyboard_images.sql", status: "applied" },
+        { name: "0006_workspace_accounts.sql", status: "applied" },
+        { name: "0007_storyboard_image_objects.sql", status: "applied" },
+      ]));
+      expect(await run()).toEqual(initial.map(({ name, status }) => ({ name, status: status === "applied" ? "already_applied" : status })));
+      expect((await db.query("select name from schema_migrations order by name")).rows).toEqual(initial.filter(({ status }) => status === "applied").map(({ name }) => ({ name })));
       expect((await db.query("select count(*)::int as count from investigations")).rows).toEqual([{ count: 0 }]);
 
       const name = "test_transaction.sql";

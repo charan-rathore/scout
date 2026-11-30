@@ -58,7 +58,7 @@ export async function registerPhoneRoutes(app: FastifyInstance, o: Opts) {
 
     const lang: SpokenLang = b.lang === "hi-IN" || b.lang === "en-IN" ? b.lang : isDevanagari(utterance) ? "hi-IN" : "en-IN";
     const startNew = b.start_new === true || b.start_new === "true";
-    const headers = { "x-scout-project": `phone-${nonce}`, "content-type": "application/json" };
+    const headers = { "x-scout-project": `phone-${nonce}`, "x-scout-phone-session": String(b.session), "content-type": "application/json" };
     const call = async (method: "GET" | "POST", url: string, payload?: unknown) => {
       const r = await app.inject({ method, url, headers, payload: payload as never });
       return { status: r.statusCode, json: r.json() as any };

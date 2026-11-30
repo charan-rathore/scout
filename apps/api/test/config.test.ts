@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.js";
+import { loadConfig, r2Config } from "../src/config.js";
 
 describe("loadConfig", () => {
   it("starts with an empty environment (replay, local database, no keys)", () => {
@@ -20,5 +20,19 @@ describe("loadConfig", () => {
   it("live mode without a token fails loudly instead of silently falling back to replay", () => {
     expect(() => loadConfig({ SCOUT_MODE: "live", TREG_TOKEN: "" })).toThrow(/TREG_TOKEN/);
     expect(loadConfig({ SCOUT_MODE: "live", TREG_TOKEN: "t" }).SCOUT_MODE).toBe("live");
+  });
+
+  it("turns R2 media storage on with the endpoint and both keys, defaulting the bucket to scout-media", () => {
+    const r2 = { CLOUDFLARE_S3_ENDPOINT: "https://abc123.r2.cloudflarestorage.com", CLOUDFLARE_ACCESS_KEY: "k", CLOUDFLARE_SECRET_ACCESS_KEY: "s" };
+    expect(r2Config(loadConfig({}))).toBeUndefined();
+    expect(r2Config(loadConfig({ ...r2, CLOUDFLARE_TOKEN: "unused", CLOUDFLARE_ACCOUNT_ID: "unused" }))).toEqual({
+      endpoint: r2.CLOUDFLARE_S3_ENDPOINT, accessKeyId: "k", secretAccessKey: "s", bucket: "scout-media",
+    });
+    expect(r2Config(loadConfig({ ...r2, CLOUDFLARE_R2_BUCKET: "other-bucket" }))?.bucket).toBe("other-bucket");
+    expect(() => loadConfig({ ...r2, CLOUDFLARE_SECRET_ACCESS_KEY: "" })).toThrow(/R2 media storage needs/);
+    expect(r2Config(loadConfig({ CLOUDFLARE_R2_BUCKET: "scout-media" }))).toBeUndefined();
+    expect(() => loadConfig({ ...r2, CLOUDFLARE_S3_ENDPOINT: "https://abc123.r2.cloudflarestorage.com/scout-media" })).toThrow(/bare https/);
+    expect(() => loadConfig({ ...r2, CLOUDFLARE_S3_ENDPOINT: "http://abc123.r2.cloudflarestorage.com" })).toThrow(/bare https/);
+    expect(() => loadConfig({ ...r2, CLOUDFLARE_R2_BUCKET: "Scout Media" })).toThrow(/valid bucket name/);
   });
 });

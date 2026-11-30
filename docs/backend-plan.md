@@ -34,7 +34,7 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
           |                    |
           |                    +--> render route (own function, maxDuration raised)   <---- long work, phase A (measured, section 4)
           v
- Supabase Postgres (source of truth)   Supabase Storage (media)   Redis (queue + pub/sub, phase B)
+ Supabase Postgres (source of truth)   Cloudflare R2 (media)   Redis (queue + pub/sub, phase B)
           ^
           |
  Worker (a container with ffmpeg; phase B only)  <---- video clips, long reels, many at once
@@ -43,7 +43,8 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
 | Piece | Runs on | Needs its own VM? |
 |---|---|---|
 | API, onboarding, storyboard, research, MCP server, phone/Bolna webhooks | Vercel | No |
-| Database, sign-in, media storage | Supabase | No |
+| Database, sign-in | Supabase | No |
+| Media storage | Cloudflare R2 (private bucket `scout-media`) | No |
 | Short reel render (still images + voice-over, up to about 2 minutes) | A Vercel function with a raised limit (measured, section 4) | **No** |
 | Video-model clips, long or many concurrent renders | A worker container fed by a Redis queue | **Yes, a small one (phase B)** |
 
@@ -130,7 +131,7 @@ No credit system does not mean no limits. Three layers, all reusing what already
 
 ## 6. Media storage
 
-Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to **private Supabase Storage** and served by short-lived signed URLs. A retention rule deletes media for projects with no activity.
+Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to a **private Cloudflare R2 bucket** (`scout-media`, S3 API), and Postgres keeps the pointer. The API serves each object after its project check; signed URLs come when reels need ranged playback. A retention rule deletes media for projects with no activity. Stills are done (STORE-01); audio, reels and thumbnails are not.
 
 ## 7. The reel pipeline (voice-over first)
 
@@ -154,7 +155,14 @@ Rules learned: probe the *normalised* clips and fail loudly if a duration cannot
 
 ## 9. Auth and tenancy
 
-Today a project is whatever the `x-scout-project` header says. Replace with Supabase Auth (phone OTP), `users`, `businesses` and `memberships` (roles: owner, marketer), real row-level-security policies, and the "user A cannot read user B" test. A marketer can hold several client businesses; every profile and storyboard belongs to one business. MCP clients authenticate with per-user API keys.
+Scout currently remembers an anonymous project in the browser and sends it as `x-scout-project`. The public app has no account login. Google Docs export uses a separate Google connection and does not sign anyone into Scout.
+
+1. **Sign in and choose how you work.** Use Google sign-in through Supabase Auth with a PKCE callback. An email sign-in option can use the same accounts and memberships. Ask whether the person is onboarding their own business, working as an independent marketer, or setting up an agency. Use that answer to choose which fields to show.
+2. **Set up the first business workspace.** For a business account, capture its name, website or Maps link, preferred language, and marketing goal. For a marketer or agency, start with the first client and capture those same business details. Agencies can name their team, invite teammates, and switch between client workspaces. Reuse the existing profile editor to confirm imported and interview-derived fields.
+
+Verify the signed-in session and membership on the server before granting access to a workspace. Store profiles, investigations, storyboards and media under that workspace, with row-level policies as a second check. Account type changes the onboarding form. Membership roles determine what a user can read, edit or invite. Test two users accessing separate businesses, an agency member switching between authorized clients, and a forged workspace ID being denied. Give existing users an explicit way to bring drafts from the original browser into a signed-in workspace after verifying control of that anonymous project.
+
+Bolna onboarding can fill the profile after a consented interview and owner review. Give MCP clients credentials scoped to the signed-in user and the selected workspace. Live interpreting should share the same identity and workspace, with consent and a separate retention setting. Keep raw audio, transcripts and personal details out of Langfuse traces. Track model, latency, cost and outcome there.
 
 ## 10. Observability
 

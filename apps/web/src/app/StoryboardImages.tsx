@@ -1,0 +1,117 @@
+import { useEffect, useState } from "react";
+import type { Storyboard, StoryShot } from "@scout/contracts";
+import { api } from "../lib/api";
+import { download, zip } from "../lib/zip";
+
+export function useStoryboardImages(board: Storyboard | null) {
+  const id = board?.investigationId;
+  const draft = board?.id;
+  const [images, setImages] = useState<{ draft: string; available: boolean; ready: number[] }>();
+  useEffect(() => {
+    if (!id || !draft) return;
+    const controller = new AbortController();
+    api.storyboardImages(id, draft, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setImages({ draft, ...result });
+    }, () => {
+      if (!controller.signal.aborted) setImages({ draft, available: false, ready: [] });
+    });
+    return () => controller.abort();
+  }, [id, draft]);
+
+  return {
+    status: images?.draft === draft ? images : undefined,
+    markReady(shot: number) {
+      setImages((state) => state && state.draft === draft && !state.ready.includes(shot)
+        ? { ...state, ready: [...state.ready, shot] } : state);
+    },
+  };
+}
+
+export function ShotImage({ board, shot, available, ready, onReady }: {
+  board: Storyboard;
+  shot: StoryShot;
+  available: boolean;
+  ready: boolean;
+  onReady: (shot: number) => void;
+}) {
+  const id = board.investigationId;
+  const draft = board.id;
+  const n = shot.n;
+  const [url, setUrl] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    api.storyboardImage(id, draft, n, controller.signal).then((blob) => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    }, (error: Error) => {
+      if (!controller.signal.aborted) setError(error.message);
+    });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [id, draft, n, ready]);
+
+  async function generate() {
+    setError("");
+    setBusy(true);
+    try {
+      await api.generateImage(id, draft, n);
+      onReady(n);
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!available && !ready) return null;
+  return (
+    <div className="creative-shot-image">
+      {url && <figure><img src={url} alt={shot.visual} /><figcaption>AI-generated still</figcaption></figure>}
+      {ready && !url && !error && <p role="status">Loading still…</p>}
+      {available && !ready && (
+        <button className="btn btn-quiet" type="button" aria-label={`Generate image for shot ${n}`} disabled={busy} onClick={() => void generate()}>
+          {busy ? "Generating image…" : "Generate image"}
+        </button>
+      )}
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+const extension: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+export function DownloadStoryboard({ board, ready }: { board: Storyboard; ready?: number[] }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save() {
+    if (!ready) return;
+    setError("");
+    setBusy(true);
+    try {
+      const frames = await Promise.all(ready.map(async (n) => {
+        const blob = await api.storyboardImage(board.investigationId, board.id, n);
+        const ext = extension[blob.type];
+        if (!ext) throw new Error(`Shot ${n} has an unsupported image format.`);
+        return { path: `shot-${n}.${ext}`, content: new Uint8Array(await blob.arrayBuffer()) };
+      }));
+      download(`storyboard-revision-${board.revision}.zip`, zip([{ path: "storyboard.json", content: JSON.stringify(board, null, 2) }, ...frames]));
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      <button className="btn btn-quiet" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Packing storyboard…" : "Download storyboard"}</button>
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+    </div>
+  );
+}

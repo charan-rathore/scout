@@ -5,6 +5,7 @@ export interface StoryboardRepo {
   put(s: Storyboard): Promise<void>;
   /** The newest storyboard for an investigation, optionally within a single revision. */
   latest(projectId: string, investigationId: string, revision?: number): Promise<Storyboard | null>;
+  get(projectId: string, investigationId: string, id: string): Promise<Storyboard | null>;
 }
 
 export class MemoryStoryboards implements StoryboardRepo {
@@ -17,6 +18,10 @@ export class MemoryStoryboards implements StoryboardRepo {
       .filter((s) => s.projectId === projectId && s.investigationId === investigationId && (revision === undefined || s.revision === revision))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return mine[0] ? structuredClone(mine[0]) : null;
+  }
+  async get(projectId: string, investigationId: string, id: string) {
+    const board = this.m.get(id);
+    return board?.projectId === projectId && board.investigationId === investigationId ? structuredClone(board) : null;
   }
 }
 
@@ -46,6 +51,12 @@ export class SqlStoryboards implements StoryboardRepo {
     const { rows } = await this.db.query<{ payload: unknown }>(`select payload from storyboards
       where project_id = $1 and investigation_id = $2 and ($3::text is null or payload->>'revision' = $3)
       order by created_at desc limit 1`, [projectId, investigationId, revision === undefined ? null : String(revision)]);
+    const raw = rows[0]?.payload;
+    return raw ? Storyboard.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
+  }
+  async get(projectId: string, investigationId: string, id: string) {
+    await this.ensure();
+    const { rows } = await this.db.query<{ payload: unknown }>("select payload from storyboards where project_id = $1 and investigation_id = $2 and id = $3", [projectId, investigationId, id]);
     const raw = rows[0]?.payload;
     return raw ? Storyboard.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
   }

@@ -13,6 +13,7 @@ async function database(): Promise<{ db: SqlClient; kind: string }> {
   mkdirSync(cfg.PGLITE_DIR, { recursive: true });
   const lite = new PGlite(cfg.PGLITE_DIR);
   await lite.exec(coreMigrationSql()); // idempotent: create ... if not exists
+  if (cfg.SCOUT_AUTH_ORIGIN) await lite.exec(readFileSync(new URL("../../../supabase/migrations/0006_workspace_accounts.sql", import.meta.url), "utf8"));
   return { db: pgliteClient(lite as never), kind: `pglite:${cfg.PGLITE_DIR}` };
 }
 
