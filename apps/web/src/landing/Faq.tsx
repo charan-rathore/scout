@@ -17,7 +17,7 @@ export function Faq() {
     <section className="band faq2" id="faq" aria-labelledby="faq-h">
       <div className="faq2-side">
         <h2 id="faq-h">Fair questions.</h2>
-        <p>Asked by founders and marketers who tried it. Anything else, the code is open.</p>
+        <p>The questions we expect. Anything else, the code is open.</p>
         <a className="btn btn-primary" href="/app?demo=sunscreen">Try it on a real question</a>
       </div>
       <ul className="faq2-list">
@@ -35,7 +35,8 @@ export function Faq() {
               <span>{q}</span>
               <i aria-hidden />
             </button>
-            <div className="faq2-a" id={`faq-${i}`} role="region">
+            {/* a collapsed answer is only clipped and faded by CSS, so it must also be hidden from assistive technology */}
+            <div className="faq2-a" id={`faq-${i}`} role={open === i ? "region" : undefined} aria-hidden={open !== i}>
               <p>{a}</p>
             </div>
           </li>

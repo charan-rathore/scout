@@ -118,6 +118,10 @@ export function roll(level: number) {
     rollGain.gain.value = 0;
     src.connect(rollFilter).connect(rollGain).connect(a.destination);
     src.start();
+    // animation frames stop in a hidden tab but Web Audio keeps playing: silence the loop at once so it cannot drone in the background
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && rollGain) rollGain.gain.setTargetAtTime(0, a.currentTime, 0.02);
+    });
   }
   const l = Math.max(0, Math.min(1, level));
   rollGain.gain.setTargetAtTime(l * 0.35, a.currentTime, 0.08);
