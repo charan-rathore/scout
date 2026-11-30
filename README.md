@@ -26,7 +26,7 @@ Scout is for people who conduct this kind of research themselves, without a dedi
 
 Use Wispr Flow on a supported device: focus Scout's input, activate Flow, dictate and submit the resulting text. Or use Scout's own microphone and spoken responses, with Hindi and Indian English controls. [Voice and integrations](docs/voice-and-integrations.md). Real-device Wispr verification is a separate acceptance gate.
 
-Try the [workspace](https://scout-cloud.vercel.app/app?demo=sunscreen) or follow the [walkthrough script](docs/demo.md). Inspect actual desktop and mobile captures in the [verified Docker CI artifact](https://github.com/charan-rathore/scout/actions/runs/46417301189/artifacts/15376428248) (GitHub may require sign-in; artifacts expire).
+Try the [workspace](https://scout-cloud.vercel.app/app) or follow the [walkthrough script](docs/demo.md). Inspect actual desktop and mobile captures in the [verified Docker CI artifact](https://github.com/charan-rathore/scout/actions/runs/46417301189/artifacts/15376428248) (GitHub may require sign-in; artifacts expire).
 
 ## How an investigation flows
 
@@ -94,7 +94,7 @@ cd scout
 docker compose up --build
 ```
 
-Open [the sunscreen demo](http://localhost:8080/app?demo=sunscreen) in Chrome or Edge. Wait for the API to become healthy. The database persists in a Docker volume. Stop the stack with `docker compose down`; do not add `-v` unless you intentionally want to delete its stored data.
+Open [localhost:8080](http://localhost:8080) in Chrome or Edge, then choose **The sample sunscreen ad** to try it. Wait for the API to become healthy. The database persists in a Docker volume. Stop the stack with `docker compose down`; do not add `-v` unless you intentionally want to delete its stored data.
 
 
 Open the ask box and try the three commands:
@@ -113,7 +113,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:5173](http://localhost:5173/app?demo=sunscreen). The API runs at port 8787.
+Open [localhost:5173](http://localhost:5173/app). The API runs at port 8787.
 
 ```bash
 pnpm check

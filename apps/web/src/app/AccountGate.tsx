@@ -187,10 +187,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
   if (!session) return <AccountScreen title="Scout workspace" variant="signin"><p role={error ? "alert" : "status"}>{error || "Loading…"}</p></AccountScreen>;
   if (!session.enabled && !signIn && !setup && !managing && !role) return children;
   if (!session.enabled) {
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
     return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
       <p>Google sign-in is unavailable on this Scout instance.</p>
-      <a className="btn btn-quiet" href={local ? "/app?demo=sunscreen" : "/"}>{local ? "Open the demo" : "Back to Scout"}</a>
+      <a className="btn btn-quiet" href="/">Back to Scout</a>
     </div></AccountScreen>;
   }
   if (!session.signedIn) {

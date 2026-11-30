@@ -43,7 +43,7 @@ with sync_playwright() as p:
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
 
-    page.goto(f"{BASE}/app?demo=sunscreen")
+    page.goto(f"{BASE}/app")
     page.wait_for_selector(".ai-badge")
     page.wait_for_function("() => /Sarvam|Scout cloud/.test(document.querySelector('.ai-badge').textContent)", timeout=10000)
     print("   badge:", page.locator(".ai-badge").inner_text())

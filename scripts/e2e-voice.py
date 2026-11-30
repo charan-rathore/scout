@@ -137,7 +137,7 @@ with sync_playwright() as p:
     mctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
     mctx.add_init_script(MOCK)
     m = mctx.new_page()
-    m.goto(f"{BASE}/app?demo=sunscreen")
+    m.goto(f"{BASE}/app")
     m.wait_for_selector(".mic")
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग है', false)")

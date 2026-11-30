@@ -122,7 +122,6 @@ export function Workspace() {
   const workspace = currentWorkspace();
   const account = useContext(AccountControls);
   const params = new URLSearchParams(location.search);
-  const isDemo = params.get("demo") === "sunscreen";
   const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
@@ -131,12 +130,8 @@ export function Workspace() {
   >([]);
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
-  const [text, setText] = useState(
-    params.get("q") ?? (isDemo ? DEMO.first : ""),
-  );
-  const [capture, setCapture] = useState<Capt | null>(
-    isDemo ? DEMO.capture : null,
-  );
+  const [text, setText] = useState(params.get("q") ?? "");
+  const [capture, setCapture] = useState<Capt | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
   const [maxCalls, setMaxCalls] = useState(4);

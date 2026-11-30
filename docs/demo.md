@@ -38,7 +38,7 @@ The badge next to the mic should read **AI · Sarvam**. Google Docs must already
 
 1. **(0:00) The problem, one line.** *"Small-business owners learn from competitor ads by screenshotting, switching tabs and
    typing English prompts. Scout lets you just talk."* Show the terminal reaching healthy (cut the build wait).
-2. **(0:12) Open** `http://localhost:8080/app?demo=sunscreen`. Point at the captured ad, the **AI · Sarvam** badge and the
+2. **(0:12) Open** `http://localhost:8080/app`, choose **The sample sunscreen ad**, and point at the captured ad, the **AI · Sarvam** badge and the
    **Live research** (or **Replay: sample data**) badge. Say which one it is, once.
 3. **(0:22) Speak, in Hinglish.** Tap **Tap and speak**:
    > *"Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast."*
