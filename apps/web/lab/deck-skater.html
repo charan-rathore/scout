@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0">
+<svg id="s" width="400" height="400"></svg>
+<script type="module">
+import { createLineSkater } from "/src/landing/skater-line.ts";
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("s");
+// pose spec: "push:0.3" | "ride" | "g:headphones+present" | "ollie:0.4" | "kick:0.38"
+window.render = (spec, dark) => {
+  svg.innerHTML = "";
+  const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+  const sk = createLineSkater(g, dark
+    ? { line: "#FCFBF8", fill: "#1C1C1E", print: "#F2B632", shade: "rgba(0,0,0,0.35)" }
+    : { line: "#1C1C1E", fill: "#FCFBF8", print: "#F2B632", shade: "rgba(60,40,10,0.18)" });
+  for (let k = 0; k < 60; k++) sk.update(1 / 60, 0);
+  const [kind, arg] = spec.split(":");
+  if (kind === "push") { for (let k = 0; k < 30; k++) sk.update(1 / 60, 600); sk.debugPush(+arg); sk.update(0.0001, 600); }
+  if (kind === "ride") { for (let k = 0; k < 90; k++) sk.update(1 / 60, 300); }
+  if (kind === "g") { sk.gesture(arg.split("+")); for (let k = 0; k < 150; k++) sk.update(1 / 60, 120); }
+  if (kind === "ollie" || kind === "kick") { sk.ollie(kind === "kick" ? "kickflip" : "ollie"); const n = Math.round(+arg * 60); for (let k = 0; k < n; k++) sk.update(1 / 60, 200); }
+  return g.innerHTML;
+};
+window.ready = true;
+</script></body></html>
