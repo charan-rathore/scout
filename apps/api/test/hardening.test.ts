@@ -5,10 +5,10 @@ import type { AddressInfo } from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture, type ResearchProvider } from "@scout/research";
-import type { InvestigationView } from "@scout/contracts";
+import type { InvestigationView, TaskKind } from "@scout/contracts";
 import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
 import { createLimits } from "../src/ai/index.js";
-import { LIVE_CALL_ESTIMATE_MICRO_USD, createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "../src/live-guard.js";
+import { LIVE_ESTIMATE_MICRO_USD, createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "../src/live-guard.js";
 
 const fixture: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const A = { "x-scout-project": "project-a" };
@@ -95,43 +95,90 @@ describe("API hardening", () => {
 });
 
 describe("live research spend guard", () => {
-  const inner: ResearchProvider & { calls: number } = {
-    name: "treg",
-    mode: "live",
-    calls: 0,
-    async run() {
-      this.calls++;
-      return { evidence: [], externalCalls: 1, costMicroUsd: 1000 };
-    },
+  /** What Treg really charged on 2026-11-30. */
+  const REAL: Record<TaskKind, number> = { comparable_ads: 1_100, consumer_discussions: 1_880, price_check: 13_500 };
+  const provider = (fail = false) => {
+    const p: ResearchProvider & { calls: number } = {
+      name: "treg",
+      mode: "live",
+      calls: 0,
+      async run(kind) {
+        p.calls++;
+        if (fail) throw new Error("treg down");
+        return { evidence: [], externalCalls: 1, costMicroUsd: REAL[kind] };
+      },
+    };
+    return p;
   };
   const scope = { objective: "x", market: "IN", category: "sunscreen", topics: [], brandOrigin: "any", currency: "INR", exclude: [] } as never;
+  const sig = () => AbortSignal.timeout(1000);
 
-  it("refuses a call that would pass today's cap, before it is made", async () => {
-    const guarded = withSpendGuard(inner, createMemorySpendGuard(LIVE_CALL_ESTIMATE_MICRO_USD * 2));
-    await guarded.run("comparable_ads", scope, AbortSignal.timeout(1000));
-    await guarded.run("price_check", scope, AbortSignal.timeout(1000));
-    await expect(guarded.run("comparable_ads", scope, AbortSignal.timeout(1000))).rejects.toMatchObject({ retryable: false, status: 429 });
-    expect(inner.calls).toBe(2);
+  it("reserves a price per call kind, close to what each kind really costs", () => {
+    for (const kind of Object.keys(REAL) as TaskKind[]) {
+      expect(LIVE_ESTIMATE_MICRO_USD[kind]).toBeGreaterThan(REAL[kind]); // headroom for a small price rise
+      expect(LIVE_ESTIMATE_MICRO_USD[kind]).toBeLessThan(REAL[kind] * 2.1); // but not a flat worst case
+    }
+  });
+
+  it("settles to the real cost, so cheap calls leave room for many more of them", async () => {
+    const inner = provider();
+    const guarded = withSpendGuard(inner, createMemorySpendGuard(6_000));
+    let ok = 0;
+    for (let i = 0; i < 20; i++) {
+      try {
+        await guarded.run("comparable_ads", scope, sig());
+        ok++;
+      } catch (e) {
+        expect(e).toMatchObject({ retryable: false, status: 429 });
+        break;
+      }
+    }
+    expect(ok).toBe(4); // 4 x 1,100 real; a flat 15,000 reservation would have allowed none
+    expect(inner.calls).toBe(4);
+  });
+
+  it("a full journey costs about what it should, and the cap then refuses the next expensive call before it is made", async () => {
+    const inner = provider();
+    const guarded = withSpendGuard(inner, createMemorySpendGuard(20_000));
+    await guarded.run("price_check", scope, sig());
+    await guarded.run("comparable_ads", scope, sig());
+    await guarded.run("consumer_discussions", scope, sig()); // used: 13,500 + 1,100 + 1,880 = 16,480
+    await expect(guarded.run("price_check", scope, sig())).rejects.toMatchObject({ status: 429 }); // 16,480 + 15,000 > 20,000
+    expect(inner.calls).toBe(3);
+    await guarded.run("comparable_ads", scope, sig()); // cheap calls still fit
     expect(guarded.mode).toBe("live");
   });
 
-  it("starts a fresh budget each UTC day", async () => {
-    let t = Date.parse("2026-11-30T10:00:00Z");
-    const g = createMemorySpendGuard(LIVE_CALL_ESTIMATE_MICRO_USD, () => t);
-    expect(await g.reserve(LIVE_CALL_ESTIMATE_MICRO_USD)).toBe(true);
-    expect(await g.reserve(1)).toBe(false);
-    t += 24 * 3600_000;
-    expect(await g.reserve(LIVE_CALL_ESTIMATE_MICRO_USD)).toBe(true);
+  it("a failed call keeps its reservation, because it may still have been charged", async () => {
+    const guard = createMemorySpendGuard(2_500);
+    const failing = withSpendGuard(provider(true), guard);
+    await expect(failing.run("comparable_ads", scope, sig())).rejects.toThrow("treg down");
+    await expect(withSpendGuard(provider(), guard).run("comparable_ads", scope, sig())).rejects.toMatchObject({ status: 429 }); // 2,000 held + 2,000 > 2,500
   });
 
-  it("is shared by every instance through Postgres, and fails closed when the database is down", async () => {
+  it("starts a fresh budget each UTC day, and a ticket settles against the day it was reserved on", async () => {
+    let t = Date.parse("2026-11-30T23:59:59Z");
+    const g = createMemorySpendGuard(2_000, () => t);
+    const ticket = (await g.reserve(2_000))!;
+    expect(await g.reserve(1)).toBeNull();
+    t += 2_000; // now 1 Dec
+    expect(await g.reserve(2_000)).not.toBeNull(); // new day, new budget
+    await ticket.settle(0); // settling yesterday's ticket must not refund today's budget
+    expect(await g.reserve(1)).toBeNull();
+  });
+
+  it("is shared by every instance through Postgres, gives a refused reservation back, and fails closed when the database is down", async () => {
     const db = pgliteClient(new PGlite() as never);
-    const one = createSqlSpendGuard(db, LIVE_CALL_ESTIMATE_MICRO_USD * 2);
-    const two = createSqlSpendGuard(db, LIVE_CALL_ESTIMATE_MICRO_USD * 2);
-    expect(await one.reserve(LIVE_CALL_ESTIMATE_MICRO_USD)).toBe(true);
-    expect(await two.reserve(LIVE_CALL_ESTIMATE_MICRO_USD)).toBe(true);
-    expect(await one.reserve(LIVE_CALL_ESTIMATE_MICRO_USD)).toBe(false);
+    const one = createSqlSpendGuard(db, 5_000);
+    const two = createSqlSpendGuard(db, 5_000);
+    const a = await one.reserve(3_000);
+    expect(a).not.toBeNull();
+    expect(await two.reserve(3_000)).toBeNull(); // 6,000 > 5,000, seen across instances
+    expect(await two.reserve(2_000)).not.toBeNull(); // the refused 3,000 was given back, so 3,000 + 2,000 fits
+    await a!.settle(500); // real cost was lower: 3,000 -> 500
+    expect(await one.reserve(2_400)).not.toBeNull(); // 500 + 2,000 + 2,400 = 4,900
+    expect(await one.reserve(200)).toBeNull(); // 5,100 > 5,000
     const down = createSqlSpendGuard({ query: async () => Promise.reject(new Error("db down")) }, 1_000_000);
-    expect(await down.reserve(1)).toBe(false);
+    expect(await down.reserve(1)).toBeNull();
   });
 });
