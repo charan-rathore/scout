@@ -3,17 +3,17 @@ import type { ReactNode } from "react";
 /** Renders the subset of Markdown Scout's brief uses. Builds React nodes only: no innerHTML, so a hostile source title can't inject markup. */
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*|_([^_]+)_|`([^`]+)`/g;
+  const re = /\[([^\]]+)\]\((?:<(https?:\/\/[^<>\s]+)>|(https?:\/\/[^)\s]+))\)|\*\*([^*]+)\*\*|_([^_]+)_|`([^`]+)`/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const k = `${key}-${i++}`;
-    if (m[1] && m[2]) out.push(<a key={k} href={m[2]} target="_blank" rel="noreferrer">{m[1]}</a>);
-    else if (m[3]) out.push(<strong key={k}>{m[3]}</strong>);
-    else if (m[4]) out.push(<em key={k}>{m[4]}</em>);
-    else if (m[5]) out.push(<code key={k}>{m[5]}</code>);
+    if (m[1] && (m[2] || m[3])) out.push(<a key={k} href={m[2] || m[3]} target="_blank" rel="noreferrer">{m[1]}</a>);
+    else if (m[4]) out.push(<strong key={k}>{m[4]}</strong>);
+    else if (m[5]) out.push(<em key={k}>{m[5]}</em>);
+    else if (m[6]) out.push(<code key={k}>{m[6]}</code>);
     last = re.lastIndex;
   }
   if (last < text.length) out.push(text.slice(last));
