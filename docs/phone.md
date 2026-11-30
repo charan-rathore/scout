@@ -47,6 +47,25 @@ cd apps/api
 Say, for example: *"Yeh opening interesting hai, similar Indian sunscreen ads dikhao aur check karo ki customers white cast ki
 complain karte hain ya nahi."* Then *"Actually, only under 500, keep the customer research."* Then *"Go back to the original."*
 
+## Onboarding interview (PHONE-02)
+
+A second, separate Bolna agent interviews a business owner for 3 minutes and fills their profile. It is not the research agent above: it has no tools, ends itself at 3 minutes (`call_terminate: 180`), and opens by saying the call is recorded and that notes go into their Scout profile. It asks four things: what they sell and their price range, who buys, who they are compared with, and their customers' languages. (What customers complain about is not asked: the profile can only hold customer quotes that are verified against real reviews.)
+
+1. Create the agent (preview first; neither command places a call):
+   ```bash
+   cd apps/api
+   PUBLIC_URL=https://<your-scout> BOLNA_WEBHOOK_SECRET=<16+ random characters> ./node_modules/.bin/tsx --env-file=../../.env.local scripts/bolna-onboarding-agent.ts          # preview only
+   PUBLIC_URL=https://<your-scout> BOLNA_WEBHOOK_SECRET=<16+ random characters> ./node_modules/.bin/tsx --env-file=../../.env.local scripts/bolna-onboarding-agent.ts --apply  # creates the agent
+   ```
+   `PUBLIC_URL` and `BOLNA_WEBHOOK_SECRET` are optional; together they make Bolna post each finished call to `/v1/onboarding/call/webhook/<secret>`. Without them the profile page polls Bolna instead.
+2. Put the printed agent id in `BOLNA_ONBOARDING_AGENT_ID`, with `BOLNA_API_KEY`, on the server (and `BOLNA_WEBHOOK_SECRET` if you used one). The server refuses to start with these set unless Google sign-in is configured, because the call costs money.
+3. On the business profile page the owner ticks a recording consent box, then either enters an Indian mobile number (Bolna calls it) or talks in the browser (Bolna's `@bolna/web-call` SDK, with the session minted by the Scout API so the Bolna key never reaches the browser).
+4. When the call ends, Scout reads the transcript once (it is not stored, and neither is the phone number), and fills the profile fields the owner said (offerings, price range, audience, competitors, languages) marked `interview`. It never overwrites a field the owner edited, and it sets the profile back to unconfirmed so they review it.
+
+Safety: signed-in owners only; a profile must exist first; Indian mobile numbers only (`+91` and 10 digits); no phone calls between 22:00 and 08:00 India time (the browser call is still allowed); at most 2 calls per workspace and 20 in total per day (`ONBOARDING_CALLS_PER_PROJECT_PER_DAY`, `ONBOARDING_CALLS_PER_DAY`). Without the Bolna settings, replay mode shows a labelled sample interview and places no call.
+
+Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`. No real call, phone or browser, has been placed yet.
+
 ## Costs
 
 A call spends Bolna wallet credits per minute (telephony plus the bundled speech and model). A typical demo call is 1 to 2 minutes.
