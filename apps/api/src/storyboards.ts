@@ -3,8 +3,8 @@ import type { SqlClient } from "@scout/rewind";
 
 export interface StoryboardRepo {
   put(s: Storyboard): Promise<void>;
-  /** The newest storyboard for one investigation. */
-  latest(projectId: string, investigationId: string): Promise<Storyboard | null>;
+  /** The newest storyboard for an investigation, optionally within a single revision. */
+  latest(projectId: string, investigationId: string, revision?: number): Promise<Storyboard | null>;
 }
 
 export class MemoryStoryboards implements StoryboardRepo {
@@ -12,8 +12,10 @@ export class MemoryStoryboards implements StoryboardRepo {
   async put(s: Storyboard) {
     this.m.set(s.id, structuredClone(s));
   }
-  async latest(projectId: string, investigationId: string) {
-    const mine = [...this.m.values()].filter((s) => s.projectId === projectId && s.investigationId === investigationId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  async latest(projectId: string, investigationId: string, revision?: number) {
+    const mine = [...this.m.values()]
+      .filter((s) => s.projectId === projectId && s.investigationId === investigationId && (revision === undefined || s.revision === revision))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return mine[0] ? structuredClone(mine[0]) : null;
   }
 }
@@ -39,9 +41,11 @@ export class SqlStoryboards implements StoryboardRepo {
     await this.db.query(`insert into storyboards (id, project_id, investigation_id, payload, created_at) values ($1, $2, $3, $4, $5)
       on conflict (id) do update set payload = excluded.payload`, [s.id, s.projectId, s.investigationId, JSON.stringify(s), s.createdAt]);
   }
-  async latest(projectId: string, investigationId: string) {
+  async latest(projectId: string, investigationId: string, revision?: number) {
     await this.ensure();
-    const { rows } = await this.db.query<{ payload: unknown }>(`select payload from storyboards where project_id = $1 and investigation_id = $2 order by created_at desc limit 1`, [projectId, investigationId]);
+    const { rows } = await this.db.query<{ payload: unknown }>(`select payload from storyboards
+      where project_id = $1 and investigation_id = $2 and ($3::text is null or payload->>'revision' = $3)
+      order by created_at desc limit 1`, [projectId, investigationId, revision === undefined ? null : String(revision)]);
     const raw = rows[0]?.payload;
     return raw ? Storyboard.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
   }

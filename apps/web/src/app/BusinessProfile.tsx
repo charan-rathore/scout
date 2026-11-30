@@ -1,0 +1,221 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
+import { api, type Health } from "../lib/api";
+import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
+import { WorkflowShell } from "./WorkflowShell";
+
+const SAMPLE_LINK = "https://masalaandco.example/";
+const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
+  maps: "Google Maps", website: "Website", interview: "Interview", manual: "Manual edit",
+};
+const FIELDS: Array<{
+  key: "name" | "category" | "summary" | "offerings" | "audience" | "tone" | "languages" | "competitors";
+  label: string;
+  max: number;
+  list?: boolean;
+}> = [
+  { key: "name", label: "Business name", max: 120 },
+  { key: "category", label: "Category", max: 80 },
+  { key: "summary", label: "About the business", max: 600 },
+  { key: "offerings", label: "Offerings", max: 80, list: true },
+  { key: "tone", label: "Tone of voice", max: 120 },
+  { key: "languages", label: "Languages", max: 30, list: true },
+  { key: "audience", label: "Audience", max: 240 },
+  { key: "competitors", label: "Competitors", max: 80, list: true },
+];
+
+function Source({ profile, field }: { profile: BusinessProfile; field: string }) {
+  const source = profile.fieldSources[field];
+  return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
+}
+
+function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; create: (link: string) => void }) {
+  return (
+    <form className="creative-empty" onSubmit={(event) => {
+      event.preventDefault();
+      create(String(new FormData(event.currentTarget).get("link") ?? ""));
+    }}>
+      <label className="creative-field">
+        Business website or Google Maps link
+        <input name="link" inputMode="url" placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
+      </label>
+      <div className="creative-actions">
+        <button className="btn btn-primary" disabled={busy}>{busy ? "Building profile…" : "Build profile"}</button>
+        {replay && <button className="btn btn-quiet" type="button" disabled={busy} onClick={() => create(SAMPLE_LINK)}>Use sample business</button>}
+      </div>
+    </form>
+  );
+}
+
+export function BusinessProfilePage() {
+  const research = readResearchLocation();
+  const [health, setHealth] = useState<Health>();
+  const [profile, setProfile] = useState<BusinessProfile | null>();
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([api.health(controller.signal), api.profile(controller.signal)]).then(([h, p]) => {
+      setHealth(h);
+      setProfile(p);
+    }, (e: Error) => {
+      if (!controller.signal.aborted) setError(e.message);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const replay = health?.mode === "replay";
+  const sampleProfile = profile?.sources.some((source) => source.mode === "replay");
+  const website = !sampleProfile && publicSource(profile?.website);
+  const maps = !sampleProfile && publicSource(profile?.mapsUrl);
+
+  async function createProfile(link: string) {
+    const result = ProfileLinkInput.safeParse({ link });
+    if (!result.success) {
+      setError("Enter a website or Google Maps link up to 500 characters.");
+      return;
+    }
+    if (replay && result.data.link.replace(/\/$/, "") !== SAMPLE_LINK.replace(/\/$/, "")) {
+      setError(`Replay uses Masala & Co. Café. Paste ${SAMPLE_LINK} or choose Use sample business.`);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      const created = await api.createProfile(result.data.link);
+      setProfile(created);
+      setEditing(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profile) return;
+    const form = new FormData(event.currentTarget);
+    const changed = FIELDS.flatMap(({ key, list }) => {
+      const entered = form.get(key);
+      if (typeof entered !== "string") return [];
+      const value = list ? entered.split("\n").map((part) => part.trim()).filter(Boolean) : entered.trim();
+      return JSON.stringify(value) === JSON.stringify(profile[key] ?? "") ? [] : [[key, value]];
+    });
+    const update = { ...Object.fromEntries(changed), confirmed: true };
+    const result = ProfileEditInput.safeParse(update);
+    if (!result.success) {
+      const field = FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
+      setError(`Check ${field?.label.toLowerCase() ?? "the profile"}: ${result.error.issues[0]?.message}`);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      setProfile(await api.editProfile(update));
+      setEditing(false);
+      setSaved(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <WorkflowShell page="profile" research={research}>
+      <div className="creative-intro">
+        <div>
+          {profile && <p className="creative-kicker">Business profile</p>}
+          <h1>{profile?.name ?? "Business profile"}</h1>
+          {profile ? <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p> :
+            <p>Start with a business website or Google Maps link.</p>}
+        </div>
+        {profile && <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>}
+      </div>
+
+      {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+      {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
+      {profile === undefined && !error && <p role="status">Loading your profile…</p>}
+
+      {profile === null && <LinkForm busy={busy} replay={replay} create={(link) => void createProfile(link)} />}
+
+      {profile && (
+        <div className="creative-layout">
+          <section aria-labelledby="profile-details">
+            <h2 id="profile-details">Business details</h2>
+            {editing ? (
+              <form onSubmit={confirmProfile}>
+                <fieldset className="creative-edit" disabled={busy}>
+                  {FIELDS.map(({ key, label, list, max }) => {
+                    const value = profile[key];
+                    return (
+                      <label className="creative-field" key={key}>
+                        <span>{label} <Source profile={profile} field={key} /></span>
+                        {list || key === "summary" ?
+                          <textarea name={key} rows={3} defaultValue={Array.isArray(value) ? value.join("\n") : value} maxLength={list ? undefined : max} /> :
+                          <input name={key} defaultValue={String(value ?? "")} maxLength={max} required={key === "name" || (key === "category" && Boolean(value))} />}
+                        {list && <small>One per line</small>}
+                      </label>
+                    );
+                  })}
+                  <div className="creative-actions">
+                    <button className="btn btn-primary">{busy ? "Saving…" : "Save and confirm"}</button>
+                    <button className="btn btn-quiet" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
+                  </div>
+                </fieldset>
+              </form>
+            ) : (
+              <>
+                <dl className="creative-fields">
+                  {FIELDS.map(({ key, label }) => {
+                    const field = profile[key];
+                    const value = Array.isArray(field) ? field.join(", ") : field;
+                    return value ? <div key={key}><dt>{label}</dt><dd>{value} <Source profile={profile} field={key} /></dd></div> : null;
+                  })}
+                  {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
+                  {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
+                </dl>
+                <div className="creative-actions">
+                  {profile.confirmed ?
+                    <a className="btn btn-primary" href={workflowHref("/app", research)}>Continue to research</a> :
+                    <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Confirm profile"}</button></form>}
+                  <button className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>
+                </div>
+                {(website || maps) && <div className="creative-links">
+                  {website && <a href={website} target="_blank" rel="noreferrer">Business website</a>}
+                  {maps && <a href={maps} target="_blank" rel="noreferrer">Google Maps listing</a>}
+                </div>}
+                {!replay && <details className="creative-replace">
+                  <summary>Use a different business</summary>
+                  <LinkForm busy={busy} replay={false} create={(link) => void createProfile(link)} />
+                </details>}
+              </>
+            )}
+          </section>
+          <aside className="creative-notes" aria-labelledby="customer-voice">
+            <h2 id="customer-voice">Customer voice</h2>
+            {profile.customerVoice.length === 0 && <p>No verified customer quotes yet.</p>}
+            {profile.customerVoice.map((theme, i) => (
+              <section key={i}>
+                <h3>{theme.theme}</h3>
+                {theme.quotes.map((quote, j) => (
+                  <figure key={j}>
+                    <blockquote>“{quote.text}”</blockquote>
+                    <figcaption>{quote.source}</figcaption>
+                  </figure>
+                ))}
+              </section>
+            ))}
+          </aside>
+        </div>
+      )}
+    </WorkflowShell>
+  );
+}
