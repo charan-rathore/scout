@@ -38,7 +38,7 @@ export async function registerOnboardingRoutes(app: FastifyInstance, o: Opts) {
     if (!o.tools) o.fail(503, "provider_unavailable", "Business onboarding needs live research (TREG_TOKEN) or the replay sample.");
     let profile: BusinessProfile;
     try {
-      profile = await buildProfile({ projectId, link, tools: o.tools!, model: profileModel(o.ai), fetchImpl: o.fetchImpl });
+      profile = await buildProfile({ projectId, link, tools: o.tools!, model: profileModel(o.ai), fetchImpl: o.fetchImpl, onWarn: (m) => app.log.warn(m) });
     } catch (e) {
       if (e instanceof LinkError) o.fail(400, "validation_failed", e.message);
       if (e instanceof ToolError && e.status === 429) o.fail(429, "budget_exceeded", e.message);
