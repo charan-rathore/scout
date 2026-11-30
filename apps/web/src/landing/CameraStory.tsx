@@ -194,7 +194,7 @@ export function CameraStory() {
       <div className="story-pin" onClick={onPinClick}>
         <canvas className={`story-koi ${koiOn ? "on" : ""}`} ref={koi} aria-hidden />
         {tip && (
-          <p className="koi-tip" role="status" style={{ left: tip.x, top: tip.y }}>
+          <p className="koi-tip" role="status" style={{ ["--tip-x" as string]: `${tip.x + 24}px`, top: tip.y }}>
             <b>Tip</b> {TIPS[tip.i]}
           </p>
         )}

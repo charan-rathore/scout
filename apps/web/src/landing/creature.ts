@@ -1,14 +1,6 @@
 import { Damped, clamp, noise1, type Pt } from "../lib/motion";
 
-/**
- * The scout: a procedural creature, animated the way game developers rig snakes and koi.
- *  1. The head chases a target through a critically damped follow (no overshoot, no jitter).
- *  2. Every joint keeps a fixed distance to the one ahead (follow-the-leader constraint)
- *     and may bend at most MAX_BEND from it, which is what makes the body swim instead of fold.
- *  3. The outline is offset from the spine by a width profile and drawn as a closed
- *     Catmull-Rom spline converted to cubic Béziers, so the silhouette is C1 smooth at any speed.
- *  4. It leaves a thread behind it: the history of its head, faded by age.
- */
+/** The koi follows a damped head with fixed-length joints and a smooth outline. */
 
 const N = 16;
 const SPACING = 13;
@@ -16,7 +8,7 @@ const MAX_BEND = 0.32; // radians between consecutive segments
 const WIDTH = (i: number) => 4 + 21 * Math.sin(Math.PI * Math.pow((i + 1) / (N + 1), 0.55)) * (1 - i / (N * 1.3));
 
 export interface Creature {
-  /** Point the scout should swim to (CSS px in canvas space). null = wander. */
+  /** Point the koi should swim to (CSS px in canvas space). null = wander. */
   setFocus(p: Pt | null): void;
   /** Where the head is now, in canvas CSS px (for hit-testing a click on the fish). */
   head(): Pt;
@@ -31,10 +23,7 @@ export interface Palette {
   trail: [number, number, number];
   shadow: string;
 }
-const DEFAULT: Palette = { body: ["#2f6b52", "#1e4d3a"], fin: "rgba(47,107,82,0.55)", spots: "rgba(227,169,43,0.9)", eye: "#f6f5ee", trail: [227, 169, 43], shadow: "rgba(15,42,31,0.28)" };
-
-export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boolean; palette?: Palette }): Creature {
-  const P = opts.palette ?? DEFAULT;
+export function createCreature(canvas: HTMLCanvasElement, { reduced, palette: P }: { reduced: boolean; palette: Palette }): Creature {
   const ctx = canvas.getContext("2d")!;
   let w = 0, h = 0, dpr = 1;
   const resize = () => {
@@ -45,8 +34,6 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
     canvas.height = Math.round(h * dpr);
   };
   resize();
-  const ro = new ResizeObserver(resize);
-  ro.observe(canvas);
 
   const start = { x: w * 0.78, y: h * 0.62 };
   const joints: Pt[] = Array.from({ length: N }, (_, i) => ({ x: start.x + i * SPACING, y: start.y }));
@@ -62,12 +49,16 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
     const r = canvas.getBoundingClientRect();
     pointer = { x: e.clientX - r.left, y: e.clientY - r.top, t: time };
   };
-  window.addEventListener("pointermove", onMove, { passive: true });
   const io = new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting));
-  io.observe(canvas);
+  if (!reduced) {
+    window.addEventListener("pointermove", onMove, { passive: true });
+    io.observe(canvas);
+  }
 
   function target(): Pt {
-    if (focus) return focus;
+    // a hand near it wins (it's curious); otherwise it swims to what the chapter is about
+    if (pointer && time - pointer.t < 2.5) return { x: pointer.x + 40, y: pointer.y + 30 };
+    if (focus) return { x: focus.x + 60 * Math.sin(time * 0.7), y: focus.y + 24 * Math.sin(time * 1.1) };
     if (pointer && time - pointer.t < 2.5) return { x: pointer.x + 40, y: pointer.y + 30 };
     // idle: a slow Lissajous wander, perturbed by noise so it never repeats exactly
     return {
@@ -78,7 +69,7 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
 
   function solve(dt: number) {
     const tg = target();
-    const [hx, hy] = head.step([tg.x, tg.y], focus ? 0.55 : 0.9, dt);
+    const [hx, hy] = head.step([tg.x, tg.y], focus ? 0.7 : 0.9, dt);
     joints[0] = { x: hx!, y: hy! };
     for (let i = 1; i < N; i++) {
       const a = joints[i - 1]!;
@@ -205,10 +196,18 @@ export function createCreature(canvas: HTMLCanvasElement, opts: { reduced: boole
     }
     raf = requestAnimationFrame(loop);
   };
-  if (opts.reduced) {
-    for (let i = 0; i < 240; i++) solve(1 / 60); // settle into a pose, draw once
+  const drawStill = () => {
+    const p = target();
+    for (let i = 0; i < N; i++) joints[i] = { x: p.x + i * SPACING, y: p.y };
     draw();
-  } else raf = requestAnimationFrame(loop);
+  };
+  const ro = new ResizeObserver(() => {
+    resize();
+    if (reduced) drawStill();
+  });
+  ro.observe(canvas);
+  if (reduced) drawStill();
+  else raf = requestAnimationFrame(loop);
 
   return {
     setFocus: (p) => (focus = p),
