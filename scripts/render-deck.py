@@ -2,7 +2,7 @@
 
     python scripts/render-deck.py [OUT_DIR]
 
-Writes docs/deck/Scout-Pitch-Deck.pdf (selectable text) and one 1920x1080 PNG per slide in OUT_DIR
+Writes docs/deck/Scout-Technical-Deck.pdf (selectable text) and one 1920x1080 PNG per slide in OUT_DIR
 (default /tmp/scout-deck/slides), which the PowerPoint build uses. Needs Python Playwright and Chrome.
 """
 import json
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "deck" / "src" / "pitch.html"
-PDF = ROOT / "docs" / "deck" / "Scout-Pitch-Deck.pdf"
+PDF = ROOT / "docs" / "deck" / "Scout-Technical-Deck.pdf"
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/scout-deck/slides")
 
 
