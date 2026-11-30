@@ -34,7 +34,7 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
           |                    |
           |                    +--> render route (own function, maxDuration raised)   <---- long work, phase A (measured, section 4)
           v
- Supabase Postgres (source of truth)   Supabase Storage (media)   Redis (queue + pub/sub, phase B)
+ Supabase Postgres (source of truth)   Cloudflare R2 (media)   Redis (queue + pub/sub, phase B)
           ^
           |
  Worker (a container with ffmpeg; phase B only)  <---- video clips, long reels, many at once
@@ -43,7 +43,8 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
 | Piece | Runs on | Needs its own VM? |
 |---|---|---|
 | API, onboarding, storyboard, research, MCP server, phone/Bolna webhooks | Vercel | No |
-| Database, sign-in, media storage | Supabase | No |
+| Database, sign-in | Supabase | No |
+| Media storage | Cloudflare R2 (private bucket `scout-media`) | No |
 | Short reel render (still images + voice-over, up to about 2 minutes) | A Vercel function with a raised limit (measured, section 4) | **No** |
 | Video-model clips, long or many concurrent renders | A worker container fed by a Redis queue | **Yes, a small one (phase B)** |
 
@@ -130,7 +131,7 @@ No credit system does not mean no limits. Three layers, all reusing what already
 
 ## 6. Media storage
 
-Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to **private Supabase Storage** and served by short-lived signed URLs. A retention rule deletes media for projects with no activity.
+Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to a **private Cloudflare R2 bucket** (`scout-media`, S3 API), and Postgres keeps the pointer. The API serves each object after its project check; signed URLs come when reels need ranged playback. A retention rule deletes media for projects with no activity. Stills are done (STORE-01); audio, reels and thumbnails are not.
 
 ## 7. The reel pipeline (voice-over first)
 

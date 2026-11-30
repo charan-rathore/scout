@@ -94,6 +94,8 @@ export interface AppDeps {
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
   storyboardImages?: StoryboardImages;
+  /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
+  mediaKind?: string;
   imageGeneration?: ImageGeneration;
   onboardingTools?: OnboardingTools;
   /** Use the bundled creative sample in replay mode without calling a writing model. */
@@ -383,6 +385,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     creativeReplay: Boolean(replayCreative),
     provider: deps.provider.name,
     store: deps.storeKind,
+    media: deps.mediaKind ?? "memory",
     googleDocs: Boolean(deps.composio),
     limits: { maxCalls: serverBudget.maxCalls, maxCostMicroUsd: serverBudget.maxCostMicroUsd, taskTimeoutMs: serverBudget.taskTimeoutMs },
   }));

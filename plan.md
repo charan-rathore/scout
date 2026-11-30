@@ -253,7 +253,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` | Codex | UI-01 | doing | Implemented and verified locally with a stub. Opt-in Gemini vertical stills, per-shot persistence, bounded spend and ZIP export. The owner runs the paid smoke test. |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
-| STORE-01 | P1 | Private media storage (Supabase Storage, signed URLs, retention) for images, audio, reels, thumbnails | | JOBS-01 | todo | AC: generated media outlives the provider's expiring URLs |
+| STORE-01 | P1 | Private media storage (Cloudflare R2, bucket `scout-media`) for images, audio, reels, thumbnails | Claude | JOBS-01 (stills slice needs no job runner) | doing | **Stills done** (PR open): new stills go to R2, older Postgres stills move on first read, `/v1/health` reports `media`. Audio, reels and thumbnails follow. AC: generated media outlives the provider's expiring URLs |
 | AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | review | Verified with mocked OAuth and replay. Google provider setup and cutover are in [the accounts runbook](docs/accounts.md). |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
 | SIM-01 | **P0** | "Similar" means similar: seed the search from the captured ad, re-rank by similarity, show why | | CAP-01 | todo | AC: the Cred-style query returns CRED-like fintech ads first |
@@ -450,6 +450,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · Claude · R2 media storage for stills (STORE-01)
+
+- Created the private bucket `scout-media` in Cloudflare R2 (public URL off, no custom domain) and moved storyboard stills into it. Postgres keeps the pointer and the generation lease. New stills upload to R2 under a lease-named key, stills saved earlier in Postgres are copied across on first read, an upload that fails keeps the paid image in Postgres, and a pointer whose object has vanished is cleared so the shot can be generated again. Added `CLOUDFLARE_R2_BUCKET` with the existing `CLOUDFLARE_S3_*` keys (all or none), migration 0007, and `media` on `/v1/health`. Decision entry and backend plan updated.
+- Verified: a put, get and delete round trip on the real bucket (2 KB, bytes identical, bucket empty afterwards), then the real repository code against it with a local database: save, read back, legacy move, vanished object, 11 checks passed and its test objects were removed. `pnpm check` passes; new tests cover an S3-compatible fake server, the project check, lost leases, upload failure and the legacy move. Nothing was deployed and no paid provider was called.
+- Not verified: the hosted Vercel function against R2 (needs the four variables set on Vercel and a redeploy), the migration on the Supabase database, and bucket-scoped keys (the keys used so far can reach every bucket in the account).
+- Next: audio, reels and thumbnails in the same bucket (needs RENDER-01 and JOBS-01), signed URLs when reels need ranged playback, a retention rule.
 
 ### 2026-11-30 · Codex · Captioned storyboard reels (REEL-01)
 
