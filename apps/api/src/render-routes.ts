@@ -18,7 +18,9 @@ import type { StoryboardRepo } from "./storyboards.js";
 
 type Code = ApiError["error"]["code"];
 export interface RenderLimits {
+  /** Renders a workspace may start per day. 0 = no limit. */
   perProjectPerDay: number;
+  /** Renders all visitors together may start per day. 0 = no limit. */
   perDay: number;
 }
 export interface RenderTools {
@@ -200,8 +202,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (!o.objects || !t.ffmpeg || !t.fontsDir) return o.fail(503, "provider_unavailable", "Video rendering isn’t set up on this server.");
     const latest = await settle(await o.renders.latest(key));
     if (latest && (latest.status === "queued" || latest.status === "running" || latest.status === "done")) return reply.send({ job: view(latest) });
-    if ((await o.renders.countToday(key.projectId)) >= o.limits.perProjectPerDay) return o.fail(429, "budget_exceeded", "You’ve used today’s video renders for this workspace. Try again tomorrow.");
-    if ((await o.renders.countToday()) >= o.limits.perDay) return o.fail(429, "budget_exceeded", "Scout has made all of today’s videos. Try again tomorrow.");
+    if (o.limits.perProjectPerDay > 0 && (await o.renders.countToday(key.projectId)) >= o.limits.perProjectPerDay) return o.fail(429, "budget_exceeded", "You’ve used today’s video renders for this workspace. Try again tomorrow.");
+    if (o.limits.perDay > 0 && (await o.renders.countToday()) >= o.limits.perDay) return o.fail(429, "budget_exceeded", "Scout has made all of today’s videos. Try again tomorrow.");
     const { job, created } = await o.renders.create(key);
     if (created) {
       const work = runJob(job, found, { ffmpeg: t.ffmpeg, fontsDir: t.fontsDir });
