@@ -342,6 +342,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.post<{ Params: { id: string } }>("/v1/investigations/:id/restore", async (req, reply) => {
     const projectId = project(req);
+    await enterRun(req); // a restore re-plans tasks that never succeeded as "run", so it can start paid research too
     const body = RestoreInput.parse(req.body);
     return applyOp(projectId, req.params.id, { operation: "restore_revision", ...body }, body.idempotencyKey, reply);
   });

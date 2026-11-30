@@ -64,6 +64,15 @@ describe("API hardening", () => {
     expect((await server.inject({ method: "GET", url: "/v1/investigations", headers: A })).statusCode).toBe(200); // reads are never limited
   });
 
+  it("limits restores too, because restoring a revision whose research never finished starts new research", async () => {
+    const { app } = make({ runLimits: createLimits({ perIpPerMinute: 1, dailyCalls: 100 }) });
+    const server = await app;
+    const view = (await create(server, "restore-limit-0001")).json() as InvestigationView; // uses the one allowed start
+    const restore = await server.inject({ method: "POST", url: `/v1/investigations/${view.investigation.id}/restore`, headers: A, payload: { baseRevision: 1, targetRevision: 1, idempotencyKey: "restore-limit-0002" } });
+    expect(restore.statusCode).toBe(429);
+    expect(restore.json().error.code).toBe("budget_exceeded");
+  });
+
   it("answers the event stream only for allowed origins", async () => {
     const { app } = make({ allowedOrigins: ["https://scout-cloud.vercel.app"] });
     const server = await app;
