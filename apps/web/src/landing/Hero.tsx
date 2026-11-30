@@ -132,6 +132,37 @@ export function Hero() {
       <AskBox />
 
       <div className="peek" ref={peek} aria-label="The Scout workspace">
+        {/* the Mac's menu bar: hold the dictation key and Scout lights up beside Wispr Flow */}
+        <div className="peek-menubar" aria-hidden>
+          <span className="mb-left">
+            <b>Scout</b>
+            <span>File</span>
+            <span>Edit</span>
+            <span>View</span>
+          </span>
+          <span className="mb-right">
+            <span className="mb-mic">
+              <svg viewBox="0 0 16 16">
+                <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" />
+                <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5V15" fill="none" />
+              </svg>
+            </span>
+            <span className="mb-scout">
+              <svg viewBox="0 0 32 32">
+                <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" />
+                <circle cx="9" cy="21" r="3.6" />
+              </svg>
+            </span>
+            <svg className="mb-ic" viewBox="0 0 16 12">
+              <path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5zM3.2 6.6a6.8 6.8 0 0 1 9.6 0L11.6 7.8a5.1 5.1 0 0 0-7.2 0L3.2 6.6zM.8 4.2a10.2 10.2 0 0 1 14.4 0L14 5.4a8.5 8.5 0 0 0-12 0L.8 4.2z" />
+            </svg>
+            <span className="mb-time">Mon 30 Nov 10:56</span>
+          </span>
+          <span className="mb-drop">
+            <i /> Scout is listening
+            <em>“Yeh opening interesting hai…”</em>
+          </span>
+        </div>
         <div className="peek-bar">
           <i />
           <i />

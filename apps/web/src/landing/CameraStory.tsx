@@ -4,6 +4,16 @@ import { useReducedMotion } from "../lib/hooks";
 import { play, roll } from "../lib/sound";
 import { createSkater, restPose, trick, type Pose } from "./skater-rig";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
+import { createCreature, type Creature } from "./creature";
+
+/** A koi in cream and marigold that swims in while Scout searches. Click it for a tip. */
+const KOI = { body: ["#fff6ea", "#ffd9b8"] as [string, string], fin: "rgba(255,246,234,0.55)", spots: "#ff8a1f", eye: "#141414", trail: [255, 194, 51] as [number, number, number], shadow: "rgba(110,0,40,0.35)" };
+const TIPS = [
+  "Say “keep the customer research” and Scout reuses it. No new searches, no cost.",
+  "“Only under ₹500” redoes just the ads that depend on price.",
+  "Say “go back to the first version”. Restoring a revision is free.",
+  "Speak Hinglish. Scout keeps your words in the brief, exactly as said.",
+];
 
 /**
  * The story as a camera move over one research canvas (think Figma, but filmed).
@@ -83,6 +93,33 @@ export function CameraStory() {
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
+  const koi = useRef<HTMLCanvasElement>(null);
+  const koiRef = useRef<Creature | null>(null);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!koi.current) return;
+    const c = createCreature(koi.current, { reduced, palette: KOI });
+    koiRef.current = c;
+    return () => c.destroy();
+  }, [reduced]);
+
+  // the koi only swims in while the research is on the table; a click on it shows a tip
+  const koiOn = chapter >= 2 && chapter <= 3;
+  const onPinClick = (e: React.MouseEvent) => {
+    const c = koiRef.current, cv = koi.current;
+    if (!c || !cv || !koiOn) return;
+    const r = cv.getBoundingClientRect();
+    const h = c.head();
+    if (Math.hypot(e.clientX - r.left - h.x, e.clientY - r.top - h.y) > 46) return;
+    play("pop");
+    setTip((t) => ({ i: t ? (t.i + 1) % TIPS.length : 0, x: h.x, y: h.y }));
+  };
+  useEffect(() => {
+    if (!tip) return;
+    const id = setTimeout(() => setTip(null), 5200);
+    return () => clearTimeout(id);
+  }, [tip]);
 
   useEffect(() => {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
@@ -213,7 +250,13 @@ export function CameraStory() {
 
   return (
     <section className="story" ref={section} aria-label="How Scout works, as one camera move" style={{ ["--spring" as string]: springEasing(13, 0.62, 0.9) }}>
-      <div className="story-pin">
+      <div className="story-pin" onClick={onPinClick}>
+        <canvas className={`story-koi ${koiOn ? "on" : ""}`} ref={koi} aria-hidden />
+        {tip && (
+          <p className="koi-tip" role="status" style={{ left: tip.x, top: tip.y }}>
+            <b>Tip</b> {TIPS[tip.i]}
+          </p>
+        )}
         <div className="story-grid" ref={grid} aria-hidden />
         <div className="story-world" ref={world} data-ch={chapter} aria-hidden>
           {/* a ticker ribbon draped across the set, its text flowing along a Bézier (SVG textPath) */}
