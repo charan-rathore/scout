@@ -232,7 +232,7 @@ export class Rewind {
     r: { kind: TaskKind; cacheKey: string; ok: boolean; evidence: Evidence[]; message?: string },
   ): Promise<Evidence[]> {
     const run = await this.store.getRun(runId);
-    if (!run) throw notFound("Run");
+    if (!run || !(await this.store.getInvestigation(projectId, run.investigationId))) throw notFound("Run");
     if (TERMINAL.includes(run.status)) {
       throw new RewindError("run_closed", `Run ${runId} is ${run.status}; result discarded.`);
     }

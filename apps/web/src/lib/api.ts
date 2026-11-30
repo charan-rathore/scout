@@ -111,20 +111,20 @@ export const api = {
   list: () => call<{ investigations: Array<{ id: string; title: string; activeRevision: number; updatedAt: string }> }>("GET", "/v1/investigations"),
   capture: (c: { url?: string; title?: string; selectedText?: string; playbackSeconds?: number; interval?: [number, number]; source: "web" | "sample" }) =>
     call<Capture>("POST", "/v1/captures", c),
-  create: (text: string, captureId?: string, maxCalls?: number) =>
-    call<InvestigationView>("POST", "/v1/investigations", { text, captureId, idempotencyKey: key(), budget: maxCalls ? { maxCalls } : undefined }),
+  create: (text: string, captureId?: string, maxCalls?: number, idempotencyKey = key()) =>
+    call<InvestigationView>("POST", "/v1/investigations", { text, captureId, idempotencyKey, budget: maxCalls ? { maxCalls } : undefined }),
   get: (id: string, revision?: number, signal?: AbortSignal) =>
     call<InvestigationView>("GET", `/v1/investigations/${id}${revision ? `?revision=${revision}` : ""}`, undefined, signal),
-  revise: (id: string, text: string, baseRevision: number, captureId?: string, maxCalls?: number) =>
+  revise: (id: string, text: string, baseRevision: number, captureId?: string, maxCalls?: number, idempotencyKey = key()) =>
     call<InvestigationView | { export: ExportResult }>("POST", `/v1/investigations/${id}/revise`, {
       text,
       baseRevision,
       captureId,
-      idempotencyKey: key(),
+      idempotencyKey,
       budget: maxCalls ? { maxCalls } : undefined,
     }),
-  restore: (id: string, baseRevision: number, targetRevision: number) =>
-    call<InvestigationView>("POST", `/v1/investigations/${id}/restore`, { baseRevision, targetRevision, idempotencyKey: key() }),
+  restore: (id: string, baseRevision: number, targetRevision: number, idempotencyKey = key()) =>
+    call<InvestigationView>("POST", `/v1/investigations/${id}/restore`, { baseRevision, targetRevision, idempotencyKey }),
   exportBrief: (id: string, revision: number, format: ExportResult["format"]) =>
     call<{ export: ExportResult }>("POST", `/v1/investigations/${id}/export`, { revision, format }),
   cancel: (runId: string) => call<unknown>("POST", `/v1/runs/${runId}/cancel`),

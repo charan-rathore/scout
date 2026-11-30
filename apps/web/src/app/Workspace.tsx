@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
-import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
+import { aiApi, AI_OFF, api, key, project, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
+import { PendingOperation } from "../lib/pending-operation";
 import { Markdown } from "./Markdown";
 import { scopeChips } from "../lib/scope-chips";
 import { recorderSupported, speakSmart, stopSpeaking, synthesisSupported, useRecorderInput, useVoiceInput } from "../lib/voice";
@@ -138,6 +139,8 @@ export function Workspace() {
     if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
   };
 
+  const pending = useRef(new PendingOperation(key));
+
   const submit = async (said = text, viaVoice = false) => {
     const words = said.trim();
     if (!words || busy) return;
@@ -148,14 +151,15 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
-        const v = await api.create(words, captureId, maxCalls);
+        const v = await pending.current.run({ project: project(), operation: "create", words, captureId, maxCalls }, (k) => api.create(words, captureId, maxCalls, k));
         if (viaVoice && readAloud) speakNext.current = { id: v.investigation.id, rev: v.revision.number };
         setView(v);
         setViewing(null);
         setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
         setList((l) => [{ id: v.investigation.id, title: v.investigation.title, activeRevision: 1 }, ...l.filter((x) => x.id !== v.investigation.id)]);
       } else {
-        const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, maxCalls);
+        const target = view;
+        const r = await pending.current.run({ project: project(), operation: "revise", id: target.investigation.id, baseRevision: target.investigation.activeRevision, words, captureId, maxCalls }, (k) => api.revise(target.investigation.id, words, target.investigation.activeRevision, captureId, maxCalls, k));
         if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
@@ -224,7 +228,8 @@ export function Workspace() {
     if (!view) return;
     setBusy(true);
     try {
-      const v = await api.restore(view.investigation.id, view.investigation.activeRevision, n);
+      const target = view;
+      const v = await pending.current.run({ project: project(), operation: "restore", id: target.investigation.id, baseRevision: target.investigation.activeRevision, targetRevision: n }, (k) => api.restore(target.investigation.id, target.investigation.activeRevision, n, k));
       setView(v);
       setViewing(null);
     } catch (e) {
@@ -314,6 +319,7 @@ export function Workspace() {
           <button
             className="rail-new"
             onClick={() => {
+              pending.current.clear();
               setView(null);
               setViewing(null);
               setSelected(null);
@@ -770,4 +776,4 @@ export function Workspace() {
       </div>
     </div>
   );
-}
+    }

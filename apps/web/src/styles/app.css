@@ -730,6 +730,8 @@
   line-height: 1.55;
 }
 .md {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 10px;
 }
@@ -1010,3 +1012,6 @@
   color: var(--ink-3);
   font-weight: 500;
 }
+
+/* Grid children must shrink inside the brief inspector instead of forcing a wide scroll area. */
+.md > * { min-width: 0; }
