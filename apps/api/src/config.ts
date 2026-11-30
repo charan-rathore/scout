@@ -56,6 +56,12 @@ const Env = z.object({
   BOLNA_WEBHOOK_SECRET: z.string().min(16).optional(),
   ONBOARDING_CALLS_PER_PROJECT_PER_DAY: z.coerce.number().int().min(1).default(2),
   ONBOARDING_CALLS_PER_DAY: z.coerce.number().int().min(1).default(20),
+  /** AI motion for the video: each shot's still becomes a Gemini Omni clip (about $0.07 per second at 720p). Opt-in; needs GEMINI_API_KEY and a database. */
+  SCOUT_VIDEO_CLIPS: z.enum(["on", "off"]).default("off"),
+  GEMINI_VIDEO_MODEL: z.string().default("gemini-omni-1.2-flash"),
+  GEMINI_VIDEO_RESOLUTION: z.enum(["360p", "720p", "1080p"]).default("720p"),
+  /** All visitors together, per UTC day. A 30 second video at 720p is about $2.10. */
+  GEMINI_VIDEO_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(3_000_000),
   /** Video renders (each makes voice-over calls and a few CPU-minutes of ffmpeg). Per workspace and in total, per day. */
   RENDER_PER_PROJECT_PER_DAY: z.coerce.number().int().min(1).default(3),
   RENDER_PER_DAY: z.coerce.number().int().min(1).default(10),
@@ -85,6 +91,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
   }
+  if (c.SCOUT_VIDEO_CLIPS === "on" && !c.GEMINI_API_KEY) throw new Error("SCOUT_VIDEO_CLIPS=on needs GEMINI_API_KEY.");
   if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
     throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }

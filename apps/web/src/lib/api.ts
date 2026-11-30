@@ -120,6 +120,8 @@ export interface RenderJobView {
 }
 export interface RenderState {
   available: boolean;
+  /** Present when each shot is animated by AI, with a rough price in micro-USD (1,000,000 = $1). */
+  motion: { estimateMicroUsd: number } | null;
   approvedAt: string | null;
   job: RenderJobView | null;
 }

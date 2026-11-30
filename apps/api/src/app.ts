@@ -37,6 +37,8 @@ import { registerRenderRoutes, type RenderLimits, type RenderTools } from "./ren
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
+import type { ClipProvider } from "./omni.js";
+import type { SpendGuard } from "./live-guard.js";
 import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
@@ -103,7 +105,7 @@ export interface AppDeps {
   /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
   render?: {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
-    silentVoice?: boolean; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
+    silentVoice?: boolean; motion?: { provider: ClipProvider; spend: SpendGuard }; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
@@ -404,6 +406,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     objects: deps.render?.objects,
     speak: deps.render?.speak,
     silentVoice: deps.render?.silentVoice ?? false,
+    motion: deps.render?.motion,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,
