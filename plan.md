@@ -405,6 +405,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Grok · Open Graph card for the public site
+- **Changed:** `apps/web/index.html` now has Open Graph and Twitter card tags for https://scout-cloud.vercel.app, and `apps/web/public/og.png` is a 1200×630 paper card (the landing line "Say what you saw. / Know what works."). Crawlers read these from the HTML, so they are not injected by JavaScript.
+- **Verified:** `pnpm exec vitest run apps/web/test/open-graph.test.ts`. The PNG header is 1200×630. Looked at the card: paper background, the favicon mark, Instrument Serif headline.
+- **Not verified:** a live unfurl on WhatsApp, Slack, X, or iMessage after the deploy. Those caches can keep an old preview until the platform refetches.
+- **Also:** the interrupted fast-forward of https://github.com/harshsinha-12/scout `main` was retried and landed on canonical `7a1ab73`. This Open Graph commit still has to be merged and fast-forwarded before the live site serves the card.
+
 ### 2026-11-30 · Grok · deploy repo stays in sync with canonical main
 - **Changed:** `AGENTS.md` now says that after a merge to https://github.com/charan-rathore/scout `main`, fast-forward https://github.com/harshsinha-12/scout `main` to that same commit. That fork is what Vercel builds for https://scout-cloud.vercel.app. `docs/hosted-cloud.md` and `docs/decisions.md` say the same. No force-push; stop if the fork is not a fast-forward.
 - **Verified:** the fork's `main` was `68a39ee`, eight commits behind canonical `main` `36bf439`, with no commits of its own. Fast-forwarded it to `36bf439` (`68a39ee..36bf439`). `git ls-remote` now shows that SHA on https://github.com/harshsinha-12/scout `main`.
