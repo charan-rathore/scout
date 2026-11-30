@@ -211,6 +211,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
+| DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -450,6 +451,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · ChatGPT · DOC-02 hosting and voice roadmap
+- **Changed:** README navigation and product framing, proposed shared deployment migration and research-backed voice/adoption evaluation. No runtime changes, no new dependencies. Existing production/fork workflow remains active.
+- **Verified:** inspected canonical main b2ddf1d, Vercel build entry/config, current hosted-cloud docs and Kaam Ki Baat README. Vercel project creation in own-track returned HTTP 400 (GitHub integration authorization required); no deployment confirmed. Reviewed indexed official Canto-2/Syl announcements and research abstracts. Full winner implementations unavailable.
+- **Not verified:** live provider integrations, microphone, new deployment or candidate CI. Owner authorization and independent review pending.
 
 ### 2026-11-30 · Claude · R2 media storage for stills (STORE-01)
 

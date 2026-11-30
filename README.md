@@ -12,9 +12,24 @@ Built for **Scaler × Wispr Flow — Build for Bharat** (Livelihoods and small b
 
 > Prototype status: the default is **replay mode with synthetic, labelled evidence**. The core workflow is implemented; real microphone accuracy, full live-provider coverage and end-to-end media alignment are not yet established. The public site and `evals/fixtures/captured-sunscreen.json` replay **real Treg responses recorded on 2026-11-30** (Meta ads, Reddit posts, Amazon.in prices), still labelled as replay; a keyless local run uses the invented sample. See [current status and backlog](plan.md).
 
+## Start here
+
+| I want to… | Where to go |
+|---|---|
+| Try Scout | [Current demo](https://scout-cloud.vercel.app/) or the local quick start below |
+| Understand the architecture | [Architecture](docs/architecture.md) and [engineering decisions](docs/decisions.md) |
+| Contribute a change | [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [living plan](plan.md) |
+| Run or migrate hosting | [Hosted cloud](docs/hosted-cloud.md), [shared deployment migration](docs/shared-deployment.md) |
+| Evaluate voice and research | [Verification](docs/verification.md), [voice research and adoption](docs/voice-research.md) |
+| Record a demo | [Demo script](docs/demo.md) and [handoff](docs/handoff.md) |
+
+## Why Scout
+
+A small business owner notices a competitor's creative, speaks an observation, and gets source-linked research. When the owner changes the price limit or market, Rewind preserves compatible evidence instead of starting over. A creative brief or storyboard turns that research into a concrete next step. The paid-value hypothesis is recurring research effort saved, not guaranteed advertising performance.
+
 ## Quick start
 
-Requires Docker with Docker Compose v2. No API keys or environment file are needed for the default replay demo.
+Requires Docker with Docker Compose v2. No API keys or environment file are needed for the default replay demo. The default compose configuration can use the hosted AI gateway; for a local replay run without that gateway, use `SCOUT_AI_GATEWAY_URL= docker compose up --build`. Browser speech may still use the browser vendor's online service.
 
 ```bash
 git clone https://github.com/charan-rathore/scout.git
@@ -146,6 +161,8 @@ Copy [.env.example](.env.example) to a private `.env` file only if you need inte
 Never commit credentials. The default demo is not a production multi-tenant deployment: the API currently uses a project header and optional shared key, not verified per-user authentication. Do not expose it with private data or unrestricted paid credentials. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
 
 ## Verification
+
+Read the [current Actions runs](https://github.com/charan-rathore/scout/actions) and [living plan](plan.md) before quoting test counts. Historical results below are scoped to their original commits; they are not claims about the current deployment.
 
 | Evidence | Scope |
 | --- | --- |
