@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { onFirstGesture, play } from "../lib/sound";
 import { HeroDemo } from "./HeroDemo";
+import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
 import { Architecture } from "./Architecture";
@@ -9,14 +11,19 @@ import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
 
-export function Mark({ size = 26 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      <rect width="32" height="32" rx="10" fill="var(--ink)" />
-      <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
-    </svg>
-  );
+export function Mark({ size = 34 }: { size?: number }) {
+  return <Bird size={size} />;
+}
+
+/** The bird says hello: a chirp and an open beak on the first click or key, and again on hover. */
+function chirp() {
+  play("chirp");
+  for (const el of document.querySelectorAll(".brand .bird")) {
+    el.classList.remove("is-chirp");
+    void (el as SVGElement).getBoundingClientRect();
+    el.classList.add("is-chirp");
+    setTimeout(() => el.classList.remove("is-chirp"), 700);
+  }
 }
 
 const SECTIONS: Array<[string, string]> = [
@@ -49,6 +56,7 @@ function useActiveSection() {
 
 export function Landing() {
   const active = useActiveSection();
+  useEffect(() => onFirstGesture(chirp), []);
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
@@ -76,7 +84,7 @@ export function Landing() {
         Skip to content
       </a>
       <header className={`nav ${onStage ? "is-dark" : ""} ${scrolled ? "is-scrolled" : ""}`}>
-        <a href="/" className="brand" aria-label="Scout home">
+        <a href="/" className="brand" aria-label="Scout home" onPointerEnter={chirp}>
           <Mark />
           <span>Scout</span>
         </a>

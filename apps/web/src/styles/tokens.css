@@ -162,3 +162,53 @@ button {
     transition-duration: 1ms !important;
   }
 }
+
+/* the bulbul blinks now and then */
+.bird-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bird-blink 5.2s infinite;
+}
+@keyframes bird-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.creative-brand {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 9px;
+}
+.creative-brand span {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird-eye { animation: none; }
+}
+.bird .bird-jaw {
+  transform-box: fill-box;
+  transform-origin: top center;
+  transition: transform 120ms ease-out;
+}
+.bird.is-chirp .bird-jaw {
+  animation: bird-jaw 0.32s ease-in-out 2;
+}
+@keyframes bird-jaw {
+  50% { transform: translateY(1.6px) scaleY(1.5); }
+}
+.bird .bird-bob {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: bird-bob 3.4s ease-in-out infinite;
+}
+.bird.is-chirp .bird-bob {
+  animation: bird-hop 0.36s ease-out 2;
+}
+@keyframes bird-bob {
+  50% { transform: scaleY(0.975) scaleX(1.012); }
+}
+@keyframes bird-hop {
+  40% { transform: translateY(-3px) scaleY(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird .bird-bob, .bird.is-chirp .bird-jaw, .bird.is-chirp .bird-bob { animation: none; }
+}

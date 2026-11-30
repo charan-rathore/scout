@@ -175,7 +175,7 @@ export interface LineSkater {
   update: (dt: number, speed: number) => void;
   ollie: (kind?: "ollie" | "kickflip") => void;
   /** A held gesture, eased in and out: point up-forward, take the headphones off, wave, or none. */
-  gesture: (g: Gesture | null) => void;
+  gesture: (g: Gesture | Gesture[] | null) => void;
   /** For tests and the lab page: jump to a push phase with full push weight. */
   debugPush: (phase: number) => void;
   readonly root: SVGGElement;
@@ -237,7 +237,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   let t = 0, phase = 0, push = 0, wheel = 0, ollieAt = -1, flipKind: "ollie" | "kickflip" = "ollie";
   // gesture weights ease toward their targets, so every change of pose is a motion, not a cut
   const gw = { point: 0, headphones: 0, wave: 0 };
-  let gWant: Gesture | null = null;
+  let gWant = new Set<Gesture>();
   const str = [v(0, 0), v(0, 0)], strV = [v(0, 0), v(0, 0)]; // hoodie strings on springs
   let lastNeck = v(0, 0);
 
@@ -428,7 +428,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
       if (ollieAt < 0) (ollieAt = 0), (flipKind = kind);
     },
     gesture(g) {
-      gWant = g;
+      gWant = new Set(g === null ? [] : Array.isArray(g) ? g : [g]);
     },
     debugPush(p) {
       phase = p;
@@ -437,7 +437,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     update(dt, spd) {
       dt = Math.min(dt, 0.05);
       t += dt;
-      for (const g of ["point", "headphones", "wave"] as const) gw[g] += ((gWant === g ? 1 : 0) - gw[g]) * Math.min(1, dt * 4);
+      for (const g of ["point", "headphones", "wave"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
       const sp = Math.abs(spd);
       wheel += (sp * dt) / 4.3;
       // push weight eases toward 1 while there's speed to keep up; a push always finishes its stroke

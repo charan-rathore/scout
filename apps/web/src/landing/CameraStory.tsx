@@ -60,13 +60,18 @@ const TAPE: Array<[string, string]> = [
   ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
 ];
 /** The skater's part in each chapter: a gesture, a line in a speech bubble, and the trick on the way in. */
-const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip" }> = [
+/**
+ * Each chapter: land the trick, take the headphones off to the neck, show or say the line, then put
+ * them back on and ride on. `think` makes it a thought cloud instead of a speech balloon.
+ */
+const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip"; think?: boolean }> = [
   { g: "point", say: "Wait. That opening!", trick: "ollie" },
-  { g: "headphones", say: "Headphones off. Bas bol do.", trick: "ollie" },
+  { g: null, say: "Bas bol do.", trick: "ollie", think: true },
   { g: "point", say: "Every card has a receipt.", trick: "ollie" },
   { g: null, say: "Under ₹1,500? Kickflip.", trick: "kickflip" },
   { g: "wave", say: "Brief's ready. Shoot at 11!", trick: "ollie" },
 ];
+const HOLD_MS = 3600;
 const TAPE_D = "M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480";
 const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
@@ -112,6 +117,7 @@ export function CameraStory() {
   const printer = useRef<SVGGElement>(null);
   const zoom = useRef(1);
   const bubble = useRef<HTMLDivElement>(null);
+  const [talking, setTalking] = useState(false);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -152,7 +158,7 @@ export function CameraStory() {
     const track = rideTrack(tapePath);
     let shown = 0;
     const sk = new Damped([KEYS[0]!.x]);
-    let facing = 1;
+    let facing = 1, beat1 = 0, beat2 = 0;
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -222,12 +228,24 @@ export function CameraStory() {
       }
       if (ch !== lastCh) {
         if (lastCh >= 0 && ch !== lastCh && !reduced) {
-          skate.ollie(ACT[ch]!.trick);
+          const act = ACT[ch]!;
+          skate.ollie(act.trick);
           play("pop");
           play("whoosh", 0.5);
           setTimeout(() => play("land"), 640);
+          // after the landing: headphones down to the neck, then the gesture and the line
+          clearTimeout(beat1);
+          clearTimeout(beat2);
+          beat1 = window.setTimeout(() => {
+            skate.gesture(act.g ? ["headphones", act.g] : ["headphones"]);
+            setTalking(true);
+          }, 760);
+          // then headphones back on, and ride
+          beat2 = window.setTimeout(() => {
+            skate.gesture(null);
+            setTalking(false);
+          }, 760 + HOLD_MS);
         }
-        skate.gesture(reduced ? null : ACT[ch]!.g);
         setChapter((lastCh = ch));
       }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
@@ -240,6 +258,8 @@ export function CameraStory() {
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
+      clearTimeout(beat1);
+      clearTimeout(beat2);
     };
   }, [reduced]);
 
@@ -318,7 +338,7 @@ export function CameraStory() {
             <g ref={rider} />
           </svg>
 
-          <div className="sk-bubble" ref={bubble} aria-hidden>
+          <div className={`sk-bubble ${ACT[chapter]!.think ? "is-think" : ""} ${talking ? "on" : ""}`} ref={bubble} aria-hidden>
             <p key={chapter}>{ACT[chapter]!.say}</p>
           </div>
 
