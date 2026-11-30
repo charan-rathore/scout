@@ -79,7 +79,11 @@ export async function compile(text: string, ctx: CompileContext = {}, model?: In
   const byRules: CompileResult = { op: ruled, source: "rules", repairs: [] };
   if (!model || (ruled.operation === "clarify" && ruled.reason === "conflicting_constraints")) return byRules;
   try {
-    const raw = await model.propose(text, ctx);
+    // The capture is what "this" / "yeh" points at. Unless the user points at it, its title and text are not shown to the model:
+    // a model that sees "Tired of the white cast?" will happily search for white cast when the user asked about something else.
+    // The capture's id still travels (the scope links to it), only its content is withheld.
+    const modelCtx: CompileContext = ctx.capture && !extract(text).refersToCapture ? { ...ctx, capture: { id: ctx.capture.id } } : ctx;
+    const raw = await model.propose(text, modelCtx);
     const parsed = ResearchOp.safeParse(raw);
     if (!parsed.success) return byRules;
     const proposed = parsed.data;

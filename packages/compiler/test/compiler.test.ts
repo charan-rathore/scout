@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compile, compileRules, guardModelOp, normalizeSpeech, type IntentModel } from "@scout/compiler";
+import { compile, compileRules, extract, guardModelOp, normalizeSpeech, subjectFrom, type CompileContext, type IntentModel } from "@scout/compiler";
 import { Scope, type ResearchOp } from "@scout/contracts";
 
 const suite = JSON.parse(readFileSync(new URL("../../../evals/intent/cases.json", import.meta.url), "utf8"));
@@ -219,5 +219,103 @@ describe("amounts: a comma and a following word are not 'thousands'", () => {
       const op = compileRules(said, rev1);
       expect(op.operation === "revise_investigation" && op.scopePatch.priceMax, said).toBe(n);
     }
+  });
+});
+
+describe("any subject, not just beauty: the user's words name it, the attached capture only answers \"this\"", () => {
+  const sunscreenCapture = { id: "cap_sample", title: "Kesari Skin sunscreen ad (sample)", selectedText: "Tired of the white cast? Invisible in 10 seconds." };
+  const create = (text: string, ctx: CompileContext = {}) => {
+    const op = compileRules(text, ctx);
+    if (op.operation !== "create_investigation") throw new Error(`expected create, got ${op.operation}`);
+    return op;
+  };
+
+  it("a CRED-style ad is not turned into sunscreen by the attached sample (the reported bug)", () => {
+    const op = create("I really like the Indiranagar का गुंडा है credit ad. Can you see if there are similar ads?", { capture: sunscreenCapture });
+    expect(op.scope.category).toBe("credit");
+    expect(op.scope.topics).toEqual([]); // "white cast" came from the capture, not from the user
+    expect(op.scope.captureId).toBe("cap_sample"); // the link to the capture is kept
+    expect(op.requestedTasks).toContain("comparable_ads");
+  });
+
+  it("\"like this\" does use the capture", () => {
+    expect(create("find more like this", { capture: sunscreenCapture }).scope.category).toBe("sunscreen");
+    expect(create("Yeh opening interesting hai. Find similar ads.", { capture: sunscreenCapture }).scope.category).toBe("sunscreen");
+    expect(create("find ads like this one", { capture: { id: "c2", title: "Zepto 10-minute delivery ad" } }).scope.category).toBe("zepto 10-minute delivery");
+  });
+
+  it("the demo sentence still works", () => {
+    const op = create("Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.", { capture: sunscreenCapture });
+    expect(op.scope).toMatchObject({ category: "sunscreen", topics: ["white cast"], captureId: "cap_sample" });
+  });
+
+  it.each([
+    ["show me ads for running shoes and what customers say about sizing", "running shoes"],
+    ["Find similar food delivery app ads", "food delivery app"],
+    ["ads about project management software and check complaints", "project management software"],
+    ["I liked the Zomato ad, find similar ads", "zomato"],
+    ["find electric scooter ads and see what customers complain about", "electric scooter"],
+    ["any good ads for a home loan?", "home loan"],
+  ])("%s -> %s", (text, subject) => {
+    expect(create(text, { capture: sunscreenCapture }).scope.category).toBe(subject);
+    expect(create(text).scope.category).toBe(subject);
+  });
+
+  it("asks, in general terms, when there is no subject to find", () => {
+    for (const text of ["find similar ads", "can you check this for me", "what do customers say"]) {
+      const op = compileRules(text);
+      expect(op.operation).toBe("clarify");
+      if (op.operation === "clarify") {
+        expect(op.question).not.toMatch(/sunscreen|moisturi|face wash|serum/i);
+        expect(op.options).toEqual([]);
+      }
+    }
+  });
+
+  it("recognises when the user points at the capture, and when they do not", () => {
+    for (const yes of ["find more like this", "yeh opening interesting hai", "isi jaisa ad dikhao", "what is this?", "similar to this ad", "is video jaise ads"]) {
+      expect(extract(yes).refersToCapture, yes).toBe(true);
+    }
+    for (const no of ["I really like the Indiranagar ka gunda hai credit ad", "find ads for running shoes", "this credit card ad is great, find similar", "show me sunscreen ads"]) {
+      expect(extract(no).refersToCapture, no).toBe(false);
+    }
+  });
+
+  it("subjectFrom gives up rather than invent a subject", () => {
+    expect(subjectFrom("find similar ads")).toBeUndefined();
+    expect(subjectFrom("ads for")).toBeUndefined();
+    expect(subjectFrom("the ad")).toBeUndefined();
+  });
+
+  describe("the model never sees the capture's words unless the user points at it", () => {
+    const recorder = () => {
+      const seen: CompileContext[] = [];
+      const m: IntentModel = {
+        name: "rec",
+        propose: async (_t, ctx) => {
+          seen.push(ctx);
+          return { operation: "create_investigation", scope: { objective: "x", market: "IN", category: ctx.capture?.title ? "sunscreen" : "credit card app", topics: ctx.capture?.selectedText ? ["white cast"] : [], brandOrigin: "any", currency: "INR", exclude: [] }, requestedTasks: ["comparable_ads"] };
+        },
+      };
+      return { m, seen };
+    };
+
+    it("naming its own subject: the capture text is withheld, so nothing is copied from it", async () => {
+      const { m, seen } = recorder();
+      const r = await compile("I really like the Indiranagar का गुंडा है credit ad. Can you see if there are similar ads?", { capture: sunscreenCapture }, m);
+      expect(seen[0]!.capture).toEqual({ id: "cap_sample" });
+      expect(r.op.operation).toBe("create_investigation");
+      if (r.op.operation === "create_investigation") {
+        expect(r.op.scope.category).toBe("credit card app");
+        expect(r.op.scope.topics).toEqual([]);
+        expect(r.op.scope.captureId).toBe("cap_sample");
+      }
+    });
+
+    it("pointing at the capture: the model gets all of it", async () => {
+      const { m, seen } = recorder();
+      await compile("find more like this", { capture: sunscreenCapture }, m);
+      expect(seen[0]!.capture).toEqual(sunscreenCapture);
+    });
   });
 });
