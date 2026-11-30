@@ -88,6 +88,9 @@ export function Landing() {
         </nav>
         <div className="nav-end">
           <SoundToggle />
+          <a className="btn btn-quiet nav-quiet" href="/app/sign-in?demo=1">
+            See the demo
+          </a>
           <a className="btn btn-primary" href="/app/sign-in">
             Sign in
           </a>

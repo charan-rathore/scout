@@ -462,6 +462,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Read-only demo workspace for visitors (ACC-03)
+
+- `SCOUT_DEMO_PROJECT` names one workspace that signed-out visitors may read (GET/HEAD only); any change is refused with "This is a read-only demo". Other workspaces still need sign-in. `/v1/auth/session` adds the demo's public summary (name, link, language, goal; never members or email) when signed out.
+- Web: "See the demo" in the landing nav and "See a demo workspace" on the sign-in page open it; every header then shows "Demo · <name> · read-only" with a Sign in button.
+- Demo data: the owner's account workspace `ajantasweets.com` (profile, 1 investigation with 12 evidence cards, storyboard with 6 images, approval, rendered video), found with a read-only query.
+- Verified: `apps/api/test/demo-workspace.test.ts` (read allowed, write 403, other workspaces 401, no demo unless configured, setting validated), accounts and public-AI suites, typecheck. Not verified in a browser against production. Owner action: set `SCOUT_DEMO_PROJECT` in Vercel and redeploy.
+
 ### 2026-11-30 · Claude (Opus 5.5) · README diagram, aligned and short (DOCS-05)
 
 - Rebuilt the "how Scout works" diagram the team drafted elsewhere, on one grid: four columns with 72 px gutters, each outside card centred on the runtime step it talks to, so arrows are straight (three have one elbow) and nothing crosses; every bottom edge ends on the same line. One title and at most one short line per card; one icon style (40 px badges, same offset everywhere). The four "what you see today" tiles are identical 16:9 frames captured from the app on the recorded live fixture.

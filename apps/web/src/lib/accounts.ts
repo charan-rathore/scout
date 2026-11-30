@@ -13,7 +13,7 @@ const apiBase = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
 export type AccountSession =
   | { enabled: false }
-  | { enabled: true; signedIn: false }
+  | { enabled: true; signedIn: false; demo?: WorkspaceSummary }
   | { enabled: true; signedIn: true; accountType: AccountType | null; agencyName: string | null; workspaces: WorkspaceSummary[] };
 
 let workspace: WorkspaceSummary | undefined;

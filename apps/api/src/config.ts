@@ -33,6 +33,8 @@ const Env = z.object({
   /** Turn on only for the hosted gateway: per-IP and daily caps on the /v1/ai routes. */
   AI_GATEWAY_LIMITS: z.enum(["on", "off"]).default("off"),
   /** Hosted gateway only: let signed-out clients call /v1/ai/*, so a keyless `docker compose up` still gets cloud speech. Needs AI_GATEWAY_LIMITS=on. */
+  /** One workspace signed-out visitors may open read-only, from the sign-in page ("See a demo workspace"). Writes are refused. */
+  SCOUT_DEMO_PROJECT: z.string().regex(/^[A-Za-z0-9_-]{2,60}$/).optional(),
   AI_GATEWAY_PUBLIC: z.enum(["on", "off"]).default("off"),
   AI_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(20),
   AI_DAILY_CALLS: z.coerce.number().int().positive().default(1500),
