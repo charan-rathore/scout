@@ -25,6 +25,8 @@ import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes } from "./phone.js";
 import { registerOnboardingRoutes } from "./onboarding.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
+import { registerCreativeRoutes } from "./creative.js";
+import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 
@@ -82,6 +84,7 @@ export interface AppDeps {
   logger?: boolean;
   /** Business onboarding: where profiles are kept, and how a link is read (Treg live, or the replay sample). Absent tools = the route answers 503. */
   profiles?: ProfileRepo;
+  storyboards?: StoryboardRepo;
   onboardingTools?: OnboardingTools;
   /** Per-project provider response cache; defaults to in-process memory. */
   cacheFor?: (projectId: string) => ResponseCache;
@@ -255,12 +258,25 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
   await registerOnboardingRoutes(app, {
     project,
     enterRun,
     tools: deps.onboardingTools,
     ai: deps.ai,
-    profiles: deps.profiles ?? new MemoryProfiles(),
+    profiles: deps.profiles ?? defaultProfiles,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
+  await registerCreativeRoutes(app, {
+    project,
+    enterRun,
+    view,
+    ai: deps.ai,
+    profiles: deps.profiles ?? defaultProfiles,
+    storyboards: deps.storyboards ?? new MemoryStoryboards(),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },

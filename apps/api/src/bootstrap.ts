@@ -6,6 +6,7 @@ import { sslFor } from "./db-ssl.js";
 import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
 import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
+import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -62,6 +63,7 @@ export async function bootstrap(o: BootstrapOptions) {
         ? createReplayTools(o.onboardingFixture())
         : undefined;
   const profiles = sql ? new SqlProfiles(sql.db) : new MemoryProfiles();
+  const storyboards = sql ? new SqlStoryboards(sql.db) : new MemoryStoryboards();
 
   const aiStack = await ai(cfg, sql?.db);
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
@@ -82,6 +84,7 @@ export async function bootstrap(o: BootstrapOptions) {
     aiLimits: aiStack.limits,
     runLimits,
     profiles,
+    storyboards,
     onboardingTools,
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
