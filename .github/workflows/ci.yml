@@ -51,6 +51,39 @@ jobs:
         with:
           name: scout-vercel-smoke
           path: ${{ runner.temp }}/scout-smoke/*.png
+  compose-smoke:
+    runs-on: ubuntu-24.04
+    env:
+      SCOUT_MODE: replay
+      SCOUT_AI_GATEWAY_URL: ""
+      SCOUT_REPLAY_LATENCY_MS: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start judge's keyless Compose setup
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: Check API mode and persistent local store
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/v1/health | python -c 'import json,sys; h=json.load(sys.stdin); assert h["ok"] and h["mode"] == "replay", h; assert "pglite" in h["store"].lower(), h'
+          curl --fail --silent --show-error http://127.0.0.1:8080/v1/ai/capabilities | python -c 'import json,sys; h=json.load(sys.stdin); assert h["transcribe"] == "off", h'
+      - run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Reuse existing desktop and mobile browser smoke
+        run: python scripts/e2e-vercel.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-compose"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scout-compose-smoke
+          path: ${{ runner.temp }}/scout-compose/*.png
+      - name: Inspect failure
+        if: failure()
+        run: docker compose logs --tail 80
+      - name: Stop disposable CI stack
+        if: always()
+        run: docker compose down -v
   python:
     runs-on: ubuntu-latest
     defaults:

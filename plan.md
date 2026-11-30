@@ -327,6 +327,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | VOICE-06 | P0 | Prevent late speech playback after cancellation or a newer reply | ChatGPT | VOICE-01 | review | Deferred speech response ordering, cancellation and fallback regression tests |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
+| SUB-02 | P0 | Judge-facing credential manifest and keyless Compose CI | ChatGPT | DOCKER-01 | review | All feature-level env names documented; existing packaged browser smoke also runs against Docker Compose with gateway disabled |
 | EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
 
 ### Phase 7: export
@@ -461,6 +462,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Verified: `pnpm check`; the provider against a fake fetch (request body, link-ready polling, inline data, errors, key redaction); the job layer (price shown, one clip per shot with the visual brief, cache reuse, cap stop, fallback with refund); the real renderer with real ffmpeg (clips used, short clip held, clip audio absent from the output); and **one real Omni call** (3 s, 360p, about $0.07): the response shape matched, the file downloaded after its state became ACTIVE, and a full 30 s reel composed from that real clip at 720x1280 with Hindi captions, inspected frame by frame.
 - Not verified: a real 720p, multi-shot render on Vercel (generation time, the 300 s limit with six or more shots), real photos as input (provider safety rules), and the price at 720p for a full video. The owner turns it on with the settings in `docs/render.md` and runs the first one.
 - Next: if long renders hit the 300 s limit, move clip generation to a worker; per-shot "regenerate this clip"; the usage ledger (COST-01).
+### 2026-11-30 · ChatGPT · SUB-02 reproducible judge setup
+- **Changed:** README feature-level credential/optional runtime table, actual Compose forwarding boundaries and verified baseline CI link; added a keyless Docker Compose CI job reusing the existing Chromium smoke test. No runtime or dependency changes.
+- **Verified:** read the pinned main 7bbe000 config, .env.example, Dockerfile, Compose and browser smoke; existing main CI 46412525914 passed 402 Vitest tests, Python and Vercel packaged smoke. Owner-workspace health returns replay with ephemeral memory; not a persistence or real-mic check.
+- **Pending:** candidate CI, independent review, actual human Wispr and mic recording, YouTube and deck submission. Do not claim new Compose CI passed before results exist.
+
 
 ### 2026-11-30 · Claude · Approve a storyboard, then render the video (RENDER-01)
 
