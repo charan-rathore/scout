@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
+import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
@@ -100,11 +101,12 @@ export function StoryboardPage() {
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""} placeholder={context?.view.revision.scope.objective.slice(0, 160)} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""}
+          placeholder={currentWorkspace()?.goal ?? context?.view.revision.scope.objective.slice(0, 160)} />
       </label>
       <label className="creative-field">
         Voice-over language
-        <select name="language" defaultValue={current?.language ?? "en-IN"}>
+        <select name="language" defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
         </select>

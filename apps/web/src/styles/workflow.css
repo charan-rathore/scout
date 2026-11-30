@@ -97,6 +97,21 @@
   border: 1px solid var(--rule);
   border-radius: var(--r-surface);
 }
+.account-bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px max(20px, calc((100% - 1120px) / 2));
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-2);
+}
+.account-bar label { min-width: 0; width: min(100%, 240px); }
+.account-bar .btn { min-height: 44px; }
+.account-form fieldset { display: grid; width: 100%; min-width: 0; gap: 12px; margin: 0; padding: 0; border: 0; }
+.account-form button { justify-self: start; }
+.account-bring { display: flex; align-items: center; min-height: 44px; gap: 9px; font-size: var(--t-sm); }
+.account-bring input { accent-color: var(--forest); }
 .creative-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);

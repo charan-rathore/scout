@@ -8,8 +8,11 @@ const Env = z.object({
   SCOUT_MODE: z.enum(["replay", "live"]).default("replay"),
   SCOUT_REPLAY_FIXTURE: z.string().optional(),
   SCOUT_REPLAY_LATENCY_MS: z.coerce.number().int().min(0).default(700),
-  /** Optional shared secret. When set, every /v1 request needs `Authorization: Bearer <key>`. */
+  /** Shared key for legacy project routes and server-to-server AI gateway requests. */
   SCOUT_API_KEY: z.string().optional(),
+  SCOUT_AUTH_ORIGIN: z.url().optional(),
+  SUPABASE_AUTH_URL: z.url().optional(),
+  SUPABASE_AUTH_PUBLISHABLE_KEY: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   DATABASE_URL: z.string().optional(),
   /** Connections one API process may hold. A serverless host runs many processes against a pooler with a small total (Supabase session mode: 15), so keep this low there. */
@@ -50,6 +53,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // unset variables as "". An empty value means "not set", never "the empty string".
   const present = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== ""));
   const c = Env.parse(present);
+  if (c.SCOUT_AUTH_ORIGIN || c.SUPABASE_AUTH_URL || c.SUPABASE_AUTH_PUBLISHABLE_KEY) {
+    if (!c.SCOUT_AUTH_ORIGIN || !c.SUPABASE_AUTH_URL || !c.SUPABASE_AUTH_PUBLISHABLE_KEY) {
+      throw new Error("Google sign-in needs SCOUT_AUTH_ORIGIN, SUPABASE_AUTH_URL and SUPABASE_AUTH_PUBLISHABLE_KEY.");
+    }
+    for (const value of [c.SCOUT_AUTH_ORIGIN, c.SUPABASE_AUTH_URL]) {
+      const url = new URL(value);
+      const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if ((url.protocol !== "https:" && !(loopback && url.protocol === "http:")) || url.href !== `${url.origin}/`) {
+        throw new Error("Scout and Supabase auth origins must be bare HTTPS origins or local HTTP origins.");
+      }
+    }
+  }
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
   }
