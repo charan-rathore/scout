@@ -303,8 +303,11 @@
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
-.ask-hint kbd,
-.ask-live kbd {
+.ask-hints { display: grid; }
+.ask-hints > span { grid-area: 1 / 1; }
+.ask-hints:not([data-listening="true"]) .ask-live,
+.ask-hints[data-listening="true"] .ask-hint { visibility: hidden; }
+.ask-hint kbd {
   display: inline-block;
   min-width: 1.6em;
   padding: 1px 5px;

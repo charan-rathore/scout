@@ -4,27 +4,11 @@
  * rival block-print studio's reel from Jaipur: a carved wooden block stamping indigo motifs onto cotton,
  * the kind of opening a seller stops scrolling for. The scrubber marks 0:03, the second Scout froze.
  *
- * Brand, handle and numbers are invented (labelled on the set as an illustration).
+ * The set labels the brand and handle as an illustration.
  */
 export const PHONE = { w: 236, h: 492 };
 /** Where the captured moment sits on the scrubber, in phone coordinates (threads start here). */
 export const PHONE_PIN = { x: 18 + (PHONE.w - 36) * 0.2, y: PHONE.h - 30 };
-
-const Heart = () => (
-  <svg viewBox="0 0 24 24" aria-hidden>
-    <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
-  </svg>
-);
-const Bubble = () => (
-  <svg viewBox="0 0 24 24" aria-hidden>
-    <path d="M20.5 11.6a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 20.5 11.6z" />
-  </svg>
-);
-const Send = () => (
-  <svg viewBox="0 0 24 24" aria-hidden>
-    <path d="M21 3 3 10.2l7 2.8 2.8 7L21 3zM10 13l5-5" />
-  </svg>
-);
 
 export function AdPhone({ captured }: { captured: boolean }) {
   return (
@@ -120,26 +104,10 @@ export function AdPhone({ captured }: { captured: boolean }) {
             <path d="M8.5 6 10 3.8h4L15.5 6" />
           </svg>
         </div>
-        <div className="ph-rail" aria-hidden>
-          <span>
-            <Heart />
-            12.4K
-          </span>
-          <span>
-            <Bubble />
-            318
-          </span>
-          <span>
-            <Send />
-            2.1K
-          </span>
-          <i className="ph-disc" />
-        </div>
         <div className="ph-meta">
           <p className="ph-who">
             <i className="ph-avatar" />
             <b>sanganer.studio</b>
-            <span className="ph-follow">Follow</span>
           </p>
           <p className="ph-sponsored">Sponsored</p>
           <p className="ph-caption">Every kurta stamped by hand in Sanganer, Jaipur 🪵 indigo dabu, cotton…</p>

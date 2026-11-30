@@ -77,13 +77,13 @@ export function Landing() {
               <p className="receipt-q">“Colour ran in the first wash. Was it even hand block?”</p>
               <dl>
                 <dt>Source</dt>
-                <dd>reddit.com/r/IndianFashionAddicts</dd>
+                <dd>Illustrative customer comment</dd>
                 <dt>Found by</dt>
                 <dd>Treg · Reddit search</dd>
                 <dt>Retrieved</dt>
                 <dd className="num">29 Nov 2026, 18:04</dd>
                 <dt>Mode</dt>
-                <dd>Live search</dd>
+                <dd>Fictional example</dd>
                 <dt>Why it's here</dt>
                 <dd>Doubts “hand block”, your angle</dd>
               </dl>

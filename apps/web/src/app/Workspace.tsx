@@ -512,15 +512,14 @@ export function Workspace() {
               }}
             />
             <div className="ask-row">
-              {listening ? (
+              <div className="ask-hints" data-listening={listening}>
                 <span className="ask-live" role="status">
                   <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
                 </span>
-              ) : (
                 <span className="ask-hint">
                   Press <kbd>/</kbd> from anywhere, then hold your Wispr Flow key and speak. <kbd>⌘</kbd> <kbd>Enter</kbd> sends.
                 </span>
-              )}
+              </div>
               <label className="budget" title="The most provider searches this instruction may make. The server's own cap still applies.">
                 <span>Search budget</span>
                 <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>

@@ -3,53 +3,10 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { Pose } from "./skater-rig";
 
 /**
- * The skater in 3D: an original character modelled from primitives, lit with a three-band toon
- * ramp and drawn with an inverted-hull ink outline (the "cel" look of animated films and
- * motion-graphics spots). Nothing is loaded from the network; the whole rig is built here.
- *
- * Rig: joints are plain points computed every frame. Legs and arms are two-bone IK chains with a
- * pole vector, so knees point forward and elbows out. Each bone is a capsule stretched between
- * two joints. The board is a real kicktail deck (extruded side profile) with trucks and wheels.
- *
- * Space: +x along the board (forward), +y up, +z toward the viewer. The rider stands side-on in
- * a regular stance, chest turned toward the camera, like a skater in a three-quarter shot.
- * Units are centimetres; the rider is about 165 cm tall.
+ * The rig uses an ID mask whose edges are drawn over the set. Legs and arms use
+ * two-bone IK and the pose drives both this renderer and the 2D fallback.
+ * Coordinates are in centimetres: +x forward, +y up, +z toward the viewer.
  */
-
-const INK = 0x141414;
-const C = {
-  hoodie: 0xffc233,
-  hood: 0xf2b21f,
-  pants: 0x2b3a8c,
-  shoe: 0xfff6ea,
-  sole: 0xd6195f,
-  skin: 0xb8764c,
-  hair: 0x1d1410,
-  phones: 0x141414,
-  deck: 0xd6195f,
-  grip: 0x1d0c13,
-  truck: 0xb9bcc6,
-  wheel: 0xfff6ea,
-};
-
-function toonRamp() {
-  const data = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]);
-  const t = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.needsUpdate = true;
-  return t;
-}
-
-/** Inverted hull: the same geometry, pushed out along its normals and drawn back-faces only. */
-function outlineMaterial(width: number) {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: { w: { value: width }, color: { value: new THREE.Color(INK) } },
-    vertexShader: `uniform float w; void main(){ vec3 p = position + normal * w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0); }`,
-    fragmentShader: `uniform vec3 color; void main(){ gl_FragColor = vec4(color,1.0); }`,
-  });
-}
-
 type V3 = THREE.Vector3;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = v3(0, 1, 0);
@@ -74,15 +31,7 @@ export interface Skater3D {
   dispose: () => void;
 }
 
-export interface Skater3DOptions {
-  /** "line": only the drawn outline shows (a cut-out mask; the set shows through the body). "toon": shaded and inked. */
-  style?: "line" | "toon";
-  /** outline colour in line mode */
-  line?: number;
-}
-
-export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions = {}): Skater3D | null {
-  const style = opts.style ?? "line";
+export function createSkater3D(canvas: HTMLCanvasElement): Skater3D | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true });
@@ -93,12 +42,6 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const ramp = toonRamp();
-  const hemi = new THREE.HemisphereLight(0xfff3e0, 0x6a1030, 1.1);
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(-120, 260, 220);
-  scene.add(hemi, key);
-
   // three-quarter camera, slightly above, orthographic so the outline weight is constant
   const half = 104;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 1, 2000);
@@ -107,23 +50,11 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
 
   const root = new THREE.Group();
   scene.add(root);
-  const mats = new Map<number, THREE.MeshToonMaterial>();
-  const toon = (color: number) => {
-    let m = mats.get(color);
-    if (!m) mats.set(color, (m = new THREE.MeshToonMaterial({ color, gradientMap: ramp })));
-    return m;
-  };
-  const outlines: THREE.ShaderMaterial[] = [];
-  /** Adds a mesh with its ink hull. `ow` is outline width in cm. */
-  const part = (geo: THREE.BufferGeometry, color: number, parent: THREE.Object3D = root, ow = 1.25) => {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(geo, toon(color));
-    const om = outlineMaterial(ow);
-    outlines.push(om);
-    const o = new THREE.Mesh(geo, om);
-    g.add(o, m);
-    parent.add(g);
-    return g;
+  const initialMaterial = new THREE.MeshBasicMaterial();
+  const part = (geometry: THREE.BufferGeometry, parent: THREE.Object3D = root) => {
+    const mesh = new THREE.Mesh(geometry, initialMaterial);
+    parent.add(mesh);
+    return mesh;
   };
 
   // ---------- board: a kicktail deck from its side profile, extruded across its width
@@ -143,16 +74,15 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
   prof.closePath();
   const deckGeo = new THREE.ExtrudeGeometry(prof, { depth: 20, bevelEnabled: true, bevelSize: 0.6, bevelThickness: 0.6, bevelSegments: 2, curveSegments: 10 });
   deckGeo.translate(0, 0, -10);
-  part(deckGeo, C.deck, boardFlip, 0.9);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(60, 0.4, 19), toon(C.grip));
+  part(deckGeo, boardFlip);
+  const grip = part(new THREE.BoxGeometry(60, 0.4, 19), boardFlip);
   grip.position.set(0, 9.75, 0);
-  boardFlip.add(grip);
   const wheels: THREE.Object3D[] = [];
   for (const x of [-22, 22]) {
-    const truck = part(new RoundedBoxGeometry(5, 3.4, 15, 2, 0.8), C.truck, boardFlip, 0.7);
+    const truck = part(new RoundedBoxGeometry(5, 3.4, 15, 2, 0.8), boardFlip);
     truck.position.set(x, 6, 0);
     for (const z of [-8.2, 8.2]) {
-      const w = part(new THREE.CylinderGeometry(3, 3, 3.4, 18).rotateX(Math.PI / 2), C.wheel, boardFlip, 0.7);
+      const w = part(new THREE.CylinderGeometry(3, 3, 3.4, 18).rotateX(Math.PI / 2), boardFlip);
       w.position.set(x, 3, z);
       wheels.push(w);
     }
@@ -164,7 +94,7 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
    * quadratic Bézier through the middle joint, so knees and elbows bend as a curve, like fabric over
    * a joint, not two sticks with a ball between them. Topology is fixed; only positions are rewritten.
    */
-  const limb = (r0: number, r1: number, color: number) => {
+  const limb = (r0: number, r1: number) => {
     const SEG = 18, RAD = 14;
     const geo = new THREE.BufferGeometry();
     const pos = new Float32Array((SEG + 1) * RAD * 3);
@@ -176,7 +106,7 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
       }
     geo.setIndex(idx);
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const g = part(geo, color);
+    part(geo);
     const P = v3(), T = v3(), N = v3(), B = v3(), tmp = v3();
     return (a: V3, m: V3, c: V3) => {
       // control point that makes the curve pass through m at t = 0.5
@@ -202,49 +132,44 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
         }
       }
       geo.attributes.position!.needsUpdate = true;
-      geo.computeVertexNormals();
       geo.computeBoundingSphere();
     };
   };
-  const legF = limb(8, 6.2, C.pants), legB = limb(8, 6.2, C.pants);
-  const armF = limb(5.4, 4.4, C.hoodie), armB = limb(5.4, 4.4, C.hood);
-  const torso = part(new RoundedBoxGeometry(30, 48, 21, 4, 9), C.hoodie);
-  torso.traverse((o) => (o.userData.g = "torso"));
-  const hood = part(new THREE.TorusGeometry(9, 3.6, 10, 20, Math.PI * 1.2), C.hood);
-  hood.traverse((o) => (o.userData.g = "torso"));
-  const pelvis = part(new RoundedBoxGeometry(27, 14, 19, 3, 6), C.pants);
-  const neck = part(new THREE.CylinderGeometry(4, 4.4, 7, 12), C.skin);
-  const head = part(new THREE.SphereGeometry(13, 28, 20).scale(1, 1.1, 1), C.skin, root, 1.15);
-  head.traverse((o) => (o.userData.g = "head"));
+  const legF = limb(8, 6.2), legB = limb(8, 6.2);
+  const armF = limb(5.4, 4.4), armB = limb(5.4, 4.4);
+  const torso = part(new RoundedBoxGeometry(30, 48, 21, 4, 9));
+  torso.userData.g = "torso";
+  const hood = part(new THREE.TorusGeometry(9, 3.6, 10, 20, Math.PI * 1.2));
+  hood.userData.g = "torso";
+  const pelvis = part(new RoundedBoxGeometry(27, 14, 19, 3, 6));
+  const neck = part(new THREE.CylinderGeometry(4, 4.4, 7, 12));
+  const head = part(new THREE.SphereGeometry(13, 28, 20).scale(1, 1.1, 1));
+  head.userData.g = "head";
   const face = new THREE.Group();
   head.add(face);
   const eye = (x: number) => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), new THREE.MeshBasicMaterial({ color: INK }));
+    const e = part(new THREE.SphereGeometry(1.3, 10, 8), face);
     e.userData.solid = true;
     e.position.set(x, 0.5, 12.2);
-    face.add(e);
   };
   eye(-4.2);
   eye(4.2);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 10), toon(C.skin));
+  const nose = part(new THREE.SphereGeometry(2.1, 12, 10), face);
   nose.position.set(0, -2.6, 13);
   nose.userData.g = "head";
-  face.add(nose);
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(3, 0.55, 6, 14, Math.PI * 0.8), new THREE.MeshBasicMaterial({ color: INK }));
+  const smile = part(new THREE.TorusGeometry(3, 0.55, 6, 14, Math.PI * 0.8), face);
   smile.userData.solid = true;
   smile.rotation.z = Math.PI * 1.1;
   smile.position.set(0, -6.2, 12);
-  face.add(smile);
   // hair: a swept, tousled crop built from overlapping clumps (one outline group, so only its outer shape is drawn)
   const hair = new THREE.Group();
   head.add(hair);
   const clump = (x: number, y: number, z: number, sx: number, sy: number, sz: number, rx: number, rz: number) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), toon(C.hair));
+    const m = part(new THREE.SphereGeometry(1, 16, 12), hair);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.rotation.set(rx, 0, rz);
     m.userData.g = "hair";
-    hair.add(m);
   };
   clump(0, 6, -2, 13.6, 9.5, 13.6, 0, 0); // the cap of hair over the crown and back
   clump(-3, 10.5, 6, 6, 4.2, 7, -0.5, 0.4); // fringe sweeping up and back
@@ -257,42 +182,38 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
   clump(-11, 3.5, -4, 3.6, 6.5, 5, 0, 0.3); // over the ears
   clump(11, 3.5, -4, 3.6, 6.5, 5, 0, -0.3);
   // headphones resting round the neck: a skater's detail, and a nod to working by voice
-  const phones = part(new THREE.TorusGeometry(9, 1.6, 8, 24, Math.PI * 1.25).rotateX(Math.PI / 2).rotateY(Math.PI * 0.62), C.phones, root, 0.8);
-  const cupL = part(new THREE.CylinderGeometry(3.6, 3.6, 2.6, 16).rotateX(Math.PI / 2), C.phones, phones, 0.8);
+  const phones = part(new THREE.TorusGeometry(9, 1.6, 8, 24, Math.PI * 1.25).rotateX(Math.PI / 2).rotateY(Math.PI * 0.62));
+  const cupL = part(new THREE.CylinderGeometry(3.6, 3.6, 2.6, 16).rotateX(Math.PI / 2), phones);
   cupL.position.set(-8, 0, 4);
-  const cupR = part(new THREE.CylinderGeometry(3.6, 3.6, 2.6, 16).rotateX(Math.PI / 2), C.phones, phones, 0.8);
+  const cupR = part(new THREE.CylinderGeometry(3.6, 3.6, 2.6, 16).rotateX(Math.PI / 2), phones);
   cupR.position.set(8, 0, 4);
   // tailoring that the outline picks up: sleeve cuffs, flared pant hems, hoodie drawstrings, brows and an ear
-  const cuffF = part(new THREE.CylinderGeometry(5.6, 5.2, 4, 16), C.hood);
-  const cuffB = part(new THREE.CylinderGeometry(5.6, 5.2, 4, 16), C.hood);
-  const hemF = part(new THREE.CylinderGeometry(7.4, 8.8, 7, 18), C.pants);
-  const hemB = part(new THREE.CylinderGeometry(7.4, 8.8, 7, 18), C.pants);
+  const cuffF = part(new THREE.CylinderGeometry(5.6, 5.2, 4, 16));
+  const cuffB = part(new THREE.CylinderGeometry(5.6, 5.2, 4, 16));
+  const hemF = part(new THREE.CylinderGeometry(7.4, 8.8, 7, 18));
+  const hemB = part(new THREE.CylinderGeometry(7.4, 8.8, 7, 18));
   const strings = [-3.5, 3.5].map((x) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 11, 6), new THREE.MeshBasicMaterial({ color: INK }));
+    const m = part(new THREE.CylinderGeometry(0.55, 0.55, 11, 6));
     m.userData.solid = true;
     m.userData.dx = x;
-    root.add(m);
     return m;
   });
   for (const x of [-4.4, 4.4]) {
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(4, 0.8, 0.8), new THREE.MeshBasicMaterial({ color: INK }));
+    const brow = part(new THREE.BoxGeometry(4, 0.8, 0.8), face);
     brow.userData.solid = true;
     brow.position.set(x, 4.6, 12.4);
     brow.rotation.z = x < 0 ? 0.12 : -0.12;
-    face.add(brow);
   }
-  const ear = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.5, 6, 12, Math.PI * 1.2), new THREE.MeshBasicMaterial({ color: INK }));
+  const ear = part(new THREE.TorusGeometry(2.6, 0.5, 6, 12, Math.PI * 1.2), head);
   ear.userData.solid = true;
   ear.position.set(-12.4, -1, 1);
   ear.rotation.set(0, Math.PI / 2, Math.PI * 0.6);
-  head.add(ear);
-  const handF = part(new THREE.SphereGeometry(4, 14, 10), C.skin);
-  const handB = part(new THREE.SphereGeometry(4, 14, 10), C.skin);
+  const handF = part(new THREE.SphereGeometry(4, 14, 10));
+  const handB = part(new THREE.SphereGeometry(4, 14, 10));
   const shoe = () => {
-    const s = part(new RoundedBoxGeometry(27, 10, 12, 3, 4), C.shoe);
-    const sole = new THREE.Mesh(new RoundedBoxGeometry(27.4, 2.6, 12.4, 2, 1), toon(C.sole));
+    const s = part(new RoundedBoxGeometry(27, 10, 12, 3, 4));
+    const sole = part(new RoundedBoxGeometry(27.4, 2.6, 12.4, 2, 1), s);
     sole.position.y = -4.2;
-    s.add(sole);
     return s;
   };
   const shoeF = shoe(), shoeB = shoe();
@@ -395,23 +316,19 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
   const groups = new Map<string, number>();
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    if (o.material instanceof THREE.ShaderMaterial) {
-      o.userData.hull = true;
-      return;
-    }
     const key = (o.userData.g as string | undefined) ?? o.uuid;
     if (!groups.has(key)) groups.set(key, groups.size + 1);
     const id = groups.get(key)!;
     // spread ids over the colour cube so neighbours differ clearly; white is reserved for solid details
     const c = o.userData.solid ? new THREE.Color(1, 1, 1) : new THREE.Color(((id * 47) % 251) / 255, ((id * 113) % 241) / 255, ((id * 199) % 239) / 255 * 0.9);
-    o.userData.toonMat = o.material;
-    o.userData.idMat = new THREE.MeshBasicMaterial({ color: c });
+    o.material = new THREE.MeshBasicMaterial({ color: c });
   });
+  initialMaterial.dispose();
   const quadScene = new THREE.Scene();
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const edge = new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { tId: { value: rt.texture }, texel: { value: new THREE.Vector2(1, 1) }, w: { value: 1.6 }, color: { value: new THREE.Color(opts.line ?? 0xfff6ea) } },
+    uniforms: { tId: { value: rt.texture }, texel: { value: new THREE.Vector2(1, 1) }, w: { value: 1.6 }, color: { value: new THREE.Color(0xfff6ea) } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: `
       uniform sampler2D tId; uniform vec2 texel; uniform float w; uniform vec3 color; varying vec2 vUv;
@@ -431,27 +348,16 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
         gl_FragColor = vec4(color, clamp(e / 5.0, 0.0, 1.0));
       }`,
   });
-  quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edge));
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edge);
+  quadScene.add(quad);
 
   const draw = () => {
-    if (style === "toon") return void renderer.render(scene, cam);
-    scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      if (o.userData.hull) o.visible = false;
-      else if (o.userData.idMat) o.material = o.userData.idMat;
-    });
     renderer.setRenderTarget(rt);
-    renderer.setClearColor(0x000000, 0);
     renderer.clear();
     renderer.render(scene, cam);
     renderer.setRenderTarget(null);
     renderer.clear();
     renderer.render(quadScene, quadCam);
-    scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      if (o.userData.hull) o.visible = true;
-      else if (o.userData.toonMat) o.material = o.userData.toonMat;
-    });
   };
 
   let size = 0;
@@ -464,9 +370,6 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
     rt.setSize(px, px);
     edge.uniforms.texel!.value.set(1 / px, 1 / px);
     edge.uniforms.w!.value = Math.max(2, px / 170) * 1.3;
-    // keep the ink line about 1.6 device pixels wide whatever the canvas size
-    const cmPerPx = (half * 2) / px;
-    for (const o of outlines) o.uniforms.w!.value = Math.max(0.9, cmPerPx * 3.4);
   };
 
   return {
@@ -476,8 +379,13 @@ export function createSkater3D(canvas: HTMLCanvasElement, opts: Skater3DOptions 
     dispose: () => {
       renderer.dispose();
       rt.dispose();
+      edge.dispose();
+      quad.geometry.dispose();
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) o.geometry.dispose();
+        if (o instanceof THREE.Mesh && o.material instanceof THREE.Material) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
       });
     },
   };
