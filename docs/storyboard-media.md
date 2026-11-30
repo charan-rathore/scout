@@ -17,9 +17,9 @@ Scout requests one portrait 1K still using Gemini 3.1 Flash Image. It keeps gene
 
 ## Where stills are stored
 
-Without R2 settings, each still is saved as bytes in the `storyboard_images` table. With the four `CLOUDFLARE_*` R2 settings from `.env.example` (and a database), new stills are uploaded to a private R2 bucket, and the table keeps only the pointer and the generation lease. Stills saved earlier in Postgres stay readable and are copied across the first time they are read. If an upload fails, Scout keeps that image in Postgres so a paid generation is not lost. `GET /v1/health` reports `media` as `r2`, `postgres` or `memory`.
+Without R2 settings, each still is saved as bytes in the `storyboard_images` table. With `CLOUDFLARE_S3_ENDPOINT`, `CLOUDFLARE_ACCESS_KEY` and `CLOUDFLARE_SECRET_ACCESS_KEY` from `.env.example` (and a database; the bucket defaults to `scout-media`), new stills are uploaded to a private R2 bucket, and the table keeps only the pointer and the generation lease. Stills saved earlier in Postgres stay readable and are copied across the first time they are read. If an upload fails, Scout keeps that image in Postgres so a paid generation is not lost. `GET /v1/health` reports `media` as `r2`, `postgres` or `memory`.
 
-Keep the bucket private, with no `r2.dev` URL and no custom domain, and scope the S3 token to that one bucket: Scout serves each image through its own API after checking the project. Set all four variables or none, because a partial set stops the server at startup.
+Keep the bucket private, with no `r2.dev` URL and no custom domain, and scope the S3 token to that one bucket: Scout serves each image through its own API after checking the project. Set the three variables together or not at all, because a partial set stops the server at startup. `CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not used.
 
 ## Export a saved hosted storyboard
 
