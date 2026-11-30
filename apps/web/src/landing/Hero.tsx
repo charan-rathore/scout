@@ -143,6 +143,9 @@ export function Hero() {
             <b>History</b>
             <span className="is-on">Revision 2 · under ₹500</span>
             <span>Revision 1 · started</span>
+            <p className="peek-said">
+              <small>Said, 0:42</small>“Actually, only under ₹500. Keep the customer research.”
+            </p>
           </aside>
           <div className="peek-main">
             <div className="peek-diff">
