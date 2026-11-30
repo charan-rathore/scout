@@ -8,6 +8,8 @@ export interface LimitConfig {
   perIpPerMinute: number;
   dailyCalls: number;
   now?: () => number;
+  /** Separates this limiter's counters from another's in the shared table (the AI limiter uses none, to keep its existing rows). */
+  name?: string;
 }
 export type LimitResult = { ok: true } | { ok: false; reason: "rate" | "daily"; retryAfterSeconds: number };
 
@@ -56,15 +58,17 @@ export interface Limits {
 export interface SqlLike {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
 }
+/** The shared counter table (idempotent). Row level security is on with no policies, so Supabase's public API cannot touch it. */
+export async function ensureUsageTable(db: SqlLike): Promise<void> {
+  await db.query("create table if not exists ai_usage (bucket text primary key, n integer not null default 0, created_at timestamptz not null default now())");
+  await db.query("alter table ai_usage enable row level security");
+}
 export function createSqlLimits(db: SqlLike, cfg: LimitConfig): Limits {
   const now = cfg.now ?? Date.now;
   const memory = createLimits(cfg);
   let ready: Promise<void> | undefined;
   const ensure = () =>
-    (ready ??= (async () => {
-      await db.query("create table if not exists ai_usage (bucket text primary key, n integer not null default 0, created_at timestamptz not null default now())");
-      await db.query("alter table ai_usage enable row level security");
-    })().catch((e) => {
+    (ready ??= ensureUsageTable(db).catch((e) => {
       ready = undefined; // try again next call
       throw e;
     }));
@@ -73,17 +77,18 @@ export function createSqlLimits(db: SqlLike, cfg: LimitConfig): Limits {
     return Number(r.rows[0]?.n ?? 0);
   };
   const hash = (ip: string) => createHash("sha256").update(ip).digest("hex").slice(0, 16);
+  const ns = cfg.name ? `${cfg.name}:` : "";
   return {
     async check(ip: string): Promise<LimitResult> {
       const t = now();
       try {
         await ensure();
         const minute = Math.floor(t / 60_000);
-        if ((await bump(`m:${hash(ip)}:${minute}`)) > cfg.perIpPerMinute) {
+        if ((await bump(`${ns}m:${hash(ip)}:${minute}`)) > cfg.perIpPerMinute) {
           return { ok: false, reason: "rate", retryAfterSeconds: Math.max(1, 60 - Math.floor((t % 60_000) / 1000)) };
         }
         const day = new Date(t).toISOString().slice(0, 10);
-        if ((await bump(`d:${day}`)) > cfg.dailyCalls) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
+        if ((await bump(`${ns}d:${day}`)) > cfg.dailyCalls) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
         if (Math.random() < 0.01) await db.query("delete from ai_usage where created_at < now() - interval '2 days'").catch(() => undefined);
         return { ok: true };
       } catch {

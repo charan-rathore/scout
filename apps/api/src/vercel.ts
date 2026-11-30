@@ -18,7 +18,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     cfg: loadConfig(),
     fixture: () => fixture as unknown as ReplayFixture,
     background: (work) => waitUntil(work),
-    logger: false,
+    // Vercel keeps stdout, so structured request and error logs are the only trace of a failed background run.
+    logger: true,
   }).then(async (b) => {
     await b.app.ready();
     return b;

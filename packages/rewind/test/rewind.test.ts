@@ -267,4 +267,25 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     const c = await rw.create(P, createOp);
     await expect(rw.view("someone_else", c.investigation.id)).rejects.toMatchObject({ code: "not_found" });
   });
+
+  it("another project cannot cancel a run it does not own, and the owner still can", async () => {
+    const c = await rw.create(P, createOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    await expect(rw.cancelRunFor("someone_else", run.id)).rejects.toMatchObject({ code: "not_found" });
+    expect((await rw.getRun(run.id))!.status).toBe("running");
+    expect((await rw.cancelRunFor(P, run.id)).status).toBe("cancelled");
+  });
+
+  it("closes a run left open by a killed function, and only that run", async () => {
+    const c = await rw.create(P, createOp);
+    const finished = await completeRun(rw, c.investigation.id, 1, {});
+    const orphan = await rw.startRun(c.investigation.id, 1, "replay");
+    expect(await rw.closeStaleRuns(c.investigation.id, 60_000)).toEqual([]); // too young
+    const closed = await rw.closeStaleRuns(c.investigation.id, 60_000, Date.now() + 120_000);
+    expect(closed.map((r) => r.id)).toEqual([orphan.id]);
+    expect(closed[0]!.status).toBe("failed");
+    expect(closed[0]!.errors[0]!.message).toMatch(/interrupted/);
+    expect((await rw.getRun(finished.id))!.status).toBe("completed");
+    expect(await rw.closeStaleRuns(c.investigation.id, 60_000, Date.now() + 120_000)).toEqual([]); // idempotent
+  });
 });

@@ -28,6 +28,12 @@ const Env = z.object({
   AI_GATEWAY_LIMITS: z.enum(["on", "off"]).default("off"),
   AI_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(20),
   AI_DAILY_CALLS: z.coerce.number().int().positive().default(1500),
+  /** Per-visitor limits on starting or revising an investigation (each can spend research credits). */
+  RUN_LIMITS: z.enum(["on", "off"]).default("off"),
+  RUN_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(6),
+  RUN_DAILY_CALLS: z.coerce.number().int().positive().default(300),
+  /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
+  LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().positive().optional(),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
