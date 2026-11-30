@@ -4,10 +4,10 @@ Hand-drawn style (jittered double outlines, Poppins), the same visual language a
 diagram, built around Scout's own flow. Run: python3 scripts/architecture-diagram.py
 Then render a PNG with any headless browser (scripts write only the SVG).
 """
-import base64, math, random, html
+import base64, json, math, random, html
 
 random.seed(11)
-W, H = 2480, 1600
+W, H = 2480, 1990
 out: list[str] = []
 E = html.escape
 
@@ -68,6 +68,22 @@ def route(pts, dash=False):
         out.append(f'<path d="M{x2} {y2} L{x2 - 20*math.cos(a+sgn):.1f} {y2 - 20*math.sin(a+sgn):.1f}" stroke="#111" stroke-width="3" stroke-linecap="round"/>')
 
 
+LOGOS = json.load(open("/tmp/logos.json"))  # simple-icons paths (24x24), real brand marks
+SHOTS = json.load(open("/tmp/shots.json"))  # real Scout screens, captured on the recorded replay
+
+
+def logo(name, x, y, size=30, color=None):
+    L = LOGOS[name]
+    out.append(f'<g transform="translate({x} {y}) scale({size/24:.3f})"><path d="{L["path"]}" fill="{color or L["hex"]}"/></g>')
+
+
+def amazon(x, y, size=1.0):
+    """A plain amazon.in wordmark with the smile, set in type (no logo file available)."""
+    out.append(f'<g transform="translate({x} {y}) scale({size})"><text x="0" y="0" style="font:700 26px Arial,Helvetica,sans-serif;fill:#111;letter-spacing:-.5px">amazon</text>'
+               '<text x="96" y="0" style="font:500 18px Arial,Helvetica,sans-serif;fill:#111">.in</text>'
+               '<path d="M6 8q38 16 76 -2" fill="none" stroke="#ff9900" stroke-width="3.6" stroke-linecap="round"/><path d="M76 2l7 4-6 5" fill="none" stroke="#ff9900" stroke-width="3" stroke-linecap="round"/></g>')
+
+
 def badge(x, y, label, filled=True, wide=False):
     r = 19
     if wide:
@@ -122,7 +138,7 @@ text(204, 152, "How something you noticed becomes a reel that brings you custome
 
 # ------------------------------------------------------------------ YOU
 rough_rect(60, 470, 300, 380, "#f3c9d6")
-icon_circle(210, 530, '<circle cx="210" cy="522" r="9" fill="none" stroke="#111" stroke-width="3"/><path d="M193 546q17-18 34 0" fill="none" stroke="#111" stroke-width="3"/>')
+icon_circle(210, 530, '<path d="M192 522h36l-4-12h-28z" fill="#ffc233" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><path d="M194 522v22h32v-22M206 544v-12h8v12" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>')
 text(210, 606, "You", "h", "middle")
 lines(210, 646, ["a shop, a café, a studio", "phone · voice · no jargon"], "bs", 30, "middle")
 lines(210, 730, ["see a reel you like;", "say what caught your eye,", "the way you'd tell a friend"], "bs", 30, "middle")
@@ -136,14 +152,16 @@ phone(500, 360, 120, 210, '<rect x="512" y="384" width="96" height="120" rx="8" 
       '<path d="M528 470h64M528 484h44" stroke="#111" stroke-width="3" stroke-linecap="round"/>'
       '<rect x="512" y="516" width="96" height="30" rx="15" fill="#111"/><text x="560" y="537" class="tinyw" text-anchor="middle">paused 0:03</text>')
 out.append('<rect x="650" y="390" width="170" height="130" rx="16" fill="#fff" stroke="#111" stroke-width="3"/>')
-out.append('<path d="M668 414v14M676 406v30M684 410v22M692 402v38M700 412v18" stroke="#c7275f" stroke-width="4" stroke-linecap="round"/>')
+_w = base64.b64encode(open("apps/web/public/brand/wispr-flow.png", "rb").read()).decode()
+out.append(f'<image href="data:image/png;base64,{_w}" x="666" y="402" width="48" height="48" clip-path="inset(0 round 12px)"/>')
 lines(668, 470, ["“Yeh opening", "interesting hai…”"], "q", 26)
 lines(650, 612, ["Hindi · English · Hinglish", "speech to text: Wispr Flow / Sarvam"], "s", 28, "middle")
 
 # ------------------------------------------------------------------ RUNTIME
 rough_rect(940, 200, 760, 1110, "#cdeccb")
 text(1320, 254, "Scout runtime", "h", "middle")
-text(1320, 288, "Vercel functions · Fastify API · Supabase Postgres", "s", "middle")
+logo("vercel", 1100, 270, 20, "#111"); text(1128, 288, "Vercel functions · Fastify API ·", "s")
+logo("supabase", 1428, 269, 22); text(1456, 288, "Supabase", "s")
 
 
 def module(y, h, title, sub, icon, fill="#fff"):
@@ -159,16 +177,17 @@ module(320, 120, "understand", ["model proposes the plan · fixed rules decide",
 out.append('<rect x="980" y="470" width="680" height="300" rx="22" fill="none" stroke="#111" stroke-width="2.6" stroke-dasharray="14 10"/>')
 text(1320, 504, "two research agents, each with a search budget", "s2", "middle")
 rough_rect(1004, 522, 632, 108, "#fff", r=18, sw=2.6)
-out.append('<polygon points="1050,548 1072,560 1072,586 1050,598 1028,586 1028,560" fill="#f6c89a" stroke="#111" stroke-width="2.6"/>')
+logo("meta", 1030, 562, 34)
 text(1096, 566, "Market scout", "h3")
 text(1096, 602, "comparable ads · competitors · prices", "bs")
 rough_rect(1004, 646, 632, 108, "#fff", r=18, sw=2.6)
-out.append('<polygon points="1050,672 1072,684 1072,710 1050,722 1028,710 1028,684" fill="#b9d7f5" stroke="#111" stroke-width="2.6"/>')
+logo("reddit", 1030, 684, 36)
 text(1096, 690, "Customer ear", "h3")
 text(1096, 726, "what buyers say, ask and complain about", "bs")
 
 module(800, 120, "evidence board", ["every card links to its source · counts, not guesses", "change your mind: only what changed re-runs"],
        '<rect x="1016" y="844" width="28" height="32" rx="4" fill="none" stroke="#111" stroke-width="3"/><path d="M1022 854h16M1022 862h16M1022 870h10" stroke="#111" stroke-width="2.5"/>')
+logo("gemini", 1560, 966, 30); logo("ffmpeg", 1600, 966, 30)
 module(946, 160, "creative studio", ["brief → storyboard → reel", "Lyria music on the beat · Gemini Omni shots · ffmpeg", "hook from your strongest verified claim"],
        '<path d="M1018 1014l26 12-26 12z" fill="#111"/>')
 module(1128, 140, "memory & receipts", ["append-only revisions · cost and source per search", "your business profile · what worked last time"],
@@ -178,18 +197,22 @@ module(1128, 140, "memory & receipts", ["append-only revisions · cost and sourc
 rough_rect(1800, 200, 620, 300, "#f8d9b4")
 text(2110, 252, "Public market", "h", "middle")
 text(2110, 288, "fetched through Treg, pinned with time & cost", "s", "middle")
-for i, (n, c) in enumerate((("Meta Ad Library", "#fff"), ("Reddit", "#fff"), ("Amazon.in", "#fff"))):
+for i in range(3):
     x = 1836 + i * 194
-    out.append(f'<rect x="{x}" y="320" width="176" height="56" rx="28" fill="{c}" stroke="#111" stroke-width="2.6"/>')
-    text(x + 88, 356, n, "s", "middle")
+    out.append(f'<rect x="{x}" y="316" width="176" height="64" rx="32" fill="#fff" stroke="#111" stroke-width="2.6"/>')
+logo("meta", 1856, 334, 28); text(1892, 356, "Ad Library", "s")
+logo("reddit", 2052, 332, 30); text(2090, 357, "Reddit", "s")
+amazon(2240, 352, 0.74)
 lines(2110, 420, ["19 comparable ads · 25 customer posts", "$0.016 for all three searches"], "bs", 30, "middle")
 
 rough_rect(1800, 560, 620, 230, "#ddd0f6")
 text(2110, 612, "Your business", "h", "middle")
+logo("maps", 1840, 584, 34)
 lines(2110, 656, ["website or Google Maps link → a profile", "you confirm: offerings, tone, reviews", "every field says where it came from"], "bs", 30, "middle")
 
 rough_rect(1800, 850, 620, 360, "#fbe6a6", dash=True)
-text(2110, 902, "Instagram", "h", "middle")
+text(2130, 902, "Instagram", "h", "middle")
+logo("instagram", 1930, 872, 40)
 out.append('<rect x="2032" y="918" width="156" height="34" rx="17" fill="#111"/>')
 text(2110, 942, "building now", "tinyw2", "middle")
 phone(1840, 970, 150, 220, '<rect x="1852" y="994" width="126" height="120" rx="8" fill="#c7275f"/>'
@@ -227,6 +250,19 @@ for i, (k, f, t) in enumerate(rows):
     badge(1872, y, k, filled=f, wide=True)
     text(1918, y + 8, t, "leg")
 text(1836, 1540, "dashed lines and boxes: building now", "s")
+
+# ------------------------------------------------------------------ real screens
+text(60, 1660, "What you see in Scout today", "h3")
+text(560, 1660, "real screens, recorded replay of a live run on 30 Nov 2026", "s")
+frames = [("ask", "1 · notice & say", 560), ("evidence", "5 · every card has a source", 560), ("profile", "A · your business profile", 560), ("brief", "6 · the brief behind the reel", 560)]
+fx = 60
+for k, cap, fw in frames:
+    fh = 230
+    out.append(f'<clipPath id="c-{k}"><rect x="{fx}" y="1686" width="{fw}" height="{fh}" rx="16"/></clipPath>')
+    out.append(f'<image href="data:image/jpeg;base64,{SHOTS[k]}" x="{fx}" y="1686" width="{fw}" height="{fh}" preserveAspectRatio="xMidYMin slice" clip-path="url(#c-{k})"/>')
+    out.append(f'<rect x="{fx}" y="1686" width="{fw}" height="{fh}" rx="16" fill="none" stroke="#111" stroke-width="3"/>')
+    text(fx + 4, 1952, cap, "s")
+    fx += fw + 40
 
 style = """<style>
 .title{font:600 86px Poppins;fill:#111;letter-spacing:-.5px}.sub{font:400 32px Poppins;fill:#333}

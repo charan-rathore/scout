@@ -21,7 +21,7 @@ The numbers match the picture. Solid lines work today (replay and live modes); d
 | **8** | *Building now.* Scout reads comments and DMs and feeds them to the customer ear: what people ask for, what they complain about. | not built yet |
 | **9** | *Building now.* Scout tells you what to make next, with the replies that point to it. | not built yet |
 
-The diagram is drawn by `scripts/architecture-diagram.py` (run it, then render the SVG to PNG).
+The diagram is drawn by `scripts/architecture-diagram.py` (run it, then render the SVG to PNG). Brand marks come from simple-icons; Wispr Flow and Scaler marks were supplied by the team; the screens along the bottom are real captures from the recorded replay.
 
 ## Diagram
 

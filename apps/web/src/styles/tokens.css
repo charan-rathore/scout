@@ -192,7 +192,7 @@ button {
 .bird .bird-legs { transform-origin: top center; }
 .bird .bird-body { transform-origin: 50% 100%; }
 .bird .bird-shadow { transform-origin: center; }
-.bird .bird-crest { transform-origin: 50% 100%; }
+.bird .bird-crest { transform-origin: 50% 100%; transform-box: fill-box; }
 .bird .bird-tuft { transform-box: view-box; }
 .bird .bird-notes { opacity: 0; transform-box: view-box; }
 
@@ -204,11 +204,15 @@ button {
   55% { transform: rotate(calc(var(--amp, 8deg) * 0.35)); }
   75% { transform: rotate(calc(var(--amp, 8deg) * 0.8)); }
 }
-.bird.is-alive .bird-crest { animation: bird-crest 2.4s ease-in-out infinite; }
-@keyframes bird-crest {
-  0%, 100% { transform: rotate(-4deg); }
-  35% { transform: rotate(12deg); }
-  70% { transform: rotate(6deg); }
+/* the tuft flickers like a small flame: quick, uneven stretches and leans from its root */
+.bird.is-alive .bird-crest { animation: bird-flame 1.3s ease-in-out infinite; }
+@keyframes bird-flame {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  18% { transform: scale(.94, 1.14) skewX(-6deg); }
+  34% { transform: scale(1.04, .92) skewX(4deg); }
+  52% { transform: scale(.96, 1.1) skewX(-3deg); }
+  70% { transform: scale(1.02, .96) skewX(6deg); }
+  86% { transform: scale(.97, 1.08) skewX(-2deg); }
 }
 .bird.is-alive .bird-face { animation: bird-look 9s ease-in-out infinite; }
 @keyframes bird-look {
