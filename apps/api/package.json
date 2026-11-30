@@ -14,6 +14,7 @@
     "@fastify/cors": "^11.0.0",
     "@scout/compiler": "workspace:*",
     "@scout/contracts": "workspace:*",
+    "@scout/creative": "workspace:*",
     "@scout/exports": "workspace:*",
     "@scout/onboarding": "workspace:*",
     "@scout/research": "workspace:*",

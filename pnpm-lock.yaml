@@ -57,6 +57,9 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@scout/creative':
+        specifier: workspace:*
+        version: link:../../packages/creative
       '@scout/exports':
         specifier: workspace:*
         version: link:../../packages/exports
@@ -155,6 +158,18 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/creative:
+    dependencies:
+      '@scout/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@scout/onboarding':
+        specifier: workspace:*
+        version: link:../onboarding
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
 
   packages/exports:
     dependencies:
