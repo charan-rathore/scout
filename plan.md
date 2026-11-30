@@ -462,6 +462,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude · Remove the ?demo=sunscreen path (DOCKER-01)
+
+- Removed the `?demo=sunscreen` query parameter from the workspace and the "Open the demo" link on the local sign-in screen (it now always says "Back to Scout"). Judges running `docker compose up` land on the plain app at `localhost:8080`; the in-app "The sample sunscreen ad" button stays. README, `docs/demo.md` and the two Python voice e2e scripts now use `/app`.
+- Also merged earlier today (#76): both interview call limits (`ONBOARDING_CALLS_PER_PROJECT_PER_DAY`, `ONBOARDING_CALLS_PER_DAY`) default to `0` = unlimited. Deployed code from before #76 rejects `ONBOARDING_CALLS_PER_DAY=0`, so set it in Vercel only after the redeploy.
+- Verified: typecheck clean, 40 web tests pass. Not verified: the Python e2e scripts after the URL change (need a browser and a running server).
+- Next: the Docker path for judges (keyless start, speech through the hosted gateway) and a demo account, once the owner says which org it connects to.
+
 ### 2026-11-30 · Codex · Onboarding interview completion and turn-taking (PHONE-03)
 
 - Bolna marked a browser interview completed with a transcript after Scout had reported it as unanswered. Recovering that interview applied five profile fields. Scout now waits for a transcript after disconnect and can recover the most recent falsely failed interview when Bolna completes it.
