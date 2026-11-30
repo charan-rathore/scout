@@ -292,6 +292,16 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
 | WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
+| WEB-12 | P0 | 3D skater drawn as an outline-only mask; realistic phone; Scout-active menu bar; one-key listening; koi tips | Claude | WEB-11 | review | AC: 1440/390 screenshots, reduced motion static, no WebGL → 2D fallback |
+| LANG-01 | P1 | Live interpreting for sellers: `POST /v1/translate-speech` (Sarvam STT → translate → Bulbul TTS), audio in memory only | Codex | | todo | spec: docs/next-tracks.md §1 |
+| LANG-02 | P1 | Web talk mode: hold a key, speak, other side hears their language; both captions | Codex | LANG-01 | todo | |
+| LANG-03 | P2 | Bolna phone bridge for sellers without a laptop; consent prompt every call | Codex | LANG-01 | todo | |
+| LANG-04 | P2 | Desktop helper spike (Tauri): menu-bar "Scout is listening", global push-to-talk, virtual mic | Codex | | todo | study Cicada (Apache-2.0) |
+| RW-GIT-01 | P1 | Blame: each brief sentence shows the spoken line and revision that produced it | Codex | EVD-WHY | todo | spec: docs/next-tracks.md §2 |
+| RW-GIT-02 | P1 | Revision timeline in the app (the landing tape, made real) | Codex | | todo | |
+| RW-GIT-03 | P1 | Branch and merge by voice; merge re-runs nothing whose cache key is unchanged | Codex | | todo | tests on MemoryStore and SqlStore |
+| RW-GIT-04 | P2 | Compare two revisions side by side | Codex | | todo | |
+| RW-GIT-05 | P2 | Tags and read-only share links | Codex | | todo | |
 | WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | review | AC: 0, 1 and 50 real points; offline and reduced motion |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
