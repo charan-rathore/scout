@@ -3802,3 +3802,114 @@
   transform: none;
   box-shadow: -10px 12px 0 -3px #fffdf6, -10px 12px 0 -0.5px #1c0b12;
 }
+
+/* ======================== v6: the board fits its columns
+   Each column is only ~150 px wide beside the phone. Cards may shrink (a grid item's default min-width is its content,
+   which pushed the "Customer ✓ Kept" cards past their column); pills never wrap; only the kind label truncates.
+   Headings reserve two lines so cards start on the same line in all three columns. */
+.hd-card,
+.hd-face,
+.hd-front {
+  min-width: 0;
+}
+/* headings share one row height across the three columns (subgrid), so cards always start level */
+.hd-board {
+  grid-template-rows: auto 1fr;
+}
+.hd-board .hd-col {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 6px;
+}
+.hd-col h4 {
+  align-items: flex-start;
+}
+.hd-cards {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+/* a status pill says enough; the kind label repeats the column heading, so it steps aside */
+.hd-card:is(.is-kept, .is-new, .is-out) .hd-kind-label,
+.hd-card:is(.is-kept, .is-new, .is-out) .hd-folder svg {
+  display: none;
+}
+.hd-card:is(.is-kept, .is-new, .is-out) .hd-folder em {
+  margin-left: 0;
+}
+/* the phone sits beside the voice panel; the board takes the full width underneath */
+@media (min-width: 641px) {
+  .hd-body {
+    grid-template-areas: "phone voice" "board board" "receipt receipt";
+  }
+}
+.hd-line {
+  text-overflow: ellipsis;
+}
+.hd-folder {
+  min-width: 0;
+}
+.hd-kind-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-folder svg,
+.hd-folder em {
+  flex: none;
+  white-space: nowrap;
+}
+.hd-phone figcaption {
+  white-space: nowrap;
+}
+/* the voice panel sizes to what was said, not to the phone beside it */
+.hd-voice {
+  align-self: start;
+  align-content: start;
+}
+.hd-heard {
+  align-items: flex-start;
+}
+/* cards not shown yet take no room, so the empty board at "Say it" stays short; they still rise in when shown */
+.hd-card:not(.on) {
+  display: none;
+}
+@starting-style {
+  .hd-card.on {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+/* a slightly smaller phone, so it and the voice panel beside it end close together */
+@media (min-width: 641px) {
+  .hd-body {
+    grid-template-columns: 124px minmax(0, 1fr);
+  }
+  .hd-phone-scale {
+    width: 124px;
+    height: calc(492px * 124 / 236);
+  }
+  .hd-phone-scale > .ph {
+    transform: scale(calc(124 / 236));
+  }
+}
+/* the window title stays on one line on phones */
+.hd-url {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-ghost {
+  height: 150px;
+}
+/* roadmap: the timeline runs behind each column's label, not through it */
+.road-col h3 {
+  position: relative;
+  width: max-content;
+  padding-right: 12px;
+  background: #fcfbf8;
+}

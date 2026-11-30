@@ -107,7 +107,7 @@ export function Landing() {
             </h1>
             <p className="hero-sub">
               Spot an ad that stops your thumb. Say why, in English, हिन्दी or Hinglish. Scout brings back comparable ads, what real customers say and
-              verified prices, each with a receipt. Change your mind out loud and nothing starts over.
+              verified prices, each with a receipt. Then it makes the ads for your business: a storyboard, product photos and a ready-to-post reel.
             </p>
             <AskBox />
             <ul className="hero-proof" aria-label="What makes Scout different">
@@ -119,6 +119,9 @@ export function Landing() {
               </li>
               <li>
                 <b>Revisions, not restarts</b> going back is free
+              </li>
+              <li>
+                <b>Makes the ads</b> reels, photos and storyboards
               </li>
             </ul>
           </div>

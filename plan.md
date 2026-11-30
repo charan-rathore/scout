@@ -468,6 +468,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Web: "See the demo" in the landing nav and "See a demo workspace" on the sign-in page open it; every header then shows "Demo · <name> · read-only" with a Sign in button.
 - Demo data: the owner's account workspace `ajantasweets.com` (profile, 1 investigation with 12 evidence cards, storyboard with 6 images, approval, rendered video), found with a read-only query.
 - Verified: `apps/api/test/demo-workspace.test.ts` (read allowed, write 403, other workspaces 401, no demo unless configured, setting validated), accounts and public-AI suites, typecheck. Not verified in a browser against production. Owner action: set `SCOUT_DEMO_PROJECT` in Vercel and redeploy.
+### 2026-11-30 · Claude (Opus 5.5) · Landing hero board fits, and the landing says Scout makes the ads (WEB-17)
+
+- Hero demo board: cards were wider than their ~150 px columns (a grid item's min-width defaulted to its content), headings wrapped unevenly, sources truncated to a few letters and the "Over ₹1,500" pill wrapped. Now the phone sits beside the voice panel and the board takes the full width (~200 px columns); headings share one row height across columns (subgrid); cards show the source only (the date was the same on every card) and a status pill replaces the repeated kind label. At "Say it", hidden cards no longer take room, so the empty board stays short (it stretched very tall); cards still rise in via `@starting-style`. The phone caption and window title stay on one line.
+- Copy: the hero says Scout then makes the ads (storyboard, product photos, ready-to-post reel) and adds a "Makes the ads" proof point. Roadmap: "Reels, photos and storyboards" moved to Working today; Building now adds "Your brand in every frame" (gather business context, logo and photos from the website, Google Maps and Instagram and use them in every image and reel). The roadmap timeline no longer strikes through its column labels.
+- Verified: web typecheck; measured card vs column edges at 1100, 1280, 1440 and 1680 px (all inside); screenshots of the demo at each step at 1440, 1100 and 390 px, the hero and the roadmap.
 
 ### 2026-11-30 · Claude (Opus 5.5) · README diagram, aligned and short (DOCS-05)
 
