@@ -462,6 +462,18 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Round 2 deck in the repo, page 4 in the landing style, better skater hands (DOCS-06)
+
+- Brought deck v3 (receipt ribbon, narrating skater) from the unmerged `claude/WEB-13-landing-redesign` branch into `docs/deck/src`, made it render anywhere (repo-relative fonts, script-relative paths, Chrome detection), and rendered `docs/deck/Scout-Round2-Deck.pdf` and `.pptx`.
+- Page 4 ("From curiosity to creative direction") rebuilt in the landing hero's language: a window with the dark voice panel and understood-chips, the spoken revision card, the real evidence screen with the creative brief overlapping, and the four step tabs. The three tiny screenshots it replaced were unreadable.
+- Skater hands (`skater-line.ts`, used by the landing and the deck): an open palm for wave and the new "present" gesture, the wave raised beside the head instead of on it, and a rounded index finger for point. Deck poses regenerated from `apps/web/lab/deck-skater.html`.
+- Verified: rendered all 10 slides and reviewed them (fixed a class clash that shrank slide 6's bars); pose sheet reviewed; PPTX validates; web typecheck.
+
+### 2026-11-30 · Claude (Opus 5.5) · Technical pitch deck, PDF and PowerPoint (DOCS-06)
+
+- New 16-slide deck: problem (quick commerce and kirana closures), where buyers are (Gen Z, Reels), why shops can't advertise, solution, users (owner, marketer, agency; 7.3 crore MSMEs), architecture, stack, every external call (Wispr, Sarvam saaras:v4 / bulbul / sarvam-105b, Treg's three endpoints, gemini-3.1-flash-image, Gemini Omni, Lyria, FFmpeg, Bolna, Composio, Supabase, R2, Vercel), the research and creative workflows with measured costs, dependencies with what happens if each gets costly or stops, business impact, launch plan, roadmap (brand kit from business context, logo and photos; Instagram post and replies).
+- Files: `docs/deck/src/pitch.html` (source), `docs/deck/Scout-Pitch-Deck.pdf` (selectable text, rendered by Chrome), `docs/deck/Scout-Pitch-Deck.pptx` (each slide as a full-quality image with the slide text in speaker notes), `scripts/render-deck.py`. Every external figure cites its source on the slide; plans and pricing are labelled as plans.
+- Not done: a natively editable PowerPoint. LibreOffice (needed to check native slides visually and to convert) could not be installed here.
 ### 2026-11-30 · Claude (Opus 5.5) · Landing hero board fits, and the landing says Scout makes the ads (WEB-17)
 
 - Hero demo board: cards were wider than their ~150 px columns (a grid item's min-width defaulted to its content), headings wrapped unevenly, sources truncated to a few letters and the "Over ₹1,500" pill wrapped. Now the phone sits beside the voice panel and the board takes the full width (~200 px columns); headings share one row height across columns (subgrid); cards show the source only (the date was the same on every card) and a status pill replaces the repeated kind label. At "Say it", hidden cards no longer take room, so the empty board stays short (it stretched very tall); cards still rise in via `@starting-style`. The phone caption and window title stay on one line.

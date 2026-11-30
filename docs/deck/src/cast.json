@@ -1,0 +1,64 @@
+[
+ {
+  "x": 1740,
+  "pose": "push",
+  "kind": "think",
+  "line": "Ooh. That reel's opening\u2026"
+ },
+ {
+  "x": 1720,
+  "pose": "think",
+  "kind": "think",
+  "line": "Screenshot. Link. Nine tabs. Again?"
+ },
+ {
+  "x": 1720,
+  "pose": "point",
+  "kind": "say",
+  "line": "Bharat's online. Research isn't, yet."
+ },
+ {
+  "x": 1720,
+  "pose": "present",
+  "kind": "say",
+  "line": "Bas bol do."
+ },
+ {
+  "x": 1720,
+  "pose": "present",
+  "kind": "say",
+  "line": "Hinglish? Scout gets it."
+ },
+ {
+  "x": 1720,
+  "pose": "kick",
+  "kind": "say",
+  "line": "Changed my mind. Only that part re-runs.",
+  "dy": -40
+ },
+ {
+  "x": 1720,
+  "pose": "ride",
+  "kind": "think",
+  "line": "Start with creators like me."
+ },
+ {
+  "x": 1720,
+  "pose": "point",
+  "kind": "say",
+  "line": "Every card has a receipt."
+ },
+ {
+  "x": 1720,
+  "pose": "ollie",
+  "kind": "say",
+  "line": "20 users first. Then 100 pilots.",
+  "dy": -40
+ },
+ {
+  "x": 1720,
+  "pose": "wave",
+  "kind": "say",
+  "line": "Brief's ready. Shoot at 11!"
+ }
+]

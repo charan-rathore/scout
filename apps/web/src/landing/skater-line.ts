@@ -168,7 +168,7 @@ const OLLIE_LEN = 0.95;
 
 /* ------------------------------------------------------------------ the rig */
 
-export type Gesture = "point" | "headphones" | "wave";
+export type Gesture = "point" | "headphones" | "wave" | "present";
 
 export interface LineSkater {
   /** Advance by dt seconds at a signed speed (world px/s). */
@@ -236,7 +236,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   // state
   let t = 0, phase = 0, push = 0, wheel = 0, ollieAt = -1, flipKind: "ollie" | "kickflip" = "ollie";
   // gesture weights ease toward their targets, so every change of pose is a motion, not a cut
-  const gw = { point: 0, headphones: 0, wave: 0 };
+  const gw = { point: 0, headphones: 0, wave: 0, present: 0 };
   let gWant = new Set<Gesture>();
   const str = [v(0, 0), v(0, 0)], strV = [v(0, 0), v(0, 0)]; // hoodie strings on springs
   let lastNeck = v(0, 0);
@@ -378,9 +378,13 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     // headphones: the near hand goes to the ear on the way on and off (a bell curve over the transition)
     const reach = Math.sin(Math.PI * clamp(gw.headphones)) ** 2;
     hn = mix2(hn, H([-2, 12]), reach * (1 - pw));
-    // wave: the far hand up by the head, waving from the elbow
+    // present: the near forearm comes forward just below the shoulder, palm open and up, "here it is"
+    const prw = ease(gw.present);
+    const presentAt = add(shoulder, rot(v(UPPER + FORE - 12, 0), 0.32 + Math.sin(t * 1.6) * 0.03));
+    hn = mix2(hn, presentAt, prw * (1 - pw));
+    // wave: the far hand up beside the head (not on top of it), open, waving from the elbow
     const ww = ease(gw.wave);
-    const waveAt = add(shoulder, rot(v(0, -(UPPER + FORE - 14)), 0.35 + Math.sin(t * 9) * 0.28));
+    const waveAt = add(shoulder, rot(v(0, -(UPPER + FORE - 3)), 0.72 + Math.sin(t * 9) * 0.14));
     hf = mix2(hf, waveAt, ww);
     const arms = (sh: V, hand: V) => {
       const el = ik(sh, hand, UPPER, FORE, 1);
@@ -395,26 +399,31 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
         wrist,
       };
     };
-    const hand = (wrist: V, el: V) => {
-      const th = Math.atan2(wrist.y - el.y, wrist.x - el.x) + 0.25;
+    const hand = (wrist: V, el: V, open = 0) => {
+      const th = Math.atan2(wrist.y - el.y, wrist.x - el.x) + 0.25 * (1 - open);
       const L = local(wrist, th, 1);
+      if (open > 0.5) {
+        // an open palm: fingers together and long, thumb out to the side
+        const pts = ([[-1, -4.4], [6, -5], [14, -4.4], [16.4, -2.4], [16.4, 0.6], [14, 2.4], [8, 3.2], [6.4, 7.6], [3.6, 8.6], [2, 5.4], [-1, 4]] as Array<[number, number]>).map(L);
+        return { d: smoothClosed(pts, 0.85), detail: smoothOpen([L([7, 0.2]), L([13, -0.6])]) };
+      }
       const pts = ([[-1, -4.6], [4, -5.6], [6.6, -7.4], [9, -6], [8, -3.6], [11, -2.2], [12, 1.6], [10, 4.8], [4, 5.2], [-1, 4]] as Array<[number, number]>).map(L);
       return { d: smoothClosed(pts, 0.85), detail: smoothOpen([L([10.6, 1]), L([7, 2]), L([4, 1.4])]) };
     };
     const fa = arms(add(shoulder, mul(fwd, 3)), hf);
     P.farArm.set(fa.d, fa.cuff);
-    const fh = hand(fa.wrist, fa.el);
+    const fh = hand(fa.wrist, fa.el, ww);
     P.farHand.set(fh.d, fh.detail);
     const na = arms(shoulder, hn);
     P.nearArm.set(na.d, na.cuff + smoothOpen([add(na.el, v(-3, -2)), add(na.el, v(1, 0)), add(na.el, v(4, -2))]));
-    const nh = hand(na.wrist, na.el);
+    const nh = hand(na.wrist, na.el, prw * (1 - pw));
     let finger = "";
     if (pw > 0.3) {
+      // the index finger: a short rounded capsule out of the fist, not a hairline
       const d = norm(sub(na.wrist, na.el));
-      const tip = add(na.wrist, mul(d, 12 + 9 * pw));
-      finger = line(add(na.wrist, mul(d, 9)), tip);
+      finger = capsulePath(add(na.wrist, mul(d, 8)), add(na.wrist, mul(d, 10 + 8 * pw)), 2.6, 2.2, 0.2, 0.2, 0.2);
     }
-    P.nearHand.set(nh.d, nh.detail + finger);
+    P.nearHand.set(nh.d + finger, nh.detail);
 
     // ---- ground shadow and speed lines
     const s = 1 - clamp(board.air / 70) * 0.55;
@@ -437,7 +446,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     update(dt, spd) {
       dt = Math.min(dt, 0.05);
       t += dt;
-      for (const g of ["point", "headphones", "wave"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
+      for (const g of ["point", "headphones", "wave", "present"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
       const sp = Math.abs(spd);
       wheel += (sp * dt) / 4.3;
       // push weight eases toward 1 while there's speed to keep up; a push always finishes its stroke
