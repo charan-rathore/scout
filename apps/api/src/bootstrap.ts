@@ -7,6 +7,8 @@ import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type Spend
 import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
+import { geminiImageProvider } from "@scout/creative";
+import { SqlStoryboardImages } from "./storyboard-images.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -34,6 +36,7 @@ export async function bootstrap(o: BootstrapOptions) {
   let kind: string;
 
   const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
+  if (cfg.SCOUT_STORYBOARD_IMAGES === "on" && !sql) throw new Error("Storyboard image generation needs a database for saved stills and the shared daily cap.");
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
     captures = new SqlCaptures(sql.db);
@@ -87,6 +90,11 @@ export async function bootstrap(o: BootstrapOptions) {
     runLimits,
     profiles,
     storyboards,
+    storyboardImages: sql ? new SqlStoryboardImages(sql.db) : undefined,
+    imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && cfg.GEMINI_API_KEY ? {
+      provider: geminiImageProvider(cfg.GEMINI_API_KEY),
+      spend: createSqlSpendGuard(sql.db, cfg.GEMINI_IMAGE_DAILY_CAP_MICRO_USD, Date.now, "gemini-image-cost"),
+    } : undefined,
     onboardingTools,
     replayCreativeSample: onboardingTools?.mode === "replay" && aiStack.tier === "off",
     trustProxy: cfg.TRUST_PROXY === "on",
