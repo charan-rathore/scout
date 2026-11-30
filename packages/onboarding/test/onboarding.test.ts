@@ -8,8 +8,10 @@ import {
   buildProfile,
   createReplayTools,
   createTregTools,
+  nameMatches,
   parseLink,
   quoteIndex,
+  sameSite,
   resolveMapsShortLink,
   type ExtractionInput,
   type OnboardingFixture,
@@ -242,5 +244,66 @@ describe("createTregTools: parses Treg's answers, reserves before spending, sett
     const bad = harness(() => new Response("nope", { status: 502 }));
     await expect(bad.tools.mapsReviews("x", 5)).rejects.toMatchObject({ status: 502 });
     expect(bad.ledger[0]!.actual).toBe(0); // settled even on failure
+  });
+});
+
+describe("sameSite: the same business's site, without confusing unrelated .co.in / .co.uk sites", () => {
+  it.each([
+    ["toit.in", "www.toit.in", true],
+    ["www.masalaandco.example", "masalaandco.example", true],
+    ["brand.co.in", "shop.brand.co.in", true], // a true subdomain of the listing's site
+    ["shop.brand.co.in", "brand.co.in", true],
+    ["alpha.co.in", "unrelated.co.in", false], // the reviewed bug: both used to reduce to co.in
+    ["alpha.co.uk", "unrelated.co.uk", false],
+    ["alpha.com.au", "other.com.au", false],
+    ["shop.brand.com", "blog.brand.com", false], // siblings are not joined (safe: no profile is merged)
+    ["co.in", "alpha.co.in", false], // a bare public suffix is never a business
+    ["co.in", "co.in", false],
+    ["com", "shop.example.com", false],
+    ["notbrand.co.in", "brand.co.in", false], // a suffix match must be on a label boundary
+    ["", "toit.in", false],
+  ])("%s vs %s -> %s", (a, b, want) => expect(sameSite(a, b)).toBe(want));
+});
+
+describe("nameMatches: does a listing's title name the business a link names?", () => {
+  it.each([
+    ["Toit Brewpub Indiranagar", "Toit", true],
+    ["Masala & Co. Café", "Masala & Co. Café", true],
+    ["Masala Co Cafe Indiranagar Bangalore", "Masala & Co. Café", true],
+    ["Starbucks Indiranagar", "Masala & Co. Café", false],
+    ["Third Wave Coffee", "Blue Tokai Coffee", false],
+    ["", "Toit", false],
+  ])("%s ~ %s -> %s", (a, b, want) => expect(nameMatches(a, b)).toBe(want));
+});
+
+describe("buildProfile refuses to substitute a different business (review fixes)", () => {
+  const name = "Masala+%26+Co.+Caf%C3%A9";
+
+  it("a Maps link that names a place id gets exactly that place, never the first result", async () => {
+    const good = await buildProfile({ projectId: "p", link: `https://www.google.com/maps/place/${name}/@12.97,77.64,17z?place_id=${fx.place.placeId}`, tools: createReplayTools(fx), now: NOW });
+    expect(good.name).toBe("Masala & Co. Café");
+    await expect(buildProfile({ projectId: "p", link: `https://www.google.com/maps/place/${name}/@12.97,77.64,17z?place_id=ChIJsomeOtherBranch`, tools: createReplayTools(fx), now: NOW })).rejects.toThrow(/did not return the business that link points to/);
+    await expect(buildProfile({ projectId: "p", link: `https://www.google.com/maps/place/${name}/?cid=999`, tools: createReplayTools(fx), now: NOW })).rejects.toThrow(LinkError);
+  });
+
+  it("a Maps link with only a name must match the listing's name", async () => {
+    await expect(buildProfile({ projectId: "p", link: "https://www.google.com/maps/place/Starbucks+Indiranagar/@12.97,77.64,17z", tools: createReplayTools(fx), now: NOW })).rejects.toThrow(/do not match the name in that link/);
+    const ok = await buildProfile({ projectId: "p", link: "https://www.google.com/maps/place/Masala+Co+Cafe+Indiranagar/@12.97,77.64,17z", tools: createReplayTools(fx), now: NOW });
+    expect(ok.rating?.value).toBe(4.4);
+  });
+
+  it("when Maps returns nothing it says so", async () => {
+    const empty: OnboardingTools = { ...createReplayTools(fx), async mapsSearch() { return { places: [], costMicro: 0 }; } };
+    await expect(buildProfile({ projectId: "p", link: `https://www.google.com/maps/place/${name}/@12.97,77.64,17z`, tools: empty, now: NOW })).rejects.toThrow(/returned no business/);
+  });
+
+  it("a website on a shared public suffix is not joined to an unrelated listing", async () => {
+    const other: OnboardingFixture = { ...fx, place: { ...fx.place, title: "Unrelated Cafe", domain: "unrelated.co.in", website: "https://unrelated.co.in/" } };
+    const p = await buildProfile({ projectId: "p", link: "https://alpha.co.in/", tools: createReplayTools(other), model: model(GOOD), now: NOW });
+    expect(p.rating).toBeUndefined();
+    expect(p.customerVoice).toEqual([]);
+    expect(p.fieldSources.rating).toBeUndefined();
+    const same: OnboardingFixture = { ...fx, place: { ...fx.place, domain: "alpha.co.in", website: "https://alpha.co.in/" } };
+    expect((await buildProfile({ projectId: "p", link: "https://www.alpha.co.in/", tools: createReplayTools(same), model: model(GOOD), now: NOW })).rating?.count).toBe(1280);
   });
 });

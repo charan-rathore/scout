@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BusinessProfile, type CustomerVoiceTheme, type ProfileSource, type ProfileSourceKind } from "@scout/contracts";
 import { LinkError, parseLink, resolveMapsShortLink, type ProfileLink } from "./links.js";
 import type { OnboardingTools, PlaceRow, Review } from "./tools.js";
-import { quoteIndex } from "./verify.js";
+import { norm, quoteIndex } from "./verify.js";
 
 /** What the model is shown. Only retrieved text: nothing the user typed, nothing from elsewhere. */
 export interface ExtractionInput {
@@ -46,7 +46,36 @@ export interface BuildProfileOptions {
 }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
-const registrable = (host: string) => host.toLowerCase().replace(/^www\./, "").split(".").slice(-2).join(".");
+/** Two-label public suffixes. A bare one is never a business, so it is never a match. Not a full list: see `sameSite` for why that is safe. */
+const PUBLIC_TWO_LABEL = new Set(
+  `co.in org.in net.in gov.in ac.in edu.in res.in firm.in gen.in ind.in co.uk org.uk ac.uk gov.uk me.uk com.au net.au org.au co.nz co.za com.sg com.my com.br com.pk com.bd com.np co.jp com.cn com.hk`.split(" "),
+);
+const bareHost = (h: string) => h.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+
+/**
+ * Are these two hosts the same business's site? Only if they are identical (ignoring `www.`) or one is a true subdomain of the other
+ * (`shop.brand.co.in` of `brand.co.in`). This deliberately does not compare "registrable domains" by taking the last two labels, which
+ * makes `alpha.co.in` equal `unrelated.co.in` (both `co.in`). It can reject a legitimate sibling subdomain (`shop.` vs `blog.`), which
+ * only means the Maps listing is not joined; it cannot join an unrelated business. A bare public suffix is never accepted.
+ */
+export function sameSite(a: string, b: string): boolean {
+  const x = bareHost(a);
+  const y = bareHost(b);
+  if (!x || !y || !x.includes(".") || !y.includes(".")) return false;
+  if (PUBLIC_TWO_LABEL.has(x) || PUBLIC_TWO_LABEL.has(y)) return false;
+  if (x === y) return true;
+  const [long, short] = x.length > y.length ? [x, y] : [y, x];
+  return long.endsWith(`.${short}`);
+}
+
+/** Does a listing's title plausibly name the business a link names? Every (or at least 60% of the) word of the shorter side must appear in the longer. */
+export function nameMatches(linkName: string, title: string): boolean {
+  const a = norm(linkName).split(" ").filter(Boolean);
+  const b = norm(title).split(" ").filter(Boolean);
+  const [short, long] = a.length <= b.length ? [a, new Set(b)] : [b, new Set(a)];
+  if (!short.length) return false;
+  return short.filter((t) => long.has(t)).length / short.length >= 0.6;
+}
 const hostOf = (u: string) => {
   try {
     return new URL(u).hostname;
@@ -103,8 +132,21 @@ export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProf
     if (!q && !link.placeId && !link.cid) throw new LinkError("Could not read the place's name from that link. Paste the business's website instead.");
     const found = await o.tools.mapsSearch(q ?? link.placeId ?? link.cid!);
     track("maps", link.url, found);
-    place = found.places.find((p) => (link.kind === "maps" && ((link.placeId && p.placeId === link.placeId) || (link.cid && p.cid === link.cid)))) ?? found.places[0];
-    if (!place) throw new LinkError("Google Maps returned no business for that link.");
+    // A link that identifies a place (place id or cid) must get exactly that place: never fall back to "the first result", which can be
+    // another branch or a similarly named business. A link that only has a name must match by name.
+    const byId = found.places.find((p) => (link.kind === "maps" && ((link.placeId && p.placeId === link.placeId) || (link.cid && p.cid === link.cid))) || false);
+    const hasId = Boolean(link.placeId || link.cid);
+    const byName = !hasId && link.name ? found.places.find((p) => nameMatches(link.name!, p.title)) : undefined;
+    place = byId ?? byName;
+    if (!place) {
+      throw new LinkError(
+        !found.places.length
+          ? "Google Maps returned no business for that link."
+          : hasId
+            ? "Google Maps did not return the business that link points to. Paste the business's website instead."
+            : "The listings Google Maps returned do not match the name in that link. Paste the business's website instead.",
+      );
+    }
     websiteUrl = place.website;
   } else {
     const page = await o.tools.webExtract(link.url);
@@ -112,12 +154,12 @@ export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProf
     websiteText = page.markdown;
   }
 
-  // From a website, look for its Maps listing too, but accept one only if its own site is the same registrable domain.
+  // From a website, look for its Maps listing too, but accept one only if its own site is the same site (see sameSite).
   if (link.kind === "website") {
     try {
       const guess = fromMarkdown(websiteText ?? "", hostOf(link.url));
       const found = await o.tools.mapsSearch(guess.name);
-      const match = found.places.find((p) => p.domain && registrable(p.domain) === registrable(hostOf(link.url)));
+      const match = found.places.find((p) => p.domain && sameSite(p.domain, hostOf(link.url)));
       if (match) {
         place = match;
         track("maps", undefined, found);
