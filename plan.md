@@ -462,6 +462,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · README diagram, aligned and short (DOCS-05)
+
+- Rebuilt the "how Scout works" diagram the team drafted elsewhere, on one grid: four columns with 72 px gutters, each outside card centred on the runtime step it talks to, so arrows are straight (three have one elbow) and nothing crosses; every bottom edge ends on the same line. One title and at most one short line per card; one icon style (40 px badges, same offset everywhere). The four "what you see today" tiles are identical 16:9 frames captured from the app on the recorded live fixture.
+- Files: `docs/diagram/scout.html` (source), `docs/diagram/scout.png` (rendered at 2x), `docs/diagram/shots/*.png`, `scripts/render-diagram.py` (render, and `--shots BASE_URL` to re-capture). README shows the diagram under the intro.
+- Verified: rendered and reviewed the PNG twice (fixed an overlapping subtitle, a missing glyph, an uncentred mock and uneven chips). The "notice & say" tile shows the keyless sample ad and "Offline mode", because the capture ran without the hosted AI server.
+
 ### 2026-11-30 · Claude (Opus 5.5) · Docker judges reach the app, and the README explains keys (DOCS-04)
 
 - Found that in a Docker run (no Google sign-in) every landing entry point (Sign in, Research it, the sample sayings, Try it) went to `/app/sign-in`, which said sign-in was unavailable and linked back to the landing page: judges could not reach the app without typing `/app`. Now, with sign-in off, `/app/sign-in` opens the workspace and keeps the typed question (`?q=`), `/app/onboarding` opens the business profile, and the account pages say accounts are off and link to the app.

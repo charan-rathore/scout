@@ -12,6 +12,10 @@ Built for **Scaler × Wispr Flow — Build for Bharat**, Livelihoods and Small B
 
 > **Prototype:** the local keyless demo uses labelled synthetic evidence; the hosted app can replay real recorded Treg responses (30 November 2026) or run live when configured. The mode badge is authoritative. Full media indexing and real-microphone accuracy remain open. [Current status](plan.md) · [Engineering handoff](docs/handoff.md).
 
+![How Scout works: you notice an ad and say why; Scout understands, two research agents search the public market within a budget, every finding lands on an evidence board with its source, and the creative studio turns it into a sourced reel. Posting to Instagram and learning from replies is being built now.](docs/diagram/scout.png)
+
+<sub>Source: [docs/diagram/scout.html](docs/diagram/scout.html). Re-render with `python scripts/render-diagram.py` (add `--shots http://localhost:5173` to re-capture the app screens).</sub>
+
 ## The problem
 
 A skincare business owner in Jaipur sees an ad about sunscreen white cast. To work out whether the idea is worth trying, she needs to save the ad, search competing creatives, read customer conversations, check prices and assemble a brief. A change in direction can mean doing much of that again.

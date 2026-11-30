@@ -1,0 +1,224 @@
+<!doctype html>
+<!--
+  Source for docs/diagram/scout.png (the diagram in the README). Re-render with: python scripts/render-diagram.py
+  Everything sits on one grid so edges line up:
+    columns  A 40–290 · B 362–624 · C (runtime) 696–1166 · D 1238–1560   (72 px gutters; arrows run in the gutters)
+    runtime steps: understand 236–316 · agents 330–530 · evidence 544–624 · studio 638–718 · memory 732–812
+    each outside card is centred on the step it talks to, so most arrows are straight; all bottoms end at 836.
+  One title and at most one short line per card. Icons: 40 px badges, 22 px line icons, same offset everywhere.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Scout: how it works</title>
+<style>
+  @font-face { font-family: "Schibsted"; src: url("../../apps/web/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 400 900; }
+  @font-face { font-family: "Newsreader"; src: url("../../apps/web/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2") format("woff2"); font-weight: 200 800; }
+  :root {
+    --ink: #141414; --ink-2: #4d4b46; --paper: #fbfaf7;
+    --you: #f7d6df; --say: #d6e5f8; --run: #d4eed6; --market: #fbe0c2; --biz: #e2dbf7; --insta: #fcebb4; --reel: #fbdbe6; --key: #f4f2ec;
+    --rani: #d6195f;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e7e1; }
+  #diagram { position: relative; width: 1600px; height: 1236px; background: var(--paper); font-family: "Schibsted", system-ui, sans-serif; color: var(--ink); overflow: hidden; }
+  .abs { position: absolute; }
+
+  /* header */
+  .head { left: 40px; top: 36px; display: flex; align-items: center; gap: 20px; }
+  .head .tile-icon { width: 76px; height: 76px; border-radius: 20px; background: radial-gradient(90% 90% at 35% 25%, #cdebf3, #9fd2e2 55%, #7fbdd2); display: grid; place-items: center; }
+  .head img { width: 64px; height: 64px; }
+  .head h1 { font: 800 52px/1 "Schibsted"; letter-spacing: -0.02em; }
+  .head p { font: 400 21px/1.2 "Schibsted"; color: var(--ink-2); margin-top: 6px; }
+
+  /* cards */
+  .card { position: absolute; border: 2px solid var(--ink); border-radius: 18px; padding: 18px 20px; }
+  .card.dashed { border-style: dashed; }
+  .card h2 { font: 750 24px/1.1 "Schibsted"; letter-spacing: -0.01em; }
+  .card .sub { font: 400 15px/1.3 "Schibsted"; color: var(--ink-2); margin-top: 6px; }
+  .center { text-align: center; }
+  .center .badge { margin: 0 auto 12px; }
+
+  /* the runtime and its steps */
+  .step { position: absolute; left: 720px; width: 422px; height: 80px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 16px; padding: 0 18px; }
+  .step.agent { left: 736px; width: 390px; height: 70px; }
+  .step b { display: block; font: 750 19px/1.15 "Schibsted"; }
+  .step span { display: block; font: 400 14px/1.3 "Schibsted"; color: var(--ink-2); margin-top: 3px; }
+  .badge { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; display: grid; place-items: center; }
+  .badge svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .group { left: 720px; top: 330px; width: 422px; height: 200px; border: 2px dashed #3f8a55; border-radius: 14px; }
+  .group-label { left: 720px; top: 338px; width: 422px; text-align: center; font: 600 14px/1 "Schibsted"; color: #2f6f43; }
+
+  /* small mocks */
+  .phone { position: absolute; width: 84px; height: 150px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; padding: 14px 8px 8px; }
+  .phone::before { content: ""; position: absolute; top: 5px; left: 50%; width: 26px; height: 5px; margin-left: -13px; border-radius: 3px; background: var(--ink); }
+  .screen { height: 100%; border-radius: 8px; display: grid; place-items: center; text-align: center; font: 700 11px/1.2 "Schibsted"; padding: 6px; }
+  .bubble { position: absolute; border: 2px solid var(--ink); border-radius: 14px; background: #fff; padding: 10px 12px; font: italic 500 15px/1.3 "Newsreader", serif; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font: 600 14px/1 "Schibsted"; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--ink); color: #fff; font: 700 12px/1 "Schibsted"; }
+
+  /* arrows and their labels */
+  svg.wires { position: absolute; inset: 0; width: 1600px; height: 1236px; pointer-events: none; }
+  .wire { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .wire.soon { stroke-dasharray: 7 6; }
+  .num { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 12px/1 "Schibsted"; box-shadow: 0 0 0 3px var(--paper); }
+  .num.ring { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
+  .tag { position: absolute; transform: translateX(-50%); white-space: nowrap; font: 700 14px/1 "Schibsted"; background: var(--paper); padding: 2px 4px; border-radius: 4px; }
+
+  /* legend */
+  .key-row { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 10px; font: 400 14px/1.25 "Schibsted"; margin-top: 9px; }
+  .key-row .num { position: static; margin: 0; width: auto; height: 22px; padding: 0 8px; border-radius: 999px; box-shadow: none; justify-self: start; }
+
+  /* screenshots strip */
+  .strip-title { left: 40px; top: 948px; display: flex; align-items: baseline; gap: 16px; }
+  .strip-title h3 { font: 750 22px/1 "Schibsted"; }
+  .strip-title p { font: 400 15px/1 "Schibsted"; color: var(--ink-2); }
+  .tile { position: absolute; top: 990px; width: 362px; }
+  .tile .frame { width: 362px; height: 204px; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; object-position: left top; display: block; }
+  .tile p { margin-top: 10px; font: 500 14px/1 "Schibsted"; color: var(--ink-2); }
+  .tile p b { color: var(--ink); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#141414" /></marker>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /><path d="M5 11.5V20h14v-8.5" /><path d="M10 20v-5h4v5" /></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" /></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="1.5" /><rect x="13.5" y="4" width="7" height="7" rx="1.5" /><rect x="3.5" y="14" width="7" height="6" rx="1.5" /><path d="M14 17l2 2 4-4" /></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9l5 3-5 3z" /></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8" /><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6" /><path d="M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6" /></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z" /></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /><circle cx="16.8" cy="7.2" r=".6" fill="#141414" /></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" /><path d="M19 4v4h-4" /></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 3v18M16 3v18M4 8h4M4 16h4M16 8h4M16 16h4" /></symbol>
+  </defs>
+</svg>
+
+<div id="diagram">
+  <div class="abs head">
+    <div class="tile-icon"><img src="bird.svg" alt="" /></div>
+    <div><h1>Scout</h1><p>How something you noticed becomes a reel that brings you customers</p></div>
+  </div>
+
+  <!-- A: you -->
+  <div class="card center" style="left:40px; top:300px; width:250px; height:320px; background:var(--you); padding-top:64px">
+    <div class="badge" style="width:64px;height:64px"><svg style="width:32px;height:32px"><use href="#i-store" /></svg></div>
+    <h2 style="font-size:30px">You</h2>
+    <p class="sub">a shop, a café, a studio</p>
+  </div>
+
+  <!-- B: notice and say -->
+  <div class="card center" style="left:362px; top:150px; width:262px; height:250px; background:var(--say)">
+    <h2>Notice &amp; say</h2>
+    <p class="sub">Hindi · English · Hinglish</p>
+  </div>
+  <div class="abs" style="left:362px; top:222px; width:262px; height:166px; display:flex; align-items:center; justify-content:center; gap:16px">
+    <div class="phone" style="position:relative; width:84px; height:150px"><div class="screen" style="background:#f5dcc0">Reel<br /><br /><span class="pill" style="font-size:10px">paused 0:03</span></div></div>
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px">
+      <div class="bubble" style="position:relative; width:122px">“Yeh opening interesting hai…”</div>
+      <div class="badge"><svg><use href="#i-mic" /></svg></div>
+    </div>
+  </div>
+
+  <!-- B: your reel -->
+  <div class="card" style="left:362px; top:638px; width:262px; height:198px; background:var(--reel)">
+    <div class="badge" style="margin-bottom:14px"><svg><use href="#i-film" /></svg></div>
+    <h2>Your reel</h2>
+    <p class="sub">30 s · 9:16</p>
+  </div>
+  <div class="phone" style="left:512px; top:660px; width:88px; height:154px"><div class="screen" style="background:#1d1d1d;color:#fff">“Still seeing white cast?”</div></div>
+
+  <!-- A: how to read it -->
+  <div class="card" style="left:40px; top:660px; width:250px; height:176px; background:var(--key); padding:16px 18px">
+    <h2 style="font-size:18px">How to read it</h2>
+    <div class="key-row"><span class="num">1–6</span>noticed → sourced reel</div>
+    <div class="key-row"><span class="num"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#i-loop" /></svg></span>change your mind</div>
+    <div class="key-row"><span class="num">7–9</span>post, then learn</div>
+    <div class="key-row"><span class="num ring">A</span>your profile</div>
+  </div>
+
+  <!-- C: runtime -->
+  <div class="card" style="left:696px; top:150px; width:470px; height:686px; background:var(--run)">
+    <h2 class="center" style="font-size:27px">Scout runtime</h2>
+    <p class="sub center">Vercel · Fastify · Supabase</p>
+  </div>
+  <div class="step" style="top:236px"><div class="badge"><svg><use href="#i-spark" /></svg></div><div><b>understand</b><span>a plan from your words</span></div></div>
+  <div class="abs group"></div>
+  <div class="abs group-label">two research agents · one budget</div>
+  <div class="step agent" style="top:362px"><div class="badge"><svg><use href="#i-search" /></svg></div><div><b>Market scout</b><span>ads · competitors · prices</span></div></div>
+  <div class="step agent" style="top:444px"><div class="badge"><svg><use href="#i-chat" /></svg></div><div><b>Customer ear</b><span>what buyers say</span></div></div>
+  <div class="step" style="top:544px"><div class="badge"><svg><use href="#i-cards" /></svg></div><div><b>evidence board</b><span>every card has a source</span></div></div>
+  <div class="step" style="top:638px"><div class="badge"><svg><use href="#i-play" /></svg></div><div><b>creative studio</b><span>brief → storyboard → reel</span></div></div>
+  <div class="step" style="top:732px"><div class="badge"><svg><use href="#i-db" /></svg></div><div><b>memory &amp; receipts</b><span>revisions · cost per search</span></div></div>
+
+  <!-- D: your business, public market, instagram -->
+  <div class="card" style="left:1238px; top:150px; width:322px; height:120px; background:var(--biz)">
+    <div style="display:grid; grid-template-columns:40px 1fr; column-gap:14px; align-items:center">
+      <div class="badge"><svg><use href="#i-pin" /></svg></div>
+      <div><h2>Your business</h2><p class="sub" style="margin-top:4px">website or Maps → profile</p></div>
+    </div>
+  </div>
+  <div class="card" style="left:1238px; top:300px; width:322px; height:220px; background:var(--market)">
+    <div style="display:grid; grid-template-columns:40px 1fr; column-gap:14px; align-items:center">
+      <div class="badge"><svg><use href="#i-globe" /></svg></div>
+      <div><h2>Public market</h2><p class="sub" style="margin-top:4px">fetched through Treg</p></div>
+    </div>
+    <div style="display:grid; gap:8px; margin-top:16px">
+      <span class="chip" style="justify-content:flex-start"><i style="background:#1877f2"></i>Meta Ad Library</span>
+      <span class="chip" style="justify-content:flex-start"><i style="background:#ff4500"></i>Reddit</span>
+      <span class="chip" style="justify-content:flex-start"><i style="background:#ff9900"></i>Amazon.in</span>
+    </div>
+  </div>
+  <div class="card dashed" style="left:1238px; top:560px; width:322px; height:276px; background:var(--insta)">
+    <div style="display:grid; grid-template-columns:40px 1fr; column-gap:14px; align-items:center">
+      <div class="badge"><svg><use href="#i-insta" /></svg></div>
+      <div><h2>Instagram</h2><p class="sub" style="margin-top:4px">post · read replies</p></div>
+    </div>
+    <span class="pill" style="position:absolute; right:18px; top:20px">building now</span>
+  </div>
+  <div class="phone" style="left:1358px; top:650px; width:92px; height:160px"><div class="screen" style="background:#c2185b"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5l11 7-11 7z" fill="#fff" /></svg></div></div>
+
+  <!-- arrows. Straight where a card is centred on its step; one elbow otherwise. -->
+  <svg class="wires" viewBox="0 0 1600 1236">
+    <path class="wire" d="M290 350 H360" marker-end="url(#arrow)" />                          <!-- 1 notice: you → notice & say -->
+    <path class="wire" d="M624 276 H718" marker-end="url(#arrow)" />                          <!-- 2 say it → understand -->
+    <path class="wire" d="M1126 385 H1236" marker-end="url(#arrow)" />                        <!-- 3 search → public market -->
+    <path class="wire" d="M1238 420 H1128" marker-end="url(#arrow)" />                        <!-- 4 results → agents -->
+    <path class="wire" d="M931 530 V542" marker-end="url(#arrow)" />                          <!-- 5 check → evidence -->
+    <path class="wire" d="M720 678 H626" marker-end="url(#arrow)" />                          <!-- 6 make → your reel -->
+    <path class="wire soon" d="M493 836 V884 H1399 V838" marker-end="url(#arrow)" />          <!-- 7 post → instagram -->
+    <path class="wire soon" d="M1238 640 H1202 V492 H1128" marker-end="url(#arrow)" />        <!-- 8 replies → customer ear -->
+    <path class="wire soon" d="M720 604 H292" marker-end="url(#arrow)" />                     <!-- 9 what to make next → you -->
+    <path class="wire" d="M290 566 H718" marker-end="url(#arrow)" />                          <!-- ↻ change your mind → evidence -->
+    <path class="wire" d="M1238 210 H1202 V262 H1144" marker-end="url(#arrow)" />             <!-- A your profile → understand -->
+  </svg>
+
+  <!-- numbered badges sit on their wire; the word sits just above it -->
+  <div class="num" style="left:325px; top:350px">1</div><div class="tag" style="left:325px; top:318px">notice</div>
+  <div class="num" style="left:660px; top:276px">2</div><div class="tag" style="left:660px; top:244px">say it</div>
+  <div class="num" style="left:1182px; top:385px">3</div><div class="tag" style="left:1182px; top:354px">search</div>
+  <div class="num" style="left:1182px; top:420px">4</div><div class="tag" style="left:1182px; top:438px">results</div>
+  <div class="num" style="left:931px; top:530px">5</div><div class="tag" style="left:975px; top:522px; background:var(--run)">check</div>
+  <div class="num" style="left:660px; top:678px">6</div><div class="tag" style="left:660px; top:646px">make</div>
+  <div class="num" style="left:946px; top:884px">7</div><div class="tag" style="left:990px; top:876px">post</div>
+  <div class="num" style="left:1202px; top:566px">8</div><div class="tag" style="left:1202px; top:584px">replies</div>
+  <div class="num" style="left:493px; top:604px">9</div><div class="tag" style="left:493px; top:614px">what to make next</div>
+  <div class="num" style="left:493px; top:566px"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#i-loop" /></svg></div><div class="tag" style="left:493px; top:534px">“actually, under ₹500”</div>
+  <div class="num ring" style="left:1202px; top:236px">A</div>
+
+  <!-- what you see today -->
+  <div class="abs strip-title"><h3>What you see in Scout today</h3><p>real screens · research replayed from a live run on 30 Nov 2026</p></div>
+  <div class="tile" style="left:40px"><div class="frame"><img src="shots/say.png" alt="" /></div><p><b>1</b> · notice &amp; say</p></div>
+  <div class="tile" style="left:426px"><div class="frame"><img src="shots/evidence.png" alt="" /></div><p><b>5</b> · every card has a source</p></div>
+  <div class="tile" style="left:812px"><div class="frame"><img src="shots/profile.png" alt="" /></div><p><b>A</b> · your business profile</p></div>
+  <div class="tile" style="left:1198px"><div class="frame"><img src="shots/storyboard.png" alt="" /></div><p><b>6</b> · the storyboard behind the reel</p></div>
+</div>
+</body>
+</html>
