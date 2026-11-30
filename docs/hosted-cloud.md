@@ -58,6 +58,8 @@ a hashed IP (no raw addresses stored), row level security on with no policies (S
 database is unreachable the limiter falls back to an in-memory cap (per instance) rather than going open. Over a cap the API
 answers `429 budget_exceeded` and the app falls back to browser speech and the rule compiler.
 
+To run with no daily caps, set these to `0` (or unset the first): `LIVE_DAILY_COST_MICRO_USD` (Treg research), `GEMINI_IMAGE_DAILY_CAP_MICRO_USD`, `GEMINI_VIDEO_DAILY_CAP_MICRO_USD`, `RENDER_PER_PROJECT_PER_DAY` and `RENDER_PER_DAY`; and set `RUN_LIMITS` and `AI_GATEWAY_LIMITS` to `off`. Anyone who finds a public, signed-out site can then spend the provider balances, so keep a high number instead of `0` if that matters.
+
 Other limits: audio up to 1.5 MB, spoken replies up to 400 characters, understanding requests up to 600 characters, repeated
 sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand`, `/structure` and `/capabilities` expose AI; there is no raw proxy. `/structure` runs only named tasks (today: `business_profile`) whose prompt, size limit and output budget live on the server; a caller cannot send its own prompt.
 

@@ -16,6 +16,9 @@ describe("a cap of 0 means no cap", () => {
     expect(loadConfig({ GEMINI_IMAGE_DAILY_CAP_MICRO_USD: "0", GEMINI_VIDEO_DAILY_CAP_MICRO_USD: "0", RENDER_PER_PROJECT_PER_DAY: "0", RENDER_PER_DAY: "0" }))
       .toMatchObject({ GEMINI_IMAGE_DAILY_CAP_MICRO_USD: 0, GEMINI_VIDEO_DAILY_CAP_MICRO_USD: 0, RENDER_PER_PROJECT_PER_DAY: 0, RENDER_PER_DAY: 0 });
     expect(() => loadConfig({ GEMINI_IMAGE_DAILY_CAP_MICRO_USD: "50000" })).toThrow(/Use 0 for no cap/);
+    // The Treg research cap: 0 is accepted, and bootstrap only builds a guard for a positive value, so 0 is uncapped like unset.
+    expect(loadConfig({ LIVE_DAILY_COST_MICRO_USD: "0" }).LIVE_DAILY_COST_MICRO_USD).toBe(0);
+    expect(loadConfig({ LIVE_DAILY_COST_MICRO_USD: "" }).LIVE_DAILY_COST_MICRO_USD).toBeUndefined();
     expect(loadConfig({}).GEMINI_IMAGE_DAILY_CAP_MICRO_USD).toBe(100_000);
   });
 

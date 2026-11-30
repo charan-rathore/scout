@@ -39,7 +39,7 @@ const Env = z.object({
   RUN_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(6),
   RUN_DAILY_CALLS: z.coerce.number().int().positive().default(300),
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
-  LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().positive().optional(),
+  LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().min(0).optional(),
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
   /** Reels: a Lyria music bed with beat-synced cuts. Needs GEMINI_API_KEY. */
   SCOUT_REEL_MUSIC: z.enum(["on", "off"]).default("off"),
