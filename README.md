@@ -32,6 +32,25 @@ Use Wispr Flow on a supported device: focus Scout's input, activate Flow, dictat
 
 Try the [workspace](https://scout-cloud.vercel.app/app) or follow the [walkthrough script](docs/demo.md). Inspect actual desktop and mobile captures in the [verified Docker CI artifact](https://github.com/charan-rathore/scout/actions/runs/46417301189/artifacts/15376428248) (GitHub may require sign-in; artifacts expire).
 
+## Screens
+
+<table>
+<tr>
+<td width="50%"><a href="docs/screens/landing.jpg"><img src="docs/screens/landing.jpg" alt="Scout landing page: say what you saw, know what works, with the live demo window at revision 2" /></a><br /><b>Landing.</b> The demo window plays the whole loop: say it, Scout searches, change your mind, take the brief.</td>
+<td width="50%"><a href="docs/screens/research.jpg"><img src="docs/screens/research.jpg" alt="Research workspace with the captured sunscreen ad, what Scout heard, the receipt and sourced insights" /></a><br /><b>Research.</b> What Scout heard, a receipt for the run, and insights that link to every source.</td>
+</tr>
+<tr>
+<td><a href="docs/screens/revision.jpg"><img src="docs/screens/revision.jpg" alt="Revision 2 after saying 'Actually, focus on products below ₹500': only the ads are refreshed, customer research is reused" /></a><br /><b>Change your mind.</b> "Actually, under ₹500": ads are refreshed, customer research is reused, and revision 1 stays in history.</td>
+<td><a href="docs/screens/profile.jpg"><img src="docs/screens/profile.jpg" alt="Business profile built from one link, each field labelled with its source, plus customer voice from reviews" /></a><br /><b>Business profile.</b> Built from one website or Maps link; every field says where it came from.</td>
+</tr>
+<tr>
+<td><a href="docs/screens/storyboard.jpg"><img src="docs/screens/storyboard.jpg" alt="Storyboard with the creative brief, verified claims and the first shot's visual direction and voice-over" /></a><br /><b>Storyboard.</b> Shots with visual direction, voice-over and on-screen text; claims are verified against the evidence.</td>
+<td><a href="docs/diagram/scout.png"><img src="docs/diagram/scout.png" alt="How Scout works: architecture diagram" /></a><br /><b>How it fits together.</b> The full flow, from noticing an ad to a reel.</td>
+</tr>
+</table>
+
+<sub>Captured from the app on 30 Nov 2026 in replay mode: the research is recorded live data (Meta Ad Library, Reddit, Amazon.in through Treg); the café is the labelled sample business. Try it live with "See the demo" on <a href="https://scout-cloud.vercel.app">scout-cloud.vercel.app</a>.</sub>
+
 ## How an investigation flows
 
 ```mermaid
