@@ -466,6 +466,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - `Scout-Pitch-Deck.pdf` (the Round 2 deck, rendered from `docs/deck/src`) now sits at the repo root and is the first link in the README, so visitors see it on the front page. Re-render with `docs/deck/src/deck_ribbon.py` then `deck_render.py`, and copy `docs/deck/Scout-Round2-Deck.pdf` here.
 
+### 2026-11-30 · Claude (Opus 5.5) · Read-only demo workspace for visitors (ACC-03)
+
+- `SCOUT_DEMO_PROJECT` names one workspace that signed-out visitors may read (GET/HEAD only); any change is refused with "This is a read-only demo". Other workspaces still need sign-in. `/v1/auth/session` adds the demo's public summary (name, link, language, goal; never members or email) when signed out.
+- Web: "See the demo" in the landing nav and "See a demo workspace" on the sign-in page open it; every header then shows "Demo · <name> · read-only" with a Sign in button.
+- Demo data: the owner's account workspace `ajantasweets.com` (profile, 1 investigation with 12 evidence cards, storyboard with 6 images, approval, rendered video), found with a read-only query.
+- Verified: `apps/api/test/demo-workspace.test.ts` (read allowed, write 403, other workspaces 401, no demo unless configured, setting validated), accounts and public-AI suites, typecheck. Not verified in a browser against production. Owner action: set `SCOUT_DEMO_PROJECT` in Vercel and redeploy.
 ### 2026-11-30 · Claude (Opus 5.5) · Round 2 deck in the repo, page 4 in the landing style, better skater hands (DOCS-06)
 
 - Brought deck v3 (receipt ribbon, narrating skater) from the unmerged `claude/WEB-13-landing-redesign` branch into `docs/deck/src`, made it render anywhere (repo-relative fonts, script-relative paths, Chrome detection), and rendered `docs/deck/Scout-Round2-Deck.pdf` and `.pptx`.

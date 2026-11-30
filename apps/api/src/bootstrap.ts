@@ -115,6 +115,7 @@ export async function bootstrap(o: BootstrapOptions) {
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
     publicAi: cfg.AI_GATEWAY_PUBLIC === "on",
+    demoProject: cfg.SCOUT_DEMO_PROJECT,
     runLimits,
     profiles,
     storyboards,
