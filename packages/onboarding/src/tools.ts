@@ -1,0 +1,156 @@
+import type { ExecutionMode } from "@scout/contracts";
+
+/** One Google Maps listing, reduced to what a profile uses. */
+export interface PlaceRow {
+  title: string;
+  category?: string;
+  additionalCategories?: string[];
+  address?: string;
+  city?: string;
+  rating?: { value: number; count: number };
+  placeId?: string;
+  cid?: string;
+  /** The business's own site, when the listing has one (never a Google or aggregator URL). */
+  website?: string;
+  domain?: string;
+}
+/** A review with text. The reviewer's name and profile are deliberately dropped: they are not needed and are personal data. */
+export interface Review {
+  rating?: number;
+  text: string;
+  date?: string;
+}
+interface Billed {
+  callId?: string;
+  costMicro: number;
+}
+/** The three things onboarding fetches. Treg in production, a recorded sample in replay mode, a fake in tests. */
+export interface OnboardingTools {
+  readonly name: string;
+  readonly mode: ExecutionMode;
+  webExtract(url: string): Promise<Billed & { markdown: string; finalUrl?: string }>;
+  mapsSearch(q: string): Promise<Billed & { places: PlaceRow[] }>;
+  mapsReviews(place: string, limit: number): Promise<Billed & { reviews: Review[] }>;
+}
+
+export class ToolError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Reserve a price before a paid call; settle to the real cost after. Null = refused (daily budget used up or counter unreachable). */
+export type Reserve = (estimateMicroUsd: number) => Promise<{ settle(actualMicroUsd: number): Promise<void> } | null>;
+
+/** Worst-case reservations per tool, in micro-USD (observed 2026-11-30: page 250, maps search 2,000, 20 reviews 140). */
+export const ONBOARDING_ESTIMATE_MICRO_USD = { webExtract: 10_000, mapsSearch: 5_000, mapsReviews: 1_000 } as const;
+
+export interface TregToolsOptions {
+  token: string;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+  reserve?: Reserve;
+  timeoutMs?: number;
+}
+
+const GOOGLE_OR_AGGREGATOR = /(^|\.)(google\.[a-z.]+|goo\.gl|facebook\.com|instagram\.com|justdial\.com|zomato\.com|swiggy\.com|tripadvisor\.[a-z.]+)$/i;
+const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object") : []);
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+
+export function createTregTools(opts: TregToolsOptions): OnboardingTools {
+  const base = (opts.baseUrl ?? "https://treg.to").replace(/\/$/, "");
+  const f = opts.fetchImpl ?? fetch;
+  const timeoutMs = opts.timeoutMs ?? 25_000;
+
+  async function call(endpoint: string, body: unknown, estimate: number, headers: Record<string, string> = {}) {
+    const ticket = opts.reserve ? await opts.reserve(estimate) : { settle: async () => {} };
+    if (!ticket) throw new ToolError("Today's live research budget for this site is used up. Try again tomorrow, or run Scout with your own Treg key.", 429);
+    const res = await f(`${base}/call/${endpoint}`, {
+      method: "POST",
+      headers: { "X-Treg-Token": opts.token, accept: "application/json", "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const costMicro = Number(res.headers.get("x-treg-cost-micro") ?? 0) || 0;
+    const callId = res.headers.get("x-treg-call-id") ?? undefined;
+    await ticket.settle(costMicro);
+    if (!res.ok) throw new ToolError(`Treg ${endpoint} -> ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`, res.status);
+    const json = (await res.json()) as Record<string, unknown>;
+    return { root: (json.result ?? json) as Record<string, unknown>, costMicro, callId };
+  }
+
+  return {
+    name: "treg",
+    mode: "live",
+    async webExtract(url) {
+      const { root, costMicro, callId } = await call("treg.web.extract", { url }, ONBOARDING_ESTIMATE_MICRO_USD.webExtract, { "X-Treg-Route-Max-Cost": "0.01" });
+      const page = asArray((root.output as Record<string, unknown> | undefined)?.pages)[0] ?? {};
+      const markdown = str(page.markdown) ?? str((root.raw as Record<string, unknown> | undefined)?.markdown);
+      if (!markdown) throw new ToolError("The page had no readable text.");
+      return { markdown, finalUrl: str(page.final_url), costMicro, callId };
+    },
+    async mapsSearch(q) {
+      const { root, costMicro, callId } = await call("treg.google.serp.maps", { q, country: "in", language: "en" }, ONBOARDING_ESTIMATE_MICRO_USD.mapsSearch, { "X-Treg-Route-Max-Cost": "0.005" });
+      const places = asArray((root.output as Record<string, unknown> | undefined)?.places).flatMap((p): PlaceRow[] => {
+        const title = str(p.title);
+        if (!title) return [];
+        const rating = p.rating as { value?: number; votes_count?: number } | null | undefined;
+        const info = p.address_info as { city?: string } | null | undefined;
+        const domain = str(p.domain)?.replace(/^www\./, "");
+        const url = str(p.url);
+        return [
+          {
+            title,
+            category: str(p.category),
+            additionalCategories: Array.isArray(p.additional_categories) ? p.additional_categories.filter((c): c is string => typeof c === "string") : undefined,
+            address: str(p.address),
+            city: str(info?.city),
+            rating: typeof rating?.value === "number" ? { value: rating.value, count: Math.max(0, Math.round(rating.votes_count ?? 0)) } : undefined,
+            placeId: str(p.place_id),
+            cid: str(p.cid),
+            domain,
+            website: url && domain && !GOOGLE_OR_AGGREGATOR.test(domain) ? url : undefined,
+          },
+        ];
+      });
+      return { places, costMicro, callId };
+    },
+    async mapsReviews(place, limit) {
+      const { root, costMicro, callId } = await call("crawl4ai.google.maps.reviews", { place, limit, sort: "newest" }, ONBOARDING_ESTIMATE_MICRO_USD.mapsReviews);
+      const reviews = asArray(root.rows).flatMap((r): Review[] => {
+        const text = str(r.text);
+        if (!text) return []; // most reviews are a star rating with no words
+        const rating = typeof r.rating === "number" ? r.rating : undefined;
+        const date = str(r.date)?.slice(0, 10);
+        return [{ text: text.slice(0, 600), ...(rating !== undefined ? { rating } : {}), ...(date ? { date } : {}) }];
+      });
+      return { reviews, costMicro, callId };
+    },
+  };
+}
+
+/** A recorded sample, for keyless local runs and tests. Labelled `replay` everywhere it appears. */
+export interface OnboardingFixture {
+  note: string;
+  websiteMarkdown: string;
+  place: PlaceRow;
+  reviews: Review[];
+}
+export function createReplayTools(fx: OnboardingFixture): OnboardingTools {
+  return {
+    name: "replay:sample-business",
+    mode: "replay",
+    async webExtract() {
+      return { markdown: fx.websiteMarkdown, costMicro: 0 };
+    },
+    async mapsSearch() {
+      return { places: [fx.place], costMicro: 0 };
+    },
+    async mapsReviews(_place, limit) {
+      return { reviews: fx.reviews.slice(0, limit), costMicro: 0 };
+    },
+  };
+}

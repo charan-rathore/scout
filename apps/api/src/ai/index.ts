@@ -2,8 +2,10 @@ import type { CompileContext, IntentModel } from "@scout/compiler";
 import { gatewayProviders } from "./gateway.js";
 import { sarvamProviders, type SarvamLike } from "./sarvam.js";
 import type { AiLang, AiProviders, Capabilities, Speech, Tier, Transcript } from "./types.js";
+import type { StructuredTask } from "./structured.js";
 
 export * from "./types.js";
+export { STRUCTURED_TASKS, STRUCTURED_TASK_NAMES, checkStructuredInput, type StructuredModel, type StructuredTask } from "./structured.js";
 export { createLimits, createSqlLimits, ensureUsageTable, type Limits, type SqlLike } from "./limits.js";
 export { sarvamProviders, sarvamIntentModel, extractJson, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
 export { gatewayProviders, GatewayError } from "./gateway.js";
@@ -24,6 +26,8 @@ export interface Ai {
   speak(text: string, lang: AiLang): Promise<(Speech & { tier: Tier }) | null>;
   /** A model for the compiler, or undefined when no AI is reachable (the rules then run alone). */
   intentModel(): IntentModel | undefined;
+  /** Run a named JSON task through the ladder. Null when no AI backend can (callers then use what they have without a model). */
+  structured(task: StructuredTask, input: unknown): Promise<{ value: unknown; tier: Tier } | null>;
 }
 
 const DOWN_FOR_MS = 30_000;
@@ -88,6 +92,9 @@ export function createAi(opts: AiOptions): Ai {
     async speak(text, lang) {
       const r = await viaLadder((p) => p.speak, (p) => p.speak!(text, lang));
       return r ? { ...r.value, tier: r.tier } : null;
+    },
+    async structured(task, input) {
+      return viaLadder((p) => p.structured?.run as never, (p) => p.structured!.run(task, input));
     },
     intentModel() {
       if (!direct?.understand && !gw) return undefined;

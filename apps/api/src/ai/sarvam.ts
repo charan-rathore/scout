@@ -1,5 +1,6 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import type { AiLang, AiProviders, Speech, Transcript } from "./types.js";
+import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
 
 /** The slice of the Sarvam SDK we use, so tests can fake it. The real SarvamAIClient satisfies it. */
 export interface SarvamLike {
@@ -82,9 +83,31 @@ export function sarvamIntentModel(client: SarvamLike): IntentModel {
   };
 }
 
+export function sarvamStructured(client: SarvamLike): StructuredModel {
+  return {
+    name: `sarvam:${SARVAM_MODELS.chat}`,
+    async run(task, input) {
+      const problem = checkStructuredInput(task, input);
+      if (problem) throw new Error(problem);
+      const spec = STRUCTURED_TASKS[task];
+      const r = await client.chat.completions({
+        model: SARVAM_MODELS.chat,
+        temperature: 0,
+        max_tokens: spec.maxTokens,
+        messages: [
+          { role: "system", content: spec.system },
+          { role: "user", content: JSON.stringify(input) },
+        ],
+      });
+      return extractJson(r.choices[0]?.message?.content ?? "");
+    },
+  };
+}
+
 export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } = {}): AiProviders {
   return {
     name: "sarvam",
+    structured: sarvamStructured(client),
     async transcribe(audio, mime, lang): Promise<Transcript> {
       const file = new File([audio], `clip.${extFor(mime)}`, { type: mime.split(";")[0] || "audio/webm" });
       const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });

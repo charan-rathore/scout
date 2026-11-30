@@ -3,7 +3,9 @@ import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, ty
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
 import { type Config } from "./config.js";
 import { sslFor } from "./db-ssl.js";
-import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "./live-guard.js";
+import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
+import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
+import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -13,6 +15,8 @@ import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "./l
 export interface BootstrapOptions {
   cfg: Config;
   fixture: () => ReplayFixture;
+  /** The recorded sample business for onboarding in replay mode. */
+  onboardingFixture?: () => OnboardingFixture;
   /** Used only when DATABASE_URL is unset. */
   fallbackDb?: () => Promise<{ db: SqlClient; kind: string }>;
   background?: AppDeps["background"];
@@ -45,9 +49,19 @@ export async function bootstrap(o: BootstrapOptions) {
     cfg.SCOUT_MODE === "live"
       ? new TregProvider({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL })
       : new ReplayProvider(o.fixture(), { latencyMs: cfg.SCOUT_REPLAY_LATENCY_MS });
+  // One daily cap for everything that spends the research balance: research calls and onboarding fetches share it.
+  let guard: SpendGuard | undefined;
   if (cfg.SCOUT_MODE === "live" && cfg.LIVE_DAILY_COST_MICRO_USD) {
-    provider = withSpendGuard(provider, sql ? createSqlSpendGuard(sql.db, cfg.LIVE_DAILY_COST_MICRO_USD) : createMemorySpendGuard(cfg.LIVE_DAILY_COST_MICRO_USD));
+    guard = sql ? createSqlSpendGuard(sql.db, cfg.LIVE_DAILY_COST_MICRO_USD) : createMemorySpendGuard(cfg.LIVE_DAILY_COST_MICRO_USD);
+    provider = withSpendGuard(provider, guard);
   }
+  const onboardingTools: OnboardingTools | undefined =
+    cfg.SCOUT_MODE === "live"
+      ? createTregTools({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL, reserve: guard ? (n) => guard!.reserve(n) : undefined })
+      : o.onboardingFixture
+        ? createReplayTools(o.onboardingFixture())
+        : undefined;
+  const profiles = sql ? new SqlProfiles(sql.db) : new MemoryProfiles();
 
   const aiStack = await ai(cfg, sql?.db);
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
@@ -67,6 +81,8 @@ export async function bootstrap(o: BootstrapOptions) {
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
     runLimits,
+    profiles,
+    onboardingTools,
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     logger: o.logger ?? true,

@@ -2,6 +2,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { coreMigrationSql, pgliteClient, type SqlClient } from "@scout/rewind";
 import { type ReplayFixture } from "@scout/research";
+import type { OnboardingFixture } from "@scout/onboarding";
 import { bootstrap } from "./bootstrap.js";
 import { loadConfig } from "./config.js";
 
@@ -20,6 +21,10 @@ function fixture(): ReplayFixture {
   return JSON.parse(readFileSync(path, "utf8")) as ReplayFixture;
 }
 
-const { app, kind, aiTier } = await bootstrap({ cfg, fixture, fallbackDb: database });
+function onboardingFixture(): OnboardingFixture {
+  return JSON.parse(readFileSync(fileURLToPath(new URL("../../../packages/onboarding/fixtures/sample-business.json", import.meta.url)), "utf8")) as OnboardingFixture;
+}
+
+const { app, kind, aiTier } = await bootstrap({ cfg, fixture, onboardingFixture, fallbackDb: database });
 await app.listen({ port: cfg.PORT, host: cfg.HOST });
 app.log.info(`Scout API · mode=${cfg.SCOUT_MODE} · store=${kind} · ai=${aiTier}${cfg.AI_GATEWAY_LIMITS === "on" ? " (limits on)" : ""}`);

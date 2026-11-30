@@ -15,6 +15,7 @@
     "@scout/compiler": "workspace:*",
     "@scout/contracts": "workspace:*",
     "@scout/exports": "workspace:*",
+    "@scout/onboarding": "workspace:*",
     "@scout/research": "workspace:*",
     "@scout/rewind": "workspace:*",
     "@vercel/functions": "^3.12.0",

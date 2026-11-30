@@ -10,12 +10,14 @@ describe("database migrations", () => {
       expect(await run()).toEqual([
         { name: "0001_core.sql", status: "applied" },
         { name: "0002_supabase_rls.sql", status: "needs_supabase" },
+        { name: "0003_business_profiles.sql", status: "applied" },
       ]);
       expect(await run()).toEqual([
         { name: "0001_core.sql", status: "already_applied" },
         { name: "0002_supabase_rls.sql", status: "needs_supabase" },
+        { name: "0003_business_profiles.sql", status: "already_applied" },
       ]);
-      expect((await db.query("select name from schema_migrations")).rows).toEqual([{ name: "0001_core.sql" }]);
+      expect((await db.query("select name from schema_migrations")).rows).toEqual([{ name: "0001_core.sql" }, { name: "0003_business_profiles.sql" }]);
       expect((await db.query("select count(*)::int as count from investigations")).rows).toEqual([{ count: 0 }]);
 
       const name = "test_transaction.sql";
