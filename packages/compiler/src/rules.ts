@@ -21,11 +21,22 @@ export interface Extracted {
   restore?: "original" | "previous" | number;
   exportFormat?: "markdown" | "obsidian" | "google_docs";
   deictic: boolean;
+  /**
+   * The user pointed at the attached capture ("find more like this", "yeh opening ..."). Only then may the capture's own
+   * title and text stand in for a subject they did not name. Naming their own subject ("the CRED ad") is not a reference.
+   */
+  refersToCapture: boolean;
+  /** What the user is asking about, in their own words, when it is not one of the common categories below. Never enforced on a model. */
+  subject?: string;
   revisionCue: boolean;
   /** The user said to keep something ("keep", "rehne do", "mat badlo"). Gates any model-proposed `preserve`. */
   keepCue: boolean;
 }
 
+/**
+ * Canonical names for common categories, so "SPF", "sunblock" and "sunscreens" share one category (and one cache key). This is a
+ * hint, not a limit: any other subject is taken from the user's words (see `subjectFrom`) or proposed by the model.
+ */
 const CATEGORIES: Array<[RegExp, string]> = [
   [/\bsun ?screens?\b|\bspf\b|\bsunblock\b/i, "sunscreen"],
   [/\bmoisturi[sz]ers?\b/i, "moisturiser"],
@@ -50,6 +61,41 @@ const TOPICS: Array<[RegExp, string]> = [
   [/\bprice\b.*\bhigh\b|expensive|mehenga/i, "price sensitivity"],
 ];
 
+/** Words that never name a subject: instruction verbs, filler, pronouns, "similar", nationality hints, Hinglish glue. */
+const SUBJECT_STOP = new Set(
+  `a an the this that these those any some more other others similar like same comparable competitor competitors related good best top new latest old
+  my your our their his her its i you we they me it is are was were be can could would will should see show find get give look search check want need really
+  very please also just only actually now again indian indians desi ad ads advertisement advertisements tell jaise jaisa aise tarah yeh ye iss isi ke ki ka ko hai
+  hain wale wala vale aur for of about from by on in with if whether and or to so do does did make say said love liked interesting nice great cool free paid
+  video videos creative creatives campaign campaigns hook opening one ones there here what which who how why many much up down out into over under below above
+  at as not no yes`.split(/\s+/),
+);
+const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}&'-]+/gu, " ").split(/\s+/).filter(Boolean);
+
+/**
+ * What is the user asking about, when it is not a known category? Deterministic and deliberately conservative: it only reads two
+ * shapes, "ads for / about / of X" and "X ad(s)", and gives up (the caller asks) rather than invent a subject. With a model on, the
+ * model reads the whole sentence; this keeps the offline path useful for any kind of product, service or topic.
+ */
+export function subjectFrom(t: string): string | undefined {
+  const text = t.replace(/\s+/g, " ").trim();
+  const after = text.match(/\b(?:ads?|advertisements?|creatives?|campaigns?|videos?)\s+(?:for|of|about|from|by|on)\s+([^.,?!;]+)/i);
+  if (after?.[1]) {
+    const head = after[1].split(/\b(?:and|aur|check|see|whether|if|that|which|where|to|so|because|but)\b/i)[0] ?? "";
+    const w = words(head);
+    while (w.length && SUBJECT_STOP.has(w[0]!)) w.shift();
+    while (w.length && SUBJECT_STOP.has(w[w.length - 1]!)) w.pop();
+    if (w.length) return w.slice(0, 4).join(" ").slice(0, 80);
+  }
+  for (const m of text.matchAll(/((?:[\p{L}\p{N}&'-]+\s+){1,4})(?:ads?|advertisements?|creatives?|vigyapan)\b/giu)) {
+    const w = words(m[1] ?? "");
+    const run: string[] = [];
+    for (let i = w.length - 1; i >= 0 && !SUBJECT_STOP.has(w[i]!); i--) run.unshift(w[i]!);
+    if (run.length) return run.slice(-3).join(" ").slice(0, 80);
+  }
+  return undefined;
+}
+
 const num = (s: string) => {
   const m = s.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k)?/i);
   if (!m) return undefined;
@@ -62,11 +108,17 @@ const CUR = String.raw`(?:₹|rs\.?|inr|rupees?)?\s*`;
 // and a "k" only counts as thousands when it ends the word. ("under ₹500, keep the research" is 500, not 500 x "k"eep.)
 const AMT = String.raw`(\d+(?:,\d{2,3})*(?:\.\d+)?(?:\s?k\b)?)`;
 
+/** The subject of a capture, for "find more like this": a known category in its title or text, else what its title says it is. */
+function captureSubject(c: { title?: string; selectedText?: string }): string | undefined {
+  const text = `${c.title ?? ""} ${c.selectedText ?? ""}`;
+  return extract(text).category ?? subjectFrom(normalizeSpeech(c.title ?? ""));
+}
+
 /** Pull every explicit constraint out of an English / Hindi / Hinglish instruction. */
 export function extract(text: string): Extracted {
   // Devanagari / Hindi number words → Roman Hinglish tokens; English input passes through untouched.
   const t = ` ${normalizeSpeech(text).replace(/\s+/g, " ").trim()} `;
-  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, revisionCue: false, keepCue: false };
+  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, refersToCapture: false, revisionCue: false, keepCue: false };
 
   // ---- price
   const maxRe = [
@@ -146,6 +198,12 @@ export function extract(text: string): Extracted {
   }
 
   out.deictic = /\b(this|that|these|yeh|ye|yahi|is|iss)\b/i.test(t);
+  out.refersToCapture =
+    /\b(?:like|jaise|jaisa|similar to|isi tarah)\s+(?:this|that|yeh|ye|is|iss|isi)\b/i.test(t) ||
+    /\b(?:this|that|yeh|ye|isi|iss|is)\s+(?:ad|ads|video|opening|hook|creative|reel)\b/i.test(t) ||
+    /\b(?:this|that|yeh|ye|isi|iss)\s+(?:one|wala|vala|vali|jaisa|jaise|tarah)\b/i.test(t) ||
+    /\b(?:this|that|yeh|ye|isi|iss)\s*[.?!]*\s*$/i.test(t);
+  if (!out.category) out.subject = subjectFrom(t);
   out.revisionCue = /\b(actually|instead|focus|only|now|also|change|switch|narrow|but|balki|sirf|ab)\b/i.test(t);
   out.exclude = [...new Set(out.exclude)];
   out.tasks = [...new Set(out.tasks)];
@@ -216,15 +274,17 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
   }
 
   // ---- new investigation
-  const category = x.category ?? (ctx.capture ? extract(`${ctx.capture.title ?? ""} ${ctx.capture.selectedText ?? ""}`).category : undefined);
+  // The user's own words name the subject. The attached capture only fills it in when they point at it ("like this", "yeh opening").
+  const fromCapture = ctx.capture && x.refersToCapture ? captureSubject(ctx.capture) : undefined;
+  const category = x.category ?? x.subject ?? fromCapture;
   if (!category) {
     return ResearchOp.parse({
       operation: "clarify",
       reason: x.deictic && !ctx.capture ? "ambiguous_reference" : "missing_category",
       question: x.deictic && !ctx.capture
-        ? "I don't have what you're looking at yet. Capture the ad first, or tell me the product category."
-        : "Which product category is this about?",
-      options: ["Sunscreen", "Moisturiser", "Face wash", "Serum"],
+        ? "I don't have what you're looking at yet. Capture the ad first, or tell me what it is about."
+        : "What is this about? Tell me the product, service or topic in your own words.",
+      options: [],
     });
   }
   const tasks: TaskKind[] = x.tasks.length ? x.tasks : ["comparable_ads", "consumer_discussions"];

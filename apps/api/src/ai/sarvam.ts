@@ -23,23 +23,29 @@ const extFor = (mime: string) => EXT.find(([re]) => re.test(mime))?.[1] ?? "webm
 export const INTENT_SYSTEM_PROMPT = `You convert ONE spoken instruction from an Indian small-business owner (Hindi, English or Hinglish; it may be transcribed in Devanagari) into ONE JSON object. Output JSON only: no prose, no code fences.
 
 Operations:
-- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<product category, e.g. sunscreen>","topics":["<customer problem/angle, e.g. white cast>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"]}  (requestedTasks default: comparable_ads and consumer_discussions)
+- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<what the user is asking about, in plain words: a product, a service, an app, a brand, a topic>","topics":["<the angle or customer concern the user named, if any>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"]}  (requestedTasks default: comparable_ads and consumer_discussions)
 - revise_investigation (only if "current" is given): {"operation":"revise_investigation","baseRevision":<current.revision>,"scopePatch":{<only fields that change; null removes priceMax/priceMin>},"preserve":[<tasks the user said to keep>],"requestedTasks":[<tasks to run>]}
 - restore_revision: {"operation":"restore_revision","baseRevision":<current.revision>,"targetRevision":<n>}   ("go back to the original" = 1)
 - export_investigation: {"operation":"export_investigation","revision":<current.revision>,"format":"markdown"|"obsidian"|"google_docs"}
 - clarify: {"operation":"clarify","reason":"ambiguous_reference"|"missing_category"|"unsupported"|"conflicting_constraints","question":"<short question in the user's language>","options":[<up to 4 short options>]}
 
 Rules:
+- The subject can be ANYTHING: a product, a service, an app, a brand, a campaign, a topic. Never limit it to beauty or to the examples below. Take "category" from the user's own words, in plain words (for example "running shoes", "food delivery app", "credit card app", "project management software"). Never invent one the user did not say.
+- "capture" is the ad or page the user has open. Use it ONLY when they point at it ("this", "yeh", "isi jaisa", "like this"). If they name their own subject, ignore the capture completely, and never copy its words into "category" or "topics".
 - Amounts are rupees ("1.5k" = 1500, "paanch sau" = 500, "पाँच सौ" = 500). Never invent a number, brand or category the user did not say.
 - If "current" is given, the user is continuing that investigation: use revise_investigation (or restore/export). Use create_investigation only if "current" is null.
 - "preserve" lists tasks ONLY when the user explicitly says to keep them ("keep", "rehne do", "same rakho"). Otherwise use [].
 - "exclude" holds brands/terms the user wants removed ("not X", "X nahi", "X hata do"). In a revise, scopePatch.exclude is the FULL new list.
 - Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check.
 - If they say "this"/"yeh"/"isi" and no capture is given, use clarify, and write the question in the user's language.
+- If you cannot tell what they are asking about, use clarify with reason "missing_category" and no options.
 
 Examples (utterance + current -> output):
 "only under 500, keep the customer research" + current rev 1 -> {"operation":"revise_investigation","baseRevision":1,"scopePatch":{"priceMax":500},"preserve":["consumer_discussions"],"requestedTasks":["price_check"]}
 "Lakmé ko hata do aur sticky feel dekho" + current rev 2 -> {"operation":"revise_investigation","baseRevision":2,"scopePatch":{"exclude":["Lakmé"],"topics":["sticky feel"]},"preserve":[],"requestedTasks":["consumer_discussions"]}
+"show me ads for running shoes and what customers say about sizing" + current null -> {"operation":"create_investigation","scope":{"objective":"show me ads for running shoes and what customers say about sizing","market":"IN","category":"running shoes","topics":["sizing"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
+"I liked the Zomato ad, find similar food delivery ads" + current null -> {"operation":"create_investigation","scope":{"objective":"I liked the Zomato ad, find similar food delivery ads","market":"IN","category":"food delivery","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads"]}
+"find more like this" + current null + capture {"title":"Kesari Skin sunscreen ad"} -> {"operation":"create_investigation","scope":{"objective":"find more like this","market":"IN","category":"sunscreen","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
 "find moisturiser ads, customers say sticky" + current null -> {"operation":"create_investigation","scope":{"objective":"find moisturiser ads, customers say sticky","market":"IN","category":"moisturiser","topics":["sticky feel"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}`;
 
 /** Pull the first JSON object out of a model reply (tolerates code fences and <think> blocks). */
