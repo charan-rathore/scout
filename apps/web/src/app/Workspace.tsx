@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useScoutHotkey } from "../lib/hotkey";
 import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
 import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
 import { download, zip } from "../lib/zip";
@@ -85,6 +86,7 @@ export function Workspace() {
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
   const askRef = useRef<HTMLTextAreaElement>(null);
+  const listening = useScoutHotkey(askRef);
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => pref("scout.voiceLang", "hi-IN", isVoiceLang));
   const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
   const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
@@ -510,7 +512,14 @@ export function Workspace() {
               }}
             />
             <div className="ask-row">
-              <span className="ask-hint">Say it in Hindi, English or Hinglish. Typing and Wispr Flow dictation work too. ⌘/Ctrl + Enter to send.</span>
+              <div className="ask-hints" data-listening={listening}>
+                <span className="ask-live" role="status">
+                  <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
+                </span>
+                <span className="ask-hint">
+                  Press <kbd>/</kbd> from anywhere, then hold your Wispr Flow key and speak. <kbd>⌘</kbd> <kbd>Enter</kbd> sends.
+                </span>
+              </div>
               <label className="budget" title="The most provider searches this instruction may make. The server's own cap still applies.">
                 <span>Search budget</span>
                 <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>

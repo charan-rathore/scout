@@ -3,6 +3,17 @@ import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt 
 import { useReducedMotion } from "../lib/hooks";
 import { play, roll } from "../lib/sound";
 import { createSkater, restPose, trick, type Pose } from "./skater-rig";
+import { AdPhone, PHONE_PIN } from "./AdPhone";
+import { createCreature, type Creature } from "./creature";
+
+/** A koi in cream and marigold that swims in while Scout searches. Click it for a tip. */
+const KOI = { body: ["#fff6ea", "#ffd9b8"] as [string, string], fin: "rgba(255,246,234,0.55)", spots: "#ff8a1f", eye: "#141414", trail: [255, 194, 51] as [number, number, number], shadow: "rgba(110,0,40,0.35)" };
+const TIPS = [
+  "Say “keep the customer research” and Scout reuses it. No new searches, no cost.",
+  "“Only under ₹1,500” redoes just the ads that depend on price.",
+  "Say “go back to the first version”. Restoring a revision is free.",
+  "Speak Hinglish. Scout keeps your words in the brief, exactly as said.",
+];
 
 /**
  * The story as a camera move over one research canvas (think Figma, but filmed).
@@ -27,29 +38,32 @@ interface Key {
 }
 
 const KEYS: Key[] = [
-  { x: 110, y: 195, z: 1.15, title: "Notice", line: "You're scrolling. An opening grabs you. Scout freezes that exact second." },
-  { x: 450, y: 60, z: 1.05, title: "Say it", line: "Speak the way you think, in Hinglish if you like. No prompt engineering." },
-  { x: 1290, y: -150, z: 0.8, title: "Scout searches", line: "Comparable ads and real customer posts, inside a budget you set, each with its source." },
-  { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Only under ₹500, keep the customer research. Only what depends on price is redone." },
-  { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "A brief where every line points back to its evidence. Google Docs or Obsidian." },
+  { x: 110, y: 195, z: 1.15, title: "Notice", line: "9:40 pm, Jaipur. Meera runs a block-print studio. A rival's reel opens on the block hitting the cloth, and she stops scrolling." },
+  { x: 450, y: 60, z: 1.05, title: "Say it", line: "She holds one key and says it in Hinglish, the way she'd tell her cousin. No prompt to write." },
+  { x: 1290, y: -150, z: 0.8, title: "Scout searches", line: "Similar block-print ads and what buyers actually say, inside the budget she set. Every card keeps its source." },
+  { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Next morning: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again." },
+  { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "By 11, she walks into the shoot with a brief where every line points to its proof." },
 ];
 
-const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ ₹349 VERIFIED ✶ 4 OF 6 POSTS MENTION WHITE CAST ✶ EVERY LINE SOURCED ✶ ".repeat(4);
-const SAY = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check if customers complain about white cast.";
+const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ ₹1,299 VERIFIED ✶ 5 OF 8 BUYERS ASK IF IT'S REAL HAND BLOCK ✶ EVERY LINE SOURCED ✶ ".repeat(4);
+const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
 type Card = { id: string; x: number; y: number; r: number; kind: "ad" | "post" | "pattern" | "hyp"; title: string; meta: string; fate?: "out" | "new" | "kept" };
 /** What a card's receipt says when you hover it: where it came from and how Scout got it. */
 const RECEIPT: Record<Card["kind"], string> = { ad: "Meta Ad Library · via Treg · 18:04", post: "Reddit search · via Treg · 18:04", pattern: "Counted by Scout from 4 posts", hyp: "Scout's suggestion, labelled as one" };
 const CARDS: Card[] = [
-  { id: "a1", x: 900, y: -470, r: -2.2, kind: "ad", title: "Invisible in 10 seconds", meta: "Kesari Skin · ₹349" },
-  { id: "a2", x: 1170, y: -470, r: 1.4, kind: "ad", title: "No ghost face. Ever.", meta: "Sunveil · ₹549", fate: "out" },
-  { id: "a3", x: 1440, y: -470, r: -1, kind: "ad", title: "Dermatologist recommended", meta: "Lumière Derm · ₹1,150", fate: "out" },
-  { id: "p1", x: 900, y: 90, r: 1.8, kind: "post", title: "“Every sunscreen under 500 leaves a white cast on me.”", meta: "r/IndianSkincareAddicts", fate: "kept" },
-  { id: "p2", x: 1170, y: 90, r: -1.6, kind: "post", title: "“White cast vs sticky feel: which do you hate more?”", meta: "r/IndianSkincareAddicts", fate: "kept" },
-  { id: "p3", x: 1440, y: 90, r: 2.4, kind: "pattern", title: "4 of 6 customer posts mention white cast", meta: "Counted by Scout, 4 sources", fate: "kept" },
-  { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Built for humidity", meta: "Monsoon Botanica · ₹299", fate: "new" },
-  { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Name the white cast in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
+  { id: "a1", x: 900, y: -470, r: -2.2, kind: "ad", title: "Printed by hand. Not by machine.", meta: "Sanganer Studio · ₹1,299" },
+  { id: "a2", x: 1170, y: -470, r: 1.4, kind: "ad", title: "Dabu indigo from Bagru", meta: "Neel Ghar · ₹1,890", fate: "out" },
+  { id: "a3", x: 1440, y: -470, r: -1, kind: "ad", title: "Festive sets, hand-stamped", meta: "Rangrez & Co · ₹2,450", fate: "out" },
+  { id: "p1", x: 900, y: 90, r: 1.8, kind: "post", title: "“Colour ran in the first wash. Was it even hand block?”", meta: "r/IndianFashionAddicts", fate: "kept" },
+  { id: "p2", x: 1170, y: 90, r: -1.6, kind: "post", title: "“How do I tell real hand block from screen print?”", meta: "r/jaipur", fate: "kept" },
+  { id: "p3", x: 1440, y: 90, r: 2.4, kind: "pattern", title: "5 of 8 buyer posts doubt it's real hand block", meta: "Counted by Scout, 5 sources", fate: "kept" },
+  { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new" },
+  { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Show the block hitting the cloth in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
+/** The 3D skater's canvas, in world px; RIDER_FOOT is where the wheels touch, measured from its top. */
+const RIDER = 320;
+const RIDER_FOOT = RIDER / 2 + (84 * RIDER) / 208;
 const CW = 240;
 const CH = 120;
 const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Customer said", pattern: "Inferred", hyp: "Hypothesis" };
@@ -57,7 +71,7 @@ const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Custome
 const BUBBLE = { x: 330, y: -30, w: 330 };
 const CHIP = { x: 1760, y: -175 };
 const BRIEF = { x: 2380, y: -250, w: 330, h: 500 };
-const PLAYHEAD = { x: 48, y: 380 };
+const PLAYHEAD = { x: PHONE_PIN.x, y: PHONE_PIN.y - 50 };
 
 /**
  * A cubic whose tangents at both ends are horizontal. Every thread leaving the same point
@@ -75,14 +89,55 @@ export function CameraStory() {
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const rider = useRef<SVGGElement>(null);
+  const rider3 = useRef<HTMLCanvasElement>(null);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
+  const koi = useRef<HTMLCanvasElement>(null);
+  const koiRef = useRef<Creature | null>(null);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!koi.current) return;
+    const c = createCreature(koi.current, { reduced, palette: KOI });
+    koiRef.current = c;
+    return () => c.destroy();
+  }, [reduced]);
+
+  // the koi only swims in while the research is on the table; a click on it shows a tip
+  const koiOn = chapter >= 2 && chapter <= 3;
+  const onPinClick = (e: React.MouseEvent) => {
+    const c = koiRef.current, cv = koi.current;
+    if (!c || !cv || !koiOn) return;
+    const r = cv.getBoundingClientRect();
+    const h = c.head();
+    if (Math.hypot(e.clientX - r.left - h.x, e.clientY - r.top - h.y) > 46) return;
+    play("pop");
+    setTip((t) => ({ i: t ? (t.i + 1) % TIPS.length : 0, x: h.x, y: h.y }));
+  };
+  useEffect(() => {
+    if (!tip) return;
+    const id = setTimeout(() => setTip(null), 5200);
+    return () => clearTimeout(id);
+  }, [tip]);
 
   useEffect(() => {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
     if (!sec || !wd || !gr || !rg) return;
     const skate = createSkater(rg);
+    // the 3D skater loads on demand (three.js is its own chunk); until then, or without WebGL, the 2D rig rides
+    const cv = rider3.current;
+    let s3: import("./skater3d").Skater3D | null = null, alive = true, res = 0;
+    if (cv)
+      void import("./skater3d").then((m) => {
+        if (!alive) return;
+        s3 = m.createSkater3D(cv);
+        if (s3) {
+          cv.style.display = "block";
+          rg.style.display = "none";
+        }
+      });
+    let wheel = 0;
     const track = rideTrack(document.getElementById("ribbon-path") as unknown as SVGPathElement | null);
     const sk = new Damped([KEYS[0]!.x]);
     const pose: Pose = restPose();
@@ -127,7 +182,9 @@ export function CameraStory() {
       gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
       // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
       if (track) {
-        const want = x + ((innerWidth > 900 ? 0.7 : 0.5) * innerWidth - ax) / z;
+        // keep clear of the evidence: once the cards are on the table, ride on their right, past the last column
+        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.8) : ch >= 2 ? 0.8 : 0.62;
+        const want = x + (lane * innerWidth - ax) / z;
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
         const sx = sk.x[0]!, speed = sk.v[0]!;
@@ -135,7 +192,8 @@ export function CameraStory() {
         if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
         Object.assign(pose, restPose());
         pose.lean = 0.1 + clamp(Math.abs(speed) / 1400, 0, 0.22);
-        pose.wheel = (pose.wheel + (speed * dt) / 5) % (Math.PI * 2);
+        wheel = (wheel + (speed * dt) / 5) % (Math.PI * 2);
+        pose.wheel = wheel;
         if (trickKind) {
           const tr = trick(trickKind, now - trickAt);
           if (tr.popped && !popped) (popped = true), play("pop");
@@ -146,7 +204,18 @@ export function CameraStory() {
           pushPhase = (pushPhase < 0 ? 0 : pushPhase + dt * 1.5) % 1;
           pose.push = pushPhase;
         } else pushPhase = -1;
-        skate.pose(pose);
+        if (s3 && cv) {
+          const r = sec.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < innerHeight) {
+            const want = Math.min(2.5, Math.round(devicePixelRatio * Math.max(1, z) * 4) / 4);
+            if (want !== res) s3.resize(RIDER, (res = want));
+            s3.pose(pose);
+            s3.render();
+          }
+          cv.style.left = `${(at.x - RIDER / 2).toFixed(1)}px`;
+          cv.style.top = `${(at.y - RIDER_FOOT).toFixed(1)}px`;
+          cv.style.transform = `rotate(${at.deg.toFixed(2)}deg) scaleX(${facing})`;
+        } else skate.pose(pose);
         rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.6 * facing).toFixed(2)} 1.6)`);
         roll(reduced || trickKind ? 0 : clamp(Math.abs(speed) / 900));
       }
@@ -168,6 +237,8 @@ export function CameraStory() {
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
+      alive = false;
+      s3?.dispose();
     };
   }, [reduced]);
 
@@ -179,12 +250,18 @@ export function CameraStory() {
 
   return (
     <section className="story" ref={section} aria-label="How Scout works, as one camera move" style={{ ["--spring" as string]: springEasing(13, 0.62, 0.9) }}>
-      <div className="story-pin">
+      <div className="story-pin" onClick={onPinClick}>
+        <canvas className={`story-koi ${koiOn ? "on" : ""}`} ref={koi} aria-hidden />
+        {tip && (
+          <p className="koi-tip" role="status" style={{ ["--tip-x" as string]: `${tip.x + 24}px`, top: tip.y }}>
+            <b>Tip</b> {TIPS[tip.i]}
+          </p>
+        )}
         <div className="story-grid" ref={grid} aria-hidden />
         <div className="story-world" ref={world} data-ch={chapter} aria-hidden>
           {/* a ticker ribbon draped across the set, its text flowing along a Bézier (SVG textPath) */}
           <svg className="story-ribbon" width="1" height="1">
-            <path id="ribbon-path" d="M-420,520 C 200,430 700,560 1250,370 S 2200,330 3050,430" />
+            <path id="ribbon-path" d="M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480" />
             <use href="#ribbon-path" className="ribbon-band" />
             <text className="ribbon-text">
               <textPath href="#ribbon-path" startOffset="0">
@@ -209,19 +286,8 @@ export function CameraStory() {
           </svg>
 
           {/* 1. the moment */}
-          <div className="w-reel" style={{ left: 0, top: 0 }}>
-            <div className="w-reel-sky" />
-            <div className="w-reel-sun" />
-            <b className="w-reel-brand">Kesari Skin</b>
-            <div className="w-reel-tube">
-              <span>SPF 50</span>
-            </div>
-            <p className="w-reel-cap">Tired of the white cast?</p>
-            <div className="w-reel-bar">
-              <i />
-            </div>
-            <span className={`w-pin ${chapter >= 0 ? "on" : ""}`} />
-            <span className="w-reel-chip">Captured at 0:03</span>
+          <div className="w-reel" style={{ left: 0, top: -50 }}>
+            <AdPhone captured={chapter >= 0} />
           </div>
 
           {/* the skater rides above the reel but under the evidence, so it never covers a card's words */}
@@ -260,7 +326,7 @@ export function CameraStory() {
             >
               <span className="w-kind">
                 {KIND[c.kind]}
-                {state(c) === "out" && <em>Over ₹500</em>}
+                {state(c) === "out" && <em>Over ₹1,500</em>}
                 {state(c) === "new" && <em>New</em>}
                 {state(c) === "kept" && <em>Retained</em>}
               </span>
@@ -272,7 +338,7 @@ export function CameraStory() {
 
           <div className={`w-chip ${chapter >= 3 ? "on" : ""}`} style={{ left: CHIP.x, top: CHIP.y }}>
             <b>Revision 2</b>
-            <span>“Actually, only under ₹500. Keep the customer research.”</span>
+            <span>“Actually, only under ₹1,500. Keep the customer research.”</span>
             <ul>
               <li className="k">Customer research retained</li>
               <li className="r">Ads refreshed for price</li>
@@ -283,17 +349,18 @@ export function CameraStory() {
           {/* 5. the brief */}
           <div className={`w-brief ${chapter >= 4 ? "on" : ""}`} style={{ left: BRIEF.x, top: BRIEF.y, width: BRIEF.w, minHeight: BRIEF.h }}>
             <small>Creative brief · revision 2</small>
-            <h4>Sunscreen ads and white cast, under ₹500</h4>
+            <h4>Block-print kurta ads, under ₹1,500</h4>
             <p>
-              Customers raise white cast more often than ads answer it <sup>1–3</sup>. Two in-budget ads lead with blend tests <sup>4, 5</sup>.
+              Buyers doubt it's real hand block more often than ads prove it <sup>1–3</sup>. Two in-budget ads open on the block in action <sup>4, 5</sup>.
             </p>
-            <p className="w-hyp">Test: name the white cast in the first 3 seconds.</p>
+            <p className="w-hyp">Test: show the block hitting the cloth in the first 3 seconds.</p>
             <ol>
               {inBrief.map((c) => (
                 <li key={c.id}>{c.meta}</li>
               ))}
             </ol>
           </div>
+          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
         </div>
 
         <div className="story-hud">

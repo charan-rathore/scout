@@ -292,6 +292,16 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
 | WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
+| WEB-12 | P0 | 3D skater drawn as an outline-only mask; realistic phone; Scout-active menu bar; one-key listening; koi tips | Claude | WEB-11 | review | AC: 1440/390 screenshots, reduced motion static, no WebGL → 2D fallback |
+| LANG-01 | P1 | Live interpreting for sellers: `POST /v1/translate-speech` (Sarvam STT → translate → Bulbul TTS), audio in memory only | Codex | | todo | spec: docs/next-tracks.md §1 |
+| LANG-02 | P1 | Web talk mode: hold a key, speak, other side hears their language; both captions | Codex | LANG-01 | todo | |
+| LANG-03 | P2 | Bolna phone bridge for sellers without a laptop; consent prompt every call | Codex | LANG-01 | todo | |
+| LANG-04 | P2 | Desktop helper spike (Tauri): menu-bar "Scout is listening", global push-to-talk, virtual mic | Codex | | todo | study Cicada (Apache-2.0) |
+| RW-GIT-01 | P1 | Blame: each brief sentence shows the spoken line and revision that produced it | Codex | EVD-WHY | todo | spec: docs/next-tracks.md §2 |
+| RW-GIT-02 | P1 | Revision timeline in the app (the landing tape, made real) | Codex | | todo | |
+| RW-GIT-03 | P1 | Branch and merge by voice; merge re-runs nothing whose cache key is unchanged | Codex | | todo | tests on MemoryStore and SqlStore |
+| RW-GIT-04 | P2 | Compare two revisions side by side | Codex | | todo | |
+| RW-GIT-05 | P2 | Tags and read-only share links | Codex | | todo | |
 | WEB-07 | P1 | Live board: show searches saved from observed `/v1/stats` snapshots | Codex | WEB-06 | review | AC: 0, 1 and 50 real points; offline and reduced motion |
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
@@ -464,6 +474,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Held: merge/deployment and current-integrator coordination; startup recovery with original budget/mode persistence; shared-worker liveness; Indian-owned-brand filtering. No tradeoff for those known bugs is accepted by this review candidate.
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 (11:45 IST) · Claude (Opus 5.5) · WEB-12 (PR from `claude/WEB-12-3d-skater-phone`)
+- Skater: rebuilt as an original 3D character (three.js, lazy chunk). It renders to an ID mask, and an edge shader draws only the outlines, cream on rani, so the set shows through the body. It has hair, headphones, cuffs and hems, and two-bone IK. The 2D rig remains the no-WebGL fallback. It rides clear of the evidence columns.
+- Phone: `AdPhone.tsx` shows a device with a titanium band, Dynamic Island, status bar and glass, playing an illustrative block-print Reel. Threads start at its 0:03 scrubber mark.
+- Scout active: a Mac menu bar in the hero shot (Wispr Flow mic orange, Scout lit in haldi, "listening" drop-down). In the app, `/` or ⌘K focuses Scout so Wispr Flow's key dictates straight into it; the listening state shows in the page and tab title (`lib/hotkey.ts`).
+- Koi back under the cards while Scout searches; clicking it shows tips about reuse and restore.
+- Specs: `docs/next-tracks.md` (LANG-01..04 live interpreting for sellers; RW-GIT-01..05 GitHub-for-voice), rows in §8.
+- Verified: typecheck, 355 tests, Vercel output served locally, Playwright with WebGL (swiftshader) at 1440/390.
+- Open: the owner's screen recording never reached this session (only a preview card), so the outline style is matched from the bfcm.shop frame grid. The line weight and hair still need the owner's eye.
+- Merge follow-up: fixed the replay submit layout shift and redrew the still koi after resize. Removed the unused shaded renderer and illustrative engagement counts. `pnpm check` passed; the unchanged Vercel smoke passed at 1440 and 390 px. Verified the koi tip and repaint at both widths, and the SVG skater with WebGL disabled.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · handoff, the CDN cache for stats, and the Gemini result (HANDOFF-01)
 - **Added:** `docs/handoff.md`: what is live and verified, the blockers that wait on the owner, what is left in priority order with acceptance criteria (screens, images, voice-over-first reel, real capture and similarity, Wispr clip; then cost control, jobs, storage, voice interview and the 3-minute Bolna agent, MCP, Langfuse, auth), how the repo and its CI rules work, known bugs, and the measured facts. Written so a new session or another agent can continue without this conversation.
