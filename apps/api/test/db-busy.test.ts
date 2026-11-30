@@ -51,6 +51,9 @@ describe("/v1/stats is cacheable at the edge", () => {
     const a = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(fixture), captures: new MemoryCaptures(), storeKind: "memory" });
     const res = await a.inject({ method: "GET", url: "/v1/stats" });
     expect(res.statusCode).toBe(200);
-    expect(res.headers["cache-control"]).toBe("public, max-age=2, s-maxage=10, stale-while-revalidate=60");
+    expect(res.headers["cache-control"]).toBe("public, max-age=2");
+    expect(res.headers["vercel-cdn-cache-control"]).toBe("public, max-age=10, stale-while-revalidate=60");
+    expect(res.headers["access-control-allow-origin"]).toBe("*");
+    expect(res.headers["vary"]).toBeUndefined(); // a Vary on Origin would split or defeat the CDN cache
   });
 });

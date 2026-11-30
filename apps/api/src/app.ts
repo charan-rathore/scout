@@ -330,7 +330,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       };
     }
     // Public and content-free: let the CDN absorb the landing page's polling instead of querying the database for every visitor.
-    reply.header("cache-control", "public, max-age=2, s-maxage=10, stale-while-revalidate=60");
+    // Vercel caches function responses from its own header (it strips s-maxage from Cache-Control before the browser sees it), and a
+    // `Vary: Origin` (added by the CORS plugin) splits the cache per origin or stops it caching at all: this endpoint is public, so
+    // answer any origin the same way and drop the Vary.
+    reply.header("cache-control", "public, max-age=2");
+    reply.header("vercel-cdn-cache-control", "public, max-age=10, stale-while-revalidate=60");
+    reply.header("access-control-allow-origin", "*");
+    reply.removeHeader("vary");
     return totalsCache.body;
   });
 

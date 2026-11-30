@@ -6,7 +6,7 @@
 
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
-**Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md).**
+**Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/handoff.md](docs/handoff.md).**
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
 ---
@@ -248,6 +248,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PHONE-02 | P2 | Bolna onboarding interview call (3 minutes, `call_terminate: 180`) that fills the profile | | ONB-03 | todo (not blocked: Bolna calls from its default number; the owner's own number, kept in local configuration and never committed, is only the recipient) | AC: consent and recording line first; ends itself at 3 minutes; transcript -> profile fields marked `interview` |
 | RENDER-01 | **P0** | A dedicated render route (own function, raised `maxDuration`, pinned ffmpeg 7.0.2 static, bounded audio pad, kill timer) that assembles a reel from stills and voice-over and uploads it to storage | | REEL-01, STORE-01 | todo | Measured feasible: 30 s / 720p about 21 s, 44 s about 29 s, 44 s / 1080p about 58 s, 120 s about 79 s on 1 vCPU, synthetic inputs (docs/backend-plan.md §4). AC: a real 30 to 44 s reel from real images, verified with ffprobe, under 90 s |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
+| UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, images, voice-over, grounding badge) | | ONB-02, STORY-01 | todo | AC in docs/handoff.md §3.1 |
+| IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` (Gemini once credited, a Treg image model meanwhile) | | UI-01 | todo (blocked on Gemini credit for the Gemini path) | AC in docs/handoff.md §3.2 |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
 | STORE-01 | P1 | Private media storage (Supabase Storage, signed URLs, retention) for images, audio, reels, thumbnails | | JOBS-01 | todo | AC: generated media outlives the provider's expiring URLs |
@@ -451,6 +453,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Held: merge/deployment and current-integrator coordination; startup recovery with original budget/mode persistence; shared-worker liveness; Indian-owned-brand filtering. No tradeoff for those known bugs is accepted by this review candidate.
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · handoff, the CDN cache for stats, and the Gemini result (HANDOFF-01)
+- **Added:** `docs/handoff.md`: what is live and verified, the blockers that wait on the owner, what is left in priority order with acceptance criteria (screens, images, voice-over-first reel, real capture and similarity, Wispr clip; then cost control, jobs, storage, voice interview and the 3-minute Bolna agent, MCP, Langfuse, auth), how the repo and its CI rules work, known bugs, and the measured facts. Written so a new session or another agent can continue without this conversation.
+- **Gemini, measured:** the key lists 65 models (image, Omni video, TTS, music) but **every generation call returns HTTP 402 "prepayment credits are depleted"** (both image models tried). Nothing Gemini can be verified until the owner tops up in AI Studio. The image step is therefore specified as provider-neutral (`ImageProvider`) with a Treg image model as the fallback.
+- **Changed (CDN):** `/v1/stats` now sends `Vercel-CDN-Cache-Control: public, max-age=10, stale-while-revalidate=60`, answers any origin with `Access-Control-Allow-Origin: *` and drops the `Vary: Origin` the CORS plugin adds, which the previous attempt (`s-maxage`) did not get past `x-vercel-cache: MISS`. **Not verified until deployed:** that the CDN now returns HIT; the result is recorded below once measured.
+- **Other PRs:** #46 (the other contributor's one-line docs fix) merged. #42 (landing polish) has three of its four review findings fixed on its branch (unsupported "founders and marketers tried it" FAQ claim removed, collapsed FAQ answers hidden from assistive technology, rolling sound silenced in a hidden tab); it still fails the 1,500-line size rule, whose `large-pr` bypass is an owner decision, and its playhead-restarts-on-poll bug is open.
+- **Next:** see `docs/handoff.md` §3.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · the privacy guard now catches separators inside the number
 - **Why:** a review on #45 (correct): the guard only allowed a separator right after the country code and then required nine contiguous digits, so a number grouped with spaces or hyphens inside the national part (the usual way people write one) slipped through, even though the entry claimed coverage of spaces and dashes. My own test had only exercised a space after the country code.
