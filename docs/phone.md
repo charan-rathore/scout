@@ -64,7 +64,9 @@ A second, separate Bolna agent interviews a business owner for 3 minutes and fil
 
 Safety: signed-in owners only; a profile must exist first; Indian mobile numbers only (`+91` and 10 digits); no phone calls between 22:00 and 08:00 India time (the browser call is still allowed); at most 2 calls per workspace and 20 in total per day (`ONBOARDING_CALLS_PER_PROJECT_PER_DAY`, `ONBOARDING_CALLS_PER_DAY`). Without the Bolna settings, replay mode shows a labelled sample interview and places no call.
 
-Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`. No real call, phone or browser, has been placed yet.
+Bolna may report a disconnect before its transcript is ready. Scout keeps checking and can recover the latest interview if Bolna finalizes it after Scout reported a failure. The onboarding agent waits for 700 ms of silence to give callers more room for brief pauses.
+
+Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`.
 
 ## Costs
 

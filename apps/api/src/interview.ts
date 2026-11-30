@@ -123,8 +123,16 @@ export function mergeInterview(profile: BusinessProfile, raw: unknown) {
 }
 
 type Code = ApiError["error"]["code"];
-const TERMINAL = new Set(["completed", "no-answer", "busy", "failed", "canceled", "stopped", "error", "balance-low", "call-disconnected"]);
+const CALL_FAILED = new Set(["no-answer", "busy", "failed", "canceled", "error", "balance-low"]);
+const CALL_ENDING = new Set(["stopped", "call-disconnected"]);
+// Allow a minute for Bolna to finalize the transcript after the three-minute call limit.
+const TRANSCRIPT_DEADLINE_MS = 4 * 60_000;
+const RECOVERY_WINDOW_MS = 24 * 60 * 60_000;
 const NOT_ANSWERED = "The call wasn’t answered or ended early. You can try again.";
+const NO_ANSWERS = "Scout didn’t hear enough on the call to add anything. You can try again.";
+const hasAnswers = (transcript?: string): transcript is string => !!transcript && /^user[ \t]*:[ \t]*\S/im.test(transcript);
+const recoverable = (c: CallRecord) => c.status === "failed" && c.error === NOT_ANSWERED &&
+  Date.now() - Date.parse(c.createdAt) < RECOVERY_WINDOW_MS;
 
 const Consent = z.literal(true, { error: "Agree to the call recording to continue." });
 const PhoneBody = z.object({ phone: z.string().trim().regex(/^\+91[6-9]\d{9}$/, "Enter an Indian mobile number like +919876543210."), consent: Consent });
@@ -155,9 +163,10 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
 
   /** Read the finished call once, fill the profile, and record the result. Safe to call twice: only one caller gets to process. */
   async function complete(c: CallRecord, transcript: string | undefined) {
-    if (!(await calls.claim(c.id))) return (await calls.byId(c.id)) ?? c;
+    const recoverFrom = recoverable(c) ? NOT_ANSWERED : undefined;
+    if (!(await calls.claim(c.id, recoverFrom))) return (await calls.byId(c.id)) ?? c;
     try {
-      if (!transcript || !/^user:\s*\S/m.test(transcript)) return await finishFailed(c, "Scout didn’t hear enough on the call to add anything. You can try again.");
+      if (!hasAnswers(transcript)) return await finishFailed(c, NO_ANSWERS);
       if (!o.model) return await finishFailed(c, "Reading the call needs the AI, which isn’t available on this server.");
       const answers = await o.model.extract(transcript.slice(0, 11_000));
       const profile = await o.profiles.latest(c.projectId);
@@ -173,15 +182,32 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
         updatedAt: retrievedAt,
       });
       await calls.finish(c.id, "done", merged.applied);
-      return { ...c, status: "done" as const, applied: merged.applied };
+      return { ...c, status: "done" as const, applied: merged.applied, error: null };
     } catch (error) {
       app.log.warn(error, "Could not turn the onboarding call into profile notes");
       return await finishFailed(c, "Scout couldn’t read the call notes. You can try again.");
     }
   }
 
+  async function settle(c: CallRecord, status: string, transcript?: string) {
+    if (recoverable(c)) {
+      return status === "completed" && hasAnswers(transcript) && (await calls.latest(c.projectId))?.id === c.id
+        ? complete(c, transcript) : c;
+    }
+    if (status === "completed") return complete(c, transcript);
+    if (CALL_ENDING.has(status)) {
+      if (hasAnswers(transcript)) return complete(c, transcript);
+      // The stored call remains pollable until Bolna has a transcript, but the UI can show that the call ended.
+      if (Date.now() - Date.parse(c.createdAt) < TRANSCRIPT_DEADLINE_MS) return { ...c, status: "processing" as const };
+    } else if (!CALL_FAILED.has(status)) {
+      return c;
+    }
+    if (!(await calls.claim(c.id))) return (await calls.byId(c.id)) ?? c;
+    return finishFailed(c, CALL_FAILED.has(status) ? NOT_ANSWERED : NO_ANSWERS);
+  }
+
   async function refresh(c: CallRecord) {
-    if (c.status !== "calling" || !c.executionId || !provider) return c;
+    if ((c.status !== "calling" && !recoverable(c)) || !c.executionId || !provider) return c;
     let execution: BolnaExecution;
     try {
       execution = await provider.execution(c.executionId);
@@ -189,8 +215,7 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
       app.log.warn(error, "Could not read the onboarding call");
       return c;
     }
-    if (!TERMINAL.has(execution.status)) return c;
-    return execution.status === "completed" ? complete(c, execution.transcript) : finishFailed(c, NOT_ANSWERED);
+    return settle(c, execution.status, execution.transcript);
   }
 
   async function begin(req: FastifyRequest, channel: CallRecord["channel"]) {
@@ -207,8 +232,10 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
     const [used, recent] = await Promise.all([calls.countToday(projectId), provider && calls.latest(projectId)]);
     const active = recent && (recent.status === "calling" || recent.status === "processing") &&
       Date.now() - Date.parse(recent.createdAt) < 8 * 60_000 && (recent.channel === "phone" || recent.executionId || o.webhookSecret);
+    const recovered = recent && recoverable(recent) && o.model ? await refresh(recent) : undefined;
     return { available: Boolean(provider && o.model), mode: provider?.mode ?? null, remaining: Math.max(0, o.limits.perProjectPerDay - used),
-      ...(active ? { active: publicView(recent) } : {}) };
+      ...(active ? { active: publicView(recent) } : {}),
+      ...(recovered?.status === "done" ? { recovered: publicView(recovered) } : {}) };
   });
 
   app.post("/v1/onboarding/call/phone", async (req, reply) => {
@@ -267,10 +294,10 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
       const payload = (req.body ?? {}) as { id?: unknown; status?: unknown; transcript?: unknown; context_details?: { session?: unknown } };
       const session = payload.context_details?.session;
       const call = (typeof payload.id === "string" && (await calls.byExecution(payload.id))) || (typeof session === "string" && Id.safeParse(session).success ? await calls.byId(session) : null);
-      if (call && call.status === "calling" && typeof payload.status === "string" && TERMINAL.has(payload.status)) {
+      if (call && (call.status === "calling" || recoverable(call)) && typeof payload.status === "string" &&
+        (payload.status === "completed" || CALL_ENDING.has(payload.status) || CALL_FAILED.has(payload.status))) {
         if (!call.executionId && typeof payload.id === "string") await calls.setExecution(call.id, payload.id);
-        if (payload.status === "completed") await complete(call, typeof payload.transcript === "string" ? payload.transcript : undefined);
-        else await finishFailed(call, NOT_ANSWERED);
+        await settle(call, payload.status, typeof payload.transcript === "string" ? payload.transcript : undefined);
       }
       return reply.status(200).send({ ok: true });
     });

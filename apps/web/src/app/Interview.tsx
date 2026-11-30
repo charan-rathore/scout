@@ -23,13 +23,18 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
       if (controller.signal.aborted) return;
       setInfo(next);
       onAvailability?.(next.available);
+      if (next.recovered) {
+        setPhase({ kind: "ended", call: next.recovered });
+        onApplied();
+        return;
+      }
       const call = next.active;
       if (call) setPhase({ kind: "live", call, started: Date.now() });
     }, () => {
       if (!controller.signal.aborted) setError("Scout couldn’t check the interview. Reload to try again.");
     });
     return () => controller.abort();
-  }, [onAvailability]);
+  }, [onAvailability, onApplied]);
 
   const live = phase.kind === "live" ? phase : undefined;
   useEffect(() => {

@@ -136,6 +136,7 @@ export interface InterviewInfo {
   mode: "live" | "replay" | null;
   remaining: number;
   active?: InterviewCall;
+  recovered?: InterviewCall;
 }
 export interface WebsiteContacts { emails: string[]; phones: string[]; sourceUrl: string }
 export interface InterviewCall {

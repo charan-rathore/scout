@@ -38,11 +38,12 @@ describe("the Bolna onboarding agent and helpers", () => {
     const task = config.agent_config.tasks[0]!;
     expect(task.task_config.call_terminate).toBe(180);
     expect(task.tools_config).not.toHaveProperty("api_tools");
+    expect(task.tools_config.transcriber.endpointing).toBe(700);
     expect(config.agent_config.agent_welcome_message).toMatch(/रिकॉर्ड/);
     expect(config.agent_config.webhook_url).toBe("https://scout.example/v1/onboarding/call/webhook/secret");
     expect(onboardingAgentConfig().agent_config).not.toHaveProperty("webhook_url");
     expect(config.agent_prompts.task_1.system_prompt).toBe(SCOUT_INTERVIEW_PROMPT);
-    for (const topic of ["prices", "Who usually buys", "compare you with", "languages"]) expect(SCOUT_INTERVIEW_PROMPT).toContain(topic);
+    for (const topic of ["price range", "Who usually buys", "compare it with", "languages", "Wait for the caller to finish"]) expect(SCOUT_INTERVIEW_PROMPT).toContain(topic);
   });
 
   it("reads an execution and opens a browser session against the documented endpoints", async () => {
@@ -207,6 +208,47 @@ describe("a live provider", () => {
       expect(calls.at(-1)).toBe("GET /executions/exec-7");
     } finally {
       sessionBody = { wss_url: "wss://example.invalid" };
+      await app.close();
+    }
+  });
+
+  it("waits for the transcript after a disconnect, whether the status arrives by polling or webhook", async () => {
+    const pending: CallProvider = {
+      ...provider,
+      startWeb: async () => ({ session: { run_id: "waiting" }, executionId: "waiting" }),
+      execution: async () => ({ status: "call-disconnected" }),
+    };
+    const app = await make({ ...interview, provider: pending });
+    try {
+      await profile(app);
+      const { id } = (await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: A, payload: { consent: true } })).json();
+      await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: A });
+      const hook = (payload: object) => app.inject({ method: "POST", url: "/v1/onboarding/call/webhook/a-long-enough-webhook-secret", payload });
+      await hook({ id: "waiting", status: "call-disconnected" });
+      expect((await status(app, id)).json()).toMatchObject({ status: "processing", error: null });
+      await hook({ id: "waiting", status: "completed", transcript: REPLAY_TRANSCRIPT });
+      expect((await status(app, id)).json()).toMatchObject({ status: "done", error: null, applied: expect.arrayContaining(["offerings"]) });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("recovers the latest falsely failed call when Bolna has finalized its answers", async () => {
+    const calls = new MemoryCalls();
+    const app = await make({
+      ...interview, calls,
+      provider: { ...provider, execution: async () => ({ status: "completed", transcript: REPLAY_TRANSCRIPT }) },
+    });
+    try {
+      await profile(app);
+      const record = await calls.create(A["x-scout-project"], "web");
+      await calls.setExecution(record.id, "finalized");
+      await calls.finish(record.id, "failed", [], "The call wasn’t answered or ended early. You can try again.");
+      const info = () => app.inject({ url: "/v1/onboarding/call", headers: A });
+      expect((await info()).json().recovered).toMatchObject({ id: record.id, status: "done", error: null });
+      expect((await app.inject({ url: "/v1/business/profile", headers: A })).json().fieldSources.offerings).toBe("interview");
+      expect((await info()).json()).not.toHaveProperty("recovered");
+    } finally {
       await app.close();
     }
   });
