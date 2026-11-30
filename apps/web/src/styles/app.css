@@ -51,6 +51,7 @@
   display: flex;
   gap: 8px;
 }
+.storyboard-next { margin-block: 12px; }
 @media (max-width: 760px) {
   .ws-top {
     flex-wrap: wrap;

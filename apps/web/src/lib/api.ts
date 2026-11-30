@@ -1,4 +1,4 @@
-import type { ApiError, Capture, InvestigationView, ScoutEvent } from "@scout/contracts";
+import type { ApiError, BusinessProfile, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
@@ -46,7 +46,7 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
     if ((e as Error).name === "AbortError") throw e;
     throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API. Start it with `pnpm dev:api`, then try again.");
   }
-  const json = (await res.json().catch(() => ({}))) as unknown;
+  const json: unknown = res.status === 204 ? null : await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = (json as ApiError).error ?? { code: "internal", message: `HTTP ${res.status}` };
     throw new ScoutApiError(res.status, err.code, err.message, err.details);
@@ -92,6 +92,7 @@ export const aiApi = {
 export interface Health {
   ok: boolean;
   mode: "live" | "replay";
+  creativeReplay?: boolean;
   provider: string;
   store: string;
   googleDocs: boolean;
@@ -107,14 +108,19 @@ export interface ExportResult {
 }
 
 export const api = {
-  health: () => call<Health>("GET", "/v1/health"),
+  health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
+  profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
+  createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),
+  editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
+  storyboard: (id: string, signal?: AbortSignal) => optional<Storyboard>(storyboardPath(id), signal),
+  createStoryboard: (id: string, input: StoryboardInput) => call<Storyboard>("POST", storyboardPath(id), input),
   list: () => call<{ investigations: Array<{ id: string; title: string; activeRevision: number; updatedAt: string }> }>("GET", "/v1/investigations"),
   capture: (c: { url?: string; title?: string; selectedText?: string; playbackSeconds?: number; interval?: [number, number]; source: "web" | "sample" }) =>
     call<Capture>("POST", "/v1/captures", c),
   create: (text: string, captureId?: string, maxCalls?: number) =>
     call<InvestigationView>("POST", "/v1/investigations", { text, captureId, idempotencyKey: key(), budget: maxCalls ? { maxCalls } : undefined }),
   get: (id: string, revision?: number, signal?: AbortSignal) =>
-    call<InvestigationView>("GET", `/v1/investigations/${id}${revision ? `?revision=${revision}` : ""}`, undefined, signal),
+    call<InvestigationView>("GET", `/v1/investigations/${encodeURIComponent(id)}${revision ? `?revision=${revision}` : ""}`, undefined, signal),
   revise: (id: string, text: string, baseRevision: number, captureId?: string, maxCalls?: number) =>
     call<InvestigationView | { export: ExportResult }>("POST", `/v1/investigations/${id}/revise`, {
       text,
@@ -129,6 +135,17 @@ export const api = {
     call<{ export: ExportResult }>("POST", `/v1/investigations/${id}/export`, { revision, format }),
   cancel: (runId: string) => call<unknown>("POST", `/v1/runs/${runId}/cancel`),
 };
+
+const storyboardPath = (id: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboard`;
+
+async function optional<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+  try {
+    return await call<T | null>("GET", `${path}?optional=1`, undefined, signal);
+  } catch (error) {
+    if (error instanceof ScoutApiError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 /**
  * Server-sent events over fetch (so we can send the project header).

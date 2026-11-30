@@ -88,6 +88,7 @@ export async function bootstrap(o: BootstrapOptions) {
     profiles,
     storyboards,
     onboardingTools,
+    replayCreativeSample: onboardingTools?.mode === "replay" && aiStack.tier === "off",
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     logger: o.logger ?? true,

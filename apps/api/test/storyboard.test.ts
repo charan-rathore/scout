@@ -57,6 +57,25 @@ const makeProfile = (app: App, headers = A) => app.inject({ method: "POST", url:
 const storyboard = (app: App, id: string, body: unknown = {}, headers = A) => app.inject({ method: "POST", url: `/v1/investigations/${id}/storyboard`, headers, payload: body as never });
 
 describe("storyboard API", () => {
+  it("writes a labelled keyless replay storyboard with both kinds of verified source", async () => {
+    const app = await make({ replayCreativeSample: true });
+    const profile = await makeProfile(app);
+    expect(profile.statusCode).toBe(201);
+    expect(profile.json().customerVoice).toHaveLength(2);
+    const v = await investigate(app);
+    const optional = `/v1/investigations/${v.investigation.id}/storyboard?optional=1`;
+    expect((await app.inject({ url: optional, headers: A })).statusCode).toBe(204);
+    expect((await app.inject({ url: optional, headers: B })).statusCode).toBe(404);
+    const res = await storyboard(app, v.investigation.id, { revision: v.revision.number });
+    expect(res.statusCode).toBe(201);
+    const sb = Storyboard.parse(res.json());
+    expect(sb.title).toMatch(/^Replay sample/);
+    expect(sb.grounding).toEqual({ verified: 2, dropped: 0 });
+    expect(sb.shots.flatMap((s) => s.claims).map((c) => c.source)).toEqual(["customer_voice", "evidence"]);
+    const saved = await app.inject({ method: "GET", url: `/v1/investigations/${v.investigation.id}/storyboard`, headers: A });
+    expect(saved.json().id).toBe(sb.id);
+  });
+
   it("writes a storyboard from the profile and the research, keeps only claims it can verify, and stores it", async () => {
     const app = await make({ ai: fakeAi(goodStoryboard) });
     await makeProfile(app);
