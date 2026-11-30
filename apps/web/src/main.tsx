@@ -1,8 +1,11 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/geist";
-import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
 import "@fontsource/mukta/devanagari-400.css";
 import "@fontsource/mukta/devanagari-600.css";
 import "./styles/tokens.css";

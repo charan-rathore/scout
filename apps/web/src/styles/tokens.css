@@ -29,8 +29,13 @@
   --plum-soft: rgba(168, 16, 74, 0.08);
   --white: #fffef9;
 
-  --display: "Bricolage Grotesque Variable", "Mukta", ui-sans-serif, system-ui, sans-serif;
-  --sans: "Geist Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type: Newsreader (a warm editorial serif with optical sizes) speaks; Schibsted Grotesk (a newsroom
+     grotesk) works; IBM Plex Mono prints receipts; Tiro Devanagari carries Hindi with a typesetter's hand. */
+  --serif: "Newsreader Variable", "Tiro Devanagari Hindi", Georgia, serif;
+  --display: var(--serif);
+  --sans: "Schibsted Grotesk Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --deva: "Tiro Devanagari Hindi", "Mukta", serif;
 
   /* Type scale: 1.25 (major third) from 16px */
   --t-xs: 0.8rem;

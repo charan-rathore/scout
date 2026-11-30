@@ -65,6 +65,26 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
     }
   }, 120_000);
 
+  it("cuts on the beat of a music bed, ducks it under the voice, and uses moving footage where a shot has a clip", async () => {
+    const { dir, png, wav } = await assets();
+    try {
+      const music = await (async () => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=30:beep_factor=4", join(dir, "bed.wav")]);
+        return readFile(join(dir, "bed.wav"));
+      })();
+      await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=24:d=2", "-pix_fmt", "yuv420p", join(dir, "clip.mp4")]);
+      const clip = await readFile(join(dir, "clip.mp4"));
+      const sb = Storyboard.parse({ ...board("आपकी पसंदीदा चाय"), shots: board("आपकी पसंदीदा चाय").shots.map((s, i) => ({ ...s, beat: ["hook", "proof", "cta"][i] })) });
+      const { gridFromBpm } = await import("@scout/creative");
+      const grid = gridFromBpm(120, 40, { dropBar: 2 }); // 2 s bars, drop at 4 s
+      const out = await renderReel({ ...input(sb, png, wav), music: { bytes: music, grid }, clips: new Map([[2, { bytes: clip }]]) });
+      expect(out.durationSeconds % 2).toBeCloseTo(0, 1); // ends on a bar line
+      expect(out.durationSeconds).toBeGreaterThanOrEqual(30);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it("uses silent audio when there is no voice, and refuses a script that cannot fit in 44 seconds", async () => {
     const { dir, png, wav, long } = await assets();
     try {

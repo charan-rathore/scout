@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0;background:#C9175A">
+<svg id="s" width="1400" height="760" style="display:block"></svg>
+<script type="module">
+import { createLineSkater } from "/src/landing/skater-line.ts";
+const q=new URLSearchParams(location.search); const S=+(q.get("s")||1.5);
+const svg = document.getElementById("s"); const NS="http://www.w3.org/2000/svg";
+const configs=(q.get("c")||"p0,p.14,p.28,p.42,p.56,p.7,p.84,c,o.2,o.28,o.4,o.5,o.62,o.7").split(",");
+const per=+(q.get("per")||7);
+configs.forEach((c,i)=>{
+  const g=document.createElementNS(NS,"g"); const col=i%per,row=Math.floor(i/per);
+  g.setAttribute("transform",`translate(${110+col*(1300/per)} ${330+row*360}) scale(${S})`); svg.appendChild(g);
+  const sk=createLineSkater(g);
+  for(let k=0;k<60;k++) sk.update(1/60,0);
+  if(c[0]==="p"){ for(let k=0;k<30;k++) sk.update(1/60,600); sk.debugPush(+c.slice(1)); sk.update(0.0001,600);}
+  if(c[0]==="o"){ sk.ollie(); const n=Math.round(+c.slice(1)*60); for(let k=0;k<n;k++) sk.update(1/60,0); }
+  const tx=document.createElementNS(NS,"text"); tx.textContent=c; tx.setAttribute("fill","#fff"); tx.setAttribute("y",30); tx.setAttribute("font-size",9); g.appendChild(tx);
+});
+</script></body></html>

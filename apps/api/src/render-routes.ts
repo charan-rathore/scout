@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError, Storyboard } from "@scout/contracts";
+import { gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
 import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
@@ -25,6 +26,14 @@ export interface RenderTools {
   fontsDir?: string;
 }
 
+/** Optional generated media for a reel. Each part is best effort: a failure falls back to stills and voice only. */
+export interface ReelMedia {
+  music?: MusicProvider;
+  video?: VideoProvider;
+  /** How many shots to animate: the hook first, then the proof, then the rest in order. */
+  motionShots?: number;
+}
+
 interface Options {
   project: (req: FastifyRequest) => string;
   fail: (status: number, code: Code, message: string, details?: unknown) => never;
@@ -44,6 +53,7 @@ interface Options {
   /** Test seams. */
   tools?: RenderTools;
   renderer?: (input: RenderInput) => Promise<RenderResult>;
+  media?: ReelMedia;
 }
 
 const STALE_MS = 3 * 60_000;
@@ -127,8 +137,27 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         if (!image) throw new RenderError(`Shot ${shot.n} has no image.`);
         stills.set(shot.n, image);
       }
+      // music and motion: generated before assembly, each optional and bounded by a timeout
+      let music: RenderInput["music"];
+      if (o.media?.music) {
+        await o.renders.progress(job.id, "Composing the music", 2);
+        const brief = musicBrief(sb);
+        const track = await o.media.music.compose(brief.prompt, AbortSignal.timeout(90_000)).catch((e: Error) => (app.log.warn(e, "Reel music skipped"), undefined));
+        if (track) music = { bytes: track.bytes, grid: gridFromBpm(brief.bpm, brief.seconds, { dropBar: brief.dropBar }) };
+      }
+      const clips = new Map<number, { bytes: Buffer }>();
+      // `motion` (every shot, capped, cached) replaces this lighter hook-and-proof motion: a shot is never animated, or paid for, twice.
+      if (o.media?.video && !o.motion && (o.media.motionShots ?? 0) > 0) {
+        const hook = pickHook(sb);
+        const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
+        for (const [i, shot] of order.entries()) {
+          await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
+          const clip = await o.media.video.animate(shotPrompt(shot, hook), stills.get(shot.n), AbortSignal.timeout(120_000)).catch((e: Error) => (app.log.warn(e, "Shot animation skipped"), undefined));
+          if (clip) clips.set(shot.n, { bytes: clip.bytes });
+        }
+      }
       const result = await (o.renderer ?? renderReel)({
-        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, clip: clipMaker(job, sb, counts),
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts),
         async voice(text, language) {
           const voice = await o.speak?.(text, language);
           if (voice) return voice;
@@ -217,3 +246,5 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     return reply.header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").type(file.type).send(bytes);
   });
 }
+
+const rank = (beat: Storyboard["shots"][number]["beat"]) => ({ hook: 0, proof: 1, product: 2, offer: 3, problem: 4, cta: 5 })[beat];

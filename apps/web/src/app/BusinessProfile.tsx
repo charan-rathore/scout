@@ -151,7 +151,67 @@ export function BusinessProfilePage() {
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
       {profile === undefined && !error && <p role="status">Loading your profile…</p>}
 
-      {profile === null && <LinkForm busy={busy} replay={replay} create={(link) => void createProfile(link)} />}
+      {profile === null && (
+        <div className="bp-start">
+          <div className="bp-start-l">
+            <LinkForm busy={busy} replay={replay} create={(link) => void createProfile(link)} />
+            <ul className="bp-gets" aria-label="What Scout builds from one link">
+              {[
+                ["Basics, with sources", "Name, category, offerings and tone, each labelled with where it came from."],
+                ["Customer voice", "Themes from real reviews, quoted word for word with their source."],
+                ["Yours to correct", "Edit anything. Your edits are marked as yours and never overwritten."],
+                ["Research that knows you", "Every investigation and storyboard starts from the confirmed profile."],
+              ].map(([h, d], i) => (
+                <li key={h}>
+                  <span className="num">{String(i + 1).padStart(2, "0")}</span>
+                  <b>{h}</b>
+                  <p>{d}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figure className="bp-preview" aria-label="What a finished profile looks like (sample)">
+            <div className="bp-prev-card">
+              <header>
+                <span className="bp-prev-av" aria-hidden>
+                  M
+                </span>
+                <div>
+                  <b>Masala &amp; Co. Café</b>
+                  <small>Café · Indiranagar, Bengaluru</small>
+                </div>
+                <em>Confirmed</em>
+              </header>
+              <dl>
+                <div>
+                  <dt>Offerings</dt>
+                  <dd>
+                    Filter coffee, masala chai, ragi pancakes <small>Website</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Languages</dt>
+                  <dd>
+                    English, Hindi, Kannada <small>Website</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rating</dt>
+                  <dd>
+                    4.4 / 5 · 1,280 reviews <small>Google Maps</small>
+                  </dd>
+                </div>
+              </dl>
+              <div className="bp-prev-voice">
+                <small>Customer voice · Coffee</small>
+                <blockquote>“The filter coffee here is the best I have had in Bangalore, strong and not too sweet.”</blockquote>
+                <figcaption>Google review</figcaption>
+              </div>
+            </div>
+            <figcaption>Sample profile. The business and reviews are fictional.</figcaption>
+          </figure>
+        </div>
+      )}
 
       {profile && (
         <div className="creative-layout">

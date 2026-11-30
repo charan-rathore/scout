@@ -36,6 +36,8 @@ What to expect: after you approve, the page shows "Each shot will be animated by
 
 Limits to know: Omni clips are 3 to 15 seconds each; a shot's clip is held on its last frame if its scene runs longer. Provider rules apply to the input images (for example, recognisable real people and minors can be refused), and every generated clip carries Google's SynthID watermark.
 
+Two settings can animate shots, and they do not stack. `SCOUT_VIDEO_CLIPS=on` (above) animates **every** shot, with clip caching, a spend cap and a fallback to the still. `SCOUT_REEL_MOTION_SHOTS` (see `docs/reel-playbook.md`) is the lighter option that animates only the hook and the proof, up front, with no cap or cache. If `SCOUT_VIDEO_CLIPS` is on it takes over and `SCOUT_REEL_MOTION_SHOTS` is ignored, so a shot is never animated, or paid for, twice. `SCOUT_REEL_MUSIC` (the Lyria music bed and beat-synced cuts) works with either.
+
 ## Check it works
 
 1. Open a storyboard whose shots all have images. The **Video** section should offer **Approve storyboard**. If it says "Video rendering isn't set up on this server yet" after approving, one of the needs above is missing (usually R2, or the build variable).

@@ -81,7 +81,7 @@ export const PriceIcon = () => (
   <Tile from="#ffd75e" to="#ffb31a">
     <path d="M17 26.5 26.5 17H46a1 1 0 0 1 1 1v28a1 1 0 0 1-1 1H26.5L17 37.5Z" fill="#fff" opacity=".92" />
     <circle cx="25" cy="32" r="2.6" fill="#ffb31a" />
-    <text x="38" y="38.5" textAnchor="middle" fontFamily="Instrument Serif, Georgia, serif" fontSize="19" fill="#141414">
+    <text x="38" y="38.5" textAnchor="middle" fontFamily="Newsreader Variable, Georgia, serif" fontSize="18" fontWeight="600" fill="#141414">
       ₹
     </text>
   </Tile>
@@ -109,5 +109,25 @@ export const RewindIcon = () => (
     <circle cx="22" cy="18" r="4" fill="#fff" />
     <circle cx="22" cy="46" r="4" fill="#fff" opacity=".6" />
     <circle cx="42" cy="46" r="4.5" fill="#ffc233" stroke="#fff" strokeWidth="2" />
+  </Tile>
+);
+
+/** Understanding: a sentence becoming three structured slots. */
+export const UnderstandIcon = () => (
+  <Tile from="#ff7aa8" to="#d6195f">
+    <rect x="13" y="17" width="38" height="7" rx="3.5" fill="#fff" opacity=".55" />
+    <path d="M32 26v6" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    <rect x="13" y="34" width="11" height="13" rx="3" fill="#fff" />
+    <rect x="26.5" y="34" width="11" height="13" rx="3" fill="#fff" />
+    <rect x="40" y="34" width="11" height="13" rx="3" fill="#ffc233" />
+  </Tile>
+);
+
+/** Search: a lens over three sources. */
+export const SearchIcon = () => (
+  <Tile from="#3a3a3a" to="#111" dark>
+    <circle cx="29" cy="29" r="11" fill="none" stroke="#fff" strokeWidth="3.4" />
+    <path d="m37.5 37.5 9 9" stroke="#ffc233" strokeWidth="4.2" strokeLinecap="round" />
+    <circle cx="25.5" cy="26" r="2.2" fill="#fff" opacity=".7" />
   </Tile>
 );

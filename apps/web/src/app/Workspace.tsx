@@ -109,6 +109,12 @@ const fmtTime = (s?: number) =>
     ? ""
     : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+const FLOW: Array<[string, string]> = [
+  ["Say it", "Mic, Wispr Flow or typing. English, Hindi or Hinglish."],
+  ["Scout searches", "Ad libraries, Reddit and Amazon.in, inside your search budget."],
+  ["Check the receipts", "Every card links to its source. Change your mind and only what changed runs again."],
+];
+
 export function Workspace() {
   const params = new URLSearchParams(location.search);
   const isDemo = params.get("demo") === "sunscreen";
@@ -581,12 +587,19 @@ export function Workspace() {
 
       <div className="ws-body">
         <aside className="rail" aria-label="Investigations and history">
-          <a
-            className="btn btn-quiet"
-            href={workflowHref("/app/profile", research ?? entry)}
-          >
-            Business profile
-          </a>
+          <nav className="rail-nav" aria-label="Workspace">
+            <span className="rail-nav-on" aria-current="page">
+              <i aria-hidden>◎</i> Research
+            </span>
+            <a href={workflowHref("/app/profile", research ?? entry)}>
+              <i aria-hidden>▤</i> Business profile
+            </a>
+            {(research ?? entry) && (
+              <a href={workflowHref("/app/storyboard", (research ?? entry)!)}>
+                <i aria-hidden>▦</i> Storyboard
+              </a>
+            )}
+          </nav>
           <button
             className="rail-new"
             disabled={opening}
@@ -1027,6 +1040,7 @@ export function Workspace() {
                 }
               }}
             >
+              <p className="empty-kicker">New investigation</p>
               <h2>Start from something you noticed.</h2>
               <p>
                 Show Scout what you saw, then say what caught your eye, in
@@ -1111,6 +1125,15 @@ export function Workspace() {
                   </button>
                 ))}
               </div>
+              <ol className="flow" aria-label="What happens next">
+                {FLOW.map(([h, d], i) => (
+                  <li key={h}>
+                    <span className="flow-n">{i + 1}</span>
+                    <b>{h}</b>
+                    <p>{d}</p>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
 

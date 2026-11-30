@@ -41,6 +41,10 @@ const Env = z.object({
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
   LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().positive().optional(),
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
+  /** Reels: a Lyria music bed with beat-synced cuts. Needs GEMINI_API_KEY. */
+  SCOUT_REEL_MUSIC: z.enum(["on", "off"]).default("off"),
+  /** Reels: animate up to this many shots (the hook first, then the proof) with Gemini Omni; 0 keeps stills. Needs GEMINI_API_KEY. */
+  SCOUT_REEL_MOTION_SHOTS: z.coerce.number().int().min(0).max(8).default(0),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_IMAGE_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(100_000),
   /** Private media storage on Cloudflare R2 (S3 API). The endpoint and both keys, or none: stills then live in Postgres. CLOUDFLARE_TOKEN and CLOUDFLARE_ACCOUNT_ID are not read. */
@@ -90,6 +94,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");
+  }
+  if ((c.SCOUT_REEL_MUSIC === "on" || c.SCOUT_REEL_MOTION_SHOTS > 0) && !c.GEMINI_API_KEY) {
+    throw new Error("SCOUT_REEL_MUSIC and SCOUT_REEL_MOTION_SHOTS need GEMINI_API_KEY.");
   }
   if (c.SCOUT_VIDEO_CLIPS === "on" && !c.GEMINI_API_KEY) throw new Error("SCOUT_VIDEO_CLIPS=on needs GEMINI_API_KEY.");
   if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {

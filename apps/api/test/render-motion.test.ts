@@ -72,6 +72,31 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with AI clips (real ffmpeg)", 
       await rm(dir, { recursive: true, force: true });
     }
   }, 180_000);
+
+  it("uses clips the caller already made and only asks for the shots that have none", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "scout-motion-test-"));
+    try {
+      const make = async (name: string, args: string[]) => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", ...args, join(dir, name)]);
+        return readFile(join(dir, name));
+      };
+      const still = await make("still.png", ["-f", "lavfi", "-i", "color=c=0xcc5500:s=1080x1920", "-frames:v", "1"]);
+      const wav = await make("voice.wav", ["-f", "lavfi", "-i", "sine=frequency=220:duration=2.4"]);
+      const clip = await make("clip.mp4", ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=24:d=2", "-pix_fmt", "yuv420p"]);
+      const asked: number[] = [];
+      const out = await renderReel({
+        board, ffmpeg: ffmpeg!, fontsDir: fontsDir!,
+        stills: new Map(board.shots.map((shot): [number, Still] => [shot.n, { bytes: still, mimeType: "image/png" }])),
+        voice: async () => ({ bytes: wav }), onProgress: () => undefined,
+        clips: new Map([[2, { bytes: clip }]]),
+        clip: async (shot) => { asked.push(shot.n); return null; },
+      });
+      expect(asked.sort()).toEqual([1, 3]);
+      expect(out.durationSeconds).toBeCloseTo(30, 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
 });
 
 const A = { "x-scout-project": "project-a" };
