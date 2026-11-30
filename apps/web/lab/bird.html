@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#fcfbf8;padding:20px">
+<div id="r"></div>
+<script type="module">
+import React from "react"; import { createRoot } from "react-dom/client";
+import { Bird } from "/src/landing/Bird.tsx";
+import "/src/styles/tokens.css";
+const h = React.createElement;
+createRoot(document.getElementById("r")).render(
+  h("div", { style: { display: "flex", gap: 30, alignItems: "center" } },
+    h(Bird, { size: 420, blink: false }),
+    h("div", { style: { display: "grid", gap: 20 } }, h(Bird, { size: 96, blink: false }), h(Bird, { size: 32, blink: false }), h(Bird, { size: 96, tile: false, blink: false }))));
+</script></body></html>

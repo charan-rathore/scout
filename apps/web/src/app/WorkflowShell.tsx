@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Bird } from "../landing/Bird";
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import "../styles/workflow.css";
 
@@ -10,7 +11,7 @@ export function WorkflowShell({ page, research, children }: {
   return (
     <div className="creative-workspace">
       <header className="creative-header">
-        <a href="/" className="creative-brand" aria-label="Scout home">Scout<span aria-hidden="true" /></a>
+        <a href="/" className="creative-brand" aria-label="Scout home"><Bird size={28} /> Scout</a>
         <nav aria-label="Workspace">
           <a href={workflowHref("/app/profile", research)} aria-current={page === "profile" ? "page" : undefined}>Business profile</a>
           <a href={workflowHref("/app", research)}>Research</a>

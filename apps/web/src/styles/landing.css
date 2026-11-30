@@ -3660,3 +3660,142 @@
     transform: scale(0.6) translateY(16px);
   }
 }
+
+/* ======================== v5: Apple Notes list items */
+.hd-board {
+  gap: 12px;
+}
+.hd-col {
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 24px -16px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+}
+.hd-col h4 {
+  padding: 6px 8px 2px;
+  font: 700 0.74rem/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sans);
+  color: #8a8a8e;
+}
+.hd-front {
+  gap: 3px !important;
+  padding: 9px 11px 9px !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sans);
+}
+.hd-front > * {
+  padding: 0 !important;
+}
+.hd-front::before {
+  display: none !important;
+}
+.hd-card + .hd-card .hd-front {
+  box-shadow: 0 -0.5px 0 rgba(0, 0, 0, 0.1) !important;
+}
+.hd-card:hover .hd-front {
+  background: rgba(0, 0, 0, 0.035) !important;
+}
+.hd-front .hd-title {
+  font: 700 0.84rem/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sans);
+  font-variation-settings: normal;
+  color: #1c1c1e !important;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hd-line {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: #8a8a8e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hd-line b {
+  margin-right: 6px;
+  font-weight: 500;
+  color: #3a3a3c;
+}
+.hd-folder {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: #8a8a8e;
+}
+.hd-folder em {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 600 0.62rem/1.3 -apple-system, BlinkMacSystemFont, var(--sans);
+  font-style: normal;
+}
+/* the selected note: Notes yellow */
+.hd-card.is-new .hd-front,
+.hd-card.is-flipped .hd-front {
+  background: #fbe49b !important;
+}
+.hd-card.is-new .hd-line b,
+.hd-card.is-new .hd-folder {
+  color: #5c4a12;
+}
+.hd-card.is-out .hd-face {
+  opacity: 0.5;
+}
+.hd-card.is-out .hd-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--mac-red);
+}
+.hd-back {
+  border-radius: 9px !important;
+  background: #fbe49b !important;
+  box-shadow: none !important;
+  padding: 9px 11px !important;
+  gap: 4px !important;
+}
+.hd-back > * {
+  padding: 0 !important;
+}
+.hd-back .hd-kind {
+  height: auto;
+  margin: 0 0 2px;
+  background: none;
+  box-shadow: none;
+  color: #5c4a12;
+  font-weight: 700;
+}
+.hd-back .hd-rows span {
+  border-bottom-color: rgba(92, 74, 18, 0.2);
+}
+.sk-bubble p {
+  opacity: 0;
+  transform: scale(0.6) translateY(16px);
+  animation: none;
+  transition: opacity 240ms var(--out), transform 420ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.sk-bubble.on p {
+  opacity: 1;
+  transform: none;
+}
+/* a thought, not a line said out loud: a cloud with trailing puffs */
+.sk-bubble.is-think p {
+  border-radius: 40px;
+  font-style: italic;
+  box-shadow: 4px 5px 0 #1c0b12, -10px -4px 0 -6px #fffdf6, -10px -4px 0 -3.5px #1c0b12;
+}
+.sk-bubble.is-think p::after {
+  left: 26px;
+  bottom: -22px;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid #1c0b12;
+  border-radius: 50%;
+  transform: none;
+  box-shadow: -10px 12px 0 -3px #fffdf6, -10px 12px 0 -0.5px #1c0b12;
+}

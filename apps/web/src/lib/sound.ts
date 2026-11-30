@@ -8,13 +8,33 @@ let on = read();
 
 function read(): boolean {
   try {
-    return localStorage.getItem("scout.sound") === "on";
+    // on unless the visitor turned it off; browsers still keep it silent until their first click or key
+    return localStorage.getItem("scout.sound") !== "off";
   } catch {
     return false;
   }
 }
 
 export const soundOn = () => on;
+
+/**
+ * Wakes audio on the visitor's first click or key (the earliest a browser allows sound) and runs `then`.
+ * Used for the bird's hello.
+ */
+export function onFirstGesture(then: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const go = () => {
+    remove();
+    void audio()?.resume().then(then);
+  };
+  const remove = () => {
+    removeEventListener("pointerdown", go);
+    removeEventListener("keydown", go);
+  };
+  addEventListener("pointerdown", go, { once: true });
+  addEventListener("keydown", go, { once: true });
+  return remove;
+}
 
 export function setSound(next: boolean) {
   on = next;
@@ -37,7 +57,7 @@ function audio(): AudioContext | null {
 
 /** Kinds: tick = UI hover/step, pop = board leaves the ground, land = wheels hit, done = run finished. */
 /** flip = a card turning over, key = a soft keystroke, print = the receipt printer, whoosh = a chapter change, headphones = a soft thump. */
-export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh";
+export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh" | "chirp";
 
 export function play(kind: Sound, gain = 1) {
   if (!on) return;
@@ -111,6 +131,33 @@ export function play(kind: Sound, gain = 1) {
     g.gain.value = 0.1 * gain;
     src.connect(f).connect(g).connect(out);
     src.start(t);
+  }
+  if (kind === "chirp") {
+    // a small songbird: three quick upward sweeps with a falling tail, a little vibrato
+    const note = (at: number, f0: number, f1: number, dur: number, vol: number) => {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      const lfo = a.createOscillator();
+      const lg = a.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f0, at);
+      o.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.6);
+      o.frequency.exponentialRampToValueAtTime(f1 * 0.82, at + dur);
+      lfo.frequency.value = 38;
+      lg.gain.value = 120;
+      lfo.connect(lg).connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol * gain, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(out);
+      o.start(at);
+      lfo.start(at);
+      o.stop(at + dur + 0.02);
+      lfo.stop(at + dur + 0.02);
+    };
+    note(t, 2600, 4300, 0.07, 0.07);
+    note(t + 0.1, 2800, 4700, 0.06, 0.06);
+    note(t + 0.19, 3000, 5200, 0.11, 0.07);
   }
   if (kind === "done") {
     blip(880, 0.09, 0.06, "triangle");

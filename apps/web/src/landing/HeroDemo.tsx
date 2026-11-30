@@ -67,14 +67,19 @@ function Card({ ev, step, i }: { ev: Ev; step: number; i: number }) {
       tabIndex={shows ? 0 : -1}
     >
       <span className="hd-face hd-front">
-        <span className="hd-kind">
+        <span className="hd-title">{ev.title}</span>
+        <span className="hd-line">
+          <b>{fate === "new" ? "Today" : "30/11/26"}</b> {ev.meta}
+        </span>
+        <span className="hd-folder">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>
+            <path d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h3.4l1.4 1.4h5.8c.7 0 1.2.5 1.2 1.2v6.6c0 .7-.5 1.2-1.2 1.2H2.7c-.6 0-1.2-.5-1.2-1.2z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
           {ev.kind}
           {fate === "out" && <em className="t-out">Over ₹1,500</em>}
           {fate === "new" && <em className="t-new">New</em>}
-          {fate === "kept" && <em className="t-kept">Retained</em>}
+          {fate === "kept" && <em className="t-kept">Kept</em>}
         </span>
-        <span className="hd-title">{ev.title}</span>
-        <span className="hd-meta">{ev.meta}</span>
       </span>
       <span className="hd-face hd-back" aria-hidden={!flip}>
         <span className="hd-kind">Receipt</span>
