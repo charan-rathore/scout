@@ -205,7 +205,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Selective client retry mitigation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| DEMO-MIT | P0 | Remove retained-key client retry pending server startup recovery | Instinct | | review | Exact four client files reversed; publication/brief/contracts unchanged. 252 tests plus recorded browser replay pass. Old duplicate/conflict risks restored, not a recovery fix. Merge/deploy held. |
+| DEMO-MIT | P0 | Remove retained-key client retry pending server startup recovery | Instinct | | done | Merged as PR38 (9e3615a) by another account: five files (four client files reversed plus plan.md); publication/brief/contracts unchanged. Main 9e3615a private check: 329 tests, typecheck and build pass. Old duplicate/conflict risks restored, not a recovery fix; startup recovery still unselected. |
 
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
