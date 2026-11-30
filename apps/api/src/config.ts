@@ -59,9 +59,10 @@ const Env = z.object({
   BOLNA_FROM_NUMBER: z.string().optional(),
   /** Path secret for Bolna's call-finished webhook, `/v1/onboarding/call/webhook/<secret>`. Optional: the page also polls Bolna. */
   BOLNA_WEBHOOK_SECRET: z.string().min(16).optional(),
-  /** Zero leaves the workspace uncapped. The site-wide limit still applies. */
+  /** Interview calls per workspace per day. Zero (the default) means no limit. */
   ONBOARDING_CALLS_PER_PROJECT_PER_DAY: z.coerce.number().int().min(0).default(0),
-  ONBOARDING_CALLS_PER_DAY: z.coerce.number().int().min(1).default(20),
+  /** Interview calls across the whole site per day. Zero (the default) means no limit. */
+  ONBOARDING_CALLS_PER_DAY: z.coerce.number().int().min(0).default(0),
   /** AI motion for the video: each shot's still becomes a Gemini Omni clip (about $0.07 per second at 720p). Opt-in; needs GEMINI_API_KEY and a database. */
   SCOUT_VIDEO_CLIPS: z.enum(["on", "off"]).default("off"),
   GEMINI_VIDEO_MODEL: z.string().default("gemini-omni-1.2-flash"),
