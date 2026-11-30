@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
 import { play, roll } from "../lib/sound";
-import { createLineSkater } from "./skater-line";
+import { createLineSkater, type Gesture } from "./skater-line";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
 import { createCreature, type Creature } from "./creature";
 
@@ -59,6 +59,14 @@ const TAPE: Array<[string, string]> = [
   ["BRIEF", "9 SOURCES"],
   ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
 ];
+/** The skater's part in each chapter: a gesture, a line in a speech bubble, and the trick on the way in. */
+const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip" }> = [
+  { g: "point", say: "Wait. That opening!", trick: "ollie" },
+  { g: "headphones", say: "Headphones off. Bas bol do.", trick: "ollie" },
+  { g: "point", say: "Every card has a receipt.", trick: "ollie" },
+  { g: null, say: "Under ₹1,500? Kickflip.", trick: "kickflip" },
+  { g: "wave", say: "Brief's ready. Shoot at 11!", trick: "ollie" },
+];
 const TAPE_D = "M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480";
 const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
@@ -103,6 +111,7 @@ export function CameraStory() {
   const reveal = useRef<SVGPathElement>(null);
   const printer = useRef<SVGGElement>(null);
   const zoom = useRef(1);
+  const bubble = useRef<HTMLDivElement>(null);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -198,7 +207,7 @@ export function CameraStory() {
       }
       if (track) {
         // keep clear of the evidence: once the cards are on the table, ride on their right
-        const lane = ch >= 2 ? 0.9 : 0.78;
+        const lane = ch >= 2 ? 0.94 : 0.78;
         const want = Math.min(headX - 110, x + (railW + lane * (innerWidth - railW) - ax) / z);
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
@@ -207,14 +216,18 @@ export function CameraStory() {
         if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
         skate.update(reduced ? 0 : dt, reduced ? 0 : speed);
         rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.4 * facing).toFixed(2)} 1.4)`);
+        // the comic bubble rides above the head, on the side the skater faces
+        if (bubble.current) bubble.current.style.transform = `translate(${(at.x + (facing > 0 ? 30 : -30)).toFixed(1)}px, ${(at.y - 250).toFixed(1)}px)`;
         roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
-        if (lastCh >= 0 && ch > lastCh && !reduced) {
-          skate.ollie();
+        if (lastCh >= 0 && ch !== lastCh && !reduced) {
+          skate.ollie(ACT[ch]!.trick);
           play("pop");
+          play("whoosh", 0.5);
           setTimeout(() => play("land"), 640);
         }
+        skate.gesture(reduced ? null : ACT[ch]!.g);
         setChapter((lastCh = ch));
       }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
@@ -304,6 +317,10 @@ export function CameraStory() {
           <svg className="story-rider" width="1" height="1">
             <g ref={rider} />
           </svg>
+
+          <div className="sk-bubble" ref={bubble} aria-hidden>
+            <p key={chapter}>{ACT[chapter]!.say}</p>
+          </div>
 
           {/* 2. what you said */}
           <div className={`w-bubble ${chapter >= 1 ? "on" : ""}`} style={{ left: BUBBLE.x, top: BUBBLE.y, width: BUBBLE.w }}>

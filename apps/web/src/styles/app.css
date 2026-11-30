@@ -1388,3 +1388,21 @@
   color: var(--rani) !important;
   font-size: var(--t-sm) !important;
 }
+
+/* v4: evidence cards as macOS notes */
+.card {
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.04), 0 12px 26px -18px rgba(40, 30, 10, 0.4) !important;
+}
+.badge-kept {
+  background: #e4f6e8 !important;
+  color: #1b6b2e !important;
+}
+.badge-new {
+  background: #fff0d9 !important;
+  color: #8a5000 !important;
+}
+.badge-out {
+  background: #ffe7e5 !important;
+  color: #b3261e !important;
+}
