@@ -1,6 +1,6 @@
 import type { Evidence, Run, RunStats, Scope, ScoutEvent, TaskDecision, TaskKind } from "@scout/contracts";
 import { responseTtlMs } from "./cache-policy.js";
-import type { Rewind } from "@scout/rewind";
+import { RewindError, type Rewind } from "@scout/rewind";
 import { ProviderError, type ProviderCallResult, type ResearchProvider } from "./providers.js";
 
 export interface Budget {
@@ -155,9 +155,13 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
         try {
           stored = await rewind.publishTaskResult(input.projectId, run.id, { kind: d.kind, cacheKey: d.cacheKey, ok: true, evidence: r.evidence });
         } catch (e) {
-          // Run was cancelled while we were waiting: drop the result.
-          emit("task.finished", { kind: d.kind, ok: false, count: 0, message: (e as Error).message });
-          return;
+          // Only a terminal run is an intentional discard; persistence failures are task failures.
+          if (e instanceof RewindError && e.code === "run_closed") {
+            emit("task.finished", { kind: d.kind, ok: false, count: 0, message: e.message });
+            return;
+          }
+          // The provider already returned. Do not retry it or expose database error details.
+          throw new Error("Research results could not be saved. Try again.");
         }
         for (const ev of stored) emit("evidence.discovered", { evidenceId: ev.id, kind: d.kind, applicability: "active" });
         emit("task.finished", { kind: d.kind, ok: true, count: stored.length });
