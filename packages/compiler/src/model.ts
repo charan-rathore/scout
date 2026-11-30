@@ -1,5 +1,5 @@
 import { ResearchOp } from "@scout/contracts";
-import { compileRules, extract, type CompileContext } from "./rules.js";
+import { compileRules, extract, tidyOp, type CompileContext } from "./rules.js";
 
 /** A replaceable model that proposes a ResearchOp as JSON. Never the source of truth. */
 export interface IntentModel {
@@ -75,6 +75,11 @@ export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileCon
  *    model when the rules also cannot proceed, because its question is worded in the user's language).
  */
 export async function compile(text: string, ctx: CompileContext = {}, model?: IntentModel): Promise<CompileResult> {
+  const r = await compileUntidied(text, ctx, model);
+  return { ...r, op: tidyOp(r.op) };
+}
+
+async function compileUntidied(text: string, ctx: CompileContext, model?: IntentModel): Promise<CompileResult> {
   const ruled = compileRules(text, ctx);
   const byRules: CompileResult = { op: ruled, source: "rules", repairs: [] };
   if (!model || (ruled.operation === "clarify" && ruled.reason === "conflicting_constraints")) return byRules;

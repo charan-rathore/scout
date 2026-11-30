@@ -69,4 +69,21 @@ describe("any subject goes through the whole API path, and the attached sample d
     expect(err.message).not.toMatch(/sunscreen|moisturi|serum|face wash/i);
     expect(err.details?.options ?? []).toEqual([]);
   });
+
+  it("with no angle named, the board still says something true: who is advertising", async () => {
+    const { provider } = spy();
+    const app = await buildApp({ rewind: new Rewind(new MemoryStore()), provider, captures: new MemoryCaptures(), storeKind: "memory" });
+    const first = (await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "find similar sunscreen ads", idempotencyKey: "no-angle-insight-01" } })).json() as InvestigationView;
+    expect(first.revision.scope.topics).toEqual([]);
+    let v = first;
+    for (let i = 0; i < 100 && (!v.run || v.run.status === "running"); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      v = (await app.inject({ method: "GET", url: `/v1/investigations/${first.investigation.id}`, headers: H })).json() as InvestigationView;
+    }
+    const insight = v.insights.find((i) => /comparable ads come from \d+ advertisers?/.test(i.text));
+    expect(insight, JSON.stringify(v.insights)).toBeDefined();
+    const ids = new Set(v.evidence.map((e) => e.id));
+    expect(insight!.basis.length).toBeGreaterThan(0);
+    expect(insight!.basis.every((b) => ids.has(b))).toBe(true);
+  });
 });

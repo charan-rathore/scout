@@ -87,6 +87,31 @@ export function synthesise(
       });
     }
   }
+  // No angle was named, so there is no concern to count. Say what the ads themselves show: who is advertising, and who repeats.
+  if (!scope.topics.length) {
+    const byAdvertiser = new Map<string, { name: string; ads: EvidenceView[] }>();
+    for (const ad of ads) {
+      const name = ad.attributes.brand?.trim();
+      if (!name) continue;
+      const key = norm(name) || name.toLowerCase();
+      const group = byAdvertiser.get(key) ?? { name, ads: [] };
+      group.ads.push(ad);
+      byAdvertiser.set(key, group);
+    }
+    const named = [...byAdvertiser.values()];
+    const total = named.reduce((n, g) => n + g.ads.length, 0);
+    if (total >= 3) {
+      const repeats = named.filter((g) => g.ads.length >= 2).sort((a, b) => b.ads.length - a.ads.length || a.name.localeCompare(b.name));
+      const lead = `${total} comparable ads come from ${named.length} ${named.length === 1 ? "advertiser" : "advertisers"}`;
+      out.push({
+        claimType: "inferred_pattern",
+        text: repeats.length
+          ? `${lead}. Most frequent: ${repeats.slice(0, 3).map((g) => `${g.name} (${g.ads.length})`).join(", ")}.`
+          : `${lead}; none appears more than once.`,
+        basis: named.flatMap((g) => g.ads.map((a) => a.id)),
+      });
+    }
+  }
   const cap = scope.priceMax;
   const visibleIds = new Set(visible.map((row) => row.id));
   const priced = ads.filter((ad) => {
