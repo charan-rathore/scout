@@ -10,7 +10,11 @@ import "../styles/workflow.css";
 const selectionKey = "scout.workspace";
 /** Set by "See a demo workspace" on the sign-in page; the demo is read-only and needs no account. */
 const demoKey = "scout.demo";
-const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
+export const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
+/** Once this tab has seen a workspace's profile confirmed, later pages skip the extra round trip that checks it. */
+const confirmedKey = "scout.confirmed";
+const knownConfirmed = (projectId: string) => { try { return sessionStorage.getItem(confirmedKey) === projectId; } catch { return false; } };
+const rememberConfirmed = (projectId: string) => { try { sessionStorage.setItem(confirmedKey, projectId); } catch { /* storage disabled */ } };
 function setDemo(on: boolean) { try { if (on) sessionStorage.setItem(demoKey, "on"); else sessionStorage.removeItem(demoKey); } catch { /* storage disabled */ } }
 const accountPage = "/app/account";
 type SignedIn = Extract<AccountSession, { signedIn: true }>;
@@ -180,13 +184,14 @@ export function AccountGate({ children }: { children: ReactNode }) {
           location.replace(setupDestination());
           return;
         }
-        if (selected && !managing && !setup && !role) {
+        if (selected && !managing && !setup && !role && !knownConfirmed(selected.projectId)) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (!profile?.confirmed) {
             location.replace(businessSetupHref());
             return;
           }
+          rememberConfirmed(selected.projectId);
         }
         setWorkspace(selected);
         setSession(result);
@@ -208,7 +213,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
     }
   }
 
-  if (!session) return <AccountScreen title="Scout workspace" variant="signin"><p role={error ? "alert" : "status"}>{error || "Loading…"}</p></AccountScreen>;
+  // While the account loads, show nothing but the bird, and only if it takes a while: changing pages should not
+  // flash a "Loading" card.
+  if (!session) return error
+    ? <AccountScreen title="Scout workspace" variant="signin"><p role="alert">{error}</p></AccountScreen>
+    : <div className="gate-wait" role="status" aria-label="Loading Scout"><span><Mark size={64} /></span></div>;
   if (!session.enabled && !signIn && !setup && !managing && !role) return children;
   if (!session.enabled) {
     return <AccountScreen title="No accounts on this server" variant="signin"><div className="account-signin">
