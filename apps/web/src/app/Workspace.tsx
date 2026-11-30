@@ -22,7 +22,7 @@ import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { readResearchLocation, workflowHref } from "../lib/workflow";
 import { currentWorkspace } from "../lib/accounts";
-import { AccountControls, AppBrand } from "./AccountGate";
+import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
 import { useCue } from "../lib/feel";
 import { play } from "../lib/sound";
@@ -177,12 +177,24 @@ export function Workspace() {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
     void aiApi.capabilities().then(setCaps);
     api.list().then(
-      (r) => setList(r.investigations),
+      (r) => {
+        setList(r.investigations);
+        // The demo opens on its research, not on an empty "New investigation"
+        const latest = r.investigations[0];
+        if (!entry && inDemo() && latest) {
+          history.replaceState(null, "", workflowHref("/app", { id: latest.id }));
+          setOpening(true);
+          setAutoId(latest.id);
+        }
+      },
       () => undefined,
     );
+    // entry is read once, from the URL the page opened with
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const entryId = entry?.id;
+  const [autoId, setAutoId] = useState<string>();
+  const entryId = entry?.id ?? autoId;
   const entryRevision = entry?.revision;
   useEffect(() => {
     if (!entryId) return;
