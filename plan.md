@@ -320,6 +320,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
 | PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
 | VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
+| VOICE-06 | P0 | Prevent late speech playback after cancellation or a newer reply | ChatGPT | VOICE-01 | review | Deferred speech response ordering, cancellation and fallback regression tests |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
 | EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
@@ -460,6 +461,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - Added opt-in Gemini 9:16 stills, one saved image per exact draft and shot, an atomic generation lease, and a separate daily reservation cap. The storyboard displays the saved files and exports them alongside the JSON.
 - Verified `pnpm check` and desktop and mobile replay with a stubbed Gemini response. Checked project isolation, duplicate requests, expired leases, stored bytes and ZIP contents. Live image generation and deployment remain with the owner.
+
+### 2026-11-30 · ChatGPT · VOICE-06 late speech playback
+- **Changed:** retain a playback generation across asynchronous server TTS; cancelling or replacing a reply invalidates its pending response and fallback. Active object URLs are released on interruption, completion or failed playback. No provider, recorder or dependency changes.
+- **Regression:** seven deferred-response and playback-lifecycle tests in apps/web/test/speech-playback.test.ts, including a normal completion control. Test-only commit 459864f precedes the fix. References: MDN HTMLMediaElement.play and React Synchronizing with Effects (ignore stale async results).
+- **Verification:** candidate GitHub CI and independent review pending; direct site and local clone inaccessible from this environment. No microphone, live provider or production test claimed. Scope excludes in-flight recorder and research lifecycle races.
+- **Next:** verify red/green CI, then review and merge only when required checks pass; deploy fork sync is a separate step.
 
 ### 2026-11-30 · Codex · Reopen saved storyboard revisions (UI-01)
 
