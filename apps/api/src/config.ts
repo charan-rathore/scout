@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { R2Config } from "./object-store.js";
 
 /** Every environment variable the API reads. Documented in .env.example. */
 const Env = z.object({
@@ -42,6 +43,11 @@ const Env = z.object({
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_IMAGE_DAILY_CAP_MICRO_USD: z.coerce.number().int().min(100_000).default(100_000),
+  /** Private media storage on Cloudflare R2 (S3 API). All four, or none: stills then live in Postgres. */
+  CLOUDFLARE_S3_ENDPOINT: z.string().optional(),
+  CLOUDFLARE_ACCESS_KEY: z.string().optional(),
+  CLOUDFLARE_SECRET_ACCESS_KEY: z.string().optional(),
+  CLOUDFLARE_R2_BUCKET: z.string().optional(),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
@@ -71,7 +77,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
     throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }
+  const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY, c.CLOUDFLARE_R2_BUCKET];
+  if (r2.some(Boolean)) {
+    if (!r2.every(Boolean)) {
+      throw new Error("R2 media storage needs CLOUDFLARE_S3_ENDPOINT, CLOUDFLARE_ACCESS_KEY, CLOUDFLARE_SECRET_ACCESS_KEY and CLOUDFLARE_R2_BUCKET.");
+    }
+    if (!/^https:\/\/[^/?#]+$/.test(c.CLOUDFLARE_S3_ENDPOINT!)) throw new Error("CLOUDFLARE_S3_ENDPOINT must be a bare https:// origin without a bucket path.");
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.CLOUDFLARE_R2_BUCKET!)) throw new Error("CLOUDFLARE_R2_BUCKET is not a valid bucket name.");
+  }
   return c;
+}
+
+/** The R2 settings when media storage is configured; `loadConfig` has already checked they are all present. */
+export function r2Config(c: Config): R2Config | undefined {
+  return c.CLOUDFLARE_S3_ENDPOINT && c.CLOUDFLARE_ACCESS_KEY && c.CLOUDFLARE_SECRET_ACCESS_KEY && c.CLOUDFLARE_R2_BUCKET
+    ? { endpoint: c.CLOUDFLARE_S3_ENDPOINT, accessKeyId: c.CLOUDFLARE_ACCESS_KEY, secretAccessKey: c.CLOUDFLARE_SECRET_ACCESS_KEY, bucket: c.CLOUDFLARE_R2_BUCKET }
+    : undefined;
 }
 
 export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
