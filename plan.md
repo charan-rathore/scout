@@ -462,6 +462,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · End-of-day handoff (HANDOFF-02)
+
+- Rewrote `docs/handoff.md` for the next session: what is live (checked against production: live Treg, R2 media, Google sign-in, demo workspace, public AI gateway), what was verified today (browser Bolna interview, Gemini stills, a rendered video), what waits on the owner (Langfuse not added; phone number in git history; token rotation; bucket-scoped R2 keys), what is left in priority order (similarity and vision on captures, brand kit, Instagram, render worker, usage ledger, Langfuse, MCP, editable PPTX, design pass) and how to re-render the docs assets.
+
 ### 2026-11-30 · Claude (Opus 5.5) · README live link; the skater thinks above his head (WEB-07)
 
 - README now opens with a **Live** line pointing to https://scout-cloud.vercel.app/, the hosted app and its backend API on Vercel.
