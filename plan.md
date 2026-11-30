@@ -462,6 +462,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Pitch deck PDF at the repo root (DOCS-07)
+
+- `Scout-Pitch-Deck.pdf` (the Round 2 deck, rendered from `docs/deck/src`) now sits at the repo root and is the first link in the README, so visitors see it on the front page. Re-render with `docs/deck/src/deck_ribbon.py` then `deck_render.py`, and copy `docs/deck/Scout-Round2-Deck.pdf` here.
+
 ### 2026-11-30 · Claude (Opus 5.5) · Read-only demo workspace for visitors (ACC-03)
 
 - `SCOUT_DEMO_PROJECT` names one workspace that signed-out visitors may read (GET/HEAD only); any change is refused with "This is a read-only demo". Other workspaces still need sign-in. `/v1/auth/session` adds the demo's public summary (name, link, language, goal; never members or email) when signed out.
