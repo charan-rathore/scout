@@ -1082,13 +1082,21 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font: 800 clamp(1.9rem, 1.3rem + 1.8vw, 2.8rem) / 1 var(--grot);
-  letter-spacing: -0.045em;
+  font: 400 clamp(2.2rem, 1.6rem + 2vw, 3.3rem) / 0.95 var(--serif);
+  letter-spacing: -0.03em;
 }
 .story-caption h3 .num {
-  font: 500 0.9rem/1 var(--sans);
-  color: var(--haldi);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--haldi);
+  color: #2a0a17;
+  font: 600 0.8rem/1 var(--sans);
   letter-spacing: 0;
+  translate: 0 -0.35em;
 }
 .story-caption p {
   margin-top: 10px;
@@ -1339,8 +1347,8 @@
   pointer-events: none;
 }
 .closing h2 {
-  font: 800 clamp(3rem, 1.6rem + 5.4vw, 7rem) / 0.86 var(--grot);
-  letter-spacing: -0.06em;
+  font: 400 clamp(3rem, 1.6rem + 5vw, 6.6rem) / 0.9 var(--serif);
+  letter-spacing: -0.035em;
 }
 .closing > p {
   margin: 18px 0 32px;

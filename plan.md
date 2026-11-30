@@ -424,6 +424,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 (10:40 IST) · Claude (Opus 5.5) · WEB-11 landing polish (PR from `claude/WEB-11-landing-polish`)
+- Story: the koi is gone; an original cartoon skater (`landing/skater-rig.ts`: two-bone IK legs and arms, ink-outline cel style, pushes, ollies, kickflip) rides the ticker ribbon, chasing the camera. Tricks land on chapter changes (kickflip on "Change your mind"). Threads carry travelling light beads; cluster labels are dark tabs; cards lift and reveal their receipt on hover. Captions and the closing headline moved from Bricolage to the serif.
+- Live board: globe replaced by a revision tape (`RevisionLoom.tsx`) drawn only from `/v1/stats` totals: dots = paid searches, gold arcs = reused searches, forks = spoken revisions; a playhead lights arcs as it passes. Layout tightened.
+- "Nine tabs, or one sentence" rebuilt (`Contrast.tsx`): nine squeezed tabs close one by one into a voice note that types itself; replayable. FAQ (`Faq.tsx`) two-column with an accessible accordion and a new, sourced cost answer (Treg prices in §1).
+- Hero tightened; macOS window lights; sound toggle in the nav (`lib/sound.ts`, synthesized, off by default, rolling-wheel texture follows the skater's speed); GitHub icon in the footer; odometer fix from PR #2 ported.
+- Verified: typecheck, 260 tests, Vercel build served locally with seeded replay data; Playwright screenshots at 1440 and 390 px, no page errors.
+- Not done: WEB-10's Rive character (this rig is the code-drawn version); receipts section still plain; sounds not listened to on real speakers.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · zod 3.25 -> 4.6.7 (GHSA-mrhx-c7xc-m3w5)
 - **Why:** the dependency review failed on a new package declaring `zod@^3.25.0`: "Zod can exhaust memory while validating oversized constrained collections" (high; vulnerable `< 4.6.6`, there is no patched 3.x). The whole repo was on 3.25.76, so this was an existing exposure that a new declaration surfaced, not something introduced by that PR.
 - **Changed:** every workspace package now declares `zod ^4.6.7` (lockfile resolves 4.6.7, already present as a transitive). Code changes: two `z.record(...)` calls need a key schema in zod 4 (`BusinessProfile.fieldSources`, the AI `understand` body). `CONTRACTS_VERSION` 0.5.0 -> 0.5.1 (no shape change). `@composio/core` allows `zod >=3.25.76 <5`.

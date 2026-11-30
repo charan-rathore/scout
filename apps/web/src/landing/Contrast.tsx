@@ -56,7 +56,7 @@ export function Contrast() {
         start();
         io.disconnect();
       }
-    }, { threshold: 0.55 });
+    }, { threshold: 0.35 });
     if (run === 0) io.observe(el);
     else start();
     return () => {
