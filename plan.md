@@ -196,6 +196,11 @@ Ownership is a proposal until Charan confirms it (§15).
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
+### Demo reliability review
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | review | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Review branch only, merge held. |
+
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -421,7 +426,18 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Instinct · Demo reliability review candidate
+- Changed: reject publication under the wrong project before writes; render angle-delimited brief links with HTTP(S)-only targets and wrap the brief grid; retain an operation key after an uncertain response until success or an input change.
+- Verified locally on main 898ca70 plus this patch: pnpm check passed 26 files / 260 tests, typecheck and build. Browser replay at 1440 and 390 px, create/revise/inspect/restore/export; 44 rendered source links and downloaded Markdown checked; dropped-create-response retry kept one investigation and reused its key.
+- Limits: recorded replay fixture, typed Hindi/Hinglish, AI off, ephemeral local store. Not human-mic, live-provider, hosted-worker, reload-durable retry, or performance proof.
+- Held: merge/deployment and current-integrator coordination; startup recovery with original budget/mode persistence; shared-worker liveness; Indian-owned-brand filtering. No tradeoff for those known bugs is accepted by this review candidate.
+
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · zod 3.25 -> 4.6.7 (GHSA-mrhx-c7xc-m3w5)
+- **Why:** the dependency review failed on a new package declaring `zod@^3.25.0`: "Zod can exhaust memory while validating oversized constrained collections" (high; vulnerable `< 4.6.6`, there is no patched 3.x). The whole repo was on 3.25.76, so this was an existing exposure that a new declaration surfaced, not something introduced by that PR.
+- **Changed:** every workspace package now declares `zod ^4.6.7` (lockfile resolves 4.6.7, already present as a transitive). Code changes: two `z.record(...)` calls need a key schema in zod 4 (`BusinessProfile.fieldSources`, the AI `understand` body). `CONTRACTS_VERSION` 0.5.0 -> 0.5.1 (no shape change). `@composio/core` allows `zod >=3.25.76 <5`.
+- **Verified:** `pnpm typecheck` clean; `pnpm check` (260 tests, web build). **Not verified:** the browser bundle at runtime beyond the CI Vercel smoke test; request bodies were already limited to 256 KB by Fastify, which bounds the advisory's memory risk but does not remove it.
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · onboarding foundation: Business Profile from a link (ONB-01, ONB-02)
 - **Why:** the owner's idea: onboard a business from its website or Google Maps link, use that context for research, then write a storyboard. Research needs the business's own context; the profile is that context.
@@ -429,6 +445,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `pnpm check` (typecheck, 285 tests, build). Tests: link rejection (localhost, IPs, ports, credentials, non-https), short-link hop restrictions, quote verification (exact, normalised, ellipsis, joined, out-of-order, tiny), fabricated quotes dropped, the model cannot set rating, name or address, works with no model or a failing one, website-to-listing join only on the same domain, Treg response parsing, reserve/settle/refuse, the SQL repo on PGlite, tenant isolation, the per-visitor limit, `/v1/ai/structure` refusing unknown tasks and oversize input. **Live Treg**: a profile from a real public business, from both a Maps link and its website, correct name, category, city, rating and website; about 2,400 µ$ each.
 - **Not verified:** the model step on the real gateway (needs this deployed); migration 0003 on the real Supabase (not applied; the table is also created on first use); the replay sample is invented, not a real business; scraping Google Maps may be against Google's terms (see decisions.md).
 - **Next:** STORY-01 (grounded storyboard), ONB-03 (voice interview), MCP-01. Waiting on the owner: a Gemini key (images), Langfuse keys, a Bolna number.
+- **Review fixes (#36):** the website-to-listing join no longer compares the last two hostname labels (that made `alpha.co.in` equal `unrelated.co.in`): hosts must be identical or a true subdomain, and a bare public suffix never matches (`sameSite`, no new dependency). A Maps link carrying a place id or cid must get exactly that place (no first-result fallback), and a name-only link must match the listing's name (`nameMatches`). 51 onboarding tests.
+
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · clean subject and a no-angle board (SUBJ-02, INS-01)
 - **Why:** the live check of the Cred sentence (after SUBJ-01) no longer said sunscreen, but showed two rough edges: the model put the word "ad" in the subject (title "Credit ad ads", search for "credit ad"), and with no angle there were no insight cards at all.

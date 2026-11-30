@@ -6,7 +6,7 @@ import { MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, STRUCTURED_TASK_NAMES, checkStructure
 const Lang = z.enum(["hi-IN", "en-IN"]);
 const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang });
 const StructureBody = z.object({ task: z.enum(STRUCTURED_TASK_NAMES as [StructuredTask, ...StructuredTask[]]), input: z.unknown() });
-const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.record(z.unknown()).default({}) });
+const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.record(z.string(), z.unknown()).default({}) });
 
 interface Opts {
   ai?: Ai;

@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.5.0";
+export const CONTRACTS_VERSION = "0.5.1";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -384,7 +384,7 @@ export const BusinessProfile = ProfileFields.extend({
   projectId: Id,
   sources: z.array(ProfileSource).default([]),
   /** Field name -> where it came from (`name: "maps"`). */
-  fieldSources: z.record(ProfileSourceKind).default({}),
+  fieldSources: z.record(z.string(), ProfileSourceKind).default({}),
   /** The owner has looked at it and said it is right. Research uses a profile whether or not it is confirmed, and says so. */
   confirmed: z.boolean().default(false),
   createdAt: z.string(),
