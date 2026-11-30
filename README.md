@@ -4,6 +4,8 @@
 
 A voice-first creative intelligence workspace for Indian small businesses and independent marketers. Notice an ad, speak your curiosity, find the evidence, change your mind and turn what you learned into a creative brief.
 
+**Live: [scout-cloud.vercel.app](https://scout-cloud.vercel.app/)** (the hosted app and its backend API, on Vercel)
+
 **Pitch deck: [PDF](Scout-Pitch-Deck.pdf) · [PowerPoint](docs/deck/Scout-Round2-Deck.pptx)** · Technical deck: [PDF](docs/deck/Scout-Technical-Deck.pdf) · [PowerPoint](docs/deck/Scout-Technical-Deck.pptx) · [Try Scout](https://scout-cloud.vercel.app/) · [Workspace](https://scout-cloud.vercel.app/app) · [Architecture](docs/architecture.md) · [Evals](#evals) · [Run with Docker](#run-with-docker)
 
 [![CI](https://github.com/charan-rathore/scout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-rathore/scout/actions/workflows/ci.yml)
