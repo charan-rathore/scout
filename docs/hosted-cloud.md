@@ -24,21 +24,28 @@ Sarvam speech and understanding. It is also a live link to try the product.
 | `TRUST_PROXY` | `on` (take the client IP from `X-Forwarded-For`) |
 | `SCOUT_REPLAY_LATENCY_MS` | `300` |
 
-## Going live (not done; spends the Treg balance)
+## Live research (on since 2026-11-30)
 
-The code is ready: `SCOUT_MODE=live` runs real Treg research, guarded by a per-visitor limit and a daily spend cap shared across
-instances. Flip it only when you are happy to let strangers spend up to the cap, because the repo and the site are public.
+`SCOUT_MODE=live` runs real Treg research, guarded by a per-visitor limit (`RUN_LIMITS=on`) and a daily spend cap
+(`LIVE_DAILY_COST_MICRO_USD=500000`, $0.50 per UTC day, all visitors together) shared across instances through Postgres. Strangers
+spend up to the cap, because the repo and the site are public. The commands below are what turned it on, kept so it can be repeated or
+undone.
+
+**How the cap counts.** Each provider call reserves a price for its kind before it is made (ads 2,000, discussions 3,000, Amazon.in
+prices 15,000 micro-USD), then settles to the cost Treg reports (verified 2026-11-30: 1,100 / 1,880 / 13,500). So the cap tracks real
+spend: $0.50 buys about 30 full journeys (ads + discussions + a price check, about $0.0165 each) or about 160 first searches
+(ads + discussions only, about $0.003 each). A failed call keeps its reservation, because it may still have been charged.
 
 ```bash
 # values are read from stdin, so they never land in shell history
 printf '%s' "live"     | npx vercel@latest env add SCOUT_MODE production --force
 printf '%s' "$TREG_TOKEN" | npx vercel@latest env add TREG_TOKEN production --force --sensitive
-printf '%s' "500000"   | npx vercel@latest env add LIVE_DAILY_COST_MICRO_USD production --force   # $0.50/day: about 30 full runs
+printf '%s' "500000"   | npx vercel@latest env add LIVE_DAILY_COST_MICRO_USD production --force   # $0.50/day
 printf '%s' "on"       | npx vercel@latest env add RUN_LIMITS production --force
 npx vercel@latest deploy --prod --yes
 ```
 
-A full journey (ads, discussions, prices) costs about $0.0165. When the daily cap is reached, new research tasks fail with a plain
+When the daily cap is reached, new research tasks fail with a plain
 reason ("Today's live research budget for this site is used up") and the rest of the app keeps working; nothing silently falls back
 to recorded data. To go back: set `SCOUT_MODE` to `replay` and redeploy. Google Docs export stays off on the public site (it would
 let any visitor create documents in the owner's Drive).
