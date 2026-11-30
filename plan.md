@@ -446,6 +446,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** the model step on the real gateway (needs this deployed); migration 0003 on the real Supabase (not applied; the table is also created on first use); the replay sample is invented, not a real business; scraping Google Maps may be against Google's terms (see decisions.md).
 - **Next:** STORY-01 (grounded storyboard), ONB-03 (voice interview), MCP-01. Waiting on the owner: a Gemini key (images), Langfuse keys, a Bolna number.
 - **Review fixes (#36):** the website-to-listing join no longer compares the last two hostname labels (that made `alpha.co.in` equal `unrelated.co.in`): hosts must be identical or a true subdomain, and a bare public suffix never matches (`sameSite`, no new dependency). A Maps link carrying a place id or cid must get exactly that place (no first-result fallback), and a name-only link must match the listing's name (`nameMatches`). 51 onboarding tests.
+- **CI flake fixed:** `ai.test.ts` "the routes enforce it end to end" used the shared SQL limiter with the real clock; the limiter counts per-minute buckets, so three calls straddling a minute boundary let the third through (CI failed at 04:41:00.9 UTC). The clock is now pinned in that test (the limiter already accepted `now`); the other limiter tests either pin it or make a single call.
 
 
 ### 2026-11-30 · Claude (Sonnet 5.5) · clean subject and a no-angle board (SUBJ-02, INS-01)
