@@ -405,6 +405,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Grok · landing tiles on the Open Graph card
+- **Changed:** `apps/web/public/og.png` now places the six landing-hero tiles (ad, voice, customers, price, revisions, brief) in their arc on the right of the share card. The left side is unchanged: mark, "Say what you saw. / Know what works.", and the one-line description. `og:image:alt` names those tiles.
+- **Verified:** looked at the 1200×630 render. Tiles are inside the frame (no ink on the outer pixel row or column). `pnpm exec vitest run apps/web/test/open-graph.test.ts`.
+- **Not verified:** a fresh unfurl in WhatsApp, Slack, or iMessage. Those apps can keep the previous card until they refetch.
+
 ### 2026-11-30 · Grok · Open Graph card for the public site
 - **Changed:** `apps/web/index.html` now has Open Graph and Twitter card tags for https://scout-cloud.vercel.app, and `apps/web/public/og.png` is a 1200×630 paper card (the landing line "Say what you saw. / Know what works."). Crawlers read these from the HTML, so they are not injected by JavaScript.
 - **Verified:** `pnpm exec vitest run apps/web/test/open-graph.test.ts`. The PNG header is 1200×630. Looked at the card: paper background, the favicon mark, Instrument Serif headline.
