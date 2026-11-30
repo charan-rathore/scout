@@ -64,7 +64,7 @@ with sync_playwright() as p:
     check("default language is Hindi", page.locator(".seg .is-on").inner_text().strip() == "हिन्दी")
 
     # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
-    page.get_by_role("button", name="Use the sample sunscreen ad").click()
+    page.get_by_role("button", name="The sample sunscreen ad").click()
     say(page, "ये ओपनिंग इंटरेस्टिंग है। इसी तरह के भारतीय सनस्क्रीन विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")
     page.wait_for_selector(".card", timeout=20000)
     page.wait_for_function("() => window.__said.length >= 1", timeout=20000)

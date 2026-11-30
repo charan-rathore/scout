@@ -1,0 +1,50 @@
+export const accountTypes = { business: "Business", freelancer: "Marketer", agency: "Agency" } as const;
+export type AccountType = keyof typeof accountTypes;
+
+export interface WorkspaceSummary {
+  projectId: string;
+  name: string;
+  sourceLink: string | null;
+  language: "en-IN" | "hi-IN";
+  goal: string;
+}
+
+const apiBase = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
+
+export type AccountSession =
+  | { enabled: false }
+  | { enabled: true; signedIn: false }
+  | { enabled: true; signedIn: true; accountType: AccountType | null; agencyName: string | null; workspaces: WorkspaceSummary[] };
+
+let workspace: WorkspaceSummary | undefined;
+let account: AccountType | undefined;
+export const currentWorkspace = () => workspace;
+/** "business" means the owner is building their own brand; anyone else writes storyboards for brands they pick. */
+export const currentAccountType = () => account;
+export function openWorkspace(next: WorkspaceSummary | undefined, type?: AccountType | null) {
+  workspace = next;
+  account = type ?? undefined;
+}
+
+export function legacyProject() {
+  const id = localStorage.getItem("scout.project");
+  return id && /^u-[a-f0-9]{20}$/.test(id) ? id : undefined;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`${apiBase}/v1/auth/${path}`, options);
+  const value = response.status === 204 ? undefined : await response.json();
+  if (!response.ok) throw new Error(value?.error?.message ?? "Scout could not load your account.");
+  return value as T;
+}
+
+export const accountsApi = {
+  session: (signal: AbortSignal) => request<AccountSession>("session", { signal }),
+  logout: () => request<void>("logout", { method: "POST" }),
+  create: (input: {
+    requestId: string; accountType: AccountType; agencyName?: string; name?: string; goal?: string;
+    language?: string; sourceLink?: string; legacyProject?: string;
+  }) => request<{ projectId: string }>("workspaces", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }),
+};

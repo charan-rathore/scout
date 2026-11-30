@@ -22,13 +22,21 @@ import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
 import { registerAiRoutes } from "./ai/routes.js";
-import { registerPhoneRoutes } from "./phone.js";
+import { registerPhoneRoutes, verifySession } from "./phone.js";
+import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
+import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
+import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type InterviewModel } from "./interview.js";
+import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
+import { registerRenderRoutes, type RenderLimits, type RenderTools } from "./render-routes.js";
+import { MemoryRenders, type RenderRepo } from "./renders.js";
+import type { ObjectStore } from "./object-store.js";
+import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
@@ -68,6 +76,9 @@ export interface AppDeps {
   captures: CaptureRepo;
   budget?: Budget;
   apiKey?: string;
+  auth?: GoogleAuthConfig;
+  accounts?: Accounts;
+  authFetch?: typeof fetch;
   allowedOrigins?: string[];
   composio?: ComposioConfig;
   /** AI ladder: own Sarvam key -> hosted Scout cloud -> off. Absent = rules and browser speech only. */
@@ -89,6 +100,15 @@ export interface AppDeps {
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
   storyboardImages?: StoryboardImages;
+  /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
+  render?: {
+    renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
+    silentVoice?: boolean; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
+  };
+  /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
+  interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
+  /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
+  mediaKind?: string;
   imageGeneration?: ImageGeneration;
   onboardingTools?: OnboardingTools;
   /** Use the bundled creative sample in replay mode without calling a writing model. */
@@ -158,15 +178,61 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return send(500, "internal", "Something went wrong on our side.");
   });
 
-  /** Project scoping + optional shared-secret auth. Supabase Auth replaces this (plan.md SEC-01). */
-  const project = (req: FastifyRequest) => {
-    if (deps.apiKey && req.headers.authorization !== `Bearer ${deps.apiKey}`) {
-      throw new HttpError(401, "unauthorized", "Missing or wrong API key.");
-    }
+  if (deps.auth && !deps.accounts) throw new Error("Google sign-in needs the workspace account store.");
+  const browserAuth = registerAccountRoutes(app, deps.auth, deps.accounts, deps.authFetch);
+  const scopes = new WeakMap<FastifyRequest, string>();
+  const readProject = (req: FastifyRequest) => {
     const p = ProjectHeader.safeParse(req.headers["x-scout-project"] ?? "demo");
     if (!p.success) throw new HttpError(400, "validation_failed", "x-scout-project must be 2–60 letters, digits, _ or -.");
     return p.data;
   };
+  const project = (req: FastifyRequest) => {
+    if (browserAuth) {
+      const scope = scopes.get(req);
+      if (!scope) throw new HttpError(401, "unauthorized", "Sign in to continue.");
+      return scope;
+    }
+    if (deps.apiKey && req.headers.authorization !== `Bearer ${deps.apiKey}`) {
+      throw new HttpError(401, "unauthorized", "Missing or wrong API key.");
+    }
+    return readProject(req);
+  };
+
+  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/phone/ask", "/v1/auth/session",
+    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
+  app.addHook("onRequest", async (req, reply) => {
+    const path = req.routeOptions.url;
+    if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
+    if (!browserAuth) {
+      const header = req.headers["x-scout-project"];
+      if (typeof header === "string" && await deps.accounts?.isManaged(header)) {
+        throw new HttpError(401, "unauthorized", "This workspace requires account sign-in.");
+      }
+      return;
+    }
+
+    reply.header("Cache-Control", "private, no-store");
+    const projectId = readProject(req);
+    // The phone webhook authenticates its own short-lived, isolated project.
+    if (deps.phoneSecret && req.headers["x-scout-phone-session"] && path.startsWith("/v1/investigations")) {
+      const phone = verifySession(deps.phoneSecret, req.headers["x-scout-phone-session"]);
+      if (phone.ok && projectId === `phone-${phone.nonce}`) {
+        scopes.set(req, projectId);
+        return;
+      }
+    }
+    if (path.startsWith("/v1/ai/") && deps.apiKey && req.headers.authorization === `Bearer ${deps.apiKey}`) {
+      scopes.set(req, projectId);
+      return;
+    }
+    const userId = await browserAuth.identify(req);
+    if (!userId) throw new HttpError(401, "unauthorized", "Sign in to continue.");
+    const reading = req.method === "GET" || req.method === "HEAD";
+    if (!reading && req.headers.origin !== browserAuth.origin) throw new HttpError(403, "unauthorized", "Open Scout to make changes.");
+    const role = await deps.accounts!.role(userId, projectId);
+    if (!role || (!reading && role === "viewer")) throw new HttpError(403, "unauthorized", "You do not have access to this workspace.");
+    scopes.set(req, projectId);
+  });
 
   /** Starting or revising research can spend provider credits, so it is rate limited per visitor when limits are configured. */
   const enterRun = async (req: FastifyRequest) => {
@@ -293,6 +359,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  await registerInterviewRoutes(app, {
+    project,
+    profiles: deps.profiles ?? defaultProfiles,
+    calls: deps.interview?.calls ?? new MemoryCalls(),
+    provider: deps.interview?.provider,
+    model: deps.interview?.model,
+    limits: deps.interview?.limits ?? { perProjectPerDay: 2, perDay: 20 },
+    webhookSecret: deps.interview?.webhookSecret,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
   await registerCreativeRoutes(app, {
     project,
     enterRun,
@@ -305,12 +384,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const stills = deps.storyboardImages ?? new MemoryStoryboardImages();
   await registerImageRoutes(app, {
     project,
     enterRun,
     storyboards,
-    images: deps.storyboardImages ?? new MemoryStoryboardImages(),
+    images: stills,
     generation: deps.imageGeneration,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
+
+  await registerRenderRoutes(app, {
+    project,
+    storyboards,
+    images: stills,
+    renders: deps.render?.renders ?? new MemoryRenders(),
+    objects: deps.render?.objects,
+    speak: deps.render?.speak,
+    silentVoice: deps.render?.silentVoice ?? false,
+    background: deps.background,
+    limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
+    tools: deps.render?.tools,
+    renderer: deps.render?.renderer,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -332,6 +429,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     creativeReplay: Boolean(replayCreative),
     provider: deps.provider.name,
     store: deps.storeKind,
+    media: deps.mediaKind ?? "memory",
     googleDocs: Boolean(deps.composio),
     limits: { maxCalls: serverBudget.maxCalls, maxCostMicroUsd: serverBudget.maxCostMicroUsd, taskTimeoutMs: serverBudget.taskTimeoutMs },
   }));
@@ -447,7 +545,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const res = reply.raw;
     res.writeHead(200, {
       "content-type": "text/event-stream",
-      "cache-control": "no-cache, no-transform",
+      "cache-control": "private, no-store, no-transform",
       connection: "keep-alive",
       ...corsHeader(req.headers.origin),
     });

@@ -1,13 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
-import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
-import { aiApi, AI_OFF, api, subscribe, ScoutApiError, type AiCapabilities, type ExportResult, type Health } from "../lib/api";
+import {
+  TASK_LABEL,
+  type EvidenceView,
+  type InvestigationView,
+  type TaskKind,
+} from "@scout/contracts";
+import {
+  aiApi,
+  AI_OFF,
+  api,
+  subscribe,
+  ScoutApiError,
+  type AiCapabilities,
+  type ExportResult,
+  type Health,
+} from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
+import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { readResearchLocation, workflowHref } from "../lib/workflow";
-import { recorderSupported, speakSmart, stopSpeaking, synthesisSupported, useRecorderInput, useVoiceInput } from "../lib/voice";
-import { isVoiceLang, spokenAck, spokenSummary, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
+import {
+  recorderSupported,
+  speakSmart,
+  stopSpeaking,
+  synthesisSupported,
+  useRecorderInput,
+  useVoiceInput,
+} from "../lib/voice";
+import {
+  isVoiceLang,
+  spokenAck,
+  spokenSummary,
+  VOICE_LANGS,
+  type VoiceLang,
+} from "../lib/voice-text";
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
   try {
@@ -36,12 +64,20 @@ const DEMO = {
     playbackSeconds: 3,
     interval: [0, 4] as [number, number],
     source: "sample" as const,
-  },
-  first: "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.",
-  next: ["Actually, focus on products below ₹500, but keep the earlier customer research.", "Make it Indian brands only", "Go back to the original"],
+  } as Capt,
+  first:
+    "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.",
+  next: [
+    "Actually, focus on products below ₹500, but keep the earlier customer research.",
+    "Make it Indian brands only",
+    "Go back to the original",
+  ],
 };
 
-const APPLICABILITY: Record<EvidenceView["applicability"], { label: string; tone: string }> = {
+const APPLICABILITY: Record<
+  EvidenceView["applicability"],
+  { label: string; tone: string }
+> = {
   active: { label: "New", tone: "new" },
   reused: { label: "Retained", tone: "kept" },
   preserved: { label: "Kept as you asked", tone: "kept" },
@@ -54,29 +90,30 @@ const CLAIM: Record<EvidenceView["claimType"], string> = {
   inferred_pattern: "Inferred",
   hypothesis: "Hypothesis",
 };
-const COLUMNS: TaskKind[] = ["comparable_ads", "consumer_discussions", "price_check"];
+const COLUMNS: TaskKind[] = [
+  "comparable_ads",
+  "consumer_discussions",
+  "price_check",
+];
 
-const host = (u: string) => {
+const host = (u?: string) => {
+  if (!u) return "";
   try {
     return new URL(u).hostname.replace(/^www\./, "");
   } catch {
     return u;
   }
 };
-const fmtTime = (s?: number) => (s === undefined ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
+const fmtTime = (s?: number) =>
+  s === undefined
+    ? ""
+    : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-const STARTERS = [
-  { lang: "Hinglish", kind: "with the sample ad", tone: "rani", sample: true, q: "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast." },
-  { lang: "English", kind: "customer research", tone: "indigo", sample: false, q: "What do customers say about sticky moisturisers? Show me the complaints, with sources." },
-  { lang: "हिन्दी", kind: "prices", tone: "haldi", sample: false, q: "₹500 से कम वाले भारतीय सनस्क्रीन के दाम और ग्राहकों की शिकायतें दिखाओ।" },
-] as const;
 const FLOW: Array<[string, string]> = [
   ["Say it", "Mic, Wispr Flow or typing. English, Hindi or Hinglish."],
   ["Scout searches", "Ad libraries, Reddit and Amazon.in, inside your search budget."],
   ["Check the receipts", "Every card links to its source. Change your mind and only what changed runs again."],
 ];
-
-type Capt = typeof DEMO.capture & { id?: string };
 
 export function Workspace() {
   const params = new URLSearchParams(location.search);
@@ -84,27 +121,51 @@ export function Workspace() {
   const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
-  const [list, setList] = useState<Array<{ id: string; title: string; activeRevision: number }>>([]);
+  const [list, setList] = useState<
+    Array<{ id: string; title: string; activeRevision: number }>
+  >([]);
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
-  const [text, setText] = useState(params.get("q") ?? (isDemo ? DEMO.first : ""));
-  const [capture, setCapture] = useState<Capt | null>(isDemo ? DEMO.capture : null);
+  const [text, setText] = useState(
+    params.get("q") ?? (isDemo ? DEMO.first : ""),
+  );
+  const [capture, setCapture] = useState<Capt | null>(
+    isDemo ? DEMO.capture : null,
+  );
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
   const [maxCalls, setMaxCalls] = useState(4);
-  const [notice, setNotice] = useState<{ tone: "ask" | "error" | "info"; text: string; options?: string[] } | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "ask" | "error" | "info";
+    text: string;
+    options?: string[];
+  } | null>(null);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
+  const [linkDraft, setLinkDraft] = useState("");
+  const [expanded, setExpanded] = useState<Set<TaskKind>>(new Set());
+  const [optsOpen, setOptsOpen] = useState(false);
+  const [dropping, setDropping] = useState(false);
   const askRef = useRef<HTMLTextAreaElement>(null);
   const listening = useScoutHotkey(askRef);
-  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => pref("scout.voiceLang", "hi-IN", isVoiceLang));
-  const [autoSend, setAutoSend] = useState(() => pref("scout.autoSend", true, isBool));
-  const [readAloud, setReadAloud] = useState(() => pref("scout.readAloud", true, isBool));
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
+    pref("scout.voiceLang", "hi-IN", isVoiceLang),
+  );
+  const [autoSend, setAutoSend] = useState(() =>
+    pref("scout.autoSend", true, isBool),
+  );
+  const [readAloud, setReadAloud] = useState(() =>
+    pref("scout.readAloud", true, isBool),
+  );
   // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
   // so a re-render with the previous (already finished) view can never read out the wrong result.
   const speakNext = useRef<{ id: string; rev: number } | null>(null);
-  const [heard, setHeard] = useState<{ id: string; rev: number; text: string } | null>(null); // what the user said, shown beside what Scout understood
+  const [heard, setHeard] = useState<{
+    id: string;
+    rev: number;
+    text: string;
+  } | null>(null); // what the user said, shown beside what Scout understood
   const [caps, setCaps] = useState<AiCapabilities | null>(null); // which AI tier serves speech and understanding
   const [serverFailed, setServerFailed] = useState(false); // server speech failed once: stay on browser speech this session
   const micRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +173,10 @@ export function Workspace() {
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
     void aiApi.capabilities().then(setCaps);
-    api.list().then((r) => setList(r.investigations), () => undefined);
+    api.list().then(
+      (r) => setList(r.investigations),
+      () => undefined,
+    );
   }, []);
 
   const entryId = entry?.id;
@@ -120,39 +184,57 @@ export function Workspace() {
   useEffect(() => {
     if (!entryId) return;
     const controller = new AbortController();
-    api.get(entryId, entryRevision, controller.signal).then((saved) => {
-      if (controller.signal.aborted) return;
-      setView(saved);
-      setViewing(saved.revision.number === saved.investigation.activeRevision ? null : saved.revision.number);
-      setOpening(false);
-    }, (e: Error) => {
-      if (controller.signal.aborted) return;
-      setNotice({ tone: "error", text: e.message });
-      setOpening(false);
-    });
+    api.get(entryId, entryRevision, controller.signal).then(
+      (saved) => {
+        if (controller.signal.aborted) return;
+        setView(saved);
+        setViewing(
+          saved.revision.number === saved.investigation.activeRevision
+            ? null
+            : saved.revision.number,
+        );
+        setOpening(false);
+      },
+      (e: Error) => {
+        if (controller.signal.aborted) return;
+        setNotice({ tone: "error", text: e.message });
+        setOpening(false);
+      },
+    );
     return () => controller.abort();
   }, [entryId, entryRevision]);
 
   const id = view?.investigation.id;
-  const research = view ? { id: view.investigation.id, revision: view.revision.number } : undefined;
+  const research = view
+    ? { id: view.investigation.id, revision: view.revision.number }
+    : undefined;
   const running = view?.run?.status === "running";
   const shownId = useRef<string | undefined>(undefined);
   shownId.current = id;
 
   // `background` refreshes (polling, events) must never undo the user's navigation: if they clicked
   // "New investigation" or opened another one while the request was in flight, drop the answer.
-  const refresh = useCallback(async (invId: string, rev?: number, background = false) => {
-    const v = await api.get(invId, rev);
-    if (background && shownId.current !== invId) return v;
-    setView(v);
-    return v;
-  }, []);
+  const refresh = useCallback(
+    async (invId: string, rev?: number, background = false) => {
+      const v = await api.get(invId, rev);
+      if (background && shownId.current !== invId) return v;
+      setView(v);
+      return v;
+    },
+    [],
+  );
 
   // live progress: events are hints, state comes from GET; polling is the fallback
   useEffect(() => {
     if (!id || !running) return;
-    const off = subscribe(id, () => void refresh(id, undefined, true).catch(() => undefined));
-    const poll = setInterval(() => void refresh(id, undefined, true).catch(() => undefined), 900);
+    const off = subscribe(
+      id,
+      () => void refresh(id, undefined, true).catch(() => undefined),
+    );
+    const poll = setInterval(
+      () => void refresh(id, undefined, true).catch(() => undefined),
+      900,
+    );
     return () => {
       off();
       clearInterval(poll);
@@ -162,12 +244,65 @@ export function Workspace() {
   const ensureCapture = async (): Promise<string | undefined> => {
     if (!capture) return undefined;
     if (capture.id) return capture.id;
-    const c = await api.capture(capture);
+    if (!capture.url && !capture.title && !capture.selectedText)
+      return undefined; // a bare screenshot: nothing to send
+    const { image: _local, id: _id, ...sent } = capture; // the screenshot never leaves this tab
+    const c = await api.capture(sent);
     setCapture({ ...capture, id: c.id });
     return c.id;
   };
 
-  const serverSpeech = !!caps && caps.transcribe !== "off" && recorderSupported() && !serverFailed;
+  const setShot = useCallback((blob: Blob, how: string) => {
+    setCapture((prev) => {
+      if (prev?.image) URL.revokeObjectURL(prev.image);
+      return {
+        ...(prev?.source === "web" ? prev : {}),
+        id: undefined,
+        source: "web",
+        image: URL.createObjectURL(blob),
+        title: prev?.source === "web" && prev.title ? prev.title : how,
+      };
+    });
+  }, []);
+  const addLink = (raw = linkDraft) => {
+    const snap = linkSnapshot(raw);
+    if (!snap)
+      return setNotice({
+        tone: "error",
+        text: "That doesn't look like a link. Paste the full address, for example instagram.com/reel/…",
+      });
+    setCapture((prev) => ({
+      ...snap,
+      image: prev?.image,
+      selectedText: prev?.selectedText,
+    }));
+    setLinkDraft("");
+    setNotice(null);
+    askRef.current?.focus();
+  };
+  const shootScreen = async () => {
+    try {
+      const b = await grabScreen();
+      if (b) setShot(b, "Screen snapshot");
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+    }
+  };
+  // Paste a screenshot anywhere on the page.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = imageFrom(e.clipboardData?.items);
+      if (f) {
+        e.preventDefault();
+        setShot(f, "Pasted screenshot");
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [setShot]);
+
+  const serverSpeech =
+    !!caps && caps.transcribe !== "off" && recorderSupported() && !serverFailed;
   const serverVoiceOut = !!caps && caps.speak !== "off" && !serverFailed;
   const tell = (line: string) => {
     if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
@@ -184,21 +319,50 @@ export function Workspace() {
       const captureId = await ensureCapture();
       if (!view || viewing) {
         const v = await api.create(words, captureId, maxCalls);
-        if (viaVoice && readAloud) speakNext.current = { id: v.investigation.id, rev: v.revision.number };
+        if (viaVoice && readAloud)
+          speakNext.current = {
+            id: v.investigation.id,
+            rev: v.revision.number,
+          };
         setView(v);
         setViewing(null);
-        setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
-        setList((l) => [{ id: v.investigation.id, title: v.investigation.title, activeRevision: 1 }, ...l.filter((x) => x.id !== v.investigation.id)]);
+        setHeard({
+          id: v.investigation.id,
+          rev: v.revision.number,
+          text: words,
+        });
+        setList((l) => [
+          {
+            id: v.investigation.id,
+            title: v.investigation.title,
+            activeRevision: 1,
+          },
+          ...l.filter((x) => x.id !== v.investigation.id),
+        ]);
       } else {
-        const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, maxCalls);
+        const r = await api.revise(
+          view.investigation.id,
+          words,
+          view.investigation.activeRevision,
+          captureId,
+          maxCalls,
+        );
         if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
           if (viaVoice) tell(spokenAck("export", voiceLang));
         } else {
-          if (viaVoice && readAloud) speakNext.current = { id: r.investigation.id, rev: r.revision.number };
+          if (viaVoice && readAloud)
+            speakNext.current = {
+              id: r.investigation.id,
+              rev: r.revision.number,
+            };
           setView(r);
-          setHeard({ id: r.investigation.id, rev: r.revision.number, text: words });
+          setHeard({
+            id: r.investigation.id,
+            rev: r.revision.number,
+            text: words,
+          });
         }
       }
       setText("");
@@ -207,10 +371,25 @@ export function Workspace() {
       if (err.code === "clarification_needed") {
         const d = err.details as { options?: string[] } | undefined;
         setNotice({ tone: "ask", text: err.message, options: d?.options });
-        if (viaVoice) tell([err.message, d?.options?.length ? (voiceLang === "hi-IN" ? `विकल्प: ${d.options.join(", ")}।` : `For example: ${d.options.join(", ")}.`) : ""].filter(Boolean).join(" "));
+        if (viaVoice)
+          tell(
+            [
+              err.message,
+              d?.options?.length
+                ? voiceLang === "hi-IN"
+                  ? `विकल्प: ${d.options.join(", ")}।`
+                  : `For example: ${d.options.join(", ")}.`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          );
       } else if (err.code === "revision_conflict" && view) {
         await refresh(view.investigation.id);
-        setNotice({ tone: "info", text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies." });
+        setNotice({
+          tone: "info",
+          text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies.",
+        });
       } else setNotice({ tone: "error", text: err.message });
     } finally {
       setBusy(false);
@@ -221,13 +400,20 @@ export function Workspace() {
     setText(said);
     if (autoSend) void submit(said, true);
   };
-  const browserVoice = useVoiceInput({ lang: voiceLang, onInterim: setText, onFinal: onSaid });
+  const browserVoice = useVoiceInput({
+    lang: voiceLang,
+    onInterim: setText,
+    onFinal: onSaid,
+  });
   const recorder = useRecorderInput({
     lang: voiceLang,
     onFinal: onSaid,
     onUnavailable: () => {
       setServerFailed(true);
-      setNotice({ tone: "info", text: "Cloud speech isn't available right now, so I'm using your browser's speech recognition. Tap the mic again." });
+      setNotice({
+        tone: "info",
+        text: "Cloud speech isn't available right now, so I'm using your browser's speech recognition. Tap the mic again.",
+      });
     },
     onLevel: (v) => micRef.current?.style.setProperty("--level", String(v)),
   });
@@ -259,7 +445,11 @@ export function Workspace() {
     if (!view) return;
     setBusy(true);
     try {
-      const v = await api.restore(view.investigation.id, view.investigation.activeRevision, n);
+      const v = await api.restore(
+        view.investigation.id,
+        view.investigation.activeRevision,
+        n,
+      );
       setView(v);
       setViewing(null);
     } catch (e) {
@@ -271,10 +461,15 @@ export function Workspace() {
 
   const doExport = async (format: ExportResult["format"]) => {
     if (!view) return;
-    const r = await api.exportBrief(view.investigation.id, view.revision.number, format);
+    const r = await api.exportBrief(
+      view.investigation.id,
+      view.revision.number,
+      format,
+    );
     setExported(r.export);
     setShowOut(true);
-    if (r.export.format === "obsidian") download("Scout-Vault.zip", zip(r.export.files));
+    if (r.export.format === "obsidian")
+      download("Scout-Vault.zip", zip(r.export.files));
   };
 
   const grouped = useMemo(() => {
@@ -289,25 +484,46 @@ export function Workspace() {
     const d = plan.find((p) => p.kind === k);
     if (!d) return null;
     const failed = view?.run?.errors.find((e) => e.task === k);
-    if (failed) return { label: "Couldn't finish", tone: "out", why: failed.message };
+    if (failed)
+      return { label: "Couldn't finish", tone: "out", why: failed.message };
     if (d.action === "reuse") return { label: "Reused", tone: "kept" };
-    if (d.action === "preserve") return { label: "Kept as you asked", tone: "kept" };
-    if (view?.revision.summary.includes(`${TASK_LABEL[k]} added.`) && !running) return { label: "Added", tone: "new" };
-    if (running && (grouped.get(k)?.filter((e) => e.applicability === "active").length ?? 0) === 0) return { label: "Searching", tone: "run" };
-    return { label: d.changedDependencies.length ? "Refreshed" : "Searched", tone: "new" };
+    if (d.action === "preserve")
+      return { label: "Kept as you asked", tone: "kept" };
+    if (view?.revision.summary.includes(`${TASK_LABEL[k]} added.`) && !running)
+      return { label: "Added", tone: "new" };
+    if (
+      running &&
+      (grouped.get(k)?.filter((e) => e.applicability === "active").length ??
+        0) === 0
+    )
+      return { label: "Searching", tone: "run" };
+    return {
+      label: d.changedDependencies.length ? "Refreshed" : "Searched",
+      tone: "new",
+    };
   };
 
-  const replay = view?.evidence.some((e) => e.provenance.mode === "replay") || health?.mode === "replay";
+  const replay =
+    view?.evidence.some((e) => e.provenance.mode === "replay") ||
+    health?.mode === "replay";
 
   // Read the result out once the run that voice started has finished.
   useEffect(() => {
     const target = speakNext.current;
     if (!view || !target) return;
-    if (view.investigation.id !== target.id || view.revision.number !== target.rev) return; // not the revision we asked for
+    if (
+      view.investigation.id !== target.id ||
+      view.revision.number !== target.rev
+    )
+      return; // not the revision we asked for
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
     speakNext.current = null;
-    void speakSmart(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang, serverVoiceOut);
+    void speakSmart(
+      spokenSummary(view, voiceLang, { replay: !!replay }),
+      voiceLang,
+      serverVoiceOut,
+    );
   }, [view, voiceLang, replay, serverVoiceOut]);
   useEffect(() => stopSpeaking, []);
 
@@ -317,23 +533,48 @@ export function Workspace() {
         <a href="/" className="ws-brand" aria-label="Scout home">
           <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden>
             <rect width="32" height="32" rx="10" fill="var(--ink)" />
-            <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
+            <path
+              d="M9 21c4-1 6-5 9-8s5-3 6-2"
+              fill="none"
+              stroke="var(--paper)"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
             <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
           </svg>
           Scout
         </a>
-        <h1 className="ws-title">{view?.investigation.title ?? "New investigation"}</h1>
+        <h1 className="ws-title">
+          {view?.investigation.title ?? "New investigation"}
+        </h1>
         {health && (
-          <span className={`mode mode-${health.mode}`} title={`${health.provider} · ${health.store}`}>
-            {health.mode === "live" ? "Live research" : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
+          <span
+            className={`mode mode-${health.mode}`}
+            title={`${health.provider} · ${health.store}`}
+          >
+            {health.mode === "live"
+              ? "Live research"
+              : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
           </span>
         )}
         <div className="ws-actions">
-          <button className="btn btn-quiet" disabled={!view || running} onClick={() => void doExport("obsidian")}>
+          <button
+            className="btn btn-quiet"
+            disabled={!view || running}
+            onClick={() => void doExport("obsidian")}
+          >
             Download Obsidian vault
           </button>
-          <button className="btn btn-primary" disabled={!view || running} onClick={() => void doExport(health?.googleDocs ? "google_docs" : "markdown")}>
-            {health?.googleDocs ? "Send brief to Google Docs" : "Make the brief"}
+          <button
+            className="btn btn-primary"
+            disabled={!view || running}
+            onClick={() =>
+              void doExport(health?.googleDocs ? "google_docs" : "markdown")
+            }
+          >
+            {health?.googleDocs
+              ? "Send brief to Google Docs"
+              : "Make the brief"}
           </button>
         </div>
       </header>
@@ -375,7 +616,14 @@ export function Workspace() {
           {list.length > 0 && (
             <nav className="rail-list" aria-label="Your investigations">
               {list.map((i) => (
-                <button key={i.id} disabled={opening} className={`rail-item ${i.id === id ? "is-on" : ""}`} onClick={() => void refresh(i.id).then(() => setViewing(null))}>
+                <button
+                  key={i.id}
+                  disabled={opening}
+                  className={`rail-item ${i.id === id ? "is-on" : ""}`}
+                  onClick={() =>
+                    void refresh(i.id).then(() => setViewing(null))
+                  }
+                >
                   {i.title}
                 </button>
               ))}
@@ -389,8 +637,14 @@ export function Workspace() {
                   const active = r.number === view.investigation.activeRevision;
                   const shown = r.number === view.revision.number;
                   return (
-                    <li key={r.number} className={`hist ${active ? "is-active" : ""} ${shown ? "is-shown" : ""}`}>
-                      <button onClick={() => void openRevision(r.number)} aria-current={shown ? "true" : undefined}>
+                    <li
+                      key={r.number}
+                      className={`hist ${active ? "is-active" : ""} ${shown ? "is-shown" : ""}`}
+                    >
+                      <button
+                        onClick={() => void openRevision(r.number)}
+                        aria-current={shown ? "true" : undefined}
+                      >
                         <span className="hist-node" aria-hidden />
                         <span className="hist-body">
                           <b>
@@ -414,36 +668,100 @@ export function Workspace() {
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
             <section className="context" aria-label="What you were looking at">
-              <div className="context-thumb" aria-hidden>
-                <span className="num">{fmtTime(capture.playbackSeconds)}</span>
-              </div>
+              {capture.image ? (
+                <a
+                  className="context-shot"
+                  href={capture.image}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open the screenshot"
+                >
+                  <img src={capture.image} alt="Your screenshot" />
+                </a>
+              ) : (
+                <div className="context-thumb" aria-hidden>
+                  <span className="num">
+                    {fmtTime(capture.playbackSeconds)}
+                  </span>
+                </div>
+              )}
               <div className="context-body">
-                <b>{capture.title}</b>
-                <span>
-                  {capture.selectedText} · {host(capture.url)}
-                </span>
+                <b>{capture.title ?? "What you saw"}</b>
+                {capture.source === "sample" ? (
+                  <span>
+                    {capture.selectedText} · {host(capture.url)}
+                  </span>
+                ) : (
+                  <input
+                    className="context-note"
+                    value={capture.selectedText ?? ""}
+                    maxLength={4000}
+                    placeholder={
+                      capture.image
+                        ? "What's on it? A line of copy, a brand, a price (in any language)"
+                        : "A line you noticed (optional)"
+                    }
+                    onChange={(e) =>
+                      setCapture({
+                        ...capture,
+                        id: undefined,
+                        selectedText: e.target.value,
+                      })
+                    }
+                    aria-label="What's on the screenshot or page"
+                  />
+                )}
+                {capture.source !== "sample" && (
+                  <span className="context-meta">
+                    {capture.url ? host(capture.url) : "No link yet"}
+                    {capture.image
+                      ? " · the picture stays in this browser"
+                      : ""}
+                  </span>
+                )}
               </div>
-              <label className="context-interval">
-                <span>Moment</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={15}
-                  step={0.5}
-                  value={capture.playbackSeconds}
-                  onChange={(e) => setCapture({ ...capture, id: undefined, playbackSeconds: Number(e.target.value), interval: [Math.max(0, Number(e.target.value) - 2), Number(e.target.value) + 1] })}
-                  aria-label="Adjust the moment you're referring to, in seconds"
-                />
-                <span className="num">{fmtTime(capture.playbackSeconds)}</span>
-              </label>
-              <button className="context-x" onClick={() => setCapture(null)} aria-label="Remove captured context">
+              {capture.playbackSeconds !== undefined && (
+                <label className="context-interval">
+                  <span>Moment</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(15, Math.ceil(capture.playbackSeconds + 5))}
+                    step={0.5}
+                    value={capture.playbackSeconds}
+                    onChange={(e) =>
+                      setCapture({
+                        ...capture,
+                        id: undefined,
+                        playbackSeconds: Number(e.target.value),
+                        interval: [
+                          Math.max(0, Number(e.target.value) - 2),
+                          Number(e.target.value) + 1,
+                        ],
+                      })
+                    }
+                    aria-label="Adjust the moment you're referring to, in seconds"
+                  />
+                  <span className="num">
+                    {fmtTime(capture.playbackSeconds)}
+                  </span>
+                </label>
+              )}
+              <button
+                className="context-x"
+                onClick={() => {
+                  if (capture.image) URL.revokeObjectURL(capture.image);
+                  setCapture(null);
+                }}
+                aria-label="Remove captured context"
+              >
                 ×
               </button>
             </section>
           )}
 
           <form
-            className={`ask ${busy ? "is-busy" : ""}`}
+            className={`ask ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
@@ -455,24 +773,83 @@ export function Workspace() {
                 ref={micRef}
                 className={`mic ${voice.listening ? "is-live" : ""}`}
                 onClick={toggleMic}
-                disabled={!micOk || busy || (useServer && recorder.transcribing)}
+                disabled={
+                  !micOk || busy || (useServer && recorder.transcribing)
+                }
                 aria-pressed={voice.listening}
-                aria-label={voice.listening ? "Stop listening" : "Start speaking"}
+                aria-label={
+                  voice.listening ? "Stop listening" : "Start speaking"
+                }
               >
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  <rect
+                    x="9"
+                    y="3"
+                    width="6"
+                    height="11"
+                    rx="3"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
                 </svg>
-                <span>{voice.listening ? "Listening. Tap when done" : useServer && recorder.transcribing ? "Understanding…" : busy ? "Working" : view && !viewing ? "Tap and change your mind" : "Tap and speak"}</span>
+                <span>
+                  {voice.listening
+                    ? "Listening. Tap when done"
+                    : useServer && recorder.transcribing
+                      ? "Understanding…"
+                      : busy
+                        ? "Working"
+                        : view && !viewing
+                          ? "Tap and change your mind"
+                          : "Tap and speak"}
+                </span>
                 {useServer && <i className="meter" aria-hidden />}
               </button>
+              {view && (
+                <button
+                  type="button"
+                  className="opts-toggle"
+                  aria-expanded={optsOpen}
+                  onClick={() => setOptsOpen((o) => !o)}
+                >
+                  {optsOpen
+                    ? "Fewer options"
+                    : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
+                </button>
+              )}
               <div className="voice-opts">
-                <span className={`ai-badge ai-${serverFailed || !caps ? "off" : caps.transcribe === "off" && caps.speak === "off" ? "off" : "on"}`} title={serverFailed ? "Cloud speech failed; using browser speech and rules" : caps ? `Speech and understanding: ${caps.label}` : "Checking AI…"}>
-                  {serverFailed || !caps ? "Offline mode" : caps.transcribe === "off" && caps.speak === "off" ? "Offline mode" : `AI · ${caps.label}`}
+                <span
+                  className={`ai-badge ai-${serverFailed || !caps ? "off" : caps.transcribe === "off" && caps.speak === "off" ? "off" : "on"}`}
+                  title={
+                    serverFailed
+                      ? "Cloud speech failed; using browser speech and rules"
+                      : caps
+                        ? `Speech and understanding: ${caps.label}`
+                        : "Checking AI…"
+                  }
+                >
+                  {serverFailed || !caps
+                    ? "Offline mode"
+                    : caps.transcribe === "off" && caps.speak === "off"
+                      ? "Offline mode"
+                      : `AI · ${caps.label}`}
                 </span>
                 <div className="seg" role="group" aria-label="Speech language">
                   {VOICE_LANGS.map((l) => (
-                    <button key={l.code} type="button" className={voiceLang === l.code ? "is-on" : ""} aria-pressed={voiceLang === l.code} title={l.hint} onClick={() => pickLang(l.code)}>
+                    <button
+                      key={l.code}
+                      type="button"
+                      className={voiceLang === l.code ? "is-on" : ""}
+                      aria-pressed={voiceLang === l.code}
+                      title={l.hint}
+                      onClick={() => pickLang(l.code)}
+                    >
                       {l.label}
                     </button>
                   ))}
@@ -505,11 +882,16 @@ export function Workspace() {
               </div>
             </div>
             <div className="sr-only" aria-live="polite">
-              {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
+              {voice.listening
+                ? "Listening"
+                : useServer && recorder.transcribing
+                  ? "Understanding"
+                  : ""}
             </div>
             {!micOk && (
               <p className="voice-note" role="status">
-                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+                Voice input needs Chrome or Edge. You can still type here, or
+                dictate with Wispr Flow.
               </p>
             )}
             {voice.error && (
@@ -518,14 +900,22 @@ export function Workspace() {
               </p>
             )}
             <label htmlFor="ask" className="sr-only">
-              {view && !viewing ? "Change this investigation" : "What caught your attention?"}
+              {view && !viewing
+                ? "Change this investigation"
+                : "What caught your attention?"}
             </label>
             <textarea
               id="ask"
               ref={askRef}
-              rows={2}
+              rows={view ? 1 : 2}
               value={text}
-              placeholder={voice.listening ? "Listening…" : view && !viewing ? "Change your mind out loud: “only under ₹500, keep the customer research”" : "What caught your attention? Tap the mic and say it, or type."}
+              placeholder={
+                voice.listening
+                  ? "Listening…"
+                  : view && !viewing
+                    ? "Change your mind out loud: “only under ₹500, keep the customer research”"
+                    : "What caught your attention? Tap the mic and say it, or type."
+              }
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -537,15 +927,23 @@ export function Workspace() {
             <div className="ask-row">
               <div className="ask-hints" data-listening={listening}>
                 <span className="ask-live" role="status">
-                  <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
+                  <i aria-hidden /> Scout is listening. Hold your Wispr Flow key
+                  and speak.
                 </span>
                 <span className="ask-hint">
-                  Press <kbd>/</kbd> from anywhere, then hold your Wispr Flow key and speak. <kbd>⌘</kbd> <kbd>Enter</kbd> sends.
+                  Press <kbd>/</kbd> from anywhere, then hold your Wispr Flow
+                  key and speak. <kbd>⌘</kbd> <kbd>Enter</kbd> sends.
                 </span>
               </div>
-              <label className="budget" title="The most provider searches this instruction may make. The server's own cap still applies.">
+              <label
+                className="budget"
+                title="The most provider searches this instruction may make. The server's own cap still applies."
+              >
                 <span>Search budget</span>
-                <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>
+                <select
+                  value={maxCalls}
+                  onChange={(e) => setMaxCalls(Number(e.target.value))}
+                >
                   {[2, 4, 8].map((n) => (
                     <option key={n} value={n}>
                       up to {n}
@@ -553,7 +951,10 @@ export function Workspace() {
                   ))}
                 </select>
               </label>
-              <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
+              <button
+                className="btn btn-primary"
+                disabled={busy || opening || !text.trim()}
+              >
                 {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
               </button>
             </div>
@@ -571,12 +972,19 @@ export function Workspace() {
           </form>
 
           {notice && (
-            <div className={`banner banner-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
+            <div
+              className={`banner banner-${notice.tone}`}
+              role={notice.tone === "error" ? "alert" : "status"}
+            >
               <p>{notice.text}</p>
               {notice.options?.length ? (
                 <div className="banner-options">
                   {notice.options.map((o) => (
-                    <button key={o} className="btn btn-quiet" onClick={() => void submit(`${text} ${o}`.trim())}>
+                    <button
+                      key={o}
+                      className="btn btn-quiet"
+                      onClick={() => void submit(`${text} ${o}`.trim())}
+                    >
                       {o}
                     </button>
                   ))}
@@ -587,54 +995,136 @@ export function Workspace() {
 
           {viewing && view && (
             <div className="banner banner-info" role="status">
-              <p>You're looking at revision {viewing}. Your current work is still revision {view.investigation.activeRevision}.</p>
+              <p>
+                You're looking at revision {viewing}. Your current work is still
+                revision {view.investigation.activeRevision}.
+              </p>
               <div className="banner-options">
-                <button className="btn btn-primary" onClick={() => void bringBack(viewing)} disabled={busy}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => void bringBack(viewing)}
+                  disabled={busy}
+                >
                   Bring back revision {viewing}
                 </button>
-                <button className="btn btn-quiet" onClick={() => void openRevision(view.investigation.activeRevision)}>
+                <button
+                  className="btn btn-quiet"
+                  onClick={() =>
+                    void openRevision(view.investigation.activeRevision)
+                  }
+                >
                   Back to current
                 </button>
               </div>
             </div>
           )}
 
-          {!view && !busy && (
-            <section className="empty">
-              <div className="empty-head">
-                <p className="empty-kicker">New investigation</p>
-                <h2>Start from something you noticed.</h2>
-                <p>
-                  Capture an ad from the browser panel, or use the sample. Then say what caught your eye and what you want to know. Scout will look for
-                  comparable ads and what customers say, and show where every finding came from.
-                </p>
+          {!view && !busy && !opening && (
+            <section
+              className={`empty ${dropping ? "is-drop" : ""}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDropping(true);
+              }}
+              onDragLeave={() => setDropping(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDropping(false);
+                const f = imageFrom(e.dataTransfer.files);
+                if (f) setShot(f, "Dropped screenshot");
+                else {
+                  const t =
+                    e.dataTransfer.getData("text/uri-list") ||
+                    e.dataTransfer.getData("text/plain");
+                  if (t) addLink(t);
+                }
+              }}
+            >
+              <p className="empty-kicker">New investigation</p>
+              <h2>Start from something you noticed.</h2>
+              <p>
+                Show Scout what you saw, then say what caught your eye, in
+                Hindi, English or both. It finds comparable ads and what buyers
+                say, and links every finding to its source.
+              </p>
+              {!capture && (
+                <div className="tray" aria-label="Show Scout what you saw">
+                  <form
+                    className="tray-link"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addLink();
+                    }}
+                  >
+                    <label htmlFor="link">Paste a link</label>
+                    <div>
+                      <input
+                        id="link"
+                        inputMode="url"
+                        placeholder="instagram.com/reel/… or an Amazon page"
+                        value={linkDraft}
+                        onChange={(e) => setLinkDraft(e.target.value)}
+                      />
+                      <button
+                        className="btn btn-quiet"
+                        disabled={!linkDraft.trim()}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </form>
+                  <div className="tray-shot">
+                    <span>Or a screenshot</span>
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-quiet"
+                        onClick={() => void shootScreen()}
+                      >
+                        Snap a screen
+                      </button>
+                      <label className="btn btn-quiet">
+                        Choose image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = imageFrom(e.target.files);
+                            if (f) setShot(f, "Uploaded screenshot");
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <small>
+                      Paste with ⌘V or drop it here. It stays in this browser.
+                    </small>
+                  </div>
+                </div>
+              )}
+              <div className="empty-try">
+                <span>Or try</span>
                 {!capture && (
-                  <button className="btn btn-quiet" onClick={() => setCapture(DEMO.capture)}>
-                    Use the sample sunscreen ad
+                  <button
+                    className="chip"
+                    onClick={() => {
+                      setCapture(DEMO.capture);
+                      setText(DEMO.first);
+                    }}
+                  >
+                    The sample sunscreen ad
                   </button>
                 )}
-              </div>
-              <ul className="starters" aria-label="Try one of these">
-                {STARTERS.map((st) => (
-                  <li key={st.q}>
-                    <button
-                      type="button"
-                      className={`starter t-${st.tone}`}
-                      onClick={() => {
-                        if (st.sample && !capture) setCapture(DEMO.capture);
-                        setText(st.q);
-                        askRef.current?.focus();
-                      }}
-                    >
-                      <small>
-                        {st.lang} · {st.kind}
-                      </small>
-                      <span lang={st.lang === "हिन्दी" ? "hi" : st.lang === "Hinglish" ? "hi-Latn" : "en"}>“{st.q}”</span>
-                      <em>Use this question →</em>
-                    </button>
-                  </li>
+                {[
+                  "What do buyers complain about in block-print kurtas under ₹1,500?",
+                  "Kesar kaju katli ke ads dikhao, aur log kya shikayat karte hain",
+                ].map((q) => (
+                  <button key={q} className="chip" onClick={() => setText(q)}>
+                    {q}
+                  </button>
                 ))}
-              </ul>
+              </div>
               <ol className="flow" aria-label="What happens next">
                 {FLOW.map(([h, d], i) => (
                   <li key={h}>
@@ -650,12 +1140,17 @@ export function Workspace() {
           {view && (
             <>
               <section className="heard" aria-label="What I understood">
-                {heard && heard.id === view.investigation.id && heard.rev === view.revision.number && (
-                  <p className="heard-said">
-                    <span>I heard</span> “{heard.text}”
-                  </p>
-                )}
-                <ul className="scope-chips" aria-label="What I am searching for">
+                {heard &&
+                  heard.id === view.investigation.id &&
+                  heard.rev === view.revision.number && (
+                    <p className="heard-said">
+                      <span>I heard</span> “{heard.text}”
+                    </p>
+                  )}
+                <ul
+                  className="scope-chips"
+                  aria-label="What I am searching for"
+                >
                   <li className="lead">Searching for</li>
                   {scopeChips(view.revision.scope).map((c) => (
                     <li key={c}>{c}</li>
@@ -664,9 +1159,21 @@ export function Workspace() {
               </section>
 
               {view.revision.number > 1 && (
-                <section className="diff" aria-label="What changed in this revision">
+                <section
+                  className="diff"
+                  aria-label="What changed in this revision"
+                >
                   {view.revision.summary.map((s) => (
-                    <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>
+                    <span
+                      key={s}
+                      className={
+                        /retained|kept|Restored/i.test(s)
+                          ? "is-kept"
+                          : /refresh|will run/i.test(s)
+                            ? "is-run"
+                            : ""
+                      }
+                    >
                       {s}
                     </span>
                   ))}
@@ -677,35 +1184,75 @@ export function Workspace() {
                 <p className="receipt-line num" aria-label="Run receipt">
                   <b>Receipt</b>
                   <span>
-                    {view.run.status === "running" ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}
+                    {view.run.status === "running"
+                      ? "Searching"
+                      : view.run.status === "partial"
+                        ? "Partly finished"
+                        : view.run.status === "failed"
+                          ? "Couldn't finish"
+                          : "Done"}
                   </span>
                   <span>
                     {view.run.stats.externalCalls}
-                    {view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches
+                    {view.run.stats.maxCalls
+                      ? ` of ${view.run.stats.maxCalls}`
+                      : ""}{" "}
+                    searches
                   </span>
-                  {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
+                  {view.run.stats.cacheHits > 0 && (
+                    <span>{view.run.stats.cacheHits} from cache</span>
+                  )}
                   <span>{view.run.stats.reusedEvidence} reused</span>
-                  <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
-                  {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
-                  <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
+                  <span>
+                    ${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent
+                  </span>
+                  {view.run.status !== "running" && (
+                    <span>
+                      {(view.run.stats.durationMs / 1000).toFixed(1)} s
+                    </span>
+                  )}
+                  <span>
+                    {view.run.mode === "live" ? "live" : "replay"} ·{" "}
+                    {health?.provider ?? ""}
+                  </span>
                 </p>
               )}
 
               {research && !running && view.run?.status !== "queued" && (
                 <div className="storyboard-next">
-                  <a className="btn btn-quiet" href={workflowHref("/app/storyboard", research)}>Open storyboard</a>
+                  <a
+                    className="btn btn-quiet"
+                    href={workflowHref("/app/storyboard", research)}
+                  >
+                    Open storyboard
+                  </a>
                 </div>
               )}
 
               {view.insights.length > 0 && (
-                <section className="insights" aria-label="What the evidence suggests">
+                <section
+                  className="insights"
+                  aria-label="What the evidence suggests"
+                >
                   {view.insights.map((i) => (
-                    <article key={i.text} className={`insight insight-${i.claimType}`}>
-                      <span>{i.claimType === "hypothesis" ? "Hypothesis to test" : "Inferred from the sources below"}</span>
+                    <article
+                      key={i.text}
+                      className={`insight insight-${i.claimType}`}
+                    >
+                      <span>
+                        {i.claimType === "hypothesis"
+                          ? "Hypothesis to test"
+                          : "Inferred from the sources below"}
+                      </span>
                       <p>{i.text}</p>
                       <button
                         className="insight-basis"
-                        onClick={() => setSelected(view.evidence.find((e) => e.id === i.basis[0]) ?? null)}
+                        onClick={() =>
+                          setSelected(
+                            view.evidence.find((e) => e.id === i.basis[0]) ??
+                              null,
+                          )
+                        }
                         aria-label={`Show the ${i.basis.length} sources behind this`}
                       >
                         {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
@@ -716,14 +1263,30 @@ export function Workspace() {
               )}
 
               <div className="board">
-                {COLUMNS.filter((k) => plan.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0).map((k) => {
+                {COLUMNS.filter(
+                  (k) =>
+                    plan.some((p) => p.kind === k) ||
+                    (grouped.get(k)?.length ?? 0) > 0,
+                ).map((k) => {
                   const st = taskState(k);
-                  const items = grouped.get(k) ?? [];
+                  const all = grouped.get(k) ?? [];
+                  const open = expanded.has(k);
+                  const items = open ? all : all.slice(0, 6);
                   return (
                     <section key={k} className="col" aria-label={TASK_LABEL[k]}>
                       <header className="col-head">
                         <h2>{TASK_LABEL[k]}</h2>
-                        {st && <span className={`state state-${st.tone}`} title={st.why}>{st.label}</span>}
+                        {all.length > 0 && (
+                          <span className="col-count num">{all.length}</span>
+                        )}
+                        {st && (
+                          <span
+                            className={`state state-${st.tone}`}
+                            title={st.why}
+                          >
+                            {st.label}
+                          </span>
+                        )}
                       </header>
                       {st?.tone === "run" && (
                         <div className="skeletons" aria-hidden>
@@ -731,63 +1294,142 @@ export function Workspace() {
                           <i />
                         </div>
                       )}
-                      {st?.tone === "out" && <p className="col-fail">{st.why}. Other research is unaffected.</p>}
-                      <ul className="cards">
+                      {st?.tone === "out" && (
+                        <p className="col-fail">
+                          {st.why}. Other research is unaffected.
+                        </p>
+                      )}
+                      <ul className="cards" data-open={open}>
                         {items.map((e, idx) => {
                           const a = APPLICABILITY[e.applicability];
                           return (
-                            <li key={e.id} style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}>
-                              <button className={`card card-${e.claimType} tone-${a.tone} ${selected?.id === e.id ? "is-sel" : ""}`} onClick={() => setSelected(e)}>
+                            <li
+                              key={e.id}
+                              style={{
+                                animationDelay: `${Math.min(idx, 8) * 45}ms`,
+                              }}
+                            >
+                              <button
+                                className={`card card-${e.claimType} tone-${a.tone} ${selected?.id === e.id ? "is-sel" : ""}`}
+                                onClick={() => setSelected(e)}
+                              >
                                 <span className="card-top">
                                   <span>{CLAIM[e.claimType]}</span>
-                                  <span className={`badge badge-${a.tone}`}>{a.label}</span>
+                                  {(view.revision.number > 1 ||
+                                    e.applicability !== "active") && (
+                                    <span className={`badge badge-${a.tone}`}>
+                                      {a.label}
+                                    </span>
+                                  )}
                                 </span>
                                 <span className="card-title">{e.title}</span>
-                                {e.snippet && <span className="card-snip">{e.snippet}</span>}
+                                {e.snippet && (
+                                  <span className="card-snip">{e.snippet}</span>
+                                )}
                                 <span className="card-meta">
-                                  {e.attributes.priceInr ? <b className="num">₹{e.attributes.priceInr.toLocaleString("en-IN")}</b> : null}
-                                  {e.attributes.platform && <span>{e.attributes.platform}</span>}
-                                  {e.attributes.variants ? <span className="variants">+{e.attributes.variants - 1} similar ad{e.attributes.variants - 1 === 1 ? "" : "s"}</span> : null}
+                                  {e.attributes.priceInr ? (
+                                    <b className="num">
+                                      ₹
+                                      {e.attributes.priceInr.toLocaleString(
+                                        "en-IN",
+                                      )}
+                                    </b>
+                                  ) : null}
+                                  {e.attributes.platform && (
+                                    <span>{e.attributes.platform}</span>
+                                  )}
+                                  {e.attributes.variants ? (
+                                    <span className="variants">
+                                      +{e.attributes.variants - 1} similar ad
+                                      {e.attributes.variants - 1 === 1
+                                        ? ""
+                                        : "s"}
+                                    </span>
+                                  ) : null}
                                   <span>{host(e.url)}</span>
                                 </span>
-                                {e.note && <span className="card-note">{e.note}</span>}
+                                {e.note && (
+                                  <span className="card-note">{e.note}</span>
+                                )}
                               </button>
                             </li>
                           );
                         })}
                       </ul>
+                      {all.length > 3 && (
+                        <button
+                          className={`col-more ${all.length <= 6 ? "is-mobile-only" : ""}`}
+                          aria-expanded={open}
+                          onClick={() =>
+                            setExpanded((s) => {
+                              const n = new Set(s);
+                              if (open) n.delete(k);
+                              else n.add(k);
+                              return n;
+                            })
+                          }
+                        >
+                          {open ? "Show fewer" : `Show all ${all.length}`}
+                        </button>
+                      )}
                     </section>
                   );
                 })}
               </div>
               {replay && (
                 <p className="fine">
-                  Replay mode: these findings come from recorded data{health?.provider.includes("synthetic") ? " with invented brands" : ""}, not a live search. Same engine,
-                  same rules.
+                  Replay mode: these findings come from recorded data
+                  {health?.provider.includes("synthetic")
+                    ? " with invented brands"
+                    : ""}
+                  , not a live search. Same engine, same rules.
                 </p>
               )}
             </>
           )}
         </main>
 
-        <aside className={`inspector ${selected || showOut ? "is-open" : ""}`} aria-label="Details">
+        <aside
+          className={`inspector ${selected || showOut ? "is-open" : ""}`}
+          aria-label="Details"
+        >
           {showOut && exported ? (
             <div className="out">
               <header>
-                <h2>{exported.format === "obsidian" ? "Obsidian vault" : "Creative brief"}</h2>
-                <button className="x" onClick={() => setShowOut(false)} aria-label="Close">
+                <h2>
+                  {exported.format === "obsidian"
+                    ? "Obsidian vault"
+                    : "Creative brief"}
+                </h2>
+                <button
+                  className="x"
+                  onClick={() => setShowOut(false)}
+                  aria-label="Close"
+                >
                   ×
                 </button>
               </header>
-              {exported.fallbackFrom && <p className="banner banner-info">{exported.reason} Here's the brief as Markdown instead.</p>}
+              {exported.fallbackFrom && (
+                <p className="banner banner-info">
+                  {exported.reason} Here's the brief as Markdown instead.
+                </p>
+              )}
               {exported.url && (
-                <a className="btn btn-primary" href={exported.url} target="_blank" rel="noreferrer">
+                <a
+                  className="btn btn-primary"
+                  href={exported.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Open in Google Docs
                 </a>
               )}
               {exported.format === "obsidian" ? (
                 <>
-                  <p>Downloaded Scout-Vault.zip with {exported.files.length} files. Unzip it into your vault.</p>
+                  <p>
+                    Downloaded Scout-Vault.zip with {exported.files.length}{" "}
+                    files. Unzip it into your vault.
+                  </p>
                   <ul className="files">
                     {exported.files.map((f) => (
                       <li key={f.path}>{f.path.replace("Scout-Vault/", "")}</li>
@@ -796,7 +1438,17 @@ export function Workspace() {
                 </>
               ) : (
                 <>
-                  <button className="btn btn-quiet" onClick={() => download("scout-brief.md", new Blob([exported.files[0]!.content], { type: "text/markdown" }))}>
+                  <button
+                    className="btn btn-quiet"
+                    onClick={() =>
+                      download(
+                        "scout-brief.md",
+                        new Blob([exported.files[0]!.content], {
+                          type: "text/markdown",
+                        }),
+                      )
+                    }
+                  >
                     Download brief.md
                   </button>
                   <div className="brief">
@@ -808,13 +1460,23 @@ export function Workspace() {
           ) : selected ? (
             <div className="insp">
               <header>
-                <span className={`badge badge-${APPLICABILITY[selected.applicability].tone}`}>{APPLICABILITY[selected.applicability].label}</span>
-                <button className="x" onClick={() => setSelected(null)} aria-label="Close">
+                <span
+                  className={`badge badge-${APPLICABILITY[selected.applicability].tone}`}
+                >
+                  {APPLICABILITY[selected.applicability].label}
+                </span>
+                <button
+                  className="x"
+                  onClick={() => setSelected(null)}
+                  aria-label="Close"
+                >
                   ×
                 </button>
               </header>
               <h2>{selected.title}</h2>
-              {selected.snippet && <p className="insp-snip">{selected.snippet}</p>}
+              {selected.snippet && (
+                <p className="insp-snip">{selected.snippet}</p>
+              )}
               {selected.note && <p className="card-note">{selected.note}</p>}
               <dl>
                 <dt>Kind</dt>
@@ -824,14 +1486,19 @@ export function Workspace() {
                     <dt>Brand</dt>
                     <dd>
                       {selected.attributes.brand}
-                      {selected.attributes.brandOrigin && selected.attributes.brandOrigin !== "unknown" ? `, ${selected.attributes.brandOrigin}` : ""}
+                      {selected.attributes.brandOrigin &&
+                      selected.attributes.brandOrigin !== "unknown"
+                        ? `, ${selected.attributes.brandOrigin}`
+                        : ""}
                     </dd>
                   </>
                 )}
                 {selected.attributes.priceInr && (
                   <>
                     <dt>Price</dt>
-                    <dd className="num">₹{selected.attributes.priceInr.toLocaleString("en-IN")}</dd>
+                    <dd className="num">
+                      ₹{selected.attributes.priceInr.toLocaleString("en-IN")}
+                    </dd>
                   </>
                 )}
                 {selected.attributes.matchedTopics?.length ? (
@@ -843,21 +1510,38 @@ export function Workspace() {
                 {selected.attributes.variants ? (
                   <>
                     <dt>Variants</dt>
-                    <dd>The same creative runs as {selected.attributes.variants} ads from this advertiser; shown once.</dd>
+                    <dd>
+                      The same creative runs as {selected.attributes.variants}{" "}
+                      ads from this advertiser; shown once.
+                    </dd>
                   </>
                 ) : null}
                 <dt>Source</dt>
                 <dd>{host(selected.url)}</dd>
                 <dt>Found by</dt>
                 <dd>
-                  {selected.provenance.provider} using {selected.provenance.endpoint}
+                  {selected.provenance.provider} using{" "}
+                  {selected.provenance.endpoint}
                 </dd>
                 <dt>Retrieved</dt>
-                <dd className="num">{new Date(selected.provenance.retrievedAt).toLocaleString("en-IN")}</dd>
+                <dd className="num">
+                  {new Date(selected.provenance.retrievedAt).toLocaleString(
+                    "en-IN",
+                  )}
+                </dd>
                 <dt>Mode</dt>
-                <dd>{selected.provenance.mode === "live" ? "Live search" : "Recorded replay"}</dd>
+                <dd>
+                  {selected.provenance.mode === "live"
+                    ? "Live search"
+                    : "Recorded replay"}
+                </dd>
               </dl>
-              <a className="btn btn-quiet" href={selected.url} target="_blank" rel="noreferrer">
+              <a
+                className="btn btn-quiet"
+                href={selected.url}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Open the source
               </a>
             </div>
@@ -866,4 +1550,4 @@ export function Workspace() {
       </div>
     </div>
   );
-    }
+}

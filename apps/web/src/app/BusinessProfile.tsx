@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
+import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
+import { Interview } from "./Interview";
 
 const SAMPLE_LINK = "https://masalaandco.example/";
 const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
@@ -24,6 +26,11 @@ const FIELDS: Array<{
   { key: "competitors", label: "Competitors", max: 80, list: true },
 ];
 
+function priceText({ min, max }: { min?: number; max?: number }) {
+  const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+  return min !== undefined && max !== undefined ? `${rupees(min)} to ${rupees(max)}` : min !== undefined ? `from ${rupees(min)}` : `up to ${rupees(max ?? 0)}`;
+}
+
 function Source({ profile, field }: { profile: BusinessProfile; field: string }) {
   const source = profile.fieldSources[field];
   return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
@@ -37,7 +44,7 @@ function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; cr
     }}>
       <label className="creative-field">
         Business website or Google Maps link
-        <input name="link" inputMode="url" placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
+        <input name="link" inputMode="url" defaultValue={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined} placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
       </label>
       <div className="creative-actions">
         <button className="btn btn-primary" disabled={busy}>{busy ? "Building profile…" : "Build profile"}</button>
@@ -239,6 +246,7 @@ export function BusinessProfilePage() {
                     const value = Array.isArray(field) ? field.join(", ") : field;
                     return value ? <div key={key}><dt>{label}</dt><dd>{value} <Source profile={profile} field={key} /></dd></div> : null;
                   })}
+                  {profile.priceRange && <div><dt>Price range</dt><dd>{priceText(profile.priceRange)} <Source profile={profile} field="priceRange" /></dd></div>}
                   {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
                   {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
                 </dl>
@@ -252,6 +260,7 @@ export function BusinessProfilePage() {
                   {website && <a href={website} target="_blank" rel="noreferrer">Business website</a>}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">Google Maps listing</a>}
                 </div>}
+                <Interview onApplied={() => void api.profile().then((next) => next && setProfile(next), () => undefined)} />
                 {!replay && <details className="creative-replace">
                   <summary>Use a different business</summary>
                   <LinkForm busy={busy} replay={false} create={(link) => void createProfile(link)} />

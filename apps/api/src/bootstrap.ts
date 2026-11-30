@@ -1,14 +1,20 @@
 import { Rewind, MemoryStore, SqlStore, pgPoolClient, type SqlClient } from "@scout/rewind";
 import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, type ReplayFixture, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
-import { type Config } from "./config.js";
+import { r2Config, type Config } from "./config.js";
 import { sslFor } from "./db-ssl.js";
 import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
 import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
+import { Accounts } from "./accounts.js";
+import type { GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
+import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
+import { SqlRenders } from "./renders.js";
+import { SqlCalls } from "./interview-calls.js";
+import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -36,6 +42,10 @@ export async function bootstrap(o: BootstrapOptions) {
   let kind: string;
 
   const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
+  const auth = cfg.SCOUT_AUTH_ORIGIN && cfg.SUPABASE_AUTH_URL && cfg.SUPABASE_AUTH_PUBLISHABLE_KEY ? {
+    origin: cfg.SCOUT_AUTH_ORIGIN, supabaseUrl: cfg.SUPABASE_AUTH_URL, publishableKey: cfg.SUPABASE_AUTH_PUBLISHABLE_KEY,
+  } satisfies GoogleAuthConfig : undefined;
+  if (auth && !sql) throw new Error("Google sign-in needs a SQL database with the workspace accounts migration.");
   if (cfg.SCOUT_STORYBOARD_IMAGES === "on" && !sql) throw new Error("Storyboard image generation needs a database for saved stills and the shared daily cap.");
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
@@ -70,7 +80,20 @@ export async function bootstrap(o: BootstrapOptions) {
   const profiles = sql ? new SqlProfiles(sql.db) : new MemoryProfiles();
   const storyboards = sql ? new SqlStoryboards(sql.db) : new MemoryStoryboards();
 
+  const r2 = r2Config(cfg);
+  const objects = sql && r2 ? await r2ObjectStore(r2) : undefined;
   const aiStack = await ai(cfg, sql?.db);
+  const liveCalls = cfg.BOLNA_API_KEY && cfg.BOLNA_ONBOARDING_AGENT_ID;
+  // A live call phones a real person, so it needs a signed-in owner behind it. Without sign-in only the labelled replay sample can run.
+  if (liveCalls && !auth) throw new Error("The Bolna onboarding interview needs Google sign-in, because it places calls that cost money.");
+  const interview = {
+    calls: sql ? new SqlCalls(sql.db) : undefined,
+    limits: { perProjectPerDay: cfg.ONBOARDING_CALLS_PER_PROJECT_PER_DAY, perDay: cfg.ONBOARDING_CALLS_PER_DAY },
+    webhookSecret: cfg.BOLNA_WEBHOOK_SECRET,
+    ...(liveCalls
+      ? { provider: liveCallProvider({ apiKey: cfg.BOLNA_API_KEY!, agentId: cfg.BOLNA_ONBOARDING_AGENT_ID!, from: cfg.BOLNA_FROM_NUMBER }), model: interviewModel(aiStack.ai) }
+      : cfg.SCOUT_MODE === "replay" ? replayCalls : {}),
+  };
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
@@ -79,9 +102,11 @@ export async function bootstrap(o: BootstrapOptions) {
     provider,
     captures,
     apiKey: cfg.SCOUT_API_KEY,
+    accounts: sql ? new Accounts(sql.db) : undefined,
+    auth,
     allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
-    composio: cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
+    composio: !auth && cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
     storeKind: kind,
     cacheFor,
     background: o.background,
@@ -90,7 +115,20 @@ export async function bootstrap(o: BootstrapOptions) {
     runLimits,
     profiles,
     storyboards,
-    storyboardImages: sql ? new SqlStoryboardImages(sql.db) : undefined,
+    interview,
+    render: {
+      renders: sql ? new SqlRenders(sql.db) : undefined,
+      // Reels live in R2. With no database at all (a local run) they stay in memory; a hosted server without R2 reports rendering as unavailable.
+      objects: objects ?? (sql ? undefined : new MemoryObjectStore()),
+      speak: aiStack.ai && (async (text, language) => {
+        const spoken = await aiStack.ai!.speak(text, language);
+        return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
+      }),
+      silentVoice: cfg.SCOUT_MODE === "replay",
+      limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
+    },
+    storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
+    mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && cfg.GEMINI_API_KEY ? {
       provider: geminiImageProvider(cfg.GEMINI_API_KEY),
       spend: createSqlSpendGuard(sql.db, cfg.GEMINI_IMAGE_DAILY_CAP_MICRO_USD, Date.now, "gemini-image-cost"),

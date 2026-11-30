@@ -7,6 +7,7 @@ import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
 import { buildApp, MemoryCaptures } from "../src/app.js";
 import { createMemorySpendGuard } from "../src/live-guard.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
+import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
 import { SqlStoryboardImages } from "../src/storyboard-images.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yWnkAAAAASUVORK5CYII=";
@@ -102,4 +103,89 @@ describe("storyboard stills", () => {
       contents: [{ parts: [{ text: expect.stringContaining("A silver platter") }] }],
     });
   });
+});
+
+describe("storyboard stills in object storage", () => {
+  const key = { projectId: "project-a", storyboardId: "sb-1", shot: 1 };
+  const withDb = async (run: (db: ReturnType<typeof pgliteClient>) => Promise<void>) => {
+    const lite = new PGlite();
+    try {
+      await run(pgliteClient(lite as never));
+    } finally {
+      await lite.close();
+    }
+  };
+  const saved = async (images: SqlStoryboardImages) => {
+    const token = (await images.claim(key))!;
+    expect(await images.save(key, token, image)).toBe(true);
+  };
+
+  it("stores a generated still as an object and serves it only to its own project", () => withDb(async (db) => {
+    const objects = new MemoryObjectStore();
+    const storyboards = new MemoryStoryboards();
+    await storyboards.put(board);
+    const app = await buildApp({
+      rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+      provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
+      storyboards, storyboardImages: new SqlStoryboardImages(db, objects), mediaKind: "r2",
+      imageGeneration: { provider: { generate: async () => image }, spend: createMemorySpendGuard(100_000) },
+    });
+    expect((await app.inject({ url: "/v1/health" })).json().media).toBe("r2");
+    expect((await app.inject({ method: "POST", url: `${path}/1`, headers: A })).statusCode).toBe(201);
+    const [row] = (await db.query<{ bytes: unknown; object_key: string; size_bytes: number; mime_type: string }>(
+      "select bytes, object_key, size_bytes, mime_type from storyboard_images")).rows;
+    expect(row).toMatchObject({ bytes: null, size_bytes: image.bytes.length, mime_type: "image/png" });
+    expect(row!.object_key).toMatch(/^stills\/project-a\/sb-1\/1-[0-9a-f-]{36}\.png$/);
+    expect([...objects.objects.keys()]).toEqual([row!.object_key]);
+    expect((await app.inject({ url: `${path}/1`, headers: A })).rawPayload).toEqual(image.bytes);
+    expect((await app.inject({ url: `${path}/1`, headers: B })).statusCode).toBe(404);
+    await app.close();
+  }));
+
+  it("moves a still saved in Postgres into object storage the first time it is read", () => withDb(async (db) => {
+    await saved(new SqlStoryboardImages(db));
+    const inline = () => db.query("select bytes is not null as inline, object_key from storyboard_images");
+    expect((await inline()).rows).toEqual([{ inline: true, object_key: null }]);
+    const objects = new MemoryObjectStore();
+    const images = new SqlStoryboardImages(db, objects);
+    expect(await images.get(key)).toEqual(image);
+    expect((await inline()).rows).toEqual([{ inline: false, object_key: "stills/project-a/sb-1/1-legacy.png" }]);
+    expect(objects.objects.get("stills/project-a/sb-1/1-legacy.png")?.bytes).toEqual(image.bytes);
+    expect(await images.get(key)).toEqual(image);
+    expect(await images.list(key)).toEqual([1]);
+    await expect(new SqlStoryboardImages(db).get(key)).rejects.toThrow(/object storage/);
+  }));
+
+  it("keeps a paid image in Postgres when the upload fails and removes an upload that lost its lease", () => withDb(async (db) => {
+    const warn = vi.fn();
+    const down: ObjectStore = { put: async () => { throw new Error("R2 is down"); }, get: async () => null, delete: async () => {} };
+    await saved(new SqlStoryboardImages(db, down, warn));
+    expect(warn).toHaveBeenCalledWith(expect.any(Error), expect.stringContaining("keeping it in Postgres"));
+    expect((await db.query("select bytes is not null as inline from storyboard_images")).rows).toEqual([{ inline: true }]);
+    expect(await new SqlStoryboardImages(db, down, warn).get(key)).toEqual(image);
+    await db.query("delete from storyboard_images");
+
+    const objects = new MemoryObjectStore();
+    const images = new SqlStoryboardImages(db, objects);
+    const stale = (await images.claim(key))!;
+    await db.query("update storyboard_images set expires_at = now() - interval '1 second'");
+    const current = (await images.claim(key))!;
+    expect(await images.save(key, stale, image)).toBe(false);
+    expect(objects.objects.size).toBe(0);
+    expect(await images.save(key, current, image)).toBe(true);
+    expect(objects.objects.size).toBe(1);
+  }));
+
+  it("clears a pointer whose object has gone so the shot can be generated again", () => withDb(async (db) => {
+    const warn = vi.fn();
+    const objects = new MemoryObjectStore();
+    const images = new SqlStoryboardImages(db, objects, warn);
+    await saved(images);
+    expect(await images.claim(key)).toBeNull();
+    objects.objects.clear();
+    expect(await images.get(key)).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.any(Error), expect.stringContaining("missing from object storage"));
+    expect(await images.list(key)).toEqual([]);
+    expect(await images.claim(key)).toBeTruthy();
+  }));
 });

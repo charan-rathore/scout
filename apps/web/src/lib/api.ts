@@ -1,4 +1,5 @@
 import type { ApiError, BusinessProfile, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
+import { currentWorkspace } from "./accounts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
@@ -9,6 +10,8 @@ const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
  */
 let memoryProject: string | undefined;
 export function project(): string {
+  const active = currentWorkspace();
+  if (active) return active.projectId;
   const make = () => `u-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
   try {
     let p = localStorage.getItem("scout.project");
@@ -107,7 +110,57 @@ export interface ExportResult {
   files: Array<{ path: string; content: string }>;
 }
 
+export interface RenderJobView {
+  id: string;
+  status: "queued" | "running" | "done" | "failed";
+  step: string | null;
+  progress: number;
+  durationSeconds: number | null;
+  error: string | null;
+}
+export interface RenderState {
+  available: boolean;
+  approvedAt: string | null;
+  job: RenderJobView | null;
+}
+export interface RenderLinks {
+  /** Direct, short-lived links when the server keeps reels in cloud storage; null when the page must fetch the file through the API. */
+  links: { reel: string; download: string; poster: string } | null;
+  durationSeconds: number | null;
+}
+
+export interface InterviewInfo {
+  available: boolean;
+  mode: "live" | "replay" | null;
+  remaining: number;
+}
+export interface InterviewCall {
+  id: string;
+  channel: "phone" | "web";
+  status: "calling" | "processing" | "done" | "failed";
+  applied: string[];
+  error: string | null;
+}
+
+const renderPath = (id: string, board: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}`;
+
 export const api = {
+  renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),
+  approveStoryboard: (id: string, board: string) => call<RenderState>("POST", `${renderPath(id, board)}/approve`),
+  startRender: (id: string, board: string) => call<{ job: RenderJobView }>("POST", `${renderPath(id, board)}/render`),
+  renderJob: (id: string, board: string, job: string, signal?: AbortSignal) => call<{ job: RenderJobView }>("GET", `${renderPath(id, board)}/render/${job}`, undefined, signal),
+  renderLinks: (id: string, board: string, job: string) => call<RenderLinks>("GET", `${renderPath(id, board)}/render/${job}/links`),
+  async renderFile(id: string, board: string, job: string, name: "reel.mp4" | "poster.jpg"): Promise<Blob> {
+    const response = await fetch(`${BASE}${renderPath(id, board)}/render/${job}/file/${name}`, { headers: { "x-scout-project": project() } });
+    if (!response.ok) throw new Error("Could not load the video.");
+    return response.blob();
+  },
+  interviewInfo: (signal?: AbortSignal) => call<InterviewInfo>("GET", "/v1/onboarding/call", undefined, signal),
+  startPhoneInterview: (phone: string) => call<{ id: string }>("POST", "/v1/onboarding/call/phone", { phone, consent: true }),
+  startWebInterview: () => call<{ id: string }>("POST", "/v1/onboarding/call/web", { consent: true }),
+  /** Mints the single-use browser call session. Bolna's SDK takes the JSON back as it is. */
+  webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
+  interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),

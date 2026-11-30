@@ -15,6 +15,12 @@ In a second terminal, run `VITE_SCOUT_API= SCOUT_API_URL=http://127.0.0.1:8787 p
 
 Scout requests one portrait 1K still using Gemini 3.1 Flash Image. It keeps generated stills separate from the source evidence and labels them. The default reservation cap permits one request per UTC day. To enable more during an approved manual run, set `GEMINI_IMAGE_DAILY_CAP_MICRO_USD` in increments of `100000`. This is a reservation estimate, and provider billing can differ. Each saved draft has one immutable still per shot. A repeat request for a saved shot reuses the bytes, and concurrent requests for the same shot share one generation slot.
 
+## Where stills are stored
+
+Without R2 settings, each still is saved as bytes in the `storyboard_images` table. With `CLOUDFLARE_S3_ENDPOINT`, `CLOUDFLARE_ACCESS_KEY` and `CLOUDFLARE_SECRET_ACCESS_KEY` from `.env.example` (and a database; the bucket defaults to `scout-media`), new stills are uploaded to a private R2 bucket, and the table keeps only the pointer and the generation lease. Stills saved earlier in Postgres stay readable and are copied across the first time they are read. If an upload fails, Scout keeps that image in Postgres so a paid generation is not lost. `GET /v1/health` reports `media` as `r2`, `postgres` or `memory`.
+
+Keep the bucket private, with no `r2.dev` URL and no custom domain, and scope the S3 token to that one bucket: Scout serves each image through its own API after checking the project. Set the three variables together or not at all, because a partial set stops the server at startup. `CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not used.
+
 ## Export a saved hosted storyboard
 
 Open the saved revision in the same browser and profile used to create it. Once the media update is deployed, choose **Download storyboard**. The ZIP download works with paid generation off. Unzip it locally.

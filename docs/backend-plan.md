@@ -34,7 +34,7 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
           |                    |
           |                    +--> render route (own function, maxDuration raised)   <---- long work, phase A (measured, section 4)
           v
- Supabase Postgres (source of truth)   Supabase Storage (media)   Redis (queue + pub/sub, phase B)
+ Supabase Postgres (source of truth)   Cloudflare R2 (media)   Redis (queue + pub/sub, phase B)
           ^
           |
  Worker (a container with ffmpeg; phase B only)  <---- video clips, long reels, many at once
@@ -43,7 +43,8 @@ Items 3 and 4 are what change the backend. The first two fit the existing reques
 | Piece | Runs on | Needs its own VM? |
 |---|---|---|
 | API, onboarding, storyboard, research, MCP server, phone/Bolna webhooks | Vercel | No |
-| Database, sign-in, media storage | Supabase | No |
+| Database, sign-in | Supabase | No |
+| Media storage | Cloudflare R2 (private bucket `scout-media`) | No |
 | Short reel render (still images + voice-over, up to about 2 minutes) | A Vercel function with a raised limit (measured, section 4) | **No** |
 | Video-model clips, long or many concurrent renders | A worker container fed by a Redis queue | **Yes, a small one (phase B)** |
 
@@ -56,7 +57,7 @@ source of truth; whatever executes the job only reports into it. That makes a re
 exactly as stale research runs are already closed.
 
 **Phase A (tonight, no new infrastructure): run the job inside a dedicated Vercel function** with its own `maxDuration`. Section 4 shows this works for reels.
-The function records progress in the `jobs` row and finishes with `waitUntil` so the request can return at once.
+The function records progress in the `jobs` row and finishes with `waitUntil` so the request can return at once. **Built (RENDER-01, 2026-11-30):** see `docs/render.md`; the job table is `render_jobs`.
 
 **Phase B (before the finale, when video clips or concurrency arrive): one worker container plus Redis.**
 - *Why Redis now:* the owner can provide one, and it fixes two real weaknesses at once: a **queue** (BullMQ) for the worker, and **pub/sub for progress events**, because Server-Sent Events do not fan out across serverless instances today (a known limit; the web app polls as a fallback).
@@ -130,7 +131,7 @@ No credit system does not mean no limits. Three layers, all reusing what already
 
 ## 6. Media storage
 
-Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to **private Supabase Storage** and served by short-lived signed URLs. A retention rule deletes media for projects with no activity.
+Provider URLs expire (Treg says it never stores generated media), so every image, voice line and reel is copied to a **private Cloudflare R2 bucket** (`scout-media`, S3 API), and Postgres keeps the pointer. The API serves each object after its project check; signed URLs come when reels need ranged playback. A retention rule deletes media for projects with no activity. Stills are done (STORE-01); audio, reels and thumbnails are not.
 
 ## 7. The reel pipeline (voice-over first)
 
@@ -150,6 +151,7 @@ Rules learned: probe the *normalised* clips and fail loudly if a duration cannot
 - **No number needs to be bought.** The owner's number is only the *recipient*. A call also needs a *caller*, and Bolna supplies one: its API quickstart says *"Omit `from_phone_number` to use Bolna's default number, or set it to one of your purchased numbers."* (an earlier version of this plan wrongly called the empty purchased-number list a blocker; the account's own list is empty, but the default number works). Buying or connecting your own number (Twilio, Plivo, Exotel, Vobiz, or a SIP trunk) is optional and only buys a caller ID you control; Indian 140/160-series numbers need a DLT registration (Bolna's FAQ quotes a ₹5,900 fee plus KYC), which a demo does not need. An API can never call "from" a personal mobile (that is caller-ID spoofing). The browser voice interview needs no telephony at all.
 - **The agent:** a separate onboarding agent (the research-demo agent stays as is), `call_terminate: 180`, one purpose, a consent and recording line first, and a fixed short question set (what you sell, who buys, price range, what competitors do, what customers complain about, languages).
 - **After the call:** a Bolna webhook (authenticated with a shared secret) delivers the transcript; a named structured task turns it into profile fields marked `interview`; the owner confirms them on screen.
+- **Status:** built for phone and browser calls and verified in replay; see `docs/phone.md` (PHONE-02). No real call has been placed yet.
 - **Limits:** the account allows 2 calls at once; wallet is per minute; quiet hours 22:00 to 08:00 IST stay enforced; consent is required before recording (India's DPDP Act), and the transcript is retained only as long as needed.
 
 ## 9. Auth and tenancy

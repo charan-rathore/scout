@@ -1,0 +1,79 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { Storyboard } from "@scout/contracts";
+import { describe, expect, it } from "vitest";
+import { RenderError, captionParts, findFfmpeg, findFontsDir, renderReel, srt, type RenderInput, type Still } from "../src/render.js";
+
+const exec = promisify(execFile);
+const ffmpeg = await findFfmpeg();
+const fontsDir = await findFontsDir();
+
+const board = (voiceover: string, count = 3) => Storyboard.parse({
+  id: "sb-1", projectId: "project-a", investigationId: "inv-1", revision: 1, profileId: "bp-1", title: "Chai reel", idea: "",
+  language: "hi-IN", createdAt: "2026-11-30T01:00:00Z", grounding: { verified: 0, dropped: 0 },
+  shots: Array.from({ length: count }, (_, i) => ({ n: i + 1, beat: "hook", seconds: 3, visual: `Shot ${i + 1}`, voiceover, onScreenText: i === 0 ? "ताज़ा चाय" : undefined })),
+});
+
+describe("caption helpers", () => {
+  it("breaks a line at about 42 characters and writes clean cues", () => {
+    expect(captionParts("one two three four five six seven eight nine ten eleven twelve thirteen")).toEqual([
+      "one two three four five six seven eight", "nine ten eleven twelve thirteen",
+    ]);
+    expect(srt([{ from: 0, to: 1.5, text: "a <b> {c}" }])).toBe("1\n00:00:00,000 --> 00:00:01,500\na b c\n");
+  });
+});
+
+describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
+  async function assets() {
+    const dir = await mkdtemp(join(tmpdir(), "scout-render-test-"));
+    const make = async (name: string, args: string[]) => {
+      await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", ...args, join(dir, name)]);
+      return readFile(join(dir, name));
+    };
+    const png = await make("still.png", ["-f", "lavfi", "-i", "color=c=0xcc5500:s=1080x1920", "-frames:v", "1"]);
+    const wav = await make("voice.wav", ["-f", "lavfi", "-i", "sine=frequency=220:duration=2.4"]);
+    const long = await make("long.wav", ["-f", "lavfi", "-i", "sine=frequency=220:duration=6"]);
+    return { dir, png, wav, long };
+  }
+  const input = (sb: Storyboard, png: Buffer, wav: Buffer | null, steps: Array<[string, number]> = []): RenderInput => ({
+    board: sb, ffmpeg: ffmpeg!, fontsDir: fontsDir!,
+    stills: new Map(sb.shots.map((shot): [number, Still] => [shot.n, { bytes: png, mimeType: "image/png" }])),
+    voice: async () => wav && { bytes: wav }, onProgress: (step, percent) => { steps.push([step, percent]); },
+  });
+
+  it("makes a 30 second vertical reel with sound and Hindi captions, reporting progress", async () => {
+    const { dir, png, wav } = await assets();
+    try {
+      const steps: Array<[string, number]> = [];
+      const out = await renderReel(input(board("आपकी पसंदीदा चाय, अब हर सुबह ताज़ा"), png, wav, steps));
+      expect(out.durationSeconds).toBeCloseTo(30, 1);
+      expect(out.reel.subarray(4, 8).toString()).toBe("ftyp");
+      expect(out.poster.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+      const percents = steps.map(([, p]) => p);
+      expect(percents).toEqual([...percents].sort((a, b) => a - b));
+      expect(steps.map(([s]) => s)).toEqual(expect.arrayContaining(["Recording voice-over 1 of 3", "Building scene 3 of 3", "Adding captions and sound", "Finishing"]));
+      if (process.env.SCOUT_KEEP_RENDER) {
+        const { writeFile } = await import("node:fs/promises");
+        await writeFile(join(process.env.SCOUT_KEEP_RENDER, "poster.jpg"), out.poster);
+        await writeFile(join(process.env.SCOUT_KEEP_RENDER, "reel.mp4"), out.reel);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("uses silent audio when there is no voice, and refuses a script that cannot fit in 44 seconds", async () => {
+    const { dir, png, wav, long } = await assets();
+    try {
+      const silent = await renderReel(input(board("चाय"), png, null));
+      expect(silent.durationSeconds).toBeCloseTo(30, 1);
+      await expect(renderReel(input(board("शब्द", 8), png, long))).rejects.toThrow(/Shorten the storyboard/);
+      await expect(renderReel({ ...input(board("चाय"), png, wav), stills: new Map() })).rejects.toBeInstanceOf(RenderError);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+});

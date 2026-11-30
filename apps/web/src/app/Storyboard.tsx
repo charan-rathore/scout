@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
+import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
+import { RenderPanel } from "./RenderPanel";
 
 const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -100,11 +102,12 @@ export function StoryboardPage() {
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""} placeholder={context?.view.revision.scope.objective.slice(0, 160)} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""}
+          placeholder={currentWorkspace()?.goal ?? context?.view.revision.scope.objective.slice(0, 160)} />
       </label>
       <label className="creative-field">
         Voice-over language
-        <select name="language" defaultValue={current?.language ?? "en-IN"}>
+        <select name="language" defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
         </select>
@@ -138,8 +141,17 @@ export function StoryboardPage() {
             {profile && <p>{profile.name}</p>}
             {!profile && (
               <>
-                <p>Set up a business profile to write a storyboard.</p>
-                <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
+                {currentAccountType() && currentAccountType() !== "business" ? (
+                  <>
+                    <p>Which brand is this storyboard for? Paste its website or Google Maps link and Scout will learn it.</p>
+                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Choose the brand</a>
+                  </>
+                ) : (
+                  <>
+                    <p>Set up a business profile to write a storyboard.</p>
+                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
+                  </>
+                )}
               </>
             )}
             {profile && runPending && (
@@ -147,6 +159,7 @@ export function StoryboardPage() {
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
             {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
+            {current && <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 

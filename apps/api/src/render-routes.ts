@@ -1,0 +1,180 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import type { ApiError, Storyboard } from "@scout/contracts";
+import type { ObjectStore } from "./object-store.js";
+import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
+import type { RenderJob, RenderRepo } from "./renders.js";
+import type { StoryboardImages } from "./storyboard-images.js";
+import type { StoryboardRepo } from "./storyboards.js";
+
+/**
+ * Approve a storyboard, then render it to a video. Approval needs a still for every shot, so the video matches exactly what the owner
+ * reviewed. The render runs in the background of the request that started it (on Vercel, `waitUntil`), records its steps in a job row,
+ * and stores the finished reel in object storage. A job that stops reporting for 3 minutes is marked failed so the owner can retry.
+ */
+
+type Code = ApiError["error"]["code"];
+export interface RenderLimits {
+  perProjectPerDay: number;
+  perDay: number;
+}
+export interface RenderTools {
+  ffmpeg?: string;
+  fontsDir?: string;
+}
+
+interface Options {
+  project: (req: FastifyRequest) => string;
+  fail: (status: number, code: Code, message: string, details?: unknown) => never;
+  storyboards: StoryboardRepo;
+  images: StoryboardImages;
+  renders: RenderRepo;
+  /** Where finished reels are kept. Without it, rendering is unavailable. */
+  objects?: ObjectStore;
+  /** Voice-over for a line, or null when no speech provider is configured. */
+  speak?: (text: string, language: Storyboard["language"]) => Promise<Voice | null>;
+  /** Replay mode may render with silent audio, labelled as such. Anywhere else a missing voice is an error. */
+  silentVoice: boolean;
+  background?: (work: Promise<unknown>) => void;
+  limits: RenderLimits;
+  /** Test seams. */
+  tools?: RenderTools;
+  renderer?: (input: RenderInput) => Promise<RenderResult>;
+}
+
+const STALE_MS = 3 * 60_000;
+const LINK_SECONDS = 600;
+const Params = z.object({ id: z.string().min(1).max(80), storyboardId: z.string().min(1).max(80) });
+const JobId = z.string().regex(/^render_[a-f0-9]{20}$/);
+const base = "/v1/investigations/:id/storyboards/:storyboardId";
+const FILES = { "reel.mp4": { type: "video/mp4", key: "reelKey" }, "poster.jpg": { type: "image/jpeg", key: "posterKey" } } as const;
+
+const view = (job: RenderJob) => ({ id: job.id, status: job.status, step: job.step, progress: job.progress, durationSeconds: job.durationSeconds, error: job.error });
+
+export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
+  async function board(req: FastifyRequest) {
+    const { id, storyboardId } = Params.parse(req.params);
+    const projectId = o.project(req);
+    const found = await o.storyboards.get(projectId, id, storyboardId);
+    if (!found) return o.fail(404, "not_found", "That storyboard draft could not be found.");
+    return { found, key: { projectId, storyboardId: found.id } };
+  }
+
+  /** A job that stopped reporting is over: say so, instead of showing "rendering" forever. */
+  async function settle(job: RenderJob | null) {
+    if (job && (job.status === "queued" || job.status === "running") && Date.now() - Date.parse(job.updatedAt) > STALE_MS) {
+      await o.renders.fail(job.id, "The video took too long or was interrupted. You can try again.");
+      return (await o.renders.get(job.projectId, job.id)) ?? job;
+    }
+    return job;
+  }
+
+  async function tools(): Promise<RenderTools> {
+    return o.tools ?? { ffmpeg: await findFfmpeg(), fontsDir: await findFontsDir() };
+  }
+
+  async function state(key: { projectId: string; storyboardId: string }) {
+    const t = await tools();
+    return {
+      available: Boolean(o.objects && t.ffmpeg && t.fontsDir),
+      approvedAt: await o.renders.approvedAt(key),
+      job: await settle(await o.renders.latest(key)).then((job) => (job ? view(job) : null)),
+    };
+  }
+
+  async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
+    try {
+      if (!(await o.renders.start(job.id))) return;
+      const stills = new Map<number, Still>();
+      for (const shot of sb.shots) {
+        const image = await o.images.get({ projectId: job.projectId, storyboardId: sb.id, shot: shot.n });
+        if (!image) throw new RenderError(`Shot ${shot.n} has no image.`);
+        stills.set(shot.n, image);
+      }
+      const result = await (o.renderer ?? renderReel)({
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir,
+        async voice(text, language) {
+          const voice = await o.speak?.(text, language);
+          if (voice) return voice;
+          if (o.silentVoice) return null;
+          throw new RenderError("Voice-over needs the AI (a Sarvam key, or the Scout cloud), and it isn’t available right now.");
+        },
+        onProgress: (step, percent) => o.renders.progress(job.id, step, percent),
+      });
+      const prefix = `reels/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${job.id}`;
+      await o.objects!.put(`${prefix}/reel.mp4`, result.reel, "video/mp4");
+      await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
+      await o.renders.complete(job.id, { reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds });
+    } catch (error) {
+      if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
+      await o.renders.fail(job.id, error instanceof RenderError ? error.message : "The video couldn’t be made. You can try again.").catch(() => undefined);
+    }
+  }
+
+  app.get<{ Params: { id: string; storyboardId: string } }>(`${base}/render`, async (req, reply) => {
+    const { key } = await board(req);
+    return reply.header("Cache-Control", "private, no-store").send(await state(key));
+  });
+
+  app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/approve`, async (req, reply) => {
+    const { found, key } = await board(req);
+    const ready = new Set(await o.images.list(key));
+    const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
+    if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
+    await o.renders.approve(key);
+    return reply.header("Cache-Control", "private, no-store").send(await state(key));
+  });
+
+  app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/render`, async (req, reply) => {
+    const { found, key } = await board(req);
+    if (!(await o.renders.approvedAt(key))) return o.fail(409, "revision_conflict", "Approve the storyboard first.");
+    const t = await tools();
+    if (!o.objects || !t.ffmpeg || !t.fontsDir) return o.fail(503, "provider_unavailable", "Video rendering isn’t set up on this server.");
+    const latest = await settle(await o.renders.latest(key));
+    if (latest && (latest.status === "queued" || latest.status === "running" || latest.status === "done")) return reply.send({ job: view(latest) });
+    if ((await o.renders.countToday(key.projectId)) >= o.limits.perProjectPerDay) return o.fail(429, "budget_exceeded", "You’ve used today’s video renders for this workspace. Try again tomorrow.");
+    if ((await o.renders.countToday()) >= o.limits.perDay) return o.fail(429, "budget_exceeded", "Scout has made all of today’s videos. Try again tomorrow.");
+    const { job, created } = await o.renders.create(key);
+    if (created) {
+      const work = runJob(job, found, { ffmpeg: t.ffmpeg, fontsDir: t.fontsDir });
+      if (o.background) o.background(work);
+      else void work;
+    }
+    return reply.status(created ? 202 : 200).send({ job: view(job) });
+  });
+
+  async function finished(req: FastifyRequest<{ Params: { id: string; storyboardId: string; jobId: string } }>) {
+    const { key } = await board(req);
+    const id = JobId.safeParse(req.params.jobId);
+    const job = id.success ? await o.renders.get(key.projectId, id.data) : null;
+    if (!job || job.storyboardId !== key.storyboardId) return o.fail(404, "not_found", "That video could not be found.");
+    return job;
+  }
+
+  app.get<{ Params: { id: string; storyboardId: string; jobId: string } }>(`${base}/render/:jobId`, async (req, reply) => {
+    const job = await settle(await finished(req));
+    return reply.header("Cache-Control", "private, no-store").send({ job: view(job!) });
+  });
+
+  /** Links the browser can play and download directly. Null when the store cannot sign, and the page then fetches `/file/<name>`. */
+  app.get<{ Params: { id: string; storyboardId: string; jobId: string } }>(`${base}/render/:jobId/links`, async (req, reply) => {
+    const job = await finished(req);
+    if (job.status !== "done" || !job.reelKey || !job.posterKey) return o.fail(409, "revision_conflict", "This video isn’t finished yet.");
+    const sign = o.objects?.signedUrl?.bind(o.objects);
+    const links = sign ? {
+      reel: await sign(job.reelKey, LINK_SECONDS, { contentType: "video/mp4" }),
+      download: await sign(job.reelKey, LINK_SECONDS, { contentType: "video/mp4", downloadAs: "scout-reel.mp4" }),
+      poster: await sign(job.posterKey, LINK_SECONDS, { contentType: "image/jpeg" }),
+    } : null;
+    return reply.header("Cache-Control", "private, no-store").send({ links, durationSeconds: job.durationSeconds });
+  });
+
+  app.get<{ Params: { id: string; storyboardId: string; jobId: string; name: string } }>(`${base}/render/:jobId/file/:name`, async (req, reply) => {
+    const job = await finished(req);
+    const file = FILES[req.params.name as keyof typeof FILES];
+    const key = file && job.status === "done" ? job[file.key] : null;
+    const bytes = key ? await o.objects?.get(key) : null;
+    if (!file || !bytes) return o.fail(404, "not_found", "That file could not be found.");
+    return reply.header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").type(file.type).send(bytes);
+  });
+}

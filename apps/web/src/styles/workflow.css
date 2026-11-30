@@ -58,7 +58,7 @@
   margin-bottom: 24px;
 }
 .creative-intro h1 {
-  font: 400 clamp(2.8rem, 6vw, 5rem)/0.97 "Instrument Serif", "Mukta", serif;
+  font: 400 clamp(2.8rem, 6vw, 5rem)/0.97 var(--serif);
   letter-spacing: -0.035em;
   margin-bottom: 12px;
 }
@@ -97,6 +97,36 @@
   border: 1px solid var(--rule);
   border-radius: var(--r-surface);
 }
+.account-bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px max(20px, calc((100% - 1120px) / 2));
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-2);
+}
+.account-bar label { min-width: 0; width: min(100%, 240px); }
+.account-bar .btn { min-height: 44px; }
+.account-form fieldset { display: grid; width: 100%; min-width: 0; gap: 12px; margin: 0; padding: 0; border: 0; }
+.account-form button { justify-self: start; }
+.render-panel { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line, currentColor); }
+.render-panel h2 { margin: 0; }
+.render-panel progress { width: 100%; height: 10px; accent-color: var(--forest); }
+.render-video { width: min(100%, 320px); aspect-ratio: 9 / 16; background: #000; border-radius: var(--r-md, 8px); }
+.interview { display: grid; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line, currentColor); }
+.interview h2 { margin: 0; }
+.account-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin-top: 4px; }
+.account-path {
+  display: grid; align-content: start; gap: 6px; min-height: 44px; padding: 16px; text-align: left; cursor: pointer;
+  color: var(--ink); background: var(--paper, transparent); border: 1px solid var(--line, currentColor); border-radius: var(--r-md, 8px); font: inherit;
+}
+.account-path strong { font-size: var(--t-md, 1.05rem); }
+.account-path span { color: var(--ink-2); font-size: var(--t-sm); }
+.account-path:hover:not(:disabled), .account-path:focus-visible { border-color: var(--forest); outline: 2px solid var(--forest); outline-offset: 2px; }
+.account-path:disabled { cursor: progress; opacity: .7; }
+.account-bring { display: flex; align-items: center; min-height: 44px; gap: 9px; font-size: var(--t-sm); }
+.account-bring input { accent-color: var(--forest); }
 .creative-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -232,7 +262,7 @@
 }
 .creative-frame h3 { font-weight: 600; }
 .creative-frame .creative-overlay {
-  font: 400 var(--t-2xl)/1.05 "Instrument Serif", "Mukta", serif;
+  font: 400 var(--t-2xl)/1.05 var(--serif);
   padding-top: 8px;
   border-top: 1px solid var(--cream);
 }
@@ -252,6 +282,7 @@
   .creative-main { width: calc(100% - 32px); }
   .creative-shot-copy { grid-template-columns: minmax(0, 1fr); }
   .creative-fields div { grid-template-columns: minmax(0, 1fr); }
+  .account-paths { grid-template-columns: minmax(0, 1fr); }
 }
 .creative-shot-image:not(:empty) {
   margin-top: 12px;
