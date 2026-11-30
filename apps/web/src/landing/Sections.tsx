@@ -134,13 +134,14 @@ const ROAD: Array<{ when: string; state: string; items: Array<[string, string]> 
       ["Live research", "Ad libraries, Reddit and Amazon.in through Treg, inside a daily spend cap."],
       ["Rewind", "Change your mind out loud. Only what changed runs again; every revision is kept."],
       ["Receipts out", "Brief as Markdown, an Obsidian vault, or a Google Doc. Business profile from one link."],
+      ["Reels, photos and storyboards", "Research becomes a storyboard, AI product stills and a captioned 9:16 reel, every claim traced to a review or post."],
     ],
   },
   {
     when: "Building now",
     state: "next",
     items: [
-      ["Reels from research", "Storyboard → stills → captioned vertical reel, every claim traced to a review or post."],
+      ["Your brand in every frame", "Scout gathers your business context, logo and photos from your website, Google Maps and Instagram, and uses them in every image and reel it makes."],
       ["Music and motion", "A generated track sets the cut points; video models fill the shots. Wired, waiting on credits."],
       ["Capture from any page", "A browser side panel that freezes the second you noticed."],
       ["Call Scout", "A phone line through Bolna for sellers without a laptop. Built and tested; first call pending."],
