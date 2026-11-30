@@ -96,6 +96,7 @@ describe("the interview routes (replay sample)", () => {
       const started = await startPhone(app);
       expect(started.statusCode).toBe(201);
       const { id } = started.json();
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json().active).toMatchObject({ id, status: "calling" });
       expect((await status(app, id, B)).statusCode).toBe(404);
       const done = (await status(app, id)).json();
       expect(done).toMatchObject({ id, channel: "phone", status: "done", error: null });
@@ -104,6 +105,7 @@ describe("the interview routes (replay sample)", () => {
       expect(saved).toMatchObject({ priceRange: { min: 40, max: 200 }, confirmed: false });
       expect(saved.fieldSources).toMatchObject({ offerings: "interview", competitors: "interview" });
       expect(saved.fieldSources.name).not.toBe("interview");
+      expect(saved.sources).toContainEqual(expect.objectContaining({ kind: "interview", provider: "bolna", callId: id, mode: "replay" }));
       expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json().remaining).toBe(1);
     } finally {
       await app.close();
@@ -152,12 +154,13 @@ describe("a live provider", () => {
   it("places the call with the call id as the session, refuses quiet hours, and reads the result when polled", async () => {
     const app = await make(interview);
     try {
-      await profile(app);
       vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-30T06:00:00Z"));
+      await profile(app);
       vi.setSystemTime(new Date("2026-11-30T21:30:00Z")); // 03:00 in India
       expect((await startPhone(app)).statusCode).toBe(409);
       expect(calls).toEqual([]);
-      vi.setSystemTime(new Date("2026-11-30T06:30:00Z")); // noon in India
+      vi.setSystemTime(new Date("2026-12-01T06:30:00Z")); // noon in India
       const { id } = (await startPhone(app)).json();
       expect(calls).toEqual(["POST /call"]);
       expect((await status(app, id)).json()).toMatchObject({ status: "done" });

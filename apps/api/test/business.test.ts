@@ -78,6 +78,25 @@ describe("business profile API", () => {
     expect((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { name: "" } })).statusCode).toBe(400);
   });
 
+  it("keeps source-backed public website contacts with the profile across an edit", async () => {
+    const link = "https://coffee.example/";
+    const app = await make({ onboardingTools: {
+      ...createReplayTools(sample), mode: "live",
+      webExtract: async () => ({ markdown: "# Coffee Shop\n[Email](mailto:hello@coffee.example) · [Call](tel:+91-98765-43210) · [More](tel:invalid)", costMicro: 0 }),
+    } });
+    try {
+      const contacts = (headers: typeof A) => app.inject({ url: "/v1/business/contacts", headers });
+      const profile = await post(app, link);
+      expect(profile.statusCode).toBe(201);
+      expect(profile.json()).not.toHaveProperty("websiteContacts");
+      await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { confirmed: true } });
+      expect((await contacts(A)).json()).toEqual({ emails: ["hello@coffee.example"], phones: ["+919876543210"], sourceUrl: link });
+      expect((await contacts(B)).json()).toBeNull();
+    } finally {
+      await app.close();
+    }
+  });
+
   it("explains a bad link, a missing tool set, and a used-up budget", async () => {
     const app = await make();
     for (const [link, why] of [["http://localhost:8080/admin", /port/], ["http://localhost/admin", /private/], ["http://169.254.169.254/latest/meta-data", /private/]] as const) {

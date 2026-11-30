@@ -1,13 +1,28 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Mark } from "../landing/Landing";
 import { accountsApi, legacyProject, openWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
+import { api } from "../lib/api";
+import { businessSetupHref, setupDestination } from "../lib/workflow";
 import "../styles/workflow.css";
 
 const selectionKey = "scout.workspace";
 const accountPage = "/app/account";
 type SignedIn = Extract<AccountSession, { signedIn: true }>;
+export const AccountControls = createContext<ReactNode>(null);
+
+export function AppBrand({ className = "creative-brand" }: { className?: string }) {
+  return <a href="/" className={className} aria-label="Scout home"><Mark size={26} /> Scout</a>;
+}
+
+const roles = {
+  business: { label: "Business", description: "Create campaigns for your own business.", title: "Set up your business" },
+  freelancer: { label: "Marketer", description: "Create campaigns for a brand you work with.", title: "Set up the brand you market" },
+  agency: { label: "Marketing agency", description: "Set up a workspace for a client.", title: "Set up a client business" },
+} satisfies Record<AccountType, { label: string; description: string; title: string }>;
+const roleChoices: AccountType[] = ["agency", "freelancer", "business"];
 
 function remember(id: string) {
-  try { sessionStorage.setItem(selectionKey, id); } catch { /* the page can still open its first workspace */ }
+  try { sessionStorage.setItem(selectionKey, id); } catch { /* reopen the first workspace if storage is disabled */ }
 }
 
 function selectWorkspace(workspaces: WorkspaceSummary[]) {
@@ -16,12 +31,17 @@ function selectWorkspace(workspaces: WorkspaceSummary[]) {
   return workspaces.find(({ projectId }) => projectId === selected) ?? workspaces[0];
 }
 
-function AccountScreen({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="creative-workspace">
-    <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home">Scout<span aria-hidden="true" /></a></header>
-    <main className="creative-main">
-      <div className="creative-intro"><h1>{title}</h1></div>
-      {children}
+function AccountScreen({ title, controls, back, variant, children }: {
+  title: string; controls?: ReactNode; back?: string; variant?: "signin"; children: ReactNode;
+}) {
+  return <div className="account-screen">
+    <header className="creative-header"><AppBrand />{controls}</header>
+    <main className={`account-main ${variant === "signin" ? "account-main-signin" : ""}`}>
+      <section className="account-panel" aria-labelledby="account-heading">
+        {back && <a className="account-back" href={back}><span aria-hidden="true">←</span> Choose a different role</a>}
+        <h1 id="account-heading">{title}</h1>
+        {children}
+      </section>
     </main>
   </div>;
 }
@@ -30,115 +50,83 @@ function savedProject() {
   try { return legacyProject(); } catch { return undefined; }
 }
 
-/** Leave setup: remember the workspace, drop the browser's old draft id once the server owns it, and open the next screen. */
-function finish(projectId: string, previous: string | undefined, next: string) {
-  remember(projectId);
-  if (previous) {
-    try { localStorage.removeItem("scout.project"); } catch { /* server ownership already changed */ }
-  }
-  const current = new URL(location.href);
-  current.searchParams.delete("signin");
-  location.assign(previous && current.pathname === "/app/storyboard" ? current.pathname + current.search : next);
-}
-
-function BringDrafts({ checked, onChange }: { checked?: boolean; onChange?: (value: boolean) => void }) {
-  return <label className="account-bring">
-    <input type="checkbox" name="bring" checked={checked} onChange={(e) => onChange?.(e.target.checked)} /> Bring the saved research and storyboards from this browser.
-  </label>;
-}
-
-/** First sign-in: a marketer starts with nothing to fill in; a business shares a link so Scout can learn it first. */
-function Welcome({ session }: { session: SignedIn }) {
-  const [business, setBusiness] = useState(false);
-  const [legacy] = useState(savedProject);
-  const [bring, setBring] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const requestId = useRef("");
-
-  async function marketer() {
-    if (busy) return;
-    requestId.current ||= crypto.randomUUID();
-    const previous = bring ? legacy : undefined;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await accountsApi.create({ requestId: requestId.current, accountType: "freelancer", legacyProject: previous });
-      finish(result.projectId, previous, "/app");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
-      setBusy(false);
-    }
-  }
-
-  if (business) return <>
-    <WorkspaceForm session={session} type="business" bring={legacy ? bring : undefined} />
-    <button type="button" className="btn btn-quiet" onClick={() => setBusiness(false)}>Back</button>
-  </>;
-  return <div className="creative-empty">
-    <p>How will you use Scout?</p>
-    <div className="account-paths">
-      <button type="button" className="account-path" disabled={busy} onClick={() => void marketer()}>
-        <strong>{busy ? "Setting up…" : "I’m a marketer"}</strong>
-        <span>Look up ad inspiration and turn it into storyboards. Nothing to set up.</span>
-      </button>
-      <button type="button" className="account-path" disabled={busy} onClick={() => setBusiness(true)}>
-        <strong>I run a business</strong>
-        <span>Share your website or Google Maps link and Scout learns your business first.</span>
-      </button>
-    </div>
-    {legacy && <BringDrafts checked={bring} onChange={setBring} />}
-    {error && <p className="creative-error" role="alert">{error}</p>}
-  </div>;
-}
-
-/** `bring`: when set, the caller owns the "bring my saved drafts" choice, so the form does not show its own. */
-function WorkspaceForm({ session, type, bring }: { session: SignedIn; type: AccountType; bring?: boolean }) {
+function WorkspaceForm({ session, type }: { session: SignedIn; type: AccountType }) {
   const [legacy] = useState(savedProject);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const requestId = useRef("");
-  const buildingForClient = type !== "business";
+  const request = useRef<{ body: string; id: string }>(undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const previous = (bring ?? data.has("bring")) ? legacy : undefined;
-    requestId.current ||= crypto.randomUUID();
+    const previous = data.has("bring") ? legacy : undefined;
+    const link = String(data.get("source")).trim();
+    let source: URL;
+    try {
+      source = new URL(link.includes("://") ? link : `https://${link}`);
+      if (source.protocol !== "https:" || source.username || source.password || source.href.length > 500) throw new Error();
+    } catch {
+      setError("Enter a public HTTPS website or Google Maps link.");
+      return;
+    }
+    const language: WorkspaceSummary["language"] = data.get("language") === "hi-IN" ? "hi-IN" : "en-IN";
+    const input = {
+      accountType: type, legacyProject: previous,
+      agencyName: type === "agency" ? session.agencyName ?? String(data.get("agency")) : undefined,
+      name: source.hostname.replace(/^www\./, "").slice(0, 100),
+      sourceLink: source.href,
+      language,
+      goal: "Find creative ideas and build a campaign for this business.",
+    };
+    const body = JSON.stringify(input);
+    if (request.current?.body !== body) request.current = { body, id: crypto.randomUUID() };
     setBusy(true);
     setError("");
     try {
-      const result = await accountsApi.create({
-        requestId: requestId.current, accountType: type, legacyProject: previous,
-        agencyName: type === "agency" ? session.agencyName ?? undefined : undefined,
-        name: String(data.get("name")), goal: String(data.get("goal")), language: String(data.get("language")),
-        sourceLink: String(data.get("source")).trim() || undefined,
-      });
-      finish(result.projectId, previous, "/app/profile");
+      const { projectId } = await accountsApi.create({ ...input, requestId: request.current.id });
+      remember(projectId);
+      openWorkspace({ ...input, projectId }, type);
+      if (previous) {
+        try { localStorage.removeItem("scout.project"); } catch { /* the server already owns the workspace */ }
+      }
+      try {
+        const profile = await api.profile();
+        if (!profile) await api.createProfile(input.sourceLink);
+        if (profile?.confirmed) {
+          location.assign(setupDestination());
+          return;
+        }
+      } catch {
+        const next = new URL(businessSetupHref(), location.origin);
+        // The link stays on the saved workspace. The next page can retry it.
+        next.searchParams.set("sourceError", "1");
+        location.assign(next.pathname + next.search);
+        return;
+      }
+      location.assign(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
       setBusy(false);
     }
   }
 
-  return <form className="creative-empty account-form" onSubmit={submit}>
+  return <form className="account-form" onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label className="creative-field">{buildingForClient ? "Client business name" : "Your business name"}
-        <input name="name" required maxLength={100} autoComplete={buildingForClient ? "off" : "organization"} />
-      </label>
-      <label className="creative-field">{buildingForClient ? "Client website or Google Maps link" : "Website or Google Maps link"}{buildingForClient && " (optional)"}
-        <input name="source" type="url" required={!buildingForClient} maxLength={500} placeholder="https://…" />
+      {type === "agency" && !session.agencyName && <label className="creative-field">Agency name
+        <input name="agency" required maxLength={100} autoComplete="organization" />
+      </label>}
+      <label className="creative-field">{type === "business" ? "Your business website or Google Maps link" : "Brand website or Google Maps link"}
+        <input name="source" inputMode="url" required maxLength={500} placeholder="https://your-business.com" />
       </label>
       <label className="creative-field">Preferred language
         <select name="language"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
       </label>
-      <label className="creative-field">Marketing goal
-        <textarea name="goal" required maxLength={280} rows={2} />
-      </label>
-      {legacy && bring === undefined && <BringDrafts />}
+      {legacy && <label className="account-bring">
+        <input type="checkbox" name="bring" /> Bring the saved research and storyboards from this browser.
+      </label>}
       {error && <p className="creative-error" role="alert">{error}</p>}
-      <button className="btn btn-primary">{busy ? "Setting up…" : buildingForClient ? "Add client" : "Continue"}</button>
+      <button className="btn btn-primary">{busy ? "Reading the business…" : "Continue"}</button>
     </fieldset>
   </form>;
 }
@@ -147,63 +135,114 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AccountSession>();
   const [workspace, setWorkspace] = useState<WorkspaceSummary>();
   const [error, setError] = useState("");
+  const path = location.pathname.replace(/\/$/, "");
+  const signIn = path === "/app/sign-in";
+  const setup = path === "/app/onboarding";
+  const managing = path === accountPage;
+  const role = roleChoices.find((type) => path === `${accountPage}/${type}`);
+  const setupQuery = new URL(businessSetupHref(), location.origin).search;
+
   useEffect(() => {
     const controller = new AbortController();
-    accountsApi.session(controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      const selected = result.enabled && result.signedIn ? selectWorkspace(result.workspaces) : undefined;
-      openWorkspace(selected, result.enabled && result.signedIn ? result.accountType : undefined);
-      setWorkspace(selected);
-      setSession(result);
-    }, () => {
-      if (!controller.signal.aborted) setError("Scout couldn’t load your account. Reload to try again.");
-    });
+    const { signal } = controller;
+    async function load() {
+      try {
+        const result = await accountsApi.session(signal);
+        if (signal.aborted) return;
+        const signedIn = result.enabled && result.signedIn;
+        const selected = signedIn ? selectWorkspace(result.workspaces) : undefined;
+        openWorkspace(selected, signedIn ? result.accountType : undefined);
+        if (signedIn && signIn) {
+          location.replace(setupDestination());
+          return;
+        }
+        if (selected && !managing && !setup && !role) {
+          const profile = await api.profile(signal);
+          if (signal.aborted) return;
+          if (!profile?.confirmed) {
+            location.replace(businessSetupHref());
+            return;
+          }
+        }
+        setWorkspace(selected);
+        setSession(result);
+      } catch {
+        if (!signal.aborted) setError("Scout couldn’t load your workspace. Reload to try again.");
+      }
+    }
+    void load();
     return () => controller.abort();
-  }, []);
+  }, [managing, role, setup, signIn]);
 
   async function logout() {
     try {
       await accountsApi.logout();
-      location.replace("/app");
+      try { sessionStorage.removeItem(selectionKey); } catch { /* the session has ended */ }
+      location.replace("/");
     } catch {
       setError("Scout couldn’t sign you out. Try again.");
     }
   }
 
-  if (!session) return <AccountScreen title="Scout workspace"><p role={error ? "alert" : "status"}>{error || "Loading…"}</p></AccountScreen>;
-  if (!session.enabled) return children;
+  if (!session) return <AccountScreen title="Scout workspace" variant="signin"><p role={error ? "alert" : "status"}>{error || "Loading…"}</p></AccountScreen>;
+  if (!session.enabled && !signIn && !setup && !managing && !role) return children;
+  if (!session.enabled) {
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
+      <p>Google sign-in is unavailable on this Scout instance.</p>
+      <a className="btn btn-quiet" href={local ? "/app?demo=sunscreen" : "/"}>{local ? "Open the demo" : "Back to Scout"}</a>
+    </div></AccountScreen>;
+  }
   if (!session.signedIn) {
     const returnTo = new URL(location.href);
     const failed = returnTo.searchParams.get("signin") === "failed";
     returnTo.searchParams.delete("signin");
     const login = `/v1/auth/google?${new URLSearchParams({ returnTo: returnTo.pathname + returnTo.search })}`;
-    return <AccountScreen title="Sign in to Scout"><div className="creative-empty">
-      <p>Open your business profile, research, and storyboards.</p>
+    return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
+      <p>Continue with Google to create an account or open your workspace.</p>
       {failed && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
       <a className="btn btn-primary" href={login}>Continue with Google</a>
     </div></AccountScreen>;
   }
 
-  const managing = location.pathname.replace(/\/$/, "") === accountPage;
-  const controls = <nav className="account-bar" aria-label="Account">
-    {workspace && <label className="creative-field">Workspace
-      <select value={workspace.projectId} onChange={(event) => {
-        remember(event.target.value);
-        location.assign("/app");
-      }}>
-        {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
-      </select>
-    </label>}
-    {workspace && <a className="btn btn-quiet" href={managing ? "/app" : accountPage}>{managing ? "Back to research" : "Workspaces"}</a>}
-    <button type="button" className="btn btn-quiet" onClick={() => void logout()}>Sign out</button>
-    {error && <p role="alert">{error}</p>}
-  </nav>;
+  const signOut = <button type="button" className="account-text-action" onClick={() => void logout()}>Sign out</button>;
+  const controls = workspace && !setup
+    ? <details className="account-menu">
+      <summary>Account <span aria-hidden="true">⌄</span></summary>
+      <div className="account-menu-panel">
+        <label className="creative-field">Workspace
+          <select value={workspace.projectId} onChange={(event) => {
+            remember(event.target.value);
+            location.assign("/app");
+          }}>
+            {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
+          </select>
+        </label>
+        <a className="account-text-action" href={managing ? "/app" : accountPage}>{managing ? "Back to research" : "Manage workspaces"}</a>
+        {signOut}
+        {error && <p className="creative-error" role="alert">{error}</p>}
+      </div>
+    </details>
+    : <div className="account-header-action">{error && <p role="alert">{error}</p>}{signOut}</div>;
 
-  if (!workspace || managing) {
-    const first = !workspace && !session.accountType;
-    return <>{controls}<AccountScreen title={first ? "Welcome to Scout" : workspace ? "Add a workspace" : "Set up your workspace"}>
-      {first ? <Welcome session={session} /> : <WorkspaceForm session={session} type={session.accountType ?? "business"} />}
-    </AccountScreen></>;
+  if (!workspace && !session.accountType && !role) {
+    return <AccountScreen title="How will you use Scout?" controls={controls}>
+      <div className="account-paths">
+        {roleChoices.map((type) => <a className="account-path" key={type} href={`${accountPage}/${type}${setupQuery}`}>
+          <div><strong>{roles[type].label}</strong><span>{roles[type].description}</span></div>
+          <span className="account-path-arrow" aria-hidden="true">→</span>
+        </a>)}
+      </div>
+    </AccountScreen>;
   }
-  return <>{controls}{children}</>;
+
+  if (!workspace || managing || role) {
+    const type = session.accountType ?? role ?? "business";
+    return <AccountScreen title={roles[type].title} controls={controls}
+      back={session.accountType ? undefined : `/app${setupQuery}`}>
+      <WorkspaceForm session={session} type={type} />
+      {managing && workspace && <a className="account-back" href="/app/profile">View workspace profile</a>}
+    </AccountScreen>;
+  }
+  return <AccountControls.Provider value={controls}>{children}</AccountControls.Provider>;
 }

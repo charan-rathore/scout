@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { BusinessProfile, ProfileEditInput, ProfileLinkInput, type ApiError } from "@scout/contracts";
-import { LinkError, ToolError, buildProfile, type OnboardingTools, type ProfileModel } from "@scout/onboarding";
+import { LinkError, ToolError, buildProfile, type OnboardingTools, type ProfileModel, type StoredBusinessProfile } from "@scout/onboarding";
 import type { Ai } from "./ai/index.js";
 import type { ProfileRepo } from "./profiles.js";
 
@@ -36,7 +36,7 @@ export async function registerOnboardingRoutes(app: FastifyInstance, o: Opts) {
     await o.enterRun(req);
     const { link } = ProfileLinkInput.parse(req.body);
     if (!o.tools) o.fail(503, "provider_unavailable", "Business onboarding needs live research (TREG_TOKEN) or the replay sample.");
-    let profile: BusinessProfile;
+    let profile: StoredBusinessProfile;
     try {
       profile = await buildProfile({ projectId, link, tools: o.tools!, model: o.model, fetchImpl: o.fetchImpl, onWarn: (m) => app.log.warn(m) });
     } catch (e) {
@@ -46,14 +46,19 @@ export async function registerOnboardingRoutes(app: FastifyInstance, o: Opts) {
       return o.fail(502, "provider_unavailable", "Could not read that business right now. Check the link, or try again in a moment.");
     }
     await o.profiles.put(profile);
-    return reply.status(201).send(profile);
+    return reply.status(201).send(BusinessProfile.parse(profile));
   });
 
   app.get<{ Querystring: { optional?: string } }>("/v1/business/profile", async (req, reply) => {
     const p = await o.profiles.latest(o.project(req));
     if (!p && req.query.optional === "1") return reply.status(204).send();
     if (!p) o.fail(404, "not_found", "No business profile yet. Paste a website or Google Maps link to create one.");
-    return p;
+    return BusinessProfile.parse(p);
+  });
+
+  app.get("/v1/business/contacts", async (req, reply) => {
+    const profile = await o.profiles.latest(o.project(req));
+    return reply.header("Cache-Control", "private, no-store").send(profile?.websiteContacts ?? null);
   });
 
   /** The owner's corrections. Whatever they change is recorded as their own (`manual`); `confirmed: true` says they have looked at it. */
@@ -68,7 +73,7 @@ export async function registerOnboardingRoutes(app: FastifyInstance, o: Opts) {
     const fieldSources = { ...current!.fieldSources };
     for (const k of Object.keys(fields)) fieldSources[k] = "manual";
     const next = BusinessProfile.parse({ ...current, ...fields, fieldSources, confirmed: confirmed ?? current!.confirmed, updatedAt: new Date().toISOString() });
-    await o.profiles.put(next);
+    await o.profiles.put({ ...next, websiteContacts: current!.websiteContacts });
     return next;
   });
 }

@@ -29,7 +29,7 @@ export function Sayings() {
           <ul>
             {[...row, ...row].map(([lang, text], i) => (
               <li key={i} aria-hidden={i >= row.length}>
-                <a href={`/app?demo=sunscreen&q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
+                <a href={`/app/sign-in?q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
                   <i>{lang}</i>
                   {text}
                 </a>

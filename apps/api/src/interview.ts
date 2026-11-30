@@ -159,10 +159,19 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
     try {
       if (!transcript || !/^user:\s*\S/m.test(transcript)) return await finishFailed(c, "Scout didn’t hear enough on the call to add anything. You can try again.");
       if (!o.model) return await finishFailed(c, "Reading the call needs the AI, which isn’t available on this server.");
+      const answers = await o.model.extract(transcript.slice(0, 11_000));
       const profile = await o.profiles.latest(c.projectId);
-      if (!profile) return await finishFailed(c, "There is no business profile to add to.");
-      const merged = mergeInterview(profile, await o.model.extract(transcript.slice(0, 11_000)));
-      if (merged.applied.length) await o.profiles.put(merged.profile);
+      if (!profile || Date.parse(profile.createdAt) > Date.parse(c.createdAt)) {
+        return await finishFailed(c, "The business profile changed during the call. Start a new interview for this profile.");
+      }
+      const merged = mergeInterview(profile, answers);
+      const retrievedAt = new Date().toISOString();
+      await o.profiles.put({
+        ...merged.profile,
+        websiteContacts: profile.websiteContacts,
+        sources: [...merged.profile.sources, { kind: "interview", provider: "bolna", callId: c.id, mode: provider?.mode ?? "live", retrievedAt }],
+        updatedAt: retrievedAt,
+      });
       await calls.finish(c.id, "done", merged.applied);
       return { ...c, status: "done" as const, applied: merged.applied };
     } catch (error) {
@@ -185,7 +194,7 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
   }
 
   async function begin(req: FastifyRequest, channel: CallRecord["channel"]) {
-    if (!provider) o.fail(503, "provider_unavailable", "The onboarding interview isn’t switched on for this Scout server.");
+    if (!provider || !o.model) o.fail(503, "provider_unavailable", "The onboarding interview isn’t switched on for this Scout server.");
     const projectId = o.project(req);
     if (!(await o.profiles.latest(projectId))) o.fail(422, "clarification_needed", "Build the business profile first. The interview adds to it.");
     if ((await calls.countToday(projectId)) >= o.limits.perProjectPerDay) o.fail(429, "budget_exceeded", "You’ve used today’s interview calls for this workspace. Try again tomorrow.");
@@ -195,8 +204,11 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
 
   app.get("/v1/onboarding/call", async (req) => {
     const projectId = o.project(req);
-    const used = await calls.countToday(projectId);
-    return { available: Boolean(provider), mode: provider?.mode ?? null, remaining: Math.max(0, o.limits.perProjectPerDay - used) };
+    const [used, recent] = await Promise.all([calls.countToday(projectId), provider && calls.latest(projectId)]);
+    const active = recent && (recent.status === "calling" || recent.status === "processing") &&
+      Date.now() - Date.parse(recent.createdAt) < 8 * 60_000 && (recent.channel === "phone" || recent.executionId || o.webhookSecret);
+    return { available: Boolean(provider && o.model), mode: provider?.mode ?? null, remaining: Math.max(0, o.limits.perProjectPerDay - used),
+      ...(active ? { active: publicView(recent) } : {}) };
   });
 
   app.post("/v1/onboarding/call/phone", async (req, reply) => {

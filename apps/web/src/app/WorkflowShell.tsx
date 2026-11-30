@@ -1,21 +1,23 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { AccountControls, AppBrand } from "./AccountGate";
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import "../styles/workflow.css";
 
 export function WorkflowShell({ page, research, children }: {
-  page: "profile" | "storyboard";
+  page: "profile" | "storyboard" | "onboarding";
   research?: ResearchLocation;
   children: ReactNode;
 }) {
+  const account = useContext(AccountControls);
   return (
-    <div className="creative-workspace">
+    <div className={page === "onboarding" ? "creative-workspace creative-onboarding" : "creative-workspace"}>
       <header className="creative-header">
-        <a href="/" className="creative-brand" aria-label="Scout home">Scout<span aria-hidden="true" /></a>
-        <nav aria-label="Workspace">
-          <a href={workflowHref("/app/profile", research)} aria-current={page === "profile" ? "page" : undefined}>Business profile</a>
+        <AppBrand />
+        {page !== "onboarding" && <nav aria-label="Workspace">
           <a href={workflowHref("/app", research)}>Research</a>
           {research && <a href={workflowHref("/app/storyboard", research)} aria-current={page === "storyboard" ? "page" : undefined}>Storyboard</a>}
-        </nav>
+        </nav>}
+        {account}
       </header>
       <main className="creative-main" id="main">{children}</main>
     </div>
