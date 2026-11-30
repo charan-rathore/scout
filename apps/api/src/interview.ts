@@ -224,7 +224,7 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
     if (!(await o.profiles.latest(projectId))) o.fail(422, "clarification_needed", "Build the business profile first. The interview adds to it.");
     const workspaceLimit = o.limits.perProjectPerDay;
     if (workspaceLimit > 0 && (await calls.countToday(projectId)) >= workspaceLimit) o.fail(429, "budget_exceeded", "You’ve used today’s interview calls for this workspace. Try again tomorrow.");
-    if ((await calls.countToday()) >= o.limits.perDay) o.fail(429, "budget_exceeded", "Scout has made all of today’s interview calls. Try again tomorrow.");
+    if (o.limits.perDay > 0 && (await calls.countToday()) >= o.limits.perDay) o.fail(429, "budget_exceeded", "Scout has made all of today’s interview calls. Try again tomorrow.");
     return calls.create(projectId, channel);
   }
 

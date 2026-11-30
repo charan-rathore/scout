@@ -141,6 +141,16 @@ describe("the interview routes (replay sample)", () => {
     }
   });
 
+  it("places any number of calls when both limits are 0", async () => {
+    const app = await make({ ...replayCalls, limits: { perProjectPerDay: 0, perDay: 0 } });
+    try {
+      await profile(app);
+      for (let i = 0; i < 5; i += 1) expect((await startPhone(app)).statusCode).toBe(201);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("says the interview is unavailable when no provider is configured", async () => {
     const app = await make({});
     try {
