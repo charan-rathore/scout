@@ -250,8 +250,8 @@ export function GitHubMark() {
 /* ------------------------------------------------------------------ hackathon badge */
 
 /**
- * The official marks go in /public/brand/ (scaler.svg, wispr-flow.svg) from each company's press kit.
- * Until a file is there, the name is set in plain type instead of an imitation of the logo.
+ * The official marks live in /public/brand/ (the Scaler wordmark, the Wispr Flow app mark), as
+ * supplied by the team. If a file is missing, the name is set in plain type instead.
  */
 function Mark({ src, name }: { src: string; name: string }) {
   const [ok, setOk] = useState(true);
@@ -263,9 +263,9 @@ export function MadeFor({ compact = false }: { compact?: boolean }) {
     <a className={`madefor ${compact ? "is-compact" : ""}`} href="https://www.scaler.com/" aria-label="Made for Build for Bharat, the Scaler and Wispr Flow hackathon">
       <span className="madefor-k">{compact ? "Built for Bharat" : "Made for Build for Bharat"}</span>
       <span className="madefor-marks">
-        <Mark src="/brand/scaler.svg" name="Scaler" />
+        <Mark src="/brand/scaler.png" name="Scaler" />
         <i aria-hidden>×</i>
-        <Mark src="/brand/wispr-flow.svg" name="Wispr Flow" />
+        <span className="madefor-wispr"><Mark src="/brand/wispr-flow.png" name="Wispr Flow" /><b>Wispr Flow</b></span>
       </span>
     </a>
   );

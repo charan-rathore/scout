@@ -167,11 +167,11 @@ button {
 .bird-eye {
   transform-box: fill-box;
   transform-origin: center;
-  animation: bird-blink 5.2s infinite;
+  animation: bird-blink 4.6s infinite;
 }
 @keyframes bird-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
+  0%, 44%, 49%, 90%, 94%, 97.5%, 100% { transform: scaleY(1); }
+  46.5%, 92%, 95.8% { transform: scaleY(0.08); }
 }
 .creative-brand {
   display: inline-flex !important;
@@ -184,31 +184,87 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .bird-eye { animation: none; }
 }
-.bird .bird-jaw {
+.bird.is-tappable { cursor: pointer; }
+.bird .bird-jaw, .bird .bird-face, .bird .bird-stance, .bird .bird-legs, .bird .bird-body, .bird .bird-shadow, .bird .bird-notes, .bird .bird-crest {
   transform-box: fill-box;
-  transform-origin: top center;
-  transition: transform 120ms ease-out;
 }
-.bird.is-chirp .bird-jaw {
-  animation: bird-jaw 0.32s ease-in-out 2;
+.bird .bird-jaw { transform-origin: top center; }
+.bird .bird-legs { transform-origin: top center; }
+.bird .bird-body { transform-origin: 50% 100%; }
+.bird .bird-shadow { transform-origin: center; }
+.bird .bird-crest { transform-origin: 50% 100%; }
+.bird .bird-tuft { transform-box: view-box; }
+.bird .bird-notes { opacity: 0; transform-box: view-box; }
+
+/* alive: breeze in the fur, glances, a sit-down now and then */
+.bird.is-alive .bird-tuft { animation: bird-fur 2.4s ease-in-out infinite; }
+@keyframes bird-fur {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(var(--amp, 8deg)); }
+  55% { transform: rotate(calc(var(--amp, 8deg) * 0.35)); }
+  75% { transform: rotate(calc(var(--amp, 8deg) * 0.8)); }
 }
-@keyframes bird-jaw {
-  50% { transform: translateY(1.6px) scaleY(1.5); }
+.bird.is-alive .bird-crest { animation: bird-crest 2.4s ease-in-out infinite; }
+@keyframes bird-crest {
+  0%, 100% { transform: rotate(-4deg); }
+  35% { transform: rotate(12deg); }
+  70% { transform: rotate(6deg); }
 }
-.bird .bird-bob {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: bird-bob 3.4s ease-in-out infinite;
+.bird.is-alive .bird-face { animation: bird-look 9s ease-in-out infinite; }
+@keyframes bird-look {
+  0%, 16% { transform: translateX(0); }
+  21%, 36% { transform: translate(-2.3px, -0.2px); }
+  41%, 52% { transform: translateX(0); }
+  57%, 72% { transform: translate(2.3px, -0.2px); }
+  77%, 100% { transform: translateX(0); }
 }
-.bird.is-chirp .bird-bob {
-  animation: bird-hop 0.36s ease-out 2;
+.bird.is-alive .bird-body { animation: bird-tilt 9s ease-in-out infinite; }
+@keyframes bird-tilt {
+  0%, 16% { transform: rotate(0deg); }
+  21%, 36% { transform: rotate(-4deg); }
+  41%, 52% { transform: rotate(0deg); }
+  57%, 72% { transform: rotate(4deg); }
+  77%, 100% { transform: rotate(0deg); }
 }
-@keyframes bird-bob {
-  50% { transform: scaleY(0.975) scaleX(1.012); }
+/* sit: legs fold away, the body settles and fluffs up; then it stands again */
+.bird.is-alive .bird-stance { animation: bird-sit 15s cubic-bezier(.4,0,.2,1) infinite; }
+.bird.is-alive .bird-legs { animation: bird-legs 15s cubic-bezier(.4,0,.2,1) infinite; }
+.bird.is-alive .bird-shadow { animation: bird-shadow 15s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes bird-sit {
+  0%, 58% { transform: translateY(0) scale(1); }
+  63%, 82% { transform: translateY(5.2px) scale(1.035, .985); }
+  86% { transform: translateY(-1px) scale(.99, 1.02); }
+  89%, 100% { transform: translateY(0) scale(1); }
 }
+@keyframes bird-legs {
+  0%, 57% { transform: scaleY(1); opacity: 1; }
+  62%, 83% { transform: scaleY(.05); opacity: 0; }
+  87%, 100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes bird-shadow {
+  0%, 58% { transform: scale(1); opacity: .26; }
+  63%, 82% { transform: scale(1.14, 1.25); opacity: .34; }
+  89%, 100% { transform: scale(1); opacity: .26; }
+}
+/* hovering wakes it up: it stands */
+.bird.is-alive:hover .bird-stance, .bird.is-alive:hover .bird-legs, .bird.is-alive:hover .bird-shadow { animation-play-state: paused; }
+
+/* sing */
+.bird.is-chirp .bird-jaw { animation: bird-jaw .22s ease-in-out 4; }
+@keyframes bird-jaw { 50% { transform: translateY(1.4px) scaleY(1.7); } }
+.bird.is-chirp .bird-stance { animation: bird-hop .5s cubic-bezier(.3,0,.3,1) 2; }
+.bird.is-chirp .bird-legs { animation: none; }
 @keyframes bird-hop {
-  40% { transform: translateY(-3px) scaleY(1.03); }
+  0%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(1px) scale(1.04, .95); }
+  50% { transform: translateY(-3.6px) scale(.97, 1.04); }
+}
+.bird.is-chirp .bird-notes { animation: bird-notes 1.1s ease-out 1; }
+@keyframes bird-notes {
+  0% { opacity: 0; transform: translateY(3px) scale(.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-5px) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bird .bird-bob, .bird.is-chirp .bird-jaw, .bird.is-chirp .bird-bob { animation: none; }
+  .bird .bird-tuft, .bird .bird-crest, .bird .bird-face, .bird .bird-body, .bird .bird-stance, .bird .bird-legs, .bird .bird-shadow, .bird.is-chirp .bird-jaw { animation: none !important; }
 }

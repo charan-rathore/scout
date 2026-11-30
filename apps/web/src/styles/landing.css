@@ -291,6 +291,9 @@
   color: var(--ink);
   letter-spacing: -0.01em;
 }
+.madefor-marks img[src*="scaler"] { height: 15px; }
+.madefor-wispr { display: inline-flex; align-items: center; gap: 6px; }
+.madefor-wispr img { height: 22px; border-radius: 6px; }
 .madefor-marks i {
   font-style: normal;
   color: var(--ink-3);
@@ -3798,4 +3801,64 @@
   border-radius: 50%;
   transform: none;
   box-shadow: -10px 12px 0 -3px #fffdf6, -10px 12px 0 -0.5px #1c0b12;
+}
+
+/* v6: the skater's voice sits beside his head, never on his face. Anchored at the bottom corner
+   nearest the head; a thought drifts in word by word, a spoken line pops in a little faster. */
+.sk-bubble p {
+  translate: 0 -100%;
+  transform-origin: 0% 100%;
+  max-width: 280px;
+}
+.sk-bubble[data-side="l"] p {
+  translate: -100% -100%;
+  transform-origin: 100% 100%;
+}
+.sk-bubble p::after { left: 18px; }
+.sk-bubble[data-side="l"] p::after { left: auto; right: 18px; transform: skewX(35deg); box-shadow: -4px 3px 0 #1c0b12; border-right: 0; border-left: 2.5px solid #1c0b12; }
+.sk-bubble.is-think p {
+  background: #fffdf6;
+  color: #3a2a30;
+  font-weight: 500;
+  border-style: solid;
+  border-width: 2px;
+  box-shadow: 3px 4px 0 rgba(28, 11, 18, 0.85);
+}
+/* trailing puffs lead down toward the head */
+.sk-bubble.is-think p::after,
+.sk-bubble.is-think[data-side="l"] p::after {
+  left: -4px;
+  right: auto;
+  bottom: -20px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1c0b12;
+  border-radius: 50%;
+  transform: none;
+  box-shadow: -11px 13px 0 -3px #fffdf6, -11px 13px 0 -1px #1c0b12;
+}
+.sk-bubble.is-think[data-side="l"] p::after {
+  left: auto;
+  right: -4px;
+  box-shadow: 11px 13px 0 -3px #fffdf6, 11px 13px 0 -1px #1c0b12;
+}
+.sk-bubble p span {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+  animation: sk-word 0.5s var(--out) forwards;
+}
+.sk-bubble.is-think p span {
+  animation: sk-thought 0.9s ease-out forwards;
+}
+@keyframes sk-word {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sk-thought {
+  from { opacity: 0; filter: blur(4px); transform: translate(-4px, 4px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-bubble p span { animation: none; opacity: 1; }
 }

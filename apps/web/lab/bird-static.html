@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0">
+<div id="r"></div>
+<script type="module">
+import React from "react"; import { createRoot } from "react-dom/client";
+import { Bird } from "/src/landing/Bird.tsx";
+createRoot(document.getElementById("r")).render(React.createElement(Bird, { size: 512, alive: false, blink: false, singOnClick: false }));
+</script></body></html>

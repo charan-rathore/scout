@@ -168,7 +168,7 @@ const OLLIE_LEN = 0.95;
 
 /* ------------------------------------------------------------------ the rig */
 
-export type Gesture = "point" | "headphones" | "wave";
+export type Gesture = "point" | "headphones" | "wave" | "think" | "present";
 
 export interface LineSkater {
   /** Advance by dt seconds at a signed speed (world px/s). */
@@ -236,7 +236,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   // state
   let t = 0, phase = 0, push = 0, wheel = 0, ollieAt = -1, flipKind: "ollie" | "kickflip" = "ollie";
   // gesture weights ease toward their targets, so every change of pose is a motion, not a cut
-  const gw = { point: 0, headphones: 0, wave: 0 };
+  const gw = { point: 0, headphones: 0, wave: 0, think: 0, present: 0 };
   let gWant = new Set<Gesture>();
   const str = [v(0, 0), v(0, 0)], strV = [v(0, 0), v(0, 0)]; // hoodie strings on springs
   let lastNeck = v(0, 0);
@@ -375,6 +375,13 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     const pw = ease(gw.point);
     const pointAt = add(shoulder, rot(v(UPPER + FORE - 3, 0), -0.62 + Math.sin(t * 2.2) * 0.03));
     hn = mix2(hn, pointAt, pw);
+    // present: the near hand held out forward, palm up, as if to say "say it here"
+    const prw = ease(gw.present);
+    const presentAt = add(shoulder, rot(v(UPPER + FORE - 5, 0), -0.1 + Math.sin(t * 3.1) * 0.05));
+    hn = mix2(hn, presentAt, prw * (1 - pw));
+    // think: the near hand comes up under the chin, with a slow tap
+    const thw = ease(gw.think);
+    hn = mix2(hn, H([7 + Math.sin(t * 4) * 0.8, -1]), thw * (1 - pw) * (1 - prw));
     // headphones: the near hand goes to the ear on the way on and off (a bell curve over the transition)
     const reach = Math.sin(Math.PI * clamp(gw.headphones)) ** 2;
     hn = mix2(hn, H([-2, 12]), reach * (1 - pw));
@@ -437,7 +444,7 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     update(dt, spd) {
       dt = Math.min(dt, 0.05);
       t += dt;
-      for (const g of ["point", "headphones", "wave"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
+      for (const g of ["point", "headphones", "wave", "think", "present"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
       const sp = Math.abs(spd);
       wheel += (sp * dt) / 4.3;
       // push weight eases toward 1 while there's speed to keep up; a push always finishes its stroke

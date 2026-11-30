@@ -59,19 +59,20 @@ const TAPE: Array<[string, string]> = [
   ["BRIEF", "9 SOURCES"],
   ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
 ];
-/** The skater's part in each chapter: a gesture, a line in a speech bubble, and the trick on the way in. */
 /**
- * Each chapter: land the trick, take the headphones off to the neck, show or say the line, then put
- * them back on and ride on. `think` makes it a thought cloud instead of a speech balloon.
+ * The skater's part in each chapter, told like a comic. After the trick he first thinks the line
+ * (headphones on, hand at his chin, the words drifting in beside his head), then slides the
+ * headphones down to his neck and says it out loud with a gesture, then puts them back on and rides.
  */
-const ACT: Array<{ g: Gesture | null; say: string; trick: "ollie" | "kickflip"; think?: boolean }> = [
-  { g: "point", say: "Wait. That opening!", trick: "ollie" },
-  { g: null, say: "Bas bol do.", trick: "ollie", think: true },
-  { g: "point", say: "Every card has a receipt.", trick: "ollie" },
-  { g: null, say: "Under ₹1,500? Kickflip.", trick: "kickflip" },
-  { g: "wave", say: "Brief's ready. Shoot at 11!", trick: "ollie" },
+const ACT: Array<{ think: string; say: string; g: Gesture | null; trick: "ollie" | "kickflip" }> = [
+  { think: "Hmm… yeh opening kaafi interesting hai.", say: "Scout, find ads like this one.", g: "point", trick: "ollie" },
+  { think: "Type all of that out? Nah.", say: "Bas bol do. Just say it.", g: "present", trick: "ollie" },
+  { think: "But is any of it true?", say: "Every card has a receipt. Tap one.", g: "point", trick: "ollie" },
+  { think: "Too pricey for my buyers…", say: "Under ₹1,500. Keep the rest.", g: "present", trick: "kickflip" },
+  { think: "Okay. I know what to shoot.", say: "Brief's ready. Shoot at 11!", g: "wave", trick: "ollie" },
 ];
-const HOLD_MS = 3600;
+const THINK_MS = 2600;
+const HOLD_MS = 3400;
 const TAPE_D = "M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480";
 const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
@@ -117,7 +118,7 @@ export function CameraStory() {
   const printer = useRef<SVGGElement>(null);
   const zoom = useRef(1);
   const bubble = useRef<HTMLDivElement>(null);
-  const [talking, setTalking] = useState(false);
+  const [voice, setVoice] = useState<"off" | "think" | "say">("off");
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -158,7 +159,7 @@ export function CameraStory() {
     const track = rideTrack(tapePath);
     let shown = 0;
     const sk = new Damped([KEYS[0]!.x]);
-    let facing = 1, beat1 = 0, beat2 = 0;
+    let facing = 1, beat1 = 0, beat2 = 0, beat3 = 0, side = 1;
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -213,7 +214,7 @@ export function CameraStory() {
       }
       if (track) {
         // keep clear of the evidence: once the cards are on the table, ride on their right
-        const lane = ch >= 2 ? 0.94 : 0.78;
+        const lane = ch >= 2 ? 0.91 : 0.78;
         const want = Math.min(headX - 110, x + (railW + lane * (innerWidth - railW) - ax) / z);
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
@@ -223,7 +224,14 @@ export function CameraStory() {
         skate.update(reduced ? 0 : dt, reduced ? 0 : speed);
         rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.4 * facing).toFixed(2)} 1.4)`);
         // the comic bubble rides above the head, on the side the skater faces
-        if (bubble.current) bubble.current.style.transform = `translate(${(at.x + (facing > 0 ? 30 : -30)).toFixed(1)}px, ${(at.y - 250).toFixed(1)}px)`;
+        // the thought or the line sits beside his head, never over his face, on the side with room
+        if (bubble.current) {
+          const r = rg.getBoundingClientRect();
+          const want = r.left + r.width / 2 > innerWidth * 0.62 ? -1 : 1;
+          side = want;
+          bubble.current.dataset.side = side < 0 ? "l" : "r";
+          bubble.current.style.transform = `translate(${(at.x + side * 46).toFixed(1)}px, ${(at.y - 232).toFixed(1)}px)`;
+        }
         roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
@@ -236,15 +244,22 @@ export function CameraStory() {
           // after the landing: headphones down to the neck, then the gesture and the line
           clearTimeout(beat1);
           clearTimeout(beat2);
+          clearTimeout(beat3);
+          // first the thought, headphones still on
           beat1 = window.setTimeout(() => {
-            skate.gesture(act.g ? ["headphones", act.g] : ["headphones"]);
-            setTalking(true);
+            skate.gesture("think");
+            setVoice("think");
           }, 760);
-          // then headphones back on, and ride
+          // then the headphones come down and he says it, with a gesture
           beat2 = window.setTimeout(() => {
+            skate.gesture(act.g ? ["headphones", act.g] : ["headphones"]);
+            setVoice("say");
+          }, 760 + THINK_MS);
+          // then headphones back on, and ride
+          beat3 = window.setTimeout(() => {
             skate.gesture(null);
-            setTalking(false);
-          }, 760 + HOLD_MS);
+            setVoice("off");
+          }, 760 + THINK_MS + HOLD_MS);
         }
         setChapter((lastCh = ch));
       }
@@ -260,6 +275,7 @@ export function CameraStory() {
       skate.root.remove();
       clearTimeout(beat1);
       clearTimeout(beat2);
+      clearTimeout(beat3);
     };
   }, [reduced]);
 
@@ -338,8 +354,12 @@ export function CameraStory() {
             <g ref={rider} />
           </svg>
 
-          <div className={`sk-bubble ${ACT[chapter]!.think ? "is-think" : ""} ${talking ? "on" : ""}`} ref={bubble} aria-hidden>
-            <p key={chapter}>{ACT[chapter]!.say}</p>
+          <div className={`sk-bubble ${voice === "think" ? "is-think" : ""} ${voice !== "off" ? "on" : ""}`} ref={bubble} aria-hidden>
+            <p key={`${chapter}-${voice}`}>
+              {(voice === "say" ? ACT[chapter]!.say : ACT[chapter]!.think).split(" ").map((w, i) => (
+                <span key={i} style={{ animationDelay: `${(i * (voice === "say" ? 0.09 : 0.16)).toFixed(2)}s` }}>{w} </span>
+              ))}
+            </p>
           </div>
 
           {/* 2. what you said */}

@@ -57,7 +57,7 @@ function audio(): AudioContext | null {
 
 /** Kinds: tick = UI hover/step, pop = board leaves the ground, land = wheels hit, done = run finished. */
 /** flip = a card turning over, key = a soft keystroke, print = the receipt printer, whoosh = a chapter change, headphones = a soft thump. */
-export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh" | "chirp";
+export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh" | "chirp" | "song";
 
 export function play(kind: Sound, gain = 1) {
   if (!on) return;
@@ -131,6 +131,51 @@ export function play(kind: Sound, gain = 1) {
     g.gain.value = 0.1 * gain;
     src.connect(f).connect(g).connect(out);
     src.start(t);
+  }
+  if (kind === "song") {
+    // a robin's phrase: a clear opening note, a quick trill, then a twisting tail. Three variants so
+    // repeated clicks don't sound like a recording.
+    const syl = (at: number, f0: number, f1: number, f2: number, dur: number, vol: number, vib = 0) => {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f0, at);
+      o.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.45);
+      o.frequency.exponentialRampToValueAtTime(f2, at + dur);
+      if (vib) {
+        const l = a.createOscillator();
+        const lg = a.createGain();
+        l.frequency.value = vib;
+        lg.gain.value = f1 * 0.06;
+        l.connect(lg).connect(o.frequency);
+        l.start(at);
+        l.stop(at + dur + 0.02);
+      }
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol * gain, at + 0.01);
+      g.gain.setValueAtTime(vol * gain * 0.8, at + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(out);
+      o.start(at);
+      o.stop(at + dur + 0.02);
+    };
+    const v = Math.floor(Math.random() * 3);
+    let at = t;
+    if (v === 0) {
+      syl(at, 3100, 3600, 3400, 0.16, 0.06); at += 0.2;
+      for (let i = 0; i < 5; i++) { syl(at, 4200, 5600, 4000, 0.045, 0.05); at += 0.058; }
+      syl(at + 0.05, 2900, 4800, 3300, 0.14, 0.06, 32);
+    } else if (v === 1) {
+      syl(at, 2600, 4400, 3900, 0.09, 0.06); at += 0.12;
+      syl(at, 2700, 4700, 4200, 0.09, 0.06); at += 0.14;
+      for (let i = 0; i < 4; i++) { syl(at, 5200, 3600, 3400, 0.04, 0.045); at += 0.052; }
+      syl(at + 0.04, 3600, 5400, 2800, 0.18, 0.055, 26);
+    } else {
+      syl(at, 4800, 3200, 3000, 0.11, 0.055); at += 0.14;
+      syl(at, 3000, 5000, 4600, 0.08, 0.06); at += 0.12;
+      for (let i = 0; i < 6; i++) { syl(at, 3900 + (i % 2) * 900, 4600, 4100, 0.035, 0.045); at += 0.045; }
+      syl(at + 0.05, 3300, 4300, 4000, 0.2, 0.05, 40);
+    }
   }
   if (kind === "chirp") {
     // a small songbird: three quick upward sweeps with a falling tail, a little vibrato
