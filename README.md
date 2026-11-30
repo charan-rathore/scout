@@ -2,30 +2,87 @@
 
 **Turn what you notice into what you know.**
 
-A voice-first creative research workspace for Indian small businesses, independent creators and marketers. Notice an interesting advertisement, speak about it, investigate the evidence and change direction without restarting the research.
+A voice-first creative intelligence workspace for Indian small businesses and independent marketers. Notice an ad, speak your curiosity, find the evidence, change your mind and turn what you learned into a creative brief.
 
-Built for **Scaler × Wispr Flow — Build for Bharat** (Livelihoods and small business).
+[Try Scout](https://scout-cloud.vercel.app/) · [Workspace](https://scout-cloud.vercel.app/app) · [Architecture](docs/architecture.md) · [Evals](#evals) · [Run locally](#quick-start)
 
 [![CI](https://github.com/charan-rathore/scout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-rathore/scout/actions/workflows/ci.yml)
 
-[Quick start](#quick-start) · [Demo](#try-the-voice-workflow) · [Architecture](#architecture) · [Verification](#verification) · [Contributing](CONTRIBUTING.md)
+Built for **Scaler × Wispr Flow — Build for Bharat**, Livelihoods and Small Business.
 
-> Prototype status: the default is **replay mode with synthetic, labelled evidence**. The core workflow is implemented; real microphone accuracy, full live-provider coverage and end-to-end media alignment are not yet established. The public site and `evals/fixtures/captured-sunscreen.json` replay **real Treg responses recorded on 2026-11-30** (Meta ads, Reddit posts, Amazon.in prices), still labelled as replay; a keyless local run uses the invented sample. See [current status and backlog](plan.md).
+> **Prototype:** the local keyless demo uses labelled synthetic evidence; the hosted app can replay real recorded Treg responses (30 November 2026) or run live when configured. The mode badge is authoritative. Full media indexing and real-microphone accuracy remain open. [Current status](plan.md) · [Engineering handoff](docs/handoff.md).
 
-## Start here
+## The problem
 
-| I want to… | Where to go |
-|---|---|
-| Try Scout | [Current demo](https://scout-cloud.vercel.app/) or the local quick start below |
-| Understand the architecture | [Architecture](docs/architecture.md) and [engineering decisions](docs/decisions.md) |
-| Contribute a change | [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [living plan](plan.md) |
-| Run or migrate hosting | [Hosted cloud](docs/hosted-cloud.md), [shared deployment migration](docs/shared-deployment.md) |
-| Evaluate voice and research | [Verification](docs/verification.md), [voice research and adoption](docs/voice-research.md) |
-| Record a demo | [Demo script](docs/demo.md) and [handoff](docs/handoff.md) |
+A skincare business owner in Jaipur sees an ad about sunscreen white cast. To work out whether the idea is worth trying, she needs to save the ad, search competing creatives, read customer conversations, check prices and assemble a brief. A change in direction can mean doing much of that again.
 
-## Why Scout
+Scout is for people who conduct this kind of research themselves, without a dedicated intelligence team. India's [MSME digitalisation study](https://indiasmeforum.org/digishaastra/assets/docs/Final-META-Report-Card-2025.pdf) and [Internet in India 2024](https://www.iamai.in/research/internet-india-2024-kantariamai-report) provide context for the digital-tool and language-access opportunity; neither is a measure of Scout's demand.
 
-A small business owner notices a competitor's creative, speaks an observation, and gets source-linked research. When the owner changes the price limit or market, Rewind preserves compatible evidence instead of starting over. A creative brief or storyboard turns that research into a concrete next step. The paid-value hypothesis is recurring research effort saved, not guaranteed advertising performance.
+## How it feels
+
+| Say it | See it | Change it |
+| :--- | :--- | :--- |
+| “Yeh opening interesting hai. Find similar Indian sunscreen ads and see what customers say about white cast.” | Evidence cards with source links, a research receipt and proposed creative direction. | “Actually, under ₹500, but keep the customer research.” Scout retains the applicable work and refreshes the affected searches. |
+
+Use Wispr Flow on a supported device: focus Scout's input, activate Flow, dictate and submit the resulting text. Or use Scout's own microphone and spoken responses, with Hindi and Indian English controls. [Voice and integrations](docs/voice-and-integrations.md). Real-device Wispr verification is a separate acceptance gate.
+
+Try the [workspace](https://scout-cloud.vercel.app/app?demo=sunscreen) or follow the [walkthrough script](docs/demo.md). Inspect actual desktop and mobile captures in the [verified Docker CI artifact](https://github.com/charan-rathore/scout/actions/runs/46417301189/artifacts/15376428248) (GitHub may require sign-in; artifacts expire).
+
+## How an investigation flows
+
+```mermaid
+flowchart LR
+  A["1 · Wispr / mic / text"] --> B["2 · Context + intent compiler"]
+  B --> C["3 · Rewind: scope and revision"]
+  C --> D["4 · Research executor"]
+  D --> E["5 · Treg / replay"]
+  E --> C
+  C <--> F[("Postgres / PGlite")]
+  C --> G["6 · Evidence and receipts"]
+  G --> H["7 · Brief / storyboard"]
+  H --> I["8 · Export"]
+  G -->|"Spoken correction"| B
+  M["Offline media worker"] --> N["Fingerprint JSON"]
+```
+
+1. Capture context and express an observation.
+2. The compiler proposes a typed operation; rules validate constraints.
+3. Rewind commits an immutable scope and plans which tasks to run or reuse.
+4. Research gathers ads, discussions and price listings within a call budget.
+5. Evidence keeps its original URL, provider, retrieval time and live/replay label.
+6. Inspect the findings, correct the scope, or restore a previous revision.
+7. Generate a source-linked brief or storyboard; export Markdown, Obsidian or configured Google Docs.
+
+Media Fingerprint is an offline WhisperX/FFmpeg worker, not yet a complete hosted indexing service. Phone onboarding, image generation and reel rendering have additional dependencies and independent live-verification gates. See [architecture](docs/architecture.md), [handoff](docs/handoff.md) and [render setup](docs/render.md).
+
+## What makes Scout different
+
+- **A correction is an operation, not another blank prompt.** Rewind preserves previous versions and uses explicit dependencies to plan the next run.
+- **Sources are inspectable.** Observations, anecdotal customer discussions, inferred patterns and proposed experiments are different things. Public ad presence is not evidence of profitable performance.
+- **Research remains portable.** Markdown, Obsidian vaults and optional Google Docs exports retain references to the investigation.
+- **Voice is a workflow, not just a microphone.** Natural correction, clarification and restoration use the same structured backend whether the input is dictated or typed.
+
+## Evals
+
+These are internal regression and replay results, not independent market or customer benchmarks.
+
+| Scenario (recorded replay fixture) | Planned provider calls |
+| :--- | ---: |
+| Full rerun with price constraint | 3 |
+| Incremental price revision | 2 |
+| Restore previous revision | 0 |
+
+Run the same workload:
+
+```bash
+pnpm demo:replay evals/fixtures/captured-sunscreen.json
+```
+
+The fixture contains trimmed recorded Meta, Reddit and Amazon.in responses, not new live calls. The reduction is for this scenario; the initial run, voice, cache freshness and other operating costs still matter.
+
+[Round 2 CI baseline](https://github.com/charan-rathore/scout/actions/runs/46412525914) at `7bbe000` passed 402 Vitest tests across 41 files, five Python tests, typecheck, production build and packaged browser smoke. [Judge Compose CI](https://github.com/charan-rathore/scout/actions/runs/46417301189) on the SUB-02 branch passed the keyless Docker and desktop/mobile smoke path. For the latest results, read [Actions](https://github.com/charan-rathore/scout/actions).
+
+The evaluation approach draws on precise dependency caching, incremental build systems, provenance and WhisperX alignment research. See [research foundations](docs/research.md), [verification guide](docs/verification.md) and [intent cases](evals/intent/cases.json). Real microphone accuracy, independently labelled real-media alignment, customer time savings and paid adoption are not established by these tests.
 
 ## Quick start
 
@@ -39,87 +96,13 @@ docker compose up --build
 
 Open [the sunscreen demo](http://localhost:8080/app?demo=sunscreen) in Chrome or Edge. Wait for the API to become healthy. The database persists in a Docker volume. Stop the stack with `docker compose down`; do not add `-v` unless you intentionally want to delete its stored data.
 
-## Try the voice workflow
 
-1. Open the demo and allow microphone access. The sample advertisement context is preselected.
-2. Tap **Tap and speak**: “Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.”
-3. Inspect the evidence cards and listen to Scout's summary. Replay evidence is explicitly labelled and synthetic links are not real sources.
-4. Say “Actually, focus on products below ₹500, but keep the earlier customer research.” Or, in Hindi: “असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो”.
-5. Inspect the changes, then say “Go back to the original” to restore an earlier revision. Make a brief or export the knowledge as an Obsidian vault.
+Open the ask box and try the three commands:
+- “Find similar Indian sunscreen ads and check whether customers complain about white cast.”
+- “Actually, focus on products below ₹500, but keep the earlier customer research.”
+- “Go back to the original.”
 
-Voice runs through the AI ladder described under [AI](#ai): with a Sarvam key or the Scout cloud the browser records a clip and Sarvam transcribes it (any browser, including phones); otherwise it uses the browser's own speech recognition and synthesis (Hindi or Indian English). Typing and dictating into the focused text field with Wispr Flow are alternatives. No Wispr developer API is required. Browser speech recognition may send audio to the browser vendor; Scout does not store that audio. Microphone access, network and installed speech voices vary by device.
-
-[Full demo script and fallbacks](docs/demo.md).
-
-## AI
-
-Scout is AI-native and still starts with no keys. Each AI feature is served from the first tier that works:
-
-| Tier | When | Serves |
-|---|---|---|
-| **Own key** | `SARVAM_API_KEY` is set | Saaras v4 speech to text, Bulbul v3 speech, Sarvam-105B understanding, called directly |
-| **Scout cloud** | no key, `SCOUT_AI_GATEWAY_URL` set | the same calls, forwarded to a hosted Scout API that holds the keys (rate-limited, audio not stored) |
-| **Offline** | neither, or both unreachable | browser speech, the rule compiler, recorded replay data |
-
-A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*, *Offline mode*). A failing tier is skipped for 30 seconds and the next one takes over, so nothing breaks mid-demo. Server speech works in any browser, including phones; browser speech needs Chrome or Edge.
-
-`docker compose up` points a keyless install at the hosted Scout cloud by default (the badge reads *AI · Scout cloud*; audio is sent there, rate-limited and not stored). To disable the hosted AI gateway, run `SCOUT_AI_GATEWAY_URL= docker compose up`; browser speech may still use its vendor's online service. Or use your own key: `SARVAM_API_KEY=… docker compose up --build`. How the cloud is run: [docs/hosted-cloud.md](docs/hosted-cloud.md).
-
-## Voice
-
-| | |
-|---|---|
-| **Speech in** | With AI available: Sarvam Saaras v4 on a recorded clip (stops when you stop speaking, live level meter; works on any browser). Otherwise the browser's SpeechRecognition (Chrome/Edge) with live transcript. Hindi (`hi-IN`) or Indian English (`en-IN`) switch; optional *send when I stop*. |
-| **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
-| **Speech out** | Bulbul v3 (Sarvam) audio when AI is available, otherwise the device voice via speechSynthesis. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
-| **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
-| **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
-
-## Phone
-
-Scout can take a phone call: a Bolna voice agent (Sarvam speech, Sarvam-105B) talks to the caller and calls `POST /v1/phone/ask` mid-call. Sessions are signed per call, there is no public "create session" endpoint, and the call script is a dry run that refuses to dial between 22:00 and 08:00 IST. Setup and safety: [docs/phone.md](docs/phone.md).
-
-## Architecture
-
-```mermaid
-flowchart LR
-    UI["Web workspace / voice input"] --> API["Fastify API"]
-    API --> C["Intent compiler"]
-    C --> R["Rewind"]
-    R <--> DB[("Postgres / PGlite")]
-    R --> E["Research executor"]
-    E --> P["Replay fixtures / Treg"]
-    E --> R
-    R --> UI
-    R --> X["Brief / Obsidian / Google Docs"]
-    M["Offline media worker"] --> F["Fingerprint JSON"]
-```
-
-| Component | Responsibility |
-| --- | --- |
-| Intent compiler | Convert spoken or typed instructions into validated create, revise, restore or export operations; ask for clarification when needed. |
-| Rewind | Immutable revision history, scope-dependent research reuse and stale-result protection. |
-| Research executor | Bounded provider calls, deduplication, cache and provenance. |
-| Media Fingerprint | Offline FFmpeg / WhisperX pipeline and timestamped segmentation; the API integration is not yet implemented. |
-| Exports | Source-linked Markdown and Obsidian vault; optional Google Docs integration. |
-
-The compiler proposes operations; deterministic code owns state. See [architecture and trust boundaries](docs/architecture.md).
-
-## Repository map
-
-| Path | Purpose |
-| --- | --- |
-| [apps/web](apps/web) | Vite / React interface, browser voice, research canvas |
-| [apps/api](apps/api) | Fastify routes, database bootstrap and exports |
-| [packages/contracts](packages/contracts) | Shared Zod schemas and types |
-| [packages/compiler](packages/compiler) | Intent rules, speech normalisation and model guard |
-| [packages/rewind](packages/rewind) | Revision state, dependency planning and SQL store |
-| [packages/research](packages/research) | Provider adapters, executor, evidence and synthesis |
-| [packages/exports](packages/exports) | Brief and portable vault formats |
-| [workers/media](workers/media) | Offline Python media processing and segmentation tests |
-| [supabase/migrations](supabase/migrations) | Database schema and RLS migrations |
-| [evals](evals), [scripts](scripts) | Intent cases, replay benchmark and browser smoke test |
-| [docs](docs), [plan.md](plan.md) | Architecture, decisions, status, ownership and run log |
+Inspect source cards and the revision history. Export a brief or a vault. If microphone access is blocked, use Wispr dictation or text. The [voice guide](docs/voice-and-integrations.md) explains the AI ladder and privacy.
 
 ## Development
 
@@ -147,6 +130,7 @@ python -m pytest
 ```
 
 Full ASR additionally needs FFmpeg and the optional `[asr]` dependencies; model downloads and hardware requirements are separate.
+
 
 ### Environment variables and API keys
 
@@ -178,27 +162,32 @@ The default [Docker Compose file](docker-compose.yml) forwards the core research
 
 The hosted public demo is not a proof of production tenant isolation. Keep paid services bounded and private data out of anonymous demonstrations. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
 
-## Verification
 
-Read the [current Actions runs](https://github.com/charan-rathore/scout/actions) and [living plan](plan.md) before quoting test counts. Historical results below are scoped to their original commits; they are not claims about the current deployment.
+## Repository map
 
-| Evidence | Scope |
-| --- | --- |
-| [Round 2 baseline CI](https://github.com/charan-rathore/scout/actions/runs/46412525914) | 402 Vitest tests across 41 files, Python, typecheck/build and packaged Chromium smoke passed at `7bbe000`; not a real-microphone or live-provider test. |
-| [Baseline CI run](https://github.com/charan-rathore/scout/actions/runs/46293550222) | Typecheck, Vitest, production web build, replay benchmark and Python segmentation tests on commit `331e4e0`. |
-| Replay benchmark | 2 simulated provider calls for the price revision versus 3 for a full rerun; restore plans 0. This is synthetic, not measured live savings. |
-| Scripted browser speech | Team run log reports 22 checks; tests replace recognition and synthesis, so they verify wiring, not real speech accuracy. |
-| Live Treg | The team recorded real Meta, Reddit and Amazon.in responses on 30 November; see PROV-01/03 in [plan.md](plan.md). Browser live journey remains a separate check. |
-| Media Fingerprint | Segmentation / CLI implemented; WhisperX on authorised real media and API indexing remain unverified. |
+| Path | What lives there |
+| :--- | :--- |
+| [apps/web](apps/web) | Vite/React: landing, onboarding, research workspace, storyboards |
+| [apps/api](apps/api) | Fastify: routes, authentication, integrations, background execution |
+| [packages/contracts](packages/contracts) | Zod contracts shared across applications |
+| [packages/compiler](packages/compiler) | Speech normalisation, intent rules and model guard |
+| [packages/rewind](packages/rewind) | Revisions, dependency planning, applicability and storage |
+| [packages/research](packages/research) | Provider adapters, response cache, executor and synthesis |
+| [packages/onboarding](packages/onboarding) | Business-profile extraction and evidence verification |
+| [packages/creative](packages/creative) | Grounded storyboard, media and reel planning |
+| [packages/exports](packages/exports) | Briefs, spoken summaries and portable knowledge |
+| [workers/media](workers/media) | Offline Python/WhisperX processing |
+| [supabase/migrations](supabase/migrations) | SQL schema, migrations and access policies |
+| [evals](evals), [scripts](scripts) | Fixtures, evaluation and reproducible tooling |
+| [deploy](deploy), [.github](.github) | Container routing, CI and PR governance |
+| [docs](docs/README.md), [plan.md](plan.md) | Documentation index and authoritative living plan |
 
-The Round 1 impact targets are hypotheses, not achieved results. For the commands, regression scenarios and remaining release gates, see [verification guide](docs/verification.md). The [Actions page](https://github.com/charan-rathore/scout/actions) is the source for current CI status.
+## Built with
+
+[Wispr Flow](https://wisprflow.ai/) for dictation · [Sarvam](https://docs.sarvam.ai/) for native voice and understanding · [Treg](https://treg.to/) for external research · [Supabase](https://supabase.com/) for persistent storage · [Vercel](https://vercel.com/) for hosting · [Composio](https://composio.dev/) and [Obsidian](https://obsidian.md/) for delivery · optional [Bolna](https://www.bolna.ai/) phone channel and Gemini media generation. See [provider and licensing notes](docs/providers-and-licensing.md).
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [plan.md](plan.md). Claim one backlog item, work on a separate branch, attach reproducible verification and update the run log. Do not merge before the required checks and independent review pass.
+Start with [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [plan.md](plan.md). Claim an item, create a separate branch, verify the behaviour and open a focused PR. Never merge around failed checks or independent review. Use the [documentation index](docs/README.md) to find the relevant subsystem runbook.
 
-Design and architecture: [design system](docs/design-system.md) · [decisions](docs/decisions.md) · [architecture](docs/architecture.md).
-
-## Licence
-
-[MIT](LICENSE). Third-party code, model weights and source media have separate terms; see [providers and licensing](docs/providers-and-licensing.md).
+[MIT licence](LICENSE). Third-party code, models and media have separate terms.

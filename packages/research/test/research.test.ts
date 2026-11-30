@@ -269,6 +269,47 @@ describe("executor budgets", () => {
   });
 });
 
+describe("evidence publication failure", () => {
+  it.each([
+    ["memory", true],
+    ["memory", false],
+    ["pglite", true],
+    ["pglite", false],
+  ] as const)("reports failed/partial research on %s (all writes fail: %s)", async (backend, all) => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { SqlStore, coreMigrationSql, pgliteClient } = await import("@scout/rewind");
+    const db = backend === "pglite" ? new PGlite() : undefined;
+    try {
+      if (db) await db.exec(coreMigrationSql());
+      const store = db ? new SqlStore(pgliteClient(db as never)) : new MemoryStore();
+      const rw = new Rewind(store);
+      const c = await rw.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+      const run = await rw.startRun(c.investigation.id, 1, "replay");
+      const provider = new ReplayProvider(fixture);
+      const persist = store.recordTaskResult.bind(store);
+      vi.spyOn(store, "recordTaskResult").mockImplementation(async (record) => {
+        if (record.ok && (all || record.kind === "comparable_ads")) throw new Error("storage temporarily unavailable");
+        return persist(record);
+      });
+      const events: ScoutEvent[] = [];
+      const result = await executePlan({ rewind: rw, provider, projectId: P, run, scope: c.revision.scope, plan: c.revision.plan, emit: (event) => events.push(event) });
+      expect(result.status).toBe(all ? "failed" : "partial");
+      expect(result.stats.failures).toBe(all ? 2 : 1);
+      expect(result.errors).toHaveLength(all ? 2 : 1);
+      expect(provider.calls).toBe(2);
+      expect((await rw.getRun(run.id))?.status).toBe(result.status);
+      expect(events.at(-1)).toMatchObject({ type: "run.finished", payload: { status: result.status } });
+      const records = await store.taskResults(c.investigation.id);
+      expect(records.filter((record) => !record.ok)).toHaveLength(all ? 2 : 1);
+      const view = await rw.view(P, c.investigation.id);
+      expect(view.evidence.some((ev) => ev.taskKind === "comparable_ads")).toBe(false);
+      expect(view.evidence.some((ev) => ev.taskKind === "consumer_discussions")).toBe(!all);
+    } finally {
+      await db?.close();
+    }
+  });
+});
+
 describe("SqlResponseCache (Postgres)", () => {
   it("survives a new executor, is project-scoped, and expires", async () => {
     const { PGlite } = await import("@electric-sql/pglite");
