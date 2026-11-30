@@ -12,6 +12,8 @@ const Env = z.object({
   SCOUT_API_KEY: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   DATABASE_URL: z.string().optional(),
+  /** Connections one API process may hold. A serverless host runs many processes against a pooler with a small total (Supabase session mode: 15), so keep this low there. */
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
   PGLITE_DIR: z.string().default(".data/pglite"),
   TREG_TOKEN: z.string().optional(),
   TREG_BASE_URL: z.string().url().default("https://treg.to"),

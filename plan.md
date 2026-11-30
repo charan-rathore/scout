@@ -434,6 +434,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Claude (Sonnet 5.5) · production database connections: EMAXCONNSESSION (OPS-01)
+- **Found:** after the onboarding code deployed, `GET /v1/business/profile` returned a 500. The Vercel runtime log said `(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15`. The Supabase **session** pooler allows 15 connections in total, and every serverless instance kept a pool of up to 5, including while frozen. `/v1/stats` (polled by the landing page) was failing intermittently too: 500 on one request, 200 on the next. This is not specific to the new routes; they only surfaced it.
+- **Changed:** `DATABASE_POOL_MAX` (default 5; the Vercel entry defaults to 3), idle connections dropped after 10 s, a connection attempt fails after 8 s instead of hanging, and the Vercel entry calls `attachDatabasePool` (from `@vercel/functions`, already a dependency) so idle connections are closed before an instance is frozen.
+- **Verified:** `pnpm check`; 4 new tests (config default and bounds, pool options, the host receives the pool with the configured size, no pool without a database). **Not verified:** the fix under real load; I re-test the live site after deploy.
+- **Owner action (the lasting fix):** switch `DATABASE_URL` on Vercel to Supabase's **transaction pooler** string (port 6543), which allows many more clients; keep the session-pooler string for `pnpm db:migrate`. See docs/hosted-cloud.md.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · zod 3.25 -> 4.6.7 (GHSA-mrhx-c7xc-m3w5)
 - **Why:** the dependency review failed on a new package declaring `zod@^3.25.0`: "Zod can exhaust memory while validating oversized constrained collections" (high; vulnerable `< 4.6.6`, there is no patched 3.x). The whole repo was on 3.25.76, so this was an existing exposure that a new declaration surfaced, not something introduced by that PR.
 - **Changed:** every workspace package now declares `zod ^4.6.7` (lockfile resolves 4.6.7, already present as a transitive). Code changes: two `z.record(...)` calls need a key schema in zod 4 (`BusinessProfile.fieldSources`, the AI `understand` body). `CONTRACTS_VERSION` 0.5.0 -> 0.5.1 (no shape change). `@composio/core` allows `zod >=3.25.76 <5`.

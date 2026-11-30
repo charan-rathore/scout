@@ -21,6 +21,8 @@ export interface BootstrapOptions {
   /** Used only when DATABASE_URL is unset. */
   fallbackDb?: () => Promise<{ db: SqlClient; kind: string }>;
   background?: AppDeps["background"];
+  /** Called with the Postgres pool when one is created. The Vercel entry uses it to release idle connections before an instance is frozen. */
+  onPool?: (pool: import("pg").Pool) => void;
   logger?: boolean;
 }
 
@@ -31,7 +33,7 @@ export async function bootstrap(o: BootstrapOptions) {
   let cacheFor: (projectId: string) => ResponseCache;
   let kind: string;
 
-  const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL) : await o.fallbackDb?.();
+  const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
     captures = new SqlCaptures(sql.db);
@@ -93,9 +95,15 @@ export async function bootstrap(o: BootstrapOptions) {
   return { app, kind, aiTier: aiStack.tier };
 }
 
-async function postgres(url: string): Promise<{ db: SqlClient; kind: string }> {
+/** Pool settings. Idle connections are dropped after 10 s and a connection attempt gives up after 8 s, so a saturated pooler fails fast instead of hanging a request. */
+export function poolOptions(url: string, max: number) {
+  return { connectionString: url, max, ssl: sslFor(url), idleTimeoutMillis: 10_000, connectionTimeoutMillis: 8_000 };
+}
+
+async function postgres(url: string, max: number, onPool?: (pool: import("pg").Pool) => void): Promise<{ db: SqlClient; kind: string }> {
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString: url, max: 5, ssl: sslFor(url) });
+  const pool = new pg.Pool(poolOptions(url, max));
+  onPool?.(pool);
   return { db: pgPoolClient(pool as never), kind: "postgres" };
 }
 
