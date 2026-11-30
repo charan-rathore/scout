@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Scout · Round 2 deck</title>
+<link rel="stylesheet" href="file:///home/claude/scout/node_modules/.pnpm/@fontsource-variable+newsreader@5.3.0/node_modules/@fontsource-variable/newsreader/opsz.css" />
+<link rel="stylesheet" href="file:///home/claude/scout/node_modules/.pnpm/@fontsource-variable+newsreader@5.3.0/node_modules/@fontsource-variable/newsreader/opsz-italic.css" />
+<link rel="stylesheet" href="file:///home/claude/scout/node_modules/.pnpm/@fontsource-variable+schibsted-grotesk@5.3.0/node_modules/@fontsource-variable/schibsted-grotesk/index.css" />
+<link rel="stylesheet" href="file:///home/claude/scout/node_modules/.pnpm/@fontsource+ibm-plex-mono@5.3.0/node_modules/@fontsource/ibm-plex-mono/latin-400.css" />
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root {
+    --ivory: #fcfbf8; --ivory-2: #f3f0e8; --ink: #1c1c1a; --ink-2: #4a4843; --ink-3: #85817a;
+    --forest: #1c1c1e; --forest-2: #c7275f; --sage: #e4f6e8; --haldi: #f2b632; --haldi-soft: #fbedc6; --rani: #c7275f; --rule: #e3ddd0;
+    --serif: "Newsreader Variable", Georgia, serif; --sans: "Schibsted Grotesk Variable", system-ui, sans-serif; --mono: "IBM Plex Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #777; font-family: var(--sans); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .s { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--ivory); padding: 88px 104px 72px; page-break-after: always; display: flex; flex-direction: column; }
+  .s:last-child { page-break-after: auto; }
+  .k { font: 600 22px/1 var(--sans); color: var(--forest-2); letter-spacing: .01em; display: flex; align-items: center; gap: 14px; }
+  .k::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--haldi); box-shadow: 0 0 0 6px var(--haldi-soft); }
+  h1, h2 { font-family: var(--serif); font-weight: 500; font-variation-settings: "opsz" 72; letter-spacing: -0.03em; color: var(--ink); }
+  h2 { font-size: 76px; line-height: 1.02; margin-top: 22px; max-width: 1500px; text-wrap: balance; }
+  h2 em { font-style: italic; font-weight: 400; color: var(--forest-2); }
+  p { font-size: 28px; line-height: 1.45; color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .foot { position: absolute; left: 104px; right: 104px; bottom: 34px; font: 400 15px/1.45 var(--sans); color: var(--ink-3); }
+  .foot b { color: var(--ink-2); font-weight: 600; }
+  .pg { position: absolute; right: 104px; top: 92px; font: 500 18px/1 var(--mono); color: var(--ink-3); }
+  .shot { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 .75px rgba(0,0,0,.18), 0 40px 80px -40px rgba(60,10,30,.45); background: #fff; }
+  .shot img { display: block; width: 100%; }
+  .tag { display: inline-block; padding: 6px 14px; border-radius: 999px; font: 600 17px/1.2 var(--sans); }
+  .t-real { background: #e4f6e8; color: #1b6b2e; }
+  .t-proj { background: var(--haldi-soft); color: #7a5300; }
+  .t-replay { background: #efe7f7; color: #5b3a8a; }
+  .row { display: flex; gap: 40px; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 0 0 .75px rgba(0,0,0,.16), 0 1px 1px rgba(0,0,0,.04), 0 20px 40px -26px rgba(40,30,10,.45); padding: 30px 32px; }
+  .mono { font-family: var(--mono); }
+
+  /* 1 cover */
+  .cover { background: radial-gradient(60% 70% at 78% 30%, rgba(255,194,51,.22), transparent 70%), var(--ivory); color: var(--ink); padding: 96px 104px; }
+  .cover .k { color: var(--ink-2); }
+  .cover h1 { color: var(--ink); font-size: 112px; line-height: .98; margin-top: 34px; max-width: 900px; }
+  .cover h1 em { color: var(--rani); font-style: italic; font-weight: 400; display: block; }
+  .cover p { color: var(--ink-2); font-size: 32px; max-width: 760px; margin-top: 30px; }
+  .cover .pos { font: 400 34px/1.3 var(--serif); font-style: italic; color: var(--ink); margin-top: 26px; max-width: 760px; }
+  .cover .shot { position: absolute; right: -120px; top: 170px; width: 1040px; transform: rotate(-2deg); box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 60px 120px -40px rgba(60,10,30,.45); }
+  .cover .meta { position: absolute; left: 104px; bottom: 80px; right: 104px; display: flex; align-items: flex-end; gap: 48px; color: var(--ink-3); font-size: 21px; line-height: 1.5; }
+  .cover .meta b { color: var(--ink); font-weight: 600; display: block; font-size: 23px; }
+  .cover .qr { margin-left: auto; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 20px 40px -24px rgba(0,0,0,.4); padding: 12px; border-radius: 14px; display: flex; gap: 16px; align-items: center; color: var(--forest); font-size: 17px; }
+  .cover .qr img { width: 120px; height: 120px; }
+
+  /* 2 problem */
+  .journey { display: flex; align-items: center; margin-top: 44px; gap: 0; }
+  .step { flex: 1; text-align: center; position: relative; }
+  .step .dot { width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 2px var(--rule); display: grid; place-items: center; font: 600 26px/1 var(--mono); color: var(--ink-2); }
+  .step b { font: 600 24px/1.2 var(--sans); }
+  .step.rep .dot { background: #fbe4ec; box-shadow: inset 0 0 0 2px #f0b5c8; color: var(--rani); }
+  .step + .step::before { content: ""; position: absolute; left: -50%; right: 50%; top: 42px; height: 2px; background: var(--rule); z-index: -1; }
+  .loop { margin: 26px 0 0 calc(100% / 8 * 3); width: calc(100% / 8 * 5); border: 2.5px dashed var(--rani); border-top: 0; height: 56px; border-radius: 0 0 28px 28px; position: relative; }
+  .loop span { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); background: var(--ivory); padding: 0 16px; font: 600 22px/1 var(--sans); color: var(--rani); white-space: nowrap; }
+  .persona { margin-top: 80px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: start; }
+  .persona .q { font: 400 40px/1.3 var(--serif); font-style: italic; color: var(--ink); }
+  .take { border-left: 6px solid var(--rani); padding-left: 32px; }
+  .take p { font-size: 30px; color: var(--ink); }
+
+  /* 3 india */
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 64px; }
+  .pill { border-radius: 26px; padding: 44px 40px 40px; min-height: 470px; display: flex; flex-direction: column; }
+  .pill .big { font: 500 128px/0.9 var(--serif); letter-spacing: -0.04em; }
+  .pill .unit { font: 600 26px/1.2 var(--sans); margin-top: 18px; }
+  .pill p { font-size: 23px; margin-top: 18px; }
+  .pill small { margin-top: auto; font-size: 16px; opacity: .75; line-height: 1.4; }
+  .p1 { background: #1c1c1e; color: var(--ivory); } .p1 p { color: #d9d6cf; }
+  .p2 { background: #fff; box-shadow: inset 0 0 0 2px var(--rule); } .p2 .big { color: var(--rani); }
+  .p3 { background: #fbe49b; } .p3 .big { color: #7a5300; }
+  .arrow { font: 600 22px/1.4 var(--sans); flex-wrap: wrap; color: var(--ink-3); margin-top: 34px; display: flex; gap: 18px; align-items: center; }
+  .arrow i { font-style: normal; color: var(--forest-2); }
+
+  /* 4 solution */
+  .tri { display: grid; grid-template-columns: 1fr 1fr 0.62fr; gap: 28px; margin-top: 44px; align-items: start; }
+  .tri .lab { font: 600 20px/1 var(--sans); color: var(--forest-2); margin-bottom: 14px; display: flex; gap: 10px; align-items: center; }
+  .tri .lab i { font-style: normal; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--forest); color: var(--ivory); font-size: 15px; }
+  .said { margin-top: 26px; padding: 18px 28px; font-size: 26px !important; border-radius: 18px; background: var(--ink); color: var(--ivory); font: 400 30px/1.35 var(--serif); }
+  .said b { font: 600 17px/1 var(--sans); color: var(--haldi); display: block; margin-bottom: 8px; letter-spacing: .02em; }
+
+  /* 5 voice */
+  .voice { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 50px; }
+  .flow { display: grid; gap: 14px; }
+  .flow li { list-style: none; display: flex; gap: 20px; align-items: center; background: #fff; border-radius: 16px; padding: 18px 24px; box-shadow: inset 0 0 0 1.5px var(--rule); font-size: 24px; }
+  .flow li i { font-style: normal; flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--forest); color: var(--ivory); font: 600 18px/1 var(--mono); }
+  .flow li.w i { background: var(--ink); color: var(--haldi); }
+  .close { font: 400 36px/1.3 var(--serif); font-style: italic; color: var(--forest); margin-top: 34px; }
+
+  /* 6 rewind */
+  .rew { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; margin-top: 40px; align-items: start; }
+  .bars { display: grid; gap: 22px; margin-top: 10px; }
+  .bar { display: grid; grid-template-columns: 1fr 90px; gap: 6px 20px; align-items: center; font-size: 22px; color: var(--ink-2); }
+  .bar i { grid-column: 1; height: 22px; border-radius: 999px; background: var(--ivory-2); position: relative; overflow: hidden; }
+  .bar i::after { content: ""; position: absolute; inset: 0; width: var(--w); min-width: 10px; border-radius: inherit; background: var(--c); }
+  .bar b { grid-row: 1 / span 2; grid-column: 2; font: 500 72px/1 var(--serif); color: var(--ink); text-align: right; }
+  .caps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .caps span { padding: 9px 16px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--rule); font-size: 19px; }
+
+  /* 7 market */
+  .mkt { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; margin-top: 44px; align-items: center; }
+  .funnel { display: grid; gap: 14px; justify-items: center; }
+  .fl { border-radius: 22px; padding: 26px 34px; display: flex; justify-content: space-between; align-items: center; color: var(--ivory); }
+  .fl .n { font: 500 54px/1 var(--serif); }
+  .fl .d { font-size: 19px; line-height: 1.35; max-width: 360px; opacity: .9; }
+  .fl small { display: block; font: 600 16px/1 var(--sans); letter-spacing: .06em; opacity: .75; margin-bottom: 8px; }
+  .ctx { background: var(--ivory-2); border-radius: 22px; padding: 30px 34px; }
+  .ctx .n { font: 500 84px/1 var(--serif); color: var(--ink); letter-spacing: -0.03em; }
+
+  /* 8 architecture */
+  .arch { display: flex; align-items: stretch; gap: 0; margin-top: 44px; }
+  .an { flex: 1; background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--rule); padding: 20px 20px; font-size: 19px; line-height: 1.35; color: var(--ink-2); position: relative; }
+  .an b { display: block; font: 600 22px/1.2 var(--sans); color: var(--ink); margin-bottom: 6px; }
+  .an + .an { margin-left: 34px; }
+  .an + .an::before { content: "→"; position: absolute; left: -29px; top: 50%; transform: translateY(-50%); font-size: 26px; color: var(--forest-2); }
+  .an.dark { background: var(--forest); color: #d6e4d8; box-shadow: none; } .an.dark b { color: var(--ivory); }
+  .costs { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 26px; margin-top: 30px; }
+  .costs h3 { font: 600 22px/1.2 var(--sans); margin-bottom: 14px; }
+  .costs dl div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--rule); font-size: 19px; }
+  .costs dd { font-family: var(--mono); color: var(--ink); }
+  .risk { font-size: 18px; line-height: 1.4; display: grid; gap: 8px; }
+  .risk li { list-style: none; } .risk b { color: var(--ink); }
+
+  /* 9 gtm */
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 48px; }
+  .ph { border-radius: 24px; padding: 32px 34px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--rule); }
+  .ph .w { font: 600 18px/1 var(--mono); color: var(--forest-2); }
+  .ph h3 { font: 500 40px/1.05 var(--serif); margin: 12px 0 14px; }
+  .ph p { font-size: 21px; }
+  .ph .n { font: 500 64px/1 var(--serif); color: var(--forest); margin-top: 16px; }
+  .loopline { margin-top: 30px; display: flex; gap: 14px; align-items: center; font-size: 22px; }
+  .loopline span { padding: 10px 18px; border-radius: 999px; background: #1c1c1e; color: var(--ivory); } .loopline span:nth-child(7) { background: var(--rani); }
+  .loopline i { font-style: normal; color: var(--ink-3); }
+  .comp { margin-top: 24px; font-size: 21px; color: var(--ink-2); max-width: 1600px; }
+
+  /* 10 */
+  .end { background: #1c1c1e; color: var(--ivory); }
+  .end h2 { color: var(--ivory); } .end h2 em { color: var(--haldi); }
+  .end .k { color: #cfe3d2; }
+  .targets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 46px; }
+  .tg { border-radius: 20px; padding: 26px 26px; background: rgba(251,248,241,.08); box-shadow: inset 0 0 0 1.5px rgba(251,248,241,.16); }
+  .tg .n { font: 500 72px/1 var(--serif); color: var(--haldi); }
+  .tg p { color: #d6e4d8; font-size: 20px; margin-top: 10px; }
+  .built { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; margin-top: 34px; }
+  .built ul { columns: 2; gap: 30px; }
+  .built li { list-style: none; font-size: 20px; color: #e6efe7; padding: 6px 0 6px 26px; position: relative; break-inside: avoid; }
+  .built li::before { content: "✓"; position: absolute; left: 0; color: var(--haldi); }
+  .cta { display: flex; gap: 26px; align-items: center; background: var(--ivory); color: var(--ink); border-radius: 22px; padding: 22px 26px; }
+  .cta img { width: 130px; height: 130px; }
+  .cta b { font: 500 38px/1.05 var(--serif); font-style: italic; display: block; }
+  .cta p { color: var(--ink-2); font-size: 18px; margin-top: 8px; }
+  .end .foot { color: #a9c4ae; }
+
+  .bird { position: absolute; }
+  .posts { display: grid; gap: 18px; }
+  .post { background: #fff; border-radius: 16px; padding: 20px 24px 18px; box-shadow: 0 0 0 .75px rgba(0,0,0,.16), 0 1px 1px rgba(0,0,0,.04), 0 24px 44px -28px rgba(40,30,10,.5); font-family: -apple-system, BlinkMacSystemFont, var(--sans); }
+  .post header { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #6b6b70; }
+  .post header i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--sans); font-style: normal; color: #fff; flex: none; }
+  .post header b { color: #1c1c1e; font-weight: 700; }
+  .post .ttl { font: 700 22px/1.3 -apple-system, BlinkMacSystemFont, var(--sans); color: #1c1c1e; margin: 12px 0 8px; }
+  .post q { display: block; font: 400 27px/1.4 var(--serif); color: #1c1c1e; quotes: "“" "”"; }
+  .post q mark { background: linear-gradient(transparent 40%, #fbe49b 40%, #fbe49b 92%, transparent 92%); color: inherit; padding: 0 2px; }
+  .post footer { display: flex; gap: 18px; margin-top: 12px; font: 500 15px/1 var(--mono); color: #8a8a8e; }
+  .i-rd { background: #ff4500; } .i-ih { background: #0e2439; } .i-ph { background: #da552f; } .i-gs { background: #5b4fe9; }
+  .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 34px; }
+  .voices .take { margin-top: 0; }
+  .voices .posts { align-content: start; }
+  .fl .n { white-space: nowrap; }
+  .cover .k { white-space: nowrap; }
+  .cover .k::before { display: none; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="s cover">
+  <p class="k"><img src="bird.svg" style="width:56px;height:56px" alt="" /><b style="color:var(--ink);font-weight:700">Scout</b> · Build for Bharat · Scaler × Wispr Flow</p>
+  <h1>Turn what you notice <em>into what you know.</em></h1>
+  <p>Voice-first creative intelligence for India's small businesses and creators.</p>
+  <p class="pos">Browse like a human. Research like an entire marketing team.</p>
+  <div class="shot"><img src="c-cover.png" alt="Scout's research workspace" /></div>
+  <div class="meta">
+    <div><b>Charan Rathore · Harsh Sinha · Dhruv</b>Team Scout</div>
+    <div><b>scout-cloud.vercel.app</b>Working product, replay and live modes</div>
+    <div class="qr"><img src="qr-repo.png" alt="" /><span>Open source<br /><b style="color:var(--forest);font-size:18px">github.com/charan-rathore/scout</b></span></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="s">
+  <span class="pg">02</span>
+  <p class="k">The problem</p>
+  <h2>A five-second observation can become <em>an afternoon of research.</em></h2>
+  <div class="journey">
+    <div class="step"><div class="dot">01</div><b>Notice</b></div>
+    <div class="step"><div class="dot">02</div><b>Screenshot</b></div>
+    <div class="step"><div class="dot">03</div><b>Copy link</b></div>
+    <div class="step rep"><div class="dot">04</div><b>Switch tabs</b></div>
+    <div class="step rep"><div class="dot">05</div><b>Search</b></div>
+    <div class="step rep"><div class="dot">06</div><b>Validate</b></div>
+    <div class="step rep"><div class="dot">07</div><b>Consolidate</b></div>
+    <div class="step rep"><div class="dot">08</div><b>Brief</b></div>
+  </div>
+  <div class="loop"><span>Change direction? Repeat steps 4 to 8.</span></div>
+  <div class="voices">
+    <div class="posts">
+      <div class="post"><header><i class="i-rd">r/</i><b>r/IndianSkincareAddicts</b>· Nov 2024</header>
+        <q>…if I could somehow deal with <mark>the white cast.</mark></q>
+        <footer><span>reddit.com/r/IndianSkincareAddicts/comments/1gml1jc</span></footer></div>
+      <div class="post"><header><i class="i-rd">r/</i><b>r/IndianSkincareAddicts</b>· thread</header>
+        <p class="ttl">The sunscreen dilemma – HELP!</p>
+        <footer><span>▲ 157</span><span>153 comments</span><span>reddit.com</span></footer></div>
+      <div class="post"><header><i class="i-ih">IH</i><b>Indie Hackers</b>· founder thread</header>
+        <q>Researching competitors <mark>takes a surprising amount of digging.</mark></q>
+        <footer><span>indiehackers.com</span></footer></div>
+    </div>
+    <div class="posts">
+      <div class="post"><header><i class="i-ph">P</i><b>Product Hunt</b>· SwipeWell launch</header>
+        <q><mark>Random screenshots dumped into a folder</mark> on your desktop…</q>
+        <footer><span>producthunt.com</span></footer></div>
+      <div class="post"><header><i class="i-ph">P</i><b>Product Hunt</b>· John Builds</header>
+        <q>…<mark>can never find the one you want.</mark></q>
+        <footer><span>producthunt.com</span></footer></div>
+      <div class="take"><p>Small businesses don't lack creativity. They lack convenient research to turn it into better-informed decisions.</p></div>
+    </div>
+  </div>
+  <p class="foot">Real public posts, quoted in excerpt with highlights added; full threads at the sources shown. No time-saving figure is claimed.</p>
+</section>
+
+<!-- 3 -->
+<section class="s">
+  <span class="pg">03</span>
+  <p class="k">Why India, why now</p>
+  <h2>India is digitally connected. <em>Intelligence must become equally accessible.</em></h2>
+  <div class="pillars">
+    <div class="pill p1"><span class="big">10 cr+</span><span class="unit">MSME registrations</span><p>On the Udyam Registration Portal and Udyam Assist Platform, a milestone crossed on 30 October 2026.</p><small>Ministry of MSME, PIB release, 25 Nov 2026</small></div>
+    <div class="pill p2"><span class="big">35.6%</span><span class="unit">of 7,835 MSMEs surveyed</span><p>struggle with finding the right digital tools (2,787 respondents).</p><small>India SME Forum, State of Digitalisation in Indian MSMEs, 2025 (survey 2024–25)</small></div>
+    <div class="pill p3"><span class="big">87 cr</span><span class="unit">internet users accessed Indic-language content</span><p>98% of users in 2024. 57% of urban users prefer content in Indian languages.</p><small>IAMAI–Kantar, Internet in India 2024</small></div>
+  </div>
+  <p class="arrow">Economic scale <i>→</i> digital-tool friction <i>→</i> linguistic opportunity. The opportunity is no longer bringing businesses online; it's helping them decide well once they are.</p>
+  <p class="foot"><b>Sources:</b> pib.gov.in/PressReleasePage.aspx?PRID=2341216 · indiasmeforum.org/digishaastra/assets/docs/Final-META-Report-Card-2025.pdf (key challenges section; the report's highlights cite 52.6% for a broader difficulty question) · iamai.in/research/internet-india-2024-kantariamai-report. Registered MSMEs are not Scout's addressable market.</p>
+</section>
+
+<!-- 4 -->
+<section class="s">
+  <span class="pg">04</span>
+  <p class="k">The solution</p>
+  <h2>From curiosity to creative direction, <em>in one conversation.</em></h2>
+  <div class="tri">
+    <div><p class="lab"><i>1</i> Spoken observation</p><div class="shot"><img src="c-revise.png" alt="" /></div></div>
+    <div><p class="lab"><i>2</i> Evidence canvas, every finding sourced</p><div class="shot"><img src="c-insights.png" alt="" /></div></div>
+    <div><p class="lab"><i>3</i> Creative brief</p><div class="shot"><img src="c-brief.png" alt="" style="height:430px;object-fit:cover;object-position:top" /></div></div>
+  </div>
+  <div class="said"><b>SAID TO SCOUT, IN HINGLISH</b>“Yeh opening interesting hai. Find similar Indian sunscreen ads and check what customers are saying about white cast.”</div>
+  <p class="foot">Real Scout screens, 30 Nov 2026, replay mode playing back recorded live research (Treg: Meta Ad Library, Reddit, Amazon.in). Scout does the admin around curiosity; the person keeps every creative decision.</p>
+</section>
+
+<!-- 5 -->
+<section class="s">
+  <span class="pg">05</span>
+  <p class="k">Why voice comes first</p>
+  <h2>Ideas arrive as thoughts, <em>not as structured prompts.</em></h2>
+  <div class="voice">
+    <div>
+      <p>Creative research happens mid-scroll. Typing makes people stop watching, rebuild the context and write an instruction. Speaking lets them say the idea, the reference, the doubt and the correction as they come.</p>
+      <p style="margin-top:24px">Scout also has its own microphone: Sarvam speech-to-text, spoken replies, and a browser fallback. Wispr Flow is a supported input path, not the model behind every speech step.</p>
+      <p class="close">Wispr makes speaking easier than typing. Scout makes speaking about what you discover easier than researching it by hand.</p>
+    </div>
+    <ul class="flow">
+      <li><i>1</i>Focus Scout's research box, or press <b>/</b> from anywhere</li>
+      <li class="w"><i>W</i>Hold the Wispr Flow key</li>
+      <li class="w"><i>W</i>Speak naturally, in Hinglish</li>
+      <li><i>2</i>Dictated text lands in Scout's input</li>
+      <li><i>3</i>Scout reads it, shows what it heard, and runs the investigation</li>
+      <li><i>4</i>Correct it out loud: “Actually, only under ₹500”</li>
+    </ul>
+  </div>
+  <p class="foot">The Wispr Flow capture in the walkthrough video is recorded on a real Mac. Canto-2 contextual vocabulary and Bolna short-utterance recognition are research directions, not integrations.</p>
+</section>
+
+<!-- 6 -->
+<section class="s">
+  <span class="pg">06</span>
+  <p class="k">The product in action · Rewind</p>
+  <h2>Changing your mind <em>shouldn't mean starting over.</em></h2>
+  <div class="rew">
+    <div class="shot"><img src="c-rewind.png" alt="Revision 2 with what was retained and refreshed" /></div>
+    <div>
+      <div class="card">
+        <p style="font-size:22px;color:var(--ink-3)">Spoken correction</p>
+        <p style="font:400 32px/1.3 var(--serif);color:var(--ink);margin:8px 0 26px">“Actually, focus on products under ₹500, but keep the earlier customer research.”</p>
+        <p style="font-size:20px;color:var(--ink-3);margin-bottom:6px">Provider calls in the recorded benchmark <span class="tag t-replay">replay</span></p>
+        <div class="bars">
+          <div class="bar" style="--w:100%;--c:var(--ink)"><span>Same scope, full rerun</span><i></i><b>3</b></div>
+          <div class="bar" style="--w:66%;--c:var(--forest-2)"><span>Spoken revision</span><i></i><b>2</b></div>
+          <div class="bar" style="--w:0%;--c:var(--haldi)"><span>Restore revision 1</span><i></i><b>0</b></div>
+        </div>
+      </div>
+      <div class="caps"><span>Source-linked evidence</span><span>Grounded storyboards</span><span>Markdown and Obsidian export</span><span>Google Docs (optional)</span></div>
+    </div>
+  </div>
+  <p class="foot">One recorded benchmark scenario (scripts/demo-replay.ts, plan.md), not a measured reduction across users or live workloads. Media Fingerprint is a research direction and is not shown as a finished capability.</p>
+</section>
+
+<!-- 7 -->
+<section class="s">
+  <span class="pg">07</span>
+  <p class="k">Market opportunity</p>
+  <h2>Start with a focused market. <em>Build toward a much larger one.</em></h2>
+  <div class="mkt">
+    <div class="funnel">
+      <div class="fl" style="width:100%;background:#1c1c1e"><div><small>TAM SCENARIO</small><span class="n">₹598.8 cr</span></div><span class="d">10 lakh accounts: 1% of 10 crore registered MSMEs with the workflow and ability to pay × ₹499 × 12</span></div>
+      <div class="fl" style="width:82%;background:#3a3a3c"><div><small>SAM SCENARIO</small><span class="n">₹59.88 cr</span></div><span class="d">1 lakh accounts: 10% reachable through Indian-language, small-business and creator channels</span></div>
+      <div class="fl" style="width:72%;background:#c7275f"><div><small>SOM GOAL</small><span class="n">₹59.88 L</span></div><span class="d">1,000 paying accounts, medium term</span></div>
+    </div>
+    <div>
+      <div class="ctx">
+        <p style="font-size:20px;color:var(--ink-3)">Sourced context: the adjacent ad economy</p>
+        <p class="n">₹49,000 cr</p>
+        <p style="font-size:22px">India's digital ad spend in FY2025, 44% of the market. Context for scale, not Scout's revenue opportunity.</p>
+      </div>
+      <p style="font-size:22px;margin-top:26px"><b style="color:var(--ink)">First customers:</b> independent beauty and lifestyle brands, freelance marketers, UGC creators and small agencies who research campaigns every week.</p>
+      <p style="margin-top:20px"><span class="tag t-proj">Assumption-led planning scenarios</span></p>
+    </div>
+  </div>
+  <p class="foot">The 1%, 10%, 1,000-account goal and ₹499/month price are the team's planning assumptions, not external research, and must be tested with customers. Source for ad spend: ET BrandEquity–Ipsos, State of Digital Marketing in India 2025–26 (ipsos.com/en-in/state-digital-marketing-india-2025-26).</p>
+</section>
+
+<!-- 8 -->
+<section class="s">
+  <span class="pg">08</span>
+  <p class="k">Architecture, dependencies and cost risk</p>
+  <h2>Built to reuse intelligence, <em>not pay to rediscover it.</em></h2>
+  <div class="arch">
+    <div class="an"><b>Wispr Flow / mic</b>Sarvam speech, browser fallback</div>
+    <div class="an"><b>Intent compiler</b>Model proposes, rules verify</div>
+    <div class="an dark"><b>Rewind engine</b>Revisions; only changed work re-runs</div>
+    <div class="an"><b>Treg research</b>Ads, Reddit, Amazon.in; receipts</div>
+    <div class="an"><b>Knowledge</b>Supabase Postgres; Vercel</div>
+    <div class="an"><b>Briefs, storyboards</b>Obsidian, Google Docs via Composio</div>
+  </div>
+  <div class="costs">
+    <div class="card">
+      <h3>Research, per call <span class="tag t-real">recorded 30 Nov</span></h3>
+      <dl>
+        <div><dt>Meta ads</dt><dd>$0.00110</dd></div>
+        <div><dt>Reddit</dt><dd>$0.00188</dd></div>
+        <div><dt>Amazon.in prices</dt><dd>$0.01350</dd></div>
+        <div><dt>Two-call investigation</dt><dd>$0.00298</dd></div>
+        <div><dt>All three</dt><dd>$0.01648</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Sarvam, published</h3>
+      <dl>
+        <div><dt>Speech to text</dt><dd>₹29.40 / hr</dd></div>
+        <div><dt>Bulbul v3 speech</dt><dd>₹30 / 10k chars</dd></div>
+        <div><dt>Sarvam-105B in / out</dt><dd>₹10 / ₹25 per M</dd></div>
+        <div><dt>One spoken turn*</dt><dd>≈ ₹1.17</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Top risks and controls</h3>
+      <ul class="risk">
+        <li><b>Treg</b> prices, limits: cache reuse, bounded calls, daily spend cap, labelled replay</li>
+        <li><b>Sarvam</b> errors, outages: fallback tiers, clarifying questions</li>
+        <li><b>Wispr</b> availability: native mic always available</li>
+        <li><b>Gemini, R2, ffmpeg</b> media cost: separately metered, opt-in</li>
+        <li><b>Vercel, Supabase</b> limits: pooled connections, monitoring</li>
+      </ul>
+    </div>
+  </div>
+  <p class="foot">*Hypothetical turn: 30 s speech, 300 characters of reply, 2,000 input and 300 output tokens; Sarvam pay-as-you-go prices excl. GST, 105B at introductory rates through 2026. Treg costs are recorded endpoint costs (docs/hosted-cloud.md), not guaranteed prices, and exclude retries, onboarding, inference, media and hosting. Scout is not free to run. docs.sarvam.ai/api/getting-started/pricing · treg.to · vercel.com/pricing · supabase.com/pricing · composio.dev/pricing</p>
+</section>
+
+<!-- 9 -->
+<section class="s">
+  <span class="pg">09</span>
+  <p class="k">Rollout and go-to-market</p>
+  <h2>Win one narrow, recurring workflow <em>before expanding.</em></h2>
+  <div class="phases">
+    <div class="ph"><span class="w">DAYS 0–30 · VALIDATE</span><h3>Watch real research</h3><p>Recruit Indian creators and small-business owners. Compare Scout with their current workflow on the same tasks: time, effort, accuracy, would-use-again.</p><p class="n">20 users</p></div>
+    <div class="ph"><span class="w">DAYS 30–90 · REPEAT USE</span><h3>Pilot in communities</h3><p>Creator communities, freelance marketers, local D2C brands, college entrepreneurship cells, small agencies. Short real demos: a spoken observation becomes a sourced brief.</p><p class="n">100 pilots</p></div>
+    <div class="ph"><span class="w">AFTER 90 DAYS · MONETISE</span><h3>Test the price</h3><p>A ₹499/month individual plan with usage allowances. Shared brand workspaces and separately priced creative-generation credits once demand is proven.</p><p class="n">₹499 / mo</p></div>
+  </div>
+  <div class="loopline"><span>Discover</span><i>→</i><span>Speak</span><i>→</i><span>Investigate</span><i>→</i><span>Share a sourced brief</span><i>→</i><span>Another creator finds Scout</span></div>
+  <p class="comp"><b style="color:var(--ink)">Competition:</b> Foreplay and GetCrux show creative intelligence is a real category, and general AI assistants can research. Scout's bet is voice capture in context, persistent evidence, spoken corrections and incremental re-runs in one workflow. Not the first or only; built for how Indian small businesses work.</p>
+  <p class="foot">User counts and price are targets and hypotheses for validation, not results.</p>
+</section>
+
+<!-- 10 -->
+<section class="s end">
+  <p class="k">Impact and vision</p>
+  <h2>Competing shouldn't depend on <em>the size of your research team.</em></h2>
+  <div class="targets">
+    <div class="tg"><span class="n">50%</span><p>less active research time</p></div>
+    <div class="tg"><span class="n">40%</span><p>fewer manual steps and app switches</p></div>
+    <div class="tg"><span class="n">30%</span><p>fewer external calls on revisions</p></div>
+    <div class="tg"><span class="n">100%</span><p>of factual findings with a traceable source</p></div>
+  </div>
+  <p style="color:#a9c4ae;font-size:18px;margin-top:12px">Validation targets for the pilot, not achieved customer results.</p>
+  <div class="built">
+    <div>
+      <p style="color:var(--ivory);font:600 22px/1 var(--sans);margin-bottom:14px">Built and demonstrable today</p>
+      <ul>
+        <li>Voice in English, Hindi, Hinglish</li><li>Wispr Flow dictation into Scout</li><li>Live research via Treg, daily cap</li><li>Rewind: revise, restore, diff</li><li>Every card linked to its source</li><li>Brief: Markdown, Obsidian, Docs</li><li>Business profile from one link</li><li>Grounded storyboard and reel render</li><li>Docker one-command start</li><li>414 automated tests, CI on every PR</li>
+      </ul>
+    </div>
+    <div class="cta"><img src="qr-repo.png" alt="" /><div><b>Speak your curiosity.</b><p>scout-cloud.vercel.app<br />github.com/charan-rathore/scout</p></div></div>
+  </div>
+  <p class="foot">Scout captures curiosity the moment it arises and turns it into knowledge people can trust, revisit and act on.</p>
+</section>
+
+</body>
+</html>
