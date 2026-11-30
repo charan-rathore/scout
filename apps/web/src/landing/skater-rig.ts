@@ -49,7 +49,7 @@ export interface Pose {
   wheel: number;
 }
 
-export const restPose = (): Pose => ({ crouch: 0.15, lean: 0.12, push: -1, air: 0, pitch: 0, flip: 0, feetUp: 0, swing: 0, wheel: 0 });
+export const restPose = (): Pose => ({ crouch: 0.32, lean: 0.14, push: -1, air: 0, pitch: 0, flip: 0, feetUp: 0, swing: 0, wheel: 0 });
 
 type V = { x: number; y: number };
 const v = (x: number, y: number): V => ({ x, y });

@@ -50,6 +50,9 @@ const CARDS: Card[] = [
   { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Built for humidity", meta: "Monsoon Botanica · ₹299", fate: "new" },
   { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Name the white cast in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
+/** The 3D skater's canvas, in world px; RIDER_FOOT is where the wheels touch, measured from its top. */
+const RIDER = 320;
+const RIDER_FOOT = RIDER / 2 + (84 * RIDER) / 208;
 const CW = 240;
 const CH = 120;
 const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Customer said", pattern: "Inferred", hyp: "Hypothesis" };
@@ -75,6 +78,7 @@ export function CameraStory() {
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const rider = useRef<SVGGElement>(null);
+  const rider3 = useRef<HTMLCanvasElement>(null);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -83,6 +87,19 @@ export function CameraStory() {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
     if (!sec || !wd || !gr || !rg) return;
     const skate = createSkater(rg);
+    // the 3D skater loads on demand (three.js is its own chunk); until then, or without WebGL, the 2D rig rides
+    const cv = rider3.current;
+    let s3: import("./skater3d").Skater3D | null = null, alive = true, res = 0;
+    if (cv)
+      void import("./skater3d").then((m) => {
+        if (!alive) return;
+        s3 = m.createSkater3D(cv, { style: "line", line: 0xfff6ea });
+        if (s3) {
+          cv.style.display = "block";
+          rg.style.display = "none";
+        }
+      });
+    let wheel = 0;
     const track = rideTrack(document.getElementById("ribbon-path") as unknown as SVGPathElement | null);
     const sk = new Damped([KEYS[0]!.x]);
     const pose: Pose = restPose();
@@ -127,7 +144,9 @@ export function CameraStory() {
       gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
       // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
       if (track) {
-        const want = x + ((innerWidth > 900 ? 0.7 : 0.5) * innerWidth - ax) / z;
+        // keep clear of the evidence: once the cards are on the table, ride on their right, past the last column
+        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.72) : ch >= 2 ? 0.8 : 0.55;
+        const want = x + (lane * innerWidth - ax) / z;
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
         const sx = sk.x[0]!, speed = sk.v[0]!;
@@ -135,7 +154,8 @@ export function CameraStory() {
         if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
         Object.assign(pose, restPose());
         pose.lean = 0.1 + clamp(Math.abs(speed) / 1400, 0, 0.22);
-        pose.wheel = (pose.wheel + (speed * dt) / 5) % (Math.PI * 2);
+        wheel = (wheel + (speed * dt) / 5) % (Math.PI * 2);
+        pose.wheel = wheel;
         if (trickKind) {
           const tr = trick(trickKind, now - trickAt);
           if (tr.popped && !popped) (popped = true), play("pop");
@@ -146,7 +166,18 @@ export function CameraStory() {
           pushPhase = (pushPhase < 0 ? 0 : pushPhase + dt * 1.5) % 1;
           pose.push = pushPhase;
         } else pushPhase = -1;
-        skate.pose(pose);
+        if (s3 && cv) {
+          const r = sec.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < innerHeight) {
+            const want = Math.min(2.5, Math.round(devicePixelRatio * Math.max(1, z) * 4) / 4);
+            if (want !== res) s3.resize(RIDER, (res = want));
+            s3.pose(pose);
+            s3.render();
+          }
+          cv.style.left = `${(at.x - RIDER / 2).toFixed(1)}px`;
+          cv.style.top = `${(at.y - RIDER_FOOT).toFixed(1)}px`;
+          cv.style.transform = `rotate(${at.deg.toFixed(2)}deg) scaleX(${facing})`;
+        } else skate.pose(pose);
         rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.6 * facing).toFixed(2)} 1.6)`);
         roll(reduced || trickKind ? 0 : clamp(Math.abs(speed) / 900));
       }
@@ -168,6 +199,8 @@ export function CameraStory() {
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
+      alive = false;
+      s3?.dispose();
     };
   }, [reduced]);
 
@@ -184,7 +217,7 @@ export function CameraStory() {
         <div className="story-world" ref={world} data-ch={chapter} aria-hidden>
           {/* a ticker ribbon draped across the set, its text flowing along a Bézier (SVG textPath) */}
           <svg className="story-ribbon" width="1" height="1">
-            <path id="ribbon-path" d="M-420,520 C 200,430 700,560 1250,370 S 2200,330 3050,430" />
+            <path id="ribbon-path" d="M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480" />
             <use href="#ribbon-path" className="ribbon-band" />
             <text className="ribbon-text">
               <textPath href="#ribbon-path" startOffset="0">
@@ -294,6 +327,7 @@ export function CameraStory() {
               ))}
             </ol>
           </div>
+          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
         </div>
 
         <div className="story-hud">
