@@ -58,7 +58,7 @@ database is unreachable the limiter falls back to an in-memory cap (per instance
 answers `429 budget_exceeded` and the app falls back to browser speech and the rule compiler.
 
 Other limits: audio up to 1.5 MB, spoken replies up to 400 characters, understanding requests up to 600 characters, repeated
-sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand` and `/capabilities` expose AI; there is no raw proxy.
+sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand`, `/structure` and `/capabilities` expose AI; there is no raw proxy. `/structure` runs only named tasks (today: `business_profile`) whose prompt, size limit and output budget live on the server; a caller cannot send its own prompt.
 
 ## Privacy
 
