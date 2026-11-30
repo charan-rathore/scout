@@ -462,6 +462,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Technical pitch deck, PDF and PowerPoint (DOCS-06)
+
+- New 16-slide deck: problem (quick commerce and kirana closures), where buyers are (Gen Z, Reels), why shops can't advertise, solution, users (owner, marketer, agency; 7.3 crore MSMEs), architecture, stack, every external call (Wispr, Sarvam saaras:v4 / bulbul / sarvam-105b, Treg's three endpoints, gemini-3.1-flash-image, Gemini Omni, Lyria, FFmpeg, Bolna, Composio, Supabase, R2, Vercel), the research and creative workflows with measured costs, dependencies with what happens if each gets costly or stops, business impact, launch plan, roadmap (brand kit from business context, logo and photos; Instagram post and replies).
+- Files: `docs/deck/src/pitch.html` (source), `docs/deck/Scout-Pitch-Deck.pdf` (selectable text, rendered by Chrome), `docs/deck/Scout-Pitch-Deck.pptx` (each slide as a full-quality image with the slide text in speaker notes), `scripts/render-deck.py`. Every external figure cites its source on the slide; plans and pricing are labelled as plans.
+- Not done: a natively editable PowerPoint. LibreOffice (needed to check native slides visually and to convert) could not be installed here.
+
 ### 2026-11-30 · Claude (Opus 5.5) · README diagram, aligned and short (DOCS-05)
 
 - Rebuilt the "how Scout works" diagram the team drafted elsewhere, on one grid: four columns with 72 px gutters, each outside card centred on the runtime step it talks to, so arrows are straight (three have one elbow) and nothing crosses; every bottom edge ends on the same line. One title and at most one short line per card; one icon style (40 px badges, same offset everywhere). The four "what you see today" tiles are identical 16:9 frames captured from the app on the recorded live fixture.
