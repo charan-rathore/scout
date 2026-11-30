@@ -19,7 +19,36 @@ export function Mark({ size = 26 }: { size?: number }) {
   );
 }
 
+const SECTIONS: Array<[string, string]> = [
+  ["story", "How it works"],
+  ["under-the-hood", "Under the hood"],
+  ["impact", "Who it's for"],
+  ["roadmap", "Roadmap"],
+  ["team", "Team"],
+];
+
+/** Which section is under the middle of the screen, for the segmented control. */
+function useActiveSection() {
+  const [active, setActive] = useState("");
+  useEffect(() => {
+    const on = () => {
+      const mid = innerHeight * 0.45;
+      let cur = "";
+      for (const [id] of SECTIONS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top < mid) cur = id;
+      }
+      setActive(cur);
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  return active;
+}
+
 export function Landing() {
+  const active = useActiveSection();
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
@@ -52,11 +81,11 @@ export function Landing() {
           <span>Scout</span>
         </a>
         <nav aria-label="Sections" className="nav-links">
-          <a href="#story">How it works</a>
-          <a href="#under-the-hood">Under the hood</a>
-          <a href="#impact">Who it's for</a>
-          <a href="#roadmap">Roadmap</a>
-          <a href="#team">Team</a>
+          {SECTIONS.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className={active === id ? "is-on" : ""} aria-current={active === id ? "true" : undefined}>
+              {label}
+            </a>
+          ))}
         </nav>
         <div className="nav-end">
           <SoundToggle />
