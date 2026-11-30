@@ -197,7 +197,7 @@ button {
 .bird .bird-notes { opacity: 0; transform-box: view-box; }
 
 /* alive: breeze in the fur, glances, a sit-down now and then */
-.bird.is-alive .bird-tuft { animation: bird-fur 2.4s ease-in-out infinite; }
+.bird.is-alive .bird-tuft { animation: bird-fur 1.7s ease-in-out infinite; }
 @keyframes bird-fur {
   0%, 100% { transform: rotate(0deg); }
   30% { transform: rotate(var(--amp, 8deg)); }

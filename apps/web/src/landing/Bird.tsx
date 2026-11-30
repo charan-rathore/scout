@@ -26,33 +26,39 @@ const j = (i: number, k: number) => {
 type Tuft = { d: string; ox: number; oy: number; fill: string; delay: number; amp: number };
 
 const TUFTS: Tuft[] = (() => {
+  // Flame-licked fur: every tuft sweeps upward and in toward the crown, longest at the top centre,
+  // so the silhouette rises into one sharp tip like a candle flame instead of radiating like a sun.
   const out: Tuft[] = [];
-  const N = 84;
+  const N = 72;
   for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2 + j(i, 1) * 0.08;
-    // fur is shorter at the bottom, where the legs come out
-    const below = Math.max(0, Math.sin(a));
-    const len = 1.3 + j(i, 2) * 1.5 - below * 0.7;
-    const w = 0.06 + j(i, 3) * 0.035;
-    const lean = (j(i, 4) - 0.5) * 0.22;
-    const p = (ang: number, r: number) => [CX + Math.cos(ang) * r, CY + Math.sin(ang) * r] as const;
-    const [b1x, b1y] = p(a - w, R - 1.2);
-    const [b2x, b2y] = p(a + w, R - 1.2);
-    const [tx, ty] = p(a + lean, R + len);
-    const [c1x, c1y] = p(a - w * 0.4 + lean * 0.5, R + len * 0.55);
-    const [c2x, c2y] = p(a + w * 0.4 + lean * 0.5, R + len * 0.55);
-    const [ox, oy] = p(a, R - 1);
-    // lighter on the crown where the light falls, darker underneath
-    const shade = 0.5 - Math.sin(a) * 0.5; // 1 at top, 0 at bottom
+    const a = (i / N) * Math.PI * 2 + j(i, 1) * 0.06;
+    const rx = Math.cos(a), ry = Math.sin(a);
+    const top = Math.max(0, -ry); // 1 at the crown, 0 at the equator and below
+    const centre = Math.exp(-((a + Math.PI / 2 + (a > Math.PI / 2 ? -2 * Math.PI : 0)) ** 2) / 0.12); // a narrow bump at the very top
+    const len = 1.5 + top * top * 4.0 + centre * 4.4 + j(i, 2) * 0.9 - Math.max(0, ry) * 0.5;
+    // direction: radial, bent up and toward the centre line
+    let dx = rx * (1 - 0.55 * top) - rx * 0.35 * top, dy = ry * (1 - 0.6) - 0.6 - top * 0.2;
+    if (ry > 0.2) { dx = rx; dy = ry * 0.8 - 0.2; } // underside: short, soft, mostly radial
+    const dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    const w = 0.085 + j(i, 3) * 0.03;
+    const bx = (ang: number) => [CX + Math.cos(ang) * (R - 1.4), CY + Math.sin(ang) * (R - 1.4)] as const;
+    const [b1x, b1y] = bx(a - w), [b2x, b2y] = bx(a + w);
+    const [ox, oy] = [CX + rx * (R - 1), CY + ry * (R - 1)];
+    const tx = ox + dx * len, ty = oy + dy * len;
+    // the lick curves: control points start radial, the tip turns into the flow
+    const c1x = ox + rx * len * 0.45 - dy * 0.5, c1y = oy + ry * len * 0.45 + dx * 0.5;
+    const c2x = ox + rx * len * 0.35 + dy * 0.5, c2y = oy + ry * len * 0.35 - dx * 0.5;
+    const shade = 0.5 - ry * 0.5;
     const l = Math.round(58 + shade * 52 + j(i, 5) * 12);
-    const fill = `rgb(${l},${l + 4},${l + 14})`;
+    const f = (n: number) => n.toFixed(2);
     out.push({
-      d: `M${b1x.toFixed(2)} ${b1y.toFixed(2)}Q${c1x.toFixed(2)} ${c1y.toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)}Q${c2x.toFixed(2)} ${c2y.toFixed(2)} ${b2x.toFixed(2)} ${b2y.toFixed(2)}Z`,
+      d: `M${f(b1x)} ${f(b1y)}Q${f(c1x)} ${f(c1y)} ${f(tx)} ${f(ty)}Q${f(c2x)} ${f(c2y)} ${f(b2x)} ${f(b2y)}Z`,
       ox,
       oy,
-      fill,
-      delay: -(j(i, 6) * 2.4 + (Math.cos(a) + 1) * 0.35),
-      amp: 6 + j(i, 7) * 10,
+      fill: `rgb(${l},${l + 4},${l + 14})`,
+      delay: -(j(i, 6) * 1.6 + (rx + 1) * 0.3),
+      amp: (4 + j(i, 7) * 6 + top * 4) * (rx < 0 ? -1 : 1),
     });
   }
   return out;
@@ -188,7 +194,7 @@ export function Bird({
             ))}
             <circle cx={CX} cy={CY} r={R} fill={`url(#${f("body")})`} />
             {/* crown feathers that catch the wind */}
-            <path className="bird-crest" d="M30.6 17.4c-.3-2.4.6-4.3 2.2-5.2-.4 1.4-.2 2.6.5 3.6.3-1.2 1-2 2-2.3-.6 1.3-.5 2.6.2 3.9" fill="#626877" />
+            <path className="bird-crest" d="M29.4 17.6C29 14 30.6 11 33 8.6c-.4 2 .2 3.8 1.4 5.1.1-1.3.6-2.3 1.4-3-.3 2.6.2 4.6-.4 6.9" fill="#686e7c" />
           </g>
 
           {/* the orange face and chest */}
@@ -218,13 +224,13 @@ export function Bird({
       </g>
 
       {/* two little notes float off when it sings */}
-      <g className="bird-notes" fill="#1f1f24">
+      {singOnClick && <g className="bird-notes" fill="#1f1f24">
         <path d="M49 18.5v-5.6l3.2-.9v5.3" stroke="#1f1f24" strokeWidth=".7" fill="none" />
         <ellipse cx="48.2" cy="18.7" rx="1.1" ry=".85" />
         <ellipse cx="51.4" cy="17.4" rx="1.1" ry=".85" />
         <path d="M14 14.5v-4.4" stroke="#1f1f24" strokeWidth=".7" />
         <ellipse cx="13.2" cy="14.7" rx="1.05" ry=".8" />
-      </g>
+      </g>}
     </svg>
   );
 }

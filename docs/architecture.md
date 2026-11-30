@@ -2,6 +2,27 @@
 
 A modular monolith (one Node API + one static web app) plus an offline Python worker. One database. No queues, caches or vector stores beyond what's listed here. For implementation tradeoffs and evaluation, see [Research](research.md).
 
+## How it fits
+
+![How something you noticed becomes a reel that brings you customers](images/architecture.png)
+
+The numbers match the picture. Solid lines work today (replay and live modes); dashed lines are being built.
+
+| Step | What happens | Where |
+| :---: | :--- | :--- |
+| **A** | Before you ask, Scout turns your website or Google Maps link into a business profile you confirm. Every field says where it came from. | `packages/onboarding`, `apps/web/src/app/BusinessProfile.tsx` |
+| **1** | You notice something: a reel, an ad, a post. You pause on the moment that caught your eye. | `apps/web` capture tray |
+| **2** | You say what you thought, in Hindi, English or Hinglish (Wispr Flow dictation or Sarvam speech-to-text). | `apps/web`, `apps/api` |
+| **3** | Scout turns the sentence into a plan. The model proposes; fixed rules decide the market, the searches and the budget. Two agents search: the market scout (comparable ads, prices) and the customer ear (what buyers say). | `packages/compiler`, `packages/research` |
+| **4** | Results come back through Treg from Meta Ad Library, Reddit and Amazon.in, each pinned with time and cost. | `packages/research` |
+| **5** | The evidence board counts what the sources show and links every card to its source. Change your mind out loud and only the part that changed re-runs. | `packages/rewind`, `apps/web` |
+| **6** | The creative studio writes the brief and storyboard, then the reel: a hook from the strongest verified claim, music on the beat (Lyria), shots (Gemini Omni), cut with ffmpeg. | `packages/creative`, `apps/api/src/render.ts` |
+| **7** | *Building now.* Connect Instagram once; Scout posts the reel for you. | not built yet |
+| **8** | *Building now.* Scout reads comments and DMs and feeds them to the customer ear: what people ask for, what they complain about. | not built yet |
+| **9** | *Building now.* Scout tells you what to make next, with the replies that point to it. | not built yet |
+
+The diagram is drawn by `scripts/architecture-diagram.py` (run it, then render the SVG to PNG).
+
 ## Diagram
 
 ```mermaid

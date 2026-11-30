@@ -888,3 +888,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Demo capture is now the real Dot & Key Meta Ad Library ad from the captured run, replacing the fictional Kesari Skin sample.
 - Deck v3 (docs/deck): all product images recaptured from the current app on the captured replay fixture; one receipt ribbon runs continuously across all 10 slides with the skater riding it in a reserved right gutter, thinking or saying one narrative line per slide; real public posts on slide 2. Source + render scripts in docs/deck/src.
 - Not verified: live provider calls (replay only). Storyboard capture left out of the deck because the replay pairs the café sample profile with the sunscreen research.
+
+### 2026-11-30 21:45 IST · DOC-ARCH (Claude)
+- "How it fits" diagram in the Kaam Ki Baat hand-drawn style, built around Scout's flow (notice → say → search → check → reel; change your mind; post / replies / next idea marked as building now; business profile known before you ask). Generator `scripts/architecture-diagram.py`, output `docs/images/architecture.{svg,png}`, embedded in README and docs/architecture.md with a step table.
+- Bird fur reworked from radial spikes to flame licks that rise into one sharp tip at the crown; icons regenerated; notes only render on the interactive mark.

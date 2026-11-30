@@ -8,6 +8,8 @@ A voice-first creative intelligence workspace for Indian small businesses and in
 
 [![CI](https://github.com/charan-rathore/scout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-rathore/scout/actions/workflows/ci.yml)
 
+![How something you noticed becomes a reel: 1 notice, 2 say it, 3 search, 4 results, 5 check, 6 make the reel; change your mind and only that part re-runs; 7 post, 8 replies, 9 what to make next (building now); A your business profile, known before you ask](docs/images/architecture.png)
+
 Built for **Scaler × Wispr Flow — Build for Bharat**, Livelihoods and Small Business.
 
 > **Prototype:** the local keyless demo uses labelled synthetic evidence; the hosted app can replay real recorded Treg responses (30 November 2026) or run live when configured. The mode badge is authoritative. Full media indexing and real-microphone accuracy remain open. [Current status](plan.md) · [Engineering handoff](docs/handoff.md).
