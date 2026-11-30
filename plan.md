@@ -424,6 +424,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
+### 2026-11-30 · Claude (Sonnet 5.5) · zod 3.25 -> 4.6.7 (GHSA-mrhx-c7xc-m3w5)
+- **Why:** the dependency review failed on a new package declaring `zod@^3.25.0`: "Zod can exhaust memory while validating oversized constrained collections" (high; vulnerable `< 4.6.6`, there is no patched 3.x). The whole repo was on 3.25.76, so this was an existing exposure that a new declaration surfaced, not something introduced by that PR.
+- **Changed:** every workspace package now declares `zod ^4.6.7` (lockfile resolves 4.6.7, already present as a transitive). Code changes: two `z.record(...)` calls need a key schema in zod 4 (`BusinessProfile.fieldSources`, the AI `understand` body). `CONTRACTS_VERSION` 0.5.0 -> 0.5.1 (no shape change). `@composio/core` allows `zod >=3.25.76 <5`.
+- **Verified:** `pnpm typecheck` clean; `pnpm check` (260 tests, web build). **Not verified:** the browser bundle at runtime beyond the CI Vercel smoke test; request bodies were already limited to 256 KB by Fastify, which bounds the advisory's memory risk but does not remove it.
+
 ### 2026-11-30 · Claude (Sonnet 5.5) · clean subject and a no-angle board (SUBJ-02, INS-01)
 - **Why:** the live check of the Cred sentence (after SUBJ-01) no longer said sunscreen, but showed two rough edges: the model put the word "ad" in the subject (title "Credit ad ads", search for "credit ad"), and with no angle there were no insight cards at all.
 - **Changed:** `tidySubject` / `tidyOp` strip trailing ad / ads / advertisement(s) / creative(s) / campaign(s) from the subject of whatever `compile()` returns (a subject that is only such a word is left alone). `synthesise` now, when `scope.topics` is empty and at least 3 ads name an advertiser, says how many advertisers there are and which repeat ("7 comparable ads come from 4 advertisers. Most frequent: Google (3), PayPal (2)."), grouping advertiser names case- and spacing-insensitively and citing every ad it counted. It never runs when an angle was named, so existing insights are unchanged. SUBJ-01's "not verified" real-model item is closed: it was checked live after PR #32.

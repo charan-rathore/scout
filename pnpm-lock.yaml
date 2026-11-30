@@ -44,7 +44,7 @@ importers:
     dependencies:
       '@composio/core':
         specifier: ^0.32.0
-        version: 0.32.0(ws@8.23.1)(zod@3.25.76)
+        version: 0.32.0(ws@8.23.1)(zod@4.6.7)
       '@electric-sql/pglite':
         specifier: ^0.3.0
         version: 0.3.16
@@ -79,8 +79,8 @@ importers:
         specifier: ^1.1.23
         version: 1.1.23
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/pg':
         specifier: ^8.15.0
@@ -119,8 +119,8 @@ importers:
         specifier: ^19.1.0
         version: 19.3.1(react@19.3.1)
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/react':
         specifier: ^19.1.0
@@ -144,14 +144,14 @@ importers:
         specifier: workspace:*
         version: link:../contracts
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/contracts:
     dependencies:
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/exports:
     dependencies:
@@ -159,8 +159,8 @@ importers:
         specifier: workspace:*
         version: link:../contracts
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/research:
     dependencies:
@@ -171,8 +171,8 @@ importers:
         specifier: workspace:*
         version: link:../rewind
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/rewind:
     dependencies:
@@ -180,8 +180,8 @@ importers:
         specifier: workspace:*
         version: link:../contracts
       zod:
-        specifier: ^3.25.0
-        version: 3.25.76
+        specifier: ^4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -1382,9 +1382,6 @@ packages:
     peerDependencies:
       zod: ^3.25.28 || ^4
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -1506,19 +1503,19 @@ snapshots:
 
   '@composio/client@2.1.36': {}
 
-  '@composio/core@0.32.0(ws@8.23.1)(zod@3.25.76)':
+  '@composio/core@0.32.0(ws@8.23.1)(zod@4.6.7)':
     dependencies:
       '@composio/client': 2.1.36
-      '@composio/json-schema-to-zod': 0.4.2(zod@3.25.76)
+      '@composio/json-schema-to-zod': 0.4.2(zod@4.6.7)
       '@types/json-schema': 7.0.15
       is-fs-case-sensitive: 2.0.0
-      openai: 7.65.0(undici@7.30.2)(ws@8.23.1)(zod@3.25.76)
+      openai: 7.65.0(undici@7.30.2)(ws@8.23.1)(zod@4.6.7)
       picocolors: 1.1.1
       pusher-js: 8.6.0
       semver: 7.8.6
       undici: 7.30.2
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -1527,12 +1524,12 @@ snapshots:
       - google-auth-library
       - ws
 
-  '@composio/json-schema-to-zod@0.4.2(zod@3.25.76)':
+  '@composio/json-schema-to-zod@0.4.2(zod@4.6.7)':
     dependencies:
       '@cfworker/json-schema': 4.1.7
       dequal: 2.0.3
       re2js: 2.10.0
-      zod: 3.25.76
+      zod: 4.6.7
 
   '@electric-sql/pglite@0.3.16': {}
 
@@ -2121,11 +2118,11 @@ snapshots:
     dependencies:
       mimic-fn: 2.1.0
 
-  openai@7.65.0(undici@7.30.2)(ws@8.23.1)(zod@3.25.76):
+  openai@7.65.0(undici@7.30.2)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       undici: 7.30.2
       ws: 8.23.1
-      zod: 3.25.76
+      zod: 4.6.7
 
   os-paths@4.4.0: {}
 
@@ -2461,10 +2458,8 @@ snapshots:
 
   yallist@3.1.1: {}
 
-  zod-to-json-schema@3.25.2(zod@3.25.76):
+  zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
-      zod: 3.25.76
-
-  zod@3.25.76: {}
+      zod: 4.6.7
 
   zod@4.6.7: {}
