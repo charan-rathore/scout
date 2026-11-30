@@ -4,7 +4,7 @@ import { sarvamProviders, type SarvamLike } from "./sarvam.js";
 import type { AiLang, AiProviders, Capabilities, Speech, Tier, Transcript } from "./types.js";
 
 export * from "./types.js";
-export { createLimits, createSqlLimits, type Limits, type SqlLike } from "./limits.js";
+export { createLimits, createSqlLimits, ensureUsageTable, type Limits, type SqlLike } from "./limits.js";
 export { sarvamProviders, sarvamIntentModel, extractJson, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
 export { gatewayProviders, GatewayError } from "./gateway.js";
 

@@ -66,6 +66,10 @@ export interface AppDeps {
   ai?: Ai;
   /** Usage limits, set only on the hosted gateway. */
   aiLimits?: Limits;
+  /** Per-visitor limits on starting or revising an investigation (each can spend provider credits). Absent = unlimited. */
+  runLimits?: Limits;
+  /** A run still open after this long is closed as failed (a killed serverless function never finishes it). Default 2 minutes. */
+  staleRunMs?: number;
   /** Behind a reverse proxy (hosted): take the client IP from X-Forwarded-For. */
   trustProxy?: boolean;
   /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
@@ -100,6 +104,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   /** The user may lower the call cap for a run, never raise it above the server's. */
   const budgetFor = (user?: { maxCalls: number }): Budget => (user ? { ...serverBudget, maxCalls: Math.min(user.maxCalls, serverBudget.maxCalls) } : serverBudget);
   const controllers = new Map<string, AbortController>();
+  /** The SSE route writes its own headers, so apply the same origin allowlist the CORS plugin uses. */
+  const corsHeader = (origin: string | undefined): Record<string, string> => {
+    const allowed = deps.allowedOrigins;
+    if (!origin) return {};
+    if (!allowed || allowed.includes("*") || allowed.includes(origin)) return { "access-control-allow-origin": origin, vary: "Origin" };
+    return {};
+  };
   const { rewind } = deps;
 
   app.setErrorHandler((err, _req, reply) => {
@@ -127,6 +138,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return p.data;
   };
 
+  /** Starting or revising research can spend provider credits, so it is rate limited per visitor when limits are configured. */
+  const enterRun = async (req: FastifyRequest) => {
+    const r = await deps.runLimits?.check(req.ip);
+    if (r && !r.ok) {
+      throw new HttpError(429, "budget_exceeded", r.reason === "daily" ? "Today's research budget for this site is used up. Try again tomorrow." : "Too many requests. Try again in a moment.", { retryAfterSeconds: r.retryAfterSeconds });
+    }
+  };
+
   const startRun = async (projectId: string, revision: Revision, budget: Budget = serverBudget) => {
     const run = await rewind.startRun(revision.investigationId, revision.number, deps.provider.mode);
     const ac = new AbortController();
@@ -149,8 +168,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return run;
   };
 
+  const staleRunMs = deps.staleRunMs ?? 120_000;
   const view = async (projectId: string, id: string, revision?: number): Promise<InvestigationView> => {
-    const v = await rewind.view(projectId, id, revision);
+    let v = await rewind.view(projectId, id, revision);
+    const last = v.runs.at(-1);
+    if (last && (last.status === "running" || last.status === "queued") && Date.now() - Date.parse(last.startedAt) >= staleRunMs && !controllers.has(last.id)) {
+      await rewind.closeStaleRuns(id, staleRunMs);
+      v = await rewind.view(projectId, id, revision);
+    }
     const { evidence, insights } = researchFindings(v.evidence, v.revision.scope);
     const order = { active: 0, reused: 1, preserved: 2, needs_check: 3, excluded: 4 } as const;
     evidence.sort((a, b) => order[a.applicability] - order[b.applicability]);
@@ -279,6 +304,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.post("/v1/investigations", async (req, reply) => {
     const projectId = project(req);
+    await enterRun(req);
     const body = InstructionInput.parse(req.body);
     const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
     if (op.operation !== "create_investigation") {
@@ -304,6 +330,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   /** Spoken follow-up: compiled into revise / restore / export against baseRevision. */
   app.post<{ Params: { id: string } }>("/v1/investigations/:id/revise", async (req, reply) => {
     const projectId = project(req);
+    await enterRun(req);
     const body = ReviseInput.parse(req.body);
     const base = await rewind.view(projectId, req.params.id, body.baseRevision);
     const op = await compileFor(projectId, body.text, {
@@ -315,6 +342,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.post<{ Params: { id: string } }>("/v1/investigations/:id/restore", async (req, reply) => {
     const projectId = project(req);
+    await enterRun(req); // a restore re-plans tasks that never succeeded as "run", so it can start paid research too
     const body = RestoreInput.parse(req.body);
     return applyOp(projectId, req.params.id, { operation: "restore_revision", ...body }, body.idempotencyKey, reply);
   });
@@ -326,9 +354,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   app.post<{ Params: { id: string } }>("/v1/runs/:id/cancel", async (req) => {
-    project(req);
+    const projectId = project(req);
+    const run = await rewind.cancelRunFor(projectId, req.params.id); // 404 for another project's run
     controllers.get(req.params.id)?.abort();
-    const run = await rewind.cancelRun(req.params.id);
     return { run };
   });
 
@@ -346,7 +374,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       "content-type": "text/event-stream",
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
-      "access-control-allow-origin": (req.headers.origin as string) ?? "*",
+      ...corsHeader(req.headers.origin),
     });
     const write = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);
     for (const e of bus.since(req.params.id, req.query.run, Number(req.query.after ?? -1))) write(e);

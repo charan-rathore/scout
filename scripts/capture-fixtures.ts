@@ -1,11 +1,11 @@
 /**
  * Record real Treg responses for the demo scope into a replay fixture.
  *   TREG_TOKEN=trg_live_… pnpm tsx scripts/capture-fixtures.ts [out.json]
- * Spends real credits (a few cents). Review the output before committing:
- * it contains public posts and ads, so check provider terms first (docs/licensing.md).
+ * Spends real credits (a few cents). The output keeps only the fields Scout reads (no usernames or avatars), but it still
+ * holds public posts and ads: review it and check provider terms before committing (docs/providers-and-licensing.md).
  */
 import { writeFileSync } from "node:fs";
-import { TregProvider, type ReplayFixture } from "@scout/research";
+import { TregProvider, trimForFixture, type ReplayFixture } from "@scout/research";
 import { compileRules } from "@scout/compiler";
 import type { CreateInvestigationOp, TaskKind } from "@scout/contracts";
 
@@ -19,7 +19,7 @@ let cost = 0;
 for (const kind of ["comparable_ads", "consumer_discussions", "price_check"] as TaskKind[]) {
   try {
     const r = await p.raw(kind, op.scope, AbortSignal.timeout(30_000));
-    tasks[kind] = r.body;
+    tasks[kind] = trimForFixture(kind, r.body); // only the fields Scout reads: no usernames, avatars or thumbnails
     cost += r.cost;
     console.log(`${kind}: ok (call ${r.callId ?? "?"}, ${r.cost} µ$)`);
   } catch (e) {

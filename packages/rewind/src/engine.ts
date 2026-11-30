@@ -261,6 +261,33 @@ export class Rewind {
     return this.store.closeRun(runId, { status: "cancelled", finishedAt: this.stamp() });
   }
 
+  /** Cancel on behalf of a project: a run id from another project is "not found", never closed. */
+  async cancelRunFor(projectId: string, runId: string) {
+    const run = await this.store.getRun(runId);
+    if (!run || !(await this.store.getInvestigation(projectId, run.investigationId))) throw notFound("Run");
+    return this.cancelRun(runId);
+  }
+
+  /**
+   * A serverless function can be killed after it returned 202 and before its run finished, which would leave the run
+   * "running" forever and the UI waiting. Any run still open after `olderThanMs` is closed as failed with a plain reason.
+   * Safe to call on every read: closing is a no-op on a run that already reached a terminal state.
+   */
+  async closeStaleRuns(investigationId: string, olderThanMs: number, nowMs = Date.now()): Promise<Run[]> {
+    const closed: Run[] = [];
+    for (const run of await this.store.runsFor(investigationId)) {
+      if (TERMINAL.includes(run.status) || nowMs - Date.parse(run.startedAt) < olderThanMs) continue;
+      closed.push(
+        await this.store.closeRun(run.id, {
+          status: "failed",
+          finishedAt: this.stamp(),
+          errors: [...run.errors, { task: "comparable_ads", message: "This run was interrupted before it finished. Ask again to retry." }],
+        }),
+      );
+    }
+    return closed;
+  }
+
   async getRun(runId: string) {
     return this.store.getRun(runId);
   }

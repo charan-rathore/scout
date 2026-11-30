@@ -290,7 +290,7 @@ export function Workspace() {
         <h1 className="ws-title">{view?.investigation.title ?? "New investigation"}</h1>
         {health && (
           <span className={`mode mode-${health.mode}`} title={`${health.provider} · ${health.store}`}>
-            {health.mode === "live" ? "Live research" : `Replay${health.provider.includes("synthetic") ? ": sample data" : ""}`}
+            {health.mode === "live" ? "Live research" : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
           </span>
         )}
         <div className="ws-actions">

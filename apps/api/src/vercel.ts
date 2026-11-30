@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { waitUntil } from "@vercel/functions";
 import type { ReplayFixture } from "@scout/research";
-import fixture from "../../../packages/research/fixtures/synthetic-sunscreen.json" with { type: "json" };
+// Real Treg responses recorded on 2026-11-30 (trimmed, labelled replay). The invented sample stays for tests and keyless local runs.
+import fixture from "../../../evals/fixtures/captured-sunscreen.json" with { type: "json" };
 import { bootstrap } from "./bootstrap.js";
 import { loadConfig } from "./config.js";
 import { originalUrl } from "./vercel-url.js";
@@ -18,7 +19,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     cfg: loadConfig(),
     fixture: () => fixture as unknown as ReplayFixture,
     background: (work) => waitUntil(work),
-    logger: false,
+    // Vercel keeps stdout, so structured request and error logs are the only trace of a failed background run.
+    logger: true,
   }).then(async (b) => {
     await b.app.ready();
     return b;

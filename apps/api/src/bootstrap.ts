@@ -3,6 +3,7 @@ import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, ty
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
 import { type Config } from "./config.js";
 import { sslFor } from "./db-ssl.js";
+import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "./live-guard.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -40,12 +41,18 @@ export async function bootstrap(o: BootstrapOptions) {
     kind = "memory (ephemeral: set DATABASE_URL to keep investigations)";
   }
 
-  const provider: ResearchProvider =
+  let provider: ResearchProvider =
     cfg.SCOUT_MODE === "live"
       ? new TregProvider({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL })
       : new ReplayProvider(o.fixture(), { latencyMs: cfg.SCOUT_REPLAY_LATENCY_MS });
+  if (cfg.SCOUT_MODE === "live" && cfg.LIVE_DAILY_COST_MICRO_USD) {
+    provider = withSpendGuard(provider, sql ? createSqlSpendGuard(sql.db, cfg.LIVE_DAILY_COST_MICRO_USD) : createMemorySpendGuard(cfg.LIVE_DAILY_COST_MICRO_USD));
+  }
 
   const aiStack = await ai(cfg, sql?.db);
+  const { createLimits, createSqlLimits } = await import("./ai/index.js");
+  const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
+  const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
   const app = await buildApp({
     rewind,
     provider,
@@ -59,6 +66,7 @@ export async function bootstrap(o: BootstrapOptions) {
     background: o.background,
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
+    runLimits,
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     logger: o.logger ?? true,

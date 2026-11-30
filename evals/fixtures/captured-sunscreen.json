@@ -1,0 +1,879 @@
+{
+ "origin": "captured",
+ "capturedAt": "2026-11-30T02:29:51.174Z",
+ "note": "Captured from three live Treg calls on 2026-11-30 (ads $0.0011, discussions $0.00188, Amazon.in prices $0.0135; total 16,480 micro-USD). Trimmed to the fields Scout reads, with no author names or images.",
+ "tasks": {
+  "comparable_ads": {
+   "items": [
+    {
+     "id": "1114231024439662",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1114231024439662",
+     "title": "New Age Filter Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1790146800
+    },
+    {
+     "id": "1088535863726916",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1088535863726916",
+     "title": "New Age Filter Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1790146800
+    },
+    {
+     "id": "27904582422526330",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=27904582422526330",
+     "title": "SPF 50+ Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1786431600
+    },
+    {
+     "id": "4106039336372243",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=4106039336372243",
+     "title": "SPF 50+ Oily Skin Sunscreen",
+     "text": "This sunscreen is your summer's coolest BFF!\nSPF 50+  Watermelon Sunscreen with NEW AGE UV FILTERS & PA++++\n\n🍉Instantly cools skin\n🍉Controls excess oil\n🍉In-Vivo & Photostability Tested \n🍉Leaves no white cast\n🍉Aqua gel texture\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromisedated",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1789110000
+    },
+    {
+     "id": "2366577504102833",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2366577504102833",
+     "title": "SPF 50+ Oily Skin Sunscreen",
+     "text": "This sunscreen is your summer's coolest BFF!\nSPF 50+  Watermelon Sunscreen with NEW AGE UV FILTERS & PA++++\n\n🍉Instantly cools skin\n🍉Controls excess oil\n🍉In-Vivo & Photostability Tested \n🍉Leaves no white cast\n🍉Aqua gel texture\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromisedated",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1789110000
+    },
+    {
+     "id": "1610942893709492",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1610942893709492",
+     "title": "New Age Filters Cooling Sunscreen",
+     "text": "This sunscreen is your summer's coolest BFF!\nSPF 50+  Watermelon Sunscreen with NEW AGE UV FILTERS & PA++++\n\n🍉Instantly cools skin\n🍉Controls excess oil\n🍉In-Vivo & Photostability Tested \n🍉Leaves no white cast\n🍉Aqua gel texture\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromisedated",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "MESSENGER"
+     ],
+     "startDate": 1786518000
+    },
+    {
+     "id": "4564336680453841",
+     "pageName": "Sunscoop SPF",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=4564336680453841",
+     "title": "Lightweight Sunscreen, Real Results ✨",
+     "text": "95% consumers agreed it feels super lightweight on the skin*. This Hydrating Fluid Sunscreen delivers SPF 60 PA++++ protection without the heavy feel, perfect for everyday wear ☀️💧Shop now",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1779346800
+    },
+    {
+     "id": "1051075394555587",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1051075394555587",
+     "title": "New Age Filter Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1786431600
+    },
+    {
+     "id": "2079174459618959",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2079174459618959",
+     "title": "New Age Filter Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1786431600
+    },
+    {
+     "id": "1399257555052336",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1399257555052336",
+     "title": "SPF 50+ Hydrating Sunscreen PA++++",
+     "text": "Sun-protection + Hydration, just in 1? 😱\nSPF 50+ Barrier Repair Sunscreen with PA++++ that's  In-Vivo Tested \n\n🫐 2-in-1: Sunscreen + Moisturizer\n🫐 Provides broad spectrum protection\n🫐 Lightweight texture\n🫐 Infused with hyaluronic & ceramides\n\nWhy Dot & Key Sunscreens?\n✅ No White Cast\n✅ Dermatologically Tested\n✅ Lightweight\n✅ Non-Comedogenic",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1790233200
+    },
+    {
+     "id": "1578059576650621",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1578059576650621",
+     "title": "SPF 50+ Hydrating Sunscreen PA++++",
+     "text": "Sun-protection + Hydration, just in 1? 😱\nSPF 50+ Barrier Repair Sunscreen with PA++++ that's  In-Vivo Tested \n\n🫐 2-in-1: Sunscreen + Moisturizer\n🫐 Provides broad spectrum protection\n🫐 Lightweight texture\n🫐 Infused with hyaluronic & ceramides\n\nWhy Dot & Key Sunscreens?\n✅ No White Cast\n✅ Dermatologically Tested\n✅ Lightweight\n✅ Non-Comedogenic",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1790233200
+    },
+    {
+     "id": "1538286208126600",
+     "pageName": "Foxtale",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1538286208126600",
+     "title": "Play on Till the Sun's Gone.",
+     "text": "No stickiness, No white cast, No second thoughts.\n\nTilak Varma’s go-to Glow Sunscreen gives you SPF 50 PA++++ protection with a lightweight, second-skin feel,\n you’ll forget you’re wearing it… but your skin won’t.\n\nGlow that stays. Tan that doesn’t.",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM"
+     ],
+     "startDate": 1795161600
+    },
+    {
+     "id": "986568544335410",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=986568544335410",
+     "title": "In-vivo Tested Hydrating Sunscreen",
+     "text": "Sun-protection + Hydration, just in 1? 😱\nSPF 50+ Barrier Repair Sunscreen that's  In-Vivo Tested \n\n🫐 2-in-1: Sunscreen + Moisturizer\n🫐 Provides broad spectrum protection\n🫐 Lightweight texture\n🫐 Infused with hyaluronic & ceramides\n\nWhy Dot & Key Sunscreens?\n✅ No White Cast\n✅ Dermatologically Tested\n✅ Lightweight\n✅ Non-Comedogenic",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1779087600
+    },
+    {
+     "id": "1578496797414838",
+     "pageName": "Vaseline",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1578496797414838",
+     "title": "",
+     "text": "#ad Save this if you’re tired of sunscreens that don’t survive Indian heat + humidity. ☀️\n\nThe Vaseline Gluta-Hya SPF 50 Sunscreen Lotion for Face & Body gives SPF 50 PA+++ UVA + UVB protection with a lightweight, non-greasy, alcohol-free formula. It transforms into a water-burst serum, absorbs in just 3 seconds and leaves no white cast or greasy residue. ✨\n\nWith GlutaGlow (Glutathione), Hyaluronic Acid & Vaseline Jelly, it helps protect, hydrate and give skin a fresh, dewy glow.\n\n#skincareindia #indianbeautyblogger \n#skincareroutineindia glutahyavaseline \n\nKeywords: lotion,hydrate, humidity, bodylotion, indian weather, sweat, sunscreen",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM"
+     ],
+     "startDate": 1793865600
+    },
+    {
+     "id": "4668424246727211",
+     "pageName": "Purplle.com",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=4668424246727211",
+     "title": "",
+     "text": "White cast or dull face is no more an excuse to skip your sunscreen. \n\n[ skincareingredients sunscreenforoilyskin\nindianyoutuber, indianbeautyblogger indianbeautytips skincare skincareroutine skincaretips beautytips beautyhacks indianbeauty beautytrend viralvideo sunscreen\nsunscreenreview sunscreenforindianskin spf sunprotection bestsunscreen sunscreenreels sunscreenisimportant purplesunscreen brighteningsunscreen niacinamidesunscreen glowysunscreen sunscreenforoilyskin sunscreenfordryskin glassskin glowingskin radiantskin healthyskin skin glowup skinglow glowingskintips glassskinroutine detan detanpack detanmask suntan tanning suntanremoval tannedskin ClinicallyProven Sale BestsellerSPF indianskincare ad]\n\n#Ad #DermDoc #PurpleSunscreen #BrighteningSunscreen #NiacinamideSunscreen",
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "startDate": 1794556800
+    },
+    {
+     "id": "1592624378983871",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1592624378983871",
+     "title": "New Age Filters Cooling Sunscreen",
+     "text": "This sunscreen is your summer's coolest BFF!\nSPF 50+  Watermelon Sunscreen with NEW AGE UV FILTERS & PA++++\n\n🍉Instantly cools skin\n🍉Controls excess oil\n🍉In-Vivo & Photostability Tested \n🍉Leaves no white cast\n🍉Aqua gel texture\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromisedated",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "MESSENGER"
+     ],
+     "startDate": 1786518000
+    },
+    {
+     "id": "1679881823471232",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1679881823471232",
+     "title": "",
+     "text": "#ad \n\n@dotandkey.skincare \n\nDot & Key, Dot & Key skincare, Dot & Key review, Dot & Key honest review, Dot & Key products, Dot & Key recommendations, Dot & Key must-have products, Dot & Key best products, Dot & Key worst products, Dot & Key sunscreen, Dot & Key sunscreen review, Dot & Key tinted sunscreen, Dot & Key lip balm, Dot & Key lip balm review, Dot & Key lip care, Dot & Key skincare routine, Dot & Key haul, Dot & Key worth it, Dot & Key India, Indian skincare, skincare review, sunscreen review, sunscreen for oily skin, sunscreen for combination skin, sunscreen for dry skin, everyday sunscreen, lightweight sunscreen, non-greasy sunscreen, dewy sunscreen, tinted sunscreen, no white cast sunscreen, SPF 50, UVA UVB protection, broad spectrum sunscreen, lip balm, tinted lip balm, hydrating lip balm, pigmented lips, lip care routine, affordable skincare, affordable sunscreen, affordable lip balm, budget skincare, budget beauty, skincare under 7500, skincare under 7300, beauty under 7500, skincare finds, beauty finds, best affordable products, effective skincare, skincare recommendations, skincare must haves, skincare favourites, viral skincare, skincare that works, skincare essentials, skincare tips, skincare hacks, glowing skin, healthy skin, skincare for beginners, skincare influencer, beauty influencer, Indian beauty creator, beauty content creator, honest opinion, don’t buy before watching, worth the hype, hype vs reality, save your money, money-saving beauty tips, beauty on a budget, best buys, worst buys, Amazon finds, Nykaa finds, skincare shopping guide, beauty recommendations, trending skincare, viral products, trending beauty, skincare lovers, beauty lovers, skincare enthusiast, makeup and skincare, skincare content, GRWM, POV, before you buy, honest review, real review, first impressions, tested for you,",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "THREADS"
+     ],
+     "startDate": 1792998000
+    },
+    {
+     "id": "2179610176271010",
+     "pageName": "Flipkart",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2179610176271010",
+     "title": "Available on Flipkart",
+     "text": "Effective Suncare by WishCare | Sunscreen for Oily Skin | In-Vivo Tested",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "THREADS"
+     ],
+     "startDate": 1791010800
+    },
+    {
+     "id": "1411608617825852",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1411608617825852",
+     "title": "SPF 50+ Oily Skin Sunscreen",
+     "text": "This sunscreen is your summer's coolest BFF!\nSPF 50+  Watermelon Sunscreen with NEW AGE UV FILTERS & PA++++\n\n🍉Instantly cools skin\n🍉Controls excess oil\n🍉In-Vivo & Photostability Tested \n🍉Leaves no white cast\n🍉Aqua gel texture\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromisedated",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "THREADS"
+     ],
+     "startDate": 1789110000
+    },
+    {
+     "id": "1063476993296441",
+     "pageName": "Sunscoop SPF",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1063476993296441",
+     "title": "",
+     "text": "Comment “link”🖇️ for the product! \n\nI’ve been using the 3% Niacinamide Sunscoop Sunscreen for a while now, and I’m really impressed with how effective it is.\n\nIt helps protect the skin from sun damage while also improving skin texture and reducing excess oil. The sunscreen feels lightweight, non-greasy, and blends easily into the skin without leaving a white cast.\n\nWith regular use, my skin feels protected, looks more even-toned, and stays fresh throughout the day. The formula is gentle and comfortable for everyday use.\n\nIf you’re looking for a sunscreen that not only protects your skin but also helps improve overall skin health, 3% Niacinamide Sunscoop Sunscreen is definitely worth trying.\n\nDigital PR: @adsbyzettx",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER",
+      "THREADS"
+     ],
+     "startDate": 1782975600
+    },
+    {
+     "id": "1521890822672768",
+     "pageName": "Minimalistinc",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1521890822672768",
+     "title": "Bestselling Sunscreen For Summer",
+     "text": "Meet your summer skincare essential. \n\nMinimalist SPF 50 does double duty as a powerful, broad-spectrum sunscreen and a lightweight moisturizer.\n\n- In-vivo tested for guaranteed UV safety\n- Absolutely zero white cast\n- Packed with Niacinamide & Vitamins B5 + F\n\nDitch the greasy layers and simplify your routine today.",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "MESSENGER",
+      "THREADS"
+     ],
+     "startDate": 1782111600
+    },
+    {
+     "id": "1664527375688409",
+     "pageName": "Vaseline",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1664527375688409",
+     "title": "",
+     "text": "#ad Save this if you’re tired of sunscreens that don’t survive Indian heat + humidity. ☀️\n\nThe Vaseline Gluta-Hya SPF 50 Sunscreen Lotion for Face & Body gives SPF 50 PA+++ UVA + UVB protection with a lightweight, non-greasy, alcohol-free formula. It transforms into a water-burst serum, absorbs in just 3 seconds and leaves no white cast or greasy residue. ✨\n\nWith GlutaGlow (Glutathione), Hyaluronic Acid & Vaseline Jelly, it helps protect, hydrate and give skin a fresh, dewy glow.\n\n#skincareindia #indianbeautyblogger \n#skincareroutineindia glutahyavaseline \n\nKeywords: lotion,hydrate, humidity, bodylotion, indian weather, sweat, sunscreen",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM"
+     ],
+     "startDate": 1793865600
+    },
+    {
+     "id": "1309576564500505",
+     "pageName": "TheManCompany",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1309576564500505",
+     "title": "Your Skin Needs This Daily",
+     "text": "☀️ India ki garmi + tanning = skin damage alert\n\nDaily sunscreen use karte ho… ya sirf sochte ho?\n\nUpgrade to SPF 50 PA++++ protection that actually feels light, non-greasy & no white cast.\nPerfect for oily, dry, and normal skin — all covered.\n\n🔥 Get Yours at Just ₹335\nTravel ho ya office — protection always ON.\n\n👉 Shop Now & keep your skin protected every day!",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "WHATSAPP",
+      "THREADS"
+     ],
+     "startDate": 1790578800
+    },
+    {
+     "id": "1461137505931176",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1461137505931176",
+     "title": "SPF 50+ Vitamin C Sunscreen with NEW AGE UV FILTERS",
+     "text": "SPF 50+ Vitamin C Water-light Sunscreen with NEW AGE UV FILTERS\n🤩 99% agreed no White Cast\n⭐️ Best Seller\n😊 Results in Glowing Skin\n\nWhy Dot & Key? \n✅ Clinically Proven Results\n✅ Dermatologically Tested \n✅ Cruelty Free\n✅ Efficacy Uncompromised",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "THREADS"
+     ],
+     "startDate": 1792998000
+    },
+    {
+     "id": "1071702489094609",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1071702489094609",
+     "title": "SPF 50+ & PA++++ lightweight sunscreens with New Age UV Filters",
+     "text": "SPF 50+ Sunscreens with New age UV Filters - protect skin from UVA & UVB damage☀️\n\n🍊 Vitamin C Water-light Sunscreen - for glowing skin\n🍓Strawberry Tinted Sunscreen - SPF + Tint in 1\n🍉 Watermelon  Sunscreen - Instantly Cools Skin\n🩷 Bounce Sunscreen - Brightens & hydrates skin\n\nWhy Dot & Key Sunscreens?\n✅ In-Vivo & Photostability Tested\n✅ No White Cast\n✅ Dermatologically Tested\n✅ Lightweight\n✅ Non-Comedogenic",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "WHATSAPP",
+      "THREADS"
+     ],
+     "startDate": 1789628400
+    },
+    {
+     "id": "2999803350411395",
+     "pageName": "Zeelab Pharmacy",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2999803350411395",
+     "title": "Say No to Sunburn & Breakouts",
+     "text": "Sunscreen: Your best travel companion under every sky.",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER",
+      "THREADS"
+     ],
+     "startDate": 1781247600
+    },
+    {
+     "id": "2608693639593302",
+     "pageName": "Mamaearth",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2608693639593302",
+     "title": "",
+     "text": "",
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "startDate": 1789369200
+    },
+    {
+     "id": "1354707733462872",
+     "pageName": "Dermatouch",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1354707733462872",
+     "title": "Your Daily Shield Against UV Damage",
+     "text": "Advanced broad-spectrum protection meets skin-loving hydration. Get a radiant-looking finish without the greasy feel or white cast.",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER",
+      "THREADS"
+     ],
+     "startDate": 1784617200
+    },
+    {
+     "id": "1385251197040545",
+     "pageName": "Dot & Key",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=1385251197040545",
+     "title": "SPF 50+ Sunscreen",
+     "text": "Sunscreen that feels light on skin, yet strong on sun!☀️\nMeet SPF 50+ Vitamin C Sunscreen  with NEW AGE UV FILTERS & PA++++✨\n\n🌞 Water-light texture\n🌞 In-Vivo & Photostability Tested \n🌞 Dewy, glowy finish\n🌞 Reduces dullness\n🌞 No white cast\n🌞 Non-sticky, quick absorbing\n\nWhy Dot & Key?\n✅ Clinically proven results\n✅ Dermatologically tested\n✅ Cruelty-free\n✅ Uncompromised efficacy",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "AUDIENCE_NETWORK",
+      "MESSENGER"
+     ],
+     "startDate": 1786431600
+    },
+    {
+     "id": "2047762822837459",
+     "pageName": "Minimalistinc",
+     "sourceUrl": "https://www.facebook.com/ads/library/?id=2047762822837459",
+     "title": "",
+     "text": "Minimalist has been part of my routine for a long time now, especially their sunscreen.\nThis is PR, but it’s also something I already use in my daily life.\nNo white cast, lightweight, and reliable🫶🏻🤍\n\n.\n(Minimalist sunscreen, animation)\n\n#ad #beminimalist #minimalistcreators",
+     "platforms": [
+      "FACEBOOK",
+      "INSTAGRAM",
+      "MESSENGER",
+      "THREADS"
+     ],
+     "startDate": 1780815600
+    }
+   ]
+  },
+  "consumer_discussions": {
+   "posts": [
+    {
+     "permalink": "/r/IndianSkincareAddicts/comments/1x27hi4/affordable_sunscreen_which_gives_good_protection/",
+     "subreddit": "IndianSkincareAddicts",
+     "selftext": "Idk why i feel so awkward to ask recs for a good sunscreen WITH white cast😭😭😭 but ok. I also got oily skin😭😭 plis it should be a little matte and sweat proof😭😭 thanks .",
+     "title": "Affordable Sunscreen which gives good protection with a little white cast",
+     "url": "https://www.reddit.com/r/IndianSkincareAddicts/comments/1x27hi4/affordable_sunscreen_which_gives_good_protection/",
+     "score": 36,
+     "ups": 36,
+     "num_comments": 47,
+     "created_at_iso": "2026-10-10T05:52:12.000Z",
+     "created_utc": 1791611532
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1v1blb3/recommend_a_sunscreen_that_leaves_no_white_cast/",
+     "subreddit": "IndianBeautyTalks",
+     "title": "Recommend a sunscreen that leaves no white cast, doesn't make me sweat, doesn't make my skin look darker, and provides excellent sun protection?",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1v1blb3/recommend_a_sunscreen_that_leaves_no_white_cast/",
+     "score": 15,
+     "ups": 15,
+     "num_comments": 46,
+     "created_at_iso": "2026-07-20T04:41:30.000Z",
+     "created_utc": 1784522490
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1s9f75m/suggest_sunscreens_that_leave_a_slight_white_cast/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "hi, i’m planning a vacation to bali soon and since it’s going to be really sunny, i want to be extra careful with sun protection this time. last summer during a trip my skin got tanned and slightly sunburnt pretty easily, so i want something that offers really solid protection. my dermatologist also suggested that mineral sunscreens, which usually do leave a bit of a white cast, tend to work really well for sun protection and can be a good option for sensitive skin. because of that, i’m specifically looking for sunscreens that do leave a slight white cast or have a tone-up finish, and i genuinely don’t mind that at all. i’d really appreciate any suggestions or favourites you swear by (without neutrogena please) thank you so much.",
+     "title": "suggest sunscreens that leave a slight white cast and offer good sun protection",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1s9f75m/suggest_sunscreens_that_leave_a_slight_white_cast/",
+     "score": 27,
+     "ups": 27,
+     "num_comments": 41,
+     "created_at_iso": "2026-04-01T09:03:35.000Z",
+     "created_utc": 1775034215
+    },
+    {
+     "permalink": "/r/IndianSkincareAddicts/comments/1vosmcg/need_review_of_this_bad_boy_does_it_give/",
+     "subreddit": "IndianSkincareAddicts",
+     "title": "Need review of this bad boy, does it give whitecast? I am on fair side but when i  get tan, i get crazy tan,almost makes me looks dusky. So need opinion whether it will give whitecast. La shield sport sunscreen",
+     "url": "https://www.reddit.com/r/IndianSkincareAddicts/comments/1vosmcg/need_review_of_this_bad_boy_does_it_give/",
+     "score": 19,
+     "ups": 19,
+     "num_comments": 26,
+     "created_at_iso": "2026-08-15T04:00:31.000Z",
+     "created_utc": 1786766431
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1xzf1u7/for_everyone_asking_about_la_shield_pollution/",
+     "subreddit": "IndianBeautyTalks",
+     "title": "For everyone asking about la shield pollution protect sunacreen's whitecast and texture 🫶",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1xzf1u7/for_everyone_asking_about_la_shield_pollution/",
+     "score": 129,
+     "ups": 129,
+     "num_comments": 54,
+     "created_at_iso": "2026-11-18T13:20:54.000Z",
+     "created_utc": 1795008054
+    },
+    {
+     "permalink": "/r/skincareaddictsindia/comments/1y4z6qn/any_sunscreen_recommendations_that_dont_leave_a/",
+     "subreddit": "skincareaddictsindia",
+     "selftext": "Looking for an everyday sunscreen that works well in Pune weather.\n\nI travel to work regularly, so I need something that blends easily, doesn't feel too heavy and doesn't make my face super oily after a couple of hours.\n\nI've tried a few sunscreens before, but either the white cast is noticeable or they feel greasy by midday\n\nFor anyone with acne prone/oily skin, what has actually worked for you?\n\nPreferably something affordable and easily available online or at pharmacies.",
+     "title": "Any sunscreen recommendations that don't leave a white cast?",
+     "url": "https://www.reddit.com/r/skincareaddictsindia/comments/1y4z6qn/any_sunscreen_recommendations_that_dont_leave_a/",
+     "score": 5,
+     "ups": 5,
+     "num_comments": 20,
+     "created_at_iso": "2026-11-25T05:23:33.000Z",
+     "created_utc": 1795584213
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1xx47hq/no_white_cast_sunscreen_recommendations/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "i need to buy a new sunscreen, i’ve been using bioré but it leaves a white cast on my face :(\ni used to use dot n key before, planning to maybe buy hyphen. does anyone have personal experience with other similar range brands? specifically looking for spf 50++ and no white cast.\ni have dry-normal skin.",
+     "title": "no white cast sunscreen recommendations?",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1xx47hq/no_white_cast_sunscreen_recommendations/",
+     "score": 4,
+     "ups": 4,
+     "num_comments": 11,
+     "created_at_iso": "2026-11-15T19:22:24.000Z",
+     "created_utc": 1794770544
+    },
+    {
+     "permalink": "/r/skincareaddictsindia/comments/1s3xin5/i_analyzed_3000_reddit_comments_to_find_the_best/",
+     "subreddit": "skincareaddictsindia",
+     "selftext": "I made a scrapping tool and analyzed 50+ posts and 3000+ comments to find the best sunscreen in India.\n\nI got this inspiration from a recent post in r/SkincareAddiction so I decided to make a Indian version of it.\n\nScraped 3000+ comments from multiple threads\n\nused gemini API for product extraction and sentiment analysis\n\ngrouped product names using fuzzy matching\n\nscored using:\n\nsentiment ratio\n\nconfidence weighting\n\nbayesian smoothing + wilson score\n\nIt's not perfect. but maybe it will be help a few people.\n\nWould love your feedback!",
+     "title": "I analyzed 3000+ Reddit comments to find the best sunscreens in India",
+     "url": "https://www.reddit.com/r/skincareaddictsindia/comments/1s3xin5/i_analyzed_3000_reddit_comments_to_find_the_best/",
+     "score": 178,
+     "ups": 178,
+     "num_comments": 100,
+     "created_at_iso": "2026-03-26T04:18:57.000Z",
+     "created_utc": 1774498737
+    },
+    {
+     "permalink": "/r/IndianSkincareAddicts/comments/1qwd3uh/neutrogena_ultra_sheer_spf_50_leaving_visible/",
+     "subreddit": "IndianSkincareAddicts",
+     "selftext": "Hey everyone, I have been using Neutrogena Ultra Sheer Dry Touch Sunscreen SPF 50+ PA++++ for almost one year now and overall I do like it, but there is one issue that keeps bothering me. Whenever I apply it on my face, I notice a visible white cast. When I look in the mirror, it almost looks like I have applied some kind of makeup. It is quite noticeable and looks weird, especially under indoor lighting, and anyone can easily spot it. What confuses me more is that the packaging clearly mentions “no white cast”, but in my experience there definitely is one.\n\nFor some context, I do NOT aggressively rub the sunscreen into my skin. I usually just DAP or PAT it onto my face, but even then the white cast STILL REMAINS. This has been happening CONSISTENTLY for a long time now. On top of that, by nighttime I also notice that my face starts looking OILY or SHINY after using this sunscreen.\n\nI have watched multiple YouTube videos and read online reviews where this sunscreen is often recommended as one of the best, which is why I am not very keen on changing it unless there is no other option. I mainly want to understand if there is any WAY TO REDUCE OR GET RID OF THE WHITE CAST. Do I need to change the APPLICATION METHOD, like quantity, technique, or waiting time? Is this something that happens with CERTAIN SKIN TYPES when using this sunscreen? Or is SWITCHING SUNSCREEN the only realistic solution?\n\nWould really appreciate advice from anyone who has used this sunscreen or faced a similar issue.",
+     "title": "Neutrogena Ultra Sheer SPF 50+ leaving visible white cast for me. Any way to fix this?",
+     "url": "https://www.reddit.com/r/IndianSkincareAddicts/comments/1qwd3uh/neutrogena_ultra_sheer_spf_50_leaving_visible/",
+     "score": 2,
+     "ups": 2,
+     "num_comments": 6,
+     "created_at_iso": "2026-02-05T05:48:33.000Z",
+     "created_utc": 1770270513
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1ssbux8/the_perfect_sunscreen_for_the_india_sun/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "Worth a try for dry skinned/makeup girlies :)",
+     "title": "The perfect sunscreen for the India Sun!",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1ssbux8/the_perfect_sunscreen_for_the_india_sun/",
+     "score": 107,
+     "ups": 107,
+     "num_comments": 123,
+     "created_at_iso": "2026-04-22T05:06:30.000Z",
+     "created_utc": 1776834390
+    },
+    {
+     "permalink": "/r/IndianSkincareAddicts/comments/1pkq34k/tried_these_indian_pharmacy_sunscreen_rated_spf/",
+     "subreddit": "IndianSkincareAddicts",
+     "selftext": "These review is divided into 5 categories: Ingredients, what GPT has to say, personal experience review, recommendations, other brands i tried.\n\n⭐️1. Ingredients:\n\n☀️IPCA Acne UV Gel Sunscreen - SPF 50, PA+++\n\nIngredients: Cyclopentasiloxane, Octinoxate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Bemotrizinol, Titanium Dioxide, Silica, Diinethicone, Diethylhexyl butamido triazone, Diethylhexyl Syringylidenemalonate, Fragrance, Cyclopentasiloxane & Dimethicone Crosspolymer.\n\n☀️UV Doux Sunscreen - SPF 50, PA+++\n\nINGREDIENTS: Cyclopentasiloxane (and) Dimethicone Cross Polymer, C12-15 Alkyl Benzoate, Silicone Elastomer Blend, Octyl Methoxy-cinnamate, Caprylyl Methicone, Diethylhexyl Butamido Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Zinc Oxide, Titanium Diaxide, Diethylhexyl Syringylidenemalonate (and) Caprylic/Capric Triglyceride, Bemotrizinol, Fragrance.\n\n☀️UV Doux Blue Light Sunscreen - SPF 50, PA+++\n\nINGREDIENTS: Cyclopentasiloxane (and) Dimethicone Crosspolymer, Cyclopentasiloxane, Ethylhexyl Methoxycinnamate, Titanium Dioxide, Zinc Oxide (and) Coco-Caprylate/Caprate (and) Polyglyceryl-3 Polyricinoleate (and) Isostearic Acid, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Dimethicone, Talc (and) Titanium Dioxide (and) Iron Oxides (CI 77499 & Cl 77491 & Cl 77492), Methylene Bis-Benzotriazoly! Tetramethylbutylphenol, Thermus Thermophillus Ferment (and) Glycerin, Phenoxyethanol, Melanin, Sodium Levulinate (and) Potassium Sorbate, Parfum.\n\n☀️Photostable Gold Sunscreen - SPF 55, PA+++\n\nIngredients: Cydopentasiloxane (and) Dimethicone Crosspolymer, Dimechicone and Dimethicone Crosspolymer, Capryti Methicone (and) PEG-12 Dimethicone/PPG-20 Crosspolymer, Ethyhexyl Mechaxycinnarace, Cyclopentasiloxane (and) PEG/PPG-18/18 Dimethicone, Methylene Bis-benzotriazoly/ Tetramethybuty/phenol, CI2-CIS Alkyl Benzoate, Bis-Ethylhexyloxyphenol Methorypheryl Triatine Diethylamino Hydroxybenzoyl Hexl Benzoate, Silica, Lauryl Laurate, Ethylhexyl Triazone, Propylene Glycol (and) Dizzolidinyl Urea (and) lodopropynyl Buryicarbamate and Butylated Hydraxy Toluene.\n\n⭐️2. What GPT has to say about Filters, Filter Review and Best For:\n\n☀️IPCA Acne UV Gel Sunscreen - SPF 50, PA+++\n\nFilters:\n\nOctinoxate (UVB), Uvinul A Plus, Bemotrizinol / Tinosorb M, Titanium Dioxide, Diethylhexyl Butamido Triazone\n\nFilter Review:\n\nA has a decent mix of chemical + physical filters, but relies on Octinoxate, which is less stable and weak for UVA. It gives okay sun protection but not the strongest for tanning or long UVA. Best suited if you want a lightweight silicone feel, but not ideal for harsh sun.\n\nBest for: Normal/oily skin, acne prone skin, indoor/outdoor mix, not for long sun exposure.\n\n☀️UV Doux Sunscreen - SPF 50, PA+++\n\nFilters:\n\nOctyl Methoxycinnamate (UVB), Diethylhexyl Butamido Triazone (UVB), Uvinul A Plus (UVA), Bemotrizinol / Tinosorb M (broad spectrum), Zinc Oxide, Titanium Dioxide\n\nFilter Review:\n\nThis is a strong hybrid sunscreen with both advanced chemical filters + zinc oxide, giving excellent UVA protection (tanning + pigmentation prevention). Photostable and broad-spectrum, just slightly heavier due to mineral filters.\n\nBest for: Normal/oily skin, Pigmentation-prone skin, long sun exposure, combination–oily skin.\n\n☀️UV Doux Blue Light Sunscreen  - SPF 50, PA+++\n\nFilters:\n\nEthylhexyl Methoxycinnamate (UVB), Zinc Oxide, Titanium Dioxide, Tinosorb S (Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine), Tinosorb M (MBBT), Melanin (visible light/blue-light), Iron Oxides\n\nFilter Review:\n\nThis has the most advanced modern filter combo: Tinosorb S + M + Zinc Oxide + melanin = top-tier UVA, UVB, visible light & blue-light protection. One of the most complete and photostable formulas. Slightly richer feel but unmatched for sun damage protection.\n\nBest for: Normal/oily skin, Hyperpigmentation, melasma-prone skin, people who want max UVA + blue light.\n\n☀️Photostable Gold Sunscreen - SPF 55, PA+++\n\nFilters:\n\nEthylhexyl Methoxycinnamate (UVB), Ethylhexyl Triazone (UVB), Uvinul A Plus (UVA), Tinosorb S, Tinosorb M\n\nFilter Review:\n\nThis is a strong chemical-only sunscreen with top-tier filters (Tinosorb S + M) but no Zinc Oxide, so long-UVA isn’t as complete as UV Doux ones. Very lightweight but contains stronger preservatives that may irritate sensitive skin.\n\nBest for: Normal/oily skin, indoor-heavy days, people who prefer non-mineral finish.\n\nGPT Recommends:\n\nBest Overall: UV Doux Blue Light Sunscreen\n\nBest Hybrid: UV Doux Sunscreen\n\nBest Lightweight Chemical: Photostable Gold Sunscreen\n\nGood but weakest: IPCA Acne UV Gel Sunscreen\n\n⭐️ 3. Review from Personal Experience:\n\nSkin Type: Oily, sensitive, acne-prone, and closed-comedone prone.\n\nNote: All these sunscreens are non-comedogenic, water and sweat-resistant. Always double cleanse when using them.\n\n⸻\n\n☀️ IPCA Acne UV Gel Sunscreen – SPF 50, PA+++\n\nThis was recommended by my dermatologist. It feels less silicone-heavy compared to UV Doux. I tested it under strong sun with reapplication every 2–3 hours and it performed amazingly well. I didn’t tan at all. This is one of the first sunscreens that actually impressed me. I’ve tried so many Korean/Japanese/Indian sunscreens, but nothing comes close to this. The only con is the MRP. Emptied almost 6/7 tubes of it already. My go to sunscreen always.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ UV Doux Sunscreen – SPF 50, PA+++\n\nThis was recommended by my friend, and I’m so glad I tried it. It’s heavier in silicones than Acne UV but works beautifully as a makeup base, my makeup doesn’t pill, and I don’t need a primer. The texture is similar to Acne UV but more silicone-rich. It gives a slight white cast that settles within minutes. I haven’t tested it under long sun exposure like Acne UV, but I tested it for short wear in Sun and it performs just as well. My second favourite after Acne UV. I switch between Acne UV and this one always. Emptied around 3 tubes and already on my 4th.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ UV Doux Blue Light Sunscreen – SPF 50, PA+++\n\nI always wanted to try a tinted sunscreen after seeing Dot & Key’s marketing, but real reviews stopped me and I’m glad. I bought this one because it advertised blue-light protection, which I need since I sit in front of screens all day. I later found out it’s tinted after checking YouTube reviews. This has been a lifesaver. On days I’m in a hurry and don’t want to wear makeup, I just apply this and walk out. The tint is subtle and blends in quickly with zero white cast. Also, once I learned that it contains one of the most stable UV filters, I liked it even more.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ Photostable Gold Sunscreen – SPF 55, PA+++\n\nWhen I asked GPT earlier for the most photostable pharmacy sunscreens in India, it recommended Photostable Gold and Bello Photostable. I looked into them and picked this one. The texture is slightly thinner than Acne UV and UV Doux, and somewhat similar to UV Doux Blue Light. It also feels less silicone-heavy than Acne UV. I haven’t started using it properly yet because I already have three sunscreens open, but the first impressions are very positive.\n\n⭐4. RECOMMENDATIONS:\n\nIf your skin tolerates silicones and you want serious sun protection, you can blindly trust Acne UV and UV Doux. Make sure you double cleanse always while using these.\n\nIf you want a tinted option, choose UV Doux Blue Light.\n\nPhotostable Gold review i will do later once I’ve used it more along with Reequil.\n\n⭐5. OTHER SUNSCREENS I HAVE TRIED:\n\ni) Indian Brands\n\nTrusted (after the above 4):\n\n•\tRe’equil – at par with the top 4\n\n•\tNeutrogena – horrible white cast and disliked the texture\n\n•\tL’Oréal – good\n\nBest Indoors:\n\n•\tEpisoft\n\n•\tFixderma\n\n•\tMinimalist\n\nWouldn’t recommend at all:\n\n•\tVLCC\n•\tLakme\n•\tDot & Key\n•\tPlum\n•\tDeconstruct\n•\tThe Derma Co\n•\tLa Shield\n\n⸻\n\nii) Japanese Brands\n\n•\tBiore: Didn’t like it because the white cast never disappeared\n\n•\tNivea Water Gel: Good but not water-resistant\n\n•\tSkin Aqua: Good but again not water-resistant\n\n⸻\n\niii) Korean Brands\n\n•\tBeauty of Joseon Rice\n\n•\tBeauty of Joseon Aqua\n\nBoth are good and deserve the hype, but they are not water-resistant. Great for winters or indoor days, but a big NO for sunny/ outdoor summer days.\n\n⭐️ Please feel free to share your doubts/queries and recommendations.",
+     "title": "Tried these Indian Pharmacy Sunscreen Rated SPF 50/55 PA+++ and Here’s My Verdict",
+     "url": "https://www.reddit.com/r/IndianSkincareAddicts/comments/1pkq34k/tried_these_indian_pharmacy_sunscreen_rated_spf/",
+     "score": 111,
+     "ups": 111,
+     "num_comments": 91,
+     "created_at_iso": "2025-12-12T11:57:20.000Z",
+     "created_utc": 1765540640
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1vom0k3/this_cetaphil_sunscreen_gave_me_terrible_white/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "I bought this sunscreen with v high hopes because 1. It was Cetaphil so I thought it couldnt go that wrong. I previously had one which wasnt so bad. 2. The label says stuff like ‘light gel’ ‘v high protection’ Like whats the point of adding that.\nThis one is straight up the worst sunscreen I have ever used. Can someone tell me why this happened and let me know if you had a similar experience.",
+     "title": "This Cetaphil Sunscreen gave me terrible white cast",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1vom0k3/this_cetaphil_sunscreen_gave_me_terrible_white/",
+     "score": 3,
+     "ups": 3,
+     "num_comments": 2,
+     "created_at_iso": "2026-08-14T22:48:05.000Z",
+     "created_utc": 1786747685
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1xngw2f/is_there_any_one_decent_sunscreen_that_doesnt/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "Please suggest me sunscreen, that actually blends and don't look like white patches on face after applying...also give me tips how to blend the sunscreen properly on to face",
+     "title": "Is there any one decent sunscreen that doesnt white cast on a dusky skintone?",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1xngw2f/is_there_any_one_decent_sunscreen_that_doesnt/",
+     "score": 1,
+     "ups": 1,
+     "num_comments": 5,
+     "created_at_iso": "2026-11-04T06:17:01.000Z",
+     "created_utc": 1793773021
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1pkx35v/lets_talk_about_indian_pharmacy_based_sunscreens/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "⭐️ Reviews From Personal Experience:\n\nSkin Type: Oily, sensitive, acne-prone, and closed-comedone–prone. Note: All these sunscreens are non-comedogenic, water- and sweat-resistant. Always double cleanse when using them.\n\n⸻\n\n☀️ IPCA Acne UV Gel Sunscreen – SPF 50, PA+++\n\nThis was recommended by my dermatologist. It feels less silicone-heavy compared to UV Doux. I tested it under strong sun with reapplication every 2–3 hours and it performed amazingly well. I didn’t tan at all. This is one of the first sunscreens that actually impressed me. I’ve tried so many Korean/Japanese/Indian sunscreens, but nothing comes close to this. The only con is the MRP. Emptied almost 6/7 tubes of it already. My go to sunscreen always.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ UV Doux Sunscreen – SPF 50, PA+++\n\nThis was recommended by my friend, and I’m so glad I tried it. It’s heavier in silicones than Acne UV but works beautifully as a makeup base, my makeup doesn’t pill, and I don’t need a primer. The texture is similar to Acne UV but more silicone-rich. It gives a slight white cast that settles within minutes. I haven’t tested it under long sun exposure like Acne UV, but I tested it for short wear in Sun and it performs just as well. My second favourite after Acne UV. I switch between Acne UV and this one always. Emptied around 3 tubes and already on my 4th.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ UV Doux Blue Light Sunscreen – SPF 50, PA+++\n\nI always wanted to try a tinted sunscreen after seeing Dot & Key’s marketing, but real reviews stopped me and I’m glad. I bought this one because it advertised blue-light protection, which I need since I sit in front of screens all day. I later found out it’s tinted after checking YouTube reviews. This has been a lifesaver. On days I’m in a hurry and don’t want to wear makeup, I just apply this and walk out. The tint is subtle and blends in quickly with zero white cast. Also, once I learned that it contains one of the most stable UV filters, I liked it even more.\n\nRating: ⭐️⭐️⭐️⭐️⭐️ (5/5)\n\n⸻\n\n☀️ Photostable Gold Sunscreen – SPF 55, PA+++\n\nWhen I asked GPT earlier for the most photostable pharmacy sunscreens in India, it recommended Photostable Gold and Bello Photostable. I looked into them and picked this one. The texture is slightly thinner than Acne UV and UV Doux, and somewhat similar to UV Doux Blue Light. It also feels less silicone-heavy than Acne UV. I haven’t started using it properly yet because I already have three sunscreens open, but the first impressions are very positive.\n\n⭐ RECOMMENDATIONS\n\nIf your skin tolerates silicones and you want serious sun protection, you can blindly trust Acne UV and UV Doux. If you want a tinted option, choose UV Doux Blue Light. Photostable Gold review coming later once I’ve used it more.\n\n⭐ OTHER SUNSCREENS I HAVE TRIED\n\ni) Indian Brands\n\nTrusted (after the above 4): •\tRe’equil – at par with the top 4 •\tNeutrogena – horrible white cast and disliked the texture •\tL’Oréal – good\n\nBest Indoors: •\tEpisoft •\tFixderma •\tMinimalist\n\nWouldn’t recommend at all: •\tVLCC •\tLakme •\tDot & Key •\tPlum •\tDeconstruct •\tThe Derma Co •\tLa Shield (I do not trust these at all)\n\n⸻\n\nii) Japanese Brands •\tBiore: Didn’t like it because the white cast never disappeared •\tNivea Water Gel: Good but not water-resistant •\tSkin Aqua: Good but again not water-resistant\n\n⸻\n\niii) Korean Brands •\tBeauty of Joseon Rice •\tBeauty of Joseon Aqua Both are good and deserve the hype, but they are not water-resistant. Great for winters or indoor days, but a big NO for sunny/ outdoor summer days.\n\n⭐️ Note: I am not an expert and reviews are based on my personal experience.\n\n⭐️ Please feel free to share your doubts/queries and recommendations.",
+     "title": "Let’s talk about Indian Pharmacy Based Sunscreens",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1pkx35v/lets_talk_about_indian_pharmacy_based_sunscreens/",
+     "score": 139,
+     "ups": 139,
+     "num_comments": 107,
+     "created_at_iso": "2025-12-12T17:01:45.000Z",
+     "created_utc": 1765558905
+    },
+    {
+     "permalink": "/r/IndianSkincareAddicts/comments/1ue75u4/my_journey_through_the_sunscreen_graveyard/",
+     "subreddit": "IndianSkincareAddicts",
+     "selftext": "The Holy Grails & Top Picks\n\nPhotomed Spotless Tinted SPF 50+ (10/10) The ultimate holy grail. Blends seamlessly across all skin tones (fair, medium, deep) and leaves a gorgeous, soft, natural glow.\n\nMissha Soft Finish Sun Milk(9.5/10): Incredible velvety finish that gets me tons of compliments. Dropped 0.5 points because it can leave a slight white cast on dark circles if you have a deeper skin tone.\n\nDot & Key Watermelon Sunscreen(9/10): Amazing budget pick! Keeps the face feeling fresh with a beautiful matte-to-sheer finish that is never oily.\n\nThe Okay Budget Option\n\nDr. Sheth's Ceramide** & Vitamin C (6/10): Where my skincare journey started. It's very affordable, but it definitely leaves a slightly dull, oily finish (though it's manageable).\n\nGood for Body, Bad for Face\n\nRAS Luxury Skincare Sunscreen Mist(5/10): I love their serums, but this face mist made my dry skin look super oily and dull. However, it gives a gorgeous, beautiful glow when sprayed on the body!\n\nEarth Rhythm Glow Surge Spray(5/10): Too greasy for the face, but absolutely amazing on the body for a stunning, healthy glow.\n\nThe Total Skips\n\nQuench Avocado Sunscreen (3/10): No white cast, but it makes the skin look incredibly oily and super dull.\n\n*Neutrogena Ultra Sheer (3/10): Leaves a bad white cast, makes my face look dull, and feels very oily. I only use it as a body lotion now to finish the tube.",
+     "title": "My Journey Through the Sunscreen Graveyard: Reviews of every sunscreen I've tried available in India",
+     "url": "https://www.reddit.com/r/IndianSkincareAddicts/comments/1ue75u4/my_journey_through_the_sunscreen_graveyard/",
+     "score": 1,
+     "ups": 1,
+     "num_comments": 6,
+     "created_at_iso": "2026-06-24T07:57:06.000Z",
+     "created_utc": 1782287826
+    },
+    {
+     "permalink": "/r/skincareaddictsindia/comments/1ry2gpp/why_even_after_using_sunscreen_we_end_up_with/",
+     "subreddit": "skincareaddictsindia",
+     "selftext": "Most of us think we are doing the right thing by using sunscreen. We apply it in the morning step out and feel like our skin is protected. But then we still notice tanning, dullness and uneven skin tone and it starts to feel like sunscreen just is not working\n\nI used to think the same. It felt like no matter what I used the results did not really change. But over time I realized the issue was not the sunscreen itself it was the way I was using it\n\nOne of the most common mistakes is simply not applying enough. Most of us use a very small amount and expect full protection but sunscreen only works properly when applied in the right quantity. That quick layer we put on in a rush usually is not enough to do much\n\nAnother big mistake is not reapplying We apply sunscreen once in the morning and forget about it assuming it will last all day. In reality it get removed with sweat, oil and even just time. So by the time you are actually out and exposed the protection has already reduced\n\nA lot of people also skip sunscreen on cloudy days and when indoors. It might not feel sunny but UV rays are still present and can affect your skin. This is one of those things that is easy to ignore because you do not see immediate damage but it adds up over time\n\nThen there are the areas we often forget like the neck, ears and hands. We tend to focus only on the face even though these areas are just as exposed and often show signs of damage even faster.\n\nOne thing that made a real difference for me was switching to a sunscreen that felt comfortable to wear. If something feels heavy greasy and leaves a white cast you naturally do not want to apply enough and reapply during the day. But when it feels light and easy it becomes much easier to stay consistent.\n\nThat is when I understood that sunscreen isn’t complicated it just needs to be used properly. You do not need a long routine or too many products. Just being consistent and mindful with this one step can actually make a visible difference over time\n\nSometimes it is not about doing more. It is just about doing the basics the right way",
+     "title": "Why even after using sunscreen we end up with tanning.... What we ignore",
+     "url": "https://www.reddit.com/r/skincareaddictsindia/comments/1ry2gpp/why_even_after_using_sunscreen_we_end_up_with/",
+     "score": 31,
+     "ups": 31,
+     "num_comments": 13,
+     "created_at_iso": "2026-03-19T14:49:24.000Z",
+     "created_utc": 1773931764
+    },
+    {
+     "permalink": "/r/TeenIndia/comments/1x1bkxh/affordable_sunscreen_advice/",
+     "subreddit": "TeenIndia",
+     "selftext": "What are some of the affordable, protective, non white casting and can be blended easily sunscreen??",
+     "title": "Affordable Sunscreen Advice?",
+     "url": "https://www.reddit.com/r/TeenIndia/comments/1x1bkxh/affordable_sunscreen_advice/",
+     "score": 8,
+     "ups": 8,
+     "num_comments": 38,
+     "created_at_iso": "2026-10-09T04:04:52.000Z",
+     "created_utc": 1791518692
+    },
+    {
+     "permalink": "/r/AsianBeauty/comments/1s0s9il/sunscreens_with_white_cast/",
+     "subreddit": "AsianBeauty",
+     "selftext": "I may be in the minority, but I love a white cast as it melts with my skin tone in a way that’s like a light bb cream. Does anyone remember using sunscreens with a terrible white cast on them? The ghostlier the better!",
+     "title": "Sunscreens WITH white cast?",
+     "url": "https://www.reddit.com/r/AsianBeauty/comments/1s0s9il/sunscreens_with_white_cast/",
+     "score": 136,
+     "ups": 136,
+     "num_comments": 120,
+     "created_at_iso": "2026-03-22T17:51:58.000Z",
+     "created_utc": 1774201918
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1ujcnfc/sunscreens_that_reduce_tanning_leaves_no_white/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "Please recommend some sunscreens that have all of these features.\n\n\\>non-greasy & suitable for oily skin\n\n\\>leaves no white cast\n\n\\>sweat-resistant\n\n\\>Reduce tanning(most importantly)\n\n\\>less or no fragrance",
+     "title": "Sunscreens that reduce tanning & leaves no white cast, sweat-resistant, preferably for oily skin ?",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1ujcnfc/sunscreens_that_reduce_tanning_leaves_no_white/",
+     "score": 4,
+     "ups": 4,
+     "num_comments": 5,
+     "created_at_iso": "2026-06-30T02:31:53.000Z",
+     "created_utc": 1782786713
+    },
+    {
+     "permalink": "/r/TeenIndia/comments/1tnyqfb/which_sunscreen_should_i_buy_out_of_all_these/",
+     "subreddit": "TeenIndia",
+     "selftext": "So after researching, I got across these sunscreens. These are in affordable range so I can buy these.\n\nBut I'm feeling so puzzled about which one is best.\n\nMy skin type is normal. Also I want a sunscreen that hydrates, no white cast, helps in tanning,long lasting , water proof and don't cause any acne also I used vitamin c serum once and that caused my skin to breakout like I got tiny bumps on my forehead so I'm not quite sure about dot and key vitamin c sunscreen\n\nIf you have suggestions apart from these ones then please do suggest.",
+     "title": "Which sunscreen should I buy out of all these???",
+     "url": "https://www.reddit.com/r/TeenIndia/comments/1tnyqfb/which_sunscreen_should_i_buy_out_of_all_these/",
+     "score": 1,
+     "ups": 1,
+     "num_comments": 28,
+     "created_at_iso": "2026-05-26T06:39:02.000Z",
+     "created_utc": 1779777542
+    },
+    {
+     "permalink": "/r/SkinLightening/comments/1vwta90/two_mineral_sunscreen_i_use_and_tips_to_fix_the/",
+     "subreddit": "SkinLightening",
+     "selftext": "How I fix the dead white cast on mineral SPFs (and actually block visible light)\n\nI use these two mineral SPFs on the rare occasions I’m out when the UV index is 2 and dropping ( I avoid leaving home when UV index is >1). On paper, they offer solid protection, but remember: no sunscreen on earth is enough on its own for skin lightening. You still need hats, face coverings, umbrellas, UV filters for your car,and strict sun avoidance when the UV index is above 1.\n\nHere’s how to sort out the ghostly white cast without ruining your protection:\n\n1. Slather it on properly Apply a generous layer all over your face. Don't judge the white cast straight away, the real colour and true intensity of the cast won't actually show until after a full 20-minute wait while the protective film sets. Give it that full 20 minutes to settle down so you can see what you're properly dealing with.\n\n2. Patch-up dry spots If your skin drinks up the SPF in certain areas after those 20 minutes, dab a tiny bit more on those specific spots and wait another 3 to 5 minutes for it to dry.\n\n3. The \"Palm-Flush\" trick for the whole sale Take a liquid blush or liquid lipstick that matches the exact colour of the blood showing through the skin on your palms (or nail beds). Spread a thin layer of this across your entire face over the white cast.\n\nWhy it works: Plain zinc oxide wipes out the natural  tone of the blood under your skin, leaving you looking like a ghost. Blending that palm  shade across your whole face brings back a natural undertone far better than heavy foundation. Plus, adding that actual pigment is what helps shield your skin from visible light, because plain zinc and titanium oxides on their own don't cut it against visible light without added pigments or iron oxides.\n\n4. Keep extra makeup light If you still need a touch of foundation, tinted SPF, or liquid bronzers to balance your tone, pat it on gently. Don't rub it in hard, or you’ll strip away the physical barrier you just built.\n\nSide Note: Why we stick with mineral SPF over \"advanced\" chemical filters\n\nLook, I know plenty of folk hype up \"next-gen\" Asian or European chemical sunscreens for being lightweight and leaving zero white cast. But here’s the bottom line: irritation is enemy number one for skin of colour and anyone tackling hyperpigmentation.\n\nChemical filters (even the newer, \"advanced\" ones) can trap heat in the skin or cause micro-irritation. And in darker skin tones, heat and irritation directly trigger melanocytes to pump out more pigment.\n\nMineral sunscreens (Zinc Oxide and Titanium Dioxide) are inert and far gentler on skin prone to hyperpigmentation. Yeah, the white cast is annoying, but taking some minutes to work around it using the palm-flush trick is a price well worth paying to avoid irritation, keep your skin barrier calm and actually reach your depigmentation goals safely. More info:\nhttps://www.reddit.com/r/skinwhitening/comments/1rofnq1/skincare_sunscreen_advice_for_white_people_doesnt/\n\nhttps://www.reddit.com/r/SkinLightening/comments/1uz333l/why_uva_and_visible_light_matter_more_for/",
+     "title": "Two mineral sunscreen I use and tips to fix the whitecast. Bonus: How to avoid the whitecast.",
+     "url": "https://www.reddit.com/r/SkinLightening/comments/1vwta90/two_mineral_sunscreen_i_use_and_tips_to_fix_the/",
+     "score": 12,
+     "ups": 12,
+     "num_comments": 7,
+     "created_at_iso": "2026-08-24T05:01:05.000Z",
+     "created_utc": 1787547665
+    },
+    {
+     "permalink": "/r/skincareaddictsindia/comments/1rzittl/finally_found_a_sunscreen_that_doesnt_feel_like/",
+     "subreddit": "skincareaddictsindia",
+     "selftext": "My derm suggested this sunscreen and omg??? I’m actually obsessed.\n\nI have combination + sensitive skin so I’m always scared to try sunscreens, but this one is sooo good. No white cast, no piling, blends like a dream and literally feels like nothing on the skin.\n\nOnly downside is the price 🥲 but honestly… worth it.",
+     "title": "Finally found a sunscreen that doesn’t feel like sunscreen 😭",
+     "url": "https://www.reddit.com/r/skincareaddictsindia/comments/1rzittl/finally_found_a_sunscreen_that_doesnt_feel_like/",
+     "score": 19,
+     "ups": 19,
+     "num_comments": 24,
+     "created_at_iso": "2026-03-21T05:01:15.000Z",
+     "created_utc": 1774069275
+    },
+    {
+     "permalink": "/r/blkgrlbeauty/comments/1ujlk1c/zero_white_cast_sunscreens/",
+     "subreddit": "blkgrlbeauty",
+     "selftext": "I’ve tested quite a few sunscreens over the years, and these are the four I’ve been reaching for the most lately. The best part? Every single one leaves zero white cast on my skin.\n\nFor context, I have very sensitive, acne-prone skin, and I’ve had several sunscreens break me out. Thankfully, none of these have caused any irritation or breakouts for me. They’re also all chemical sunscreens. I’m still on the hunt for a mineral sunscreen that doesn’t leave a chalky or ashy finish on my skin.\n\nAnua Glow Stick SPF 50\nThis has quickly become one of my favorites for no-makeup days and vacations. It’s so easy to throw in my bag for reapplication throughout the day, and it gives my skin a healthy, dewy glow without feeling greasy. I’ve heard you can apply it over makeup for touch-ups, but I haven’t tried that myself yet.\n\nAnua Zero-Cast Moisturizing Finish Sunscreen SPF 50\nThis is such a great affordable sunscreen. It has a beautiful dewy finish, feels lightweight, and truly lives up to its name with absolutely no white cast. If you’re looking for a budget-friendly sunscreen that performs well, I’d definitely recommend this one.\n\nPeter Thomas Roth Water Drench SPF 45\nI’ve been using this sunscreen since 2020, and it’s still one of my all-time favorites. It’s definitely the most expensive product in this lineup, but I love that it doubles as both a moisturizer and sunscreen, which simplifies my morning routine. It’s lightweight, hydrating, doesn’t break me out, and leaves my skin looking healthy without feeling heavy.\n\nAnastasia Beverly Hills Hydra Prime SPF 50\nI’ve also been really enjoying this one as a makeup base. It creates a smooth canvas for foundation and wears beautifully throughout the day. I don’t use it on its own, though. I usually apply my Peter Thomas Roth Water Drench SPF 45 first for the hydration and moisturizing benefits, then layer the Anastasia Hydra Prime on top before applying makeup.\n\nThese are my current favorites, and it’s nice to finally have multiple sunscreen options that work well on deeper skin tones without leaving an ashy or gray cast or irritating my sensitive skin.\n\nI’d love to hear what everyone else is using. Have you found any mineral sunscreens that truly disappear on darker skin tones? Or what are your favorite chemical sunscreens with zero white cast?",
+     "title": "Zero White Cast Sunscreens!",
+     "url": "https://www.reddit.com/r/blkgrlbeauty/comments/1ujlk1c/zero_white_cast_sunscreens/",
+     "score": 176,
+     "ups": 176,
+     "num_comments": 34,
+     "created_at_iso": "2026-06-30T10:36:27.000Z",
+     "created_utc": 1782815787
+    },
+    {
+     "permalink": "/r/Sunscreenreddit/comments/1trb1xc/sunscreen_with_absolutely_zero_white_cast/",
+     "subreddit": "Sunscreenreddit",
+     "selftext": "I want to protect my skin, but I can’t stand any kind of a white cast anymore. The Skin 1004 Madagascar Centella Hyalu-Cica Water-Fit Sun Serum does not work for my dry skin anymore. And while it gives my skin a really polished and shiny look, it makes my face feel dry and powdery. And the white cast is horrible, especially since I want to look tan and glowy which this doesn’t achieve. And I don’t want to wear a foundation every day to cover up the cast. I have a medium skin tone. Anything that is very hydrating with zero cast, and reliable protection is what I’m looking for, if anyone can help.",
+     "title": "Sunscreen with absolutely zero white cast?",
+     "url": "https://www.reddit.com/r/Sunscreenreddit/comments/1trb1xc/sunscreen_with_absolutely_zero_white_cast/",
+     "score": 1,
+     "ups": 1,
+     "num_comments": 8,
+     "created_at_iso": "2026-05-29T18:29:36.000Z",
+     "created_utc": 1780079376
+    },
+    {
+     "permalink": "/r/IndianBeautyTalks/comments/1wtz54e/which_of_these_actually_protects_you_against_the/",
+     "subreddit": "IndianBeautyTalks",
+     "selftext": "which of these will actually protect you and will not give white cast with sticky feeling?",
+     "title": "Which of these actually protects you against the sun?",
+     "url": "https://www.reddit.com/r/IndianBeautyTalks/comments/1wtz54e/which_of_these_actually_protects_you_against_the/",
+     "score": 8,
+     "ups": 8,
+     "num_comments": 10,
+     "created_at_iso": "2026-09-30T08:04:35.000Z",
+     "created_utc": 1790755475
+    }
+   ]
+  },
+  "price_check": {
+   "rows": [
+    {
+     "asin": "B0D5V8Z91V",
+     "title": "Eclipse Solaire Active Physical / Mineral Sunscreen SPF50 PA++++ | Clinically Tested | No White Cast | Broad Spectrum UVA/UVB & Blue Light Shield | Non-Greasy Sunscreen SPF 50 For All Skin Types, In-vivo tested – 60ml",
+     "url": "",
+     "price": "₹850",
+     "rating": 4.2,
+     "reviews": 1062
+    },
+    {
+     "asin": "B0CTT91H5J",
+     "title": "Dot & Key Lime Rush Swim + Sports Sunscreen In-Vivo Tested SPF 50+ PA++++, | 180 Minutes Water Resistant, Sweat Resistant, Prevents Tanning, Non-Greasy, Lightweight | All Skin Types | 50g",
+     "url": "",
+     "price": "₹470",
+     "rating": 4.2,
+     "reviews": 659
+    },
+    {
+     "asin": "B0CRHFHJ9X",
+     "title": "Dot & Key Watermelon Cooling Sunscreen, In-Vivo Tested SPF 50+ PA++++, With New-Age UV Filters, Instantly Cools skin, Controls Excess Oil, Broad Spectrum Protection, No White Cast, No White Cast | 80g",
+     "url": "",
+     "price": "₹470",
+     "rating": 4.3,
+     "reviews": 13386
+    },
+    {
+     "asin": "B0DSLD5N92",
+     "title": "Dot & Key Vitamin C + E Super Bright Sunscreen In-Vivo Tested SPF 50+ PA++++ With New-Age UV Filters, Water-Light Fluid, Boosts Glow, Reduces Dullness & Dark Spots, Checks Tanning, No White Cast || 30G",
+     "url": "",
+     "price": "₹263",
+     "rating": 4.2,
+     "reviews": 16283
+    },
+    {
+     "asin": "B0HK8MLK4W",
+     "title": "Dr. Reddy's Venusia Hydra Sunscreen SPF 50 PA++++ | Broad Spectrum Protection | 2.5% Hydra Barrier Complex | Zero White Cast | Non-Greasy Formula | For Dry and Barrier Damaged Skin | Face & Body - 50g",
+     "url": "",
+     "price": "₹501",
+     "rating": 4.3,
+     "reviews": 18
+    },
+    {
+     "asin": "B0C6M3KHXV",
+     "title": "The Derma Co 1% Hyaluronic Sunscreen Aqua Gel SPF 50 PA++++ | Hydrating, Lightweight & Non-Greasy | No White Cast | Broad Spectrum & Blue Light Protection | Clinically Tested - (In-Vivo) | PPD-39 | 30 g",
+     "url": "https://www.amazon.in/Derma-Co-Hyaluronic-Lightweight-white-cast/dp/B0C6M3KHXV",
+     "price": "₹255",
+     "rating": 4.2,
+     "reviews": 43045
+    },
+    {
+     "asin": "B00G7RTYT8",
+     "title": "Neutrogena Ultra Sheer Sunscreen SPF 50+ | Broad Spectrum UVA/UVB | Blue light protect | No White Cast | Water resistant, Ultra light & Non sticky | Oily, Dry & Sensitive Skin | 30 g (Pack of 1)",
+     "url": "https://www.amazon.in/Neutrogena-Sunscreen-Spectrum-resistant-Sensitive/dp/B00G7RTYT8",
+     "price": "₹228",
+     "rating": 4.1,
+     "reviews": 63714
+    },
+    {
+     "asin": "B0B45RB1RV",
+     "title": "Deconstruct Gel Sunscreen for Oily skin SPF 50 PA++++ |100% Photostable Sunscreen |4 New Gen UV Filters |In-Vivo |Lightweight, Airy, Non-greasy |For oily, combination, normal skin |For Men & Women 50g",
+     "url": "https://www.amazon.in/Deconstruct-Photostable-Lightweight-Non-greasy-combination/dp/B0B45RB1RV",
+     "price": "₹367",
+     "rating": 4.2,
+     "reviews": 19391
+    },
+    {
+     "asin": "B0C3CP6B5Y",
+     "title": "Foxtale Glow Sunscreen SPF 50 PA++++ with Vitamin C & Niacinamide, in-Vivo Tested, Sensitive-Skin Friendly, Made with 100% New-Gen Filters, Lightweight, Non-Greasy, No White Cast |for Men & Women 50ml",
+     "url": "https://www.amazon.in/Foxtale-Essentials-Sunscreen-Vitamin-Niacinamide/dp/B0C3CP6B5Y",
+     "price": "₹300",
+     "rating": 4.2,
+     "reviews": 10355
+    },
+    {
+     "asin": "B0BV24P1S1",
+     "title": "POND'S Serum Boost Sunscreen for All Skin Types Prevent and Fade Dark Patches with the Power of SPF 55 and NIACINAMIDE-C 50g",
+     "url": "https://www.amazon.in/PONDS-sunscreen-prevent-patches-NIACINAMIDE-C/dp/B0BV24P1S1",
+     "price": "₹162",
+     "rating": 3.9,
+     "reviews": 1830
+    },
+    {
+     "asin": "B09D7QJP1M",
+     "title": "d'Alba White Truffle Tone-Up Sunscreen SPF 50+ PA++++, Glowy, 50ml",
+     "url": "",
+     "price": "₹1,650",
+     "rating": 4.4,
+     "reviews": 7462
+    },
+    {
+     "asin": "B09FPVWTGC",
+     "title": "Minimalist Sunscreen SPF 60 PA ++++ | Pregnancy Safe | For Sensitive Skin | Broad Spectrum Sunscreen SPF 50+ With Potent Antioxidants & Advanced Filters | No White Cast, Non Irritant | 50 gm",
+     "url": "",
+     "price": "₹445",
+     "rating": 4.2,
+     "reviews": 3948
+    },
+    {
+     "asin": "B0CTKCVC2W",
+     "title": "Hyphen 1% Hyaluronic Ultra Light Water Sunscreen SPF 50 PA ++++ | In-Vivo certified | Broad Spectrum & Blue Light Protection | No White Cast | Contains 5% Antioxidants Niacinamide Vitamin E| Korean Sunscreen for Men & Women | 50ml",
+     "url": "",
+     "price": "₹497",
+     "rating": 4.2,
+     "reviews": 470
+    },
+    {
+     "asin": "B0B881GN1P",
+     "title": "SKIN1004 Hyalu-Cica Water-Fit Sun Serum SPF 50 PA++++ 50ml",
+     "url": "",
+     "price": "₹1,489",
+     "rating": 4.2,
+     "reviews": 4997
+    },
+    {
+     "asin": "B0CJBHX8VS",
+     "title": "Tuco Kids Sunscreen for Kids, Sunscreen spf50 PA+++, 2-in-1 Face Cream-50g",
+     "url": "",
+     "price": "₹295",
+     "rating": 4.2,
+     "reviews": 1876
+    },
+    {
+     "asin": "B0GCQCTBVQ",
+     "title": "Hyaluronic SPF 50 PA++++ Sunscreen | In-Vivo Tested | Lightweight, Matte, No White Cast | Oily, Dry, Sensitive & Combination Skin | Women & Men | 50 g",
+     "url": "https://www.amazon.in/Daily-Science-Hyaluronic-Lightweight-Combination/dp/B0GCQCTBVQ",
+     "price": "₹185",
+     "rating": 4.3,
+     "reviews": 591
+    },
+    {
+     "asin": "B0CW5BK193",
+     "title": "Minimalist Sunscreen SPF 50 PA++++ with Niacinamide & Multi-Vitamins | Broad Spectrum | Hydrating Sun screen for Dry & All Skin Types | Face Sunscreen for Men & Women | 30gm",
+     "url": "https://www.amazon.in/Minimalist-Sunscreen-Clinically-Lightweight-Multi-Vitamins/dp/B0CW5BK193",
+     "price": "₹199",
+     "rating": 4.1,
+     "reviews": 37835
+    },
+    {
+     "asin": "B085CZ1KZR",
+     "title": "Lacto Calamine Light Weight Sunscreen SPF50 | PA++++ | No White Cast | Broad Spectrum Protect |Non-Sticky | For all skin types, Water Resistant, With Kaolin Clay & Lemon Extract, For Face & Body | 50g",
+     "url": "https://www.amazon.in/Lacto-Calamine-Sunshield-Sunscreen-Sulphate/dp/B085CZ1KZR",
+     "price": "₹160",
+     "rating": 3.9,
+     "reviews": 20243
+    },
+    {
+     "asin": "B01FS8F19S",
+     "title": "UV Doux Sunscreen Gel SPF 50 PA+++ | Broad Spectrum UVA & UVB | No White Cast | Benzene-Free | Dermatologist-Approved | Non-Comedogenic | Water-Resistant | For Oily, Acne & Sensitive Skin | 50 g",
+     "url": "https://www.amazon.in/Sunscreen-Comedogenic-Resistant-Clinically-Dermatologist/dp/B01FS8F19S",
+     "price": "₹899",
+     "rating": 4.3,
+     "reviews": 11066
+    },
+    {
+     "asin": "B0GTVBKJ9F",
+     "title": "Seoulskin Kojic Acid Sunscreen SPF 50 PA ++++ | Helps Fade Dark Spots & Pigmentation | Non – Sticky & Non- Greasy | No White Cast | Broad Spectrum UVA & UVB Protection | All Skin Types | For Men & Women | Lightweight Korean Sunscreen | 50 g",
+     "url": "https://www.amazon.in/Seoulskin-Kojic-Sunscreen-Helps-Pigmentation/dp/B0GTVBKJ9F",
+     "price": "₹279",
+     "rating": 4,
+     "reviews": 219
+    }
+   ]
+  }
+ }
+}
