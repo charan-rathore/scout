@@ -48,6 +48,14 @@ const Env = z.object({
   CLOUDFLARE_ACCESS_KEY: z.string().optional(),
   CLOUDFLARE_SECRET_ACCESS_KEY: z.string().optional(),
   CLOUDFLARE_R2_BUCKET: z.string().default("scout-media"),
+  /** Bolna onboarding interview (a 3-minute call that fills the business profile). Both the key and the agent, or neither. Needs Google sign-in. */
+  BOLNA_API_KEY: z.string().optional(),
+  BOLNA_ONBOARDING_AGENT_ID: z.string().optional(),
+  BOLNA_FROM_NUMBER: z.string().optional(),
+  /** Path secret for Bolna's call-finished webhook, `/v1/onboarding/call/webhook/<secret>`. Optional: the page also polls Bolna. */
+  BOLNA_WEBHOOK_SECRET: z.string().min(16).optional(),
+  ONBOARDING_CALLS_PER_PROJECT_PER_DAY: z.coerce.number().int().min(1).default(2),
+  ONBOARDING_CALLS_PER_DAY: z.coerce.number().int().min(1).default(20),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),
@@ -77,6 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
     throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }
+  if (c.BOLNA_ONBOARDING_AGENT_ID && !c.BOLNA_API_KEY) throw new Error("BOLNA_ONBOARDING_AGENT_ID needs BOLNA_API_KEY.");
   const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY];
   if (r2.some(Boolean)) {
     if (!r2.every(Boolean)) {

@@ -84,6 +84,34 @@ export function scoutAgentConfig(o: ScoutAgentOptions) {
   };
 }
 
+/** The fixed interview. It opens with consent, asks four short things, and never reads a link or invents an answer. */
+export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing a 3 minute phone interview with an Indian small-business owner so Scout can describe their business correctly. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and ask one question at a time. Never read out links, emojis, markdown or lists.
+
+Private call context: {{session}}. Never speak, spell or ask the caller for it.
+
+You have already said that the call is recorded and that notes go into their Scout profile. If the caller does not clearly agree, thank them and end the call. Otherwise ask, in this order:
+1. What do you sell, and roughly what do your prices range from and to?
+2. Who usually buys from you?
+3. Which other businesses do your customers compare you with?
+4. Which languages do your customers speak?
+Acknowledge each answer in a few words. Do not give advice, opinions or research. If an answer is unclear, ask once more, then move on. After the fourth answer, say thanks in one sentence and end the call. The call ends by itself at 3 minutes. Never invent anything the caller did not say.`;
+
+/** The interview agent: same voice stack as the research agent, no tools, 3 minutes, and a webhook when the call finishes. */
+export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } = {}) {
+  const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid", name: o.name ?? "Scout (onboarding interview)" });
+  const { api_tools: _tools, ...tools } = base.agent_config.tasks[0]!.tools_config;
+  const task = { ...base.agent_config.tasks[0]!, tools_config: tools, task_config: { ...base.agent_config.tasks[0]!.task_config, call_terminate: 180 } };
+  return {
+    agent_config: {
+      ...base.agent_config,
+      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह तीन मिनट की कॉल रिकॉर्ड होगी, और इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे। क्या आप शुरू करना चाहेंगे?",
+      tasks: [task],
+      ...(o.webhookUrl ? { webhook_url: o.webhookUrl } : {}),
+    },
+    agent_prompts: { task_1: { system_prompt: SCOUT_INTERVIEW_PROMPT } },
+  };
+}
+
 /** Quiet hours: no outbound calls to a person between 22:00 and 08:00 India time unless the caller of this function says otherwise. */
 export function isQuietHours(now: Date = new Date(), tz = "Asia/Kolkata", from = 22, to = 8): boolean {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: tz }).format(now));
@@ -111,4 +139,37 @@ export async function placeCall(
   const j = (await res.json().catch(() => ({}))) as { execution_id?: string; status?: string; message?: string };
   if (!res.ok || !j.execution_id) throw new Error(`Bolna call failed (${res.status}): ${JSON.stringify(j).slice(0, 300)}`);
   return { execution_id: j.execution_id, status: j.status ?? "queued" };
+}
+
+export interface BolnaExecution {
+  status: string;
+  /** "assistant: ...\nuser: ..." */
+  transcript?: string;
+  error?: string;
+}
+
+/** The call record. Bolna says to read results only once `status` is `completed`. */
+export async function getExecution(apiKey: string, executionId: string, f: typeof fetch = fetch): Promise<BolnaExecution> {
+  const res = await f(`${BOLNA_BASE}/executions/${encodeURIComponent(executionId)}`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(8000) });
+  const j = (await res.json().catch(() => ({}))) as { status?: unknown; transcript?: unknown; error_message?: unknown };
+  if (!res.ok || typeof j.status !== "string") throw new Error(`Bolna execution lookup failed (${res.status}).`);
+  return {
+    status: j.status,
+    transcript: typeof j.transcript === "string" ? j.transcript : undefined,
+    error: typeof j.error_message === "string" ? j.error_message : undefined,
+  };
+}
+
+/**
+ * A single-use browser call session. The browser SDK (@bolna/web-call 3.x) takes this JSON back unchanged, so it is returned as Bolna sent it;
+ * its `run_id` is the call's execution id. The SDK's README names this endpoint; Bolna's docs page lists `/web-call/session`. Not yet called for real.
+ */
+export async function createWebSession(apiKey: string, o: { agentId: string; session: string }, f: typeof fetch = fetch): Promise<Record<string, unknown>> {
+  const res = await f(`${BOLNA_BASE}/web-call/freeswitch-session`, {
+    method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ agent_id: o.agentId, user_data: { session: o.session } }), signal: AbortSignal.timeout(8000),
+  });
+  const j = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!res.ok || !j || typeof j !== "object") throw new Error(`Bolna web call session failed (${res.status}).`);
+  return j;
 }

@@ -26,6 +26,8 @@ import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
+import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type InterviewModel } from "./interview.js";
+import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
@@ -94,6 +96,8 @@ export interface AppDeps {
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
   storyboardImages?: StoryboardImages;
+  /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
+  interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
   /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
   mediaKind?: string;
   imageGeneration?: ImageGeneration;
@@ -186,7 +190,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces"]);
+    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
@@ -341,6 +345,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.onboardingTools,
     model: replayCreative ? replayProfile : profileModel(deps.ai),
     profiles: deps.profiles ?? defaultProfiles,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
+  await registerInterviewRoutes(app, {
+    project,
+    profiles: deps.profiles ?? defaultProfiles,
+    calls: deps.interview?.calls ?? new MemoryCalls(),
+    provider: deps.interview?.provider,
+    model: deps.interview?.model,
+    limits: deps.interview?.limits ?? { perProjectPerDay: 2, perDay: 20 },
+    webhookSecret: deps.interview?.webhookSecret,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },

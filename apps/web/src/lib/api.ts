@@ -110,7 +110,26 @@ export interface ExportResult {
   files: Array<{ path: string; content: string }>;
 }
 
+export interface InterviewInfo {
+  available: boolean;
+  mode: "live" | "replay" | null;
+  remaining: number;
+}
+export interface InterviewCall {
+  id: string;
+  channel: "phone" | "web";
+  status: "calling" | "processing" | "done" | "failed";
+  applied: string[];
+  error: string | null;
+}
+
 export const api = {
+  interviewInfo: (signal?: AbortSignal) => call<InterviewInfo>("GET", "/v1/onboarding/call", undefined, signal),
+  startPhoneInterview: (phone: string) => call<{ id: string }>("POST", "/v1/onboarding/call/phone", { phone, consent: true }),
+  startWebInterview: () => call<{ id: string }>("POST", "/v1/onboarding/call/web", { consent: true }),
+  /** Mints the single-use browser call session. Bolna's SDK takes the JSON back as it is. */
+  webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
+  interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),
