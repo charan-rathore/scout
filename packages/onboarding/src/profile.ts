@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { BusinessProfile, type CustomerVoiceTheme, type ProfileSource, type ProfileSourceKind } from "@scout/contracts";
 import { LinkError, parseLink, resolveMapsShortLink, type ProfileLink } from "./links.js";
 import type { OnboardingTools, PlaceRow, Review } from "./tools.js";
+import { sanitiseProposal, type Proposed } from "./proposal.js";
 import { norm, quoteIndex } from "./verify.js";
 
 /** What the model is shown. Only retrieved text: nothing the user typed, nothing from elsewhere. */
@@ -18,22 +18,6 @@ export interface ProfileModel {
   extract(input: ExtractionInput): Promise<unknown>;
 }
 
-const Proposed = z.object({
-  name: z.string().max(120).optional(),
-  category: z.string().max(80).optional(),
-  summary: z.string().max(600).optional(),
-  offerings: z.array(z.string().max(80)).max(10).optional(),
-  priceRange: z.object({ min: z.number().nonnegative().optional(), max: z.number().positive().optional() }).optional(),
-  audience: z.string().max(240).optional(),
-  tone: z.string().max(120).optional(),
-  languages: z.array(z.string().max(30)).max(6).optional(),
-  competitors: z.array(z.string().max(80)).max(10).optional(),
-  customerVoice: z
-    .array(z.object({ theme: z.string().max(120), sentiment: z.enum(["positive", "negative", "mixed"]), quotes: z.array(z.object({ text: z.string().max(400), reviewIndex: z.number().int().optional() })).max(6) }))
-    .max(8)
-    .optional(),
-});
-type Proposed = z.infer<typeof Proposed>;
 
 export interface BuildProfileOptions {
   projectId: string;
@@ -43,6 +27,8 @@ export interface BuildProfileOptions {
   fetchImpl?: typeof fetch;
   now?: () => Date;
   maxReviews?: number;
+  /** Told when the model could not be used (it failed, or sent fields that had to be dropped). Never fatal: the listing's facts still make a profile. */
+  onWarn?: (message: string) => void;
 }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
@@ -192,10 +178,12 @@ export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProf
         ...(place ? { place: { title: place.title, category: place.category, additionalCategories: place.additionalCategories, address: place.address, city: place.city } } : {}),
         reviews: reviews.slice(0, 40).map((r, index) => ({ index, ...(r.rating !== undefined ? { rating: r.rating } : {}), text: clip(r.text, 300) })),
       });
-      const parsed = Proposed.safeParse(raw);
-      if (parsed.success) proposed = parsed.data;
-    } catch {
-      /* no model: the facts from the listing and the page still stand */
+      const read = sanitiseProposal(raw);
+      proposed = read.value;
+      if (read.dropped.length) o.onWarn?.(`profile model: dropped unusable field(s): ${read.dropped.join(", ")}`);
+      if (!Object.keys(read.value).length) o.onWarn?.("profile model: no usable field in the answer");
+    } catch (e) {
+      o.onWarn?.(`profile model failed: ${(e as Error).message}`); // the facts from the listing and the page still stand
     }
   }
 

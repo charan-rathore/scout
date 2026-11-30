@@ -167,9 +167,6 @@ importers:
       '@scout/onboarding':
         specifier: workspace:*
         version: link:../onboarding
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/exports:
     dependencies:
@@ -185,9 +182,6 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../contracts
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/research:
     dependencies:

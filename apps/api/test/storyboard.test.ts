@@ -114,6 +114,28 @@ describe("storyboard API", () => {
   });
 });
 
+describe("storyboard repair through the API", () => {
+  it("asks the model a second time about unverified claims and stores the corrected storyboard", async () => {
+    const calls: Array<StoryboardInput & { repair?: unknown }> = [];
+    const ai = fakeAi((i) => {
+      calls.push(i);
+      const e = i.research.evidence[0]!;
+      const claim = (i as { repair?: unknown }).repair
+        ? { text: "An ad in the research", source: "evidence", evidenceId: e.id, quote: e.snippet.slice(0, 24) } // the repair quotes the source
+        : { text: "Made up", source: "evidence", evidenceId: e.id, quote: "free unicorns for every customer" };
+      return { title: "t", shots: [shot("hook", [claim]), shot("problem"), shot("cta")] };
+    });
+    const app = await make({ ai });
+    await makeProfile(app);
+    const v = await investigate(app);
+    const res = await storyboard(app, v.investigation.id);
+    expect(res.statusCode).toBe(201);
+    expect(res.json().grounding).toEqual({ verified: 1, dropped: 0 });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.repair).toBeDefined();
+  });
+});
+
 describe("SqlStoryboards on real Postgres (PGlite)", () => {
   const sb = (over: Record<string, unknown> = {}) =>
     Storyboard.parse({

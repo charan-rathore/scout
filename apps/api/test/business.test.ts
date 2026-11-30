@@ -44,6 +44,14 @@ describe("business profile API", () => {
     expect(other.json().error.code).toBe("not_found");
   });
 
+  it("uses the valid fields of a model answer that contains nulls (it used to discard everything)", async () => {
+    const app = await make({ ai: fakeAi({ category: "cafe", summary: null, tone: null, offerings: ["filter coffee", null], languages: null, priceRange: { min: null, max: 240 }, customerVoice: [{ theme: "slow service", sentiment: "negative", quotes: [{ text: "The service was very slow", reviewIndex: 2 }] }] }) });
+    const p = BusinessProfile.parse((await post(app, LINK)).json());
+    expect(p.offerings).toEqual(["filter coffee"]);
+    expect(p.priceRange).toEqual({ max: 240, currency: "INR" });
+    expect(p.customerVoice).toHaveLength(1);
+  });
+
   it("works with no AI at all: the facts from the listing still make a profile", async () => {
     for (const ai of [undefined, fakeAi(null)]) {
       const res = await post(await make({ ai }), LINK);

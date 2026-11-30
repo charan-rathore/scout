@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
-import { StoryboardError, buildStoryboard, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+import { StoryboardError, buildStoryboard, readProposal, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
 const profile = BusinessProfile.parse({
   id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
@@ -114,5 +114,71 @@ describe("buildStoryboard", () => {
     await expect(build("not json")).rejects.toThrow(/did not return/);
     await expect(build({ shots: "no" })).rejects.toThrow(/did not return/);
     await expect(buildStoryboard({ projectId: "p", profile, view, model: { name: "boom", write: async () => { throw new Error("down"); } } })).rejects.toThrow(/could not be reached/);
+  });
+});
+
+describe("readProposal and buildStoryboard tolerate sloppy model output", () => {
+  it("a storyboard with nulls and malformed claims is read shot by shot, never rejected whole", async () => {
+    const sb = await build({
+      title: null,
+      shots: [
+        shot("hook", { onScreenText: null, seconds: "4", claims: [{ text: "Slow when busy", source: "customer_voice", quote: "The service was very slow" }, { text: "no quote", source: "evidence" }, "garbage", null] }),
+        shot("problem", { visual: "A busy café", seconds: null }),
+        shot("product"),
+        { beat: null, voiceover: "no beat" },
+        shot("cta", { claims: null }),
+      ],
+    });
+    expect(sb.shots).toHaveLength(4);
+    expect(sb.shots[0]!.seconds).toBe(4);
+    expect(sb.grounding).toEqual({ verified: 1, dropped: 3 }); // the three malformed claims count as dropped
+    expect(sb.title).toBe("Masala & Co. Café: find cafe ads that lead with a story");
+  });
+
+  it("returns undefined for an answer that is not a storyboard", () => {
+    for (const raw of [null, "text", 5, [], {}, { shots: "no" }]) expect(readProposal(raw)).toBeUndefined();
+  });
+});
+
+describe("repair pass: a dropped claim must not leave the line that asserted it", () => {
+  /** A model that answers from a list, in order, and records every input it was shown. */
+  const sequence = (...answers: unknown[]): StoryboardModel & { seen: StoryboardInput[] } => {
+    const seen: StoryboardInput[] = [];
+    return { name: "seq", seen, async write(i) { seen.push(i); const a = answers[Math.min(seen.length - 1, answers.length - 1)]; if (a instanceof Error) throw a; return a; } };
+  };
+  const bad = { text: "Customers come back for the food", source: "customer_voice", quote: "They said the food is why they return" }; // not in the reviews
+  const good = { text: "Customers find service slow when busy", source: "customer_voice", quote: "The service was very slow" };
+  const first = { title: "v1", shots: [shot("hook", { claims: [bad] }), shot("problem"), shot("cta")] };
+  const fixed = { title: "v2", shots: [shot("hook", { claims: [good] }), shot("problem"), shot("cta")] };
+
+  it("asks once with the unverified claims and the previous draft, and keeps the corrected storyboard", async () => {
+    const m = sequence(first, fixed);
+    const sb = await buildStoryboard({ projectId: "p", profile, view, model: m });
+    expect(m.seen).toHaveLength(2);
+    expect(m.seen[0]!.repair).toBeUndefined();
+    expect(m.seen[1]!.repair).toEqual({
+      dropped: [{ shot: 1, claim: "Customers come back for the food" }],
+      previous: [{ n: 1, beat: "hook", voiceover: "Line for hook" }, { n: 2, beat: "problem", voiceover: "Line for problem" }, { n: 3, beat: "cta", voiceover: "Line for cta" }],
+    });
+    expect(sb.title).toBe("v2");
+    expect(sb.grounding).toEqual({ verified: 1, dropped: 0 });
+  });
+
+  it("keeps the first draft, and says so, when the repair is no better or fails", async () => {
+    const warnings: string[] = [];
+    const worse = sequence(first, first);
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: worse, onWarn: (w) => warnings.push(w) })).title).toBe("v1");
+    const down = sequence(first, new Error("gateway down"));
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: down, onWarn: (w) => warnings.push(w) })).grounding).toEqual({ verified: 0, dropped: 1 });
+    expect(warnings).toEqual(["storyboard repair did not reduce unverified claims (1 -> 1); kept the first draft", "storyboard repair failed: The writing model could not be reached."]);
+  });
+
+  it("does not ask again when everything verified, and can be switched off", async () => {
+    const clean = sequence(fixed);
+    await buildStoryboard({ projectId: "p", profile, view, model: clean });
+    expect(clean.seen).toHaveLength(1);
+    const off = sequence(first, fixed);
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: off, repair: false })).title).toBe("v1");
+    expect(off.seen).toHaveLength(1);
   });
 });
