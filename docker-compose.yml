@@ -25,6 +25,20 @@ services:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       # AI without a key: the hosted Scout cloud (see docs/hosted-cloud.md). Set SCOUT_AI_GATEWAY_URL= (empty) to stay fully offline.
       SCOUT_AI_GATEWAY_URL: ${SCOUT_AI_GATEWAY_URL-https://scout-cloud.vercel.app}
+      # ---- Optional paid features. Each stays off while its variables are empty. Put values in a .env next to
+      # this file (never commit it); README "Run with Docker" lists what each one needs.
+      # Storyboard images (Google Gemini). Stills are saved in the local database.
+      SCOUT_STORYBOARD_IMAGES: ${SCOUT_STORYBOARD_IMAGES:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_IMAGE_DAILY_CAP_MICRO_USD: ${GEMINI_IMAGE_DAILY_CAP_MICRO_USD:-}
+      # Google sign-in through your own Supabase project (all three together; origin http://localhost:8080).
+      SCOUT_AUTH_ORIGIN: ${SCOUT_AUTH_ORIGIN:-}
+      SUPABASE_AUTH_URL: ${SUPABASE_AUTH_URL:-}
+      SUPABASE_AUTH_PUBLISHABLE_KEY: ${SUPABASE_AUTH_PUBLISHABLE_KEY:-}
+      # The 3-minute onboarding interview (Bolna). Places real calls, so it also needs the Google sign-in above.
+      BOLNA_API_KEY: ${BOLNA_API_KEY:-}
+      BOLNA_ONBOARDING_AGENT_ID: ${BOLNA_ONBOARDING_AGENT_ID:-}
+      BOLNA_FROM_NUMBER: ${BOLNA_FROM_NUMBER:-}
     volumes:
       - scout-data:/data
     healthcheck:

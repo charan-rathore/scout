@@ -151,6 +151,12 @@ export function AccountGate({ children }: { children: ReactNode }) {
       try {
         const result = await accountsApi.session(signal);
         if (signal.aborted) return;
+        // No Google sign-in on this server (a keyless Docker run, local development): every "Sign in" and
+        // "Research it" link on the landing page goes straight into the app, keeping the question it carried.
+        if (!result.enabled && (signIn || setup)) {
+          location.replace(`${signIn ? "/app" : "/app/profile"}${location.search}`);
+          return;
+        }
         const signedIn = result.enabled && result.signedIn;
         const selected = signedIn ? selectWorkspace(result.workspaces) : undefined;
         openWorkspace(selected, signedIn ? result.accountType : undefined);
@@ -189,9 +195,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
   if (!session) return <AccountScreen title="Scout workspace" variant="signin"><p role={error ? "alert" : "status"}>{error || "Loading…"}</p></AccountScreen>;
   if (!session.enabled && !signIn && !setup && !managing && !role) return children;
   if (!session.enabled) {
-    return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
-      <p>Google sign-in is unavailable on this Scout instance.</p>
-      <a className="btn btn-quiet" href="/">Back to Scout</a>
+    return <AccountScreen title="No accounts on this server" variant="signin"><div className="account-signin">
+      <p>Accounts aren’t switched on for this Scout server, so there is nothing to manage here. Research, the business profile and storyboards work without one.</p>
+      <a className="btn btn-primary" href="/app">Open Scout</a>
     </div></AccountScreen>;
   }
   if (!session.signedIn) {
