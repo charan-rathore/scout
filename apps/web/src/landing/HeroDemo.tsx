@@ -149,7 +149,8 @@ export function HeroDemo() {
     setStep(s);
     setElapsed(0);
     setPaused(true);
-    if (s === 0 || s === 2) setTyped(0);
+    // With reduced motion nothing types: the whole sentence stays visible, so stepping must not blank it.
+    if (s === 0 || s === 2) setTyped(reduced ? 999 : 0);
     play("tick");
   };
   const speaking = typed < line.length && (step === 0 || step === 2);

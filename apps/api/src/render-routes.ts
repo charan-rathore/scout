@@ -64,6 +64,13 @@ const base = "/v1/investigations/:id/storyboards/:storyboardId";
 const FILES = { "reel.mp4": { type: "video/mp4", key: "reelKey" }, "poster.jpg": { type: "image/jpeg", key: "posterKey" } } as const;
 
 const MIN_REEL_SECONDS = 30;
+/**
+ * The hosted function lives 300 seconds. Optional media (music, clips) may use this much of it from the job's start; the rest is kept for
+ * the voice-over, ffmpeg and the upload. When the budget is spent, remaining optional media is skipped and those shots keep their stills.
+ */
+const MEDIA_BUDGET_MS = 200_000;
+/** An optional call is not started with less than this left. */
+const MIN_ATTEMPT_MS = 20_000;
 /** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
 const clipPrompt = (visual: string) => `Animate this image into a short vertical video. ${visual} Use natural, subtle motion and a gentle camera move. Keep the same subject and composition. No text, captions, logos or speech.`;
 
@@ -104,18 +111,22 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
   }
 
   /** One shot's clip: reuse a finished one from storage, otherwise reserve the spend, ask for it and keep it. A failed clip leaves the still. */
-  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }) {
+  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number) {
     const { motion, objects } = o;
     if (!motion || !objects) return undefined;
     return async (shot: Storyboard["shots"][number], still: Still, seconds: number) => {
       const key = `clips/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${shot.n}.mp4`;
       const kept = await objects.get(key);
       if (kept) return kept;
+      if (timeLeft() < MIN_ATTEMPT_MS) {
+        counts.fallbacks += 1;
+        return null;
+      }
       const length = clipSeconds(seconds);
       const ticket = await motion.spend.reserve(length * motion.provider.microUsdPerSecond);
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
       try {
-        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(240_000) });
+        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
         await objects.put(key, clip, "video/mp4");
         return clip;
       } catch (error) {
@@ -129,6 +140,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
 
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
     const counts = { fallbacks: 0 };
+    const mediaDeadline = Date.now() + MEDIA_BUDGET_MS;
+    const timeLeft = () => mediaDeadline - Date.now();
     try {
       if (!(await o.renders.start(job.id))) return;
       const stills = new Map<number, Still>();
@@ -139,10 +152,10 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       }
       // music and motion: generated before assembly, each optional and bounded by a timeout
       let music: RenderInput["music"];
-      if (o.media?.music) {
+      if (o.media?.music && timeLeft() >= MIN_ATTEMPT_MS) {
         await o.renders.progress(job.id, "Composing the music", 2);
         const brief = musicBrief(sb);
-        const track = await o.media.music.compose(brief.prompt, AbortSignal.timeout(90_000)).catch((e: Error) => (app.log.warn(e, "Reel music skipped"), undefined));
+        const track = await o.media.music.compose(brief.prompt, AbortSignal.timeout(Math.min(90_000, timeLeft()))).catch((e: Error) => (app.log.warn(e, "Reel music skipped"), undefined));
         if (track) music = { bytes: track.bytes, grid: gridFromBpm(brief.bpm, brief.seconds, { dropBar: brief.dropBar }) };
       }
       const clips = new Map<number, { bytes: Buffer }>();
@@ -151,13 +164,14 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         const hook = pickHook(sb);
         const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
         for (const [i, shot] of order.entries()) {
+          if (timeLeft() < MIN_ATTEMPT_MS) break;
           await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
-          const clip = await o.media.video.animate(shotPrompt(shot, hook), stills.get(shot.n), AbortSignal.timeout(120_000)).catch((e: Error) => (app.log.warn(e, "Shot animation skipped"), undefined));
+          const clip = await o.media.video.animate(shotPrompt(shot, hook), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft()))).catch((e: Error) => (app.log.warn(e, "Shot animation skipped"), undefined));
           if (clip) clips.set(shot.n, { bytes: clip.bytes });
         }
       }
       const result = await (o.renderer ?? renderReel)({
-        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts),
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft),
         async voice(text, language) {
           const voice = await o.speak?.(text, language);
           if (voice) return voice;
@@ -171,7 +185,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
       await o.renders.complete(job.id, {
         reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds,
-        note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images because the AI clip failed.` : undefined,
+        note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).` : undefined,
       });
     } catch (error) {
       if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
