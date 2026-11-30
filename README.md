@@ -63,7 +63,7 @@ Scout is AI-native and still starts with no keys. Each AI feature is served from
 
 A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*, *Offline mode*). A failing tier is skipped for 30 seconds and the next one takes over, so nothing breaks mid-demo. Server speech works in any browser, including phones; browser speech needs Chrome or Edge.
 
-`docker compose up` points a keyless install at the hosted Scout cloud by default (the badge reads *AI · Scout cloud*; audio is sent there, rate-limited and not stored). To stay fully offline, run `SCOUT_AI_GATEWAY_URL= docker compose up`. Or use your own key: `SARVAM_API_KEY=… docker compose up --build`. How the cloud is run: [docs/hosted-cloud.md](docs/hosted-cloud.md).
+`docker compose up` points a keyless install at the hosted Scout cloud by default (the badge reads *AI · Scout cloud*; audio is sent there, rate-limited and not stored). To disable the hosted AI gateway, run `SCOUT_AI_GATEWAY_URL= docker compose up`; browser speech may still use its vendor's online service. Or use your own key: `SARVAM_API_KEY=… docker compose up --build`. How the cloud is run: [docs/hosted-cloud.md](docs/hosted-cloud.md).
 
 ## Voice
 
@@ -148,17 +148,35 @@ python -m pytest
 
 Full ASR additionally needs FFmpeg and the optional `[asr]` dependencies; model downloads and hardware requirements are separate.
 
-### Optional integrations
+### Environment variables and API keys
 
-Copy [.env.example](.env.example) to a private `.env` file only if you need integrations. Docker Compose reads it automatically; the API started directly does not, so export variables in your shell first.
+**No API key is required to run the core replay demo.** The Docker Compose file defaults to the team's hosted AI gateway; to run without relying on that gateway, use:
 
-| Configuration | Effect |
-| --- | --- |
-| `SCOUT_MODE=live` + `TREG_TOKEN` | Live research; charges and provider failures are possible. |
-| `DATABASE_URL` | External Postgres; run the documented migration against a test database first. |
-| `COMPOSIO_API_KEY` + `COMPOSIO_USER_ID` | Optional Google Docs delivery; Markdown fallback if unavailable. |
+```bash
+SCOUT_AI_GATEWAY_URL= docker compose up --build
+curl -fsS http://localhost:8080/v1/health
+```
 
-Never commit credentials. The default demo is not a production multi-tenant deployment: the API currently uses a project header and optional shared key, not verified per-user authentication. Do not expose it with private data or unrestricted paid credentials. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
+Browser speech recognition may still depend on the browser's online speech service. Copy [`.env.example`](.env.example) to a private `.env` only if enabling integrations. Do not commit actual keys. The following table lists the feature-level credentials and runtime settings; the linked example documents individual tuning knobs.
+
+| Feature | Environment variables | Required for core replay? |
+| --- | --- | --- |
+| Research mode / [Treg](https://treg.to/) | `SCOUT_MODE`, `TREG_TOKEN`, `TREG_BASE_URL` | No; live mode requires a token |
+| [Sarvam](https://docs.sarvam.ai/) speech and intent | `SARVAM_API_KEY`, `SARVAM_STT_MODE` | No; browser speech and rules are available |
+| Shared speech gateway | `SCOUT_AI_GATEWAY_URL` | No; explicitly empty disables the gateway in Compose |
+| [Wispr Flow](https://wisprflow.ai/) | No server key; dictate into the focused Scout input with the installed Flow client | No; supported voice input path |
+| Persistence / [Supabase](https://supabase.com/) | `DATABASE_URL`, `DATABASE_POOL_MAX`, `DATABASE_SSL`, `DATABASE_CA_CERT`, `PGLITE_DIR` | No; local Compose uses PGlite |
+| Google sign-in | `SCOUT_AUTH_ORIGIN`, `SUPABASE_AUTH_URL`, `SUPABASE_AUTH_PUBLISHABLE_KEY` | No; configure together; see [accounts](docs/accounts.md) |
+| [Composio](https://composio.dev/) Google Docs | `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`, `COMPOSIO_BASE_URL` | No; Markdown/Obsidian export works without it |
+| [Bolna](https://www.bolna.ai/) phone / onboarding | `PHONE_SESSION_SECRET`, `BOLNA_API_KEY`, `BOLNA_AGENT_ID` (setup script), `BOLNA_ONBOARDING_AGENT_ID`, `BOLNA_WEBHOOK_SECRET` | No; phone demo requires separate setup; see [phone](docs/phone.md) |
+| Storyboard images | `SCOUT_STORYBOARD_IMAGES`, `GEMINI_API_KEY`, `GEMINI_IMAGE_DAILY_CAP_MICRO_USD` | No; opt-in paid generation |
+| Private R2 storage | `CLOUDFLARE_S3_ENDPOINT`, `CLOUDFLARE_ACCESS_KEY`, `CLOUDFLARE_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET` | No; see [render setup](docs/render.md) |
+| Reel generation | `RENDER_PER_PROJECT_PER_DAY`, `RENDER_PER_DAY`, `SCOUT_BUNDLE_FFMPEG` (Vercel build), `FFMPEG_BIN` (local) | No; requires appropriate media, storage and FFmpeg |
+| Public runtime safety | `SCOUT_API_KEY`, `ALLOWED_ORIGINS`, `AI_GATEWAY_LIMITS`, `RUN_LIMITS`, `LIVE_DAILY_COST_MICRO_USD`, `TRUST_PROXY` and per-run/rate limits in `.env.example` | No for private replay; configure before exposing paid APIs |
+
+The default [Docker Compose file](docker-compose.yml) forwards the core research, speech, database and Docs settings. Advanced auth, image, phone and render settings are for the directly started API or hosted deployment; merely adding them to a Compose `.env` does not forward them into the API container. For those optional features follow their respective runbooks. For direct development, export the required variables in the shell before starting the server. For Vercel use project environment settings; use the transaction pooler for runtime and the session pooler for migrations.
+
+The hosted public demo is not a proof of production tenant isolation. Keep paid services bounded and private data out of anonymous demonstrations. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
 
 ## Verification
 
@@ -166,10 +184,11 @@ Read the [current Actions runs](https://github.com/charan-rathore/scout/actions)
 
 | Evidence | Scope |
 | --- | --- |
+| [Round 2 baseline CI](https://github.com/charan-rathore/scout/actions/runs/46412525914) | 402 Vitest tests across 41 files, Python, typecheck/build and packaged Chromium smoke passed at `7bbe000`; not a real-microphone or live-provider test. |
 | [Baseline CI run](https://github.com/charan-rathore/scout/actions/runs/46293550222) | Typecheck, Vitest, production web build, replay benchmark and Python segmentation tests on commit `331e4e0`. |
 | Replay benchmark | 2 simulated provider calls for the price revision versus 3 for a full rerun; restore plans 0. This is synthetic, not measured live savings. |
 | Scripted browser speech | Team run log reports 22 checks; tests replace recognition and synthesis, so they verify wiring, not real speech accuracy. |
-| Live Treg | Team run log reports one Reddit call; live ads and marketplace-price coverage still need verification. |
+| Live Treg | The team recorded real Meta, Reddit and Amazon.in responses on 30 November; see PROV-01/03 in [plan.md](plan.md). Browser live journey remains a separate check. |
 | Media Fingerprint | Segmentation / CLI implemented; WhisperX on authorised real media and API indexing remain unverified. |
 
 The Round 1 impact targets are hypotheses, not achieved results. For the commands, regression scenarios and remaining release gates, see [verification guide](docs/verification.md). The [Actions page](https://github.com/charan-rathore/scout/actions) is the source for current CI status.
