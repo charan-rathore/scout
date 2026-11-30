@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
-import { Hero } from "./Hero";
+import { HeroDemo } from "./HeroDemo";
 import { CameraStory } from "./CameraStory";
-import { Metrics } from "./Metrics";
-import { LiveBoard } from "./LiveBoard";
+import { Architecture } from "./Architecture";
 import { AskBox } from "./AskBox";
 import { SoundToggle } from "./SoundToggle";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
+import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
 
-
-
-function Mark() {
+export function Mark({ size = 26 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
       <rect width="32" height="32" rx="10" fill="var(--ink)" />
       <path d="M9 21c4-1 6-5 9-8s5-3 6-2" fill="none" stroke="var(--paper)" strokeWidth="2.4" strokeLinecap="round" />
       <circle cx="9" cy="21" r="3.2" fill="var(--haldi)" />
@@ -22,52 +20,94 @@ function Mark() {
 
 export function Landing() {
   const [onStage, setOnStage] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const el = document.querySelector(".story-pin");
-    if (!el) return;
+    const onScroll = () => setScrolled(scrollY > 24);
+    addEventListener("scroll", onScroll, { passive: true });
+    if (!el) return () => removeEventListener("scroll", onScroll);
     const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      removeEventListener("scroll", onScroll);
+    };
   }, []);
   return (
     <div className="landing">
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className={`nav ${onStage ? "is-dark" : ""}`}>
+      <header className={`nav ${onStage ? "is-dark" : ""} ${scrolled ? "is-scrolled" : ""}`}>
         <a href="/" className="brand" aria-label="Scout home">
           <Mark />
           <span>Scout</span>
         </a>
         <nav aria-label="Sections" className="nav-links">
           <a href="#story">How it works</a>
-          <a href="#receipts">Receipts</a>
-          <a href="#faq">Questions</a>
-          <a href="/app/profile">Business profile</a>
+          <a href="#under-the-hood">Under the hood</a>
+          <a href="#impact">Who it's for</a>
+          <a href="#roadmap">Roadmap</a>
+          <a href="#team">Team</a>
         </nav>
-        <SoundToggle />
-        <a className="btn btn-primary" href="/app?demo=sunscreen">
-          Try Scout
-        </a>
+        <div className="nav-end">
+          <SoundToggle />
+          <a className="nav-quiet" href="/app/profile">
+            Business profile
+          </a>
+          <a className="btn btn-primary" href="/app?demo=sunscreen">
+            Try Scout
+          </a>
+        </div>
       </header>
 
       <main id="main">
-        <Hero />
-        <Metrics />
+        <section className="hero">
+          <div className="hero-copy">
+            <MadeFor compact />
+            <h1>
+              <span>Say what you saw.</span>
+              <em>Know what works.</em>
+            </h1>
+            <p className="hero-sub">
+              Spot an ad that stops your thumb. Say why, in English, हिन्दी or Hinglish. Scout brings back comparable ads, what real customers say and
+              verified prices, each with a receipt. Change your mind out loud and nothing starts over.
+            </p>
+            <AskBox />
+            <ul className="hero-proof" aria-label="What makes Scout different">
+              <li>
+                <b>Voice first</b> mic or Wispr Flow, in your language
+              </li>
+              <li>
+                <b>Every finding sourced</b> no link, no finding
+              </li>
+              <li>
+                <b>Revisions, not restarts</b> going back is free
+              </li>
+            </ul>
+          </div>
+          <div className="hero-stage">
+            <HeroDemo />
+            <p className="hero-hint">Pick a language, click a step, flip a card for its receipt.</p>
+          </div>
+        </section>
+
+        <Sayings />
+
+        <Contrast />
 
         <div id="story">
           <CameraStory />
         </div>
 
-        <LiveBoard />
-
-        <Contrast />
+        <Architecture />
 
         <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
-          <div className="band-head">
+          <header className="sec-head">
+            <p className="eyebrow">Receipts</p>
             <h2 id="receipts-h">Your curiosity, with receipts.</h2>
-            <p>What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
-          </div>
+            <p className="sec-lede">What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
+          </header>
           <div className="receipt-row">
             <article className="receipt" aria-label="Example receipt for one finding">
               <header>
@@ -90,42 +130,53 @@ export function Landing() {
               <p className="receipt-foot">Sample receipt. Real ones link to the post.</p>
             </article>
             <ul className="controls">
-              <li>
-                <h3>You set the budget</h3>
-                <p>A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish.</p>
-              </li>
-              <li>
-                <h3>You see what changed</h3>
-                <p>Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”</p>
-              </li>
-              <li>
-                <h3>You choose what leaves</h3>
-                <p>Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own.</p>
-              </li>
-              <li>
-                <h3>Unknown stays unknown</h3>
-                <p>If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess.</p>
-              </li>
+              {[
+                ["01", "You set the budget", "A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish."],
+                ["02", "You see what changed", "Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”"],
+                ["03", "You choose what leaves", "Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own."],
+                ["04", "Unknown stays unknown", "If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess."],
+              ].map(([n, h, p]) => (
+                <li key={n}>
+                  <span className="num">{n}</span>
+                  <h3>{h}</h3>
+                  <p>{p}</p>
+                </li>
+              ))}
             </ul>
           </div>
         </section>
 
+        <WhoFor />
+        <Roadmap />
+        <Team />
         <Faq />
 
         <section className="closing" aria-labelledby="closing-h">
-          <h2 id="closing-h">Noticed something today?</h2>
-          <p>Say it. Scout will bring back the receipts.</p>
+          <h2 id="closing-h">
+            Noticed something today?
+            <em>Say it.</em>
+          </h2>
+          <p>Scout will bring back the receipts.</p>
           <AskBox compact />
         </section>
       </main>
 
       <footer className="foot">
-        <span>Made for Build for Bharat, the Scaler × Wispr Flow hackathon.</span>
-        <a className="foot-gh" href="https://github.com/charan-rathore/scout" aria-label="Scout on GitHub">
-          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden fill="currentColor">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-          </svg>
-        </a>
+        <div className="foot-l">
+          <a href="/" className="brand" aria-label="Scout home">
+            <Mark size={22} />
+            <span>Scout</span>
+          </a>
+          <p>Turn what you notice into what you know.</p>
+        </div>
+        <MadeFor />
+        <div className="foot-r">
+          <a href="https://github.com/charan-rathore/scout">
+            <GitHubMark /> Source
+          </a>
+          <a href="/app?demo=sunscreen">Try it</a>
+          <a href="/app/profile">Business profile</a>
+        </div>
       </footer>
     </div>
   );
