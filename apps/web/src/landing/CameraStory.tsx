@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
 import { play, roll } from "../lib/sound";
-import { createSkater, restPose, trick, type Pose } from "./skater-rig";
+import { createLineSkater } from "./skater-line";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
 import { createCreature, type Creature } from "./creature";
 
@@ -40,12 +40,26 @@ interface Key {
 const KEYS: Key[] = [
   { x: 110, y: 195, z: 1.15, title: "Notice", line: "9:40 pm, Jaipur. Meera runs a block-print studio. A rival's reel opens on the block hitting the cloth, and she stops scrolling." },
   { x: 450, y: 60, z: 1.05, title: "Say it", line: "She holds one key and says it in Hinglish, the way she'd tell her cousin. No prompt to write." },
-  { x: 1290, y: -150, z: 0.8, title: "Scout searches", line: "Similar block-print ads and what buyers actually say, inside the budget she set. Every card keeps its source." },
+  { x: 1010, y: -160, z: 0.78, title: "Scout searches", line: "Similar block-print ads and what buyers actually say, inside the budget she set. Every card keeps its source." },
   { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Next morning: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again." },
   { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "By 11, she walks into the shoot with a brief where every line points to its proof." },
 ];
 
-const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ ₹1,299 VERIFIED ✶ 5 OF 8 BUYERS ASK IF IT'S REAL HAND BLOCK ✶ EVERY LINE SOURCED ✶ ".repeat(4);
+/** The receipt Scout prints as the story plays: the skater rides the paper it is printing. */
+const TAPE: Array<[string, string]> = [
+  ["SCOUT · RECEIPT", "9:40 PM"],
+  ["HEARD", "HINGLISH · 1 SENTENCE"],
+  ["SEARCH 1 · AD LIBRARY", "$0.0011"],
+  ["SEARCH 2 · REDDIT", "$0.0019"],
+  ["SEARCH 3 · AMAZON.IN", "$0.0135"],
+  ["₹1,299", "VERIFIED"],
+  ["5 OF 8 BUYERS", "DOUBT HAND BLOCK"],
+  ["REVISION 2 · ≤ ₹1,500", "1 REUSED"],
+  ["2 ADS SET ASIDE", "STILL IN HISTORY"],
+  ["BRIEF", "9 SOURCES"],
+  ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
+];
+const TAPE_D = "M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480";
 const SAY = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
 
 type Card = { id: string; x: number; y: number; r: number; kind: "ad" | "post" | "pattern" | "hyp"; title: string; meta: string; fate?: "out" | "new" | "kept" };
@@ -61,9 +75,6 @@ const CARDS: Card[] = [
   { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new" },
   { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Show the block hitting the cloth in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
-/** The 3D skater's canvas, in world px; RIDER_FOOT is where the wheels touch, measured from its top. */
-const RIDER = 320;
-const RIDER_FOOT = RIDER / 2 + (84 * RIDER) / 208;
 const CW = 240;
 const CH = 120;
 const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Customer said", pattern: "Inferred", hyp: "Hypothesis" };
@@ -89,7 +100,9 @@ export function CameraStory() {
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const rider = useRef<SVGGElement>(null);
-  const rider3 = useRef<HTMLCanvasElement>(null);
+  const reveal = useRef<SVGPathElement>(null);
+  const printer = useRef<SVGGElement>(null);
+  const zoom = useRef(1);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -124,24 +137,13 @@ export function CameraStory() {
   useEffect(() => {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
     if (!sec || !wd || !gr || !rg) return;
-    const skate = createSkater(rg);
-    // the 3D skater loads on demand (three.js is its own chunk); until then, or without WebGL, the 2D rig rides
-    const cv = rider3.current;
-    let s3: import("./skater3d").Skater3D | null = null, alive = true, res = 0;
-    if (cv)
-      void import("./skater3d").then((m) => {
-        if (!alive) return;
-        s3 = m.createSkater3D(cv);
-        if (s3) {
-          cv.style.display = "block";
-          rg.style.display = "none";
-        }
-      });
-    let wheel = 0;
-    const track = rideTrack(document.getElementById("ribbon-path") as unknown as SVGPathElement | null);
+    const skate = createLineSkater(rg, { fill: "#D3175D" });
+    const tapePath = document.getElementById("tape-path") as unknown as SVGPathElement | null;
+    const tapeLen = tapePath?.getTotalLength?.() ?? 1;
+    const track = rideTrack(tapePath);
+    let shown = 0;
     const sk = new Damped([KEYS[0]!.x]);
-    const pose: Pose = restPose();
-    let pushPhase = -1, facing = 1, trickKind: "ollie" | "kickflip" | null = null, trickAt = 0, popped = false, landed = false;
+    let facing = 1;
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -169,61 +171,49 @@ export function CameraStory() {
       if (reduced) cam.snap(target);
       else cam.step(target, 0.32, dt);
       const [x, y, lz] = cam.x as [number, number, number];
-      const fit = Math.min(innerWidth / 1320, innerHeight / 820);
+      // the left rail holds the caption, so the camera frames the set in the space to its right
+      const railW = innerWidth > 900 ? Math.min(420, innerWidth * 0.3) : 0;
+      const fit = Math.min((innerWidth - railW) / 1100, innerHeight / 820);
       const z = Math.exp(lz) * clamp(fit, 0.5, 1.25);
+      zoom.current = z;
       const bank = reduced ? 0 : clamp(-cam.v[0]! * 0.0016, -2.2, 2.2);
       // frame the subject right of centre on wide screens, leaving the left for the caption (a HUD-aware camera)
-      const ax = innerWidth > 900 ? innerWidth * 0.6 : innerWidth / 2;
-      const ay = innerWidth > 900 ? innerHeight * 0.43 : innerHeight * 0.4;
+      const ax = railW + (innerWidth - railW) * 0.5;
+      const ay = innerHeight * 0.45;
       wd.style.transform = `translate3d(${ax}px, ${ay}px, 0) rotate(${bank}deg) scale(${z}) translate3d(${-x}px, ${-y}px, 0)`;
       // the dotted canvas is a parallax layer at 0.85 depth
       const g = 28 * z;
       gr.style.backgroundSize = `${g}px ${g}px`;
       gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
-      // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
+      // the receipt prints ahead of the story; the skater rides the printed paper, never past the printer
+      const want01 = reduced ? 1 : clamp(0.16 + p * 0.95);
+      shown += (want01 - shown) * Math.min(1, dt * 3);
+      if (reveal.current) reveal.current.style.strokeDasharray = `${shown.toFixed(4)} 2`;
+      let headX = Infinity;
+      if (tapePath && printer.current) {
+        const L = shown * tapeLen;
+        const a = tapePath.getPointAtLength(L), b = tapePath.getPointAtLength(Math.min(tapeLen, L + 2));
+        headX = a.x;
+        printer.current.setAttribute("transform", `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(1)})`);
+      }
       if (track) {
-        // keep clear of the evidence: once the cards are on the table, ride on their right, past the last column
-        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.8) : ch >= 2 ? 0.8 : 0.62;
-        const want = x + (lane * innerWidth - ax) / z;
+        // keep clear of the evidence: once the cards are on the table, ride on their right
+        const lane = ch >= 2 ? 0.9 : 0.78;
+        const want = Math.min(headX - 110, x + (railW + lane * (innerWidth - railW) - ax) / z);
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
         const sx = sk.x[0]!, speed = sk.v[0]!;
         const at = track(sx);
         if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
-        Object.assign(pose, restPose());
-        pose.lean = 0.1 + clamp(Math.abs(speed) / 1400, 0, 0.22);
-        wheel = (wheel + (speed * dt) / 5) % (Math.PI * 2);
-        pose.wheel = wheel;
-        if (trickKind) {
-          const tr = trick(trickKind, now - trickAt);
-          if (tr.popped && !popped) (popped = true), play("pop");
-          if (tr.landed && !landed) (landed = true), play("land");
-          if (tr.done) trickKind = null;
-          else Object.assign(pose, { crouch: tr.crouch, air: tr.air, pitch: tr.pitch, flip: tr.flip, feetUp: tr.feetUp, swing: tr.swing });
-        } else if (!reduced && Math.abs(speed) > 160) {
-          pushPhase = (pushPhase < 0 ? 0 : pushPhase + dt * 1.5) % 1;
-          pose.push = pushPhase;
-        } else pushPhase = -1;
-        if (s3 && cv) {
-          const r = sec.getBoundingClientRect();
-          if (r.bottom > 0 && r.top < innerHeight) {
-            const want = Math.min(2.5, Math.round(devicePixelRatio * Math.max(1, z) * 4) / 4);
-            if (want !== res) s3.resize(RIDER, (res = want));
-            s3.pose(pose);
-            s3.render();
-          }
-          cv.style.left = `${(at.x - RIDER / 2).toFixed(1)}px`;
-          cv.style.top = `${(at.y - RIDER_FOOT).toFixed(1)}px`;
-          cv.style.transform = `rotate(${at.deg.toFixed(2)}deg) scaleX(${facing})`;
-        } else skate.pose(pose);
-        rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.6 * facing).toFixed(2)} 1.6)`);
-        roll(reduced || trickKind ? 0 : clamp(Math.abs(speed) / 900));
+        skate.update(reduced ? 0 : dt, reduced ? 0 : speed);
+        rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.4 * facing).toFixed(2)} 1.4)`);
+        roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
         if (lastCh >= 0 && ch > lastCh && !reduced) {
-          trickKind = ch === 3 ? "kickflip" : "ollie";
-          trickAt = now;
-          popped = landed = false;
+          skate.ollie();
+          play("pop");
+          setTimeout(() => play("land"), 640);
         }
         setChapter((lastCh = ch));
       }
@@ -237,8 +227,6 @@ export function CameraStory() {
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
-      alive = false;
-      s3?.dispose();
     };
   }, [reduced]);
 
@@ -259,16 +247,38 @@ export function CameraStory() {
         )}
         <div className="story-grid" ref={grid} aria-hidden />
         <div className="story-world" ref={world} data-ch={chapter} aria-hidden>
-          {/* a ticker ribbon draped across the set, its text flowing along a Bézier (SVG textPath) */}
-          <svg className="story-ribbon" width="1" height="1">
-            <path id="ribbon-path" d="M-420,560 C 200,470 700,610 1250,430 S 2200,390 3050,480" />
-            <use href="#ribbon-path" className="ribbon-band" />
-            <text className="ribbon-text">
-              <textPath href="#ribbon-path" startOffset="0">
-                {RIBBON}
-                <animate attributeName="startOffset" from="0" to="-1400" dur="26s" repeatCount="indefinite" />
-              </textPath>
-            </text>
+          {/* the receipt tape: printed on as the story goes, with a torn, perforated edge */}
+          <svg className="story-tape" width="1" height="1">
+            <defs>
+              <path id="tape-path" d={TAPE_D} />
+              <mask id="tape-reveal" maskUnits="userSpaceOnUse" x="-600" y="0" width="4000" height="900">
+                <path ref={reveal} d={TAPE_D} pathLength={1} className="tape-mask" />
+              </mask>
+            </defs>
+            <g mask="url(#tape-reveal)">
+              <use href="#tape-path" className="tape-shadow" />
+              <use href="#tape-path" className="tape-teeth" />
+              <use href="#tape-path" className="tape-band" />
+              <use href="#tape-path" className="tape-rule" />
+              <text className="tape-text" dy="5">
+                <textPath href="#tape-path" startOffset="40">
+                  {TAPE.map(([a, b], i) => (
+                    <tspan key={i}>
+                      <tspan className="tape-k">{a}</tspan>
+                      {"  ·····  "}
+                      <tspan className="tape-v">{b}</tspan>
+                      <tspan className="tape-sep">{"   ✶   "}</tspan>
+                    </tspan>
+                  ))}
+                </textPath>
+              </text>
+            </g>
+            {/* the printer head, always at the end of the paper */}
+            <g ref={printer} className="tape-printer">
+              <rect x="-14" y="-42" width="40" height="84" rx="10" />
+              <rect x="-6" y="-30" width="4" height="60" rx="2" className="slot" />
+              <circle cx="14" cy="-28" r="3.5" className="led" />
+            </g>
           </svg>
           <svg className="story-threads" width="1" height="1" ref={threads}>
             {[
@@ -321,8 +331,9 @@ export function CameraStory() {
             <article
               key={c.id}
               onPointerEnter={() => play("tick", 0.7)}
+              {...dragFlip(zoom)}
               className={`w-card w-${c.kind} ${shows(c) ? "on" : ""} ${state(c) ? `is-${state(c)}` : ""}`}
-              style={{ left: c.x, top: c.y, width: CW, minHeight: CH, rotate: `${c.r}deg`, transitionDelay: shows(c) ? `${(c.fate === "new" ? 350 : 0) + k * 55}ms` : "0ms" }}
+              style={{ left: c.x, top: c.y, width: CW, minHeight: CH, ["--r" as string]: `${c.r}deg`, transitionDelay: shows(c) ? `${(c.fate === "new" ? 350 : 0) + k * 55}ms` : "0ms" }}
             >
               <span className="w-kind">
                 {KIND[c.kind]}
@@ -360,24 +371,25 @@ export function CameraStory() {
               ))}
             </ol>
           </div>
-          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
         </div>
 
         <div className="story-hud">
-          <ol className="story-steps" aria-hidden>
+          <ol className="story-steps">
             {KEYS.map((k, i) => (
               <li key={k.title} className={i === chapter ? "is-on" : i < chapter ? "is-done" : ""}>
-                {k.title}
+                <button type="button" onClick={() => jumpTo(section.current, i, KEYS.length - 1)} aria-current={i === chapter ? "step" : undefined}>
+                  <span className="num">{i + 1}</span>
+                  <span className="t">{k.title}</span>
+                </button>
+                {i === chapter && (
+                  <p className="story-line" key={chapter}>
+                    {k.line}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
-          <div className="story-caption" key={chapter}>
-            <h3>
-              <span className="num">{chapter + 1}</span> {KEYS[chapter]!.title}
-            </h3>
-            <p>{KEYS[chapter]!.line}</p>
-          </div>
-          <p className="story-note">Illustration. Brands and posts are invented.</p>
+          <p className="story-note">Illustration. Brands and posts are invented. Drag a card, or click it to flip.</p>
         </div>
       </div>
       {/* screen-reader version of the same story */}
@@ -418,5 +430,57 @@ function rideTrack(path: SVGPathElement | null) {
     }
     const A = rows[lo]!, B = rows[hi]!, t = (wx - A.x) / (B.x - A.x || 1);
     return { x: wx, y: A.y + (B.y - A.y) * t, deg: A.deg + (B.deg - A.deg) * t };
+  };
+}
+
+/** Scrolls so chapter i sits in its hold. */
+function jumpTo(sec: HTMLElement | null, i: number, n: number) {
+  if (!sec) return;
+  const top = sec.getBoundingClientRect().top + scrollY;
+  const span = sec.offsetHeight - innerHeight;
+  scrollTo({ top: top + (span * Math.min(1, (i + (i === n ? 0 : 0.18)) / n)) + 2, behavior: "smooth" });
+}
+
+/**
+ * Cards on the table can be picked up: drag one (it follows the pointer at the camera's zoom and
+ * springs home on release), or click it to flip it over to its receipt.
+ */
+function dragFlip(zoom: { current: number }) {
+  let sx = 0, sy = 0, moved = false, id = -1;
+  return {
+    onPointerDown(e: React.PointerEvent<HTMLElement>) {
+      const el = e.currentTarget;
+      if (!el.classList.contains("on")) return;
+      id = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+      moved = false;
+      el.setPointerCapture(id);
+      el.classList.add("is-held");
+    },
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerId !== id) return;
+      const dx = (e.clientX - sx) / zoom.current, dy = (e.clientY - sy) / zoom.current;
+      if (Math.hypot(dx, dy) > 4) moved = true;
+      e.currentTarget.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+      e.currentTarget.style.setProperty("--tilt", `${clamp(dx * 0.05, -8, 8).toFixed(1)}deg`);
+    },
+    onPointerUp(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerId !== id) return;
+      const el = e.currentTarget;
+      id = -1;
+      el.classList.remove("is-held");
+      el.style.translate = "";
+      el.style.setProperty("--tilt", "0deg");
+      if (!moved) {
+        el.classList.toggle("is-flipped");
+        play("tick");
+      } else play("pop", 0.6);
+    },
+    onPointerCancel(e: React.PointerEvent<HTMLElement>) {
+      id = -1;
+      e.currentTarget.classList.remove("is-held");
+      e.currentTarget.style.translate = "";
+    },
   };
 }

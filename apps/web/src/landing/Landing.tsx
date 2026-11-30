@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { HeroDemo } from "./HeroDemo";
 import { CameraStory } from "./CameraStory";
+import { StoryMobile } from "./StoryMobile";
 import { Architecture } from "./Architecture";
 import { AskBox } from "./AskBox";
 import { SoundToggle } from "./SoundToggle";
@@ -21,6 +22,13 @@ export function Mark({ size = 26 }: { size?: number }) {
 export function Landing() {
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 760px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   useEffect(() => {
     const el = document.querySelector(".story-pin");
     const onScroll = () => setScrolled(scrollY > 24);
@@ -32,7 +40,7 @@ export function Landing() {
       io.disconnect();
       removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [narrow]);
   return (
     <div className="landing">
       <a className="skip" href="#main">
@@ -97,7 +105,7 @@ export function Landing() {
         <Contrast />
 
         <div id="story">
-          <CameraStory />
+          {narrow ? <StoryMobile /> : <CameraStory />}
         </div>
 
         <Architecture />

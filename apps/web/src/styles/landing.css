@@ -2928,3 +2928,402 @@
   display: block;
   white-space: nowrap;
 }
+
+/* ======================== story v3: receipt tape, left rail, live cards */
+.story-tape {
+  position: absolute;
+  overflow: visible;
+  z-index: 0;
+}
+.tape-mask {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 160;
+  stroke-dasharray: 0 2;
+}
+.tape-shadow {
+  fill: none;
+  stroke: rgba(70, 0, 28, 0.35);
+  stroke-width: 60;
+  transform: translate(8px, 14px);
+}
+.tape-teeth {
+  /* the torn, perforated edge: short dashes that stick out past the band */
+  fill: none;
+  stroke: #fff8ec;
+  stroke-width: 64;
+  stroke-dasharray: 4 5;
+}
+.tape-band {
+  fill: none;
+  stroke: #fff8ec;
+  stroke-width: 54;
+}
+.tape-rule {
+  fill: none;
+  stroke: rgba(42, 10, 23, 0.14);
+  stroke-width: 40;
+  stroke-dasharray: 1 7;
+  stroke-opacity: 0.9;
+  mask: none;
+}
+.tape-text {
+  font: 500 15px/1 var(--mono);
+  letter-spacing: 0.06em;
+  fill: #2a0a17;
+}
+.tape-v {
+  font-weight: 600;
+}
+.tape-sep {
+  fill: var(--rani);
+}
+.tape-printer rect {
+  fill: #2a0a17;
+  stroke: rgba(255, 246, 234, 0.25);
+  stroke-width: 1.5;
+}
+.tape-printer .slot {
+  fill: var(--haldi);
+  stroke: none;
+}
+.tape-printer .led {
+  fill: #7ee0b5;
+  animation: pulse-led 1s ease-in-out infinite;
+}
+@keyframes pulse-led {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* left rail: the chapters as a list you can click, the active one expanded */
+.story-hud {
+  inset: 0 auto 0 0;
+  width: min(420px, 30vw);
+  padding: 104px 28px 30px var(--gutter);
+  grid-template-rows: 1fr auto;
+  background: linear-gradient(90deg, rgba(42, 10, 23, 0.55), rgba(42, 10, 23, 0.25) 70%, transparent);
+  pointer-events: auto;
+}
+.story-steps {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  flex-wrap: nowrap;
+}
+.story-steps li {
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  position: relative;
+}
+.story-steps li::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 34px;
+  bottom: -8px;
+  width: 2px;
+  background: rgba(255, 246, 234, 0.18);
+}
+.story-steps li:last-child::before {
+  display: none;
+}
+.story-steps .is-done::before {
+  background: var(--haldi);
+}
+.story-steps button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 246, 234, 0.55);
+  text-align: left;
+  font: 400 clamp(1.3rem, 1rem + 0.8vw, 1.7rem) / 1.1 var(--serif);
+  letter-spacing: -0.015em;
+  transition: color 250ms var(--out);
+}
+.story-steps button:hover {
+  color: var(--cream);
+}
+.story-steps .num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 234, 0.35);
+  font: 600 0.78rem/1 var(--sans);
+  position: relative;
+  z-index: 1;
+  background: #a8124b;
+}
+.story-steps .is-done .num {
+  background: var(--haldi);
+  color: #2a0a17;
+  box-shadow: none;
+}
+.story-steps .is-on button {
+  color: var(--cream);
+  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.8rem);
+}
+.story-steps .is-on .num {
+  background: var(--cream);
+  color: var(--rani-deep);
+  box-shadow: 0 0 0 6px rgba(255, 246, 234, 0.15);
+}
+.story-steps .is-on {
+  background: none;
+}
+.story-line {
+  margin: 4px 0 14px 42px;
+  max-width: 30ch;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: rgba(255, 246, 234, 0.82);
+  animation: cap-in 520ms var(--out) both;
+}
+.story-note {
+  font-size: var(--t-xs);
+  color: rgba(255, 246, 234, 0.6);
+}
+
+/* evidence cards you can pick up and flip */
+.w-card.on {
+  cursor: grab;
+  touch-action: none;
+  rotate: calc(var(--r, 0deg) + var(--tilt, 0deg));
+}
+.w-card.is-held {
+  cursor: grabbing;
+  z-index: 5;
+  transition: opacity 0.35s, filter 0.3s, box-shadow 0.2s !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 30px 50px 50px -20px rgba(60, 0, 25, 0.65);
+  scale: 1.06;
+}
+.w-card:not(.is-held) {
+  transition-property: opacity, transform, filter, rotate, box-shadow, translate, scale;
+  transition-duration: 0.35s, 0.95s, 0.6s, 0.5s, 0.3s, 0.7s, 0.4s;
+  transition-timing-function: var(--out), var(--spring), var(--out), var(--out), var(--out), var(--spring), var(--out);
+}
+.w-card.is-flipped {
+  animation: card-flip 520ms var(--out);
+  background: #fffdf2;
+  font-family: var(--mono);
+}
+.w-card.is-flipped h4 {
+  font-size: 0.95rem;
+  opacity: 0.55;
+}
+.w-card.is-flipped .w-rcpt {
+  max-height: 80px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top-color: #c9b8bd;
+  font-size: 0.8rem;
+  color: #2a0a17;
+}
+@keyframes card-flip {
+  0% {
+    transform: perspective(700px) rotateY(0);
+  }
+  50% {
+    transform: perspective(700px) rotateY(90deg) scale(0.96);
+  }
+  100% {
+    transform: perspective(700px) rotateY(0);
+  }
+}
+.story-pin .story-ribbon {
+  display: none;
+}
+.story-hud {
+  background: linear-gradient(90deg, rgba(96, 4, 40, 0.92) 0%, rgba(110, 6, 45, 0.86) 78%, rgba(110, 6, 45, 0));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  mask-image: linear-gradient(90deg, #000 86%, transparent);
+  padding-right: 48px;
+}
+
+/* ======================== phone story */
+.sm {
+  background: radial-gradient(120% 60% at 50% 0%, #e2246b, var(--rani) 60%, #b5104f);
+  color: var(--cream);
+  padding: 64px 0 48px;
+  overflow: hidden;
+}
+.sm-head {
+  padding: 0 var(--gutter);
+  display: grid;
+  gap: 10px;
+}
+.sm-head .eyebrow {
+  color: rgba(255, 246, 234, 0.8);
+}
+.sm-head h2 {
+  font: 500 2.2rem/1.05 var(--serif);
+  letter-spacing: -0.025em;
+}
+.sm-tape {
+  position: relative;
+  margin: 8px 0 18px;
+}
+.sm-tape p {
+  margin-top: -18px;
+  padding: 10px 0;
+  white-space: nowrap;
+  background: #fff8ec;
+  color: #2a0a17;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.05em;
+  transform: rotate(-2deg);
+  box-shadow: 0 10px 0 -4px rgba(70, 0, 28, 0.3);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%;
+}
+.sm-rider {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+.sm-list {
+  display: grid;
+  gap: 18px;
+  padding: 0 var(--gutter);
+}
+.sm-ch {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 22px;
+  background: rgba(60, 0, 25, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.12);
+}
+.sm-ch h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 1.6rem/1.1 var(--serif);
+}
+.sm-ch h3 .num {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--haldi);
+  color: #2a0a17;
+  font: 600 0.78rem/1 var(--sans);
+}
+.sm-ch > p {
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: rgba(255, 246, 234, 0.82);
+}
+.sm-vis {
+  margin-top: 6px;
+}
+.sm-vis .w-bubble,
+.sm-vis .w-chip,
+.sm-vis .w-brief {
+  position: relative;
+  opacity: 1;
+  transform: none;
+  left: auto;
+  top: auto;
+  width: auto;
+}
+.sm-phone {
+  height: 340px;
+  display: grid;
+  justify-content: center;
+}
+.sm-phone .ph {
+  transform: scale(0.68);
+  transform-origin: top center;
+}
+.sm-phone .ph-chip {
+  display: none;
+}
+.sm-cards {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -20px;
+  padding: 4px 20px 10px;
+}
+.sm-cards li {
+  scroll-snap-align: start;
+  flex: 0 0 72%;
+}
+.sm-card {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 140px;
+  align-content: start;
+  padding: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #1d0c13;
+  text-align: left;
+  box-shadow: 0 16px 26px -16px rgba(60, 0, 25, 0.6);
+  transition: transform 400ms var(--out);
+}
+.sm-card small {
+  font-size: 0.72rem;
+  color: #8c7a80;
+  font-weight: 600;
+}
+.sm-card b {
+  font: 500 1.1rem/1.2 var(--serif);
+}
+.k-post b {
+  color: #1f2c78;
+}
+.sm-card span {
+  margin-top: auto;
+  font-size: 0.72rem;
+  color: #6f5d64;
+}
+.sm-card.is-flipped {
+  background: #fffdf2;
+  font-family: var(--mono);
+  animation: card-flip 520ms var(--out);
+}
+.sm-card.is-flipped b {
+  font: 500 0.92rem/1.3 var(--mono);
+}
+.sm-note {
+  padding: 16px var(--gutter) 0;
+  font-size: var(--t-xs);
+  color: rgba(255, 246, 234, 0.6);
+}
+.sm-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sm-ch,
+.sm-vis {
+  min-width: 0;
+}
+.sm-vis .w-bubble {
+  rotate: 0deg;
+}
+@media (max-width: 640px) {
+  .hd-ghost {
+    display: none;
+  }
+  .hd-s0 .hd-board {
+    display: none;
+  }
+  .hd-col:nth-child(2) .hd-card:nth-of-type(n + 2) {
+    display: none;
+  }
+}
