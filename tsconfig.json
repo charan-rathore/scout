@@ -8,7 +8,8 @@
       "@scout/compiler": ["./packages/compiler/src/index.ts"],
       "@scout/research": ["./packages/research/src/index.ts"],
       "@scout/exports": ["./packages/exports/src/index.ts"],
-      "@scout/onboarding": ["./packages/onboarding/src/index.ts"]
+      "@scout/onboarding": ["./packages/onboarding/src/index.ts"],
+      "@scout/creative": ["./packages/creative/src/index.ts"]
     }
   },
   "include": ["packages/*/src", "packages/*/test", "apps/api/src", "apps/api/test", "scripts", "evals"]

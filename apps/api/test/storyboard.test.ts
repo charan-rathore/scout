@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { MemoryStore, Rewind, coreMigrationSql, pgliteClient } from "@scout/rewind";
+import { ReplayProvider, type ReplayFixture } from "@scout/research";
+import { Storyboard, type InvestigationView } from "@scout/contracts";
+import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
+import type { StoryboardInput } from "@scout/creative";
+import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
+import { createLimits, type Ai } from "../src/ai/index.js";
+import { MemoryStoryboards, SqlStoryboards } from "../src/storyboards.js";
+
+const research: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
+const sample: OnboardingFixture = JSON.parse(readFileSync(new URL("../../../packages/onboarding/fixtures/sample-business.json", import.meta.url), "utf8"));
+const A = { "x-scout-project": "sb-a" };
+const B = { "x-scout-project": "sb-b" };
+const LINK = "https://www.google.com/maps/place/Masala+%26+Co.+Caf%C3%A9/@12.97,77.64,17z";
+
+/** An AI that writes a storyboard from what it is shown: one real claim, one invented claim, one real customer quote. */
+const fakeAi = (storyboard: (i: StoryboardInput) => unknown): Ai =>
+  ({
+    intentModel: () => undefined,
+    structured: async (task: string, input: unknown) => {
+      if (task === "business_profile") return { value: { category: "cafe", customerVoice: [{ theme: "slow service", sentiment: "negative", quotes: [{ text: "The service was very slow" }] }] }, tier: "direct" as const };
+      return { value: storyboard(input as StoryboardInput), tier: "direct" as const };
+    },
+  }) as unknown as Ai;
+
+const shot = (beat: string, claims: unknown[] = []) => ({ beat, seconds: 4, visual: `A ${beat} frame of a busy café`, voiceover: `Line for ${beat}`, claims });
+const goodStoryboard = (i: StoryboardInput) => {
+  const e = i.research.evidence[0]!;
+  return {
+    title: "Fix the Sunday wait",
+    shots: [
+      shot("hook", [{ text: "Customers say service is slow", source: "customer_voice", quote: "The service was very slow" }]),
+      shot("problem", [{ text: "An ad in the research", source: "evidence", evidenceId: e.id, quote: e.snippet.slice(0, 24) }, { text: "Made up", source: "evidence", evidenceId: e.id, quote: "free unicorns for every customer" }]),
+      shot("product"),
+      shot("cta"),
+    ],
+  };
+};
+
+const make = (over: Partial<AppDeps> = {}) =>
+  buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(research), captures: new MemoryCaptures(), storeKind: "memory", onboardingTools: createReplayTools(sample), ...over });
+type App = Awaited<ReturnType<typeof make>>;
+
+async function investigate(app: App, headers = A): Promise<InvestigationView> {
+  const first = (await app.inject({ method: "POST", url: "/v1/investigations", headers, payload: { text: "find similar sunscreen ads and what customers say about white cast", idempotencyKey: `sb-${Math.random().toString(36).slice(2, 12)}` } })).json() as InvestigationView;
+  for (let i = 0; i < 100; i++) {
+    const v = (await app.inject({ method: "GET", url: `/v1/investigations/${first.investigation.id}`, headers })).json() as InvestigationView;
+    if (v.run && v.run.status !== "running") return v;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error("run never finished");
+}
+const makeProfile = (app: App, headers = A) => app.inject({ method: "POST", url: "/v1/business/profile", headers, payload: { link: LINK } });
+const storyboard = (app: App, id: string, body: unknown = {}, headers = A) => app.inject({ method: "POST", url: `/v1/investigations/${id}/storyboard`, headers, payload: body as never });
+
+describe("storyboard API", () => {
+  it("writes a storyboard from the profile and the research, keeps only claims it can verify, and stores it", async () => {
+    const app = await make({ ai: fakeAi(goodStoryboard) });
+    await makeProfile(app);
+    const v = await investigate(app);
+    const res = await storyboard(app, v.investigation.id, { language: "hi-IN", idea: "fix the Sunday wait" });
+    expect(res.statusCode).toBe(201);
+    const sb = Storyboard.parse(res.json());
+    expect(sb).toMatchObject({ investigationId: v.investigation.id, language: "hi-IN", idea: "fix the Sunday wait", title: "Fix the Sunday wait", grounding: { verified: 2, dropped: 1 } });
+    expect(sb.shots).toHaveLength(4);
+    expect(sb.shots[1]!.claims).toHaveLength(1); // the invented one is gone
+    expect(sb.shots[1]!.claims[0]!.evidenceId).toBe(v.evidence[0]!.id);
+
+    const got = await app.inject({ method: "GET", url: `/v1/investigations/${v.investigation.id}/storyboard`, headers: A });
+    expect(got.statusCode).toBe(200);
+    expect(got.json().id).toBe(sb.id);
+  });
+
+  it("asks for a profile first, needs an AI, and does not reach across projects", async () => {
+    const app = await make({ ai: fakeAi(goodStoryboard) });
+    const v = await investigate(app);
+    const noProfile = await storyboard(app, v.investigation.id);
+    expect(noProfile.statusCode).toBe(422);
+    expect(noProfile.json().error.code).toBe("clarification_needed");
+
+    await makeProfile(app);
+    await makeProfile(app, B);
+    expect((await storyboard(app, v.investigation.id, {}, B)).statusCode).toBe(404); // B has a profile but not this investigation
+    expect((await app.inject({ method: "GET", url: `/v1/investigations/${v.investigation.id}/storyboard`, headers: B })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: `/v1/investigations/${v.investigation.id}/storyboard`, headers: A })).statusCode).toBe(404); // none written yet
+
+    const keyless = await make();
+    await makeProfile(keyless);
+    const v2 = await investigate(keyless);
+    expect((await storyboard(keyless, v2.investigation.id)).statusCode).toBe(503);
+  });
+
+  it("answers 502 when the model returns nothing usable, and validates the request", async () => {
+    const app = await make({ ai: fakeAi(() => ({ shots: [] })) });
+    await makeProfile(app);
+    const v = await investigate(app);
+    const bad = await storyboard(app, v.investigation.id);
+    expect(bad.statusCode).toBe(502);
+    expect(bad.json().error.message).toMatch(/usable/);
+    expect((await storyboard(app, v.investigation.id, { language: "fr-FR" })).statusCode).toBe(400);
+    expect((await storyboard(app, v.investigation.id, { idea: "x".repeat(500) })).statusCode).toBe(400);
+  });
+
+  it("is rate limited per visitor", async () => {
+    const app = await make({ ai: fakeAi(goodStoryboard) });
+    await makeProfile(app);
+    const v = await investigate(app);
+    const limited = await make({ ai: fakeAi(goodStoryboard), runLimits: createLimits({ perIpPerMinute: 1, dailyCalls: 100 }) });
+    await makeProfile(limited);
+    expect((await storyboard(limited, v.investigation.id)).statusCode).toBe(429); // the profile above used the one allowed call
+  });
+});
+
+describe("SqlStoryboards on real Postgres (PGlite)", () => {
+  const sb = (over: Record<string, unknown> = {}) =>
+    Storyboard.parse({
+      id: "sb_1", projectId: "p1", investigationId: "inv_1", revision: 1, profileId: "bp_1", title: "T", language: "en-IN", idea: "i",
+      shots: [1, 2, 3].map((n) => ({ n, beat: "hook", seconds: 3, visual: "v", voiceover: "line", claims: [] })),
+      grounding: { verified: 0, dropped: 0 }, createdAt: "2026-11-30T01:00:00Z", ...over,
+    });
+
+  it("stores, returns the newest per investigation, and isolates projects", async () => {
+    const lite = new PGlite();
+    await lite.exec(coreMigrationSql());
+    const repo = new SqlStoryboards(pgliteClient(lite as never));
+    await repo.put(sb());
+    await repo.put(sb({ id: "sb_2", title: "Newer", createdAt: "2026-11-30T02:00:00Z" }));
+    await repo.put(sb({ id: "sb_3", projectId: "p2", title: "Elsewhere" }));
+    await repo.put(sb({ id: "sb_4", investigationId: "inv_2", title: "Other investigation" }));
+    expect((await repo.latest("p1", "inv_1"))!.title).toBe("Newer");
+    expect((await repo.latest("p2", "inv_1"))!.title).toBe("Elsewhere");
+    expect((await repo.latest("p1", "inv_2"))!.title).toBe("Other investigation");
+    expect(await repo.latest("p3", "inv_1")).toBeNull();
+    expect((await lite.query("select relrowsecurity from pg_class where relname = 'storyboards'")).rows).toEqual([{ relrowsecurity: true }]);
+
+    const mem = new MemoryStoryboards();
+    await mem.put(sb());
+    expect((await mem.latest("p1", "inv_1"))!.id).toBe("sb_1");
+    expect(await mem.latest("p1", "inv_9")).toBeNull();
+  });
+});
