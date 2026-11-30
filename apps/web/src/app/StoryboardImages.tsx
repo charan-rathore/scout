@@ -7,6 +7,7 @@ export function useStoryboardImages(board: Storyboard | null) {
   const id = board?.investigationId;
   const draft = board?.id;
   const [images, setImages] = useState<{ draft: string; available: boolean; ready: number[] }>();
+  const [batch, setBatch] = useState<{ draft: string; busy: boolean; error?: string }>();
   useEffect(() => {
     if (!id || !draft) return;
     const controller = new AbortController();
@@ -18,20 +19,38 @@ export function useStoryboardImages(board: Storyboard | null) {
     return () => controller.abort();
   }, [id, draft]);
 
-  return {
-    status: images?.draft === draft ? images : undefined,
-    markReady(shot: number) {
-      setImages((state) => state && state.draft === draft && !state.ready.includes(shot)
-        ? { ...state, ready: [...state.ready, shot] } : state);
-    },
-  };
+  const status = images?.draft === draft ? images : undefined;
+  const currentBatch = batch?.draft === draft ? batch : undefined;
+  function markReady(shot: number) {
+    setImages((state) => state && state.draft === draft && !state.ready.includes(shot)
+      ? { ...state, ready: [...state.ready, shot] } : state);
+  }
+
+  async function generateMissing() {
+    if (!board || !status?.available || currentBatch?.busy) return;
+    setBatch({ draft: board.id, busy: true });
+    for (const { n } of board.shots) {
+      if (status.ready.includes(n)) continue;
+      try {
+        await api.generateImage(board.investigationId, board.id, n);
+        markReady(n);
+      } catch (e) {
+        setBatch({ draft: board.id, busy: false, error: `Shot ${n}. ${e instanceof Error ? e.message : "Could not generate its image."}` });
+        return;
+      }
+    }
+    setBatch({ draft: board.id, busy: false });
+  }
+
+  return { status, batch: currentBatch, markReady, generateMissing };
 }
 
-export function ShotImage({ board, shot, available, ready, onReady }: {
+export function ShotImage({ board, shot, available, ready, onReady, batchBusy }: {
   board: Storyboard;
   shot: StoryShot;
   available: boolean;
   ready: boolean;
+  batchBusy?: boolean;
   onReady: (shot: number) => void;
 }) {
   const id = board.investigationId;
@@ -76,7 +95,7 @@ export function ShotImage({ board, shot, available, ready, onReady }: {
       {url && <figure><img src={url} alt={shot.visual} /><figcaption>AI-generated still</figcaption></figure>}
       {ready && !url && !error && <p role="status">Loading still…</p>}
       {available && !ready && (
-        <button className="btn btn-quiet" type="button" aria-label={`Generate image for shot ${n}`} disabled={busy} onClick={() => void generate()}>
+        <button className="btn btn-quiet" type="button" aria-label={`Generate image for shot ${n}`} disabled={busy || batchBusy} onClick={() => void generate()}>
           {busy ? "Generating image…" : "Generate image"}
         </button>
       )}

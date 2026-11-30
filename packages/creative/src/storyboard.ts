@@ -16,6 +16,7 @@ export interface StoryboardInput {
     priceRange?: BusinessProfile["priceRange"];
     audience?: string;
     tone?: string;
+    city?: string;
     languages: string[];
     customerVoice: Array<{ theme: string; sentiment: string; quotes: string[] }>;
   };
@@ -81,6 +82,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
       priceRange: profile.priceRange,
       audience: profile.audience,
       tone: profile.tone,
+      city: profile.location?.city,
       languages: profile.languages,
       customerVoice: profile.customerVoice.map((t) => ({ theme: t.theme, sentiment: t.sentiment, quotes: t.quotes.map((q) => q.text) })),
     },

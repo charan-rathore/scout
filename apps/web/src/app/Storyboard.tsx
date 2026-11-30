@@ -102,8 +102,7 @@ export function StoryboardPage() {
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? ""}
-          placeholder={currentWorkspace()?.goal ?? context?.view.revision.scope.objective.slice(0, 160)} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language
@@ -158,6 +157,13 @@ export function StoryboardPage() {
               <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
+            {current && images.status?.available && images.status.ready.length < current.shots.length && <>
+              <button className="btn btn-primary" type="button" disabled={images.batch?.busy} onClick={() => void images.generateMissing()}>
+                {images.batch?.busy ? "Generating images…" : images.status.ready.length ? "Generate remaining images" : "Generate storyboard images"}
+              </button>
+              <p role="status">{images.status.ready.length} of {current.shots.length} images ready</p>
+              {images.batch?.error && <p className="creative-error" role="alert">{images.batch.error}</p>}
+            </>}
             {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
             {current && <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
@@ -199,7 +205,8 @@ export function StoryboardPage() {
                         </dl>
                       </div>
                       <ShotImage key={`${current.id}:${shot.n}`} board={current} shot={shot}
-                        available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady} />
+                        available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady}
+                        batchBusy={images.batch?.busy} />
                       {shot.claims.length > 0 && (
                         <details className="creative-claims" id={`shot-${shot.n}-sources`}>
                           <summary>Claim sources for shot {shot.n}</summary>

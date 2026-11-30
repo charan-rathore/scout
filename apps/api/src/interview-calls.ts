@@ -19,6 +19,7 @@ export interface CallRecord {
 export interface CallRepo {
   create(projectId: string, channel: CallRecord["channel"]): Promise<CallRecord>;
   get(projectId: string, id: string): Promise<CallRecord | null>;
+  latest(projectId: string): Promise<CallRecord | null>;
   byId(id: string): Promise<CallRecord | null>;
   byExecution(executionId: string): Promise<CallRecord | null>;
   setExecution(id: string, executionId: string): Promise<void>;
@@ -42,6 +43,9 @@ export class MemoryCalls implements CallRepo {
   async get(projectId: string, id: string) {
     const row = this.rows.get(id);
     return row && row.projectId === projectId ? { ...row } : null;
+  }
+  async latest(projectId: string) {
+    return [...this.rows.values()].reverse().find((row) => row.projectId === projectId) ?? null;
   }
   async byId(id: string) {
     const row = this.rows.get(id);
@@ -104,7 +108,7 @@ export class SqlCalls implements CallRepo {
   }
   private async one(where: string, params: unknown[]) {
     await this.ensure();
-    const { rows } = await this.db.query<Row>(`select ${COLUMNS} from onboarding_calls where ${where}`, params);
+    const { rows } = await this.db.query<Row>(`select ${COLUMNS} from onboarding_calls where ${where} order by created_at desc, id desc limit 1`, params);
     return rows[0] ? toRecord(rows[0]) : null;
   }
   async create(projectId: string, channel: CallRecord["channel"]) {
@@ -115,6 +119,9 @@ export class SqlCalls implements CallRepo {
   }
   get(projectId: string, id: string) {
     return this.one("project_id = $1 and id = $2", [projectId, id]);
+  }
+  latest(projectId: string) {
+    return this.one("project_id = $1", [projectId]);
   }
   byId(id: string) {
     return this.one("id = $1", [id]);

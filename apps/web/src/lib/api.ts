@@ -135,7 +135,9 @@ export interface InterviewInfo {
   available: boolean;
   mode: "live" | "replay" | null;
   remaining: number;
+  active?: InterviewCall;
 }
+export interface WebsiteContacts { emails: string[]; phones: string[]; sourceUrl: string }
 export interface InterviewCall {
   id: string;
   channel: "phone" | "web";
@@ -165,6 +167,7 @@ export const api = {
   interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
+  websiteContacts: (signal?: AbortSignal) => call<WebsiteContacts | null>("GET", "/v1/business/contacts", undefined, signal),
   createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
   storyboard: (id: string, revision?: number, signal?: AbortSignal) =>

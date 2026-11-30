@@ -16,6 +16,23 @@ export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", 
   return `${path}?${query}`;
 }
 
+export function businessSetupHref() {
+  const params = new URLSearchParams(location.search);
+  const path = location.pathname.replace(/\/$/, "");
+  if (path === "/app/storyboard") params.set("next", "storyboard");
+  params.delete("signin");
+  params.delete("sourceError");
+  const query = params.toString();
+  return query ? `/app/onboarding?${query}` : "/app/onboarding";
+}
+
+export function setupDestination() {
+  const params = new URLSearchParams(location.search);
+  const path = params.get("next") === "storyboard" && readResearchLocation(params) ? "/app/storyboard" : "/app";
+  for (const key of ["next", "signin", "sourceError"]) params.delete(key);
+  return params.size ? `${path}?${params}` : path;
+}
+
 export function publicSource(url?: string): string | undefined {
   if (!url) return undefined;
   try {

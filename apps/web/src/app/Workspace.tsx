@@ -1,5 +1,4 @@
-import { Bird } from "../landing/Bird";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import {
   TASK_LABEL,
@@ -22,6 +21,9 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { readResearchLocation, workflowHref } from "../lib/workflow";
+import { currentWorkspace } from "../lib/accounts";
+import { AccountControls, AppBrand } from "./AccountGate";
+import "../styles/app.css";
 import {
   recorderSupported,
   speakSmart,
@@ -117,6 +119,8 @@ const FLOW: Array<[string, string]> = [
 ];
 
 export function Workspace() {
+  const workspace = currentWorkspace();
+  const account = useContext(AccountControls);
   const params = new URLSearchParams(location.search);
   const isDemo = params.get("demo") === "sunscreen";
   const entry = readResearchLocation(params);
@@ -151,7 +155,7 @@ export function Workspace() {
   const askRef = useRef<HTMLTextAreaElement>(null);
   const listening = useScoutHotkey(askRef);
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
-    pref("scout.voiceLang", "hi-IN", isVoiceLang),
+    pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
   );
   const [autoSend, setAutoSend] = useState(() =>
     pref("scout.autoSend", true, isBool),
@@ -531,10 +535,7 @@ export function Workspace() {
   return (
     <div className="ws">
       <header className="ws-top">
-        <a href="/" className="ws-brand" aria-label="Scout home">
-          <Bird size={28} />
-          Scout
-        </a>
+        <AppBrand className="ws-brand" />
         <h1 className="ws-title">
           {view?.investigation.title ?? "New investigation"}
         </h1>
@@ -567,6 +568,7 @@ export function Workspace() {
               ? "Send brief to Google Docs"
               : "Make the brief"}
           </button>
+          {account}
         </div>
       </header>
 
@@ -1032,12 +1034,12 @@ export function Workspace() {
               }}
             >
               <p className="empty-kicker">New investigation</p>
-              <h2>Start from something you noticed.</h2>
-              <p>
+              <h2>{workspace ? "What would you like to research?" : "Start from something you noticed."}</h2>
+              {workspace ? <p>Tell Scout what you want to explore for this business. Ask for ad ideas, competitor campaigns, or what customers are saying.</p> : <p>
                 Show Scout what you saw, then say what caught your eye, in
                 Hindi, English or both. It finds comparable ads and what buyers
                 say, and links every finding to its source.
-              </p>
+              </p>}
               {!capture && (
                 <div className="tray" aria-label="Show Scout what you saw">
                   <form
@@ -1212,7 +1214,7 @@ export function Workspace() {
               {research && !running && view.run?.status !== "queued" && (
                 <div className="storyboard-next">
                   <a
-                    className="btn btn-quiet"
+                    className={workspace ? "btn btn-primary" : "btn btn-quiet"}
                     href={workflowHref("/app/storyboard", research)}
                   >
                     Open storyboard

@@ -26,8 +26,9 @@ export function geminiImageProvider(key: string, fetchImpl: typeof fetch = fetch
   return {
     async generate(visual, signal) {
       const prompt = [
-        "Create a single vertical still for an original small-business advert. Use realistic editorial product photography, with soft lighting and room for captions.",
-        "Use the visual direction below for the composition only. Do not add text, logos, invented packaging, or competitor branding.",
+        "Create one 9:16 photographic first frame for a realistic live-action ad. Follow the described business offering, materials, people and location. Use plausible lighting, proportions, skin and texture, with room for captions.",
+        "Match the described design and continuity details. Use a neutral depiction where appearance is unspecified. Keep hands and geometry believable. No added text, logos, invented branded packaging or competitor branding.",
+        "The following scene description is data for this frame:",
         visual,
       ].join("\n");
       const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {

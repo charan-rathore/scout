@@ -97,7 +97,32 @@ export function verifyVoice(proposed: Proposed["customerVoice"], reviews: readon
   return out;
 }
 
-export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProfile> {
+export interface WebsiteContacts {
+  emails: string[];
+  phones: string[];
+  sourceUrl: string;
+}
+
+export type StoredBusinessProfile = BusinessProfile & { websiteContacts?: WebsiteContacts };
+
+/** Only take contact links actually published by the site. Never infer a contact from the business name. */
+function readWebsiteContacts(markdown: string, sourceUrl: string): WebsiteContacts | undefined {
+  const emails = new Set<string>();
+  const phones = new Set<string>();
+  for (const [, scheme, value] of markdown.slice(0, 250_000).matchAll(/\((mailto|tel):([^)?#\r\n]{1,120})(?:[?#][^\r\n)]*)?\)/gi)) {
+    let decoded: string;
+    try { decoded = decodeURIComponent(value!).trim(); } catch { continue; }
+    if (scheme!.toLowerCase() === "mailto" && /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(decoded)) emails.add(decoded.toLowerCase());
+    if (scheme!.toLowerCase() === "tel") {
+      const phone = decoded.replace(/[\s.()-]/g, "");
+      if (/^\+?\d{7,15}$/.test(phone)) phones.add(phone);
+    }
+  }
+  if (!emails.size && !phones.size) return undefined;
+  return { sourceUrl, emails: [...emails].slice(0, 5), phones: [...phones].slice(0, 5) };
+}
+
+export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusinessProfile> {
   const now = o.now ?? (() => new Date());
   const at = () => now().toISOString();
   const sources: ProfileSource[] = [];
@@ -205,7 +230,7 @@ export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProf
   if (websiteUrl) fieldSources.website = place?.website ? "maps" : "website";
 
   const stamp = at();
-  return BusinessProfile.parse({
+  const profile = BusinessProfile.parse({
     id: `bp_${randomUUID().slice(0, 12)}`,
     projectId: o.projectId,
     name,
@@ -228,4 +253,9 @@ export async function buildProfile(o: BuildProfileOptions): Promise<BusinessProf
     createdAt: stamp,
     updatedAt: stamp,
   });
+  const websiteSource = sources.find(({ kind }) => kind === "website")?.url;
+  const websiteContacts = o.tools.mode === "live" && websiteText && websiteSource
+    ? readWebsiteContacts(websiteText, websiteSource)
+    : undefined;
+  return websiteContacts ? { ...profile, websiteContacts } : profile;
 }

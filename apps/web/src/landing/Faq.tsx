@@ -18,7 +18,7 @@ export function Faq() {
       <div className="faq2-side">
         <h2 id="faq-h">Fair questions.</h2>
         <p>The questions we expect. Anything else, the code is open.</p>
-        <a className="btn btn-primary" href="/app?demo=sunscreen">Try it on a real question</a>
+        <a className="btn btn-primary" href="/app/sign-in">Try it on a real question</a>
       </div>
       <ul className="faq2-list">
         {FAQ.map(([q, a], i) => (
