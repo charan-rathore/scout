@@ -253,7 +253,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
 | STORE-01 | P1 | Private media storage (Supabase Storage, signed URLs, retention) for images, audio, reels, thumbnails | | JOBS-01 | todo | AC: generated media outlives the provider's expiring URLs |
-| AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | doing | Verify two-account isolation, workspace switching and a saved storyboard transfer from the original browser. |
+| AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | review | Verified with mocked OAuth and replay. Google provider setup and cutover are in [the accounts runbook](docs/accounts.md). |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
 | SIM-01 | **P0** | "Similar" means similar: seed the search from the captured ad, re-rank by similarity, show why | | CAP-01 | todo | AC: the Cred-style query returns CRED-like fintech ads first |
 | LIVE-01 | P1 | Turn the hosted site to live Treg research with the daily cap on | **Charan / Harsh** | HARD-01, PROV-02 | done | On since 2026-11-30 ~08:30 IST: `SCOUT_MODE=live`, `RUN_LIMITS=on`, `LIVE_DAILY_COST_MICRO_USD=500000`. `/v1/health` says `mode: live, provider: treg, store: postgres`. One real run on the public site: +2 calls, 2,980 µ$ (ads 1,100 + discussions 1,880, matching Treg's prices), +24 evidence cards, counted from `/v1/stats`. A cap hit shows a plain reason; nothing silently falls back. **Not verified:** the card-level provenance on the live site, a 429 or a cap hit on it, a price-capped revise on live data |
@@ -455,6 +455,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Regression:** seven deferred-response and playback-lifecycle tests in apps/web/test/speech-playback.test.ts, including a normal completion control. Test-only commit 459864f precedes the fix. References: MDN HTMLMediaElement.play and React Synchronizing with Effects (ignore stale async results).
 - **Verification:** candidate GitHub CI and independent review pending; direct site and local clone inaccessible from this environment. No microphone, live provider or production test claimed. Scope excludes in-flight recorder and research lifecycle races.
 - **Next:** verify red/green CI, then review and merge only when required checks pass; deploy fork sync is a separate step.
+
+### 2026-11-30 · Codex · Google sign-in and workspace onboarding (AUTH-01)
+
+- Added Supabase Google PKCE, a revocable Scout session, and onboarding for businesses, freelancers, and agencies. Signed-in requests check workspace membership before fetching or changing data. An explicit transfer adds the owner to the existing browser project and keeps draft IDs and historical links.
+- Verified with PGlite and a simulated OAuth provider. A second account could neither read nor edit the first workspace or claim it again. Both saved storyboard revisions, profile data, and claim sources survived transfer. Chromium replay at 1440 and 390 px also reopened the original storyboard URL and verified agency client switching and logout.
+- Real Google configuration, hosted migration, and deployment remain with the owner. No live provider calls were used.
 
 ### 2026-11-30 · Codex · Reopen saved storyboard revisions (UI-01)
 

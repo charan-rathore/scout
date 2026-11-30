@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
+import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 
@@ -37,7 +38,7 @@ function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; cr
     }}>
       <label className="creative-field">
         Business website or Google Maps link
-        <input name="link" inputMode="url" placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
+        <input name="link" inputMode="url" defaultValue={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined} placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
       </label>
       <div className="creative-actions">
         <button className="btn btn-primary" disabled={busy}>{busy ? "Building profile…" : "Build profile"}</button>

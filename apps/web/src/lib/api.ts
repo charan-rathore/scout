@@ -1,4 +1,5 @@
 import type { ApiError, BusinessProfile, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
+import { currentWorkspace } from "./accounts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
@@ -9,6 +10,8 @@ const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
  */
 let memoryProject: string | undefined;
 export function project(): string {
+  const active = currentWorkspace();
+  if (active) return active.projectId;
   const make = () => `u-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
   try {
     let p = localStorage.getItem("scout.project");
