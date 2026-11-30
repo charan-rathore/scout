@@ -462,6 +462,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Landing hero board fits, and the landing says Scout makes the ads (WEB-17)
+
+- Hero demo board: cards were wider than their ~150 px columns (a grid item's min-width defaulted to its content), headings wrapped unevenly, sources truncated to a few letters and the "Over ₹1,500" pill wrapped. Now the phone sits beside the voice panel and the board takes the full width (~200 px columns); headings share one row height across columns (subgrid); cards show the source only (the date was the same on every card) and a status pill replaces the repeated kind label. At "Say it", hidden cards no longer take room, so the empty board stays short (it stretched very tall); cards still rise in via `@starting-style`. The phone caption and window title stay on one line.
+- Copy: the hero says Scout then makes the ads (storyboard, product photos, ready-to-post reel) and adds a "Makes the ads" proof point. Roadmap: "Reels, photos and storyboards" moved to Working today; Building now adds "Your brand in every frame" (gather business context, logo and photos from the website, Google Maps and Instagram and use them in every image and reel). The roadmap timeline no longer strikes through its column labels.
+- Verified: web typecheck; measured card vs column edges at 1100, 1280, 1440 and 1680 px (all inside); screenshots of the demo at each step at 1440, 1100 and 390 px, the hero and the roadmap.
+
 ### 2026-11-30 · Claude (Opus 5.5) · README diagram, aligned and short (DOCS-05)
 
 - Rebuilt the "how Scout works" diagram the team drafted elsewhere, on one grid: four columns with 72 px gutters, each outside card centred on the runtime step it talks to, so arrows are straight (three have one elbow) and nothing crosses; every bottom edge ends on the same line. One title and at most one short line per card; one icon style (40 px badges, same offset everywhere). The four "what you see today" tiles are identical 16:9 frames captured from the app on the recorded live fixture.
