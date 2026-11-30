@@ -87,6 +87,8 @@ export interface AppDeps {
   ai?: Ai;
   /** Usage limits, set only on the hosted gateway. */
   aiLimits?: Limits;
+  /** Let signed-out callers use /v1/ai/* (only ever with aiLimits set), so keyless Docker installs can borrow this server's speech and understanding. */
+  publicAi?: boolean;
   /** Per-visitor limits on starting or revising an investigation (each can spend provider credits). Absent = unlimited. */
   runLimits?: Limits;
   /** A run still open after this long is closed as failed (a killed serverless function never finishes it). Default 2 minutes. */
@@ -214,6 +216,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return;
     }
 
+    // The shared AI gateway is open to signed-out callers only when its per-IP and daily limits are on.
+    if (deps.publicAi && deps.aiLimits && path.startsWith("/v1/ai/")) {
+      scopes.set(req, readProject(req));
+      return;
+    }
     reply.header("Cache-Control", "private, no-store");
     const projectId = readProject(req);
     // The phone webhook authenticates its own short-lived, isolated project.

@@ -462,6 +462,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude · Keyless Docker can reach the hosted AI gateway again (DOCKER-02)
+
+- Found that `https://scout-cloud.vercel.app/v1/ai/*` (capabilities, understand, structure, speak, transcribe) answered `401 Sign in to continue` after Google sign-in went live, so a keyless `docker compose up` silently lost cloud speech and fell back to browser speech and rules.
+- Added `AI_GATEWAY_PUBLIC` (default off). When `on`, and the AI limits are configured, signed-out callers may use `/v1/ai/*` only; every other `/v1` route still needs sign-in. Config refuses `AI_GATEWAY_PUBLIC=on` without `AI_GATEWAY_LIMITS=on`. Documented in `docs/hosted-cloud.md` and `.env.example`.
+- Verified: `apps/api/test/public-ai.test.ts` (closed by default; open only for `/v1/ai/*`; per-IP cap still returns 429; other routes 401; closed without limits; config refusal), plus the ai, accounts and config suites; typecheck clean. Not verified: production. Until the Vercel variable `AI_GATEWAY_PUBLIC=on` is set and Production is redeployed, Docker installs still get 401 from the gateway.
+- Next: set the variable, redeploy, then run `docker compose up --build` against the hosted gateway and confirm the badge reads Scout cloud; demo account once the org is named.
+
 ### 2026-11-30 · Claude · Remove the ?demo=sunscreen path (DOCKER-01)
 
 - Removed the `?demo=sunscreen` query parameter from the workspace and the "Open the demo" link on the local sign-in screen (it now always says "Back to Scout"). Judges running `docker compose up` land on the plain app at `localhost:8080`; the in-app "The sample sunscreen ad" button stays. README, `docs/demo.md` and the two Python voice e2e scripts now use `/app`.

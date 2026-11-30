@@ -32,6 +32,8 @@ const Env = z.object({
   SCOUT_AI_GATEWAY_URL: z.string().url().optional(),
   /** Turn on only for the hosted gateway: per-IP and daily caps on the /v1/ai routes. */
   AI_GATEWAY_LIMITS: z.enum(["on", "off"]).default("off"),
+  /** Hosted gateway only: let signed-out clients call /v1/ai/*, so a keyless `docker compose up` still gets cloud speech. Needs AI_GATEWAY_LIMITS=on. */
+  AI_GATEWAY_PUBLIC: z.enum(["on", "off"]).default("off"),
   AI_PER_IP_PER_MINUTE: z.coerce.number().int().positive().default(20),
   AI_DAILY_CALLS: z.coerce.number().int().positive().default(1500),
   /** Per-visitor limits on starting or revising an investigation (each can spend research credits). */
@@ -94,6 +96,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         throw new Error("Scout and Supabase auth origins must be bare HTTPS origins or local HTTP origins.");
       }
     }
+  }
+  if (c.AI_GATEWAY_PUBLIC === "on" && c.AI_GATEWAY_LIMITS !== "on") {
+    throw new Error("AI_GATEWAY_PUBLIC=on needs AI_GATEWAY_LIMITS=on, so signed-out callers cannot spend the AI budget without a cap.");
   }
   if (c.SCOUT_MODE === "live" && !c.TREG_TOKEN) {
     throw new Error("SCOUT_MODE=live needs TREG_TOKEN. Use SCOUT_MODE=replay for the recorded demo.");

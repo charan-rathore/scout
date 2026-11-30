@@ -19,6 +19,7 @@ Sarvam speech and understanding. It is also a live link to try the product.
 | `DATABASE_URL` | Supabase Session pooler URL (sensitive): investigations and the shared counters |
 | `SCOUT_MODE` | `replay` |
 | `AI_GATEWAY_LIMITS` | `on` |
+| `AI_GATEWAY_PUBLIC` | `on`: signed-out callers may use `/v1/ai/*` only, which is how a keyless `docker compose up` borrows this server's speech and understanding now that Google sign-in is on. The API refuses to start with this on and `AI_GATEWAY_LIMITS` off |
 | `AI_PER_IP_PER_MINUTE` | `12` |
 | `AI_DAILY_CALLS` | `400` (all visitors together) |
 | `TRUST_PROXY` | `on` (take the client IP from `X-Forwarded-For`) |
@@ -62,6 +63,10 @@ To run with no daily caps, set these to `0` (or unset the first): `LIVE_DAILY_CO
 
 Other limits: audio up to 1.5 MB, spoken replies up to 400 characters, understanding requests up to 600 characters, repeated
 sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand`, `/structure` and `/capabilities` expose AI; there is no raw proxy. `/structure` runs only named tasks (today: `business_profile`) whose prompt, size limit and output budget live on the server; a caller cannot send its own prompt.
+
+## Keyless Docker installs
+
+The compose file points `SCOUT_AI_GATEWAY_URL` at this site, and the local API calls `/v1/ai/*` here with no credentials. With Google sign-in on, those routes answer `401 Sign in to continue` unless `AI_GATEWAY_PUBLIC=on`. With it on, only the five `/v1/ai/*` routes are open; every other `/v1` route still needs sign-in, and the per-IP and daily caps above still apply (Docker clients share their caller's IP). Check from outside with `curl https://scout-cloud.vercel.app/v1/ai/capabilities`: it should return JSON, not 401. Image generation, video, phone and the interview are not exposed to Docker installs; they need their own keys and sign-in.
 
 ## Privacy
 
