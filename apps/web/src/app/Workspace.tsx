@@ -61,9 +61,9 @@ const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
 const DEMO = {
   capture: {
-    url: "https://fixtures.scout.invalid/ads/kesari-skin",
-    title: "Kesari Skin sunscreen ad (sample)",
-    selectedText: "Tired of the white cast? Invisible in 10 seconds.",
+    url: "https://www.facebook.com/ads/library/?id=1114231024439662",
+    title: "Dot & Key sunscreen ad · Meta Ad Library",
+    selectedText: "Sunscreen that feels light on skin, yet strong on sun!",
     playbackSeconds: 3,
     interval: [0, 4] as [number, number],
     source: "sample" as const,

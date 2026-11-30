@@ -880,3 +880,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** any live Treg / Composio / WhisperX call; RLS on real Supabase; extension; deploy.
 - **Next:** PROV-01 (Charan: Treg token) → PROV-02 captured fixture → DEP-01/02 → EXT-01 (Codex) → WEB-03 Wispr dictation clip.
 - **Blocked:** collaborator invite (proxy), so Charan adds `harshsinha-12` manually.
+
+### 2026-11-30 20:40 IST · WEB-14 / deck v3 (Claude)
+- Bird mark is alive: fur ruffles in a breeze (84 swaying tufts + drifting turbulence), glances left/right with a head tilt, double-blinks, sits with legs tucked then stands, sings a randomised robin phrase on click (beak, hop, floating notes). Favicon, apple-touch and 192 icons regenerated from it. Reduced motion stops all of it.
+- Real Scaler and Wispr Flow marks (supplied by the team) in /public/brand, used in the badge and the deck cover.
+- Skater story: each beat is now a thought first (headphones on, hand at chin, words drift in beside the head), then the headphones drop to the neck and he says the line with a gesture (new `think` and `present` gestures). The bubble picks the side with room and never covers his face.
+- Demo capture is now the real Dot & Key Meta Ad Library ad from the captured run, replacing the fictional Kesari Skin sample.
+- Deck v3 (docs/deck): all product images recaptured from the current app on the captured replay fixture; one receipt ribbon runs continuously across all 10 slides with the skater riding it in a reserved right gutter, thinking or saying one narrative line per slide; real public posts on slide 2. Source + render scripts in docs/deck/src.
+- Not verified: live provider calls (replay only). Storyboard capture left out of the deck because the replay pairs the café sample profile with the sunscreen research.
