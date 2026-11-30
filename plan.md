@@ -196,6 +196,11 @@ Ownership is a proposal until Charan confirms it (§15).
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
+### Demo reliability review
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | review | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Review branch only, merge held. |
+
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -410,6 +415,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · Instinct · Demo reliability review candidate
+- Changed: reject publication under the wrong project before writes; render angle-delimited brief links with HTTP(S)-only targets and wrap the brief grid; retain an operation key after an uncertain response until success or an input change.
+- Verified locally on main 898ca70 plus this patch: pnpm check passed 26 files / 260 tests, typecheck and build. Browser replay at 1440 and 390 px, create/revise/inspect/restore/export; 44 rendered source links and downloaded Markdown checked; dropped-create-response retry kept one investigation and reused its key.
+- Limits: recorded replay fixture, typed Hindi/Hinglish, AI off, ephemeral local store. Not human-mic, live-provider, hosted-worker, reload-durable retry, or performance proof.
+- Held: merge/deployment and current-integrator coordination; startup recovery with original budget/mode persistence; shared-worker liveness; Indian-owned-brand filtering. No tradeoff for those known bugs is accepted by this review candidate.
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
 
