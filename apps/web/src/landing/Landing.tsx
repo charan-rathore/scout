@@ -4,16 +4,11 @@ import { CameraStory } from "./CameraStory";
 import { Metrics } from "./Metrics";
 import { LiveBoard } from "./LiveBoard";
 import { AskBox } from "./AskBox";
+import { SoundToggle } from "./SoundToggle";
+import { Contrast } from "./Contrast";
+import { Faq } from "./Faq";
 
-const OLD_WAY = ["Screenshot the ad", "Copy the link", "Open the ad library", "Search Reddit", "Open ChatGPT", "Re-explain what you saw", "Paste five links", "Start again when the budget changes", "Rebuild the brief"];
 
-const FAQ: Array<[string, string]> = [
-  ["Is this live research or a demo?", "Both modes exist and Scout always tells you which one you're seeing. Live mode calls real ad-library, Reddit and marketplace sources through Treg. Replay mode uses recorded data and every card says so."],
-  ["Will it post, message or spend anything on my behalf?", "No. Scout only reads public sources within the search budget you set. It writes to Google Docs only when you press the button."],
-  ["Can I trust the findings?", "Every finding links to where it came from, with when it was retrieved. Scout separates what exists (an ad), what someone said (a post), what it counted, and what it suggests you test, and never presents an ad's existence as proof it works."],
-  ["Do I need to write prompts in English?", "No. Speak or type the way you think: English, Hindi or Hinglish. If you're vague, Scout asks one short question instead of guessing."],
-  ["What happens when I change my mind?", "Scout works out which research depends on what you changed, redoes only that, and keeps every earlier version. Going back costs nothing."],
-];
 
 function Mark() {
   return (
@@ -49,6 +44,7 @@ export function Landing() {
           <a href="#receipts">Receipts</a>
           <a href="#faq">Questions</a>
         </nav>
+        <SoundToggle />
         <a className="btn btn-primary" href="/app?demo=sunscreen">
           Try Scout
         </a>
@@ -64,27 +60,7 @@ export function Landing() {
 
         <LiveBoard />
 
-        <section className="band contrast" aria-labelledby="contrast-h">
-          <h2 id="contrast-h">Nine tabs, or one sentence.</h2>
-          <div className="contrast-grid">
-            <div className="old">
-              <p className="contrast-label">Today, every time</p>
-              <ul className="tabs">
-                {OLD_WAY.map((s, i) => (
-                  <li key={s} style={{ ["--i" as string]: i }}>
-                    <i aria-hidden />
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="new">
-              <p className="contrast-label">With Scout</p>
-              <p className="said">“Yeh opening interesting hai. Find similar ads, check if customers complain about white cast.”</p>
-              <p className="then">Then, when the budget changes: “Only under ₹500. Keep the customer research.”</p>
-            </div>
-          </div>
-        </section>
+        <Contrast />
 
         <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
           <div className="band-head">
@@ -133,17 +109,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="band faq" id="faq" aria-labelledby="faq-h">
-          <h2 id="faq-h">Fair questions.</h2>
-          <div className="faq-list">
-            {FAQ.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <Faq />
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">Noticed something today?</h2>
@@ -153,8 +119,12 @@ export function Landing() {
       </main>
 
       <footer className="foot">
-        <span>Built for Build for Bharat, the Scaler × Wispr Flow hackathon. Turn what you notice into what you know.</span>
-        <a href="https://github.com/charan-rathore/scout">Source on GitHub</a>
+        <span>Made for Build for Bharat, the Scaler × Wispr Flow hackathon.</span>
+        <a className="foot-gh" href="https://github.com/charan-rathore/scout" aria-label="Scout on GitHub">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden fill="currentColor">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+          </svg>
+        </a>
       </footer>
     </div>
   );

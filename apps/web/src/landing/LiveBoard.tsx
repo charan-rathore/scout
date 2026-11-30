@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { springEasing } from "../lib/motion";
-import { useReducedMotion } from "../lib/hooks";
-import { createGlobe } from "./globe";
+import { RevisionLoom } from "./RevisionLoom";
 import { Odometer } from "./Metrics";
 import { appendReuseSample, reuseTrend } from "./reuse-trend";
 
@@ -35,18 +34,11 @@ const TREND_HEIGHT = 36;
  * so instead of showing numbers it doesn't have.
  */
 export function LiveBoard() {
-  const reduced = useReducedMotion();
-  const canvas = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLElement>(null);
   const [t, setT] = useState<Totals | null>(null);
   const [reuse, setReuse] = useState<ReturnType<typeof appendReuseSample>>([]);
   const [state, setState] = useState<"loading" | "ok" | "offline">("loading");
   const [clock, setClock] = useState(() => new Date());
-
-  useEffect(() => {
-    if (!canvas.current) return;
-    return createGlobe(canvas.current, { reduced, rings: ["SAY WHAT YOU SAW ✶ SAY WHAT YOU SAW ✶ ", "RECEIPTS ✶ REVISIONS ✶ RECEIPTS ✶ REVISIONS ✶ "] });
-  }, [reduced]);
 
   useEffect(() => {
     let alive = true, timer = 0;
@@ -126,7 +118,7 @@ export function LiveBoard() {
             </div>
           </dl>
         </div>
-        <canvas className="live-globe" ref={canvas} aria-label="A globe wrapped in the words Say what you saw, with research threads from Jaipur to Indian cities" role="img" />
+        <RevisionLoom totals={show ? t : null} empty={state === "offline" ? "Server offline: nothing to draw" : "Waiting for the first question"} />
         <div className="live-col">
           <h3>Evidence collected</h3>
           <ul className="live-bars">

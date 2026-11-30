@@ -17,7 +17,7 @@ export function Odometer({ value, go, delay = 0 }: { value: string; go: boolean;
         if (!/\d/.test(ch)) return <span key={i}>{ch}</span>;
         const d = Number(ch);
         return (
-          <span key={i} className="odo-col" aria-hidden style={{ width: d === 1 ? "0.36em" : "0.52em" }}>
+          <span key={i} className="odo-col" aria-hidden style={{ width: go && d === 1 ? "0.36em" : "0.52em" }}>
             <span className="odo-reel" style={{ transform: `translateY(${go ? -d * 10 : 0}%)`, transitionDelay: `${delay + i * 90}ms` }}>
               {Array.from({ length: 10 }, (_, k) => (
                 <span key={k}>{k}</span>
@@ -32,11 +32,12 @@ export function Odometer({ value, go, delay = 0 }: { value: string; go: boolean;
 
 export function Metrics() {
   const ref = useRef<HTMLElement>(null);
-  const [go, setGo] = useState(false);
+  // With reduced motion the numbers are simply there; otherwise they roll in once the row is on screen.
+  const [go, setGo] = useState(() => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e?.isIntersecting && setGo(true), { threshold: 0.4 });
+    const io = new IntersectionObserver(([e]) => e?.isIntersecting && setGo(true), { threshold: 0.2 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
