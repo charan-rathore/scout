@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "../lib/hooks";
 import { springEasing } from "../lib/motion";
 import { Odometer } from "./Metrics";
 import { BriefIcon, RewindIcon, SearchIcon, UnderstandIcon, VoiceIcon } from "./Icons";
@@ -119,6 +120,7 @@ function useEdges(root: React.RefObject<HTMLDivElement | null>) {
 
 export function Architecture() {
   const { t, state } = useStats();
+  const reduced = useReducedMotion();
   const flow = useRef<HTMLDivElement>(null);
   const { paths, box } = useEdges(flow);
   const [burst, setBurst] = useState(0);
@@ -149,7 +151,8 @@ export function Architecture() {
           {paths.map((p) => (
             <path key={p.id} id={`arch-${p.id}`} d={p.d} className={`arch-edge ${p.cls}`} />
           ))}
-          {paths.map((p, i) => (
+          {/* SMIL animations ignore the CSS reduced-motion rule, so with that preference there are no moving packets or bursts at all */}
+          {!reduced && paths.map((p, i) => (
             <circle key={`${p.id}-pk`} r="4" className={`arch-packet ${p.cls}`}>
               <animateMotion dur={`${2.6 + (i % 3) * 0.4}s`} begin={`${-i * 0.7}s`} repeatCount="indefinite" rotate="auto">
                 <mpath href={`#arch-${p.id}`} />
@@ -157,7 +160,7 @@ export function Architecture() {
             </circle>
           ))}
           {/* a burst on the source edges whenever the server's search count goes up */}
-          {burst > 0 &&
+          {!reduced && burst > 0 &&
             paths
               .filter((p) => p.id.startsWith("s"))
               .map((p) => (

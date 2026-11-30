@@ -11,6 +11,7 @@ import { buildApp, MemoryCaptures } from "../src/app.js";
 import { createMemorySpendGuard, type SpendGuard } from "../src/live-guard.js";
 import { MemoryObjectStore } from "../src/object-store.js";
 import { ClipError, type ClipProvider, type ClipRequest } from "../src/omni.js";
+import type { ReelMedia } from "../src/render-routes.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still } from "../src/render.js";
 import { MemoryStoryboardImages } from "../src/storyboard-images.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
@@ -103,7 +104,7 @@ const A = { "x-scout-project": "project-a" };
 const base = "/v1/investigations/inv-1/storyboards/sb-1";
 const output = (): RenderResult => ({ reel: Buffer.from("....ftypmp42 reel"), poster: Buffer.from("poster"), durationSeconds: 30 });
 
-async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: MemoryObjectStore }) {
+async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: MemoryObjectStore; withoutMotion?: boolean; media?: ReelMedia }) {
   const storyboards = new MemoryStoryboards();
   await storyboards.put(board);
   const images = new MemoryStoryboardImages();
@@ -118,11 +119,12 @@ async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: M
     provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
     storyboards, storyboardImages: images,
     render: {
-      objects, tools: { ffmpeg: "ffmpeg", fontsDir: "fonts" }, motion: { provider: o.provider, spend: o.spend ?? createMemorySpendGuard(10_000_000) },
+      objects, tools: { ffmpeg: "ffmpeg", fontsDir: "fonts" }, media: o.media,
+      motion: o.withoutMotion ? undefined : { provider: o.provider, spend: o.spend ?? createMemorySpendGuard(10_000_000) },
       renderer: async (input: RenderInput) => {
         for (const shot of input.board.shots) {
           requested.push({ shot: shot.n, seconds: 6 });
-          await input.clip!(shot, input.stills.get(shot.n)!, 6);
+          await input.clip?.(shot, input.stills.get(shot.n)!, 6);
         }
         return output();
       },
@@ -199,10 +201,48 @@ describe("AI motion in a render job", () => {
     try {
       await post("/approve");
       const job = await wait((await post("/render")).json().job.id);
-      expect(job).toMatchObject({ status: "done", step: "Done. 1 of 3 shots stayed still images because the AI clip failed." });
+      expect(job).toMatchObject({ status: "done", step: "Done. 1 of 3 shots stayed still images (the AI clip failed or there was no time left)." });
       expect(settled).toEqual([0]);
       expect([...objects.objects.keys()].filter((key) => key.startsWith("clips/"))).toHaveLength(2);
     } finally {
+      await app.close();
+    }
+  });
+
+  it("stops asking for clips once the time budget is spent, so the rest keep their stills and the render still finishes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const generate = vi.fn(async (_request: ClipRequest) => {
+      vi.setSystemTime(Date.now() + 190_000); // the first clip is slow: only 10 s of the 200 s budget remain
+      return Buffer.from("clip-bytes");
+    });
+    const { app, post, settled } = await make({ provider: clipProvider(generate) });
+    try {
+      await post("/approve");
+      const job = await settled((await post("/render")).json().job.id);
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect(job).toMatchObject({ status: "done", step: expect.stringMatching(/2 of 3 shots stayed still images/) });
+    } finally {
+      vi.useRealTimers();
+      await app.close();
+    }
+  });
+
+  it("skips the music and the hook-and-proof clips when the budget is already spent", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const compose = vi.fn(async () => {
+      vi.setSystemTime(Date.now() + 195_000); // a slow music call leaves too little time for optional clips
+      return { bytes: Buffer.from("bed"), mimeType: "audio/wav" };
+    });
+    const animate = vi.fn(async () => ({ bytes: Buffer.from("clip"), mimeType: "video/mp4" }));
+    const { app, post, settled } = await make({ provider: clipProvider(vi.fn()), withoutMotion: true, media: { music: { compose }, video: { animate }, motionShots: 2 } });
+    try {
+      await post("/approve");
+      const job = await settled((await post("/render")).json().job.id);
+      expect(compose).toHaveBeenCalledTimes(1);
+      expect(animate).not.toHaveBeenCalled();
+      expect(job.status).toBe("done");
+    } finally {
+      vi.useRealTimers();
       await app.close();
     }
   });
