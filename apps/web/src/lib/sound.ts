@@ -36,7 +36,8 @@ function audio(): AudioContext | null {
 }
 
 /** Kinds: tick = UI hover/step, pop = board leaves the ground, land = wheels hit, done = run finished. */
-export type Sound = "tick" | "pop" | "land" | "done";
+/** flip = a card turning over, key = a soft keystroke, print = the receipt printer, whoosh = a chapter change, headphones = a soft thump. */
+export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh";
 
 export function play(kind: Sound, gain = 1) {
   if (!on) return;
@@ -58,7 +59,7 @@ export function play(kind: Sound, gain = 1) {
     o.start(at);
     o.stop(at + dur + 0.01);
   };
-  const crack = (dur: number, vol: number, hp: number) => {
+  const crack = (dur: number, vol: number, hp: number, at = t, type: BiquadFilterType = "highpass") => {
     const n = Math.ceil(a.sampleRate * dur);
     const buf = a.createBuffer(1, n, a.sampleRate);
     const d = buf.getChannelData(0);
@@ -66,12 +67,12 @@ export function play(kind: Sound, gain = 1) {
     const s = a.createBufferSource();
     s.buffer = buf;
     const f = a.createBiquadFilter();
-    f.type = "highpass";
+    f.type = type;
     f.frequency.value = hp;
     const g = a.createGain();
     g.gain.value = vol * gain;
     s.connect(f).connect(g).connect(out);
-    s.start(t);
+    s.start(at);
   };
 
   if (kind === "tick") blip(2400, 0.025, 0.05, "triangle");
@@ -82,6 +83,34 @@ export function play(kind: Sound, gain = 1) {
   if (kind === "land") {
     crack(0.04, 0.16, 600);
     blip(140, 0.07, 0.12);
+  }
+  if (kind === "flip") {
+    crack(0.09, 0.12, 2600, t, "bandpass"); // paper brushing paper
+    crack(0.05, 0.08, 900, t + 0.07, "bandpass");
+  }
+  if (kind === "key") {
+    crack(0.018, 0.09, 3200);
+    blip(180, 0.02, 0.04, "sine");
+  }
+  if (kind === "print") {
+    for (let i = 0; i < 3; i++) crack(0.012, 0.05, 4200, t + i * 0.035);
+  }
+  if (kind === "whoosh") {
+    const n = Math.ceil(a.sampleRate * 0.32);
+    const buf = a.createBuffer(1, n, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) ** 2;
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    const f = a.createBiquadFilter();
+    f.type = "bandpass";
+    f.Q.value = 1.2;
+    f.frequency.setValueAtTime(400, t);
+    f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
+    const g = a.createGain();
+    g.gain.value = 0.1 * gain;
+    src.connect(f).connect(g).connect(out);
+    src.start(t);
   }
   if (kind === "done") {
     blip(880, 0.09, 0.06, "triangle");

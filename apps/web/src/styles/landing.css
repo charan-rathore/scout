@@ -3332,3 +3332,331 @@
   font: 500 1.8rem/1 var(--serif);
   color: var(--haldi);
 }
+
+/* ======================== v4: macOS note cards, system colours, warm white page */
+.landing {
+  --mac-green: #28a745;
+  --mac-green-soft: #e4f6e8;
+  --mac-green-ink: #1b6b2e;
+  --mac-orange: #ff9500;
+  --mac-orange-soft: #fff0d9;
+  --mac-orange-ink: #8a5000;
+  --mac-red: #ff3b30;
+  --mac-red-soft: #ffe7e5;
+  --mac-red-ink: #b3261e;
+  --mac-blue: #0a7cff;
+  --mac-blue-soft: #e5f0ff;
+  --mac-blue-ink: #0b4fae;
+  --mac-yellow: #ffcc00;
+  --note-line: rgba(60, 50, 20, 0.07);
+  background: #fcfbf8;
+}
+
+/* a note: the macOS Notes / Stickies card, with a title bar, ruled paper and a real shadow */
+.hd-face {
+  border-radius: 10px;
+  padding: 0 0 11px;
+  gap: 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 21px, var(--note-line) 21px 22px) 0 30px / 100% calc(100% - 30px) no-repeat,
+    #fffefb;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.16),
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 10px 24px -14px rgba(40, 30, 10, 0.45);
+}
+.hd-face > * {
+  padding-left: 11px;
+  padding-right: 11px;
+}
+.hd-kind {
+  height: 26px;
+  margin-bottom: 6px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#f7f5ef, #efece4);
+  box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+  font: 600 0.66rem/1 -apple-system, BlinkMacSystemFont, var(--sans);
+  letter-spacing: 0.01em;
+  color: #6b6760;
+}
+.hd-kind::before {
+  width: 7px;
+  height: 7px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+}
+.k-voices .hd-kind {
+  background: linear-gradient(#f1f6ff, #e6efff);
+}
+.k-voices .hd-kind::before {
+  background: var(--mac-blue);
+}
+.k-prices .hd-kind {
+  background: linear-gradient(#fff9dc, #fff2bf);
+}
+.k-prices .hd-kind::before {
+  background: var(--mac-yellow);
+}
+.k-voices .hd-title {
+  color: #12346e;
+}
+.hd-kind em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font: 600 0.6rem/1 -apple-system, BlinkMacSystemFont, var(--sans);
+}
+.t-kept {
+  background: var(--mac-green-soft);
+  color: var(--mac-green-ink);
+}
+.t-kept::before {
+  content: "✓";
+  font-weight: 800;
+}
+.t-new {
+  background: var(--mac-orange-soft);
+  color: var(--mac-orange-ink);
+}
+.t-new::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mac-orange);
+}
+.t-out {
+  background: var(--mac-red-soft);
+  color: var(--mac-red-ink);
+}
+.hd-card.is-kept .hd-front,
+.hd-card.is-new .hd-front {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.16),
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 10px 24px -14px rgba(40, 30, 10, 0.45);
+}
+.hd-card.is-kept .hd-front::before,
+.hd-card.is-new .hd-front::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--mac-green);
+  padding: 0;
+}
+.hd-card.is-new .hd-front::before {
+  background: var(--mac-orange);
+}
+.hd-card.is-out .hd-face {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.hd-card.is-out .hd-title {
+  text-decoration-color: var(--mac-red);
+}
+.hd-back {
+  background: #fffdf2;
+}
+.hd-back .hd-kind {
+  background: linear-gradient(#2b2b2d, #1c1c1e);
+  color: #f2f2f7;
+}
+.hd-back .hd-kind::before {
+  background: var(--mac-green);
+}
+/* chips in the voice panel: macOS tints, not neon */
+.hd-chip.c-k {
+  background: var(--mac-green-soft);
+  color: var(--mac-green-ink);
+}
+.hd-chip.c-r {
+  background: var(--mac-orange-soft);
+  color: var(--mac-orange-ink);
+}
+.hd-chip.c-r i {
+  color: rgba(138, 80, 0, 0.7);
+}
+.hd-receipt b {
+  background: #1c1c1e;
+}
+/* the sound switch in the window bar */
+.hd-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.05);
+  font: 600 0.72rem/1 var(--sans);
+  color: var(--ink-2);
+}
+.hd-sound.is-on {
+  background: #1c1c1e;
+  color: #fff;
+}
+.hd-sound:not(.is-on) {
+  animation: nudge 2.4s ease-in-out 2s 3;
+}
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  10% { transform: rotate(-4deg); }
+  20% { transform: rotate(4deg); }
+  30% { transform: none; }
+}
+
+/* story cards: the same note language on the set */
+.w-card {
+  border-radius: 10px;
+  padding-top: 0;
+  overflow: visible;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 23px, var(--note-line) 23px 24px) 0 34px / 100% calc(100% - 34px) no-repeat,
+    #fffefb;
+}
+.w-card::after {
+  display: none;
+}
+.w-kind {
+  margin: 0 -16px 8px;
+  padding: 0 14px;
+  height: 30px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#f7f5ef, #efece4);
+  box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+}
+.w-post .w-kind {
+  background: linear-gradient(#f1f6ff, #e6efff);
+}
+.w-pattern .w-kind,
+.w-hyp .w-kind {
+  background: linear-gradient(#fff9dc, #fff2bf);
+}
+.w-card.is-kept {
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 16px 26px 34px -18px rgba(80, 0, 30, 0.6);
+}
+.w-card.is-kept .w-kind em {
+  background: var(--mac-green-soft);
+  color: var(--mac-green-ink);
+}
+.w-card.is-new .w-kind em {
+  background: var(--mac-orange-soft);
+  color: var(--mac-orange-ink);
+}
+.w-card.is-out .w-kind em {
+  background: var(--mac-red-soft);
+  color: var(--mac-red-ink);
+}
+.w-kind em {
+  border-radius: 999px;
+}
+.w-chip li::before {
+  background: var(--mac-green);
+}
+.w-chip .r::before {
+  background: var(--mac-orange);
+}
+.w-chip .o::before {
+  background: var(--mac-red);
+}
+.live-dot.is-ok {
+  background: #34c759;
+  box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.2), 0 0 8px rgba(52, 199, 89, 0.7);
+}
+.proof-bars .is-zero i::after {
+  background: #34c759;
+}
+.proof-op .ok {
+  color: #7fe3a0;
+}
+
+/* the section switcher: a segmented control that follows the scroll */
+.nav-links {
+  padding: 4px;
+  gap: 2px;
+  border-radius: 12px;
+  background: rgba(28, 28, 30, 0.05);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.nav.is-dark .nav-links {
+  background: rgba(255, 246, 234, 0.1);
+}
+.nav-links a {
+  padding: 7px 13px;
+  border-radius: 9px;
+  opacity: 0.72;
+}
+.nav-links a.is-on {
+  opacity: 1;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+@media (max-width: 1080px) {
+  .nav-links {
+    display: flex;
+  }
+  .nav-quiet {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .nav-links {
+    display: none;
+  }
+}
+.hd-kind {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* the skater's speech bubble: a comic balloon */
+.sk-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  will-change: transform;
+}
+.sk-bubble p {
+  position: relative;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 12px 18px 13px;
+  border-radius: 22px;
+  background: #fffdf6;
+  color: #1c0b12;
+  border: 2.5px solid #1c0b12;
+  box-shadow: 4px 5px 0 #1c0b12;
+  font: italic 600 1.25rem/1.15 var(--serif);
+  letter-spacing: -0.01em;
+  animation: bubble-in 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sk-bubble p::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  bottom: -15px;
+  width: 20px;
+  height: 16px;
+  background: #fffdf6;
+  border: 2.5px solid #1c0b12;
+  border-top: 0;
+  border-left: 0;
+  transform: skewX(-35deg);
+  box-shadow: 4px 3px 0 #1c0b12;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(16px);
+  }
+}

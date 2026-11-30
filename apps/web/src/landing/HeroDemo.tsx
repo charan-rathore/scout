@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useReducedMotion } from "../lib/hooks";
-import { play } from "../lib/sound";
+import { play, setSound, soundOn } from "../lib/sound";
 import { AdPhone } from "./AdPhone";
 
 /**
@@ -22,11 +22,11 @@ const DUR = [5200, 5200, 5600, 5200];
 type Col = "ads" | "voices" | "prices";
 interface Ev { id: string; col: Col; kind: string; title: string; meta: string; receipt: [string, string][]; fate?: "out" | "new" | "kept" }
 const EV: Ev[] = [
-  { id: "a1", col: "ads", kind: "Comparable ad", title: "Printed by hand. Not by machine.", meta: "Sanganer Studio · ₹1,299", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Seen", "3 variants"]] },
-  { id: "a2", col: "ads", kind: "Comparable ad", title: "Dabu indigo from Bagru", meta: "Neel Ghar · ₹1,890", fate: "out", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Set aside", "Over ₹1,500"]] },
-  { id: "a3", col: "ads", kind: "Comparable ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Added in", "Revision 2"]] },
-  { id: "v1", col: "voices", kind: "Customer said", title: "“Colour ran in the first wash. Was it even hand block?”", meta: "r/IndianFashionAddicts", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
-  { id: "v2", col: "voices", kind: "Customer said", title: "“How do I tell real hand block from screen print?”", meta: "r/jaipur", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
+  { id: "a1", col: "ads", kind: "Ad", title: "Printed by hand. Not by machine.", meta: "Sanganer Studio · ₹1,299", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Seen", "3 variants"]] },
+  { id: "a2", col: "ads", kind: "Ad", title: "Dabu indigo from Bagru", meta: "Neel Ghar · ₹1,890", fate: "out", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Set aside", "Over ₹1,500"]] },
+  { id: "a3", col: "ads", kind: "Ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Added in", "Revision 2"]] },
+  { id: "v1", col: "voices", kind: "Customer", title: "“Colour ran in the first wash. Was it even hand block?”", meta: "r/IndianFashionAddicts", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
+  { id: "v2", col: "voices", kind: "Customer", title: "“How do I tell real hand block from screen print?”", meta: "r/jaipur", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
   { id: "p1", col: "prices", kind: "Verified price", title: "Indigo dabu kurta, cotton, M", meta: "Amazon.in · ₹1,299", receipt: [["Source", "Amazon.in listing"], ["Via", "Treg"], ["Matched to", "Sanganer Studio"]] },
   { id: "p2", col: "prices", kind: "Inferred", title: "5 of 8 buyer posts doubt it's real hand block", meta: "Counted by Scout · 5 sources", receipt: [["Method", "Counted, not guessed"], ["Sources", "5 posts"], ["Label", "Inferred pattern"]] },
 ];
@@ -61,7 +61,7 @@ function Card({ ev, step, i }: { ev: Ev; step: number; i: number }) {
       onPointerLeave={reset}
       onClick={() => {
         setFlip((f) => !f);
-        play("tick", 0.8);
+        play("flip");
       }}
       aria-label={`${ev.kind}: ${ev.title}. ${flip ? "Showing receipt" : "Click for its receipt"}`}
       tabIndex={shows ? 0 : -1}
@@ -141,9 +141,26 @@ export function HeroDemo() {
   }, [line, reduced]);
   useEffect(() => {
     if (reduced || typed >= line.length) return;
-    const id = setTimeout(() => setTyped((t) => t + 1), lang === "hi" ? 34 : 24);
+    const id = setTimeout(() => {
+      setTyped((t) => t + 1);
+      if (typed % 3 === 0 && line[typed] !== " ") play("key", 0.5);
+    }, lang === "hi" ? 34 : 24);
     return () => clearTimeout(id);
   }, [typed, line, reduced, lang]);
+
+  // a whoosh between steps, and a chime when the evidence has landed
+  const [sound, setSnd] = useState(soundOn);
+  useEffect(() => {
+    const on = (e: Event) => setSnd((e as CustomEvent<boolean>).detail);
+    addEventListener("scout:sound", on);
+    return () => removeEventListener("scout:sound", on);
+  }, []);
+  useEffect(() => {
+    play("whoosh", 0.6);
+    if (step !== 1) return;
+    const id = setTimeout(() => play("done", 0.8), 900);
+    return () => clearTimeout(id);
+  }, [step]);
 
   const go = (s: number) => {
     setStep(s);
@@ -171,6 +188,13 @@ export function HeroDemo() {
           <i />
         </span>
         <span className="hd-url">scout · block-print kurta ads</span>
+        <button type="button" className={`hd-sound ${sound ? "is-on" : ""}`} onClick={() => setSound(!sound)} aria-pressed={sound}>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="currentColor">
+            <path d="M3 6h2.5L9 3v10L5.5 10H3z" />
+            {sound ? <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.6 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /> : <path d="m11 6 3 4m0-4-3 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />}
+          </svg>
+          {sound ? "Sound on" : "Turn on sound"}
+        </button>
         <span className="hd-tag">Illustration</span>
       </div>
 

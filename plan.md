@@ -212,6 +212,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
+| DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -465,6 +466,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Replaced the landing entry point with sign-in and unified the account header. The three roles have their own entry pages and follow the same sequence from website and public contacts to the Bolna interview and profile confirmation.
 - The storyboard uses the confirmed business and selected research revision. Added generation of missing stills in one action, plus prompts for realistic scenes and continuity from each still to its clip.
 - Verified with `pnpm check`, simulated Google and Bolna in a local browser, replay research, and ffmpeg rendering a downloadable 30-second reel from synthetic motion. Production Google sign-in and paid Bolna/Gemini calls remain to be verified.
+
+### 2026-11-30 (19:40 IST) · Claude (Opus 5.5) · Round 2 deck and WEB-14 polish
+- **Deck:** `docs/deck/Scout-Round2-Deck.pdf`, 10 slides from the owner's brief, with real Scout screens captured from the replay workspace (sunscreen journey: 21 of 25 customer posts mention white cast; revision 2: 2 of 4 searches, 1 reused). Sources re-checked on 30 Nov: PIB 10 crore Udyam registrations (crossed 30 Oct 2026); IAMAI–Kantar 87 crore Indic-language users and 57% urban preference; Ipsos ₹49,000 crore FY2025 digital ad spend. **Corrected:** India SME Forum's detailed findings give 35.6% (2,787 of 7,835) struggling to find the right digital tools, not 52.6% (that figure appears only in the highlights); Sarvam's current prices are STT ₹29.40/hr, Bulbul v3 ₹30 per 10k chars, Sarvam-105B ₹10 / ₹25 per million tokens (introductory through 2026), so the illustrative spoken turn is ≈ ₹1.17. The hosted deployments' /v1/health could not be fetched from this session; confirm the live URL before submitting.
+- **UI:** macOS note cards (title bars, ruled paper, system green/orange/red states) on the landing, story, workspace and profile; a segmented section switcher that follows the scroll; more synthesized sounds (flip, key, print, whoosh) and a visible sound switch in the hero; the skater now points, takes the headphones off, waves and kickflips, with a comic speech bubble per chapter.
+- **Owner actions:** Scaler and Wispr Flow logo files into `apps/web/public/brand/` (scaler.svg, wispr-flow.svg); Dhruv's GitHub handle; the YouTube walkthrough link in the README once it is public.
+
+### 2026-11-30 · ChatGPT · DOC-03 product-first repository guide
+- **Changed:** README product story, workflow diagram, reproducible eval, full current module map; added a docs index and moved detailed voice/phone operations to a linked runbook. No runtime paths or existing runbooks moved; no dependencies or deployed configuration changed.
+- **Verified:** inspected canonical Kaam Ki Baat README, agent guide and retained-reference index; inspected Scout tree at 26d4b7f, source manifests, previous CI and existing runbooks. All relative file links checked. Current main is moving; independent review and candidate CI pending. Genuine demo screenshots/video not embedded because not independently inspected; link to historical CI artifact instead.
 
 ### 2026-11-30 · ChatGPT · EXEC-02 evidence write failure
 - **Changed:** a failed evidence publication is now classified as a failed task, not successful completion. Only Rewind's typed `run_closed` is an intentional discard. The outer task handler records the failure with a user-safe message; successful sibling evidence and provider cost accounting remain intact. No automatic paid retry or transactional persistence redesign.
