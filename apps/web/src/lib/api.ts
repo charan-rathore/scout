@@ -115,6 +115,17 @@ export const api = {
   storyboard: (id: string, revision?: number, signal?: AbortSignal) =>
     optional<Storyboard>(storyboardPath(id), signal, revision === undefined ? {} : { revision: String(revision) }),
   createStoryboard: (id: string, input: StoryboardInput) => call<Storyboard>("POST", storyboardPath(id), input),
+  storyboardImages: (id: string, board: string, signal?: AbortSignal) =>
+    call<{ available: boolean; ready: number[] }>("GET", imagesPath(id, board), undefined, signal),
+  generateImage: (id: string, board: string, shot: number) =>
+    call<{ shot: number }>("POST", `${imagesPath(id, board)}/${shot}`),
+  async storyboardImage(id: string, board: string, shot: number, signal?: AbortSignal): Promise<Blob> {
+    const response = await fetch(`${BASE}${imagesPath(id, board)}/${shot}`, {
+      headers: { "x-scout-project": project() }, signal,
+    });
+    if (!response.ok) throw new Error("Could not load the saved still for this shot.");
+    return response.blob();
+  },
   list: () => call<{ investigations: Array<{ id: string; title: string; activeRevision: number; updatedAt: string }> }>("GET", "/v1/investigations"),
   capture: (c: { url?: string; title?: string; selectedText?: string; playbackSeconds?: number; interval?: [number, number]; source: "web" | "sample" }) =>
     call<Capture>("POST", "/v1/captures", c),
@@ -138,6 +149,8 @@ export const api = {
 };
 
 const storyboardPath = (id: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboard`;
+const imagesPath = (id: string, board: string) =>
+  `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}/images`;
 
 async function optional<T>(path: string, signal?: AbortSignal, query: Record<string, string> = {}): Promise<T | null> {
   const params = new URLSearchParams({ ...query, optional: "1" });

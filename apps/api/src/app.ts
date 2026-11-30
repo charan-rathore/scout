@@ -27,6 +27,8 @@ import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
+import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
+import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
 import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
@@ -86,6 +88,8 @@ export interface AppDeps {
   /** Business onboarding: where profiles are kept, and how a link is read (Treg live, or the replay sample). Absent tools = the route answers 503. */
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
+  storyboardImages?: StoryboardImages;
+  imageGeneration?: ImageGeneration;
   onboardingTools?: OnboardingTools;
   /** Use the bundled creative sample in replay mode without calling a writing model. */
   replayCreativeSample?: boolean;
@@ -276,6 +280,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
+  const storyboards = deps.storyboards ?? new MemoryStoryboards();
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerOnboardingRoutes(app, {
     project,
@@ -294,9 +299,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     view,
     model: replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai),
     profiles: deps.profiles ?? defaultProfiles,
-    storyboards: deps.storyboards ?? new MemoryStoryboards(),
+    storyboards,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
+    },
+  });
+
+  await registerImageRoutes(app, {
+    project,
+    enterRun,
+    storyboards,
+    images: deps.storyboardImages ?? new MemoryStoryboardImages(),
+    generation: deps.imageGeneration,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
     },
   });
 

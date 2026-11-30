@@ -253,3 +253,18 @@
   .creative-shot-copy { grid-template-columns: minmax(0, 1fr); }
   .creative-fields div { grid-template-columns: minmax(0, 1fr); }
 }
+.creative-shot-image:not(:empty) {
+  margin-top: 12px;
+}
+.creative-shot-image figure {
+  max-width: 240px;
+  border: 0;
+  padding: 0;
+}
+.creative-shot-image img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: var(--r-control);
+}

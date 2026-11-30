@@ -154,7 +154,14 @@ Rules learned: probe the *normalised* clips and fail loudly if a duration cannot
 
 ## 9. Auth and tenancy
 
-Today a project is whatever the `x-scout-project` header says. Replace with Supabase Auth (phone OTP), `users`, `businesses` and `memberships` (roles: owner, marketer), real row-level-security policies, and the "user A cannot read user B" test. A marketer can hold several client businesses; every profile and storyboard belongs to one business. MCP clients authenticate with per-user API keys.
+Scout currently remembers an anonymous project in the browser and sends it as `x-scout-project`. The public app has no account login. Google Docs export uses a separate Google connection and does not sign anyone into Scout.
+
+1. **Sign in and choose how you work.** Use Google sign-in through Supabase Auth with a PKCE callback. An email sign-in option can use the same accounts and memberships. Ask whether the person is onboarding their own business, working as an independent marketer, or setting up an agency. Use that answer to choose which fields to show.
+2. **Set up the first business workspace.** For a business account, capture its name, website or Maps link, preferred language, and marketing goal. For a marketer or agency, start with the first client and capture those same business details. Agencies can name their team, invite teammates, and switch between client workspaces. Reuse the existing profile editor to confirm imported and interview-derived fields.
+
+Verify the signed-in session and membership on the server before granting access to a workspace. Store profiles, investigations, storyboards and media under that workspace, with row-level policies as a second check. Account type changes the onboarding form. Membership roles determine what a user can read, edit or invite. Test two users accessing separate businesses, an agency member switching between authorized clients, and a forged workspace ID being denied. Give existing users an explicit way to bring drafts from the original browser into a signed-in workspace after verifying control of that anonymous project.
+
+Bolna onboarding can fill the profile after a consented interview and owner review. Give MCP clients credentials scoped to the signed-in user and the selected workspace. Live interpreting should share the same identity and workspace, with consent and a separate retention setting. Keep raw audio, transcripts and personal details out of Langfuse traces. Track model, latency, cost and outcome there.
 
 ## 10. Observability
 
