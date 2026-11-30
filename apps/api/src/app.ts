@@ -90,6 +90,16 @@ export interface AppDeps {
   cacheFor?: (projectId: string) => ResponseCache;
 }
 
+/**
+ * The database is saturated or unreachable (a pooler out of client slots, a connection that timed out, a dropped connection). That is the
+ * host being busy, not a bug in the request, so it is reported as "try again" (503 with Retry-After), not as a generic 500 that looks like a crash.
+ */
+export function isDatabaseBusy(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  const text = `${e?.code ?? ""} ${e?.message ?? ""}`;
+  return /EMAXCONNSESSION|EMAXCONN|max clients reached|too many (clients|connections)|53300|timeout exceeded when trying to connect|connection terminated|ECONNRESET|ETIMEDOUT/i.test(text);
+}
+
 class HttpError extends Error {
   constructor(
     public status: number,
@@ -134,6 +144,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) return send(e.statusCode, "validation_failed", e.message ?? "Bad request");
     app.log.error(err);
+    if (isDatabaseBusy(err)) {
+      reply.header("retry-after", "2");
+      return send(503, "provider_unavailable", "Scout is busy for a moment. Try again in a couple of seconds.", { retryAfterSeconds: 2 });
+    }
     return send(500, "internal", "Something went wrong on our side.");
   });
 
@@ -315,7 +329,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         body: { ...t, mode: deps.provider.mode, savedByReuse: t.reusedTasks + t.cacheHits, at: new Date().toISOString() },
       };
     }
-    reply.header("cache-control", "public, max-age=2");
+    // Public and content-free: let the CDN absorb the landing page's polling instead of querying the database for every visitor.
+    reply.header("cache-control", "public, max-age=2, s-maxage=10, stale-while-revalidate=60");
     return totalsCache.body;
   });
 
