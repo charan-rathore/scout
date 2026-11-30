@@ -63,6 +63,32 @@ The function records progress in the `jobs` row and finishes with `waitUntil` so
 - *Why not Redis for state:* Redis can lose data on a restart; job state stays in Postgres.
 - *Worker host:* a Fly machine, a Render or Railway worker, or a cheap VPS. One 2 vCPU machine is plenty for demo traffic. It is the same Docker image used locally, with ffmpeg.
 
+### 3.1 Redis: measured on the owner's Upstash instance (2026-11-30)
+
+Tested with a throwaway client in a temp directory (unique key prefix, cleaned up; the credentials were held in a mode-600 temp file that was deleted).
+
+| Check | Result |
+|---|---|
+| Connection | TCP (`rediss://`) and REST both work; Redis 8.4.0 |
+| Latency | about 22 ms round trip from an Indian connection (so probably an Indian region); the Vercel function that serves the API runs in `iad1` and the database is in `ap-northeast-1` (Tokyo), so **three regions are involved: keep Redis calls off the hot path** (one enqueue per request is fine) and consider setting the function region |
+| Lua scripts, `BLPOP`, `BZPOPMIN`, streams, pub/sub | all supported; pub/sub delivered in about 24 ms |
+| BullMQ (real queue and worker) | works: 4 jobs queued and processed in 1.7 s, about 3 client commands per job |
+| **Idle cost** | an idle BullMQ worker sends about 22 commands/minute (about 950,000 a month); with `drainDelay: 30` and `stalledInterval: 120000` it drops to about 4 per minute (about 173,000 a month) and jobs still finish in 1.7 s. Upstash bills per command, so use the tuned settings (check the plan's free allowance in the Upstash console) |
+| Not checked | `maxmemory-policy` (the instance does not expose it; BullMQ wants `noeviction`: confirm in the console), behaviour under load, the plan's command allowance |
+
+**Security:** the Redis URL and tokens were pasted into a chat. Treat them as exposed: **rotate them in the Upstash console**, then put the new `REDIS_URL` in the worker's and Vercel's environment only.
+
+**Where Redis is and is not used:** pub/sub for progress events, the BullMQ queue, and (optionally) fast rate-limit counters. Job state, spend counters and the usage ledger stay in Postgres.
+
+### 3.2 The worker: one small container, not five lanes
+
+Scalio's five lanes on 8 vCPU / 32 GB machines are sized for a product with paying users. Ours is sized from measurements: a render peaks at 134 to 221 MB of memory and needs about one vCPU for 21 to 58 s; image and voice-over calls are network-bound (the process mostly waits), and call post-processing is a short model call. So:
+
+- **One process, one container, three BullMQ queues:** `render` (concurrency 1 to 2, the only CPU-heavy one), `media` (images and voice, concurrency 4 to 6), `call` (concurrency 2). Queues are cheap and give priority and isolation without separate machines or services.
+- **Size:** 1 vCPU / 2 GB is the floor; **2 vCPU / 4 GB** is comfortable for demo traffic (two renders at once). Scale by running a second identical container later, not by growing the machine.
+- **Where:** a VM you provide, with Docker, `restart: unless-stopped`, a health endpoint and graceful shutdown (finish the running job on SIGTERM). Put it near Redis. It reads and writes Postgres (Tokyo) and storage, so a region near both is better than a far one.
+- **What we supply:** a Dockerfile (Node and a pinned ffmpeg), a compose file and a one-command deploy. No SSH access to your machine is needed.
+
 **Inngest, answered.** Inngest is two things: a **coordinator** (stores events and schedules steps) and **your functions** (the code that runs each step). Your functions always run on your own compute. The coordinator can be Inngest's hosted cloud (nothing for us to run) or self-hosted. Scalio self-hosts it: a coordinator on a private 2 vCPU / 8 GB VM, five worker "lanes" (image, analysis, media for ffmpeg, video, core) on 8 vCPU / 32 GB workers, and Remotion renders on AWS Lambda (900 s, 3 GB). That is an operations team's setup; we do not need it. Inngest would not remove the need for compute to run ffmpeg, so for us the choice is: **Postgres job rows now, Redis queue plus one worker later.** Revisit Inngest only if we need its scheduling or fan-out features.
 
 Decision entry for the Redis addition is in `docs/decisions.md`.
@@ -121,7 +147,7 @@ Rules learned: probe the *normalised* clips and fail loudly if a duration cannot
 
 ## 8. Phone onboarding (Bolna)
 
-- **Why a number must be bought or attached.** Your number (+91 9219747114) is the *recipient*. A phone call also needs a *caller*: a number that a telephony carrier (Plivo or Twilio, behind Bolna) owns or has verified and can place calls from. An API cannot make a call "from" a personal mobile; that would be caller-ID spoofing, which carriers block and Indian telecom rules forbid. The Bolna account today lists **no** phone numbers, so there is nothing to call from. Options: buy a number in the Bolna dashboard (Indian numbers may need verification documents), or connect a number you already have through Twilio or Plivo. Nothing about this is needed for the browser voice interview, which uses no telephony.
+- **No number needs to be bought.** The owner's number is only the *recipient*. A call also needs a *caller*, and Bolna supplies one: its API quickstart says *"Omit `from_phone_number` to use Bolna's default number, or set it to one of your purchased numbers."* (an earlier version of this plan wrongly called the empty purchased-number list a blocker; the account's own list is empty, but the default number works). Buying or connecting your own number (Twilio, Plivo, Exotel, Vobiz, or a SIP trunk) is optional and only buys a caller ID you control; Indian 140/160-series numbers need a DLT registration (Bolna's FAQ quotes a ₹5,900 fee plus KYC), which a demo does not need. An API can never call "from" a personal mobile (that is caller-ID spoofing). The browser voice interview needs no telephony at all.
 - **The agent:** a separate onboarding agent (the research-demo agent stays as is), `call_terminate: 180`, one purpose, a consent and recording line first, and a fixed short question set (what you sell, who buys, price range, what competitors do, what customers complain about, languages).
 - **After the call:** a Bolna webhook (authenticated with a shared secret) delivers the transcript; a named structured task turns it into profile fields marked `interview`; the owner confirms them on screen.
 - **Limits:** the account allows 2 calls at once; wallet is per minute; quiet hours 22:00 to 08:00 IST stay enforced; consent is required before recording (India's DPDP Act), and the transcript is retained only as long as needed.
@@ -144,13 +170,13 @@ Links are https-only public hosts and Maps short links hop only between Google h
 |---|---|---|
 | **Tonight (submission)** | Real capture path, similarity-aware search, the onboarding and storyboard screens, a reel from still images and voice-over rendered in a long Vercel function, the Wispr clip, the video | Reel on stills only; no worker, no Redis |
 | **This week** | `jobs` table and reaper (JOBS-01), usage ledger and per-provider caps (COST-01), Storage (STORE-01), browser voice interview, MCP server, Langfuse | Needs: Gemini key, Langfuse keys |
-| **Before the finale (13 Dec)** | Redis queue and a worker container, video clips, auth and roles, the 3-minute Bolna agent and webhook | Needs: a Redis URL, a calling number |
+| **Before the finale (13 Dec)** | Redis queue and a worker container, video clips, auth and roles, the 3-minute Bolna agent and webhook | Needs: a worker host (Redis is provided: section 3.1) |
 
 ## 13. Open questions for the owner
 
-1. **Redis:** where is it hosted (Upstash, Redis Cloud, your own VM)? Share the URL as a secret environment variable, never in chat.
-2. **Worker host:** a VPS you already have, or credits on Fly or Render?
-3. **Calling number:** buy in Bolna, or connect a Twilio or Plivo number? (Or skip phone for now and use the browser interview.)
+1. ~~Redis~~ provided (Upstash); put the URL in the environment, never in chat, and rotate the tokens that were pasted into the conversation.
+2. **Worker host:** a small VM with Docker (2 vCPU / 4 GB is plenty; section 3.2), ideally in the same region as Redis.
+3. ~~Calling number~~ resolved: Bolna's default number is used; nothing to buy.
 4. **Gemini and Langfuse keys:** when ready, as environment variables.
 
 ## Appendix: re-running the render probe
