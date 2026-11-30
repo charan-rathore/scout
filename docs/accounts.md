@@ -1,5 +1,14 @@
 # Scout accounts and workspaces
 
+## What a new user sees
+
+After Google sign-in, a first-time user chooses how they will use Scout.
+
+- **I'm a marketer.** One click, nothing to fill in. Scout creates a private workspace called "Ad inspiration" (an account of type `freelancer`) and opens research, so they can look up ad inspiration straight away. Scout collects no business data at this point. When they first write a storyboard, Scout asks which brand it is for and builds that brand's profile from a website or Google Maps link. Later, **Workspaces** lets them add a workspace per client.
+- **I run a business.** Scout asks for the business name, a website or Google Maps link (required), the language and the marketing goal, then opens the business profile with the link saved. The 3-minute phone interview that adds to the profile is a separate step (PHONE-02).
+
+Accounts created before this change keep their type. Existing agency accounts and their client workspaces work as before; new users are not offered the agency type.
+
 ## Enable Google sign-in
 
 1. In Google Cloud, create a Google OAuth web client. Add the Supabase callback shown under **Authentication → Providers → Google** as an authorized redirect URI. Save the Google client ID and secret in that Supabase provider configuration. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
