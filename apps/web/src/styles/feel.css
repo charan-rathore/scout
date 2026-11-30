@@ -1,0 +1,171 @@
+/* The landing page's feel, carried into the app.
+   - Entrances: the landing's cap-in (rise, un-blur), on the spring easing from lib/motion (set as --spring at startup).
+     They run when an element is inserted, so results, shots and panels arrive the way the landing's cards do,
+     and a re-render never replays them. Fill mode is `backwards` so hover transforms own the element afterwards.
+   - Individual `translate` / `scale` properties, never `transform`, so cards that already rotate or lift keep doing so.
+   - Headlines borrow the hero's italic rani accent.
+   - Everything stops for prefers-reduced-motion. */
+
+@keyframes feel-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: blur(4px);
+  }
+}
+@keyframes feel-pop {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 6px;
+    filter: blur(3px);
+  }
+}
+@keyframes feel-head {
+  from {
+    opacity: 0;
+    translate: 0 0.22em;
+    letter-spacing: 0.01em;
+    filter: blur(6px);
+  }
+}
+
+/* ---- page headings: the landing hero's entrance and its italic accent */
+.empty h2,
+.creative-intro h1,
+.account-panel h1 {
+  animation: feel-head 900ms var(--spring, var(--out)) backwards;
+}
+.empty-kicker,
+.creative-kicker {
+  animation: feel-rise 520ms var(--out) backwards;
+}
+.empty h2 em,
+.creative-intro h1 em,
+.account-panel h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rani);
+}
+
+/* ---- surfaces that arrive: one rise each, staggered within their group */
+.empty > :not(h2):not(.empty-kicker),
+.creative-intro > :not(h1):not(.creative-kicker),
+.creative-layout > *,
+.creative-shot,
+.creative-empty,
+.creative-feedback,
+.bp-gets > *,
+.account-panel,
+.account-path,
+.heard,
+.receipt-line,
+.storyboard-next,
+.insight,
+.col,
+.card,
+.banner,
+.hist-node,
+.rail-item {
+  animation: feel-rise 640ms var(--spring, var(--out)) backwards;
+}
+.bp-prev-card {
+  animation: feel-rise 900ms var(--spring, var(--out)) 240ms backwards;
+}
+.scope-chips .chip,
+.creative-tag,
+.mode {
+  animation: feel-pop 420ms var(--spring, var(--out)) backwards;
+}
+
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(2) { animation-delay: 60ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(3) { animation-delay: 120ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(4) { animation-delay: 180ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(5) { animation-delay: 240ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(n + 6) { animation-delay: 300ms; }
+
+/* ---- touch: surfaces lift a little under the pointer, buttons press in (tokens.css), like the landing cards */
+.creative-shot,
+.insight,
+.account-path,
+.bp-gets > * {
+  transition:
+    translate var(--base) var(--out),
+    box-shadow var(--base) var(--out),
+    border-color var(--fast) var(--out);
+}
+@media (hover: hover) {
+  .creative-shot:hover,
+  .insight:hover,
+  .account-path:hover,
+  .bp-gets > *:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-lift);
+  }
+}
+.creative-header nav a,
+.rail-nav a {
+  transition: color var(--fast) var(--out), background-color var(--fast) var(--out);
+}
+
+/* ---- the bird in app headers chirps on hover too (Bird.tsx + tokens.css do the beak and bob) */
+.creative-brand,
+.ws-brand {
+  cursor: pointer;
+}
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-actions .sound-toggle,
+.header-end .sound-toggle {
+  align-self: center;
+}
+/* Narrow screens: the workspace header wraps its actions to a second row; keep the toggle up in the brand row's
+   empty corner so "Download" and "Make the brief" still share one row. (.ws-top is sticky, so it anchors this.) */
+@media (max-width: 760px) {
+  .ws-actions .sound-toggle {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty h2,
+  .creative-intro h1,
+  .account-panel h1,
+  .empty-kicker,
+  .creative-kicker,
+  .empty > *,
+  .creative-intro > *,
+  .creative-layout > *,
+  .creative-shot,
+  .creative-empty,
+  .creative-feedback,
+  .bp-gets > *,
+  .bp-prev-card,
+  .account-panel,
+  .account-path,
+  .heard,
+  .receipt-line,
+  .storyboard-next,
+  .insight,
+  .col,
+  .card,
+  .banner,
+  .hist-node,
+  .rail-item,
+  .scope-chips .chip,
+  .creative-tag,
+  .mode {
+    animation: none;
+  }
+  .creative-shot:hover,
+  .insight:hover,
+  .account-path:hover,
+  .bp-gets > *:hover {
+    translate: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { play } from "../lib/sound";
 import type { Storyboard, StoryShot } from "@scout/contracts";
 import { api } from "../lib/api";
 import { download, zip } from "../lib/zip";
@@ -34,6 +35,7 @@ export function useStoryboardImages(board: Storyboard | null) {
       try {
         await api.generateImage(board.investigationId, board.id, n);
         markReady(n);
+        play("flip", 0.6);
       } catch (e) {
         setBatch({ draft: board.id, busy: false, error: `Shot ${n}. ${e instanceof Error ? e.message : "Could not generate its image."}` });
         return;
