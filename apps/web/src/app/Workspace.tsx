@@ -65,6 +65,17 @@ const host = (u: string) => {
 };
 const fmtTime = (s?: number) => (s === undefined ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
 
+const STARTERS = [
+  { lang: "Hinglish", kind: "with the sample ad", tone: "rani", sample: true, q: "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast." },
+  { lang: "English", kind: "customer research", tone: "indigo", sample: false, q: "What do customers say about sticky moisturisers? Show me the complaints, with sources." },
+  { lang: "हिन्दी", kind: "prices", tone: "haldi", sample: false, q: "₹500 से कम वाले भारतीय सनस्क्रीन के दाम और ग्राहकों की शिकायतें दिखाओ।" },
+] as const;
+const FLOW: Array<[string, string]> = [
+  ["Say it", "Mic, Wispr Flow or typing. English, Hindi or Hinglish."],
+  ["Scout searches", "Ad libraries, Reddit and Amazon.in, inside your search budget."],
+  ["Check the receipts", "Every card links to its source. Change your mind and only what changed runs again."],
+];
+
 type Capt = typeof DEMO.capture & { id?: string };
 
 export function Workspace() {
@@ -335,7 +346,19 @@ export function Workspace() {
 
       <div className="ws-body">
         <aside className="rail" aria-label="Investigations and history">
-          <a className="btn btn-quiet" href={workflowHref("/app/profile", research ?? entry)}>Business profile</a>
+          <nav className="rail-nav" aria-label="Workspace">
+            <span className="rail-nav-on" aria-current="page">
+              <i aria-hidden>◎</i> Research
+            </span>
+            <a href={workflowHref("/app/profile", research ?? entry)}>
+              <i aria-hidden>▤</i> Business profile
+            </a>
+            {(research ?? entry) && (
+              <a href={workflowHref("/app/storyboard", (research ?? entry)!)}>
+                <i aria-hidden>▦</i> Storyboard
+              </a>
+            )}
+          </nav>
           <button
             className="rail-new"
             disabled={opening}
@@ -578,16 +601,49 @@ export function Workspace() {
 
           {!view && !busy && (
             <section className="empty">
-              <h2>Start from something you noticed.</h2>
-              <p>
-                Capture an ad from the browser panel, or use the sample. Then say what caught your eye and what you want to know. Scout will look for
-                comparable ads and what customers say, and show where every finding came from.
-              </p>
-              {!capture && (
-                <button className="btn btn-quiet" onClick={() => setCapture(DEMO.capture)}>
-                  Use the sample sunscreen ad
-                </button>
-              )}
+              <div className="empty-head">
+                <p className="empty-kicker">New investigation</p>
+                <h2>Start from something you noticed.</h2>
+                <p>
+                  Capture an ad from the browser panel, or use the sample. Then say what caught your eye and what you want to know. Scout will look for
+                  comparable ads and what customers say, and show where every finding came from.
+                </p>
+                {!capture && (
+                  <button className="btn btn-quiet" onClick={() => setCapture(DEMO.capture)}>
+                    Use the sample sunscreen ad
+                  </button>
+                )}
+              </div>
+              <ul className="starters" aria-label="Try one of these">
+                {STARTERS.map((st) => (
+                  <li key={st.q}>
+                    <button
+                      type="button"
+                      className={`starter t-${st.tone}`}
+                      onClick={() => {
+                        if (st.sample && !capture) setCapture(DEMO.capture);
+                        setText(st.q);
+                        askRef.current?.focus();
+                      }}
+                    >
+                      <small>
+                        {st.lang} · {st.kind}
+                      </small>
+                      <span lang={st.lang === "हिन्दी" ? "hi" : st.lang === "Hinglish" ? "hi-Latn" : "en"}>“{st.q}”</span>
+                      <em>Use this question →</em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <ol className="flow" aria-label="What happens next">
+                {FLOW.map(([h, d], i) => (
+                  <li key={h}>
+                    <span className="flow-n">{i + 1}</span>
+                    <b>{h}</b>
+                    <p>{d}</p>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
 
