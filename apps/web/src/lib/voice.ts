@@ -42,56 +42,87 @@ const ctor = (): RecognitionCtor | null => {
 export const recognitionSupported = () => ctor() !== null;
 export const synthesisSupported = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
-let currentAudio: HTMLAudioElement | null = null;
+let speechGeneration = 0;
+let releaseAudio: (() => void) | undefined;
 
 export function stopSpeaking() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-  }
+  // Invalidate pending cloud requests before stopping audio. A late resolve or
+  // rejection must not start playback (including the device fallback).
+  speechGeneration++;
+  releaseAudio?.();
   if (synthesisSupported()) window.speechSynthesis.cancel();
 }
 
 /**
- * Speak a reply. With `server` on, Bulbul (Sarvam) audio is fetched from the API and played; if that fails for any
- * reason (no key, offline, blocked autoplay) it quietly falls back to the device voice.
+ * Speak a reply. Only the newest, non-cancelled reply owns playback.
+ * If cloud playback fails for the current reply, fall back to the device voice.
  */
 export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: () => void) {
+  stopSpeaking();
+  const generation = speechGeneration;
   if (server) {
+    let url: string | undefined;
+    let release: (() => void) | undefined;
+    let completed = false;
     try {
-      stopSpeaking();
       const blob = await aiApi.speak(text, lang);
-      const url = URL.createObjectURL(blob);
+      if (generation !== speechGeneration) return;
+      url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      currentAudio = audio;
+      const objectUrl = url;
+      let released = false;
+      release = () => {
+        if (released) return;
+        released = true;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        URL.revokeObjectURL(objectUrl);
+        if (releaseAudio === release) releaseAudio = undefined;
+      };
+      releaseAudio = release;
       const done = () => {
-        URL.revokeObjectURL(url);
-        if (currentAudio === audio) currentAudio = null;
-        onEnd?.();
+        if (released) return;
+        completed = true;
+        release?.();
+        if (generation === speechGeneration) onEnd?.();
       };
       audio.onended = done;
       audio.onerror = done;
       await audio.play();
       return;
     } catch {
-      /* fall through to the device voice */
+      if (release) release();
+      else if (url) URL.revokeObjectURL(url);
+      if (generation !== speechGeneration || completed) return;
     }
   }
-  speak(text, lang, onEnd);
+  speakDevice(text, lang, generation, onEnd);
 }
 
 export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
+  stopSpeaking();
+  speakDevice(text, lang, speechGeneration, onEnd);
+}
+
+function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: () => void) {
+  if (generation !== speechGeneration) return;
   if (!synthesisSupported() || !text.trim()) return onEnd?.();
   const synth = window.speechSynthesis;
-  synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
   u.rate = 0.96;
   const voices = synth.getVoices();
   const i = pickVoiceIndex(voices, lang);
   if (i >= 0) u.voice = voices[i] ?? null;
-  u.onend = () => onEnd?.();
-  u.onerror = () => onEnd?.();
+  let completed = false;
+  const done = () => {
+    if (completed || generation !== speechGeneration) return;
+    completed = true;
+    onEnd?.();
+  };
+  u.onend = done;
+  u.onerror = done;
   synth.speak(u);
 }
 
