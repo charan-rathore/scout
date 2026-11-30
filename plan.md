@@ -292,7 +292,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-01 | P0 | Landing page v1 (superseded by WEB-06) | Claude | | done | |
 | WEB-06 | P0 | Landing v2: Paper & Ink hero (one input, jelly tiles, rising product window), odometer metrics, rani Set camera story with koi + ticker ribbon, live board + globe, receipts, FAQ, closing | Claude | | review | AC: owner approves the look; 1440/390 screenshots; no number without a source; reduced-motion path |
 | WEB-10 | P0 | Original jointed Rive skater with product-linked choreography | Codex | WEB-06 | doing | AC: real art and rig, content anchors, reduced motion, Android frame rate, 1440/390 recordings |
-| WEB-12 | P0 | 3D skater drawn as an outline-only mask; realistic phone; Scout-active menu bar; one-key listening; koi tips | Claude | WEB-11 | review | AC: 1440/390 screenshots, reduced motion static, no WebGL → 2D fallback |
+| WEB-12 | P0 | 3D skater drawn as an outline-only mask; realistic phone; Scout-active menu bar; one-key listening; koi tips | Claude | WEB-11 | done (PR #51 merged; skater removed, koi kept) | AC: 1440/390 screenshots, reduced motion static, no WebGL → 2D fallback |
+| WEB-13 | P0 | Research workspace: show what you saw (link snapshot, screen snapshot, pasted/dropped screenshot) and a denser results board | Claude | WEB-12 | review | AC: 1440/390 screenshots of capture + two revisions, zero console errors, screenshot never uploaded |
 | LANG-01 | P1 | Live interpreting for sellers: `POST /v1/translate-speech` (Sarvam STT → translate → Bulbul TTS), audio in memory only | Codex | | todo | spec: docs/next-tracks.md §1 |
 | LANG-02 | P1 | Web talk mode: hold a key, speak, other side hears their language; both captions | Codex | LANG-01 | todo | |
 | LANG-03 | P2 | Bolna phone bridge for sellers without a laptop; consent prompt every call | Codex | LANG-01 | todo | |
@@ -449,6 +450,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 (14:05 IST) · Claude (Opus 5.5) · WEB-13 (branch `claude/WEB-13-workspace-capture`)
+- **Changed:** the workspace can now take what the user saw three ways: paste a link (an offline "link snapshot" names the platform, page kind, product slug and `?t=` moment: "Instagram reel", "Amazon product page: …"), **Snap a screen** (`getDisplayMedia`, one frame, stream stopped at once), or paste/drop/choose a screenshot. The user adds a line of what's on it in any language; the link, title and that line go to `/v1/captures`; **the image stays in the browser** (object URL, never uploaded; no contract change). The results board is denser: column counts, 6 cards per column (3 on phones) with "Show all N", no "New" badge on revision 1 where everything is new, 3-line title clamp, findings set large in Instrument Serif, and the composer collapses its voice options once results are on screen.
+- **Verified:** typecheck; 367 tests (3 new in `apps/web/test/capture.test.ts`); Playwright with system Chrome at 1440 and 390 px: link + synthetic pasted screenshot + note, then a run and the ₹500 revision on replay, zero console errors. Page height for the same two-revision journey went from 4,737 px to 2,087 px at 1440, and to 3,873 px at 390.
+- **Not done:** the screenshot isn't read by the server (no OCR or vision); ranking results by similarity to the capture (Codex's item 3) is still open. The user's 130 s Hindi workflow video couldn't be transcribed here (no STT reachable from the sandbox); its frames show profile → research → storyboard, which this change leaves intact.
+- **Next:** similarity ranking against the capture; real-mic rehearsal; the 3-minute recording.
 
 ### 2026-11-30 · ChatGPT · VOICE-06 late speech playback
 - **Changed:** retain a playback generation across asynchronous server TTS; cancelling or replacing a reply invalidates its pending response and fallback. Active object URLs are released on interruption, completion or failed playback. No provider, recorder or dependency changes.
