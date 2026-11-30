@@ -13,6 +13,9 @@ configs.forEach((c,i)=>{
   for(let k=0;k<60;k++) sk.update(1/60,0);
   if(c[0]==="p"){ for(let k=0;k<30;k++) sk.update(1/60,600); sk.debugPush(+c.slice(1)); sk.update(0.0001,600);}
   if(c[0]==="o"){ sk.ollie(); const n=Math.round(+c.slice(1)*60); for(let k=0;k<n;k++) sk.update(1/60,0); }
+  if(c[0]==="k"){ sk.ollie("kickflip"); const n=Math.round(+c.slice(1)*60); for(let k=0;k<n;k++) sk.update(1/60,0); }
+  if(c[0]==="g"){ sk.gesture(c.slice(1)); for(let k=0;k<90;k++) sk.update(1/60,0); }
+  if(c[0]==="h"){ sk.gesture("headphones"); for(let k=0;k<+c.slice(1);k++) sk.update(1/60,0); }
   const tx=document.createElementNS(NS,"text"); tx.textContent=c; tx.setAttribute("fill","#fff"); tx.setAttribute("y",30); tx.setAttribute("font-size",9); g.appendChild(tx);
 });
 </script></body></html>
