@@ -3,6 +3,7 @@ import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt 
 import { useReducedMotion } from "../lib/hooks";
 import { play, roll } from "../lib/sound";
 import { createSkater, restPose, trick, type Pose } from "./skater-rig";
+import { AdPhone, PHONE_PIN } from "./AdPhone";
 
 /**
  * The story as a camera move over one research canvas (think Figma, but filmed).
@@ -60,7 +61,7 @@ const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Custome
 const BUBBLE = { x: 330, y: -30, w: 330 };
 const CHIP = { x: 1760, y: -175 };
 const BRIEF = { x: 2380, y: -250, w: 330, h: 500 };
-const PLAYHEAD = { x: 48, y: 380 };
+const PLAYHEAD = { x: PHONE_PIN.x, y: PHONE_PIN.y - 50 };
 
 /**
  * A cubic whose tangents at both ends are horizontal. Every thread leaving the same point
@@ -145,7 +146,7 @@ export function CameraStory() {
       // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
       if (track) {
         // keep clear of the evidence: once the cards are on the table, ride on their right, past the last column
-        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.72) : ch >= 2 ? 0.8 : 0.55;
+        const lane = innerWidth > 900 ? (ch >= 2 ? 0.9 : 0.8) : ch >= 2 ? 0.8 : 0.62;
         const want = x + (lane * innerWidth - ax) / z;
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
@@ -242,19 +243,8 @@ export function CameraStory() {
           </svg>
 
           {/* 1. the moment */}
-          <div className="w-reel" style={{ left: 0, top: 0 }}>
-            <div className="w-reel-sky" />
-            <div className="w-reel-sun" />
-            <b className="w-reel-brand">Kesari Skin</b>
-            <div className="w-reel-tube">
-              <span>SPF 50</span>
-            </div>
-            <p className="w-reel-cap">Tired of the white cast?</p>
-            <div className="w-reel-bar">
-              <i />
-            </div>
-            <span className={`w-pin ${chapter >= 0 ? "on" : ""}`} />
-            <span className="w-reel-chip">Captured at 0:03</span>
+          <div className="w-reel" style={{ left: 0, top: -50 }}>
+            <AdPhone captured={chapter >= 0} />
           </div>
 
           {/* the skater rides above the reel but under the evidence, so it never covers a card's words */}
