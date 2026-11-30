@@ -319,6 +319,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
 | PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
 | VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
+| VOICE-06 | P0 | Prevent late speech playback after cancellation or a newer reply | ChatGPT | VOICE-01 | doing | Deferred speech response ordering, cancellation and fallback regression tests |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
 | EXT-01 | **P0** | Chrome MV3 side panel: capture URL, title, selection, `<video>.currentTime` with explicit activeTab permission; opens `/app` with capture | Codex | | todo | AC: on a page with a video, capture shows correct second ±1 s; no host permissions beyond activeTab |
