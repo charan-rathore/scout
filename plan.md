@@ -462,6 +462,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · In-app screenshots in the README (DOCS-09)
+
+- New "Screens" section in the README: landing, research, change your mind, business profile, storyboard and the architecture diagram, captured at 1440×900 (2x) from the app on the recorded live fixture (`docs/screens/*.jpg`, ~250–400 KB each). Captions say what is replay and what is the sample business.
+
 ### 2026-11-30 · Claude (Opus 5.5) · Pitch deck PDF at the repo root (DOCS-07)
 
 - `Scout-Pitch-Deck.pdf` (the Round 2 deck, rendered from `docs/deck/src`) now sits at the repo root and is the first link in the README, so visitors see it on the front page. The README links both decks as PDF and PowerPoint; the technical deck files are renamed `docs/deck/Scout-Technical-Deck.*` so they no longer share the pitch deck's name. Re-render with `docs/deck/src/deck_ribbon.py` then `deck_render.py`, and copy `docs/deck/Scout-Round2-Deck.pdf` here.
