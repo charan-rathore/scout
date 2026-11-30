@@ -462,6 +462,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · README problem section: quick commerce and Gen Z (DOCS-10)
+
+- "The problem" now opens with why neighbourhood shops are losing customers to quick commerce (about 2 lakh kiranas closed per AICPDF; ₹64,000 crore of quick-commerce orders in FY25) and why Gen Z, who find brands on Reels, no longer reach them; then how Scout helps a shop post Gen Z-targeted Reels from one sentence. Every figure links to its source and is labelled as market context, not Scout demand.
+
 ### 2026-11-30 · Claude (Opus 5.5) · In-app screenshots in the README (DOCS-09)
 
 - New "Screens" section in the README: landing, research, change your mind, business profile, storyboard and the architecture diagram, captured at 1440×900 (2x) from the app on the recorded live fixture (`docs/screens/*.jpg`, ~250–400 KB each). Captions say what is replay and what is the sample business.

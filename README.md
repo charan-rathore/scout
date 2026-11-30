@@ -18,7 +18,17 @@ Built for **Scaler × Wispr Flow — Build for Bharat**, Livelihoods and Small B
 
 ## The problem
 
-A skincare business owner in Jaipur sees an ad about sunscreen white cast. To work out whether the idea is worth trying, she needs to save the ad, search competing creatives, read customer conversations, check prices and assemble a brief. A change in direction can mean doing much of that again.
+Quick commerce moved the neighbourhood shelf onto the phone. People who used to walk to the kirana, the mithai shop or the boutique down the road now order from Blinkit, Zepto or Instamart in ten minutes, and the old shops are losing their customers:
+
+- **About 2 lakh kirana stores closed in a year**, which the distributors' federation AICPDF blames mainly on quick commerce; 45% of the closures were in metros ([Business Standard, Oct 2024](https://business-standard.com/industry/news/quick-commerce-led-to-closure-of-200-000-kirana-stores-retailers-body-124103000841_1.html)).
+- **Quick-commerce orders doubled to about ₹64,000 crore in FY25** and are projected to reach about ₹2 lakh crore by FY28 ([CareEdge, via Outlook Business](https://www.outlookbusiness.com/corporate/q-comm-orders-double-to-64000-cr-in-fy25-to-touch-2-lakh-cr-by-fy28-report)).
+- **The new buyer is Gen Z, and Gen Z finds brands on Reels.** Gen Z is 40–45% of India's online shoppers ([Bain, via Outlook Business](https://www.outlookbusiness.com/corporate/ditching-old-funnel-how-gen-z-is-rewriting-indias-retail-rules)); 87% of Gen Z respondents discovered new brands on Meta's apps ([Meta × GWI, via exchange4media](https://www.exchange4media.com/digital-news/genz-leading-adoption-of-quick-commerce-meta-study-139041.html)); and 58.8 crore Indians watched short video in 2025 ([IAMAI × Kantar, via Free Press Journal](https://www.freepressjournal.in/tech/indias-internet-user-base-crosses-950-million-in-2025-rural-growth-ai-adoption-and-short-videos-drive-surge)).
+
+The shop down the road often still has the better product: the hand-block print, the family recipe, the owner who knows you. What it doesn't have is a way to be seen where young buyers now look, because a good Reel needs research, a script, a shoot and an edit that a small shop has no time or agency for. These figures come from industry bodies and reports and describe the market, not Scout's demand.
+
+Here is what that research looks like by hand. A skincare business owner in Jaipur sees an ad about sunscreen white cast. To work out whether the idea is worth trying, she needs to save the ad, search competing creatives, read customer conversations, check prices and assemble a brief. A change in direction can mean doing much of that again.
+
+**Scout does that work from one sentence, then makes the ad.** The owner says what caught her eye, in Hindi, English or Hinglish. Scout finds comparable ads, what real customers complain about and current prices, each with a source. It turns that into a storyboard, product stills and a captioned 9:16 Reel with a voice-over in the buyer's language, written for the Gen Z buyer scrolling Instagram, so a neighbourhood shop can post an ad that earns a second look without hiring an agency.
 
 Scout is for people who conduct this kind of research themselves, without a dedicated intelligence team. India's [MSME digitalisation study](https://indiasmeforum.org/digishaastra/assets/docs/Final-META-Report-Card-2025.pdf) and [Internet in India 2024](https://www.iamai.in/research/internet-india-2024-kantariamai-report) provide context for the digital-tool and language-access opportunity; neither is a measure of Scout's demand.
 
