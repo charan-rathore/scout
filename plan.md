@@ -201,6 +201,11 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | review | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Review branch only, merge held. |
 
+### Selective client retry mitigation
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| DEMO-MIT | P0 | Remove retained-key client retry pending server startup recovery | Instinct | | review | Exact four client files reversed; publication/brief/contracts unchanged. 252 tests plus recorded browser replay pass. Old duplicate/conflict risks restored, not a recovery fix. Merge/deploy held. |
+
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -415,6 +420,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · Instinct · Selective client retry mitigation review
+- Scope: against main 5a6e347 (PR37 dependency update included), restore prior Workspace/api retry behavior and remove the pending-operation helper/tests only. Preserve publication ownership, brief links/wrapping and v0.5.0 contracts. Add this row/log without changing other owners status or claims.
+- Reason: four private MemoryStore/SQL controls confirm retained-key retries can return 200 without a run after the server commits a revision/key then fails before startup. PR34 was merged by another account after the blocker was recorded. No recovery contract or budget/mode behavior selected.
+- Verified: exact four-file reversal locally, pnpm check 25 files / 252 tests, typecheck/build, Vercel Build Output browser create/revise/inspect/restore/brief/download at 1440/390 with 44 source links and zero page/API errors. Recorded fixture, typed input, AI off and ephemeral local store only.
+- Limits: this restores prior duplicate-investigation and revision-conflict risks after response loss, not full recovery. Current-integrator coordination and then-current regression/performance gate still hold merge/deployment. No live-provider or human-mic proof.
+
 
 ### 2026-11-30 · Instinct · Demo reliability review candidate
 - Changed: reject publication under the wrong project before writes; render angle-delimited brief links with HTTP(S)-only targets and wrap the brief grid; retain an operation key after an uncertain response until success or an input change.
