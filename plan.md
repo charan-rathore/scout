@@ -212,6 +212,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
+| DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -457,6 +458,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-11-30 · ChatGPT · DOC-03 product-first repository guide
+- **Changed:** README product story, workflow diagram, reproducible eval, full current module map; added a docs index and moved detailed voice/phone operations to a linked runbook. No runtime paths or existing runbooks moved; no dependencies or deployed configuration changed.
+- **Verified:** inspected canonical Kaam Ki Baat README, agent guide and retained-reference index; inspected Scout tree at 26d4b7f, source manifests, previous CI and existing runbooks. All relative file links checked. Current main is moving; independent review and candidate CI pending. Genuine demo screenshots/video not embedded because not independently inspected; link to historical CI artifact instead.
+
 
 ### 2026-11-30 · Claude · Generation caps can be switched off (0 = no cap)
 

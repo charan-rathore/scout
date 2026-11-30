@@ -1,0 +1,15 @@
+# Scout documentation
+
+Start with the [product README](../README.md), [agent instructions](../AGENTS.md) and [living plan](../plan.md). The plan is the source of truth for task ownership and verification; the original brief is retained for context, not current implementation authority.
+
+| Area | Read |
+| --- | --- |
+| Product context | [Original brief](brief.md), [demo script](demo.md), [handoff](handoff.md) |
+| Architecture | [Architecture](architecture.md), [backend plan](backend-plan.md), [decisions](decisions.md), [future tracks](next-tracks.md) |
+| Experience | [Design system](design-system.md), [voice and integrations](voice-and-integrations.md), [voice research](voice-research.md) |
+| Research and correctness | [Research foundations](research.md), [verification](verification.md), [intent cases](../evals/intent/cases.json) |
+| Deployment and accounts | [Hosted cloud](hosted-cloud.md), [shared deployment](shared-deployment.md), [accounts](accounts.md), [environment settings](../.env.example) |
+| Optional integrations | [Providers and licensing](providers-and-licensing.md), [phone](phone.md), [storyboard media](storyboard-media.md), [render](render.md), [reel playbook](reel-playbook.md) |
+| Design assets | [Skater art](art/skater/README.md) |
+
+Do not move existing runbooks or the root plan while contributors rely on their paths. New subsystem documentation belongs in docs; update this index and the living plan rather than creating a competing status ledger.
