@@ -12,6 +12,8 @@ import type { GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { r2ObjectStore } from "./object-store.js";
+import { SqlCalls } from "./interview-calls.js";
+import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -80,6 +82,17 @@ export async function bootstrap(o: BootstrapOptions) {
   const r2 = r2Config(cfg);
   const objects = sql && r2 ? await r2ObjectStore(r2) : undefined;
   const aiStack = await ai(cfg, sql?.db);
+  const liveCalls = cfg.BOLNA_API_KEY && cfg.BOLNA_ONBOARDING_AGENT_ID;
+  // A live call phones a real person, so it needs a signed-in owner behind it. Without sign-in only the labelled replay sample can run.
+  if (liveCalls && !auth) throw new Error("The Bolna onboarding interview needs Google sign-in, because it places calls that cost money.");
+  const interview = {
+    calls: sql ? new SqlCalls(sql.db) : undefined,
+    limits: { perProjectPerDay: cfg.ONBOARDING_CALLS_PER_PROJECT_PER_DAY, perDay: cfg.ONBOARDING_CALLS_PER_DAY },
+    webhookSecret: cfg.BOLNA_WEBHOOK_SECRET,
+    ...(liveCalls
+      ? { provider: liveCallProvider({ apiKey: cfg.BOLNA_API_KEY!, agentId: cfg.BOLNA_ONBOARDING_AGENT_ID!, from: cfg.BOLNA_FROM_NUMBER }), model: interviewModel(aiStack.ai) }
+      : cfg.SCOUT_MODE === "replay" ? replayCalls : {}),
+  };
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
@@ -101,6 +114,7 @@ export async function bootstrap(o: BootstrapOptions) {
     runLimits,
     profiles,
     storyboards,
+    interview,
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && cfg.GEMINI_API_KEY ? {

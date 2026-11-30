@@ -16,6 +16,7 @@ describe("database migrations", () => {
         { name: "0005_storyboard_images.sql", status: "applied" },
         { name: "0006_workspace_accounts.sql", status: "applied" },
         { name: "0007_storyboard_image_objects.sql", status: "applied" },
+        { name: "0008_onboarding_calls.sql", status: "applied" },
       ]));
       expect(await run()).toEqual(initial.map(({ name, status }) => ({ name, status: status === "applied" ? "already_applied" : status })));
       expect((await db.query("select name from schema_migrations order by name")).rows).toEqual(initial.filter(({ status }) => status === "applied").map(({ name }) => ({ name })));

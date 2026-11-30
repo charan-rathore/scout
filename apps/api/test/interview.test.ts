@@ -1,0 +1,258 @@
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { BusinessProfile } from "@scout/contracts";
+import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
+import { ReplayProvider, type ReplayFixture } from "@scout/research";
+import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildApp, MemoryCaptures } from "../src/app.js";
+import { SCOUT_INTERVIEW_PROMPT, createWebSession, getExecution, onboardingAgentConfig } from "../src/bolna.js";
+import { MemoryCalls, SqlCalls } from "../src/interview-calls.js";
+import { REPLAY_TRANSCRIPT, liveCallProvider, mergeInterview, replayCalls, type CallProvider } from "../src/interview.js";
+import { MemoryProfiles } from "../src/profiles.js";
+
+const fixture = (path: string) => JSON.parse(readFileSync(new URL(`../../../packages/${path}`, import.meta.url), "utf8"));
+const A = { "x-scout-project": "project-a" };
+const B = { "x-scout-project": "project-b" };
+const phone = "+919876543210";
+const sample = "https://masalaandco.example/";
+
+async function make(interview: Parameters<typeof buildApp>[0]["interview"] = replayCalls) {
+  return buildApp({
+    rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+    provider: new ReplayProvider(fixture("research/fixtures/synthetic-sunscreen.json") as ReplayFixture),
+    onboardingTools: createReplayTools(fixture("onboarding/fixtures/sample-business.json") as OnboardingFixture),
+    replayCreativeSample: true, profiles: new MemoryProfiles(), interview,
+  });
+}
+type App = Awaited<ReturnType<typeof make>>;
+const profile = (app: App, headers = A) => app.inject({ method: "POST", url: "/v1/business/profile", headers, payload: { link: sample } });
+const startPhone = (app: App, payload: Record<string, unknown> = { phone, consent: true }, headers = A) => app.inject({ method: "POST", url: "/v1/onboarding/call/phone", headers, payload });
+const status = (app: App, id: string, headers = A) => app.inject({ url: `/v1/onboarding/call/${id}`, headers });
+
+afterEach(() => vi.useRealTimers());
+
+describe("the Bolna onboarding agent and helpers", () => {
+  it("is a 3-minute, tool-free interview that opens with consent", () => {
+    const config = onboardingAgentConfig({ webhookUrl: "https://scout.example/v1/onboarding/call/webhook/secret" });
+    const task = config.agent_config.tasks[0]!;
+    expect(task.task_config.call_terminate).toBe(180);
+    expect(task.tools_config).not.toHaveProperty("api_tools");
+    expect(config.agent_config.agent_welcome_message).toMatch(/रिकॉर्ड/);
+    expect(config.agent_config.webhook_url).toBe("https://scout.example/v1/onboarding/call/webhook/secret");
+    expect(onboardingAgentConfig().agent_config).not.toHaveProperty("webhook_url");
+    expect(config.agent_prompts.task_1.system_prompt).toBe(SCOUT_INTERVIEW_PROMPT);
+    for (const topic of ["prices", "Who usually buys", "compare you with", "languages"]) expect(SCOUT_INTERVIEW_PROMPT).toContain(topic);
+  });
+
+  it("reads an execution and opens a browser session against the documented endpoints", async () => {
+    const send = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const target = String(url);
+      expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer bn-test");
+      if (target.endsWith("/executions/exec-1")) return Response.json({ status: "completed", transcript: "assistant: hi\nuser: hello", error_message: null });
+      expect(target).toBe("https://api.bolna.ai/web-call/freeswitch-session");
+      expect(JSON.parse(String(init?.body))).toEqual({ agent_id: "agent-1", user_data: { session: "call_x" } });
+      return Response.json({ run_id: "exec-1", wss_url: "wss://example.invalid", expires_in: 120 });
+    }) as unknown as typeof fetch;
+    expect(await getExecution("bn-test", "exec-1", send)).toEqual({ status: "completed", transcript: "assistant: hi\nuser: hello", error: undefined });
+    expect(await createWebSession("bn-test", { agentId: "agent-1", session: "call_x" }, send)).toEqual({ run_id: "exec-1", wss_url: "wss://example.invalid", expires_in: 120 });
+    await expect(getExecution("bn-test", "missing", (async () => new Response("{}", { status: 404 })) as typeof fetch)).rejects.toThrow(/lookup failed/);
+  });
+});
+
+describe("merging interview answers into a profile", () => {
+  const base = BusinessProfile.parse({
+    id: "bp-1", projectId: "project-a", name: "Masala & Co.", offerings: ["Chai"], languages: ["English"], confirmed: true,
+    fieldSources: { offerings: "manual", languages: "website" }, createdAt: "2026-11-30T01:00:00Z", updatedAt: "2026-11-30T01:00:00Z",
+  });
+
+  it("never overwrites the owner's own edits, marks what it fills as interview, and un-confirms the profile", () => {
+    const { profile: merged, applied } = mergeInterview(base, {
+      offerings: ["Filter coffee"], languages: ["Hindi", "English"], priceRange: { min: 40, max: 200 }, audience: "Students", surprise: "dropped",
+    });
+    expect(applied.sort()).toEqual(["audience", "languages", "priceRange"]);
+    expect(merged.offerings).toEqual(["Chai"]);
+    expect(merged).toMatchObject({ languages: ["Hindi", "English"], priceRange: { min: 40, max: 200, currency: "INR" }, audience: "Students", confirmed: false });
+    expect(merged.fieldSources).toMatchObject({ offerings: "manual", languages: "interview", priceRange: "interview", audience: "interview" });
+    expect(merged).not.toHaveProperty("surprise");
+  });
+
+  it("ignores empty or inconsistent answers and leaves the profile untouched", () => {
+    expect(mergeInterview(base, { competitors: [], priceRange: { min: 500, max: 100 } })).toEqual({ profile: base, applied: [] });
+    expect(() => mergeInterview(base, { offerings: "not a list" })).toThrow();
+  });
+});
+
+describe("the interview routes (replay sample)", () => {
+  it("asks for a profile and consent first, then fills the profile from a sample call and keeps projects apart", async () => {
+    const app = await make();
+    try {
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: true, mode: "replay", remaining: 2 });
+      expect((await startPhone(app)).statusCode).toBe(422);
+      expect((await profile(app)).statusCode).toBe(201);
+      expect((await startPhone(app, { phone, consent: false })).statusCode).toBe(400);
+      expect((await startPhone(app, { phone: "+14155550123", consent: true })).json().error.message).toMatch(/Indian mobile/);
+
+      const started = await startPhone(app);
+      expect(started.statusCode).toBe(201);
+      const { id } = started.json();
+      expect((await status(app, id, B)).statusCode).toBe(404);
+      const done = (await status(app, id)).json();
+      expect(done).toMatchObject({ id, channel: "phone", status: "done", error: null });
+      expect(done.applied.sort()).toEqual(["audience", "competitors", "languages", "offerings", "priceRange"]);
+      const saved = (await app.inject({ url: "/v1/business/profile", headers: A })).json();
+      expect(saved).toMatchObject({ priceRange: { min: 40, max: 200 }, confirmed: false });
+      expect(saved.fieldSources).toMatchObject({ offerings: "interview", competitors: "interview" });
+      expect(saved.fieldSources.name).not.toBe("interview");
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json().remaining).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("enforces the per-workspace and daily limits", async () => {
+    const app = await make({ ...replayCalls, limits: { perProjectPerDay: 1, perDay: 2 } });
+    try {
+      await profile(app);
+      await profile(app, B);
+      expect((await startPhone(app)).statusCode).toBe(201);
+      expect((await startPhone(app)).statusCode).toBe(429);
+      expect((await startPhone(app, undefined, B)).statusCode).toBe(201);
+      await app.inject({ method: "POST", url: "/v1/business/profile", headers: { "x-scout-project": "project-c" }, payload: { link: sample } });
+      expect((await startPhone(app, undefined, { "x-scout-project": "project-c" })).json().error.message).toMatch(/all of today/);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("says the interview is unavailable when no provider is configured", async () => {
+    const app = await make({});
+    try {
+      expect((await app.inject({ url: "/v1/onboarding/call", headers: A })).json()).toEqual({ available: false, mode: null, remaining: 2 });
+      expect((await startPhone(app)).statusCode).toBe(503);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("a live provider", () => {
+  const calls: string[] = [];
+  let sessionBody: Record<string, unknown> = { wss_url: "wss://example.invalid" };
+  const send = (async (url: string | URL | Request, init?: RequestInit) => {
+    const target = String(url);
+    calls.push(`${init?.method ?? "GET"} ${new URL(target).pathname}`);
+    if (target.endsWith("/call")) return Response.json({ execution_id: "exec-1", status: "queued" });
+    if (target.endsWith("/web-call/freeswitch-session")) return Response.json(sessionBody);
+    return Response.json({ status: "completed", transcript: REPLAY_TRANSCRIPT });
+  }) as typeof fetch;
+  const provider: CallProvider = liveCallProvider({ apiKey: "bn-test", agentId: "agent-1" }, send);
+  const interview = { provider, model: replayCalls.model, webhookSecret: "a-long-enough-webhook-secret" };
+
+  it("places the call with the call id as the session, refuses quiet hours, and reads the result when polled", async () => {
+    const app = await make(interview);
+    try {
+      await profile(app);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-30T21:30:00Z")); // 03:00 in India
+      expect((await startPhone(app)).statusCode).toBe(409);
+      expect(calls).toEqual([]);
+      vi.setSystemTime(new Date("2026-11-30T06:30:00Z")); // noon in India
+      const { id } = (await startPhone(app)).json();
+      expect(calls).toEqual(["POST /call"]);
+      expect((await status(app, id)).json()).toMatchObject({ status: "done" });
+      expect(calls).toEqual(["POST /call", "GET /executions/exec-1"]);
+      expect((await status(app, id)).json().status).toBe("done");
+      expect(calls).toHaveLength(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("lets a browser call finish through the webhook, and rejects a wrong secret", async () => {
+    const app = await make(interview);
+    try {
+      await profile(app);
+      expect((await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: A, payload: { consent: false } })).statusCode).toBe(400);
+      const { id } = (await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: A, payload: { consent: true } })).json();
+      expect((await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: B })).statusCode).toBe(404);
+      const session = await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: A });
+      expect(session.json()).toEqual({ wss_url: "wss://example.invalid" });
+      expect((await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: A })).statusCode).toBe(200);
+      const hook = (secret: string, payload: unknown) => app.inject({ method: "POST", url: `/v1/onboarding/call/webhook/${secret}`, payload: payload as object });
+      const finished = { id: "exec-9", status: "completed", transcript: REPLAY_TRANSCRIPT, context_details: { session: id } };
+      expect((await hook("wrong-secret-of-the-same-size", finished)).statusCode).toBe(404);
+      expect((await status(app, id)).json().status).toBe("calling");
+      expect((await hook("a-long-enough-webhook-secret", { ...finished, status: "in-progress" })).statusCode).toBe(200);
+      expect((await status(app, id)).json().status).toBe("calling");
+      expect((await hook("a-long-enough-webhook-secret", finished)).statusCode).toBe(200);
+      expect((await status(app, id)).json()).toMatchObject({ channel: "web", status: "done" });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("finds a browser call by the run id in its session and reads the result by polling", async () => {
+    sessionBody = { run_id: "exec-7", wss_url: "wss://example.invalid" };
+    const app = await make(interview);
+    try {
+      await profile(app);
+      const { id } = (await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: A, payload: { consent: true } })).json();
+      expect((await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: A })).json().run_id).toBe("exec-7");
+      expect((await app.inject({ method: "POST", url: `/v1/onboarding/call/${id}/session`, headers: A })).statusCode).toBe(409);
+      expect((await status(app, id)).json()).toMatchObject({ channel: "web", status: "done" });
+      expect(calls.at(-1)).toBe("GET /executions/exec-7");
+    } finally {
+      sessionBody = { wss_url: "wss://example.invalid" };
+      await app.close();
+    }
+  });
+
+  it("fails a call that was not answered or where the owner said nothing", async () => {
+    const quiet = (async (url: string | URL | Request) => String(url).endsWith("/call") ? Response.json({ execution_id: "e", status: "queued" })
+      : Response.json({ status: quiet.next, transcript: "assistant: Namaste\n" })) as typeof fetch & { next: string };
+    quiet.next = "no-answer";
+    const app = await make({ ...interview, provider: liveCallProvider({ apiKey: "k", agentId: "a" }, quiet) });
+    try {
+      await profile(app);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-30T06:30:00Z"));
+      const first = (await startPhone(app)).json().id;
+      expect((await status(app, first)).json()).toMatchObject({ status: "failed", error: expect.stringMatching(/wasn’t answered/) });
+      quiet.next = "completed";
+      const second = (await startPhone(app)).json().id;
+      expect((await status(app, second)).json()).toMatchObject({ status: "failed", error: expect.stringMatching(/didn’t hear enough/) });
+      expect((await app.inject({ url: "/v1/business/profile", headers: A })).json().fieldSources.offerings).not.toBe("interview");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("call records in SQL", () => {
+  it("lets exactly one request process a finished call and counts the day's calls", async () => {
+    const lite = new PGlite();
+    try {
+      const db = pgliteClient(lite as never);
+      await db.query("create table projects (id text primary key, name text)");
+      await db.query("insert into projects values ('project-a', 'a'), ('project-b', 'b')");
+      const calls = new SqlCalls(db);
+      const call = await calls.create("project-a", "phone");
+      await calls.create("project-b", "web");
+      expect(await calls.get("project-b", call.id)).toBeNull();
+      await calls.setExecution(call.id, "exec-1");
+      expect((await calls.byExecution("exec-1"))?.id).toBe(call.id);
+      expect(await calls.claim(call.id)).toBe(true);
+      expect(await calls.claim(call.id)).toBe(false);
+      await db.query("update onboarding_calls set updated_at = now() - interval '2 minutes'");
+      expect(await calls.claim(call.id)).toBe(true);
+      await calls.finish(call.id, "done", ["audience"]);
+      expect(await calls.claim(call.id)).toBe(false);
+      expect(await calls.get("project-a", call.id)).toMatchObject({ status: "done", applied: ["audience"], executionId: "exec-1" });
+      expect([await calls.countToday("project-a"), await calls.countToday()]).toEqual([1, 2]);
+      expect(await new MemoryCalls().countToday()).toBe(0);
+    } finally {
+      await lite.close();
+    }
+  });
+});
