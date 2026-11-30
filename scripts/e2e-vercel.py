@@ -25,7 +25,7 @@ with sync_playwright() as playwright:
         response = page.goto(f"{base_url}/app")
         assert response and response.ok
         expect(page.get_by_label("What caught your attention?")).to_be_visible()
-        page.get_by_role("button", name="Use the sample sunscreen ad").click()
+        page.get_by_role("button", name="The sample sunscreen ad").click()
         page.get_by_label("What caught your attention?").fill(
             "Find similar Indian sunscreen ads and see if customers complain about white cast."
         )
