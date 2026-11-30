@@ -57,7 +57,7 @@ source of truth; whatever executes the job only reports into it. That makes a re
 exactly as stale research runs are already closed.
 
 **Phase A (tonight, no new infrastructure): run the job inside a dedicated Vercel function** with its own `maxDuration`. Section 4 shows this works for reels.
-The function records progress in the `jobs` row and finishes with `waitUntil` so the request can return at once.
+The function records progress in the `jobs` row and finishes with `waitUntil` so the request can return at once. **Built (RENDER-01, 2026-11-30):** see `docs/render.md`; the job table is `render_jobs`.
 
 **Phase B (before the finale, when video clips or concurrency arrive): one worker container plus Redis.**
 - *Why Redis now:* the owner can provide one, and it fixes two real weaknesses at once: a **queue** (BullMQ) for the worker, and **pub/sub for progress events**, because Server-Sent Events do not fan out across serverless instances today (a known limit; the web app polls as a fallback).

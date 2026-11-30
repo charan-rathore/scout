@@ -33,6 +33,10 @@ import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
+import { registerRenderRoutes, type RenderLimits, type RenderTools } from "./render-routes.js";
+import { MemoryRenders, type RenderRepo } from "./renders.js";
+import type { ObjectStore } from "./object-store.js";
+import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
@@ -96,6 +100,11 @@ export interface AppDeps {
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
   storyboardImages?: StoryboardImages;
+  /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
+  render?: {
+    renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
+    silentVoice?: boolean; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
+  };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
   /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
@@ -375,12 +384,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const stills = deps.storyboardImages ?? new MemoryStoryboardImages();
   await registerImageRoutes(app, {
     project,
     enterRun,
     storyboards,
-    images: deps.storyboardImages ?? new MemoryStoryboardImages(),
+    images: stills,
     generation: deps.imageGeneration,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
+
+  await registerRenderRoutes(app, {
+    project,
+    storyboards,
+    images: stills,
+    renders: deps.render?.renders ?? new MemoryRenders(),
+    objects: deps.render?.objects,
+    speak: deps.render?.speak,
+    silentVoice: deps.render?.silentVoice ?? false,
+    background: deps.background,
+    limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
+    tools: deps.render?.tools,
+    renderer: deps.render?.renderer,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },

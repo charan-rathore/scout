@@ -56,6 +56,9 @@ const Env = z.object({
   BOLNA_WEBHOOK_SECRET: z.string().min(16).optional(),
   ONBOARDING_CALLS_PER_PROJECT_PER_DAY: z.coerce.number().int().min(1).default(2),
   ONBOARDING_CALLS_PER_DAY: z.coerce.number().int().min(1).default(20),
+  /** Video renders (each makes voice-over calls and a few CPU-minutes of ffmpeg). Per workspace and in total, per day. */
+  RENDER_PER_PROJECT_PER_DAY: z.coerce.number().int().min(1).default(3),
+  RENDER_PER_DAY: z.coerce.number().int().min(1).default(10),
   TRUST_PROXY: z.enum(["on", "off"]).default("off"),
   /** Phone channel: signs per-call session tokens. Unset = no /v1/phone routes. Use 32+ random characters. */
   PHONE_SESSION_SECRET: z.string().min(16).optional(),

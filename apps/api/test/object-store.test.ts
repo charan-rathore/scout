@@ -54,6 +54,13 @@ describe("object stores", () => {
       await store.delete("stills/p/s/1-x.png");
       expect(await store.get("stills/p/s/1-x.png")).toBeNull();
       expect(seen.every((line) => line.endsWith(" signed"))).toBe(true);
+      const link = new URL(await store.signedUrl!("reels/p/s/reel.mp4", 600, { contentType: "video/mp4", downloadAs: "reel.mp4" }));
+      expect(link.pathname).toBe("/scout-media/reels/p/s/reel.mp4");
+      expect(link.searchParams.get("X-Amz-Expires")).toBe("600");
+      expect(link.searchParams.get("X-Amz-Signature")).toMatch(/^[a-f0-9]{64}$/);
+      expect(link.searchParams.get("response-content-type")).toBe("video/mp4");
+      expect(link.searchParams.get("response-content-disposition")).toBe('attachment; filename="reel.mp4"');
+      expect(seen).toHaveLength(4);
       expect(seen.map((line) => line.split(" ")[0])).toEqual(["PUT", "GET", "DELETE", "GET"]);
     } finally {
       server.close();

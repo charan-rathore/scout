@@ -4,6 +4,8 @@ export interface ObjectStore {
   /** The object's bytes, or null when no object has that key. */
   get(key: string): Promise<Buffer | null>;
   delete(key: string): Promise<void>;
+  /** A short-lived link the browser can fetch directly, so a large video need not pass through the API. Absent for stores that cannot sign. */
+  signedUrl?(key: string, ttlSeconds: number, opts?: { contentType?: string; downloadAs?: string }): Promise<string>;
 }
 
 /** In-process store for tests. */
@@ -32,6 +34,7 @@ export interface R2Config {
 /** Cloudflare R2 through its S3-compatible API. The SDK loads only when R2 is configured, so replay and local runs never pay for it. */
 export async function r2ObjectStore(c: R2Config): Promise<ObjectStore> {
   const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = await import("@aws-sdk/client-s3");
+  const { getSignedUrl } = await import("@aws-sdk/s3-request-presigner");
   const s3 = new S3Client({
     region: "auto",
     endpoint: c.endpoint,
@@ -59,6 +62,12 @@ export async function r2ObjectStore(c: R2Config): Promise<ObjectStore> {
     },
     async delete(Key) {
       await s3.send(new DeleteObjectCommand({ Bucket, Key }));
+    },
+    signedUrl(Key, ttlSeconds, opts) {
+      return getSignedUrl(s3, new GetObjectCommand({
+        Bucket, Key, ResponseContentType: opts?.contentType,
+        ResponseContentDisposition: opts?.downloadAs ? `attachment; filename="${opts.downloadAs}"` : undefined,
+      }), { expiresIn: ttlSeconds });
     },
   };
 }

@@ -11,7 +11,8 @@ import { Accounts } from "./accounts.js";
 import type { GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
-import { r2ObjectStore } from "./object-store.js";
+import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
+import { SqlRenders } from "./renders.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 
@@ -115,6 +116,17 @@ export async function bootstrap(o: BootstrapOptions) {
     profiles,
     storyboards,
     interview,
+    render: {
+      renders: sql ? new SqlRenders(sql.db) : undefined,
+      // Reels live in R2. With no database at all (a local run) they stay in memory; a hosted server without R2 reports rendering as unavailable.
+      objects: objects ?? (sql ? undefined : new MemoryObjectStore()),
+      speak: aiStack.ai && (async (text, language) => {
+        const spoken = await aiStack.ai!.speak(text, language);
+        return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
+      }),
+      silentVoice: cfg.SCOUT_MODE === "replay",
+      limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
+    },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && cfg.GEMINI_API_KEY ? {
