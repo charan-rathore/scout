@@ -8,6 +8,10 @@ import { businessSetupHref, setupDestination } from "../lib/workflow";
 import "../styles/workflow.css";
 
 const selectionKey = "scout.workspace";
+/** Set by "See a demo workspace" on the sign-in page; the demo is read-only and needs no account. */
+const demoKey = "scout.demo";
+const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
+function setDemo(on: boolean) { try { if (on) sessionStorage.setItem(demoKey, "on"); else sessionStorage.removeItem(demoKey); } catch { /* storage disabled */ } }
 const accountPage = "/app/account";
 type SignedIn = Extract<AccountSession, { signedIn: true }>;
 export const AccountControls = createContext<ReactNode>(null);
@@ -157,6 +161,18 @@ export function AccountGate({ children }: { children: ReactNode }) {
           location.replace(`${signIn ? "/app" : "/app/profile"}${location.search}`);
           return;
         }
+        // "See the demo" on the landing page: straight into the read-only demo workspace
+        if (signIn && result.enabled && !result.signedIn && result.demo && new URLSearchParams(location.search).get("demo") === "1") {
+          setDemo(true);
+          location.replace("/app");
+          return;
+        }
+        if (result.enabled && !result.signedIn && result.demo && inDemo() && !signIn && !managing && !role) {
+          openWorkspace(result.demo, null);
+          setWorkspace(result.demo);
+          setSession(result);
+          return;
+        }
         const signedIn = result.enabled && result.signedIn;
         const selected = signedIn ? selectWorkspace(result.workspaces) : undefined;
         openWorkspace(selected, signedIn ? result.accountType : undefined);
@@ -205,10 +221,22 @@ export function AccountGate({ children }: { children: ReactNode }) {
     const failed = returnTo.searchParams.get("signin") === "failed";
     returnTo.searchParams.delete("signin");
     const login = `/v1/auth/google?${new URLSearchParams({ returnTo: returnTo.pathname + returnTo.search })}`;
+    if (session.demo && workspace && inDemo() && !signIn) {
+      const demoControls = <div className="demo-pill">
+        <span>Demo · {session.demo.name} · read-only</span>
+        <a className="btn btn-primary" href="/app/sign-in" onClick={() => setDemo(false)}>Sign in</a>
+      </div>;
+      return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
+    }
     return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
       <p>Continue with Google to create an account or open your workspace.</p>
       {failed && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
-      <a className="btn btn-primary" href={login}>Continue with Google</a>
+      <a className="btn btn-primary" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      {session.demo && <>
+        <p className="demo-or">or look around first</p>
+        <a className="btn btn-quiet" href="/app" onClick={() => setDemo(true)}>See a demo workspace</a>
+        <p className="demo-note">A real business set up in Scout: its profile, research, storyboard, images and video. Read-only, no account needed.</p>
+      </>}
     </div></AccountScreen>;
   }
 

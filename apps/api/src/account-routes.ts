@@ -44,7 +44,7 @@ async function exchange(config: GoogleAuthConfig, code: string, verifier: string
   return user.is_anonymous ? undefined : user.id;
 }
 
-export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthConfig, accounts?: Accounts, send = fetch) {
+export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthConfig, accounts?: Accounts, send = fetch, demoProject?: string) {
   const origin = config ? new URL(config.origin).origin : "";
   const secure = origin.startsWith("https:");
   const prefix = secure ? "__Host-" : "";
@@ -60,7 +60,9 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     privateReply(reply);
     if (!config || !accounts) return { enabled: false };
     const userId = await identify(req);
-    return userId ? { enabled: true, signedIn: true, ...await accounts.list(userId) } : { enabled: true, signedIn: false };
+    if (userId) return { enabled: true, signedIn: true, ...await accounts.list(userId) };
+    const demo = demoProject ? await accounts.summary(demoProject) : undefined;
+    return { enabled: true, signedIn: false, ...(demo ? { demo } : {}) };
   });
   if (!config || !accounts) return undefined;
 

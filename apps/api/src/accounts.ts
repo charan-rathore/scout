@@ -72,6 +72,13 @@ export class Accounts {
     return { accountType: accounts[0]?.account_type ?? null, agencyName: accounts[0]?.agency_name ?? null, workspaces };
   }
 
+  /** The public summary of one workspace (no members, no owner): what the demo shows on the sign-in page. */
+  async summary(projectId: string) {
+    const { rows } = await this.db.query<Omit<Workspace, "role">>(`select p.id as "projectId", p.name, w.source_link as "sourceLink", w.language, w.goal
+      from projects p join scout_workspaces w on w.project_id = p.id where p.id = $1`, [projectId]);
+    return rows[0];
+  }
+
   async role(userId: string, projectId: string) {
     if (!scopedProject.test(projectId)) return undefined;
     const { rows } = await this.db.query<{ role: Workspace["role"] }>("select role from project_members where user_id = $1 and project_id = $2", [userId, projectId]);

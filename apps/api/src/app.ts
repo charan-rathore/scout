@@ -89,6 +89,8 @@ export interface AppDeps {
   aiLimits?: Limits;
   /** Let signed-out callers use /v1/ai/* (only ever with aiLimits set), so keyless Docker installs can borrow this server's speech and understanding. */
   publicAi?: boolean;
+  /** A workspace signed-out visitors may read (GET only) as a demo. */
+  demoProject?: string;
   /** Per-visitor limits on starting or revising an investigation (each can spend provider credits). Absent = unlimited. */
   runLimits?: Limits;
   /** A run still open after this long is closed as failed (a killed serverless function never finishes it). Default 2 minutes. */
@@ -184,7 +186,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   if (deps.auth && !deps.accounts) throw new Error("Google sign-in needs the workspace account store.");
-  const browserAuth = registerAccountRoutes(app, deps.auth, deps.accounts, deps.authFetch);
+  const browserAuth = registerAccountRoutes(app, deps.auth, deps.accounts, deps.authFetch, deps.demoProject);
   const scopes = new WeakMap<FastifyRequest, string>();
   const readProject = (req: FastifyRequest) => {
     const p = ProjectHeader.safeParse(req.headers["x-scout-project"] ?? "demo");
@@ -236,8 +238,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return;
     }
     const userId = await browserAuth.identify(req);
-    if (!userId) throw new HttpError(401, "unauthorized", "Sign in to continue.");
     const reading = req.method === "GET" || req.method === "HEAD";
+    if (!userId && deps.demoProject && projectId === deps.demoProject) {
+      // The demo workspace: anyone may look, nobody signed out may change it.
+      if (!reading) throw new HttpError(403, "unauthorized", "This is a read-only demo. Sign in to make your own workspace.");
+      scopes.set(req, projectId);
+      return;
+    }
+    if (!userId) throw new HttpError(401, "unauthorized", "Sign in to continue.");
     if (!reading && req.headers.origin !== browserAuth.origin) throw new HttpError(403, "unauthorized", "Open Scout to make changes.");
     const role = await deps.accounts!.role(userId, projectId);
     if (!role || (!reading && role === "viewer")) throw new HttpError(403, "unauthorized", "You do not have access to this workspace.");
