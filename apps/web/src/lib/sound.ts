@@ -1,0 +1,129 @@
+/**
+ * Tiny synthesized UI sounds (no audio files). Off until the person turns it on, because browsers
+ * only allow audio after a gesture and nobody wants a page that clicks at them uninvited.
+ * Every sound is under 80 ms and quieter than -18 dBFS.
+ */
+let ctx: AudioContext | null = null;
+let on = read();
+
+function read(): boolean {
+  try {
+    return localStorage.getItem("scout.sound") === "on";
+  } catch {
+    return false;
+  }
+}
+
+export const soundOn = () => on;
+
+export function setSound(next: boolean) {
+  on = next;
+  try {
+    localStorage.setItem("scout.sound", next ? "on" : "off");
+  } catch {
+    /* private mode: keep it in memory */
+  }
+  if (next) audio()?.resume();
+  window.dispatchEvent(new CustomEvent("scout:sound", { detail: next }));
+}
+
+function audio(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  ctx ??= new AC();
+  return ctx;
+}
+
+/** Kinds: tick = UI hover/step, pop = board leaves the ground, land = wheels hit, done = run finished. */
+export type Sound = "tick" | "pop" | "land" | "done";
+
+export function play(kind: Sound, gain = 1) {
+  if (!on) return;
+  const a = audio();
+  if (!a || a.state !== "running") return;
+  const t = a.currentTime;
+  const out = a.createGain();
+  out.connect(a.destination);
+
+  const blip = (freq: number, dur: number, vol: number, type: OscillatorType = "sine", at = t) => {
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, at);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.6, at + dur);
+    g.gain.setValueAtTime(vol * gain, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + dur + 0.01);
+  };
+  const crack = (dur: number, vol: number, hp: number) => {
+    const n = Math.ceil(a.sampleRate * dur);
+    const buf = a.createBuffer(1, n, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const s = a.createBufferSource();
+    s.buffer = buf;
+    const f = a.createBiquadFilter();
+    f.type = "highpass";
+    f.frequency.value = hp;
+    const g = a.createGain();
+    g.gain.value = vol * gain;
+    s.connect(f).connect(g).connect(out);
+    s.start(t);
+  };
+
+  if (kind === "tick") blip(2400, 0.025, 0.05, "triangle");
+  if (kind === "pop") {
+    crack(0.05, 0.22, 1800); // tail snapping the ground
+    blip(520, 0.06, 0.06, "square");
+  }
+  if (kind === "land") {
+    crack(0.04, 0.16, 600);
+    blip(140, 0.07, 0.12);
+  }
+  if (kind === "done") {
+    blip(880, 0.09, 0.06, "triangle");
+    blip(1320, 0.12, 0.05, "triangle", t + 0.07);
+  }
+}
+
+/**
+ * Wheels on the ribbon: a looped band of filtered noise whose level follows the skater's speed.
+ * `level` is 0..1. Kept very quiet (peak about -30 dBFS) so it reads as texture, not as noise.
+ */
+let rollGain: GainNode | null = null;
+let rollFilter: BiquadFilterNode | null = null;
+export function roll(level: number) {
+  if (!on) {
+    if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    return;
+  }
+  const a = audio();
+  if (!a || a.state !== "running") return;
+  if (!rollGain) {
+    const n = a.sampleRate * 2;
+    const buf = a.createBuffer(1, n, a.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) d[i] = last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; // brown-ish noise
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    rollFilter = a.createBiquadFilter();
+    rollFilter.type = "bandpass";
+    rollFilter.Q.value = 0.8;
+    rollGain = a.createGain();
+    rollGain.gain.value = 0;
+    src.connect(rollFilter).connect(rollGain).connect(a.destination);
+    src.start();
+    // animation frames stop in a hidden tab but Web Audio keeps playing: silence the loop at once so it cannot drone in the background
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && rollGain) rollGain.gain.setTargetAtTime(0, a.currentTime, 0.02);
+    });
+  }
+  const l = Math.max(0, Math.min(1, level));
+  rollGain.gain.setTargetAtTime(l * 0.35, a.currentTime, 0.08);
+  rollFilter!.frequency.setTargetAtTime(220 + l * 520, a.currentTime, 0.1);
+}

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
-import { createCreature } from "./creature";
-
-/** A koi in cream and marigold, swimming across the rani-pink set. */
-const KOI = { body: ["#fff6ea", "#ffd9b8"] as [string, string], fin: "rgba(255,246,234,0.55)", spots: "#ff8a1f", eye: "#141414", trail: [255, 194, 51] as [number, number, number], shadow: "rgba(110,0,40,0.35)" };
+import { play, roll } from "../lib/sound";
+import { createSkater, restPose, trick, type Pose } from "./skater-rig";
 
 /**
  * The story as a camera move over one research canvas (think Figma, but filmed).
@@ -40,6 +38,8 @@ const RIBBON = "2 OF 4 SEARCHES ✶ 1 REUSED ✶ CUSTOMER RESEARCH RETAINED ✶ 
 const SAY = "Yeh opening interesting hai. Find similar Indian sunscreen ads and check if customers complain about white cast.";
 
 type Card = { id: string; x: number; y: number; r: number; kind: "ad" | "post" | "pattern" | "hyp"; title: string; meta: string; fate?: "out" | "new" | "kept" };
+/** What a card's receipt says when you hover it: where it came from and how Scout got it. */
+const RECEIPT: Record<Card["kind"], string> = { ad: "Meta Ad Library · via Treg · 18:04", post: "Reddit search · via Treg · 18:04", pattern: "Counted by Scout from 4 posts", hyp: "Scout's suggestion, labelled as one" };
 const CARDS: Card[] = [
   { id: "a1", x: 900, y: -470, r: -2.2, kind: "ad", title: "Invisible in 10 seconds", meta: "Kesari Skin · ₹349" },
   { id: "a2", x: 1170, y: -470, r: 1.4, kind: "ad", title: "No ghost face. Ever.", meta: "Sunveil · ₹549", fate: "out" },
@@ -74,19 +74,19 @@ export function CameraStory() {
   const section = useRef<HTMLElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const koi = useRef<HTMLCanvasElement>(null);
+  const rider = useRef<SVGGElement>(null);
+  const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
   const [typed, setTyped] = useState(0);
 
   useEffect(() => {
-    if (!koi.current) return;
-    const c = createCreature(koi.current, { reduced, palette: KOI });
-    return () => c.destroy();
-  }, [reduced]);
-
-  useEffect(() => {
-    const sec = section.current, wd = world.current, gr = grid.current;
-    if (!sec || !wd || !gr) return;
+    const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
+    if (!sec || !wd || !gr || !rg) return;
+    const skate = createSkater(rg);
+    const track = rideTrack(document.getElementById("ribbon-path") as unknown as SVGPathElement | null);
+    const sk = new Damped([KEYS[0]!.x]);
+    const pose: Pose = restPose();
+    let pushPhase = -1, facing = 1, trickKind: "ollie" | "kickflip" | null = null, trickAt = 0, popped = false, landed = false;
     const n = KEYS.length - 1;
     const pts = KEYS.map((k) => ({ x: k.x, y: k.y }));
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
@@ -125,14 +125,50 @@ export function CameraStory() {
       const g = 28 * z;
       gr.style.backgroundSize = `${g}px ${g}px`;
       gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
-      if (ch !== lastCh) setChapter((lastCh = ch));
+      // the skater rides the ribbon, chasing a spot just ahead of the camera's centre
+      if (track) {
+        const want = x + ((innerWidth > 900 ? 0.7 : 0.5) * innerWidth - ax) / z;
+        if (reduced) sk.snap([want]);
+        else sk.step([want], 0.55, dt);
+        const sx = sk.x[0]!, speed = sk.v[0]!;
+        const at = track(sx);
+        if (Math.abs(speed) > 45) facing = speed > 0 ? 1 : -1;
+        Object.assign(pose, restPose());
+        pose.lean = 0.1 + clamp(Math.abs(speed) / 1400, 0, 0.22);
+        pose.wheel = (pose.wheel + (speed * dt) / 5) % (Math.PI * 2);
+        if (trickKind) {
+          const tr = trick(trickKind, now - trickAt);
+          if (tr.popped && !popped) (popped = true), play("pop");
+          if (tr.landed && !landed) (landed = true), play("land");
+          if (tr.done) trickKind = null;
+          else Object.assign(pose, { crouch: tr.crouch, air: tr.air, pitch: tr.pitch, flip: tr.flip, feetUp: tr.feetUp, swing: tr.swing });
+        } else if (!reduced && Math.abs(speed) > 160) {
+          pushPhase = (pushPhase < 0 ? 0 : pushPhase + dt * 1.5) % 1;
+          pose.push = pushPhase;
+        } else pushPhase = -1;
+        skate.pose(pose);
+        rg.setAttribute("transform", `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.deg.toFixed(2)}) scale(${(1.6 * facing).toFixed(2)} 1.6)`);
+        roll(reduced || trickKind ? 0 : clamp(Math.abs(speed) / 900));
+      }
+      if (ch !== lastCh) {
+        if (lastCh >= 0 && ch > lastCh && !reduced) {
+          trickKind = ch === 3 ? "kickflip" : "ollie";
+          trickAt = now;
+          popped = landed = false;
+        }
+        setChapter((lastCh = ch));
+      }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
       const tc = Math.round(t * SAY.length);
       if (tc !== lastTyped) setTyped((lastTyped = tc));
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      roll(0);
+      skate.root.remove();
+    };
   }, [reduced]);
 
   const shows = (c: Card) => (c.fate === "new" ? chapter >= 3 : chapter >= 2);
@@ -145,7 +181,6 @@ export function CameraStory() {
     <section className="story" ref={section} aria-label="How Scout works, as one camera move" style={{ ["--spring" as string]: springEasing(13, 0.62, 0.9) }}>
       <div className="story-pin">
         <div className="story-grid" ref={grid} aria-hidden />
-        <canvas className="story-koi" ref={koi} aria-hidden />
         <div className="story-world" ref={world} data-ch={chapter} aria-hidden>
           {/* a ticker ribbon draped across the set, its text flowing along a Bézier (SVG textPath) */}
           <svg className="story-ribbon" width="1" height="1">
@@ -158,16 +193,18 @@ export function CameraStory() {
               </textPath>
             </text>
           </svg>
-          <svg className="story-threads" width="1" height="1">
-            <path pathLength={1} className={`th ${chapter >= 1 ? "on" : ""}`} d={fan(PLAYHEAD, { x: BUBBLE.x, y: BUBBLE.y + 40 }, 0.6)} />
-            {CARDS.filter((c) => c.fate !== "new").map((c, k) => (
-              <path key={c.id} pathLength={1} className={`th th-${c.kind} ${chapter >= 2 ? "on" : ""} ${state(c) === "out" ? "is-out" : ""}`} style={{ transitionDelay: `${k * 70}ms` }} d={fan({ x: BUBBLE.x + BUBBLE.w, y: BUBBLE.y + 40 }, anchor(c))} />
-            ))}
-            {CARDS.filter((c) => c.fate === "new").map((c, k) => (
-              <path key={c.id} pathLength={1} className={`th th-new ${chapter >= 3 ? "on" : ""}`} style={{ transitionDelay: `${300 + k * 90}ms` }} d={fan({ x: CHIP.x, y: CHIP.y + 30 }, { x: c.x + CW, y: c.y + CH / 2 })} />
-            ))}
-            {inBrief.map((c, k) => (
-              <path key={c.id} pathLength={1} className={`th th-brief ${chapter >= 4 ? "on" : ""}`} style={{ transitionDelay: `${k * 60}ms` }} d={fan(out(c), { x: BRIEF.x, y: BRIEF.y + 300 + k * 22 }, 0.55)} />
+          <svg className="story-threads" width="1" height="1" ref={threads}>
+            {[
+              { id: "say", cls: "", on: chapter >= 1, delay: 0, d: fan(PLAYHEAD, { x: BUBBLE.x, y: BUBBLE.y + 40 }, 0.6) },
+              ...CARDS.filter((c) => c.fate !== "new").map((c, k) => ({ id: c.id, cls: `th-${c.kind} ${state(c) === "out" ? "is-out" : ""}`, on: chapter >= 2, delay: k * 70, d: fan({ x: BUBBLE.x + BUBBLE.w, y: BUBBLE.y + 40 }, anchor(c)) })),
+              ...CARDS.filter((c) => c.fate === "new").map((c, k) => ({ id: c.id, cls: "th-new", on: chapter >= 3, delay: 300 + k * 90, d: fan({ x: CHIP.x, y: CHIP.y + 30 }, { x: c.x + CW, y: c.y + CH / 2 }) })),
+              ...inBrief.map((c, k) => ({ id: `b-${c.id}`, cls: "th-brief", on: chapter >= 4, delay: k * 60, d: fan(out(c), { x: BRIEF.x, y: BRIEF.y + 300 + k * 22 }, 0.55) })),
+            ].map((t, k) => (
+              <g key={t.id}>
+                <path pathLength={1} className={`th ${t.cls} ${t.on ? "on" : ""}`} style={{ transitionDelay: `${t.delay}ms` }} d={t.d} />
+                {/* a bead of light travelling along each live thread: evidence flowing, not a static chart */}
+                <path pathLength={1} className={`th-pulse ${t.cls} ${t.on ? "on" : ""}`} style={{ animationDelay: `${(k % 7) * -0.43}s` }} d={t.d} />
+              </g>
             ))}
           </svg>
 
@@ -186,6 +223,11 @@ export function CameraStory() {
             <span className={`w-pin ${chapter >= 0 ? "on" : ""}`} />
             <span className="w-reel-chip">Captured at 0:03</span>
           </div>
+
+          {/* the skater rides above the reel but under the evidence, so it never covers a card's words */}
+          <svg className="story-rider" width="1" height="1">
+            <g ref={rider} />
+          </svg>
 
           {/* 2. what you said */}
           <div className={`w-bubble ${chapter >= 1 ? "on" : ""}`} style={{ left: BUBBLE.x, top: BUBBLE.y, width: BUBBLE.w }}>
@@ -212,6 +254,7 @@ export function CameraStory() {
           {CARDS.map((c, k) => (
             <article
               key={c.id}
+              onPointerEnter={() => play("tick", 0.7)}
               className={`w-card w-${c.kind} ${shows(c) ? "on" : ""} ${state(c) ? `is-${state(c)}` : ""}`}
               style={{ left: c.x, top: c.y, width: CW, minHeight: CH, rotate: `${c.r}deg`, transitionDelay: shows(c) ? `${(c.fate === "new" ? 350 : 0) + k * 55}ms` : "0ms" }}
             >
@@ -223,6 +266,7 @@ export function CameraStory() {
               </span>
               <h4>{c.title}</h4>
               <span className="w-meta">{c.meta}</span>
+              <span className="w-rcpt">{RECEIPT[c.kind]}</span>
             </article>
           ))}
 
@@ -279,4 +323,33 @@ export function CameraStory() {
       </ol>
     </section>
   );
+}
+
+/**
+ * Samples the ribbon once into a table and returns a lookup by world x: the point on the
+ * ribbon's top edge (offset along the normal by half the band width) and the slope there.
+ */
+function rideTrack(path: SVGPathElement | null) {
+  if (!path || typeof path.getTotalLength !== "function") return null;
+  const len = path.getTotalLength();
+  const N = 480, half = 27;
+  const rows: Array<{ x: number; y: number; deg: number }> = [];
+  for (let i = 0; i <= N; i++) {
+    const a = path.getPointAtLength((len * i) / N);
+    const b = path.getPointAtLength(Math.min(len, (len * i) / N + 2));
+    const tx = b.x - a.x, ty = b.y - a.y, m = Math.hypot(tx, ty) || 1;
+    rows.push({ x: a.x + (ty / m) * half, y: a.y + (-tx / m) * half, deg: (Math.atan2(ty, tx) * 180) / Math.PI });
+  }
+  return (wx: number) => {
+    let lo = 0, hi = rows.length - 1;
+    if (wx <= rows[0]!.x) return rows[0]!;
+    if (wx >= rows[hi]!.x) return rows[hi]!;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid]!.x < wx) lo = mid;
+      else hi = mid;
+    }
+    const A = rows[lo]!, B = rows[hi]!, t = (wx - A.x) / (B.x - A.x || 1);
+    return { x: wx, y: A.y + (B.y - A.y) * t, deg: A.deg + (B.deg - A.deg) * t };
+  };
 }
