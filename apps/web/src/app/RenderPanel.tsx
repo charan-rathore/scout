@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react";
+import type { Storyboard } from "@scout/contracts";
+import { api, type RenderJobView, type RenderState } from "../lib/api";
+
+const POLL_MS = 2000;
+type Media = { reel: string; poster: string; download: string };
+
+/** Approve the storyboard, then turn it into a video. Approval needs a still for every shot, so the video is exactly what was reviewed. */
+export function RenderPanel({ board, ready }: { board: Storyboard; ready: number[] | undefined }) {
+  const [state, setState] = useState<RenderState>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [media, setMedia] = useState<{ job: string; urls: Media }>();
+  const id = board.investigationId;
+  const job = state?.job;
+  const active = job?.status === "queued" || job?.status === "running";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.renderState(id, board.id, controller.signal).then(setState, () => undefined);
+    return () => controller.abort();
+  }, [id, board.id]);
+
+  useEffect(() => {
+    if (!job || !active) return;
+    const controller = new AbortController();
+    const timer = setInterval(() => {
+      api.renderJob(id, board.id, job.id, controller.signal).then(({ job: next }) => {
+        if (!controller.signal.aborted) setState((current) => current && { ...current, job: next });
+      }, () => undefined);
+    }, POLL_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [id, board.id, job?.id, active]);
+
+  useEffect(() => {
+    if (!job || job.status !== "done" || media?.job === job.id) return;
+    let revoke: string[] = [];
+    let cancelled = false;
+    (async () => {
+      const { links } = await api.renderLinks(id, board.id, job.id);
+      let urls: Media;
+      if (links) {
+        urls = links;
+      } else {
+        const [reel, poster] = await Promise.all([api.renderFile(id, board.id, job.id, "reel.mp4"), api.renderFile(id, board.id, job.id, "poster.jpg")]);
+        const made = [URL.createObjectURL(reel), URL.createObjectURL(poster)];
+        revoke = made;
+        urls = { reel: made[0]!, poster: made[1]!, download: made[0]! };
+      }
+      if (cancelled) revoke.forEach((url) => URL.revokeObjectURL(url));
+      else setMedia({ job: job.id, urls });
+    })().catch(() => !cancelled && setError("Scout couldn’t load the finished video. Reload to try again."));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, board.id, job?.id, job?.status, media?.job]);
+
+  async function act(work: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!state) return null;
+  const allReady = ready !== undefined && board.shots.every((shot) => ready.includes(shot.n));
+  const finished = job?.status === "done" && media?.job === job.id ? media.urls : undefined;
+
+  return (
+    <section className="render-panel" aria-labelledby="render-title">
+      <h2 id="render-title">Video</h2>
+      {!state.approvedAt && (
+        <>
+          <p>{allReady
+            ? "Happy with the script and the images? Approve this storyboard to make the video from exactly what you see here."
+            : "Generate an image for every shot, then approve the storyboard to make the video."}</p>
+          <button className="btn btn-primary" disabled={!allReady || busy}
+            onClick={() => void act(async () => setState(await api.approveStoryboard(id, board.id)))}>{busy ? "Approving…" : "Approve storyboard"}</button>
+        </>
+      )}
+      {state.approvedAt && !state.available && <p>Storyboard approved. Video rendering isn’t set up on this server yet.</p>}
+      {state.approvedAt && state.available && !job && (
+        <>
+          <p className="creative-feedback" role="status">Storyboard approved.</p>
+          <button className="btn btn-primary" disabled={busy}
+            onClick={() => void act(async () => { const { job: started } = await api.startRender(id, board.id); setState({ ...state, job: started }); })}>{busy ? "Starting…" : "Generate video"}</button>
+        </>
+      )}
+      {active && <Progress job={job} />}
+      {job?.status === "failed" && (
+        <>
+          <p className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</p>
+          <button className="btn btn-primary" disabled={busy}
+            onClick={() => void act(async () => { const { job: started } = await api.startRender(id, board.id); setState({ ...state, job: started }); })}>{busy ? "Starting…" : "Try again"}</button>
+        </>
+      )}
+      {job?.status === "done" && !finished && <p role="status">Loading your video…</p>}
+      {finished && (
+        <>
+          <video className="render-video" controls playsInline preload="metadata" poster={finished.poster} src={finished.reel} />
+          <div className="creative-actions">
+            <a className="btn btn-primary" href={finished.download} download="scout-reel.mp4">Download video</a>
+            <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
+          </div>
+        </>
+      )}
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function Progress({ job }: { job: RenderJobView }) {
+  return (
+    <div role="status">
+      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} This takes about a minute.</p>
+      <progress max={100} value={job.progress} aria-label="Video progress" />
+    </div>
+  );
+}

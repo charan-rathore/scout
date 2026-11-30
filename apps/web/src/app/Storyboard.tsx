@@ -5,6 +5,7 @@ import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
+import { RenderPanel } from "./RenderPanel";
 
 const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -158,6 +159,7 @@ export function StoryboardPage() {
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
             {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
+            {current && <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 

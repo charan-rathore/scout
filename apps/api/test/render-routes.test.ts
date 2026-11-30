@@ -1,0 +1,228 @@
+import { PGlite } from "@electric-sql/pglite";
+import { Storyboard } from "@scout/contracts";
+import { ReplayProvider } from "@scout/research";
+import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildApp, MemoryCaptures } from "../src/app.js";
+import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
+import { RenderError, type RenderInput, type RenderResult } from "../src/render.js";
+import { MemoryRenders, SqlRenders } from "../src/renders.js";
+import { MemoryStoryboardImages } from "../src/storyboard-images.js";
+import { MemoryStoryboards } from "../src/storyboards.js";
+
+const A = { "x-scout-project": "project-a" };
+const B = { "x-scout-project": "project-b" };
+const base = "/v1/investigations/inv-1/storyboards/sb-1";
+const tools = { ffmpeg: "ffmpeg", fontsDir: "fonts" };
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yWnkAAAAASUVORK5CYII=", "base64");
+const board = Storyboard.parse({
+  id: "sb-1", projectId: "project-a", investigationId: "inv-1", revision: 1, profileId: "bp-1", title: "Chai", idea: "", language: "hi-IN",
+  createdAt: "2026-11-30T01:00:00Z", grounding: { verified: 0, dropped: 0 },
+  shots: [1, 2, 3].map((n) => ({ n, beat: "hook", seconds: 3, visual: `Shot ${n}`, voiceover: "चाय" })),
+});
+const output = (): RenderResult => ({ reel: Buffer.from("....ftypmp42 reel"), poster: Buffer.from("poster"), durationSeconds: 30 });
+
+async function make(opts: { shots?: number[]; render?: NonNullable<Parameters<typeof buildApp>[0]["render"]> } = {}) {
+  const storyboards = new MemoryStoryboards();
+  await storyboards.put(board);
+  const images = new MemoryStoryboardImages();
+  for (const shot of opts.shots ?? [1, 2, 3]) {
+    const key = { projectId: "project-a", storyboardId: "sb-1", shot };
+    await images.save(key, (await images.claim(key))!, { mimeType: "image/png", bytes: png });
+  }
+  const objects = new MemoryObjectStore();
+  const app = await buildApp({
+    rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+    provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
+    storyboards, storyboardImages: images, render: { objects, tools, renderer: async () => output(), ...opts.render },
+  });
+  return { app, objects };
+}
+type App = Awaited<ReturnType<typeof make>>["app"];
+const get = (app: App, url: string, headers = A) => app.inject({ url: `${base}${url}`, headers });
+const post = (app: App, url: string, headers = A) => app.inject({ method: "POST", url: `${base}${url}`, headers });
+const settled = async (app: App, id: string) => {
+  await vi.waitFor(async () => expect(["done", "failed"]).toContain((await get(app, `/render/${id}`)).json().job.status));
+  return (await get(app, `/render/${id}`)).json().job;
+};
+
+afterEach(() => vi.useRealTimers());
+
+describe("approving a storyboard", () => {
+  it("needs a still for every shot, then records the approval for the owner's project only", async () => {
+    const { app } = await make({ shots: [1] });
+    try {
+      expect((await get(app, "/render")).json()).toMatchObject({ available: true, approvedAt: null, job: null });
+      const refused = await post(app, "/approve");
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.message).toMatch(/Missing: shot 2, 3/);
+      expect((await post(app, "/approve", B)).statusCode).toBe(404);
+      expect((await post(app, "/render")).statusCode).toBe(409);
+    } finally {
+      await app.close();
+    }
+    const ready = await make();
+    try {
+      const first = (await post(ready.app, "/approve")).json().approvedAt;
+      expect(first).toMatch(/^\d{4}-/);
+      expect((await post(ready.app, "/approve")).json().approvedAt).toBe(first);
+      expect((await get(ready.app, "/render", B)).statusCode).toBe(404);
+    } finally {
+      await ready.app.close();
+    }
+  });
+});
+
+describe("rendering an approved storyboard", () => {
+  it("runs in the background, reports progress, stores the reel, serves it to its project and is not repeated", async () => {
+    const steps: string[] = [];
+    const { app, objects } = await make({ render: { renderer: async (input: RenderInput) => {
+      await input.onProgress("Building scene 1 of 3", 40);
+      steps.push(`${input.stills.size} stills`);
+      return output();
+    } } });
+    try {
+      await post(app, "/approve");
+      const started = await post(app, "/render");
+      expect(started.statusCode).toBe(202);
+      const id: string = started.json().job.id;
+      const job = await settled(app, id);
+      expect(job).toMatchObject({ status: "done", progress: 100, durationSeconds: 30, error: null });
+      expect(steps).toEqual(["3 stills"]);
+      expect([...objects.objects.keys()].sort()).toEqual([`reels/project-a/sb-1/${id}/poster.jpg`, `reels/project-a/sb-1/${id}/reel.mp4`]);
+      const again = await post(app, "/render");
+      expect([again.statusCode, again.json().job.id]).toEqual([200, id]);
+      expect((await get(app, "/render")).json()).toMatchObject({ available: true, job: { id, status: "done" } });
+      expect((await get(app, `/render/${id}/links`)).json()).toEqual({ links: null, durationSeconds: 30 });
+      const file = await get(app, `/render/${id}/file/reel.mp4`);
+      expect([file.statusCode, file.headers["content-type"], file.headers["cache-control"]]).toEqual([200, "video/mp4", "private, no-store"]);
+      expect(file.rawPayload).toEqual(output().reel);
+      expect((await get(app, `/render/${id}/file/poster.jpg`)).headers["content-type"]).toBe("image/jpeg");
+      expect((await get(app, `/render/${id}/file/secret.txt`)).statusCode).toBe(404);
+      for (const url of [`/render/${id}`, `/render/${id}/links`, `/render/${id}/file/reel.mp4`]) expect((await get(app, url, B)).statusCode).toBe(404);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("hands the browser short-lived links when the store can sign", async () => {
+    const objects: ObjectStore = Object.assign(new MemoryObjectStore(), {
+      signedUrl: async (key: string, ttl: number, opts?: { downloadAs?: string }) => `https://r2.example/${key}?ttl=${ttl}${opts?.downloadAs ? "&dl=1" : ""}`,
+    });
+    const { app } = await make({ render: { objects } });
+    try {
+      await post(app, "/approve");
+      const id = (await post(app, "/render")).json().job.id;
+      expect((await get(app, `/render/${id}/links`)).statusCode).toBeLessThan(500);
+      await settled(app, id);
+      const { links } = (await get(app, `/render/${id}/links`)).json();
+      expect(links.reel).toBe(`https://r2.example/reels/project-a/sb-1/${id}/reel.mp4?ttl=600`);
+      expect(links.download).toContain("&dl=1");
+      expect(links.poster).toContain("poster.jpg");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("says why a render failed, lets the owner retry, and enforces the daily caps", async () => {
+    let attempt = 0;
+    const { app } = await make({ render: { limits: { perProjectPerDay: 2, perDay: 10 }, renderer: async () => {
+      attempt += 1;
+      if (attempt === 1) throw new RenderError("The voice-over and shot holds need 50 seconds. Shorten the storyboard to fit 44 seconds.");
+      if (attempt === 2) throw new Error("ffmpeg crashed: secret internal detail");
+      return output();
+    } } });
+    try {
+      await post(app, "/approve");
+      const first = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(first).toMatchObject({ status: "failed", error: expect.stringMatching(/Shorten the storyboard/) });
+      const second = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(second.error).toBe("The video couldn’t be made. You can try again.");
+      const capped = await post(app, "/render");
+      expect([capped.statusCode, capped.json().error.message]).toEqual([429, expect.stringMatching(/today’s video renders for this workspace/)]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("reports unavailable without storage or ffmpeg, and needs a voice unless it is the replay sample", async () => {
+    const none = await make({ render: { objects: undefined as never } });
+    try {
+      await post(none.app, "/approve");
+      expect((await get(none.app, "/render")).json().available).toBe(false);
+      expect((await post(none.app, "/render")).statusCode).toBe(503);
+    } finally {
+      await none.app.close();
+    }
+    const voices: unknown[] = [];
+    const call = (silentVoice: boolean, speak?: () => Promise<null | { bytes: Buffer }>) => make({ render: { silentVoice, speak, renderer: async (input) => {
+      voices.push(await input.voice("चाय", "hi-IN"));
+      return output();
+    } } });
+    for (const [silentVoice, expected] of [[true, "done"], [false, "failed"]] as const) {
+      const { app } = await call(silentVoice, async () => null);
+      try {
+        await post(app, "/approve");
+        const job = await settled(app, (await post(app, "/render")).json().job.id);
+        expect(job.status).toBe(expected);
+        if (expected === "failed") expect(job.error).toMatch(/Voice-over needs the AI/);
+      } finally {
+        await app.close();
+      }
+    }
+    expect(voices).toEqual([null]);
+  });
+
+  it("marks a render that stopped reporting as interrupted so it can be retried", async () => {
+    const { app } = await make({ render: { renderer: () => new Promise<RenderResult>(() => undefined) } });
+    try {
+      await post(app, "/approve");
+      const id = (await post(app, "/render")).json().job.id;
+      await vi.waitFor(async () => expect((await get(app, `/render/${id}`)).json().job.status).toBe("running"));
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 4 * 60_000);
+      expect((await get(app, `/render/${id}`)).json().job).toMatchObject({ status: "failed", error: expect.stringMatching(/took too long or was interrupted/) });
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("render jobs in SQL", () => {
+  it("allows one render in flight per storyboard, counts the day's renders, and keeps projects apart", async () => {
+    const lite = new PGlite();
+    try {
+      const db = pgliteClient(lite as never);
+      await db.query("create table projects (id text primary key, name text)");
+      await db.query("insert into projects values ('project-a', 'a'), ('project-b', 'b')");
+      const renders = new SqlRenders(db);
+      const key = { projectId: "project-a", storyboardId: "sb-1" };
+      expect(await renders.approvedAt(key)).toBeNull();
+      const approved = await renders.approve(key);
+      expect(await renders.approve(key)).toBe(approved);
+
+      const { job, created } = await renders.create(key);
+      expect(created).toBe(true);
+      const again = await renders.create(key);
+      expect([again.created, again.job.id]).toEqual([false, job.id]);
+      expect(await renders.get("project-b", job.id)).toBeNull();
+      expect(await renders.start(job.id)).toBe(true);
+      expect(await renders.start(job.id)).toBe(false);
+      await renders.progress(job.id, "Building scene 1 of 3", 45);
+      expect(await renders.get("project-a", job.id)).toMatchObject({ status: "running", step: "Building scene 1 of 3", progress: 45 });
+      await renders.complete(job.id, { reelKey: "r.mp4", posterKey: "p.jpg", durationSeconds: 31.5 });
+      await renders.fail(job.id, "late failure is ignored");
+      expect(await renders.latest(key)).toMatchObject({ status: "done", reelKey: "r.mp4", posterKey: "p.jpg", durationSeconds: 31.5, error: null });
+
+      const retry = await renders.create(key);
+      expect(retry.created).toBe(true);
+      await renders.fail(retry.job.id, "nope");
+      expect((await renders.latest(key))?.status).toBe("failed");
+      await renders.create({ projectId: "project-b", storyboardId: "sb-9" });
+      expect([await renders.countToday("project-a"), await renders.countToday()]).toEqual([2, 3]);
+      expect(await new MemoryRenders().countToday()).toBe(0);
+    } finally {
+      await lite.close();
+    }
+  });
+});
