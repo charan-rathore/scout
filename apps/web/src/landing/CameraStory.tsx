@@ -61,9 +61,9 @@ const CARDS: Card[] = [
   { id: "a4", x: 1170, y: -232, r: -1.2, kind: "ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new" },
   { id: "h1", x: 1440, y: -232, r: 1.6, kind: "hyp", title: "Show the block hitting the cloth in the first 3 seconds", meta: "Hypothesis to test", fate: "new" },
 ];
-/** The 3D skater's canvas, in world px; RIDER_FOOT is where the wheels touch, measured from its top. */
-const RIDER = 320;
-const RIDER_FOOT = RIDER / 2 + (84 * RIDER) / 208;
+/** Meera's canvas, in world px (about 30% of the screen); RIDER_FOOT is where the wheels touch, from its top. */
+const RIDER = 380;
+const RIDER_FOOT = RIDER / 2 + (86 * RIDER) / 200;
 const CW = 240;
 const CH = 120;
 const KIND: Record<Card["kind"], string> = { ad: "Comparable ad", post: "Customer said", pattern: "Inferred", hyp: "Hypothesis" };
@@ -127,11 +127,11 @@ export function CameraStory() {
     const skate = createSkater(rg);
     // the 3D skater loads on demand (three.js is its own chunk); until then, or without WebGL, the 2D rig rides
     const cv = rider3.current;
-    let s3: import("./skater3d").Skater3D | null = null, alive = true, res = 0;
+    let s3: import("./meera3d").Meera | null = null, alive = true, res = 0;
     if (cv)
-      void import("./skater3d").then((m) => {
+      void import("./meera3d").then((m) => {
         if (!alive) return;
-        s3 = m.createSkater3D(cv, { style: "line", line: 0xfff6ea });
+        s3 = m.createMeera(cv);
         if (s3) {
           cv.style.display = "block";
           rg.style.display = "none";
@@ -209,7 +209,7 @@ export function CameraStory() {
           if (r.bottom > 0 && r.top < innerHeight) {
             const want = Math.min(2.5, Math.round(devicePixelRatio * Math.max(1, z) * 4) / 4);
             if (want !== res) s3.resize(RIDER, (res = want));
-            s3.pose(pose);
+            s3.pose({ ...pose, dt, speed });
             s3.render();
           }
           cv.style.left = `${(at.x - RIDER / 2).toFixed(1)}px`;
@@ -295,6 +295,8 @@ export function CameraStory() {
             <g ref={rider} />
           </svg>
 
+          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
+
           {/* 2. what you said */}
           <div className={`w-bubble ${chapter >= 1 ? "on" : ""}`} style={{ left: BUBBLE.x, top: BUBBLE.y, width: BUBBLE.w }}>
             <span className="w-wave">
@@ -360,7 +362,6 @@ export function CameraStory() {
               ))}
             </ol>
           </div>
-          <canvas className="story-rider3" ref={rider3} style={{ width: RIDER, height: RIDER, transformOrigin: `${RIDER / 2}px ${RIDER_FOOT}px` }} />
         </div>
 
         <div className="story-hud">
