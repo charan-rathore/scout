@@ -4,7 +4,7 @@
 
 A voice-first creative intelligence workspace for Indian small businesses and independent marketers. Notice an ad, speak your curiosity, find the evidence, change your mind and turn what you learned into a creative brief.
 
-[Try Scout](https://scout-cloud.vercel.app/) · [Workspace](https://scout-cloud.vercel.app/app) · [Architecture](docs/architecture.md) · [Evals](#evals) · [Run locally](#quick-start)
+[Try Scout](https://scout-cloud.vercel.app/) · [Workspace](https://scout-cloud.vercel.app/app) · [Architecture](docs/architecture.md) · [Evals](#evals) · [Run with Docker](#run-with-docker)
 
 [![CI](https://github.com/charan-rathore/scout/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-rathore/scout/actions/workflows/ci.yml)
 
@@ -84,9 +84,9 @@ The fixture contains trimmed recorded Meta, Reddit and Amazon.in responses, not 
 
 The evaluation approach draws on precise dependency caching, incremental build systems, provenance and WhisperX alignment research. See [research foundations](docs/research.md), [verification guide](docs/verification.md) and [intent cases](evals/intent/cases.json). Real microphone accuracy, independently labelled real-media alignment, customer time savings and paid adoption are not established by these tests.
 
-## Quick start
+## Run with Docker
 
-Requires Docker with Docker Compose v2. No API keys or environment file are needed for the default replay demo. The default compose configuration can use the hosted AI gateway; for a local replay run without that gateway, use `SCOUT_AI_GATEWAY_URL= docker compose up --build`. Browser speech may still use the browser vendor's online service.
+You need Docker with Docker Compose v2. No API keys and no `.env` file are needed.
 
 ```bash
 git clone https://github.com/charan-rathore/scout.git
@@ -94,15 +94,66 @@ cd scout
 docker compose up --build
 ```
 
-Open [localhost:8080](http://localhost:8080) in Chrome or Edge, then choose **The sample sunscreen ad** to try it. Wait for the API to become healthy. The database persists in a Docker volume. Stop the stack with `docker compose down`; do not add `-v` unless you intentionally want to delete its stored data.
+Open [localhost:8080](http://localhost:8080) in Chrome or Edge once the API reports healthy (the first build takes a few minutes). **Sign in** and **Research it** on the landing page take you straight into the app: a Docker run has no accounts, so nothing asks you to log in. Stop with `docker compose down`. Your data stays in the `scout-data` volume unless you add `-v`. To use another port, change the left number in `ports:` in [docker-compose.yml](docker-compose.yml).
 
+Then try it:
 
-Open the ask box and try the three commands:
-- “Find similar Indian sunscreen ads and check whether customers complain about white cast.”
-- “Actually, focus on products below ₹500, but keep the earlier customer research.”
-- “Go back to the original.”
+1. On the workspace, choose **The sample sunscreen ad**, then **Investigate** (or tap the mic and say it).
+2. Change your mind: "Actually, focus on products below ₹500, but keep the earlier customer research." Only the changed search runs again.
+3. Say "Go back to the original", open a source card, and export a brief or an Obsidian vault.
+4. Open **Business profile**, choose **Use sample business**, confirm it, then open a storyboard from your research.
 
-Inspect source cards and the revision history. Export a brief or a vault. If microphone access is blocked, use Wispr dictation or text. The [voice guide](docs/voice-and-integrations.md) explains the AI ladder and privacy.
+### What works with no keys
+
+| Feature | In a keyless Docker run |
+| --- | --- |
+| Research (ads, customer posts, prices) | Recorded sample data, labelled **Replay** on every card. |
+| Voice and understanding (Hindi, English, Hinglish) | Sarvam speech through the team's hosted Scout server, with per-visitor and daily caps. If it is unreachable or over its cap, the app says **Offline mode** and uses browser speech and the built-in rules. |
+| Business profile and storyboard | A labelled sample business. The hosted Scout server's AI fills in the profile and writes the storyboard. If that server can't be reached, the profile still builds with fewer fields, and storyboard writing asks you to try again. For the scripted sample storyboard instead, run fully offline (below). |
+| Onboarding interview | A labelled sample interview. No calls are placed. |
+| Brief export | Markdown and Obsidian vault. |
+| Storyboard images, real interview calls, Google sign-in | Off. Their buttons don't appear. |
+| Video | Off. After approving a storyboard, the app says video rendering isn't set up on this server. |
+
+To stay fully offline, without the hosted server: `SCOUT_AI_GATEWAY_URL= docker compose up --build`. Speech then uses the browser, understanding uses the built-in rules, and the profile, storyboard and interview use the labelled scripted samples.
+
+### Adding your own API keys
+
+Create a file named `.env` next to `docker-compose.yml`. Docker Compose reads it automatically, and it is git-ignored. Never commit it. Add only the features you want, then restart with `docker compose up -d`.
+
+| Feature | Put in `.env` | Where to get it |
+| --- | --- | --- |
+| Your own speech and understanding | `SARVAM_API_KEY=` | [Sarvam dashboard](https://dashboard.sarvam.ai/) |
+| Live research on real ads, posts and prices | `SCOUT_MODE=live`<br>`TREG_TOKEN=` | [Treg](https://treg.to/) |
+| Storyboard images | `SCOUT_STORYBOARD_IMAGES=on`<br>`GEMINI_API_KEY=`<br>`GEMINI_IMAGE_DAILY_CAP_MICRO_USD=1000000` (optional; `0` = no cap) | [Google AI Studio](https://aistudio.google.com/apikey) |
+| Send the brief to Google Docs | `COMPOSIO_API_KEY=`<br>`COMPOSIO_USER_ID=` | [Composio](https://composio.dev/). Works only while Google sign-in is off. |
+| Google sign-in and workspaces | `SCOUT_AUTH_ORIGIN=http://localhost:8080`<br>`SUPABASE_AUTH_URL=https://<project>.supabase.co`<br>`SUPABASE_AUTH_PUBLISHABLE_KEY=sb_publishable_...` | Your own [Supabase](https://supabase.com/) project with the Google provider on. Add `http://localhost:8080/v1/auth/callback` to its redirect URLs. See [accounts](docs/accounts.md). |
+| Real 3-minute onboarding interview | `BOLNA_API_KEY=`<br>`BOLNA_ONBOARDING_AGENT_ID=` | [Bolna](https://platform.bolna.ai/). Create the agent with `apps/api/scripts/bolna-onboarding-agent.ts`. It places paid calls, so it also needs Google sign-in. See [phone](docs/phone.md). |
+| Video (reels) | Not available in Docker | It needs FFmpeg and Cloudflare R2 storage, which the Docker image does not include. Try it on the [hosted site](https://scout-cloud.vercel.app). |
+
+Example `.env` for live research with images:
+
+```bash
+SCOUT_MODE=live
+TREG_TOKEN=your-treg-token
+SARVAM_API_KEY=your-sarvam-key
+SCOUT_STORYBOARD_IMAGES=on
+GEMINI_API_KEY=your-gemini-key
+```
+
+Check what is switched on:
+
+```bash
+curl -fsS http://localhost:8080/v1/health            # "mode": "live" or "replay", and the store
+curl -fsS http://localhost:8080/v1/ai/capabilities   # which tier serves speech and understanding
+```
+
+A wrong key doesn't stop the app. The feature that uses it reports an error, and everything else keeps working. A half-finished setting does stop the API at startup, on purpose, with a message saying what is missing. Read it with `docker compose logs api`. Examples:
+
+- `SCOUT_MODE=live` without `TREG_TOKEN`
+- `SCOUT_STORYBOARD_IMAGES=on` without `GEMINI_API_KEY`
+- only some of the three sign-in settings
+- the Bolna interview without Google sign-in
 
 ## Development
 
@@ -158,7 +209,7 @@ Browser speech recognition may still depend on the browser's online speech servi
 | Reel generation | `RENDER_PER_PROJECT_PER_DAY`, `RENDER_PER_DAY`, `SCOUT_BUNDLE_FFMPEG` (Vercel build), `FFMPEG_BIN` (local) | No; requires appropriate media, storage and FFmpeg |
 | Public runtime safety | `SCOUT_API_KEY`, `ALLOWED_ORIGINS`, `AI_GATEWAY_LIMITS`, `RUN_LIMITS`, `LIVE_DAILY_COST_MICRO_USD`, `TRUST_PROXY` and per-run/rate limits in `.env.example` | No for private replay; configure before exposing paid APIs |
 
-The default [Docker Compose file](docker-compose.yml) forwards the core research, speech, database and Docs settings. Advanced auth, image, phone and render settings are for the directly started API or hosted deployment; merely adding them to a Compose `.env` does not forward them into the API container. For those optional features follow their respective runbooks. For direct development, export the required variables in the shell before starting the server. For Vercel use project environment settings; use the transaction pooler for runtime and the session pooler for migrations.
+The [Docker Compose file](docker-compose.yml) forwards research, speech, database, Docs export, storyboard image, Google sign-in and onboarding interview settings from `.env` (see [Run with Docker](#run-with-docker)). Video rendering, phone research calls and the public-site limits are for the directly started API or the hosted deployment; adding them to a Compose `.env` does not reach the API container. For direct development, export the required variables in the shell before starting the server. For Vercel use project environment settings; use the transaction pooler for runtime and the session pooler for migrations.
 
 The hosted public demo is not a proof of production tenant isolation. Keep paid services bounded and private data out of anonymous demonstrations. See [provider and licence notes](docs/providers-and-licensing.md) and [security guidance](SECURITY.md).
 

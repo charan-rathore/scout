@@ -462,6 +462,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-11-30 · Claude (Opus 5.5) · Docker judges reach the app, and the README explains keys (DOCS-04)
+
+- Found that in a Docker run (no Google sign-in) every landing entry point (Sign in, Research it, the sample sayings, Try it) went to `/app/sign-in`, which said sign-in was unavailable and linked back to the landing page: judges could not reach the app without typing `/app`. Now, with sign-in off, `/app/sign-in` opens the workspace and keeps the typed question (`?q=`), `/app/onboarding` opens the business profile, and the account pages say accounts are off and link to the app.
+- `docker-compose.yml` now forwards storyboard image (Gemini), Google sign-in and onboarding interview (Bolna) settings from `.env`; each stays off while empty. Video stays out of Docker (needs FFmpeg and R2).
+- README: the Quick start is now "Run with Docker": steps, what works with no keys, a per-feature table of the keys to put in `.env` and where to get them, an example, how to check `/v1/health` and `/v1/ai/capabilities`, and which half-finished settings stop the API at startup.
+- Verified: typecheck; web, config and accounts tests; `docker compose config`; config accepts the forwarded empty values (all off) and switches features on when set; in Chrome, landing Sign in → `/app`, `/app/sign-in?q=…` → workspace with the question filled, `/app/onboarding` → `/app/profile`, `/app/account` → the new message. Ran the API like a default Docker run: with the hosted gateway answering 401, the profile still builds (fewer fields) but storyboard writing fails with "The writing model could not be reached." Not verified: a real `docker compose up` (Docker daemon not running on this machine).
+- Blocked (owner): the hosted gateway still returns 401 to signed-out callers. Deploy #78 and set `AI_GATEWAY_PUBLIC=on` in Vercel Production, or Docker runs keep losing cloud speech and storyboard writing.
+
 ### 2026-11-30 · Claude · Keyless Docker can reach the hosted AI gateway again (DOCKER-02)
 
 - Found that `https://scout-cloud.vercel.app/v1/ai/*` (capabilities, understand, structure, speak, transcribe) answered `401 Sign in to continue` after Google sign-in went live, so a keyless `docker compose up` silently lost cloud speech and fell back to browser speech and rules.
