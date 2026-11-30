@@ -20,6 +20,22 @@ Approving a storyboard unlocks **Generate video**. The video is made by a backgr
 5. **Apply the database migration** (optional; the server also creates the two tables on first use): `pnpm db:migrate` with the session pooler URL. This applies `0009_render_jobs.sql`.
 6. **Merge, then redeploy** the canonical `main` to the deploy repo as described in `AGENTS.md`. Watch the build log for `bundled ffmpeg 6.1.1 (linux x64) into the function`. If you see `ffmpeg not bundled`, the variable was not set for the build.
 
+## AI motion clips (a real video, not a slideshow)
+
+By default the video holds each image while the voice-over plays. Switch on **AI motion** and every shot is turned into a short generated clip (Gemini Omni, `gemini-omni-1.2-flash`, image to video, 9:16), which is then joined with your voice-over and captions. Omni's own audio is thrown away. Your Gemini key lists the Omni models and no Veo models, which is why Omni is used.
+
+Set these on Vercel (Production), then redeploy:
+
+| Variable | Value | Why |
+|---|---|---|
+| `SCOUT_VIDEO_CLIPS` | `on` | turns AI motion on |
+| `GEMINI_VIDEO_DAILY_CAP_MICRO_USD` | `6000000` | all visitors together, per UTC day, in micro-USD. The default is 3,000,000 ($3). One 30 second video at 720p is about $2.10, so 6,000,000 lets you make two a day |
+| `GEMINI_VIDEO_RESOLUTION` | `720p` (default) | `360p` costs about a third (about $0.70 for 30 seconds), useful while testing |
+
+What to expect: after you approve, the page shows "Each shot will be animated by AI… costs about $X" before you press **Generate video**. Rendering then takes a few minutes: clips are made three at a time, a 3 second 360p clip took about 22 seconds in a real test, and longer, higher-resolution clips take longer. A clip is saved the moment it arrives, so if a render is cut off (the function limit is 300 seconds) or fails, **Try again** reuses the clips already made and does not pay for them twice. If one clip fails (for example the image is blocked by the provider's safety rules), that shot keeps its still image, the video still finishes, and the page says how many shots stayed as images. If the daily cap is reached, the render stops with a clear message.
+
+Limits to know: Omni clips are 3 to 15 seconds each; a shot's clip is held on its last frame if its scene runs longer. Provider rules apply to the input images (for example, recognisable real people and minors can be refused), and every generated clip carries Google's SynthID watermark.
+
 ## Check it works
 
 1. Open a storyboard whose shots all have images. The **Video** section should offer **Approve storyboard**. If it says "Video rendering isn't set up on this server yet" after approving, one of the needs above is missing (usually R2, or the build variable).
@@ -46,6 +62,7 @@ Install ffmpeg with the `subtitles` filter (`brew install ffmpeg`), start the AP
 
 ## What is not verified yet
 
+- AI motion with real photos and a real 720p storyboard: only a 3 second 360p clip from a test image was generated for real, and the same clip was used to check that the video composes correctly. A render of six or more shots may need more than one try inside the 300 second function limit (finished clips are kept).
 - The Linux ffmpeg running inside a Vercel function. It was checked by reading its build configuration (libass, fontconfig, freetype, x264) and by rendering on macOS with the same code and the same bundled font, not by running it on Vercel.
 - Real Sarvam voice-over, real photos (expect between 1x and 2x the synthetic render time), a full 44 second reel, and two renders at once on the single vCPU.
 - The signed R2 links against your real bucket (they are tested against a local S3-compatible server).
