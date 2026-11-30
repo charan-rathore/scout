@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
-import { api, type Health } from "../lib/api";
+import { api, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, setupDestination, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { Interview } from "./Interview";
 
@@ -55,29 +55,55 @@ function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; cr
 }
 
 export function BusinessProfilePage() {
+  const guided = location.pathname.replace(/\/$/, "") === "/app/onboarding";
   const research = readResearchLocation();
   const [health, setHealth] = useState<Health>();
   const [profile, setProfile] = useState<BusinessProfile | null>();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
+    ? "Scout couldn’t read the business website. Check the link and try again." : "");
   const [saved, setSaved] = useState(false);
+  const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
+  const [interviewAvailable, setInterviewAvailable] = useState<boolean>();
 
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([api.health(controller.signal), api.profile(controller.signal)]).then(([h, p]) => {
-      setHealth(h);
-      setProfile(p);
+      if (!controller.signal.aborted) {
+        setHealth(h);
+        setProfile(p);
+      }
     }, (e: Error) => {
       if (!controller.signal.aborted) setError(e.message);
     });
     return () => controller.abort();
   }, []);
 
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (!profileId) return;
+    const controller = new AbortController();
+    api.websiteContacts(controller.signal).then((next) => {
+      if (!controller.signal.aborted) setContacts(next);
+    }, () => undefined);
+    return () => controller.abort();
+  }, [profileId]);
+
+  const refreshProfile = useCallback(() => {
+    void api.profile().then((next) => {
+      if (next) setProfile(next);
+    }, () => setError("Scout couldn’t reload the call notes. Reload to try again."));
+  }, []);
+
   const replay = health?.mode === "replay";
   const sampleProfile = profile?.sources.some((source) => source.mode === "replay");
   const website = !sampleProfile && publicSource(profile?.website);
   const maps = !sampleProfile && publicSource(profile?.mapsUrl);
+  const contactSource = publicSource(contacts?.sourceUrl);
+  const interviewed = profile?.sources.some(({ kind }) => kind === "interview") ||
+    Object.values(profile?.fieldSources ?? {}).includes("interview");
+  const canConfirm = !guided || interviewed || interviewAvailable === false || profile?.confirmed;
 
   async function createProfile(link: string) {
     const result = ProfileLinkInput.safeParse({ link });
@@ -94,6 +120,8 @@ export function BusinessProfilePage() {
     setSaved(false);
     try {
       const created = await api.createProfile(result.data.link);
+      setContacts(null);
+      setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);
     } catch (e) {
@@ -105,7 +133,7 @@ export function BusinessProfilePage() {
 
   async function confirmProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!profile) return;
+    if (!profile || !canConfirm) return;
     const form = new FormData(event.currentTarget);
     const changed = FIELDS.flatMap(({ key, list }) => {
       const entered = form.get(key);
@@ -125,6 +153,10 @@ export function BusinessProfilePage() {
     setSaved(false);
     try {
       setProfile(await api.editProfile(update));
+      if (guided) {
+        location.assign(setupDestination());
+        return;
+      }
       setEditing(false);
       setSaved(true);
     } catch (e) {
@@ -135,11 +167,10 @@ export function BusinessProfilePage() {
   }
 
   return (
-    <WorkflowShell page="profile" research={research}>
+    <WorkflowShell page={guided ? "onboarding" : "profile"} research={research}>
       <div className="creative-intro">
         <div>
-          {profile && <p className="creative-kicker">Business profile</p>}
-          <h1>{profile?.name ?? "Business profile"}</h1>
+          <h1>{profile?.name ?? (guided ? "Set up your business profile" : "Business profile")}</h1>
           {profile ? <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p> :
             <p>Start with a business website or Google Maps link.</p>}
         </div>
@@ -214,6 +245,10 @@ export function BusinessProfilePage() {
       )}
 
       {profile && (
+        <>
+        {guided && !profile.confirmed && (interviewed
+          ? <p className="creative-feedback" role="status">Interview saved. Review the business profile and continue to research.</p>
+          : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />)}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             <h2 id="profile-details">Business details</h2>
@@ -250,18 +285,23 @@ export function BusinessProfilePage() {
                   {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
                   {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
                 </dl>
-                <div className="creative-actions">
+                {canConfirm && <div className="creative-actions">
                   {profile.confirmed ?
-                    <a className="btn btn-primary" href={workflowHref("/app", research)}>Continue to research</a> :
-                    <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Confirm profile"}</button></form>}
+                    <a className="btn btn-primary" href={guided ? setupDestination() : workflowHref("/app", research)}>Continue to research</a> :
+                    <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? "Confirm and continue to research" : "Confirm profile"}</button></form>}
                   <button className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>
-                </div>
+                </div>}
                 {(website || maps) && <div className="creative-links">
                   {website && <a href={website} target="_blank" rel="noreferrer">Business website</a>}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">Google Maps listing</a>}
                 </div>}
-                <Interview onApplied={() => void api.profile().then((next) => next && setProfile(next), () => undefined)} />
-                {!replay && <details className="creative-replace">
+                {contacts && <section aria-labelledby="website-contacts-heading">
+                  <h3 id="website-contacts-heading">Public website contacts</h3>
+                  <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>
+                  {contactSource && <a href={contactSource} target="_blank" rel="noreferrer">View source</a>}
+                </section>}
+                {!guided && <Interview onApplied={refreshProfile} />}
+                {!replay && !guided && <details className="creative-replace">
                   <summary>Use a different business</summary>
                   <LinkForm busy={busy} replay={false} create={(link) => void createProfile(link)} />
                 </details>}
@@ -284,6 +324,7 @@ export function BusinessProfilePage() {
             ))}
           </aside>
         </div>
+        </>
       )}
     </WorkflowShell>
   );

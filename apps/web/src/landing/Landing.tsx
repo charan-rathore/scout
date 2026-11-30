@@ -89,11 +89,8 @@ export function Landing() {
         </nav>
         <div className="nav-end">
           <SoundToggle />
-          <a className="nav-quiet" href="/app/profile">
-            Business profile
-          </a>
-          <a className="btn btn-primary" href="/app?demo=sunscreen">
-            Try Scout
+          <a className="btn btn-primary" href="/app/sign-in">
+            Sign in
           </a>
         </div>
       </header>
@@ -211,8 +208,7 @@ export function Landing() {
           <a href="https://github.com/charan-rathore/scout">
             <GitHubMark /> Source
           </a>
-          <a href="/app?demo=sunscreen">Try it</a>
-          <a href="/app/profile">Business profile</a>
+          <a href="/app/sign-in">Sign in</a>
         </div>
       </footer>
     </div>

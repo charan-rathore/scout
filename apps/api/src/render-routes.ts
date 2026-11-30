@@ -74,7 +74,12 @@ const MEDIA_BUDGET_MS = 200_000;
 /** An optional call is not started with less than this left. */
 const MIN_ATTEMPT_MS = 20_000;
 /** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
-const clipPrompt = (visual: string) => `Animate this image into a short vertical video. ${visual} Use natural, subtle motion and a gentle camera move. Keep the same subject and composition. No text, captions, logos or speech.`;
+const clipPrompt = (visual: string) => [
+  "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
+  "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
+  "No text, captions, logos or speech. Keep the same products throughout.",
+  `Scene description: ${visual}`,
+].join("\n");
 
 const view = (job: RenderJob) => ({ id: job.id, status: job.status, step: job.step, progress: job.progress, durationSeconds: job.durationSeconds, error: job.error });
 

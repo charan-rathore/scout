@@ -1,15 +1,25 @@
 import { BusinessProfile } from "@scout/contracts";
+import type { StoredBusinessProfile } from "@scout/onboarding";
 import type { SqlClient } from "@scout/rewind";
+import { z } from "zod";
+
+const StoredProfile = BusinessProfile.extend({
+  websiteContacts: z.object({
+    emails: z.array(z.string()),
+    phones: z.array(z.string()),
+    sourceUrl: z.string(),
+  }).optional(),
+});
 
 export interface ProfileRepo {
-  put(p: BusinessProfile): Promise<void>;
+  put(p: StoredBusinessProfile): Promise<void>;
   /** The project's most recently updated profile. */
-  latest(projectId: string): Promise<BusinessProfile | null>;
+  latest(projectId: string): Promise<StoredBusinessProfile | null>;
 }
 
 export class MemoryProfiles implements ProfileRepo {
-  private m = new Map<string, BusinessProfile>();
-  async put(p: BusinessProfile) {
+  private m = new Map<string, StoredBusinessProfile>();
+  async put(p: StoredBusinessProfile) {
     this.m.set(p.id, structuredClone(p));
   }
   async latest(projectId: string) {
@@ -36,7 +46,7 @@ export class SqlProfiles implements ProfileRepo {
       throw e;
     }));
   }
-  async put(p: BusinessProfile) {
+  async put(p: StoredBusinessProfile) {
     await this.ensure();
     await this.db.query(`insert into projects (id, name) values ($1, $1) on conflict (id) do nothing`, [p.projectId]);
     await this.db.query(
@@ -49,6 +59,6 @@ export class SqlProfiles implements ProfileRepo {
     await this.ensure();
     const { rows } = await this.db.query<{ payload: unknown }>(`select payload from business_profiles where project_id = $1 order by updated_at desc limit 1`, [projectId]);
     const raw = rows[0]?.payload;
-    return raw ? BusinessProfile.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
+    return raw ? StoredProfile.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
   }
 }

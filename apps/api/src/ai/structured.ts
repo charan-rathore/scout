@@ -17,7 +17,7 @@ const STORYBOARD = {
   maxTokens: 2600,
   system: `You write a short vertical-video (Instagram Reel) storyboard for ONE small Indian business, and output ONE JSON object. JSON only: no prose, no code fences. ${UNTRUSTED}
 
-Input: {"language": "hi-IN"|"en-IN", "idea": "<what the owner liked or wants to try>", "business": {name, category, summary, offerings, priceRange, audience, tone, languages, customerVoice: [{theme, sentiment, quotes: ["..."]}]}, "research": {subject, angles, evidence: [{id, kind, title, snippet, brand, platform}], insights: ["..."]}}
+Input: {"language": "hi-IN"|"en-IN", "idea": "<what the owner liked or wants to try>", "business": {name, category, summary, offerings, priceRange, audience, tone, city, languages, customerVoice: [{theme, sentiment, quotes: ["..."]}]}, "research": {subject, angles, evidence: [{id, kind, title, snippet, brand, platform}], insights: ["..."]}}
 
 Output:
 {"title": "<short working title>", "shots": [{"beat": "hook"|"problem"|"product"|"proof"|"offer"|"cta", "seconds": 2-6, "visual": "<one clear image the viewer sees: subject, setting, framing; English; at most 40 words; no text inside the image>", "voiceover": "<what is said, at most 22 words>", "onScreenText": "<at most 6 words, optional>", "claims": [{"text": "<the factual statement>", "source": "customer_voice"|"evidence", "evidenceId": "<id from research.evidence, only for source evidence>", "quote": "<copied WORD FOR WORD>"}]}]}
@@ -26,6 +26,8 @@ Rules:
 - 5 to 7 shots, 15 to 30 seconds in total, beats in this order where they fit. The first shot is a hook that works in the first 3 seconds.
 - Write the voiceover in the requested language: "hi-IN" is natural spoken Hindi in Devanagari, keeping common English words the way people say them; "en-IN" is plain Indian English. Use the business's tone. Make it specific to this business and in its customers' own words, not generic.
 - The research ads are INSIGHT about which hooks and angles are in use. Never copy their wording, never name their brands, never imitate their creative.
+- Pick a research angle that fits the business's actual offering, audience and the owner's idea. Show the offering being used, delivered or made in a believable situation. Use the business context and locale where known. Use generic details when its exact premises, staff, packaging or product appearance are unknown.
+- Describe realistic live-action footage for independent image generation. Repeat the visible continuity details (product design or materials, setting, wardrobe and lighting where relevant) in every shot where they reappear. Give each shot one physically plausible action, natural camera framing and real textures.
 - Anything FACTUAL goes in "claims" (what customers say, what other ads do, any number or price). source "customer_voice": the quote is copied word for word from business.customerVoice[].quotes. source "evidence": an evidenceId from research.evidence and a quote copied word for word from that card's title or snippet. A claim whose quote is not exact is thrown away. Creative lines (hooks, offers, calls to action) are not claims.
 - Never invent a price, discount, rating, award, guarantee or offering that is not in the business data.
 - At most 3 claims per shot; use none when a shot is pure creative.

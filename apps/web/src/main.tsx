@@ -19,8 +19,7 @@ const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default:
 const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ default: m.AccountGate })));
 const isApp = location.pathname.startsWith("/app");
 const path = location.pathname.replace(/\/$/, "");
-const AppPage = path === "/app/profile" ? Profile : path === "/app/storyboard" ? Storyboard : Workspace;
-if (AppPage === Workspace && isApp) void import("./styles/app.css");
+const AppPage = path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : Workspace;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

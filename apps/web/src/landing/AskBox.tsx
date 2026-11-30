@@ -38,7 +38,7 @@ export function AskBox({ onFocusChange, compact = false }: { onFocusChange?: (el
   const chips = understood(op);
   const go = (t = text) => {
     const q = t.trim() || EXAMPLES[0]!;
-    location.href = `/app?demo=sunscreen&q=${encodeURIComponent(q)}`;
+    location.href = `/app/sign-in?q=${encodeURIComponent(q)}`;
   };
 
   return (

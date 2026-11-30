@@ -49,6 +49,8 @@
 .ws-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 .storyboard-next { margin-block: 12px; }
