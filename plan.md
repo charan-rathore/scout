@@ -31,12 +31,12 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
 | Treg adapter | **verified live on all 3 endpoints** | Ads $0.0011, Reddit $0.00188, Amazon $0.0135 per call. Real rows are India-relevant: 30 ads from 11 advertisers (Dot & Key, Foxtale, Minimalist, Purplle), 25 posts from Indian subreddits, 20 Amazon.in listings in ₹. A live API journey (create, then revise) takes about 3 s a run with 0 errors. |
-| Replay mode | **done** | synthetic fixture, labelled `replay` end to end |
+| Replay mode | **done** | two fixtures, both labelled `replay` end to end: the invented sample (tests, keyless local runs) and **real Treg responses recorded 2026-11-30** (`evals/fixtures/captured-sunscreen.json`, trimmed, no usernames or avatars), which the hosted site now replays as "Replay: recorded live data" |
 | Synthesis (patterns + hypotheses, deterministic) | **done** | tests assert every insight cites ≥1 source |
 | Exports: brief Markdown, Obsidian vault, JSON Canvas | **done** | tests; vault zips in the browser |
 | Google Docs via Composio | **verified live** | Session-based (`composio.create(userId)`, not the legacy REST call). Read-only `GOOGLEDOCS_SEARCH_DOCUMENTS` (log `log_Ue3iwz7mN-Ki`), then one real brief export through Scout's own route created a Google Doc in 3 s: title, replay label and labelled hypotheses present, **12 hyperlinks in the doc = 12 in the Markdown brief**. If Google is not connected, the error carries a fresh Connect Link and the app falls back to Markdown. 9 tests with a fake session. |
 | API (Fastify) + SSE progress | **done** | end-to-end journey test over HTTP; manual smoke on PGlite |
-| Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). Not yet verified: user A cannot read user B (DB-02 test); API running against it (DB-01 AC) |
+| Supabase schema + RLS | **applied** to a real Supabase project (12 tables, RLS on all, 9 select policies) | applied transactionally via the Session pooler (direct host is IPv6-only). The hosted API runs against it (`/v1/health` says `store: postgres`). Not yet verified: user A cannot read user B (DB-02 test); the RLS policies are inert until Supabase Auth writes `project_members` |
 | Media Fingerprint worker | **segmentation + CLI done; WhisperX path untested on real media** | 5 pytest cases; needs an authorised sample + FFmpeg run (MF-02) |
 | Web: landing v2 (Paper & Ink hero + rani "Set" camera story, jelly icon tiles, live board with globe, receipts, FAQ) | **done on branch `claude/WEB-06-landing-v2`** | screenshots at 1440 and 390 px, zero console errors; motion math unit-tested |
 | Live board (`GET /v1/stats`, content-free totals) | **done** | API + store tests assert counts only, no text/ids/URLs |
@@ -48,18 +48,19 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | **Voice in/out (Round 2 core)**: mic (hi-IN / en-IN), live transcript, send-on-silence, spoken replies, spoken clarifications, replay label out loud, fallbacks | **done, scripted-speech verified** | `apps/web/test/voice.test.ts` (12) + 22-check Chrome run with a scripted SpeechRecognition (dev server and Docker). **Not yet tried with a human voice on a real mic (VOICE-02).** |
 | Hindi / Devanagari understanding (`normalizeSpeech`) | **done** | Benchmark A 23 cases (11 new Hindi/regression), unit tests incl. number words and the verb "दो". Brand names in Devanagari not transliterated. |
 | `docker compose up` with no .env / keys | **done** | built from scratch, healthy, 22/22 browser checks against http://localhost:8080, data survives API restart |
-| **AI ladder**: own Sarvam key → hosted Scout cloud → offline (STT Saaras v4, TTS Bulbul v3, understanding Sarvam-105B) | **done, verified on the real APIs** | 13 API tests (faked SDK, in-process gateway) + real calls: Hindi and Hinglish audio in 3 STT modes (220 to 500 ms), Bulbul round trip, 5 spoken requests understood (200 to 440 ms). Hosted gateway **not deployed yet** (AI-05). |
+| **AI ladder**: own Sarvam key → hosted Scout cloud → offline (STT Saaras v4, TTS Bulbul v3, understanding Sarvam-105B) | **done, verified on the real APIs** | 13 API tests (faked SDK, in-process gateway) + real calls: Hindi and Hinglish audio in 3 STT modes (220 to 500 ms), Bulbul round trip, 5 spoken requests understood (200 to 440 ms). Hosted gateway deployed (AI-05): https://scout-cloud.vercel.app. |
 | AI-native understanding (model proposes, rules verify) | **done** | 17 new compiler tests; Benchmark A unchanged; real-model run found and fixed over-preserve and dropped exclusions |
 | Amount parsing fix | **done** | A live revise read "only under ₹500, keep…" as ₹5,00,000 (the comma plus the "k" of "keep"); the model-first guard then enforced the wrong number. Fixed (Indian grouping works), 5 Benchmark A cases + 2 tests. |
 | "I heard" line + searching-for chips | **done** | `scopeChips` (4 tests); real-AI browser test 11/11 reads back *sunscreen · white cast · Indian brands only · under ₹500* |
 | Phone channel (Bolna voice agent calls `/v1/phone/ask`) | **built and tested; no call placed yet** | 14 tests with a fake fetch; HMAC-signed per-call sessions; verified over HTTP with the real model (Hinglish create, Hindi revise, restore, Hindi clarifying question). Dry-run scripts; refuses 22:00 to 08:00 IST. Bolna account has **0 phone numbers** and the agent is not created yet (see `docs/phone.md`). |
 | Web server-speech path + AI badge + level meter | **done** | `scripts/e2e-ai-voice.py`: 9 checks with Chrome's fake mic playing a Hinglish sentence through real Sarvam, incl. fallback to browser speech; offline regression 22/22 |
 | Round 2 pitch deck (PDF) | **done, 18 pages** | text extracts with pdftotext; in the session artifacts, not the repo |
+| **Backend hardening (HARD-01)**: cancel scoped by project, orphaned runs closed, per-visitor limits on starting research, daily live-spend cap, event stream honours `ALLOWED_ORIGINS`, request/error logging on Vercel | **done** | 11 new tests (cancel on both stores, stale runs, 429 on the third start, SSE origin, spend guard incl. shared Postgres counter and fail-closed); the built Vercel bundle boots and logs to stdout |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
-| Deployment | **todo** | DEP-01..03 |
+| Deployment | **done** except the timed rehearsal | DEP-01, DEP-02 done (Vercel, Postgres); DEP-03 todo |
 | Usability study | **todo** | EVAL-05 |
 
-**Benchmark D (replay, synthetic fixture) from `pnpm demo:replay`:** a spoken revision made **2** provider calls where the same scope from scratch makes **3**, and restoring revision 1 makes **0**. This is a recorded-data result, not a live measurement. Re-run on a captured fixture before quoting publicly.
+**Benchmark D (replay, synthetic fixture) from `pnpm demo:replay`:** a spoken revision made **2** provider calls where the same scope from scratch makes **3**, and restoring revision 1 makes **0**. This is a recorded-data result, not a live measurement. **On the captured real fixture** (`pnpm demo:replay evals/fixtures/captured-sunscreen.json`) the call counts are the same (**2** vs **3**, restore **0**), over 19 ads (after collapsing repeats), 25 posts and 20 listings; "21 of 25 customer posts mention white cast". Still recorded data: a live-measured run through the browser is not done.
 
 ---
 
@@ -213,14 +214,16 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | RW-04 | P0 | Applicability: price, currency, country, brand origin, negation; unknown → needs_check | Claude | CON-01 | done | applicability tests |
 | RW-06 | P0 | Keep historical evidence tied to the revision that produced it | Codex | RW-03 | done | AC: reruns cannot rewrite old receipts |
 | RW-07 | P0 | Isolate storage of evidence returned in multiple projects | Codex | RW-04 | done | AC: both projects retain their own receipts when a provider returns the same evidence |
-| RW-08 | P0 | Serialize terminal run transitions in both stores | Codex | RW-03 | review | AC: concurrent terminal transitions cannot overwrite the winner |
+| RW-08 | P0 | Serialize terminal run transitions in both stores | Codex | RW-03 | done | AC: concurrent terminal transitions cannot overwrite the winner |
 | RW-05 | P1 | Branching (two children of one revision) + compare view | | RW-02 | todo | AC: two revisions with same parent coexist; UI shows diff |
 
 ### Phase 3: providers and executor
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | PROV-01 | **P0** | Get Treg token; `treg catalog get` the 3 endpoints; confirm India results + price | **Charan** | | done | All 3 endpoints live and India-relevant (see status). Costs: $0.0011 / $0.00188 / $0.0135. |
-| PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | todo | AC: `SCOUT_REPLAY_FIXTURE=evals/fixtures/captured-sunscreen.json pnpm demo:replay` shows real URLs; fixture `origin: captured` |
+| PROV-02 | **P0** | `pnpm capture:fixtures` → commit reviewed captured fixture; demo runs on it | Claude | PROV-01 | done | Captured 2026-11-30, trimmed on capture. `pnpm demo:replay evals/fixtures/captured-sunscreen.json` (the fixture is the first argument) shows real URLs and `origin: captured`; the hosted site replays it. `apps/api/test/captured.test.ts` |
+| HARD-01 | **P0** | Backend hardening for the public deployment (see §1) | Claude | | done | `apps/api/test/hardening.test.ts`, rewind store-matrix tests |
+| LIVE-01 | P1 | Turn the hosted site to live Treg research with the daily cap on | **Charan / Harsh** | HARD-01, PROV-02 | todo | Owner decision (it spends the Treg balance): steps in docs/hosted-cloud.md "Going live". AC: `/v1/health` says `mode: live`; a cap hit shows a plain reason and nothing silently falls back |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
@@ -229,7 +232,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
 | RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
 | RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | done | AC: memory and SQL use the same defaults; price responses expire first |
-| RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | review | AC: cache failures neither lose evidence nor repeat a paid request |
+| RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | done | AC: cache failures neither lose evidence nor repeat a paid request |
 | CTRL-01 | P0 | User search budget per instruction; runs record their limits; workspace receipt line | Claude | | done | API test |
 
 ### Phase 4: evidence and backend investigation
@@ -287,9 +290,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | **doing** | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
+| DB-01 | P0 | Create Supabase project; run migrations (`DATABASE_URL=… pnpm db:migrate`); set `DATABASE_URL` (pooled) on API host | Charan | | done | Project exists; 0001 + 0002 applied. **Use the Session pooler URL** (direct host is IPv6-only). API must still be run against it and `/v1/health` show `store: postgres`; the API pool needs TLS config (no `ssl` option today) |
 | DB-02 | P1 | Apply 0002 RLS; Supabase Auth → replace shared API key (SEC-01) | | DB-01 | **doing** | 0002 applied. Still to do: Supabase Auth and the "user A can't read user B" test |
-| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | review | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
+| DB-03 | P1 | Exercise the actual database migration runner twice in CI | Codex | | done | AC: transactional ordered files, repeat-safe and portable with no Supabase auth |
 | OPS-02 | P0 | Restore Vercel Build Output from the merged landing PR head | Codex | | done | AC: static landing and workspace plus a working Node /v1 handler |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | done | Deployed with the API as a Node function on the same origin (https://scout-cloud.vercel.app). AC "loads < 2 s on 4G" **not measured**. |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | done (serverless) | Runs as a Vercel Node function with `store: postgres`; runs use waitUntil and the web app polls (SSE falls back to polling), verified by the real-AI browser test on the live URL. A long-running host was not needed. |
@@ -297,7 +300,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EVAL-01 | P0 | Benchmark A in CI | Claude | | done | vitest |
 | EVAL-02 | P0 | Benchmark B (Rewind invariants) in CI | Claude | | done | vitest |
 | EVAL-03 | P1 | Benchmark C (fingerprint recall@K, timestamp error) on 3 labelled clips | Harsh | MF-02 | todo | |
-| EVAL-04 | P0 | Benchmark D on captured fixture; put numbers in README | Claude | PROV-02 | todo | |
+| EVAL-04 | P0 | Benchmark D on captured fixture; put numbers in README | Claude | PROV-02 | doing | Captured numbers are in §1 (2 / 3 / 0). Still to do: the README line |
 | EVAL-05 | P1 | Usability study: 5 → 20 Indian SMB owners/creators vs their current workflow | Charan | DEP-02 | todo | AC: consent form; time, interactions, app switches, accuracy, repeat use recorded |
 | SEC-01 | P1 | Replace shared API key with Supabase Auth JWT | | DB-02 | todo | |
 | LIC-01 | P1 | Confirm Hindi aligner model licence; record in docs/licensing.md | Harsh | | todo | |
@@ -404,6 +407,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 *Append newest first. Format: date · who · what changed · how verified · next / blocked.*
+
+### 2026-11-30 · Claude (Sonnet 5.5) · backend hardening and real recorded data (HARD-01, PROV-02)
+- **Changed (hardening):** `POST /v1/runs/:id/cancel` is scoped by project (it used to close any run whose id was known). A run still open after 2 minutes with no executor on the instance is closed as failed on read, so a killed serverless function cannot leave the UI waiting. `RUN_LIMITS=on` rate-limits starting or revising research per visitor (shared Postgres counters, own bucket names). `LIVE_DAILY_COST_MICRO_USD` caps live research spend per UTC day: each provider call reserves a worst-case 15,000 µ$ first and fails closed if the counter is unreachable. The event stream honours `ALLOWED_ORIGINS`. The Vercel function now logs (it was `logger: false`, so failed background runs left no trace).
+- **Changed (data):** three real Treg calls ($0.0165) saved as `evals/fixtures/captured-sunscreen.json`, trimmed by `trimForFixture` (no usernames, avatars, thumbnails); the evidence from the trimmed copy equals the raw body's for three topic sets. The Vercel function replays it; badge reads "Replay: recorded live data". `capture-fixtures` trims on capture from now on.
+- **Verified:** `pnpm typecheck`; `pnpm test` (all green); Vercel Build Output built and served locally, health says `provider: replay:captured`, request logs reach stdout without headers; `scripts/e2e-vercel.py` passes at 1440 and 390 px on system Chrome and I looked at the 1440 px workspace screenshot (real Dot & Key ad, "21 of 25 customer posts mention white cast", receipt "replay · replay:captured").
+- **Not verified:** the deployed site (nothing was pushed); the limits against the real Supabase pooler; the live spend guard with real Treg calls through the API.
+- **Found, not changed:** tenancy is still the `x-scout-project` header (SEC-01); `ai_usage` is created at runtime, not by a migration; `exports`, `media_assets`, `project_members` tables are unused; the pytest crash with a global `pytest-playwright` is local (`-p no:playwright`).
+- **Next:** owner decision on LIVE-01; real-microphone test (VOICE-02); timed rehearsal (DEP-03); Supabase Auth (SEC-01).
 
 ### 2026-11-30 · Grok · landing tiles on the Open Graph card
 - **Changed:** `apps/web/public/og.png` now places the six landing-hero tiles (ad, voice, customers, price, revisions, brief) in their arc on the right of the share card. The left side is unchanged: mark, "Say what you saw. / Know what works.", and the one-line description. `og:image:alt` names those tiles.

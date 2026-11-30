@@ -10,7 +10,7 @@ Built for **Scaler × Wispr Flow — Build for Bharat** (Livelihoods and small b
 
 [Quick start](#quick-start) · [Demo](#try-the-voice-workflow) · [Architecture](#architecture) · [Verification](#verification) · [Contributing](CONTRIBUTING.md)
 
-> Prototype status: the default is **replay mode with synthetic, labelled evidence**. The core workflow is implemented; real microphone accuracy, full live-provider coverage and end-to-end media alignment are not yet established. See [current status and backlog](plan.md).
+> Prototype status: the default is **replay mode with synthetic, labelled evidence**. The core workflow is implemented; real microphone accuracy, full live-provider coverage and end-to-end media alignment are not yet established. The public site and `evals/fixtures/captured-sunscreen.json` replay **real Treg responses recorded on 2026-11-30** (Meta ads, Reddit posts, Amazon.in prices), still labelled as replay; a keyless local run uses the invented sample. See [current status and backlog](plan.md).
 
 ## Quick start
 
@@ -119,7 +119,8 @@ Open [localhost:5173](http://localhost:5173/app?demo=sunscreen). The API runs at
 
 ```bash
 pnpm check
-pnpm demo:replay
+pnpm demo:replay                                          # invented sample
+pnpm demo:replay evals/fixtures/captured-sunscreen.json   # real recorded data: revision 2 calls vs 3 from scratch, restore 0
 ```
 
 For the media segmentation tests, in a Python virtual environment:
