@@ -23,6 +23,11 @@ import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes } from "./phone.js";
+import { registerOnboardingRoutes } from "./onboarding.js";
+import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
+import { registerCreativeRoutes } from "./creative.js";
+import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
+import type { OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 
 export interface CaptureRepo {
@@ -77,8 +82,22 @@ export interface AppDeps {
   storeKind: string;
   background?: (work: Promise<unknown>) => void;
   logger?: boolean;
+  /** Business onboarding: where profiles are kept, and how a link is read (Treg live, or the replay sample). Absent tools = the route answers 503. */
+  profiles?: ProfileRepo;
+  storyboards?: StoryboardRepo;
+  onboardingTools?: OnboardingTools;
   /** Per-project provider response cache; defaults to in-process memory. */
   cacheFor?: (projectId: string) => ResponseCache;
+}
+
+/**
+ * The database is saturated or unreachable (a pooler out of client slots, a connection that timed out, a dropped connection). That is the
+ * host being busy, not a bug in the request, so it is reported as "try again" (503 with Retry-After), not as a generic 500 that looks like a crash.
+ */
+export function isDatabaseBusy(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  const text = `${e?.code ?? ""} ${e?.message ?? ""}`;
+  return /EMAXCONNSESSION|EMAXCONN|max clients reached|too many (clients|connections)|53300|timeout exceeded when trying to connect|connection terminated|ECONNRESET|ETIMEDOUT/i.test(text);
 }
 
 class HttpError extends Error {
@@ -125,6 +144,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) return send(e.statusCode, "validation_failed", e.message ?? "Bad request");
     app.log.error(err);
+    if (isDatabaseBusy(err)) {
+      reply.header("retry-after", "2");
+      return send(503, "provider_unavailable", "Scout is busy for a moment. Try again in a couple of seconds.", { retryAfterSeconds: 2 });
+    }
     return send(500, "internal", "Something went wrong on our side.");
   });
 
@@ -249,6 +272,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
+  await registerOnboardingRoutes(app, {
+    project,
+    enterRun,
+    tools: deps.onboardingTools,
+    ai: deps.ai,
+    profiles: deps.profiles ?? defaultProfiles,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
+  await registerCreativeRoutes(app, {
+    project,
+    enterRun,
+    view,
+    ai: deps.ai,
+    profiles: deps.profiles ?? defaultProfiles,
+    storyboards: deps.storyboards ?? new MemoryStoryboards(),
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
   if (deps.phoneSecret) {
     await registerPhoneRoutes(app, {
       secret: deps.phoneSecret,
@@ -282,7 +329,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         body: { ...t, mode: deps.provider.mode, savedByReuse: t.reusedTasks + t.cacheHits, at: new Date().toISOString() },
       };
     }
-    reply.header("cache-control", "public, max-age=2");
+    // Public and content-free: let the CDN absorb the landing page's polling instead of querying the database for every visitor.
+    reply.header("cache-control", "public, max-age=2, s-maxage=10, stale-while-revalidate=60");
     return totalsCache.body;
   });
 

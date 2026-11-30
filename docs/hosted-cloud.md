@@ -58,7 +58,7 @@ database is unreachable the limiter falls back to an in-memory cap (per instance
 answers `429 budget_exceeded` and the app falls back to browser speech and the rule compiler.
 
 Other limits: audio up to 1.5 MB, spoken replies up to 400 characters, understanding requests up to 600 characters, repeated
-sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand` and `/capabilities` expose AI; there is no raw proxy.
+sentences are cached. Only `/v1/ai/transcribe`, `/speak`, `/understand`, `/structure` and `/capabilities` expose AI; there is no raw proxy. `/structure` runs only named tasks (today: `business_profile`) whose prompt, size limit and output budget live on the server; a caller cannot send its own prompt.
 
 ## Privacy
 
@@ -81,6 +81,10 @@ printf '%s' "200" | npx vercel@latest env add AI_DAILY_CALLS production --force
 
 **Kill switch:** to stop AI spend immediately, remove `SARVAM_API_KEY` (`npx vercel@latest env rm SARVAM_API_KEY production`) and
 redeploy; clients fall back to offline mode. Setting `AI_DAILY_CALLS=1` also works. Check credits in the Sarvam dashboard.
+
+## Database connections (operations)
+
+The hosted API talks to Supabase through its **session pooler**, which allows only **15 client connections in total** (`EMAXCONNSESSION: max clients reached in session mode`). Every serverless instance keeps its own pool, so a handful of instances can use them all and the next request gets a 500. On 2026-11-30 this made `/v1/stats` and `/v1/business/profile` fail intermittently. What is done in code: the pool size is `DATABASE_POOL_MAX` (the Vercel entry defaults to 3), idle connections are dropped after 10 s, a connection attempt fails after 8 s, and the Vercel entry calls `attachDatabasePool` so idle connections are closed before an instance is frozen. **The lasting fix is an owner change:** use Supabase's **transaction pooler** connection string (port 6543, same host) for `DATABASE_URL` on Vercel; it allows far more clients and is what serverless expects. Keep the session-pooler string for `pnpm db:migrate`, which needs session features.
 
 ## Known limits
 

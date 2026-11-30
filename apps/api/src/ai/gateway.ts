@@ -1,5 +1,6 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import type { AiLang, AiProviders, Capabilities, Speech, Transcript } from "./types.js";
+import type { StructuredModel } from "./structured.js";
 
 export class GatewayError extends Error {
   constructor(
@@ -25,8 +26,16 @@ export function gatewayProviders(baseUrl: string, f: typeof fetch = fetch, timeo
       return ((await res.json()) as { proposal: unknown }).proposal;
     },
   };
+  const structured: StructuredModel = {
+    name: "scout-cloud:structured",
+    async run(task, input) {
+      const res = await call("/v1/ai/structure", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task, input }) });
+      return ((await res.json()) as { result: unknown }).result;
+    },
+  };
   return {
     name: "scout-cloud",
+    structured,
     async transcribe(audio, mime, lang): Promise<Transcript> {
       const res = await call(`/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "content-type": mime || "audio/webm" }, body: audio });
       const j = (await res.json()) as Transcript;

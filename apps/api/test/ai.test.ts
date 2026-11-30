@@ -247,7 +247,8 @@ describe("shared limits (what a serverless host needs)", () => {
   it("the routes enforce it end to end", async () => {
     const db = await pg();
     const { sdk } = fakeSarvam();
-    const hosted = await app({ ai: createAi({ sarvam: sdk }), aiLimits: createSqlLimits(db, { perIpPerMinute: 2, dailyCalls: 1000 }) });
+    // The limiter counts in per-minute buckets, so a real clock would let three calls straddle a minute boundary and the third would pass.
+    const hosted = await app({ ai: createAi({ sarvam: sdk }), aiLimits: createSqlLimits(db, { perIpPerMinute: 2, dailyCalls: 1000, now: () => 1_800_000_000_000 }) });
     const call = () => hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ek", lang: "hi-IN" } });
     expect((await call()).statusCode).toBe(200);
     expect((await call()).statusCode).toBe(200);

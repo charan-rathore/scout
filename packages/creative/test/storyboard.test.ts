@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
+import { StoryboardError, buildStoryboard, readProposal, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+
+const profile = BusinessProfile.parse({
+  id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
+  customerVoice: [
+    { theme: "slow service when busy", sentiment: "negative", quotes: [{ text: "The service was very slow", source: "Google review, 2026-11-26, 2★" }] },
+    { theme: "loved for filter coffee", sentiment: "positive", quotes: [{ text: "The filter coffee here is the best I have had in Bangalore", source: "Google review" }] },
+  ],
+  createdAt: "2026-11-30T00:00:00Z", updatedAt: "2026-11-30T00:00:00Z",
+});
+
+const ev = (id: string, title: string, snippet: string, over: Partial<EvidenceView> = {}): EvidenceView =>
+  ({ id, taskKind: "comparable_ads", claimType: "observation", title, snippet, url: `https://example.org/${id}`, attributes: { brand: "Rival Roasters", platform: "Meta" }, provenance: { provider: "t", endpoint: "e", retrievedAt: "2026-11-30T00:00:00Z", mode: "live" }, contentHash: id, applicability: "active", ...over }) as EvidenceView;
+
+const view = {
+  investigation: { id: "inv_1", projectId: "p", title: "Cafe ads", activeRevision: 1, createdAt: "", updatedAt: "" },
+  revision: { number: 1, parentNumber: null, summary: [], plan: [], scope: { objective: "find cafe ads that lead with a story", market: "IN", category: "cafe", topics: [], brandOrigin: "any", currency: "INR", exclude: [] } },
+  revisions: [],
+  evidence: [
+    ev("ev_1", "Rival Roasters: Brewed slow, served fast", "Our cold brew is steeped for 18 hours. Taste the difference."),
+    ev("ev_2", "Bean There: Monday is for oat lattes", "Free oat milk every Monday for students."),
+    ev("ev_3", "Excluded Ad: Over budget", "Premium single-origin at ₹900 a cup.", { applicability: "excluded" }),
+  ],
+  insights: [{ claimType: "inferred_pattern", text: "2 comparable ads come from 2 advertisers; none appears more than once.", basis: ["ev_1", "ev_2"] }],
+} as unknown as InvestigationView;
+
+const shot = (beat: string, over: Record<string, unknown> = {}) => ({ beat, seconds: 4, visual: `A ${beat} frame`, voiceover: `Line for ${beat}`, claims: [], ...over });
+const GOOD = {
+  title: "The slow-service fix",
+  shots: [
+    shot("hook", { voiceover: "Busy Sunday? We saw you waiting.", claims: [{ text: "Customers say service is slow when busy", source: "customer_voice", quote: "The service was very slow" }] }),
+    shot("problem", { claims: [{ text: "A rival leans on an 18-hour cold brew story", source: "evidence", evidenceId: "ev_1", quote: "steeped for 18 hours" }] }),
+    shot("product", { claims: [{ text: "Customers love the filter coffee", source: "customer_voice", quote: "The filter coffee here is the best I have had in Bangalore" }] }),
+    shot("cta", { onScreenText: "Order ahead on WhatsApp" }),
+  ],
+};
+const model = (proposal: unknown): StoryboardModel & { seen: StoryboardInput[] } => {
+  const seen: StoryboardInput[] = [];
+  return { name: "stub", seen, async write(i) { seen.push(i); return proposal; } };
+};
+const build = (proposal: unknown, extra: Record<string, unknown> = {}) => buildStoryboard({ projectId: "p", profile, view, model: model(proposal), now: () => new Date("2026-11-30T05:00:00Z"), ...extra });
+
+describe("storyboardInput: what the model is shown", () => {
+  it("is the business, the visible research and the idea, and nothing the user excluded", () => {
+    const i = storyboardInput(profile, view, { language: "hi-IN", idea: "  an ad that starts with a story  " });
+    expect(i.idea).toBe("an ad that starts with a story");
+    expect(i.language).toBe("hi-IN");
+    expect(i.business.customerVoice.map((t) => t.theme)).toEqual(["slow service when busy", "loved for filter coffee"]);
+    expect(i.research.evidence.map((e) => e.id)).toEqual(["ev_1", "ev_2"]); // ev_3 is excluded
+    expect(i.research.insights).toHaveLength(1);
+    expect(storyboardInput(profile, view, { language: "en-IN" }).idea).toBe("find cafe ads that lead with a story"); // defaults to the objective
+  });
+});
+
+describe("verifyClaim: a claim is kept only if its words are in what it cites", () => {
+  const byId = new Map(view.evidence.map((e) => [e.id, e]));
+  it("accepts evidence and customer-voice quotes that are really there", () => {
+    expect(verifyClaim({ text: "t", source: "evidence", evidenceId: "ev_2", quote: "Free oat milk every Monday" }, byId, profile)).toMatchObject({ source: "evidence", evidenceId: "ev_2" });
+    expect(verifyClaim({ text: "t", source: "customer_voice", quote: "the SERVICE was very slow!" }, byId, profile)).toMatchObject({ source: "customer_voice" });
+  });
+  it("rejects invented words, a quote from a different card, a missing card, a quote that is only in a review the profile did not keep, and unknown sources", () => {
+    expect(verifyClaim({ text: "t", source: "evidence", evidenceId: "ev_1", quote: "free oat milk every Monday" }, byId, profile)).toBeUndefined(); // that is ev_2
+    expect(verifyClaim({ text: "t", source: "evidence", evidenceId: "ev_1", quote: "steeped for 48 hours" }, byId, profile)).toBeUndefined();
+    expect(verifyClaim({ text: "t", source: "evidence", evidenceId: "ev_404", quote: "steeped for 18 hours" }, byId, profile)).toBeUndefined();
+    expect(verifyClaim({ text: "t", source: "evidence", quote: "steeped for 18 hours" }, byId, profile)).toBeUndefined();
+    expect(verifyClaim({ text: "t", source: "customer_voice", quote: "Best parking in the whole city, hands down" }, byId, profile)).toBeUndefined();
+    expect(verifyClaim({ text: "t", source: "wikipedia", quote: "steeped for 18 hours" }, byId, profile)).toBeUndefined();
+  });
+});
+
+describe("buildStoryboard", () => {
+  it("builds a valid storyboard and counts the claims that survived", async () => {
+    const m = model(GOOD);
+    const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, language: "hi-IN", idea: "fix the Sunday wait", now: () => new Date("2026-11-30T05:00:00Z") });
+    expect(Storyboard.safeParse(sb).success).toBe(true);
+    expect(sb).toMatchObject({ projectId: "p", investigationId: "inv_1", revision: 1, profileId: "bp_1", title: "The slow-service fix", language: "hi-IN", idea: "fix the Sunday wait", grounding: { verified: 3, dropped: 0 } });
+    expect(sb.shots.map((s) => [s.n, s.beat])).toEqual([[1, "hook"], [2, "problem"], [3, "product"], [4, "cta"]]);
+    expect(sb.shots[3]!.onScreenText).toBe("Order ahead on WhatsApp");
+    expect(m.seen[0]!.language).toBe("hi-IN");
+  });
+
+  it("throws away a claim it cannot verify, and says so", async () => {
+    const sb = await build({
+      shots: [
+        shot("hook", { claims: [{ text: "Customers say the coffee is cold", source: "customer_voice", quote: "The coffee arrived cold" }, { text: "Slow service", source: "customer_voice", quote: "The service was very slow" }] }),
+        shot("problem", { claims: [{ text: "A rival gives free coffee", source: "evidence", evidenceId: "ev_1", quote: "free coffee for everyone" }] }),
+        shot("product"),
+        shot("cta"),
+      ],
+    });
+    expect(sb.grounding).toEqual({ verified: 1, dropped: 2 });
+    expect(sb.shots[0]!.claims.map((c) => c.quote)).toEqual(["The service was very slow"]);
+    expect(sb.shots[1]!.claims).toEqual([]); // the shot stays: its creative copy was never a claim
+  });
+
+  it("cannot be grounded in a card the investigation excluded", async () => {
+    const sb = await build({ shots: [shot("hook", { claims: [{ text: "A premium rival", source: "evidence", evidenceId: "ev_3", quote: "Premium single-origin at ₹900 a cup" }] }), shot("problem"), shot("cta")] });
+    expect(sb.grounding).toEqual({ verified: 0, dropped: 1 });
+  });
+
+  it("renumbers, clamps seconds, skips unusable shots, caps at 8 shots, and falls back to a title", async () => {
+    const sb = await build({ shots: [shot("hook", { seconds: 99 }), { beat: "problem", visual: "", voiceover: "" }, shot("product", { seconds: 0 }), shot("cta", { seconds: undefined }), ...Array.from({ length: 9 }, () => shot("proof"))] }, { idea: "winter menu" });
+    expect(sb.shots).toHaveLength(8);
+    expect(sb.shots.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(sb.shots.map((s) => s.seconds).slice(0, 4)).toEqual([15, 1, 4, 4]);
+    expect(sb.title).toBe("Masala & Co. Café: winter menu");
+  });
+
+  it("refuses to pretend: too few usable shots, junk output, or an unreachable model is an error", async () => {
+    await expect(build({ shots: [shot("hook"), shot("cta")] })).rejects.toBeInstanceOf(StoryboardError);
+    await expect(build({ shots: [{ beat: "hook" }, { beat: "problem" }, { beat: "cta" }] })).rejects.toThrow(/usable/);
+    await expect(build("not json")).rejects.toThrow(/did not return/);
+    await expect(build({ shots: "no" })).rejects.toThrow(/did not return/);
+    await expect(buildStoryboard({ projectId: "p", profile, view, model: { name: "boom", write: async () => { throw new Error("down"); } } })).rejects.toThrow(/could not be reached/);
+  });
+});
+
+describe("readProposal and buildStoryboard tolerate sloppy model output", () => {
+  it("a storyboard with nulls and malformed claims is read shot by shot, never rejected whole", async () => {
+    const sb = await build({
+      title: null,
+      shots: [
+        shot("hook", { onScreenText: null, seconds: "4", claims: [{ text: "Slow when busy", source: "customer_voice", quote: "The service was very slow" }, { text: "no quote", source: "evidence" }, "garbage", null] }),
+        shot("problem", { visual: "A busy café", seconds: null }),
+        shot("product"),
+        { beat: null, voiceover: "no beat" },
+        shot("cta", { claims: null }),
+      ],
+    });
+    expect(sb.shots).toHaveLength(4);
+    expect(sb.shots[0]!.seconds).toBe(4);
+    expect(sb.grounding).toEqual({ verified: 1, dropped: 3 }); // the three malformed claims count as dropped
+    expect(sb.title).toBe("Masala & Co. Café: find cafe ads that lead with a story");
+  });
+
+  it("returns undefined for an answer that is not a storyboard", () => {
+    for (const raw of [null, "text", 5, [], {}, { shots: "no" }]) expect(readProposal(raw)).toBeUndefined();
+  });
+});
+
+describe("repair pass: a dropped claim must not leave the line that asserted it", () => {
+  /** A model that answers from a list, in order, and records every input it was shown. */
+  const sequence = (...answers: unknown[]): StoryboardModel & { seen: StoryboardInput[] } => {
+    const seen: StoryboardInput[] = [];
+    return { name: "seq", seen, async write(i) { seen.push(i); const a = answers[Math.min(seen.length - 1, answers.length - 1)]; if (a instanceof Error) throw a; return a; } };
+  };
+  const bad = { text: "Customers come back for the food", source: "customer_voice", quote: "They said the food is why they return" }; // not in the reviews
+  const good = { text: "Customers find service slow when busy", source: "customer_voice", quote: "The service was very slow" };
+  const first = { title: "v1", shots: [shot("hook", { claims: [bad] }), shot("problem"), shot("cta")] };
+  const fixed = { title: "v2", shots: [shot("hook", { claims: [good] }), shot("problem"), shot("cta")] };
+
+  it("asks once with the unverified claims and the previous draft, and keeps the corrected storyboard", async () => {
+    const m = sequence(first, fixed);
+    const sb = await buildStoryboard({ projectId: "p", profile, view, model: m });
+    expect(m.seen).toHaveLength(2);
+    expect(m.seen[0]!.repair).toBeUndefined();
+    expect(m.seen[1]!.repair).toEqual({
+      dropped: [{ shot: 1, claim: "Customers come back for the food" }],
+      previous: [{ n: 1, beat: "hook", voiceover: "Line for hook" }, { n: 2, beat: "problem", voiceover: "Line for problem" }, { n: 3, beat: "cta", voiceover: "Line for cta" }],
+    });
+    expect(sb.title).toBe("v2");
+    expect(sb.grounding).toEqual({ verified: 1, dropped: 0 });
+  });
+
+  it("keeps the first draft, and says so, when the repair is no better or fails", async () => {
+    const warnings: string[] = [];
+    const worse = sequence(first, first);
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: worse, onWarn: (w) => warnings.push(w) })).title).toBe("v1");
+    const down = sequence(first, new Error("gateway down"));
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: down, onWarn: (w) => warnings.push(w) })).grounding).toEqual({ verified: 0, dropped: 1 });
+    expect(warnings).toEqual(["storyboard repair did not reduce unverified claims (1 -> 1); kept the first draft", "storyboard repair failed: The writing model could not be reached."]);
+  });
+
+  it("does not ask again when everything verified, and can be switched off", async () => {
+    const clean = sequence(fixed);
+    await buildStoryboard({ projectId: "p", profile, view, model: clean });
+    expect(clean.seen).toHaveLength(1);
+    const off = sequence(first, fixed);
+    expect((await buildStoryboard({ projectId: "p", profile, view, model: off, repair: false })).title).toBe("v1");
+    expect(off.seen).toHaveLength(1);
+  });
+});

@@ -1,4 +1,5 @@
 import type { IntentModel } from "@scout/compiler";
+import type { StructuredModel } from "./structured.js";
 
 export type AiLang = "hi-IN" | "en-IN";
 /** Where a capability is served from. `direct` = our own key, `gateway` = Scout cloud, `off` = browser/rules fallback. */
@@ -21,6 +22,8 @@ export interface AiProviders {
   transcribe?(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<Transcript>;
   speak?(text: string, lang: AiLang): Promise<Speech>;
   understand?: IntentModel;
+  /** Named JSON tasks (business profile, ...). Not a general prompt proxy. */
+  structured?: StructuredModel;
 }
 
 export interface Capabilities {

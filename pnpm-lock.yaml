@@ -57,9 +57,15 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@scout/creative':
+        specifier: workspace:*
+        version: link:../../packages/creative
       '@scout/exports':
         specifier: workspace:*
         version: link:../../packages/exports
+      '@scout/onboarding':
+        specifier: workspace:*
+        version: link:../../packages/onboarding
       '@scout/research':
         specifier: workspace:*
         version: link:../../packages/research
@@ -153,6 +159,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/creative:
+    dependencies:
+      '@scout/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@scout/onboarding':
+        specifier: workspace:*
+        version: link:../onboarding
+
   packages/exports:
     dependencies:
       '@scout/contracts':
@@ -161,6 +176,12 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/onboarding:
+    dependencies:
+      '@scout/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/research:
     dependencies:

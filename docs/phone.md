@@ -32,8 +32,9 @@ caller ⇄ phone (Plivo) ⇄ Bolna agent ──scout_ask(session, utterance)─�
    PUBLIC_URL=https://<your-scout-api> ./node_modules/.bin/tsx --env-file=../../.env.local scripts/bolna-agent.ts --apply  # creates the agent
    ```
    Put the printed agent id in your env as `BOLNA_AGENT_ID`.
-3. A Bolna phone number: the call script omits `from_phone_number` to use the account default, so the account needs a purchased
-   number (or set `BOLNA_FROM_NUMBER`). Check the number list in the Bolna dashboard first.
+3. A calling number is **not** required: the call script omits `from_phone_number`, and Bolna then calls from its default number
+   (Bolna's API quickstart: "Omit `from_phone_number` to use Bolna's default number, or set it to one of your purchased numbers").
+   Set `BOLNA_FROM_NUMBER` only if you buy or connect your own number. (An earlier version of this page said a purchased number was needed; that was wrong.)
 
 ## Place the demo call
 

@@ -11,6 +11,8 @@ export default defineConfig({
       "@scout/compiler": p("./packages/compiler/src/index.ts"),
       "@scout/research": p("./packages/research/src/index.ts"),
       "@scout/exports": p("./packages/exports/src/index.ts"),
+      "@scout/onboarding": p("./packages/onboarding/src/index.ts"),
+      "@scout/creative": p("./packages/creative/src/index.ts"),
     },
   },
   test: {

@@ -1,0 +1,57 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { StoryboardInput, type ApiError, type InvestigationView } from "@scout/contracts";
+import { StoryboardError, buildStoryboard, type StoryboardModel } from "@scout/creative";
+import type { Ai } from "./ai/index.js";
+import type { ProfileRepo } from "./profiles.js";
+import type { StoryboardRepo } from "./storyboards.js";
+
+type Code = ApiError["error"]["code"];
+interface Opts {
+  project: (req: FastifyRequest) => string;
+  enterRun: (req: FastifyRequest) => Promise<void>;
+  view: (projectId: string, investigationId: string, revision?: number) => Promise<InvestigationView>;
+  ai?: Ai;
+  profiles: ProfileRepo;
+  storyboards: StoryboardRepo;
+  fail: (status: number, code: Code, message: string, details?: unknown) => never;
+}
+
+/** The writing model: the AI ladder's `storyboard` task. */
+export function storyboardModel(ai: Ai): StoryboardModel {
+  return {
+    name: "ladder:storyboard",
+    async write(input) {
+      const r = await ai.structured("storyboard", input);
+      if (!r) throw new Error("no AI backend reachable");
+      return r.value;
+    },
+  };
+}
+
+export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
+  app.post<{ Params: { id: string } }>("/v1/investigations/:id/storyboard", async (req, reply) => {
+    const projectId = o.project(req);
+    await o.enterRun(req);
+    const body = StoryboardInput.parse(req.body ?? {});
+    const profile = await o.profiles.latest(projectId);
+    if (!profile) o.fail(422, "clarification_needed", "Tell me about your business first: paste a website or Google Maps link and I will build your profile.");
+    const view = await o.view(projectId, req.params.id, body.revision); // 404 across projects
+    if (!o.ai) o.fail(503, "provider_unavailable", "Writing a storyboard needs the AI (a Sarvam key, or the Scout cloud).");
+    try {
+      const sb = await buildStoryboard({ projectId, profile: profile!, view, model: storyboardModel(o.ai!), language: body.language, idea: body.idea, onWarn: (m) => app.log.warn(m) });
+      await o.storyboards.put(sb);
+      return reply.status(201).send(sb);
+    } catch (e) {
+      if (e instanceof StoryboardError) o.fail(502, "provider_unavailable", e.message);
+      throw e;
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/v1/investigations/:id/storyboard", async (req) => {
+    const projectId = o.project(req);
+    await o.view(projectId, req.params.id); // 404 across projects
+    const sb = await o.storyboards.latest(projectId, req.params.id);
+    if (!sb) o.fail(404, "not_found", "No storyboard yet for this investigation.");
+    return sb;
+  });
+}

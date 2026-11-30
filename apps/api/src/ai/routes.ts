@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, type Ai, type AiLang, type Limits } from "./index.js";
+import { MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, STRUCTURED_TASK_NAMES, checkStructuredInput, type Ai, type AiLang, type Limits, type StructuredTask } from "./index.js";
 
 const Lang = z.enum(["hi-IN", "en-IN"]);
 const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang });
+const StructureBody = z.object({ task: z.enum(STRUCTURED_TASK_NAMES as [StructuredTask, ...StructuredTask[]]), input: z.unknown() });
 const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.record(z.string(), z.unknown()).default({}) });
 
 interface Opts {
@@ -65,6 +66,18 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
       if (speechCache.size > 80) speechCache.delete(speechCache.keys().next().value as string);
     }
     return reply.header("content-type", hit.mime).header("x-ai-provider", hit.provider).header("x-ai-tier", tier).header("cache-control", "private, max-age=3600").send(Buffer.from(hit.audio));
+  });
+
+  /** Named JSON tasks only (see structured.ts): the prompt lives on this server, so this is not an open model proxy. */
+  app.post("/v1/ai/structure", async (req) => {
+    await enter(req);
+    const p = StructureBody.safeParse(req.body);
+    if (!p.success) fail(400, "validation_failed", "Body must be {task, input}.", p.error.issues);
+    const problem = checkStructuredInput(p.data!.task, p.data!.input);
+    if (problem) fail(400, "validation_failed", problem);
+    const r = await ai?.structured(p.data!.task, p.data!.input);
+    if (!r) unavailable();
+    return { result: r!.value };
   });
 
   app.post("/v1/ai/understand", async (req) => {

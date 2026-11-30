@@ -3,7 +3,10 @@ import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, ty
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
 import { type Config } from "./config.js";
 import { sslFor } from "./db-ssl.js";
-import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "./live-guard.js";
+import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
+import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
+import { MemoryProfiles, SqlProfiles } from "./profiles.js";
+import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -13,9 +16,13 @@ import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard } from "./l
 export interface BootstrapOptions {
   cfg: Config;
   fixture: () => ReplayFixture;
+  /** The recorded sample business for onboarding in replay mode. */
+  onboardingFixture?: () => OnboardingFixture;
   /** Used only when DATABASE_URL is unset. */
   fallbackDb?: () => Promise<{ db: SqlClient; kind: string }>;
   background?: AppDeps["background"];
+  /** Called with the Postgres pool when one is created. The Vercel entry uses it to release idle connections before an instance is frozen. */
+  onPool?: (pool: import("pg").Pool) => void;
   logger?: boolean;
 }
 
@@ -26,7 +33,7 @@ export async function bootstrap(o: BootstrapOptions) {
   let cacheFor: (projectId: string) => ResponseCache;
   let kind: string;
 
-  const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL) : await o.fallbackDb?.();
+  const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
     captures = new SqlCaptures(sql.db);
@@ -45,9 +52,20 @@ export async function bootstrap(o: BootstrapOptions) {
     cfg.SCOUT_MODE === "live"
       ? new TregProvider({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL })
       : new ReplayProvider(o.fixture(), { latencyMs: cfg.SCOUT_REPLAY_LATENCY_MS });
+  // One daily cap for everything that spends the research balance: research calls and onboarding fetches share it.
+  let guard: SpendGuard | undefined;
   if (cfg.SCOUT_MODE === "live" && cfg.LIVE_DAILY_COST_MICRO_USD) {
-    provider = withSpendGuard(provider, sql ? createSqlSpendGuard(sql.db, cfg.LIVE_DAILY_COST_MICRO_USD) : createMemorySpendGuard(cfg.LIVE_DAILY_COST_MICRO_USD));
+    guard = sql ? createSqlSpendGuard(sql.db, cfg.LIVE_DAILY_COST_MICRO_USD) : createMemorySpendGuard(cfg.LIVE_DAILY_COST_MICRO_USD);
+    provider = withSpendGuard(provider, guard);
   }
+  const onboardingTools: OnboardingTools | undefined =
+    cfg.SCOUT_MODE === "live"
+      ? createTregTools({ token: cfg.TREG_TOKEN!, baseUrl: cfg.TREG_BASE_URL, reserve: guard ? (n) => guard!.reserve(n) : undefined })
+      : o.onboardingFixture
+        ? createReplayTools(o.onboardingFixture())
+        : undefined;
+  const profiles = sql ? new SqlProfiles(sql.db) : new MemoryProfiles();
+  const storyboards = sql ? new SqlStoryboards(sql.db) : new MemoryStoryboards();
 
   const aiStack = await ai(cfg, sql?.db);
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
@@ -67,6 +85,9 @@ export async function bootstrap(o: BootstrapOptions) {
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
     runLimits,
+    profiles,
+    storyboards,
+    onboardingTools,
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     logger: o.logger ?? true,
@@ -74,9 +95,15 @@ export async function bootstrap(o: BootstrapOptions) {
   return { app, kind, aiTier: aiStack.tier };
 }
 
-async function postgres(url: string): Promise<{ db: SqlClient; kind: string }> {
+/** Pool settings. Idle connections are dropped after 10 s and a connection attempt gives up after 8 s, so a saturated pooler fails fast instead of hanging a request. */
+export function poolOptions(url: string, max: number) {
+  return { connectionString: url, max, ssl: sslFor(url), idleTimeoutMillis: 10_000, connectionTimeoutMillis: 8_000 };
+}
+
+async function postgres(url: string, max: number, onPool?: (pool: import("pg").Pool) => void): Promise<{ db: SqlClient; kind: string }> {
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString: url, max: 5, ssl: sslFor(url) });
+  const pool = new pg.Pool(poolOptions(url, max));
+  onPool?.(pool);
   return { db: pgPoolClient(pool as never), kind: "postgres" };
 }
 
