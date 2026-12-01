@@ -1,0 +1,204 @@
+/* Onboarding: Scout on a stage beside the form, and Scout waiting with you. */
+
+/* ------------------------------------------------------------------ layout */
+.account-main-onb { padding-top: clamp(20px, 5vh, 56px); }
+.onb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(16px, 2.4vw, 28px);
+  width: min(100%, 1080px);
+  align-items: stretch;
+}
+.onb-grid .account-panel { width: 100%; align-content: start; }
+.account-lede { margin: -10px 0 0; color: var(--ink-2); font-size: var(--t-md); line-height: 1.5; }
+
+/* ------------------------------------------------------------------ the stage */
+.onb-stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-content: end;
+  min-height: 520px;
+  padding: 28px 24px 34px;
+  overflow: hidden;
+  border-radius: var(--r-surface);
+  background:
+    radial-gradient(120% 70% at 50% 0%, #e2457d 0%, transparent 62%),
+    radial-gradient(90% 60% at 50% 110%, #f0a24a 0%, transparent 70%),
+    var(--rani);
+  color: var(--cream);
+  isolation: isolate;
+}
+.onb-stage-paper {
+  position: absolute; inset: 0; z-index: -1; opacity: 0.22;
+  background-image: radial-gradient(rgb(255 246 234 / 70%) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 95%);
+}
+.onb-bubble {
+  position: relative;
+  align-self: end;
+  max-width: 340px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  font: 450 1.12rem/1.42 var(--serif);
+  text-wrap: pretty;
+  box-shadow: 0 18px 40px -22px rgb(40 0 20 / 55%);
+  animation: onb-bubble-in 420ms var(--out) both;
+}
+.onb-bubble b { font-weight: 600; color: var(--rani-deep); }
+.onb-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -8px; width: 18px; height: 18px;
+  background: var(--white); border-radius: 0 0 6px 0; transform: translateX(-50%) rotate(45deg);
+}
+@keyframes onb-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.onb-bird { position: relative; display: grid; place-items: center; }
+.onb-bird .bird { position: relative; filter: drop-shadow(0 18px 18px rgb(60 0 25 / 35%)); margin-bottom: -18px; }
+.onb-bird-glow {
+  position: absolute; width: 190px; height: 190px; border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 194 51 / 45%), transparent 65%);
+  animation: onb-breathe 4.2s ease-in-out infinite;
+}
+@keyframes onb-breathe { 50% { transform: scale(1.08); opacity: 0.75; } }
+.onb-waves { position: absolute; inset: -18px; pointer-events: none; }
+.onb-waves i {
+  position: absolute; inset: 0; border: 2px solid rgb(255 246 234 / 70%); border-radius: 50%;
+  animation: onb-wave 1.6s var(--out) infinite;
+}
+.onb-waves i:nth-child(2) { animation-delay: 0.5s; }
+.onb-waves i:nth-child(3) { animation-delay: 1s; }
+@keyframes onb-wave { from { transform: scale(0.75); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
+
+/* what Scout makes, floating around the stage */
+.onb-floats { position: absolute; inset: 0; pointer-events: none; }
+.onb-float {
+  position: absolute; display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 11px; border-radius: 999px;
+  background: rgb(255 254 249 / 92%); color: var(--ink);
+  font: 600 0.78rem/1 var(--sans);
+  box-shadow: 0 10px 24px -14px rgb(40 0 20 / 60%);
+  animation: onb-float 7s ease-in-out infinite;
+}
+.onb-float-a { top: 9%; left: 7%; transform: rotate(-4deg); }
+.onb-float-b { top: 20%; right: 6%; animation-delay: -2.2s; transform: rotate(3deg); }
+.onb-float-c { top: 34%; left: 12%; font: italic 500 0.86rem/1 var(--serif); animation-delay: -4.4s; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-rani { background: var(--rani); }
+.dot-haldi { background: var(--haldi); }
+.dot-indigo { background: var(--indigo); }
+@keyframes onb-float { 50% { translate: 0 -8px; } }
+.onb-reel {
+  position: absolute; top: 9%; right: 30%; display: grid; gap: 3px; width: 34px; height: 58px; padding: 5px;
+  border: 2px solid rgb(255 246 234 / 85%); border-radius: 9px; transform: rotate(8deg);
+  animation: onb-float 8s ease-in-out -1s infinite;
+}
+.onb-reel i { border-radius: 3px; background: rgb(255 246 234 / 55%); }
+.onb-reel i:nth-child(2) { background: rgb(255 194 51 / 85%); }
+
+/* ------------------------------------------------------------------ role cards */
+.onb-roles { display: grid; gap: 12px; }
+.onb-role {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  padding: 14px 16px 14px 14px;
+  border: 1px solid var(--rule); border-radius: var(--r-card);
+  background: var(--paper); color: var(--ink); text-decoration: none;
+  transition: transform var(--base) var(--out), border-color var(--fast), background var(--fast), box-shadow var(--base) var(--out), opacity var(--base);
+  animation: onb-rise 480ms var(--out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+@keyframes onb-rise { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
+.onb-role:hover, .onb-role:focus-visible {
+  border-color: var(--ink); background: var(--white);
+  box-shadow: 0 14px 30px -22px rgb(20 20 20 / 55%); transform: translateY(-2px);
+}
+.onb-role:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.onb-role:hover .onb-art { transform: rotate(-4deg) scale(1.05); }
+.onb-art { transition: transform var(--base) var(--out); }
+.onb-role-text { display: grid; gap: 2px; min-width: 0; }
+.onb-role-text strong { font: 600 1.05rem/1.25 var(--sans); }
+.onb-role-text span { color: var(--ink-2); font-size: var(--t-sm); }
+.onb-role-text small { margin-top: 4px; color: var(--forest); font-size: var(--t-xs); font-weight: 600; }
+.onb-role-arrow { font-size: var(--t-lg); transition: transform var(--base) var(--out); }
+.onb-role:hover .onb-role-arrow { transform: translateX(4px); }
+.onb-role.is-picked { border-color: var(--rani); background: #fff3f7; box-shadow: 0 0 0 3px rgb(214 25 95 / 14%); }
+.onb-role.is-picked .onb-role-arrow { color: var(--rani); transform: translateX(6px); }
+.onb-role.is-dim { opacity: 0.4; }
+
+.onb-say { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 4px; }
+.onb-mic {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 12px;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--white); color: var(--ink);
+  font: 600 var(--t-sm)/1 var(--sans); cursor: pointer;
+  transition: background var(--fast), border-color var(--fast);
+}
+.onb-mic:hover { border-color: var(--ink-2); }
+.onb-mic-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rani); box-shadow: 0 0 0 4px rgb(214 25 95 / 15%); }
+.onb-mic.is-on { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.onb-mic.is-on .onb-mic-dot { animation: onb-pulse 1s ease-in-out infinite; }
+@keyframes onb-pulse { 50% { box-shadow: 0 0 0 8px rgb(214 25 95 / 0%); transform: scale(0.85); } }
+.onb-say-hint { color: var(--ink-3); font: italic 400 var(--t-sm)/1.3 var(--serif); }
+
+/* ------------------------------------------------------------------ business links */
+.onb-links { display: grid; gap: 14px; }
+.onb-link-label { display: inline-flex; align-items: center; gap: 8px; }
+.onb-link-label small { color: var(--ink-3); font-weight: 400; }
+.onb-link-icon { width: 22px; height: 22px; border-radius: 7px; flex: 0 0 auto; }
+.onb-link-web { background: var(--indigo-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233c5bd8' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='7.5'/%3E%3Cpath d='M4.5 12h15M12 4.5c2.2 2.4 2.2 12.6 0 15M12 4.5c-2.2 2.4-2.2 12.6 0 15'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.onb-link-maps { background: rgb(214 25 95 / 10%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d6195f'%3E%3Cpath d='M12 3a6 6 0 0 0-6 6c0 4.4 6 12 6 12s6-7.6 6-12a6 6 0 0 0-6-6zm0 8.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z'/%3E%3C/svg%3E") center / 15px no-repeat; }
+.onb-help { color: var(--ink-2); font-size: var(--t-sm); }
+.onb-help summary { min-height: 32px; align-content: center; cursor: pointer; color: var(--ink); font-weight: 600; }
+.onb-help ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.onb-lang { display: inline-flex; width: max-content; padding: 4px; gap: 4px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); }
+.onb-lang label {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px;
+  border-radius: 999px; font-weight: 600; cursor: pointer; transition: background var(--fast), color var(--fast);
+}
+.onb-lang label.is-on { background: var(--ink); color: var(--white); }
+.onb-lang input { position: absolute; opacity: 0; pointer-events: none; }
+.onb-lang label:has(input:focus-visible) { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ Scout waits with you */
+.scout-loader { display: grid; justify-items: center; gap: 16px; padding: 28px 8px 12px; text-align: center; }
+.scout-loader-bird { position: relative; display: grid; place-items: center; }
+.scout-loader-ring {
+  position: absolute; inset: -14px; border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--rani), var(--haldi), transparent 55%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: scout-spin 1.6s linear infinite;
+}
+@keyframes scout-spin { to { transform: rotate(1turn); } }
+.scout-loader-line {
+  margin: 0; min-height: 1.5em; color: var(--ink); font: 450 1.18rem/1.35 var(--serif);
+  animation: onb-bubble-in 380ms var(--out) both;
+}
+.scout-loader-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.scout-loader-steps li { width: 18px; height: 4px; border-radius: 4px; background: var(--rule); transition: background var(--base), width var(--base) var(--out); }
+.scout-loader-steps li.is-done { background: var(--forest); }
+.scout-loader-steps li.is-now { width: 30px; background: var(--rani); }
+.scout-loader-compact { padding: 0; }
+.scout-loader-compact .scout-loader-ring { inset: -10px; }
+
+@media (max-width: 860px) {
+  .onb-grid { grid-template-columns: minmax(0, 1fr); }
+  .onb-stage { min-height: 300px; padding: 18px 16px 22px; }
+  .onb-bird .bird { width: 120px; height: 120px; }
+  .onb-floats { display: none; }
+  .account-main-onb { padding-top: 12px; }
+  .onb-bubble { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onb-float, .onb-reel, .onb-bird-glow, .onb-waves i, .scout-loader-ring, .onb-mic.is-on .onb-mic-dot { animation: none; }
+  .onb-role { animation: none; }
+  .onb-float, .onb-reel { animation: none; }
+}
+
+/* business profile: building, and adding a Maps listing to a profile without reviews */
+.bp-building { display: grid; place-items: center; min-height: 360px; margin-top: 12px; border: 1px dashed var(--rule); border-radius: var(--r-surface); background: var(--white); }
+.bp-add-maps { display: grid; gap: 12px; margin-top: 6px; padding: 16px; border-radius: var(--r-card); background: #fff3f7; border: 1px solid rgb(214 25 95 / 18%); }
+.bp-add-maps p { margin: 0; color: var(--ink-2); line-height: 1.45; }
+.bp-add-maps p b { color: var(--ink); }
+.bp-add-maps .btn { justify-self: start; }

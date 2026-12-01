@@ -1,0 +1,45 @@
+import type { AccountType } from "./accounts";
+
+/**
+ * Onboarding by voice: the owner can say who they are instead of clicking. Rules only (no model): a handful of words in
+ * English, Hindi and Hinglish, checked in an order that resolves overlaps ("I'm a marketer at an agency" is an agency).
+ * Returns null when nothing clearly matches, so Scout asks again rather than guessing.
+ */
+const RULES: Array<[AccountType, RegExp]> = [
+  ["agency", /\b(agency|agencies|clients?|client ke liye)\b|एजेंसी|क्लाइंट/i],
+  ["freelancer", /\b(marketer|marketing (?:for|manager)|freelanc\w*|brand (?:i|we) (?:work|market)|performance|consultant)\b|मार्केटर|फ्रीलांस/i],
+  ["business", /\b(my own|own business|apna|apni|meri|mera|shop|store|dukaan|dukan|cafe|café|restaurant|bakery|boutique|brand owner|i run|we run|i sell|we sell|business)\b|दुकान|मेरी|मेरा|अपना|अपनी|बिज़नेस|बिजनेस|व्यापार/i],
+];
+
+export function roleFromSpeech(text: string): AccountType | null {
+  const said = text.normalize("NFC").trim();
+  if (!said) return null;
+  for (const [role, rule] of RULES) if (rule.test(said)) return role;
+  return null;
+}
+
+export interface SpokenLinks { website?: string; maps?: string }
+
+/** Links in pasted or dictated text: the first Google Maps link and the first other web link. */
+export function linksFromText(text: string): SpokenLinks {
+  const out: SpokenLinks = {};
+  for (const raw of text.match(/(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/[^\s]*)?/gi) ?? []) {
+    const link = raw.replace(/[),.;!?]+$/, "");
+    if (isMapsLink(link)) out.maps ??= link;
+    else out.website ??= link;
+  }
+  return out;
+}
+
+export function isMapsLink(link: string): boolean {
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(link) ? link : `https://${link}`);
+    const host = u.hostname.toLowerCase();
+    if (host === "maps.app.goo.gl") return true;
+    if (host === "goo.gl") return u.pathname.startsWith("/maps");
+    if (/^maps\.google\.(com|co\.in)$/.test(host)) return true;
+    return /^(www\.)?google\.(com|co\.in)$/.test(host) && u.pathname.startsWith("/maps");
+  } catch {
+    return false;
+  }
+}

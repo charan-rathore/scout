@@ -9,11 +9,16 @@ import { useId } from "react";
  * `tile` sets it on its icy painted square for app-icon use. Add the `is-chirp` class to the svg to
  * open the beak (Landing does this together with the synthesized chirp).
  */
-export function Bird({ size = 28, tile = true, blink = true, title }: { size?: number; tile?: boolean; blink?: boolean; title?: string }) {
+export function Bird({ size = 28, tile = true, blink = true, look, title }: {
+  size?: number; tile?: boolean; blink?: boolean;
+  /** "scan": Scout glances left and right while it works (loading screens). "left"/"right": looks that way and stays. */
+  look?: "scan" | "left" | "right";
+  title?: string;
+}) {
   const id = useId().replace(/:/g, "");
   const f = (n: string) => `${n}-${id}`;
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} className="bird">
+    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} className={look ? `bird bird-look-${look}` : "bird"}>
       <defs>
         <radialGradient id={f("sky")} cx="35%" cy="25%" r="90%">
           <stop offset="0" stopColor="#cdebf3" />
@@ -72,12 +77,14 @@ export function Bird({ size = 28, tile = true, blink = true, title }: { size?: n
           {/* a soft highlight on the crown */}
           <ellipse cx="27" cy="22" rx="6.5" ry="3.2" fill="#fff" opacity=".12" />
         </g>
-        {/* eyes */}
-        <g className={blink ? "bird-eye" : undefined}>
-          <ellipse cx="24.6" cy="27.4" rx="2.6" ry="2.8" fill="#16161a" />
-          <ellipse cx="39.4" cy="27.4" rx="2.6" ry="2.8" fill="#16161a" />
-          <circle cx="25.4" cy="26.4" r=".85" fill="#fff" />
-          <circle cx="40.2" cy="26.4" r=".85" fill="#fff" />
+        {/* eyes: the outer group glances (bird-gaze), the inner one blinks */}
+        <g className="bird-gaze">
+          <g className={blink ? "bird-eye" : undefined}>
+            <ellipse cx="24.6" cy="27.4" rx="2.6" ry="2.8" fill="#16161a" />
+            <ellipse cx="39.4" cy="27.4" rx="2.6" ry="2.8" fill="#16161a" />
+            <circle cx="25.4" cy="26.4" r=".85" fill="#fff" />
+            <circle cx="40.2" cy="26.4" r=".85" fill="#fff" />
+          </g>
         </g>
         {/* beak: two halves, the lower one drops when it chirps */}
         <path d="M30.2 28.8 32 26.6l1.8 2.2z" fill="#2b2420" />
