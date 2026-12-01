@@ -7,6 +7,8 @@ const EXAMPLES = [
   "What do customers say about sticky moisturisers? Show competitor ads too.",
   "Indian face wash ads under ₹300, not Himalaya",
 ];
+/** Short labels for the try chips; clicking fills in the full sentence. */
+const LABELS = ["Yeh opening interesting hai… similar sunscreen ads", "Sticky moisturiser complaints", "Face wash ads under ₹300"];
 
 /** What the compiler understood, as chips. Runs Scout's real intent compiler in the browser. */
 function understood(op: ResearchOp | null): Array<{ k: string; v: string; tone?: "forest" | "plum" }> {
@@ -88,10 +90,10 @@ export function AskBox({ onFocusChange, compact = false }: { onFocusChange?: (el
         ) : (
           <ul className="askbox-try">
             <li>Try</li>
-            {EXAMPLES.slice(0, compact ? 1 : 2).map((e) => (
+            {EXAMPLES.slice(0, compact ? 2 : 3).map((e, i) => (
               <li key={e}>
-                <button type="button" onClick={() => setText(e)}>
-                  {e.length > 54 ? `${e.slice(0, 52)}…` : e}
+                <button type="button" title={e} onClick={() => setText(e)}>
+                  {LABELS[i]}
                 </button>
               </li>
             ))}
