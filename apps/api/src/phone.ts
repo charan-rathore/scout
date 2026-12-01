@@ -69,12 +69,12 @@ export async function registerPhoneRoutes(app: FastifyInstance, o: Opts) {
     const list = await call("GET", "/v1/investigations");
     const open = (list.json.investigations ?? [])[0] as { id: string; activeRevision: number } | undefined;
     let res;
-    if (!open || startNew) res = await call("POST", "/v1/investigations", { text: utterance, idempotencyKey: id() });
+    if (!open || startNew) res = await call("POST", "/v1/investigations", { text: utterance, channel: "phone", idempotencyKey: id() });
     else {
-      res = await call("POST", `/v1/investigations/${open.id}/revise`, { text: utterance, baseRevision: open.activeRevision, idempotencyKey: id() });
+      res = await call("POST", `/v1/investigations/${open.id}/revise`, { text: utterance, channel: "phone", baseRevision: open.activeRevision, idempotencyKey: id() });
       // "That sounds like a new investigation": on a phone there is no home screen, so just start one
       if (res.status === 422 && res.json?.error?.code === "clarification_needed" && /new investigation/i.test(res.json.error.message ?? "") && !res.json.error.details) {
-        res = await call("POST", "/v1/investigations", { text: utterance, idempotencyKey: id() });
+        res = await call("POST", "/v1/investigations", { text: utterance, channel: "phone", idempotencyKey: id() });
       }
     }
 
