@@ -27,7 +27,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.5.0 (adds `BusinessProfile` for onboarding in 0.4.0 and `Storyboard` in 0.5.0; both additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -343,6 +343,23 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EXP-02 | P0 | Obsidian vault zip + JSON Canvas | Claude | | done | exports tests; zip writer |
 | EXP-03 | P1 | Open the vault in Obsidian, fix anything odd; screenshot for README | Harsh | | todo | AC: canvas renders, links resolve |
 
+### Onboarding redesign, voice memory and Scout acting on its own app (owner request 2026-12-01; design in [docs/voice-memory-and-agency.md](docs/voice-memory-and-agency.md))
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| ONB-07 | P0 | Website **and** Google Maps link at onboarding; the Maps link pins the exact listing and its reviews | Claude | | review | `buildProfile({ link, mapsLink })`; 3 new onboarding tests (pins a listing whose site differs, refuses a non-Maps link and a wrong place id, ignores the field when the main link is Maps). Profile page offers "Add your Google Maps listing" when a draft has no reviews and keeps the owner's/call's fields. Not run against live Treg. |
+| ONB-08 | P0 | Onboarding with Scout on stage: illustrated role cards, speech bubble, role by voice, two-link form, language toggle | Claude | | review | Screens at 1440 and 390 px, zero page errors; `roleFromSpeech` / `linksFromText` unit tests (EN, Hinglish, Hindi). Real-mic run not done. |
+| ONB-09 | P0 | Scout waits with you: the bird glances left and right with step-by-step lines on every loading screen | Claude | | review | `ScoutLoader` in the account gate, workspace setup and profile build; honours reduced motion |
+| WEB-18 | P0 | Landing: case cards with drawn tiles and receipt-style results; readable Try chips on the pink band | Claude | | review | Screens at 1440 and 390 px; receipts aligned across cards with subgrid |
+| VMEM-01 | P1 | `voice_events` log (set / choose / supersede / revert / tag) with exact words; projection + stale marks | | | todo | Both stores; RLS; replay test rebuilds the profile from events |
+| VMEM-02 | P1 | Spoken timeline with "go back here"; closed revert phrases (undo / wapas / pehle wala / go back to "…") | | VMEM-01 | todo | Anything outside the list must show the restore and wait for yes; no silent reverts |
+| VMEM-03 | P2 | Facts resurface on a schedule (still true / not sure / changed), memoRABLE-style | | VMEM-01 | todo | |
+| AGENT-01 | P1 | Action registry per screen; model proposes, rules validate, UI performs through the click path | | | todo | Every action writes a VMEM event; undo by voice |
+| AGENT-02 | P1 | Visible hands (Scout cursor + highlight) and verify-by-reading-back before saying done | | AGENT-01 | todo | Paid or outward actions confirm once |
+| AGENT-03 | P1 | Screen capture from any page (tab capture → frozen frame → vision → capture context) | | EXT-01 | todo | Per-action, visible, never continuous |
+| PHONE-04 | P1 | Bolna call tuned: five one-word questions, read-backs, 1/2/3 answers, answers as VMEM events | | VMEM-01 | todo | Check the live agent config before changing it |
+| REEL-02 | P1 | Storyboard realism: shop photos as references, no generated faces, camera language, emotion word drives hook/BPM/grade | | | todo | |
+| REEL-03 | P1 | Trending music: `/ig_audio` trending list filtered by emotion and BPM; Lyria bed in preview, `audio_id` at publish | | Instagram connect | todo | Needs a Business/Creator account via Facebook Login; no download of trending audio |
+
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -461,6 +478,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-01 · Claude (Opus 5.5) · Onboarding with Scout on stage, website + Maps link, landing cards (ONB-07, ONB-08, ONB-09, WEB-18)
+
+- Looked at the live site signed in (built-in browser, the owner's existing Google session): the Ajanta Sweets draft profile shows "No verified customer quotes yet" because a website alone only joins a Maps listing whose own site matches.
+- **Maps link (ONB-07):** `ProfileLinkInput` gains optional `mapsLink` (contracts 0.6.0, additive). `buildProfile` pins that exact listing (place id / cid / name match, never "first result") beside the website and fetches its reviews; a non-Maps value or a wrong listing is a clear `LinkError`. Onboarding and the profile page take a website, a Maps link, or both; a Maps link pasted into the website box moves itself. A draft without reviews now shows "Add your Google Maps listing", which rebuilds the profile and carries over manual and interview fields (they come back marked as manual edits).
+- **Onboarding (ONB-08):** role and setup screens are two columns: a rani stage with Scout, a speech bubble that reacts to hover, focus and paste, and floating receipts; illustrated role cards (shopfront, brand tag, client stack), business first; "Or just tell Scout" picks the role from speech (`roleFromSpeech`, EN/Hinglish/Hindi rules, null instead of a guess); English/हिन्दी toggle.
+- **Waiting (ONB-09):** `Bird` gains `look` (scan / left / right); `ScoutLoader` shows the bird glancing left and right with the step it is on, used by the account gate, workspace setup and profile build.
+- **Landing (WEB-18):** the b/c/s letter tiles are now small drawings (print block, filter-coffee tumbler, sunscreen tube), each quote says which language it was said in, and "Scout brings back" is a receipt with a figure per line, aligned across cards. Try chips on the pink closing band are now cream on rani with short labels (the full sentence fills in on click).
+- **Research and design:** `docs/voice-memory-and-agency.md`: voice version control on memoRABLE's event-log model with fixed revert phrases, Scout acting on its own screens through an action registry, screen capture, Bolna tuning, storyboard realism, and trending music via Instagram's Audio API (trending list with no query, `audio_id` attached at publish, no download). Backlog VMEM-*, AGENT-*, PHONE-04, REEL-02/03 added.
+- Verified: `pnpm check` (49 files, 458 tests, build); new onboarding (3) and intent (5) tests; Playwright + Chrome screenshots at 1440 and 390 px of the role picker, setup form, setup while reading, landing cases and closing band, zero page errors. Not verified: production after deploy, a real Maps rebuild against live Treg, a real microphone.
 
 ### 2026-12-01 · Claude (Opus 5.5) · README as a product story; new diagram with real logos (DOCS-12)
 

@@ -6,7 +6,7 @@ Start with the [product README](../README.md), [agent instructions](../AGENTS.md
 | --- | --- |
 | Product context | [Original brief](brief.md), [demo script](demo.md), [handoff](handoff.md) |
 | Architecture | [Architecture](architecture.md), [backend plan](backend-plan.md), [decisions](decisions.md), [future tracks](next-tracks.md) |
-| Experience | [Design system](design-system.md), [voice and integrations](voice-and-integrations.md), [voice research](voice-research.md) |
+| Experience | [Design system](design-system.md), [voice and integrations](voice-and-integrations.md), [voice research](voice-research.md), [voice memory and Scout acting on its own app](voice-memory-and-agency.md) |
 | Research and correctness | [Research foundations](research.md), [verification](verification.md), [intent cases](../evals/intent/cases.json) |
 | Deployment and accounts | [Run locally](run-locally.md), [Hosted cloud](hosted-cloud.md), [shared deployment](shared-deployment.md), [accounts](accounts.md), [environment settings](../.env.example) |
 | Optional integrations | [Providers and licensing](providers-and-licensing.md), [phone](phone.md), [storyboard media](storyboard-media.md), [render](render.md), [reel playbook](reel-playbook.md) |
