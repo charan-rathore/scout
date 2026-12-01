@@ -462,6 +462,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-01 · Claude (Opus 5.5) · README as a product story; new diagram with real logos (DOCS-12)
+
+- README rewritten as the product story, in the style of Kaam Ki Baat: why Scout exists, how it feels (one Diwali week at Ajanta Sweets), what Scout does step by step, what a reel costs a shop, why owners love it, what makes it different, and where it stands (live vs building now). No test metrics and no sunscreen sample in the README.
+- Docker, keys, environment variables, development, repository map and evals moved to `docs/run-locally.md` (linked from the README and `docs/README.md`).
+- `docs/diagram/scout.html` redrawn around the voice agent: you say it → Scout's seven steps → your reel, with real logos (Meta and Gemini from @lobehub/icons, MIT; Reddit, Google Maps, WhatsApp, Instagram, Vercel, Supabase, Cloudflare from Simple Icons, CC0; Wispr Flow from the deck) in `docs/diagram/logos/`. Sarvam, Bolna, Treg and Amazon are text until we have their official marks. Old walkthrough screenshots removed; `docs/media/reel.gif` added (trend-mode preview cut from the Ajanta Gemini stills).
+- New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
+- Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
+
 ### 2026-11-30 · Claude (Opus 5.5) · End-of-day handoff (HANDOFF-02)
 
 - Rewrote `docs/handoff.md` for the next session: what is live (checked against production: live Treg, R2 media, Google sign-in, demo workspace, public AI gateway), what was verified today (browser Bolna interview, Gemini stills, a rendered video), what waits on the owner (Langfuse not added; phone number in git history; token rotation; bucket-scoped R2 keys), what is left in priority order (similarity and vision on captures, brand kit, Instagram, render worker, usage ledger, Langfuse, MCP, editable PPTX, design pass) and how to re-render the docs assets.
