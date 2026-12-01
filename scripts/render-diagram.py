@@ -1,4 +1,4 @@
-"""Render docs/diagram/scout.html to docs/diagram/scout.png (the diagram in the README).
+"""Render docs/diagram/scout.html and architecture.html to PNGs (the two diagrams in the README).
 
     python scripts/render-diagram.py                          # re-render from the saved screenshots
     python scripts/render-diagram.py --shots http://localhost:5173   # first re-capture the four app screenshots
@@ -71,13 +71,14 @@ def capture(base: str):
 def render():
     with sync_playwright() as p:
         b = chrome(p)
-        page = b.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=2)
-        page.goto((DIAGRAM / "scout.html").as_uri())
-        page.evaluate("document.fonts.ready")
-        page.wait_for_timeout(400)
-        page.locator("#diagram").screenshot(path=DIAGRAM / "scout.png")
+        page = b.new_page(viewport={"width": 2620, "height": 1460}, device_scale_factor=2)
+        for name in ("scout", "architecture"):
+            page.goto((DIAGRAM / f"{name}.html").as_uri())
+            page.evaluate("document.fonts.ready")
+            page.wait_for_timeout(400)
+            page.locator("#diagram").screenshot(path=DIAGRAM / f"{name}.png")
+            print("wrote", DIAGRAM / f"{name}.png")
         b.close()
-    print("wrote", DIAGRAM / "scout.png")
 
 
 if __name__ == "__main__":

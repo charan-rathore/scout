@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  Source for docs/diagram/architecture.png: how Scout's parts fit together (technical view).
+  Re-render with: python scripts/render-diagram.py   (renders scout.html and this file)
+  Hand-drawn look: rough.js (MIT, vendor/rough.js) and the Virgil font (OFL, from Excalidraw) for headings;
+  box text and labels use Nunito (OFL, fonts/Nunito-*.woff2) so they stay easy to read.
+  Boxes are listed in BOX, arrows in ARROWS; coordinates are on a 2400 x 1260 canvas.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Scout: how it fits together</title>
+<style>
+@font-face{font-family:Virgil;src:url("fonts/Virgil.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:600;src:url("fonts/Nunito-600.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;src:url("fonts/Nunito-800.woff2") format("woff2")}
+.t.body{font-family:Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff}
+#diagram{position:relative;width:2620px;height:1450px;background:#fff;font-family:Virgil,cursive;color:#1e1e1e;overflow:hidden}
+svg{position:absolute;left:0;top:0}
+.t{position:absolute;text-align:center;line-height:1.25;white-space:nowrap}
+.t img{vertical-align:middle}
+</style></head><body><div id="diagram">
+<svg id="s" width="2620" height="1450"></svg>
+<div id="labels"></div>
+</div>
+<script src="vendor/rough.js"></script>
+<script>
+const rc=rough.svg(document.getElementById('s')), svg=document.getElementById('s'), L=document.getElementById('labels');
+const ink='#1e1e1e';
+function box(x,y,w,h,fill,o={}){svg.appendChild(rc.rectangle(x,y,w,h,{roughness:1.1,bowing:1.2,stroke:ink,strokeWidth:o.sw||3,fill:fill||undefined,fillStyle:'solid',strokeLineDash:o.dash,seed:o.seed||Math.round(x+y)}));}
+function text(x,y,html,size=30,w=null,align='center',color=ink){const d=document.createElement('div');d.className='t';d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=size+'px';d.style.color=color;if(w){d.style.width=w+'px';d.style.whiteSpace='normal'}d.style.textAlign=align;if(size<=30){d.classList.add('body');d.style.fontSize=(size*0.86)+'px';d.style.lineHeight='1.35';}d.innerHTML=html;L.appendChild(d);}
+function arrow(pts,label,lx,ly,o={}){ // pts: [[x,y],...]; arrowhead at end (and start if o.both)
+  svg.appendChild(rc.linearPath(pts,{roughness:.8,stroke:ink,strokeWidth:2.4,strokeLineDash:o.dash,seed:pts[0][0]}));
+  const head=(a,b)=>{const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),l=20;
+    svg.appendChild(rc.linearPath([[b[0]-l*Math.cos(ang-.45),b[1]-l*Math.sin(ang-.45)],b,[b[0]-l*Math.cos(ang+.45),b[1]-l*Math.sin(ang+.45)]],{roughness:.6,stroke:ink,strokeWidth:2.4}));};
+  head(pts[pts.length-2],pts[pts.length-1]); if(o.both) head(pts[1],pts[0]);
+  if(label){text(lx,ly,label,27,null,'left');const e=L.lastChild;e.style.background='#fff';e.style.padding='0 6px';}}
+const logo=(f,h=34)=>`<img src="logos/${f}" style="height:${h}px;width:${h}px;object-fit:contain;margin-right:8px;${f.endsWith('.png')?'border-radius:8px':''}">`;
+
+// ---------- title
+const tile=document.createElement('div');tile.style.cssText='position:absolute;left:28px;top:26px;width:110px;height:110px;border-radius:26px;background:radial-gradient(90% 90% at 35% 25%,#cdebf3,#9fd2e2 55%,#7fbdd2);display:grid;place-items:center';tile.innerHTML='<img src="bird.svg" style="width:92px">';document.getElementById('diagram').appendChild(tile);
+text(166,24,'Scout',64,null,'left'); text(168,104,'How it fits together',32,null,'left');
+
+// ---------- you (owner)
+box(30,330,300,420,'#ffc9de',{seed:3});
+text(30,350,`${logo('wispr-flow.png',52)}`,30,300);
+text(30,420,'Wispr Flow',40,300);
+text(30,480,'dictate anywhere,<br>or tap the mic',27,300);
+text(30,575,'Hindi · English<br>Hinglish',27,300);
+text(30,672,'the shop owner',30,300);
+box(30,900,300,250,'#fff3bf',{seed:9});
+text(30,920,'your phone',38,300);
+text(30,980,'a 3-minute call<br>from Scout',27,300);
+text(30,1070,`${logo('whatsapp.svg',30)}reel arrives (next)`,25,300);
+
+// ---------- web app
+box(450,250,330,560,'#a5d8ff',{seed:5});
+text(450,272,`${logo('vercel.svg',34)}Scout app`,42,330);
+text(450,336,'React · Vite',27,330);
+text(450,400,'voice capsule',30,330);
+text(450,450,'what Scout heard',27,330);
+text(450,510,'evidence board',30,330);
+text(450,560,'every card has<br>a source',27,330);
+text(450,660,'reel player',30,330);
+text(450,710,'download · share',27,330);
+
+// ---------- API runtime
+box(880,150,720,1100,'#b2f2bb',{seed:7});
+text(910,168,`Scout API`,46,null,'left'); text(1185,182,'Vercel Functions · Fastify',30,null,'left');
+const step=(y,t1,t2,h=120)=>{box(920,y,640,h,'#ffffff',{sw:2.6,seed:y});text(920,y+16,t1,36,640);text(920,y+64,t2,25,640);};
+step(250,'understand','the model proposes a plan; fixed rules check it');
+step(400,'learn the shop','profile from a link, then the onboarding call');
+box(905,550,670,330,null,{dash:[14,10],sw:2.4,seed:44});
+text(920,560,'research · one budget',28,640);
+step(605,'rewind','every revision kept; plan only what changed',110);
+step(740,'executor','priced calls · cache · retries · timeouts',110);
+step(910,'creative studio','storyboard · trend format · claim check');
+step(1070,'render','Bulbul voice-over · captions · FFmpeg · 9:16',130);
+
+// ---------- providers (x 1840-2560)
+box(1840,150,720,230,'#d0bfff',{seed:11});
+text(1840,170,'Sarvam AI',48,720);
+text(1840,240,'Saaras · speech to text',28,720);
+text(1840,285,'Sarvam-105B · understanding, storyboard',28,720);
+text(1840,330,'Bulbul · Hindi voice',28,720);
+
+box(1840,420,720,210,'#96f2d7',{seed:17});
+text(1840,440,'Bolna',46,720); text(1840,505,'voice agent: calls the owner,<br>asks four questions, posts the transcript back',27,720);
+
+box(1840,680,720,260,'#ffd8a8',{seed:13});
+text(1840,696,'Treg',46,720);
+text(1840,752,'one gateway for public data, priced per call',26,720);
+text(1880,800,`${logo('meta.svg')}Ad Library`,28,300,'left'); text(2230,800,`${logo('reddit.svg')}Reddit`,28,300,'left');
+text(1880,860,`<b style="font-weight:400;background:#fff;border:2px solid #1e1e1e;border-radius:8px;padding:0 8px">amazon.in</b>`,28,300,'left'); text(2230,860,`${logo('googlemaps.svg')}Google Maps`,28,300,'left');
+
+box(1840,1060,340,180,'#ffffff',{seed:19});
+text(1840,1080,`${logo('gemini.svg',40)}Gemini`,42,340); text(1840,1146,'six stills<br>optional motion',26,340);
+box(2220,1060,340,180,'#ffe8cc',{seed:29});
+text(2220,1080,`${logo('cloudflare.svg',38)}R2`,40,340); text(2220,1146,'private storage<br>for finished reels',26,340);
+
+box(880,1300,720,100,'#c3fae8',{seed:23});
+text(880,1316,`${logo('supabase.svg',38)}Supabase &nbsp;<span style="font-family:Nunito;font-weight:600;font-size:22px">Postgres · revisions · evidence · sign-in</span>`,34,720);
+
+// ---------- arrows
+arrow([[330,450],[450,450]],'your voice',333,405);
+arrow([[780,310],[920,310]],'what you said',785,262);
+arrow([[1560,300],[1840,300]],'transcribe · speak',1610,255,{both:true});
+arrow([[1560,440],[1840,440]],'call me',1660,395);
+arrow([[1840,560],[1700,560],[1700,500],[1560,500]],'transcript',1690,568,{dash:[10,8]});
+arrow([[1560,780],[1840,780]],'search · within budget',1590,735);
+arrow([[1840,880],[1700,880],[1700,820],[1560,820]],'results, each with a source',1585,888,{dash:[10,8]});
+arrow([[1560,990],[2010,990],[2010,1060]],'paint the shots',1620,945);
+arrow([[1560,1180],[1640,1180],[1640,1275],[2390,1275],[2390,1240]],'reel.mp4',2080,1283);
+arrow([[1240,1250],[1240,1300]],null,0,0,{both:true});
+text(1260,1258,'revisions · evidence',25,null,'left');L.lastChild.style.background='#fff';L.lastChild.style.padding='0 6px';
+arrow([[920,1135],[830,1135],[830,700],[780,700]],'your reel',800,1145,{dash:[10,8]});
+arrow([[920,690],[850,690],[850,560],[780,560]],null,0,0,{dash:[10,8]});
+text(790,600,'evidence',25,null,'left');L.lastChild.style.background='#fff';L.lastChild.style.padding='0 6px';
+arrow([[2560,525],[2585,525],[2585,1425],[180,1425],[180,1150]],'the 3-minute call, on your phone',900,1418,{dash:[12,9]});
+</script></body></html>
