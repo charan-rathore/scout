@@ -44,32 +44,65 @@ export function Sayings() {
 
 /* ------------------------------------------------------------------ who it's for */
 
-const PEOPLE = [
+type Person = {
+  who: string; role: string; said: string; lang: string; langLabel: string;
+  gets: Array<[string, string]>; tone: "rani" | "haldi" | "indigo"; art: "block" | "cafe" | "tube";
+};
+const PEOPLE: Person[] = [
   {
     who: "A block-print studio, Jaipur",
     role: "Seller on Instagram and Amazon.in",
     said: "Yeh opening interesting hai. Buyers kis baat pe shak karte hain?",
     lang: "hi-Latn",
-    gets: ["3 rival ads that open on the block", "5 of 8 buyer posts doubt it's hand block", "A brief: prove it in 3 seconds"],
+    langLabel: "Said in Hinglish",
+    gets: [["3", "rival ads that open on the block"], ["5 of 8", "buyer posts doubt it’s really hand block"], ["3 sec", "the brief: prove it in the first shot"]],
     tone: "rani",
+    art: "block",
   },
   {
     who: "A café, Bengaluru",
-    role: "Owner who runs the shop's reels",
+    role: "Owner who runs the shop’s reels",
     said: "ग्राहक हमारी फ़िल्टर कॉफ़ी और ब्रेकफ़ास्ट के बारे में क्या कहते हैं?",
     lang: "hi",
-    gets: ["A profile built from one Maps link", "Customer quotes, each with its review", "A 6-shot storyboard with sourced lines"],
+    langLabel: "Said in हिन्दी",
+    gets: [["1 link", "a Google Maps link becomes the shop’s profile"], ["Verbatim", "customer quotes, each tied to its review"], ["6 shots", "a storyboard with sourced lines"]],
     tone: "haldi",
+    art: "cafe",
   },
   {
     who: "A skincare brand, Mumbai",
     role: "Performance marketer",
     said: "Find Indian sunscreen ads under ₹500 and check if people complain about white cast.",
     lang: "en",
-    gets: ["Comparable ads from Indian brands", "What customers actually say, counted", "Verified ₹ prices, or “needs a check”"],
+    langLabel: "Said in English",
+    gets: [["Indian", "brands’ comparable ads, nobody else’s"], ["Counted", "what customers actually say, with links"], ["₹ checked", "prices verified, or marked “needs a check”"]],
     tone: "indigo",
+    art: "tube",
   },
 ];
+
+/** Small original drawings for each case: a carved print block, a filter-coffee tumbler, a sunscreen tube. */
+function CaseArt({ art }: { art: Person["art"] }) {
+  const ink = "#141414";
+  if (art === "block") return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+    <rect x="9" y="20" width="30" height="16" rx="3" fill="#fff6ea" stroke={ink} strokeWidth="1.5" />
+    <rect x="19" y="9" width="10" height="12" rx="3" fill="#f4c9a0" stroke={ink} strokeWidth="1.5" />
+    <path d="M15 28c2-3 4-3 6 0s4 3 6 0 4-3 6 0" stroke="#d6195f" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <circle cx="14" cy="40.5" r="1.6" fill="#d6195f" /><circle cx="24" cy="40.5" r="1.6" fill="#d6195f" /><circle cx="34" cy="40.5" r="1.6" fill="#d6195f" />
+  </svg>;
+  if (art === "cafe") return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+    <path d="M10 33h28l-3 6H13z" fill="#e7c38f" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M16 15h16l-2 18H18z" fill="#fff6ea" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M17 20h14" stroke="#9a6b12" strokeWidth="3" />
+    <path d="M21 6c-1.5 2 1.5 3 0 5M26 6c-1.5 2 1.5 3 0 5" stroke={ink} strokeWidth="1.3" fill="none" strokeLinecap="round" />
+  </svg>;
+  return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+    <path d="M14 10h20l-3 28H17z" fill="#fff6ea" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" transform="rotate(-12 24 24)" />
+    <rect x="17" y="36" width="12" height="6" rx="1.5" fill="#3c5bd8" stroke={ink} strokeWidth="1.5" transform="rotate(-12 24 24)" />
+    <text x="20" y="27" fontSize="7" fontWeight="700" fill="#3c5bd8" transform="rotate(-12 24 24)" fontFamily="sans-serif">SPF</text>
+    <circle cx="37" cy="12" r="4" fill="#ffc233" stroke={ink} strokeWidth="1.3" />
+  </svg>;
+}
 
 export function WhoFor() {
   return (
@@ -86,23 +119,26 @@ export function WhoFor() {
         {PEOPLE.map((p, i) => (
           <article key={p.who} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
             <header>
-              <span className="who-av" aria-hidden>
-                {p.who.slice(2, 3)}
-              </span>
+              <span className="who-av" aria-hidden><CaseArt art={p.art} /></span>
               <div>
                 <h3>{p.who}</h3>
                 <p>{p.role}</p>
               </div>
             </header>
-            <blockquote lang={p.lang} className={p.lang === "hi" ? "is-deva" : ""}>
-              “{p.said}”
-            </blockquote>
-            <p className="who-gets">Scout brings back</p>
-            <ul>
-              {p.gets.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
+            <figure className="who-said">
+              <figcaption><span className="who-mic" aria-hidden />{p.langLabel}</figcaption>
+              <blockquote lang={p.lang} className={p.lang === "hi" ? "is-deva" : ""}>
+                “{p.said}”
+              </blockquote>
+            </figure>
+            <div className="who-receipt">
+              <p className="who-gets">Scout brings back</p>
+              <ul>
+                {p.gets.map(([big, line]) => (
+                  <li key={line}><b>{big}</b><span>{line}</span></li>
+                ))}
+              </ul>
+            </div>
           </article>
         ))}
       </div>

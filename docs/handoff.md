@@ -3,6 +3,8 @@
 > For a new session or another agent. Read `AGENTS.md`, then this file, then `plan.md` §1 and the newest run-log entries, then `docs/backend-plan.md`.
 > Everything here says whether it was **verified** (run, with the result), only **built** (tests pass, not run against the real thing), or **carried over** from an earlier note and not re-checked. Do not turn an assumption into a claim.
 
+> **Update 2026-12-01:** onboarding redesign (Scout on stage, role by voice, website + Google Maps link, `ScoutLoader`) and landing case cards are on branch `claude/ONB-08-onboarding-stage` (plan.md ONB-07…09, WEB-18). Next big items and their design: [voice-memory-and-agency.md](voice-memory-and-agency.md) (VMEM-*, AGENT-*, PHONE-04, REEL-02/03). Remember the live site builds from the fork `harshsinha-12/scout`, so a merge to canonical `main` reaches production only after the fork syncs.
+
 ## 1. What is live
 
 Live site: https://scout-cloud.vercel.app (Vercel project `scout-cloud`, builds from the **fork** `harshsinha-12/scout` `main`; the canonical repo is `charan-rathore/scout`). At the time of writing the fork was one docs-only PR (#90) behind canonical `main`.

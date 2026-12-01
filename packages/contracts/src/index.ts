@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.5.1";
+export const CONTRACTS_VERSION = "0.6.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -393,7 +393,11 @@ export const BusinessProfile = ProfileFields.extend({
 export type BusinessProfile = z.infer<typeof BusinessProfile>;
 
 /** A website or Google Maps link, as the owner pasted it. */
-export const ProfileLinkInput = z.object({ link: z.string().trim().min(4).max(500) });
+export const ProfileLinkInput = z.object({
+  link: z.string().trim().min(4).max(500),
+  /** Optional Google Maps listing given beside a website; pins the exact listing and its reviews (added in 0.6.0). */
+  mapsLink: z.string().trim().min(4).max(500).optional(),
+});
 export type ProfileLinkInput = z.infer<typeof ProfileLinkInput>;
 
 /** The owner's corrections. Any field they send is recorded as `manual`. */

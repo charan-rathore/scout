@@ -6,8 +6,16 @@ import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, setupDestination, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { Interview } from "./Interview";
+import { ScoutLoader } from "./ScoutLoader";
+import { MapsHelp } from "./Onboarding";
+import { isMapsLink } from "../lib/onboarding-intent";
 
 const SAMPLE_LINK = "https://masalaandco.example/";
+const BUILD_LINES = {
+  website: ["Opening the website…", "Reading what the business sells…", "Looking for its Google Maps listing…", "Collecting customer reviews…", "Drafting the profile…"],
+  maps: ["Opening the Google Maps listing…", "Reading the rating and reviews…", "Visiting the listing’s website…", "Quoting customers word for word…", "Drafting the profile…"],
+  both: ["Opening the website…", "Pinning the Google Maps listing…", "Collecting customer reviews…", "Quoting customers word for word…", "Drafting the profile…"],
+} as const;
 const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
   maps: "Google Maps", website: "Website", interview: "Interview", manual: "Manual edit",
 };
@@ -37,16 +45,27 @@ function Source({ profile, field }: { profile: BusinessProfile; field: string })
   return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
 }
 
-function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; create: (link: string) => void }) {
+function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; create: (link: string, mapsLink?: string) => void }) {
+  const saved = replay ? undefined : currentWorkspace()?.sourceLink ?? undefined;
   return (
     <form className="creative-empty" onSubmit={(event) => {
       event.preventDefault();
-      create(String(new FormData(event.currentTarget).get("link") ?? ""));
+      const data = new FormData(event.currentTarget);
+      const site = String(data.get("link") ?? "").trim();
+      const maps = String(data.get("maps") ?? "").trim();
+      if (!site) create(maps);
+      else if (!maps && isMapsLink(site)) create(site);
+      else create(site, maps || undefined);
     }}>
       <label className="creative-field">
-        Business website or Google Maps link
-        <input name="link" inputMode="url" defaultValue={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined} placeholder={replay ? SAMPLE_LINK : "https://…"} maxLength={500} required />
+        Business website
+        <input name="link" inputMode="url" defaultValue={saved && !isMapsLink(saved) ? saved : undefined} placeholder={replay ? SAMPLE_LINK : "your-business.com"} maxLength={500} />
       </label>
+      {!replay && <label className="creative-field">
+        Google Maps link <small>brings real customer reviews</small>
+        <input name="maps" inputMode="url" defaultValue={saved && isMapsLink(saved) ? saved : undefined} placeholder="maps.app.goo.gl/…" maxLength={500} />
+      </label>}
+      {!replay && <MapsHelp />}
       <div className="creative-actions">
         <button className="btn btn-primary" disabled={busy}>{busy ? "Building profile…" : "Build profile"}</button>
         {replay && <button className="btn btn-quiet" type="button" disabled={busy} onClick={() => create(SAMPLE_LINK)}>Use sample business</button>}
@@ -67,6 +86,7 @@ export function BusinessProfilePage() {
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
   const [interviewAvailable, setInterviewAvailable] = useState<boolean>();
+  const [building, setBuilding] = useState<"website" | "maps" | "both">();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,7 +109,7 @@ export function BusinessProfilePage() {
       if (!controller.signal.aborted) setContacts(next);
     }, () => undefined);
     return () => controller.abort();
-  }, [profileId]);
+  }, [profileId, profile?.mapsUrl]);
 
   const refreshProfile = useCallback(() => {
     void api.profile().then((next) => {
@@ -106,8 +126,8 @@ export function BusinessProfilePage() {
     Object.values(profile?.fieldSources ?? {}).includes("interview");
   const canConfirm = !guided || interviewed || interviewAvailable === false || profile?.confirmed;
 
-  async function createProfile(link: string) {
-    const result = ProfileLinkInput.safeParse({ link });
+  async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
+    const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
     if (!result.success) {
       setError("Enter a website or Google Maps link up to 500 characters.");
       return;
@@ -116,14 +136,17 @@ export function BusinessProfilePage() {
       setError(`Replay uses Masala & Co. Café. Paste ${SAMPLE_LINK} or choose Use sample business.`);
       return;
     }
+    setBuilding(mapsLink ? "both" : isMapsLink(result.data.link) ? "maps" : "website");
     setBusy(true);
     setError("");
     setSaved(false);
     play("whoosh", 0.6);
     try {
-      const created = await api.createProfile(result.data.link);
+      const created = keep
+        ? await api.enrichProfile(keep.id, result.data.mapsLink ?? result.data.link)
+        : await api.createProfile(result.data.link, result.data.mapsLink);
       play("done");
-      setContacts(null);
+      if (!keep || created.mapsUrl !== keep.mapsUrl) setContacts(null);
       setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);
@@ -131,6 +154,7 @@ export function BusinessProfilePage() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setBuilding(undefined);
     }
   }
 
@@ -184,12 +208,13 @@ export function BusinessProfilePage() {
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
-      {profile === undefined && !error && <p role="status">Loading your profile…</p>}
+      {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
+      {building && <div className="bp-building"><ScoutLoader lines={BUILD_LINES[building]} /></div>}
 
-      {profile === null && (
+      {profile === null && !building && (
         <div className="bp-start">
           <div className="bp-start-l">
-            <LinkForm busy={busy} replay={replay} create={(link) => void createProfile(link)} />
+            <LinkForm busy={busy} replay={replay} create={(link, mapsLink) => void createProfile(link, mapsLink)} />
             <ul className="bp-gets" aria-label="What Scout builds from one link">
               {[
                 ["Basics, with sources", "Name, category, offerings and tone, each labelled with where it came from."],
@@ -248,7 +273,7 @@ export function BusinessProfilePage() {
         </div>
       )}
 
-      {profile && (
+      {profile && !building && (
         <>
         {guided && !profile.confirmed && (interviewed
           ? <p className="creative-feedback" role="status">Interview saved. Review the business profile and continue to research.</p>
@@ -307,14 +332,28 @@ export function BusinessProfilePage() {
                 {!guided && <Interview onApplied={refreshProfile} />}
                 {!replay && !guided && <details className="creative-replace">
                   <summary>Use a different business</summary>
-                  <LinkForm busy={busy} replay={false} create={(link) => void createProfile(link)} />
+                  <LinkForm busy={busy} replay={false} create={(link, mapsLink) => void createProfile(link, mapsLink)} />
                 </details>}
               </>
             )}
           </section>
           <aside className="creative-notes" aria-labelledby="customer-voice">
             <h2 id="customer-voice">Customer voice</h2>
-            {profile.customerVoice.length === 0 && <p>No verified customer quotes yet.</p>}
+            {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p>No verified customer quotes yet.</p> :
+              <form className="bp-add-maps" onSubmit={(event) => {
+                event.preventDefault();
+                const link = String(new FormData(event.currentTarget).get("maps") ?? "").trim();
+                if (!isMapsLink(link)) { setError("Paste a Google Maps link (maps.app.goo.gl/… or google.com/maps/…)."); return; }
+                const base = profile.website ?? currentWorkspace()?.sourceLink;
+                void (base && !isMapsLink(base) ? createProfile(base, link, profile) : createProfile(link, undefined, profile));
+              }}>
+                <p><b>Add your Google Maps listing</b> and Scout will quote what real customers say, word for word.</p>
+                <label className="creative-field"><span className="sr-only">Google Maps link</span>
+                  <input name="maps" inputMode="url" placeholder="maps.app.goo.gl/…" maxLength={500} required />
+                </label>
+                <MapsHelp />
+                <button className="btn btn-primary" disabled={busy}>Bring in reviews</button>
+              </form>)}
             {profile.customerVoice.map((theme, i) => (
               <section key={i}>
                 <h3>{theme.theme}</h3>

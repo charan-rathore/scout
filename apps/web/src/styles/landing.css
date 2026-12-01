@@ -1311,21 +1311,27 @@
 /* ---------------------------------------------------------------- who it's for */
 .who-grid {
   display: grid;
+  row-gap: 16px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 .who-card {
   --t: var(--rani);
+  --t-soft: #fde8ef;
   display: grid;
-  gap: 16px;
-  align-content: start;
-  padding: 24px;
+  grid-template-rows: auto 1fr auto;
+  gap: 18px;
+  padding: 22px;
   border-radius: 24px;
   background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule);
+  border: 1px solid var(--rule);
   position: relative;
   overflow: hidden;
-  transition: transform 400ms var(--out), box-shadow 300ms;
+  transition: transform 400ms var(--out), box-shadow 300ms, border-color 300ms;
+}
+@media (min-width: 901px) {
+  .who-grid { grid-template-rows: auto 1fr auto; row-gap: 0; }
+  .who-card { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
 }
 .who-card::before {
   content: "";
@@ -1336,75 +1342,100 @@
 }
 .who-card:hover {
   transform: translateY(-4px) rotate(calc((var(--i) - 1) * 0.5deg));
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 30px 60px -36px rgba(20, 20, 20, 0.5);
+  border-color: var(--ink-3);
+  box-shadow: 0 30px 60px -36px rgba(20, 20, 20, 0.5);
 }
-.who-card.t-haldi {
-  --t: var(--haldi);
-}
-.who-card.t-indigo {
-  --t: var(--indigo);
-}
+.who-card.t-haldi { --t: var(--haldi); --t-soft: #fff4d6; }
+.who-card.t-indigo { --t: var(--indigo); --t-soft: #e9eeff; }
 .who-card header {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
+  padding-bottom: 18px;
 }
 .who-av {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--t);
-  color: var(--white);
-  font: 600 1.2rem/1 var(--serif);
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--t-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 30%, transparent);
+  transition: transform 400ms var(--out);
 }
-.t-haldi .who-av {
-  color: var(--ink);
-}
+.who-card:hover .who-av { transform: rotate(-6deg) scale(1.04); }
 .who-card h3 {
-  font: 600 1rem/1.2 var(--sans);
+  font: 600 1.02rem/1.2 var(--sans);
 }
 .who-card header p {
+  margin-top: 3px;
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
+.who-said { display: grid; gap: 8px; align-content: start; margin: 0; padding-bottom: 20px; }
+.who-said figcaption {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: var(--t-xs); font-weight: 600; color: var(--ink-3);
+}
+.who-mic {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--t);
+  -webkit-mask: radial-gradient(circle, #000 34%, transparent 36%), radial-gradient(circle, transparent 54%, #000 56%);
+  mask: radial-gradient(circle, #000 34%, transparent 36%), radial-gradient(circle, transparent 54%, #000 56%);
+}
 .who-card blockquote {
   margin: 0;
-  font: 400 1.35rem/1.3 var(--serif);
+  font: 400 1.32rem/1.3 var(--serif);
   letter-spacing: -0.01em;
   text-wrap: pretty;
 }
 .who-card blockquote.is-deva {
   font-family: var(--deva);
-  font-size: 1.2rem;
+  font-size: 1.16rem;
   line-height: 1.6;
 }
-.who-gets {
-  font-size: var(--t-xs);
-  font-weight: 600;
-  color: var(--ink-3);
-}
-.who-card ul {
-  display: grid;
-  gap: 8px;
-  margin-top: -8px;
-}
-.who-card li {
+/* what came back, printed like a receipt */
+.who-receipt {
   position: relative;
-  padding: 9px 12px 9px 30px;
-  border-radius: 10px;
+  margin: 0 -22px -22px;
+  padding: 18px 22px 22px;
   background: var(--paper);
-  font-size: var(--t-sm);
+  border-top: 1.5px dashed var(--rule);
 }
-.who-card li::before {
+.who-receipt::before {
   content: "";
   position: absolute;
-  left: 12px;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
+  top: -9px; left: -9px; right: -9px; height: 16px;
+  background: radial-gradient(circle at 9px 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat,
+              radial-gradient(circle at calc(100% - 9px) 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat;
+}
+.who-gets {
+  margin-bottom: 10px;
+  font: 500 0.7rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+.who-card ul { display: grid; gap: 0; }
+.who-card li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.who-card li + li { border-top: 1px dotted color-mix(in srgb, var(--ink-3) 45%, transparent); }
+.who-card li b {
+  font: 600 1.05rem/1 var(--serif);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.who-card li b::after {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px; margin-left: 7px; vertical-align: 2px;
   border-radius: 2px;
   background: var(--t);
 }
@@ -1642,7 +1673,22 @@
   justify-content: center;
 }
 .closing .askbox-try li:first-child {
-  color: rgba(255, 246, 234, 0.7);
+  color: rgba(255, 246, 234, 0.85);
+  font-weight: 600;
+}
+.closing .askbox-try button {
+  padding: 7px 14px;
+  background: rgba(255, 246, 234, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.4);
+  color: var(--cream);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  backdrop-filter: blur(6px);
+}
+.closing .askbox-try button:hover,
+.closing .askbox-try button:focus-visible {
+  background: var(--cream);
+  color: var(--rani-deep);
 }
 .foot {
   max-width: var(--max);

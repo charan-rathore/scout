@@ -22,6 +22,11 @@ export interface ProfileModel {
 export interface BuildProfileOptions {
   projectId: string;
   link: string;
+  /**
+   * The owner's Google Maps listing, given beside a website link. It pins the exact listing (and its reviews) instead of guessing
+   * one by name and domain, which misses shops whose listing does not name their site. Ignored when `link` is itself a Maps link.
+   */
+  mapsLink?: string;
   tools: OnboardingTools;
   model?: ProfileModel;
   fetchImpl?: typeof fetch;
@@ -138,18 +143,26 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
   let websiteUrl: string | undefined = link.kind === "website" ? link.url : undefined;
   let reviews: Review[] = [];
 
-  if (link.kind === "maps") {
-    const q = link.name;
-    if (!q && !link.placeId && !link.cid) throw new LinkError("Could not read the place's name from that link. Paste the business's website instead.");
-    const found = await o.tools.mapsSearch(q ?? link.placeId ?? link.cid!);
-    track("maps", link.url, found);
+  type MapsLink = Extract<ProfileLink, { kind: "maps" }>;
+  const readMaps = async (raw: string): Promise<MapsLink> => {
+    let m = parseLink(raw);
+    if (m.kind === "maps" && m.short) m = parseLink(await resolveMapsShortLink(m.url, o.fetchImpl));
+    if (m.kind !== "maps") throw new LinkError("The Google Maps field needs a Google Maps link (maps.app.goo.gl or google.com/maps).");
+    if (m.short) throw new LinkError("Could not read that Google Maps link.");
+    return m;
+  };
+  /** The one listing a Maps link names: by place id or cid when it has one, otherwise by a matching name. Never "the first result". */
+  const findPlace = async (m: MapsLink): Promise<PlaceRow> => {
+    if (!m.name && !m.placeId && !m.cid) throw new LinkError("Could not read the place's name from that Google Maps link. Open the listing in Google Maps, tap Share, and paste that link.");
+    const found = await o.tools.mapsSearch(m.name ?? m.placeId ?? m.cid!);
+    track("maps", m.url, found);
     // A link that identifies a place (place id or cid) must get exactly that place: never fall back to "the first result", which can be
     // another branch or a similarly named business. A link that only has a name must match by name.
-    const byId = found.places.find((p) => (link.kind === "maps" && ((link.placeId && p.placeId === link.placeId) || (link.cid && p.cid === link.cid))) || false);
-    const hasId = Boolean(link.placeId || link.cid);
-    const byName = !hasId && link.name ? found.places.find((p) => nameMatches(link.name!, p.title)) : undefined;
-    place = byId ?? byName;
-    if (!place) {
+    const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
+    const hasId = Boolean(m.placeId || m.cid);
+    const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;
+    const hit = byId ?? byName;
+    if (!hit) {
       throw new LinkError(
         !found.places.length
           ? "Google Maps returned no business for that link."
@@ -158,6 +171,12 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
             : "The listings Google Maps returned do not match the name in that link. Paste the business's website instead.",
       );
     }
+    return hit;
+  };
+  const pinned = link.kind === "website" && o.mapsLink?.trim() ? await readMaps(o.mapsLink) : undefined;
+
+  if (link.kind === "maps") {
+    place = await findPlace(link);
     websiteUrl = place.website;
   } else {
     const page = await o.tools.webExtract(link.url);
@@ -165,8 +184,10 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
     websiteText = page.markdown;
   }
 
-  // From a website, look for its Maps listing too, but accept one only if its own site is the same site (see sameSite).
-  if (link.kind === "website") {
+  // A Maps link the owner gave beside the website is the listing: no guessing.
+  if (pinned) place = await findPlace(pinned);
+  // From a website alone, look for its Maps listing too, but accept one only if its own site is the same site (see sameSite).
+  if (link.kind === "website" && !pinned) {
     try {
       const guess = fromMarkdown(websiteText ?? "", hostOf(link.url));
       const found = await o.tools.mapsSearch(guess.name);
@@ -181,7 +202,8 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
   }
 
   // The listing's own site and its reviews are independent: fetch them together. A failure of either still leaves a profile.
-  const ref = place ? (place.placeId ?? place.cid ?? (link.kind === "maps" ? link.url : undefined)) : undefined;
+  const mapsUrl = link.kind === "maps" ? link.url : pinned?.url;
+  const ref = place ? (place.placeId ?? place.cid ?? mapsUrl) : undefined;
   const [pageResult, reviewResult] = await Promise.allSettled([
     link.kind === "maps" && websiteUrl ? o.tools.webExtract(websiteUrl) : Promise.resolve(undefined),
     ref ? o.tools.mapsReviews(ref, o.maxReviews ?? 30) : Promise.resolve(undefined),
@@ -246,7 +268,7 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
     competitors: proposed.competitors ?? [],
     customerVoice: voice,
     website: websiteUrl,
-    mapsUrl: place?.placeId ? `https://www.google.com/maps/place/?q=place_id:${place.placeId}` : link.kind === "maps" ? link.url : undefined,
+    mapsUrl: place?.placeId ? `https://www.google.com/maps/place/?q=place_id:${place.placeId}` : mapsUrl,
     sources,
     fieldSources,
     confirmed: false,

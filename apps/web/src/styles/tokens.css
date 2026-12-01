@@ -212,3 +212,25 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .bird .bird-bob, .bird.is-chirp .bird-jaw, .bird.is-chirp .bird-bob { animation: none; }
 }
+
+/* Scout looks around while it works: the eyes glance left and right, the head follows a touch. */
+.bird .bird-gaze { transition: transform 260ms var(--out); }
+.bird-look-left .bird-gaze { transform: translateX(-1.8px); }
+.bird-look-right .bird-gaze { transform: translateX(1.8px); }
+.bird-look-scan .bird-gaze { animation: bird-gaze 3.2s var(--out) infinite; }
+.bird-look-scan .bird-bob { animation: bird-tilt 3.2s ease-in-out infinite; }
+@keyframes bird-gaze {
+  0%, 12% { transform: translateX(0); }
+  22%, 40% { transform: translateX(-2px); }
+  50%, 58% { transform: translateX(0); }
+  68%, 86% { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+@keyframes bird-tilt {
+  0%, 12%, 50%, 58%, 100% { transform: rotate(0); }
+  22%, 40% { transform: rotate(-4deg); }
+  68%, 86% { transform: rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird-look-scan .bird-gaze, .bird-look-scan .bird-bob { animation: none; }
+}

@@ -710,6 +710,6 @@
 
 /* account loading: the bird, centred, fading in only if loading takes longer than half a second (it blinks and bobs on its own) */
 .gate-wait { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; pointer-events: none; }
-.gate-wait span { opacity: 0; transform: translateY(6px) scale(0.96); animation: gate-in 320ms 500ms var(--out) forwards; filter: drop-shadow(0 14px 22px rgba(30, 77, 58, 0.18)); }
+.gate-wait > span { opacity: 0; transform: translateY(6px) scale(0.96); animation: gate-in 320ms 500ms var(--out) forwards; filter: drop-shadow(0 14px 22px rgba(30, 77, 58, 0.18)); }
 @keyframes gate-in { to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .gate-wait span { animation: gate-in 1ms 500ms forwards; } }
+@media (prefers-reduced-motion: reduce) { .gate-wait > span { animation: gate-in 1ms 500ms forwards; } }

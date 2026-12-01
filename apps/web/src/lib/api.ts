@@ -169,7 +169,8 @@ export const api = {
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   websiteContacts: (signal?: AbortSignal) => call<WebsiteContacts | null>("GET", "/v1/business/contacts", undefined, signal),
-  createProfile: (link: string) => call<BusinessProfile>("POST", "/v1/business/profile", { link }),
+  createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),
+  enrichProfile: (profileId: string, link: string) => call<BusinessProfile>("POST", `/v1/business/profile/${encodeURIComponent(profileId)}/maps`, { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
   storyboard: (id: string, revision?: number, signal?: AbortSignal) =>
     optional<Storyboard>(storyboardPath(id), signal, revision === undefined ? {} : { revision: String(revision) }),

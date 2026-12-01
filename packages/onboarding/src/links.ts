@@ -37,7 +37,9 @@ export function parseLink(raw: string): ProfileLink {
   const u = publicUrl(raw);
   const host = u.hostname;
   const short = SHORT_HOSTS.has(host) && (host !== "goo.gl" || u.pathname.startsWith("/maps"));
-  const maps = short || (isGoogleMapsHost(host) && u.pathname.startsWith("/maps"));
+  const directListing = /^maps\.google\.(com|co\.in)$/.test(host) && u.pathname === "/" &&
+    ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key)));
+  const maps = short || directListing || (isGoogleMapsHost(host) && u.pathname.startsWith("/maps"));
   if (!maps) return { kind: "website", url: u.toString() };
   const m = u.pathname.match(/\/maps\/place\/([^/]+)/);
   let name: string | undefined;

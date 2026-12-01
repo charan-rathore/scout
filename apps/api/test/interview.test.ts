@@ -113,6 +113,40 @@ describe("the interview routes (replay sample)", () => {
     }
   });
 
+  it("preserves interview pricing, provenance and completion when the owner adds Maps reviews", async () => {
+    const app = await make({ ...replayCalls, limits: { perProjectPerDay: 1, perDay: 2 } });
+    try {
+      const initial = BusinessProfile.parse((await profile(app)).json());
+      const { id } = (await startPhone(app)).json();
+      expect((await status(app, id)).json().status).toBe("done");
+      await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { name: "Owner's café", offerings: [], tone: "Warm" } });
+      const before = BusinessProfile.parse((await app.inject({ url: "/v1/business/profile", headers: A })).json());
+      const url = `/v1/business/profile/${initial.id}/maps`;
+      const payload = { link: "https://www.google.com/maps/place/Masala+%26+Co.+Caf%C3%A9/" };
+      expect((await app.inject({ method: "POST", url, headers: B, payload })).statusCode).toBe(404);
+      expect((await app.inject({ method: "POST", url, headers: A, payload: { link: "https://example.com/" } })).statusCode).toBe(400);
+      const res = await app.inject({ method: "POST", url, headers: A, payload });
+      expect(res.statusCode).toBe(200);
+      const enriched = BusinessProfile.parse(res.json());
+      expect(enriched).toMatchObject({
+        id: initial.id, createdAt: initial.createdAt, name: "Owner's café", offerings: [], tone: "Warm",
+        priceRange: { min: 40, max: 200, currency: "INR" }, rating: { count: 1280 }, confirmed: false,
+        fieldSources: { name: "manual", offerings: "manual", tone: "manual", priceRange: "interview", audience: "interview" },
+      });
+      expect(enriched.sources.filter(({ kind }) => kind === "interview")).toEqual(before.sources.filter(({ kind }) => kind === "interview"));
+      expect(enriched.sources).toContainEqual(expect.objectContaining({ kind: "interview", callId: id }));
+      expect((await app.inject({ url: "/v1/business/profile", headers: A })).json()).toEqual(enriched);
+      expect((await startPhone(app)).statusCode).toBe(429);
+      expect((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { confirmed: true } })).json().confirmed).toBe(true);
+      const replacement = BusinessProfile.parse((await profile(app)).json());
+      expect(replacement.id).not.toBe(initial.id);
+      expect(replacement.sources.some(({ kind }) => kind === "interview")).toBe(false);
+      expect(replacement.priceRange).toBeUndefined();
+    } finally {
+      await app.close();
+    }
+  });
+
   it("enforces the per-workspace and daily limits", async () => {
     const app = await make({ ...replayCalls, limits: { perProjectPerDay: 1, perDay: 2 } });
     try {
