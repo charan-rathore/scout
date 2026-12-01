@@ -1,0 +1,522 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Newsreader"; src: url(node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2) format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Newsreader"; font-style: italic; src: url(node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2) format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Schibsted"; src: url(node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 400 900; }
+  @font-face { font-family: "Plex Mono"; src: url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+  html, body { margin: 0; background: #000; }
+  #stage { width: 1920px; height: 1080px; position: relative; overflow: hidden; }
+  canvas { display: block; }
+  #title { position: absolute; left: 96px; top: 74px; font: italic 500 104px/1 "Newsreader", serif; color: #141414; letter-spacing: -0.02em; white-space: nowrap; }
+  #title span { display: inline-block; }
+  #title i { font-style: normal; color: #d6195f; }
+  #kicker { position: absolute; left: 100px; top: 48px; font: 600 22px/1 "Plex Mono", monospace; letter-spacing: 0.14em; color: #8a5a48; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body><div id="stage"><div id="kicker"></div><div id="title"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ---------------------------------------------------------------- timeline (seconds, local) */
+// Every landing is a kick in the edited soundtrack (124 BPM). Narration: "that listens" 0.15-0.80,
+// "investigates" 2.99-3.99, "and helps small businesses decide what to create" 5.20-9.05.
+const K = [0.385, 0.898, 1.382, 1.866, 2.349, 2.833, 3.295, 3.801, 4.256, 4.740, 5.224, 5.707, 6.198, 6.670, 7.159, 7.643, 8.156, 8.611, 9.101];
+window.DURATION = 9.403; window.FPS = 30; window.CUES = [];
+
+/* ---------------------------------------------------------------- helpers */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2;            // quint in-out
+const easeOut = t => 1 - (1 - t) ** 4;
+const back = t => { const c = 1.7; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const spring = (t, t0) => { if (t < t0) return 0; const x = t - t0; return 1 - Math.exp(-9 * x) * Math.cos(14 * x); };
+const P = { cream: '#fbf8f2', paper: '#f4efe6', ink: '#141414', ink2: '#4a4743', rani: '#d6195f', haldi: '#ffc233', forest: '#1f6b4f', indigo: '#3c5bd8' };
+
+/* ---------------------------------------------------------------- renderer */
+const W = 1920, H = 1080;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.getElementById('stage').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 200);
+
+// warm cream world with a soft rani blush toward the horizon
+{
+  const c = document.createElement('canvas'); c.width = 16; c.height = 512; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#f3d9cf'); gr.addColorStop(0.45, '#f8e6da'); gr.addColorStop(1, '#fbf1e6');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;
+}
+scene.fog = new THREE.Fog('#f6e4d8', 14, 34);
+scene.add(new THREE.HemisphereLight('#fff4e8', '#eaa98f', 1.25));
+const sun = new THREE.DirectionalLight('#fff1e0', 2.1);
+sun.position.set(-4, 10, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0004;
+Object.assign(sun.shadow.camera, { left: -9, right: 18, top: 9, bottom: -9, near: 1, far: 40 });
+scene.add(sun, sun.target); sun.target.position.set(5, 0, 0);
+const rim = new THREE.DirectionalLight('#ffd2e2', 0.7); rim.position.set(8, 4, -8); scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#f9dccb', roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.42; ground.receiveShadow = true; scene.add(ground);
+
+/* ---------------------------------------------------------------- canvas textures */
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.userData = { c, g, draw }; return t;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+/* ---------------------------------------------------------------- the dock */
+function roundedSlab(w, d, h, r, bevel) {
+  const s = new THREE.Shape(); const x = -w / 2, y = -d / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + d - r);
+  s.quadraticCurveTo(x + w, y + d, x + w - r, y + d); s.lineTo(x + r, y + d); s.quadraticCurveTo(x, y + d, x, y + d - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 16 });
+  geo.rotateX(-Math.PI / 2); return geo;
+}
+function squircle(w, d, h, n = 4.6, bevel = 0.05) {
+  const sh = new THREE.Shape(); const N = 96;
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; const c = Math.cos(a), sn = Math.sin(a);
+    const x = Math.sign(c) * Math.abs(c) ** (2 / n) * w / 2, y = Math.sign(sn) * Math.abs(sn) ** (2 / n) * d / 2;
+    i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 4 });
+  geo.rotateX(-Math.PI / 2); return geo;
+}
+const SP = 1.32;                                   // tile spacing
+const GAP = 0.55;                                  // extra space between groups
+const TILES = [
+  { id: 'wispr', name: 'Wispr Flow', group: 0 }, { id: 'bolna', name: 'Bolna call', group: 0 }, { id: 'maps', name: 'Maps link', group: 0 },
+  { id: 'treg', name: 'Treg', group: 1 }, { id: 'ads', name: 'Meta Ad Library', group: 1 }, { id: 'reddit', name: 'Reddit', group: 1 }, { id: 'amazon', name: 'Amazon.in', group: 1 },
+  { id: 'gemini', name: 'Gemini', group: 2 }, { id: 'bulbul', name: 'Sarvam Bulbul', group: 2 }, { id: 'insta', name: 'Instagram', group: 2 },
+];
+TILES.forEach((t, i) => { t.x = i * SP + t.group * GAP; });
+const dockLen = TILES.at(-1).x + 1.9;
+const dock = new THREE.Mesh(roundedSlab(dockLen, 1.75, 0.16, 0.62, 0.1), new THREE.MeshPhysicalMaterial({ color: '#fff7f1', transmission: 0.9, roughness: 0.32, thickness: 0.7, ior: 1.3, clearcoat: 1, clearcoatRoughness: 0.15, attenuationColor: new THREE.Color('#ffd9c4'), attenuationDistance: 2.5 }));
+dock.position.set(TILES.at(-1).x / 2, -0.36, 0); dock.castShadow = dock.receiveShadow = true; scene.add(dock);
+
+function glyph(id) {
+  return (g, w) => {
+    const s = w / 256; g.save(); g.scale(s, s);
+    const bg = { wispr: '#16161a', bolna: '#ffffff', maps: '#ffffff', treg: P.haldi, ads: '#2f62f0', reddit: '#ff5a1f', amazon: '#1f2b3a', gemini: '#ffffff', bulbul: '#6b3df0', insta: null }[id];
+    const sq = () => { g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      const x = 128 + Math.sign(c) * Math.abs(c) ** (2 / 4.6) * 124, y = 128 + Math.sign(sn) * Math.abs(sn) ** (2 / 4.6) * 124; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
+    sq();
+    if (id === 'insta') { const gr = g.createLinearGradient(0, 256, 256, 0); gr.addColorStop(0, '#ffb13b'); gr.addColorStop(0.5, '#f0336e'); gr.addColorStop(1, '#8f3ff0'); g.fillStyle = gr; } else g.fillStyle = bg;
+    g.fill(); g.lineCap = 'round'; g.lineJoin = 'round';
+    const W_ = '#ffffff';
+    if (id === 'wispr') { g.fillStyle = W_; [44, 92, 132, 76, 40].forEach((hh, i) => { rr(g, 63 + i * 28, 128 - hh / 2, 16, hh, 8); g.fill(); }); }
+    if (id === 'bolna') { g.fillStyle = '#19a463'; g.beginPath(); g.moveTo(82, 62); g.quadraticCurveTo(62, 66, 66, 98); g.quadraticCurveTo(84, 160, 158, 190); g.quadraticCurveTo(190, 196, 194, 174); g.lineTo(196, 156); g.quadraticCurveTo(196, 148, 186, 144); g.lineTo(160, 134); g.quadraticCurveTo(150, 131, 144, 140); g.lineTo(136, 150); g.quadraticCurveTo(104, 134, 96, 112); g.lineTo(108, 102); g.quadraticCurveTo(116, 96, 112, 86); g.lineTo(102, 66); g.quadraticCurveTo(96, 58, 82, 62); g.fill();
+      g.strokeStyle = '#19a463'; g.lineWidth = 9; g.beginPath(); g.arc(150, 104, 30, -1.4, -0.1); g.stroke(); g.beginPath(); g.arc(150, 104, 54, -1.4, -0.1); g.stroke(); }
+    if (id === 'maps') { g.strokeStyle = '#e8e2d8'; g.lineWidth = 6; [70, 128, 186].forEach(v => { g.beginPath(); g.moveTo(v, 20); g.lineTo(v, 236); g.stroke(); g.beginPath(); g.moveTo(20, v); g.lineTo(236, v); g.stroke(); });
+      g.fillStyle = P.rani; g.beginPath(); g.arc(128, 108, 50, Math.PI * 0.85, Math.PI * 2.15); g.lineTo(128, 206); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 106, 20, 0, 7); g.fill(); }
+    if (id === 'treg') { g.strokeStyle = P.ink; g.fillStyle = P.ink; g.lineWidth = 11; const n = [[78, 84], [180, 76], [128, 178]];
+      g.beginPath(); g.moveTo(...n[0]); g.lineTo(...n[1]); g.lineTo(...n[2]); g.closePath(); g.stroke(); n.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 24, 0, 7); g.fill(); }); }
+    if (id === 'ads') { g.fillStyle = W_; g.font = '800 118px Schibsted'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Ad', 128, 136); }
+    if (id === 'reddit') { g.fillStyle = W_; rr(g, 52, 64, 152, 104, 40); g.fill(); g.beginPath(); g.moveTo(92, 160); g.lineTo(80, 200); g.lineTo(126, 166); g.fill(); g.fillStyle = '#ff5a1f'; [100, 156].forEach(x => { g.beginPath(); g.arc(x, 116, 13, 0, 7); g.fill(); }); }
+    if (id === 'amazon') { g.strokeStyle = W_; g.lineWidth = 12; g.beginPath(); g.moveTo(52, 70); g.lineTo(78, 70); g.lineTo(100, 156); g.lineTo(186, 156); g.lineTo(204, 96); g.lineTo(88, 96); g.stroke(); g.fillStyle = W_; [108, 176].forEach(x => { g.beginPath(); g.arc(x, 188, 14, 0, 7); g.fill(); }); }
+    if (id === 'gemini') { const gr = g.createLinearGradient(60, 60, 196, 196); gr.addColorStop(0, '#3c7bff'); gr.addColorStop(0.55, '#9b5cf6'); gr.addColorStop(1, '#ff6a8b'); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(128, 40); g.quadraticCurveTo(138, 118, 216, 128); g.quadraticCurveTo(138, 138, 128, 216); g.quadraticCurveTo(118, 138, 40, 128); g.quadraticCurveTo(118, 118, 128, 40); g.fill(); }
+    if (id === 'bulbul') { g.strokeStyle = W_; g.lineWidth = 12; [[56, 0], [92, 1], [128, 2], [164, 1], [200, 0]].forEach(([x, k]) => { const hh = [40, 84, 128][k]; g.beginPath(); g.moveTo(x, 128 - hh / 2); g.lineTo(x, 128 + hh / 2); g.stroke(); }); }
+    if (id === 'insta') { g.strokeStyle = W_; g.lineWidth = 13; rr(g, 64, 52, 128, 152, 30); g.stroke(); g.fillStyle = W_; g.beginPath(); g.moveTo(112, 98); g.lineTo(160, 128); g.lineTo(112, 158); g.closePath(); g.fill(); }
+    // soft top sheen and a hairline edge
+    sq(); g.save(); g.clip(); const sh = g.createLinearGradient(0, 0, 0, 256); sh.addColorStop(0, 'rgba(255,255,255,0.28)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.04)'); sh.addColorStop(1, 'rgba(0,0,0,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, 256, 256); g.restore(); sq(); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,0.10)'; g.stroke();
+    g.restore();
+  };
+}
+const tileGeo = squircle(0.98, 0.98, 0.1, 4.6, 0.045);
+TILES.forEach(t => {
+  const grp = new THREE.Group(); grp.position.set(t.x, 0, 0);
+  const body = new THREE.Mesh(tileGeo, new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.2 }));
+  body.position.y = -0.16; body.castShadow = body.receiveShadow = true; grp.add(body);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), new THREE.MeshPhysicalMaterial({ map: canvasTex(512, 512, glyph(t.id)), transparent: true, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }));
+  face.rotation.x = -Math.PI / 2; face.position.y = 0.05; face.receiveShadow = true; grp.add(face);
+  // the little running dot under an app that is open, like the macOS dock
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({ color: '#3a3a3c', roughness: 0.4 }));
+  dot.position.set(0, -0.12, 0.66); dot.visible = false; grp.add(dot); t.dot = dot;
+  t.face = face; t.grp = grp; scene.add(grp);
+});
+
+/* ---------------------------------------------------------------- Scout, the bird: fur by shell texturing */
+const bird = new THREE.Group(); scene.add(bird);
+const birdBody = new THREE.Group(); bird.add(birdBody);
+const LIGHT_DIR = new THREE.Vector3(-0.4, 0.8, 0.6).normalize();
+const lin = c => new THREE.Color(c);   // THREE.Color converts sRGB hex to linear
+function furMaterial(opts) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      layer: { value: 0 }, furLen: { value: opts.len }, density: { value: opts.density },
+      cA: { value: lin(opts.a) }, cB: { value: lin(opts.b || opts.a) }, cC: { value: lin(opts.c || opts.a) },
+      mode: { value: opts.mode || 0 }, lightDir: { value: LIGHT_DIR }, gravity: { value: opts.gravity ?? 0.02 },
+    },
+    vertexShader: `
+      uniform float layer, furLen, gravity; varying vec3 vObjN; varying vec3 vN; varying vec3 vView;
+      void main() {
+        vObjN = normal;
+        vec3 p = position + normal * furLen * layer;
+        p.y -= gravity * layer * layer;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vN = normalize(normalMatrix * normal); vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float layer, density, mode; uniform vec3 cA, cB, cC, lightDir;
+      varying vec3 vObjN; varying vec3 vN; varying vec3 vView;
+      float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      void main() {
+        // strands: a jittered cell per strand on the unit sphere of normals
+        vec3 q = vObjN * density; vec3 cell = floor(q); vec3 f = fract(q) - 0.5;
+        float h = hash(cell); float h2 = hash(cell + 7.1);
+        vec3 off = vec3(h - 0.5, h2 - 0.5, hash(cell + 3.3) - 0.5) * 0.5;
+        float d = length(f - off);
+        float len = 0.55 + 0.45 * h;                       // strands of different lengths
+        if (layer > 0.0 && (layer > len || d > 0.48 * (1.0 - layer / len))) discard;
+        vec3 n = vObjN;
+        vec3 col = cA;
+        if (mode < 0.5) {                                   // body: orange, a soft peach belly, a grey cap over the back of the head
+          float belly = smoothstep(0.15, 0.75, n.z * 0.95 - n.y * 0.35);
+          float cap = smoothstep(0.25, 0.55, n.y * 0.85 - n.z * 0.75);
+          col = mix(cA, cB, belly); col = mix(col, cC, cap);
+        }
+        col *= mix(0.88, 1.08, h2);                         // strand-to-strand variation
+        float ao = mix(0.42, 1.0, pow(layer, 0.7));         // darker near the skin
+        vec3 N = normalize(vN);
+        float lam = 0.5 + 0.6 * max(dot(N, normalize((viewMatrix * vec4(lightDir, 0.0)).xyz)), 0.0);
+        float rim = pow(1.0 - max(dot(N, vView), 0.0), 2.2) * 0.55 * layer;   // light through the fuzz at the edges
+        vec3 c = col * ao * lam + vec3(1.0, 0.78, 0.6) * rim * col * 1.4;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+function furry(geo, opts, shells = 30) {
+  const g = new THREE.Group();
+  for (let i = 0; i < shells; i++) {
+    const m = furMaterial(opts); m.uniforms.layer.value = i / (shells - 1);
+    const mesh = new THREE.Mesh(geo, m); if (i === 0) mesh.castShadow = true; g.add(mesh);
+  }
+  return g;
+}
+{
+  // body + head in one round shape, the way small birds read: orange, peach belly, grey cap
+  const body = furry(new THREE.SphereGeometry(0.4, 72, 54), { len: 0.075, density: 60, a: '#f0642a', b: '#ffb07a', c: '#5a5a63' });
+  body.position.y = 0.44; body.scale.set(1, 0.97, 0.98); birdBody.add(body);
+  // wings: fluffy grey ovals tucked at the sides
+  [-1, 1].forEach(sx => {
+    const wing = furry(new THREE.SphereGeometry(0.19, 40, 30), { len: 0.045, density: 46, a: '#55565f', mode: 1, gravity: 0.03 }, 18);
+    wing.scale.set(0.32, 0.72, 1.25); wing.position.set(sx * 0.37, 0.4, -0.1); wing.rotation.set(0.45, sx * -0.25, sx * 0.3); wing.name = 'wing' + sx; birdBody.add(wing);
+    // eyes: big and glossy, set into the fur
+    const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.115, 32, 24), new THREE.MeshPhysicalMaterial({ color: '#fffaf2', roughness: 0.25, clearcoat: 1 }));
+    eyeW.position.set(sx * 0.155, 0.56, 0.4); eyeW.scale.z = 0.55; birdBody.add(eyeW);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 24), new THREE.MeshPhysicalMaterial({ color: '#17121a', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    pupil.position.set(sx * 0.152, 0.555, 0.445); pupil.scale.z = 0.45; pupil.name = 'eye'; birdBody.add(pupil);
+    [[0.03, 0.035, 0.026], [-0.025, -0.02, 0.012]].forEach(([dx, dy, r]) => {
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+      gl.position.set(sx * 0.152 + dx, 0.555 + dy, 0.48); gl.name = 'eye'; birdBody.add(gl);
+    });
+    const blush = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: '#ff7a8a', transparent: true, opacity: 0.45, depthWrite: false }));
+    blush.position.set(sx * 0.25, 0.45, 0.43); blush.rotation.y = sx * 0.55; blush.scale.y = 0.6; birdBody.add(blush);
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.07, 4, 8), new THREE.MeshStandardMaterial({ color: '#d9612b', roughness: 0.6 }));
+    foot.position.set(sx * 0.12, 0.03, 0.12); foot.rotation.x = Math.PI / 2; birdBody.add(foot);
+    [-0.35, 0, 0.35].forEach(a => { const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.05, 3, 6), foot.material); toe.position.set(sx * 0.12 + Math.sin(a) * 0.04, 0.02, 0.17 + Math.cos(a) * 0.02); toe.rotation.set(Math.PI / 2, 0, a); birdBody.add(toe); });
+  });
+  // a small, slightly open beak
+  const beakM = new THREE.MeshPhysicalMaterial({ color: '#3b2c27', roughness: 0.35, clearcoat: 0.6 });
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 20), beakM); beak.position.set(0, 0.47, 0.49); beak.rotation.x = Math.PI / 2 + 0.12; birdBody.add(beak);
+  // head tuft: three soft feathers
+  [-0.06, 0, 0.06].forEach((x, i) => {
+    const tuft = furry(new THREE.SphereGeometry(0.045, 20, 14), { len: 0.03, density: 40, a: '#5a5a63', mode: 1, gravity: -0.01 }, 10);
+    tuft.scale.set(0.5, 1.6, 0.5); tuft.position.set(x, 0.86 + (i === 1 ? 0.03 : 0), -0.02); tuft.rotation.z = -x * 4; birdBody.add(tuft);
+  });
+  // tail feathers
+  [-0.08, 0, 0.08].forEach(x => {
+    const f = furry(new THREE.SphereGeometry(0.07, 20, 14), { len: 0.025, density: 40, a: '#4c4d55', mode: 1 }, 10);
+    f.scale.set(0.55, 0.3, 1.6); f.position.set(x, 0.3, -0.45); f.rotation.set(-0.5, x * 3, 0); birdBody.add(f);
+  });
+}
+// soft contact shadow that stays on the surface while the bird is in the air
+const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ color: '#7a3b2a', transparent: true, opacity: 0.22, depthWrite: false }));
+blob.rotation.x = -Math.PI / 2; scene.add(blob);
+
+/* ---------------------------------------------------------------- the computer-use window */
+const WIN = { x: TILES[6].x + 0.9, y: 1.6, z: -1.6 };
+const winTex = canvasTex(1400, 820, () => {});
+const win = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.46), new THREE.MeshStandardMaterial({ map: winTex, transparent: true, roughness: 0.5 }));
+win.castShadow = true; scene.add(win);
+const winBack = new THREE.Mesh(roundedSlab(4.2, 2.46, 0.06, 0.16, 0.02), new THREE.MeshStandardMaterial({ color: '#f1ebe1' }));
+winBack.rotation.x = Math.PI / 2; win.add(winBack); winBack.position.z = -0.1; winBack.castShadow = true;
+const QUERY = 'Find similar sunscreen ads under ₹500';
+function drawWin(t) {
+  const { g, c } = winTex.userData; const w = c.width, h = c.height; g.clearRect(0, 0, w, h);
+  rr(g, 4, 4, w - 8, h - 8, 44); g.fillStyle = P.cream; g.fill(); g.lineWidth = 3; g.strokeStyle = '#e4ddd2'; g.stroke();
+  g.fillStyle = '#efe9df'; rr(g, 4, 4, w - 8, 92, 44); g.fill(); g.fillRect(4, 60, w - 8, 36);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((cl, i) => { g.fillStyle = cl; g.beginPath(); g.arc(58 + i * 40, 50, 13, 0, 7); g.fill(); });
+  g.fillStyle = '#fff'; rr(g, 330, 26, 740, 48, 24); g.fill(); g.fillStyle = '#8b857c'; g.font = '500 26px "Plex Mono"'; g.textAlign = 'center'; g.fillText('scout-cloud.vercel.app', 700, 58);
+  g.textAlign = 'left'; g.fillStyle = P.ink; g.font = '500 64px Newsreader'; g.fillText('Noticed something today?', 90, 220);
+  g.fillStyle = P.rani; g.font = 'italic 500 64px Newsreader'; g.fillText('Say it.', 860, 220);
+  // search field + typing
+  rr(g, 90, 280, 1220, 120, 60); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#e4ddd2'; g.stroke();
+  const n = Math.floor(QUERY.length * prog(t, 4.30, 4.66));
+  g.fillStyle = P.ink; g.font = '500 44px Schibsted'; g.fillText(QUERY.slice(0, n), 150, 354);
+  if (t > 4.3 && t < 4.8 && Math.floor(t * 6) % 2 === 0) { const tw = g.measureText(QUERY.slice(0, n)).width; g.fillStyle = P.rani; g.fillRect(156 + tw, 318, 5, 50); }
+  const press = t > 4.74 && t < 4.95 ? 1 : 0;
+  rr(g, 1010, 296 + press * 4, 280, 88, 44); g.fillStyle = press ? P.rani : P.ink; g.fill(); g.fillStyle = '#fff'; g.font = '600 36px Schibsted'; g.fillText('Research it', 1052, 354 + press * 4);
+  // receipts arriving
+  const rows = [['Meta Ad Library', '19 comparable sunscreen ads'], ['Reddit', '25 buyer posts on white cast'], ['Amazon.in', 'Prices of rival tubes']];
+  rows.forEach(([a, b], i) => {
+    const k = easeOut(prog(t, 4.85 + i * 0.12, 5.2 + i * 0.12)); if (k <= 0) return;
+    g.globalAlpha = k; const y = 470 + i * 96 + (1 - k) * 30;
+    rr(g, 90, y, 1220, 78, 22); g.fillStyle = '#fff'; g.fill(); g.fillStyle = P.ink; g.font = '600 32px Schibsted'; g.fillText(a, 130, y + 50);
+    g.fillStyle = P.ink2; g.font = '400 32px Schibsted'; g.fillText(b, 450, y + 50);
+    g.fillStyle = '#e7f3ec'; rr(g, 1100, y + 18, 170, 42, 21); g.fill(); g.fillStyle = P.forest; g.font = '600 26px Schibsted'; g.fillText('✓ sourced', 1124, y + 48);
+    g.globalAlpha = 1;
+  });
+  // label
+  g.fillStyle = P.ink; rr(g, w - 330, h - 92, 270, 56, 28); g.fill(); g.fillStyle = P.haldi; g.font = '600 28px "Plex Mono"'; g.fillText('COMPUTER USE', w - 300, h - 54);
+  winTex.needsUpdate = true;
+}
+
+/* ---------------------------------------------------------------- floating cards (billboards) */
+function card(w, h, draw) {
+  const tex = canvasTex(Math.round(w * 300), Math.round(h * 300), draw);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  m.renderOrder = 10; scene.add(m); return m;
+}
+function pill(title, sub, accent) {
+  return (g, w, h) => {
+    rr(g, 6, 6, w - 12, h - 12, Math.min(60, h / 2 - 6)); g.fillStyle = 'rgba(255,253,248,0.97)'; g.fill();
+    g.lineWidth = 4; g.strokeStyle = 'rgba(20,20,20,0.08)'; g.stroke();
+    g.fillStyle = accent; g.beginPath(); g.arc(h / 2, h / 2, h * 0.14, 0, 7); g.fill();
+    g.fillStyle = P.ink; g.font = `600 ${Math.round(h * 0.25)}px Schibsted`; g.textBaseline = 'middle'; g.fillText(title, h * 0.85, sub ? h * 0.37 : h / 2);
+    if (sub) { g.fillStyle = P.ink2; g.font = `400 ${Math.round(h * 0.21)}px Schibsted`; g.fillText(sub, h * 0.85, h * 0.66); }
+  };
+}
+const CARDS = [
+  { tile: 0, at: 0.40, w: 2.5, h: 0.62, draw: pill('Wispr Flow', '“Find similar sunscreen ads…”', P.ink) },
+  { tile: 1, at: 1.40, w: 2.3, h: 0.62, draw: pill('Bolna call', 'Calling Masala & Co. Café', '#19a463') },
+  { tile: 2, at: 2.37, w: 2.4, h: 0.62, draw: pill('Maps link', 'maps.app.goo.gl/masala-co', P.rani) },
+  { tile: 3, at: 2.85, w: 1.7, h: 0.62, draw: pill('Treg', 'live research', P.haldi) },
+  { tile: 4, at: 3.20, w: 2.15, h: 0.62, draw: pill('19 ads', 'Meta Ad Library', '#2f62f0') },
+  { tile: 5, at: 3.34, w: 2.15, h: 0.62, draw: pill('25 posts', 'Reddit', '#ff5a1f') },
+  { tile: 6, at: 3.48, w: 2.15, h: 0.62, draw: pill('₹ prices', 'Amazon.in', '#1f2b3a') },
+  { tile: 7, at: 5.72, w: 2.3, h: 0.62, draw: pill('Gemini', '6-shot storyboard', '#9b5cf6') },
+  { tile: 8, at: 6.69, w: 2.4, h: 0.62, draw: pill('Sarvam Bulbul', 'Voice-over in Hindi', '#6b3df0') },
+  { tile: 9, at: 7.66, w: 2.1, h: 0.62, draw: pill('Instagram', 'Posted ✓', '#f0336e') },
+].map(c => ({ ...c, mesh: card(c.w, c.h, c.draw) }));
+// each card leaves once Scout has moved on
+[1.15, 2.1, 2.75, 3.72, 3.72, 3.72, 3.72, 6.4, 7.35, 7.95].forEach((u, i) => { CARDS[i].until = u; });
+const GROUPS = [['Listens', 0, 2, 0.30], ['Investigates', 3, 6, 2.95], ['Creates', 7, 9, 5.30]].map(([word, a, b, at]) => {
+  const m = card(3.4, 0.9, (g, w, h) => { g.fillStyle = P.ink; g.font = `italic 500 ${Math.round(h * 0.7)}px Newsreader`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word + '.', w / 2, h / 2); });
+  return { word, x: (TILES[a].x + TILES[b].x) / 2, at, m };
+});
+// storyboard frames from Gemini, a phone from Instagram, a pin from Maps
+const frames3 = [0, 1, 2].map(i => card(0.78, 1.25, (g, w, h) => {
+  rr(g, 4, 4, w - 8, h - 8, 26); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, ['#f6c48d', '#e88d63', '#c2613f'][i]); gr.addColorStop(1, ['#a8532f', '#6e2d1f', '#3a1a15'][i]); g.fillStyle = gr; g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = `600 ${Math.round(h * 0.06)}px "Plex Mono"`; g.fillText(`SHOT 0${i + 1}`, w * 0.1, h * 0.12);
+  g.font = `italic 500 ${Math.round(h * 0.075)}px Newsreader`; g.fillText(['Steam off the', 'The first sip', 'Come in for a'][i], w * 0.1, h * 0.8); g.fillText(['filter coffee', 'at 8 am', 'hot one'][i], w * 0.1, h * 0.88);
+}));
+const phone = card(0.95, 1.85, (g, w, h) => {
+  rr(g, 4, 4, w - 8, h - 8, 60); g.fillStyle = '#141414'; g.fill(); rr(g, 22, 22, w - 44, h - 44, 44);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f0b26a'); gr.addColorStop(1, '#b4542c'); g.fillStyle = gr; g.fill();
+  g.fillStyle = '#fff'; g.font = `500 ${Math.round(h * 0.055)}px Newsreader`; g.fillText('Masala & Co.', w * 0.14, h * 0.7); g.fillText('Café', w * 0.14, h * 0.76);
+  rr(g, w * 0.12, h * 0.84, w * 0.76, h * 0.07, h * 0.035); g.fillStyle = '#1f9d55'; g.fill(); g.fillStyle = '#fff'; g.font = `600 ${Math.round(h * 0.034)}px Schibsted`; g.textAlign = 'center'; g.fillText('Posted ✓', w / 2, h * 0.885);
+});
+const waves = new THREE.Group(); scene.add(waves);
+const waveBars = Array.from({ length: 9 }, (_, i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1, 0.07), new THREE.MeshStandardMaterial({ color: '#6b3df0', roughness: 0.4 })); b.position.x = (i - 4) * 0.13; waves.add(b); return b; });
+const beams = [4, 5, 6].map(j => {
+  const a = new THREE.Vector3(TILES[3].x, 0.12, 0), b = new THREE.Vector3(TILES[j].x, 0.12, 0);
+  const mid = a.clone().lerp(b, 0.5); mid.y = 0.9 + (j - 4) * 0.25;
+  const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+  const geo = new THREE.TubeGeometry(curve, 64, 0.022, 8);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: P.haldi, toneMapped: false })); m.geometry.setDrawRange(0, 0); scene.add(m);
+  return { m, count: geo.index.count };
+});
+const pin = new THREE.Group(); scene.add(pin);
+{ const m = new THREE.MeshPhysicalMaterial({ color: P.rani, roughness: 0.35, clearcoat: 1 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), m); head.position.y = 0.42; head.castShadow = true;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.32, 32), m); tip.rotation.x = Math.PI; tip.position.y = 0.2; tip.castShadow = true;
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff' })); dot.position.set(0, 0.44, 0.15);
+  pin.add(head, tip, dot); }
+
+/* ---------------------------------------------------------------- choreography */
+// stops: where the bird stands, and when it lands there (a kick)
+const S = (x, y, z) => new THREE.Vector3(x, y, z);
+const winSpot = () => S(WIN.x - 1.1, WIN.y + 1.2, WIN.z + 0.32);
+const STOPS = [
+  { at: 0.385, p: () => S(TILES[0].x, 0.075, 0) },
+  { at: 1.382, p: () => S(TILES[1].x, 0.075, 0) },
+  { at: 2.349, p: () => S(TILES[2].x, 0.075, 0) },
+  { at: 2.833, p: () => S(TILES[3].x, 0.075, 0) },
+  { at: 4.256, p: winSpot },
+  { at: 4.740, p: () => S(WIN.x + 1.36, WIN.y + 0.02, WIN.z + 0.42), small: true },
+  { at: 5.707, p: () => S(TILES[7].x, 0.075, 0) },
+  { at: 6.670, p: () => S(TILES[8].x, 0.075, 0) },
+  { at: 7.643, p: () => S(TILES[9].x, 0.075, 0) },
+];
+const AIR = 0.40;                     // seconds in the air before each landing (takes off on the previous half-beat)
+function birdState(t) {
+  // intro drop
+  if (t < STOPS[0].at) { const k = prog(t, 0, STOPS[0].at); const p = STOPS[0].p(); return { pos: S(p.x, lerp(3.2, p.y, k * k), p.z), air: 1 - k, land: -1, dir: 0 }; }
+  for (let i = 1; i < STOPS.length; i++) {
+    const s = STOPS[i], prev = STOPS[i - 1];
+    const air = s.small ? 0.3 : (i === 4 ? 0.48 : AIR);
+    if (t < s.at - air) return { pos: prev.p(), air: 0, land: t - prev.at, dir: 0, i: i - 1 };
+    if (t < s.at) {
+      const k = (t - (s.at - air)) / air; const a = prev.p(), b = s.p();
+      const pos = a.clone().lerp(b, ease(k) * 0.35 + k * 0.65);
+      const hgt = (s.small ? 0.35 : 0.85) + Math.abs(b.y - a.y) * 0.4;
+      pos.y = lerp(a.y, b.y, k) + 4 * hgt * k * (1 - k);
+      return { pos, air: Math.sin(k * Math.PI), land: -1, dir: Math.atan2(b.x - a.x, b.z - a.z), k, i };
+    }
+  }
+  const last = STOPS.at(-1); return { pos: last.p(), air: 0, land: t - last.at, dir: 0, i: STOPS.length - 1 };
+}
+
+// camera: follows the bird along the dock, low and close like a desk-level lens, then pulls back to the whole dock
+function cameraAt(t) {
+  const bs = birdState(t); const bx = bs.pos.x;
+  const follow = new THREE.Vector3(); const look = new THREE.Vector3();
+  // smoothed follow target (look slightly ahead of the bird)
+  const fx = lerp(bx, bx + 0.9, 0.5);
+  follow.set(fx - 2.6, 1.55 + bs.pos.y * 0.6, 3.9 + bs.pos.y * 0.5);
+  look.set(fx + 0.55, 0.25 + bs.pos.y * 0.75, -0.25);
+  // window moment: frame the window front-on
+  const w = ease(prog(t, 3.75, 4.20)) * (1 - ease(prog(t, 5.05, 5.55)));
+  const wf = new THREE.Vector3(WIN.x - 0.5, WIN.y + 1.35, WIN.z + 7.0), wl = new THREE.Vector3(WIN.x, WIN.y + 0.62, WIN.z);
+  follow.lerp(wf, w); look.lerp(wl, w);
+  // intro: start high over the first tile, settle into the follow shot
+  const i = ease(prog(t, 0, 0.9));
+  const iF = new THREE.Vector3(TILES[0].x - 0.6, 3.4, 2.6), iL = new THREE.Vector3(TILES[0].x + 0.3, 0.5, 0);
+  follow.lerp(iF, 1 - i); look.lerp(iL, 1 - i);
+  // finale: pull back to the whole dock
+  const f = ease(prog(t, 7.85, 9.25));
+  const mid = TILES.at(-1).x / 2;
+  follow.lerp(new THREE.Vector3(mid + 0.1, 6.0, 15.6), f); look.lerp(new THREE.Vector3(mid + 0.1, 0.45, -0.6), f);
+  return { pos: follow, look, focus: bs.pos };
+}
+
+/* ---------------------------------------------------------------- post: depth of field */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 5, aperture: 0.004, maxblur: 0.006 });
+composer.addPass(bokeh); composer.addPass(new OutputPass());
+
+/* ---------------------------------------------------------------- seek */
+const tmpV = new THREE.Vector3();
+window.seek = (t) => {
+  // bird
+  const bs = birdState(t);
+  bird.position.copy(bs.pos);
+  const turn = bs.land >= 0 && bs.land < 0.5 ? 0 : 0;
+  const face = bs.air > 0.02 ? bs.dir : lerp(0.35, -0.25, ease(prog(t, 8.3, 8.9)));
+  bird.rotation.y = face;
+  // squash on landing, anticipation before take-off, stretch in the air
+  let sy = 1, sxz = 1;
+  if (bs.land >= 0 && bs.land < 0.32) { const d = Math.exp(-bs.land * 14) * Math.cos(bs.land * 26); sy = 1 - 0.26 * d; sxz = 1 + 0.18 * d; }
+  if (bs.air > 0) { sy = 1 + 0.12 * bs.air; sxz = 1 - 0.06 * bs.air; }
+  const next = STOPS.find(s => s.at > t);
+  if (next && bs.air === 0) { const lead = (next.at - (next.small ? 0.3 : AIR)) - t; if (lead < 0.09 && lead > 0) { const k = 1 - lead / 0.09; sy *= 1 - 0.14 * k; sxz *= 1 + 0.08 * k; } }
+  birdBody.scale.set(sxz, sy, sxz);
+  // wings flap in the air, a wave at the end
+  birdBody.children.forEach(c => {
+    if (c.name === 'wing-1' || c.name === 'wing1') {
+      const sx = c.name === 'wing1' ? 1 : -1;
+      const flap = bs.air > 0 ? Math.sin(t * 40) * 0.6 * bs.air : 0;
+      const wave = sx > 0 ? Math.sin(prog(t, 8.55, 9.2) * Math.PI * 3) * 0.9 * (prog(t, 8.55, 8.65) - prog(t, 9.1, 9.2)) : 0;
+      c.rotation.z = sx * (0.25 + flap + wave);
+    }
+    if (c.name === 'eye') { const blink = [1.0, 3.55, 6.0, 8.75].some(b => t > b && t < b + 0.12); c.scale.y = blink ? 0.12 : 1; }
+  });
+  blob.position.set(bs.pos.x, 0.082, 0);
+  const hAbove = bs.air > 0 ? bs.air : 0; blob.scale.setScalar(1 - 0.4 * hAbove); blob.material.opacity = 0.2 * (1 - 0.6 * hAbove);
+  blob.visible = t > 0.05 && bs.pos.y < 0.6 && Math.abs(bs.pos.z) < 0.3;
+
+  // tiles: pop when the bird lands on them, and glow
+  TILES.forEach((tl, i) => {
+    const st = STOPS.find(s => Math.abs(s.p().x - tl.x) < 0.01 && s.p().y < 0.5);
+    let y = 0;
+    if (st) { const d = t - st.at; if (d > 0 && d < 0.6) y = -0.09 * Math.exp(-d * 10) * Math.cos(d * 22); }
+    // the investigated tiles bounce as Treg reaches them
+    if (i >= 4 && i <= 6) { const d = t - (3.15 + (i - 4) * 0.14); if (d > 0 && d < 0.6) y += 0.12 * Math.exp(-d * 8) * Math.sin(d * 18); }
+    tl.grp.position.y = y;
+    if (tl.dot) tl.dot.visible = !!st && t > st.at + 0.1 || (i >= 4 && i <= 6 && t > 3.3);
+  });
+
+  // cards: rise from their tile with a spring, face the camera
+  const camS = cameraAt(t);
+  camera.position.copy(camS.pos); camera.lookAt(camS.look);
+  CARDS.forEach(c => {
+    const k = spring(t, c.at); const tl = TILES[c.tile];
+    const trio = c.tile >= 4 && c.tile <= 6;
+    const until = c.until ?? 9;
+    const out = ease(prog(t, until, until + 0.3));
+    c.mesh.visible = t >= c.at && out < 1;
+    c.mesh.position.set(tl.x + (trio ? 0 : 0.15), lerp(0.2, trio ? 0.95 : 1.12, clamp(k, 0, 1.15)) + out * 0.25, trio ? -0.05 : -0.35);
+    c.mesh.quaternion.copy(camera.quaternion);
+    c.mesh.scale.setScalar(lerp(0.4, trio ? 0.5 : 0.58, clamp(k)));
+    c.mesh.material.opacity = clamp((t - c.at) / 0.12) * (1 - out);
+  });
+  const fin = ease(prog(t, 7.9, 8.9));
+  { // 2D title: one verb at a time while the camera follows Scout
+    const cur = [...GROUPS].reverse().find(g => t >= g.at - 0.05);
+    const el = document.getElementById('title'), kk = document.getElementById('kicker');
+    if (cur) {
+      const local = t - cur.at; const winHide = ease(prog(t, 3.62, 3.85)) * (1 - ease(prog(t, 5.25, 5.5)));
+      const a = easeOut(clamp(local / 0.35)) * (1 - ease(prog(t, 7.75, 8.1))) * (1 - winHide);
+      const gi = GROUPS.indexOf(cur); const nextAt = GROUPS[gi + 1]?.at ?? 99; const leave = ease(prog(t, nextAt - 0.18, nextAt - 0.02));
+      el.innerHTML = `<span>Scout ${cur.word.toLowerCase()}</span><i>.</i>`;
+      el.style.opacity = a * (1 - leave); el.style.transform = `translateY(${(1 - a) * 26 - leave * 18}px)`; el.style.filter = `blur(${(1 - a) * 6}px)`;
+      kk.textContent = ['01 · LISTENS', '02 · INVESTIGATES', '03 · CREATES'][gi]; kk.style.opacity = el.style.opacity;
+    } else { el.style.opacity = 0; kk.style.opacity = 0; }
+  }
+  GROUPS.forEach((gp, gi) => {
+    const k = fin;
+    gp.m.visible = k > 0.01; gp.m.material.opacity = k;
+    gp.m.position.set(gp.x, 1.75 + (1 - fin) * 0.4, -0.9);
+    gp.m.quaternion.copy(camera.quaternion); gp.m.scale.setScalar(lerp(0.62, 1.25, fin));
+  });
+  // maps pin drops in
+  { const k = spring(t, 2.36); pin.visible = t > 2.36; pin.position.set(TILES[2].x + 0.42, 0.08 + (1 - clamp(k, 0, 1.1)) * 1.2, -0.25); pin.scale.setScalar(0.9); }
+  // Treg beams grow to the three sources
+  beams.forEach((b, j) => { const k = ease(prog(t, 2.95 + j * 0.1, 3.3 + j * 0.1)); b.m.geometry.setDrawRange(0, Math.floor(b.count * k / 3) * 3); });
+  // window rises behind the dock
+  { const k = spring(t, 3.62); win.visible = t > 3.62;
+    const away = ease(prog(t, 5.3, 6.4));
+    win.visible = t > 3.62 && away < 0.999;
+    win.position.set(WIN.x, lerp(-1.4, WIN.y, clamp(k, 0, 1.08)) - away * 3.6, WIN.z - away * 0.8); win.rotation.set(-0.06, -0.08, 0); drawWin(t); }
+  const tidy = 1 - ease(prog(t, 8.0, 8.6));
+  // Gemini storyboard frames fan out
+  frames3.forEach((m, i) => { const k = spring(t, 5.75 + i * 0.09); m.visible = t > 5.75 + i * 0.09;
+    m.position.set(TILES[7].x - 0.9 + i * 0.9, lerp(0.3, 2.35, clamp(k, 0, 1.1)), -0.55); m.quaternion.copy(camera.quaternion); m.rotateZ((i - 1) * -0.12); m.scale.setScalar(0.75 * Math.max(tidy, 0.001)); });
+  // Bulbul waveform
+  { const k = easeOut(prog(t, 6.68, 6.95)) * (1 - prog(t, 7.6, 7.9) * 0.6); waves.visible = t > 6.68; waves.position.set(TILES[8].x, 0.12, -0.45);
+    waveBars.forEach((b, i) => { const v = 0.15 + 0.75 * Math.abs(Math.sin(t * 9 + i * 0.9)) * (1 - Math.abs(i - 4) / 6); b.scale.y = Math.max(0.02, v * k); b.position.y = b.scale.y / 2; }); }
+  // Instagram phone
+  { const k = spring(t, 7.66); phone.visible = t > 7.66; phone.position.set(TILES[9].x + 1.15, lerp(0.2, 1.25, clamp(k, 0, 1.1)), -0.3); phone.quaternion.copy(camera.quaternion); phone.rotateZ(-0.08); phone.scale.setScalar(0.8 * Math.max(tidy, 0.001)); }
+
+  // focus on the bird (or the window during computer use); widen at the end
+  tmpV.copy(camS.focus); const dist = camera.position.distanceTo(tmpV);
+  bokeh.uniforms.focus.value = dist; bokeh.uniforms.aperture.value = lerp(0.0045, 0.0012, ease(prog(t, 7.9, 9.0)));
+  bokeh.uniforms.maxblur.value = 0.007;
+  composer.render();
+};
+
+window.boot = async () => { await document.fonts.load('500 40px Newsreader'); await document.fonts.load('italic 500 40px Newsreader'); await document.fonts.load('600 40px Schibsted'); await document.fonts.load('500 20px "Plex Mono"');
+  // redraw static textures now that fonts exist
+  scene.traverse(o => { const m = o.material; if (m && m.map && m.map.userData && m.map.userData.draw) { const { g, c, draw } = m.map.userData; g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height); m.map.needsUpdate = true; } });
+  window.READY = true; };
+const q = new URLSearchParams(location.search);
+window.boot().then(() => window.seek(q.has('t') ? +q.get('t') : 2.0));
+</script></body></html>
