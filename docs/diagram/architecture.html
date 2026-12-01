@@ -2,12 +2,16 @@
 <!--
   Source for docs/diagram/architecture.png: how Scout's parts fit together (technical view).
   Re-render with: python scripts/render-diagram.py   (renders scout.html and this file)
-  Hand-drawn look: rough.js (MIT, vendor/rough.js) and the Virgil font (OFL, from Excalidraw, fonts/Virgil.woff2).
+  Hand-drawn look: rough.js (MIT, vendor/rough.js) and the Virgil font (OFL, from Excalidraw) for headings;
+  box text and labels use Nunito (OFL, fonts/Nunito-*.woff2) so they stay easy to read.
   Boxes are listed in BOX, arrows in ARROWS; coordinates are on a 2400 x 1260 canvas.
 -->
 <html lang="en"><head><meta charset="utf-8"><title>Scout: how it fits together</title>
 <style>
 @font-face{font-family:Virgil;src:url("fonts/Virgil.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:600;src:url("fonts/Nunito-600.woff2") format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;src:url("fonts/Nunito-800.woff2") format("woff2")}
+.t.body{font-family:Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:0}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#fff}
 #diagram{position:relative;width:2620px;height:1450px;background:#fff;font-family:Virgil,cursive;color:#1e1e1e;overflow:hidden}
@@ -23,7 +27,7 @@ svg{position:absolute;left:0;top:0}
 const rc=rough.svg(document.getElementById('s')), svg=document.getElementById('s'), L=document.getElementById('labels');
 const ink='#1e1e1e';
 function box(x,y,w,h,fill,o={}){svg.appendChild(rc.rectangle(x,y,w,h,{roughness:1.1,bowing:1.2,stroke:ink,strokeWidth:o.sw||3,fill:fill||undefined,fillStyle:'solid',strokeLineDash:o.dash,seed:o.seed||Math.round(x+y)}));}
-function text(x,y,html,size=30,w=null,align='center',color=ink){const d=document.createElement('div');d.className='t';d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=size+'px';d.style.color=color;if(w){d.style.width=w+'px';d.style.whiteSpace='normal'}d.style.textAlign=align;d.innerHTML=html;L.appendChild(d);}
+function text(x,y,html,size=30,w=null,align='center',color=ink){const d=document.createElement('div');d.className='t';d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=size+'px';d.style.color=color;if(w){d.style.width=w+'px';d.style.whiteSpace='normal'}d.style.textAlign=align;if(size<=30){d.classList.add('body');d.style.fontSize=(size*0.86)+'px';d.style.lineHeight='1.35';}d.innerHTML=html;L.appendChild(d);}
 function arrow(pts,label,lx,ly,o={}){ // pts: [[x,y],...]; arrowhead at end (and start if o.both)
   svg.appendChild(rc.linearPath(pts,{roughness:.8,stroke:ink,strokeWidth:2.4,strokeLineDash:o.dash,seed:pts[0][0]}));
   const head=(a,b)=>{const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),l=20;
@@ -94,7 +98,7 @@ box(2220,1060,340,180,'#ffe8cc',{seed:29});
 text(2220,1080,`${logo('cloudflare.svg',38)}R2`,40,340); text(2220,1146,'private storage<br>for finished reels',26,340);
 
 box(880,1300,720,100,'#c3fae8',{seed:23});
-text(880,1316,`${logo('supabase.svg',38)}Supabase &nbsp;<span style="font-size:24px">Postgres · revisions · evidence · sign-in</span>`,34,720);
+text(880,1316,`${logo('supabase.svg',38)}Supabase &nbsp;<span style="font-family:Nunito;font-weight:600;font-size:22px">Postgres · revisions · evidence · sign-in</span>`,34,720);
 
 // ---------- arrows
 arrow([[330,450],[450,450]],'your voice',333,405);
