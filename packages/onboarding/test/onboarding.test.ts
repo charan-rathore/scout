@@ -307,3 +307,32 @@ describe("buildProfile refuses to substitute a different business (review fixes)
     expect((await buildProfile({ projectId: "p", link: "https://www.alpha.co.in/", tools: createReplayTools(same), model: model(GOOD), now: NOW })).rating?.count).toBe(1280);
   });
 });
+
+describe("buildProfile with a website and a separate Google Maps link (ONB-07)", () => {
+  const site = "https://masalaandco.example/";
+  const maps = `https://www.google.com/maps/place/Masala+%26+Co.+Caf%C3%A9/@12.97,77.64,17z?place_id=${fx.place.placeId}`;
+  const elsewhere: OnboardingFixture = { ...fx, place: { ...fx.place, domain: "someoneelse.example", website: "https://someoneelse.example/" } };
+
+  it("pins the listing the owner gave, even when its site does not match the website", async () => {
+    // Without the Maps link this listing is not joined (different domain); with it, the owner's word decides.
+    expect((await buildProfile({ projectId: "p", link: site, tools: createReplayTools(elsewhere), model: model(GOOD), now: NOW })).rating).toBeUndefined();
+    const p = await buildProfile({ projectId: "p", link: site, mapsLink: maps, tools: createReplayTools(elsewhere), model: model(GOOD), now: NOW });
+    expect(p.rating).toEqual({ value: 4.4, count: 1280, source: "google_maps" });
+    expect(p.customerVoice.length).toBe(2);
+    expect(p.summary).toMatch(/Indiranagar/); // the website's own page was still read
+    expect(p.sources.map((s) => s.kind)).toEqual(["website", "maps", "maps"]);
+    expect(p.mapsUrl).toContain(fx.place.placeId);
+  });
+
+  it("refuses a Maps field that is not a Maps link, and a listing that is not the one named", async () => {
+    await expect(buildProfile({ projectId: "p", link: site, mapsLink: "https://example.com/", tools: createReplayTools(fx), now: NOW })).rejects.toThrow(/needs a Google Maps link/);
+    await expect(buildProfile({ projectId: "p", link: site, mapsLink: maps.replace(fx.place.placeId!, "ChIJother"), tools: createReplayTools(fx), now: NOW })).rejects.toThrow(LinkError);
+  });
+
+  it("ignores the Maps field when the main link is already a Maps link, and treats a blank one as absent", async () => {
+    const p = await buildProfile({ projectId: "p", link: maps, mapsLink: "https://example.com/", tools: createReplayTools(fx), now: NOW });
+    expect(p.name).toBe("Masala & Co. Café");
+    const q = await buildProfile({ projectId: "p", link: site, mapsLink: "  ", tools: createReplayTools(fx), now: NOW });
+    expect(q.rating?.count).toBe(1280);
+  });
+});

@@ -34,11 +34,11 @@ export async function registerOnboardingRoutes(app: FastifyInstance, o: Opts) {
   app.post("/v1/business/profile", async (req, reply) => {
     const projectId = o.project(req);
     await o.enterRun(req);
-    const { link } = ProfileLinkInput.parse(req.body);
+    const { link, mapsLink } = ProfileLinkInput.parse(req.body);
     if (!o.tools) o.fail(503, "provider_unavailable", "Business onboarding needs live research (TREG_TOKEN) or the replay sample.");
     let profile: StoredBusinessProfile;
     try {
-      profile = await buildProfile({ projectId, link, tools: o.tools!, model: o.model, fetchImpl: o.fetchImpl, onWarn: (m) => app.log.warn(m) });
+      profile = await buildProfile({ projectId, link, mapsLink, tools: o.tools!, model: o.model, fetchImpl: o.fetchImpl, onWarn: (m) => app.log.warn(m) });
     } catch (e) {
       if (e instanceof LinkError) o.fail(400, "validation_failed", e.message);
       if (e instanceof ToolError && e.status === 429) o.fail(429, "budget_exceeded", e.message);
