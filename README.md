@@ -97,7 +97,41 @@ Other tools keep the books or explain a document. Scout is the one that brings c
 
 ## Run it yourself
 
-`docker compose up --build` runs Scout on your machine with no API keys, using recorded research data. Setup, optional keys and development are in **[docs/run-locally.md](docs/run-locally.md)**.
+```bash
+git clone https://github.com/charan-rathore/scout.git
+cd scout
+docker compose up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080) once the API is healthy. No API keys or `.env` file are required. Research runs on labelled replay data, and the local PGlite database persists in a Docker volume.
+
+### Docker feature compatibility
+
+| Feature | Default Docker run | With optional configuration |
+| --- | --- | --- |
+| React app and Fastify API | Included | Included |
+| Research: ads, customer discussions and prices | Recorded, labelled replay data | Live Treg research with `SCOUT_MODE=live` and `TREG_TOKEN` |
+| Voice input and intent understanding | Hosted Scout AI gateway (subject to availability and limits); browser speech and rules as fallback | Own `SARVAM_API_KEY` |
+| Business profile and storyboard | Sample business and storyboard flow; hosted AI when available | Own Sarvam key and live research tools |
+| Onboarding interview | Labelled sample interview; no real calls | Bolna keys and Google sign-in |
+| Revisions, evidence and database | Local persistent PGlite | Existing, migrated Postgres/Supabase via `DATABASE_URL` |
+| Markdown and Obsidian brief exports | Included | Google Docs export via Composio (when Google sign-in is off) |
+| Storyboard image generation | Off | `SCOUT_STORYBOARD_IMAGES=on` and `GEMINI_API_KEY` |
+| Google sign-in | Off; local app has no accounts | Supabase Auth and `SCOUT_AUTH_ORIGIN` |
+| Reel/video rendering (FFmpeg, R2 storage) | Not included | Not supported by the supplied Compose setup; use the [hosted Scout](https://scout-cloud.vercel.app) |
+| Posting to Instagram/WhatsApp and learning from replies | Not included | Under development |
+
+**Keyless is not the same as offline:** by default, voice and AI may use the hosted Scout gateway. To disable that gateway and use recorded data and local rules instead, run:
+
+```bash
+SCOUT_AI_GATEWAY_URL= docker compose up --build
+```
+
+Browser speech availability depends on the browser and may still require connectivity. The Compose smoke test in [CI](.github/workflows/ci.yml) checks keyless startup, replay mode, PGlite initialization, offline AI capabilities and a desktop/mobile research flow; optional paid integrations are not covered by that smoke test.
+
+This setup is intended for local evaluation, not public production hosting. By default the web port is published on all host interfaces, so restrict access to trusted networks (or bind it to `127.0.0.1`).
+
+Setup, optional keys and development are in **[docs/run-locally.md](docs/run-locally.md)**.
 
 ## Team
 
