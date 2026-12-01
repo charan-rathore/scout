@@ -20,7 +20,7 @@ Scout is that marketing team, and you talk to it the way you'd talk to a nephew 
 
 ## How it feels
 
-<img src="docs/media/reel.gif" width="240" align="right" alt="A reel Scout made for Ajanta Sweets: POV you rate every mithai in the Ajanta Diwali box, with scores, price and a DM to order call to action">
+<img src="docs/media/reel.gif" width="240" align="right" alt="Diwali-trend reel for Ajanta Sweets: POV the Diwali box came home and everyone has to rate it, rating cards for motichoor laddoo and kaju katli, the family verdict, price, and DM or WhatsApp to order">
 
 It's Diwali week at **Ajanta Sweets & Bakes** in Bareilly. The owner holds the Wispr Flow key and says:
 
@@ -30,7 +30,7 @@ Scout answers out loud: *"Pehle aapki dukaan samajh loon? Main aapko teen minute
 
 While he works, Scout reads his website and his Google Maps listing, then studies the market: Diwali gifting ads running on Meta, what people are posting about their Diwali boxes, and what similar boxes cost on Amazon.in. It notices something customers already do: they post videos **rating every sweet in the Diwali box**.
 
-So that becomes the reel. *POV: you rate every mithai in the Ajanta Diwali box.* Motichoor laddoo, 9.5. Kaju katli, 10. The family's verdict. The price. *Comment your 10/10, DM to order.* Hindi and English captions, cut on the beat, with a Hindi voice-over.
+So that becomes the reel. A diya lights up: *POV: Diwali box ghar aaya, aur sab ko rate karna hai.* Motichoor laddoo, 9.5. Kaju katli, 10. Nani approves. The price. *Comment your 10/10, DM or WhatsApp to order.* *शुभ दीपावली* from Ajanta. Marigold toran, diya glow, Hindi and English type, every cut on the beat.
 
 He says *"thoda sasta dikhao, ₹500 se kam"* and only the price search runs again; nothing he already approved is thrown away. He says *"theek hai, bhej do"* and the reel is his.
 
