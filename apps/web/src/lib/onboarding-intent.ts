@@ -23,7 +23,7 @@ export interface SpokenLinks { website?: string; maps?: string }
 /** Links in pasted or dictated text: the first Google Maps link and the first other web link. */
 export function linksFromText(text: string): SpokenLinks {
   const out: SpokenLinks = {};
-  for (const raw of text.match(/(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/[^\s]*)?/gi) ?? []) {
+  for (const raw of text.match(/(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:[/?#][^\s]*)?/gi) ?? []) {
     const link = raw.replace(/[),.;!?]+$/, "");
     if (isMapsLink(link)) out.maps ??= link;
     else out.website ??= link;
@@ -37,7 +37,8 @@ export function isMapsLink(link: string): boolean {
     const host = u.hostname.toLowerCase();
     if (host === "maps.app.goo.gl") return true;
     if (host === "goo.gl") return u.pathname.startsWith("/maps");
-    if (/^maps\.google\.(com|co\.in)$/.test(host)) return true;
+    if (/^maps\.google\.(com|co\.in)$/.test(host)) return u.pathname.startsWith("/maps") ||
+      (u.pathname === "/" && ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key))));
     return /^(www\.)?google\.(com|co\.in)$/.test(host) && u.pathname.startsWith("/maps");
   } catch {
     return false;

@@ -18,9 +18,9 @@ export function ScoutStage({ say, look, listening, children }: { say: ReactNode;
     <aside className={listening ? "onb-stage is-listening" : "onb-stage"} aria-label="Scout">
       <div className="onb-stage-paper" aria-hidden="true" />
       <div className="onb-floats" aria-hidden="true">
-        <span className="onb-float onb-float-a"><i className="dot dot-rani" />6-shot storyboard</span>
-        <span className="onb-float onb-float-b"><i className="dot dot-haldi" />4.6★ · 312 Google reviews</span>
-        <span className="onb-float onb-float-c"><i className="dot dot-indigo" />“Fresh every morning”</span>
+        <span className="onb-float onb-float-a"><i className="dot dot-rani" />Storyboard plan</span>
+        <span className="onb-float onb-float-b"><i className="dot dot-haldi" />Google Maps reviews</span>
+        <span className="onb-float onb-float-c"><i className="dot dot-indigo" />Customer voice</span>
         <span className="onb-reel"><i /><i /><i /></span>
       </div>
       <div className="onb-bubble" aria-live="polite">{say}</div>

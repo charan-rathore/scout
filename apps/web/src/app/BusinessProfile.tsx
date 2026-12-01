@@ -109,7 +109,7 @@ export function BusinessProfilePage() {
       if (!controller.signal.aborted) setContacts(next);
     }, () => undefined);
     return () => controller.abort();
-  }, [profileId]);
+  }, [profileId, profile?.mapsUrl]);
 
   const refreshProfile = useCallback(() => {
     void api.profile().then((next) => {
@@ -142,14 +142,11 @@ export function BusinessProfilePage() {
     setSaved(false);
     play("whoosh", 0.6);
     try {
-      let created = await api.createProfile(result.data.link, result.data.mapsLink);
-      // Adding a Maps listing to a profile the owner already worked on keeps what they (or the call) wrote.
-      const carried = keep ? FIELDS.filter(({ key }) => ["manual", "interview"].includes(keep.fieldSources[key] ?? "") && keep[key] !== undefined) : [];
-      if (keep && carried.length) {
-        created = await api.editProfile(Object.fromEntries(carried.map(({ key }) => [key, keep[key]])) as ProfileEditInput);
-      }
+      const created = keep
+        ? await api.enrichProfile(keep.id, result.data.mapsLink ?? result.data.link)
+        : await api.createProfile(result.data.link, result.data.mapsLink);
       play("done");
-      setContacts(null);
+      if (!keep || created.mapsUrl !== keep.mapsUrl) setContacts(null);
       setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);

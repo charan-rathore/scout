@@ -22,10 +22,14 @@ describe("links in what the owner pasted or said", () => {
   it("separates the Maps link from the website", () => {
     expect(linksFromText("site is ajantasweets.com, and maps https://maps.app.goo.gl/AbC123.")).toEqual({ website: "ajantasweets.com", maps: "https://maps.app.goo.gl/AbC123" });
     expect(linksFromText("https://www.google.com/maps/place/Ajanta+Sweets/@26.8,80.9")).toEqual({ maps: "https://www.google.com/maps/place/Ajanta+Sweets/@26.8,80.9" });
+    expect(linksFromText("maps.google.co.in?cid=1")).toEqual({ maps: "maps.google.co.in?cid=1" });
     expect(linksFromText("no links here")).toEqual({});
   });
   it("only calls Google's own Maps hosts a Maps link", () => {
     expect(isMapsLink("maps.google.co.in/?cid=1")).toBe(true);
+    expect(isMapsLink("https://maps.google.com/?place_id=ChIJabc")).toBe(true);
+    expect(isMapsLink("https://maps.google.com/")).toBe(false);
+    expect(isMapsLink("https://maps.google.com/search?q=maps")).toBe(false);
     expect(isMapsLink("https://goo.gl/maps/x")).toBe(true);
     expect(isMapsLink("https://goo.gl/other")).toBe(false);
     expect(isMapsLink("https://google.com.evil.example/maps")).toBe(false);

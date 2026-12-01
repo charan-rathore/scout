@@ -32,6 +32,9 @@ describe("parseLink: only public web links, and Maps links are recognised", () =
     expect(a).toMatchObject({ kind: "maps", short: false, name: "Toit Brewpub" });
     expect(parseLink("https://www.google.com/maps/place/Caf%C3%A9+Noir/?cid=6512482091477201989")).toMatchObject({ name: "Café Noir", cid: "6512482091477201989" });
     expect(parseLink("https://www.google.com/maps/search/?api=1&query=x&query_place_id=ChIJabc")).toMatchObject({ kind: "maps", placeId: "ChIJabc" });
+    expect(parseLink("https://maps.google.co.in/?cid=123456789")).toMatchObject({ kind: "maps", short: false, cid: "123456789" });
+    expect(parseLink("https://maps.google.com/?place_id=ChIJabc")).toMatchObject({ kind: "maps", placeId: "ChIJabc" });
+    expect(parseLink("https://maps.google.com/")).toMatchObject({ kind: "website" });
     expect(parseLink("https://maps.app.goo.gl/AbCdEf123")).toMatchObject({ kind: "maps", short: true });
     expect(parseLink("https://www.google.com/search?q=maps")).toMatchObject({ kind: "website" }); // not a Maps path
   });
@@ -322,6 +325,14 @@ describe("buildProfile with a website and a separate Google Maps link (ONB-07)",
     expect(p.summary).toMatch(/Indiranagar/); // the website's own page was still read
     expect(p.sources.map((s) => s.kind)).toEqual(["website", "maps", "maps"]);
     expect(p.mapsUrl).toContain(fx.place.placeId);
+  });
+
+  it("looks up a direct Maps CID link beside a website", async () => {
+    const cid = "123456789";
+    const tools = createReplayTools({ ...fx, place: { ...fx.place, cid } });
+    const p = await buildProfile({ projectId: "p", link: site, mapsLink: `https://maps.google.co.in/?cid=${cid}`, tools, model: model(GOOD), now: NOW });
+    expect(p.rating?.count).toBe(1280);
+    expect(p.customerVoice).toHaveLength(2);
   });
 
   it("refuses a Maps field that is not a Maps link, and a listing that is not the one named", async () => {

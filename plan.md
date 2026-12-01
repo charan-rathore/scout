@@ -479,6 +479,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
+
+- Replaced unsourced onboarding receipt examples with capability labels and kept the landing receipt label in sentence case.
+- Added a project-scoped Maps enrichment route that keeps the current profile identity, all supported manual/interview fields, their original provenance and interview source receipts; a normal new-business POST remains a replacement.
+- Aligned direct Google Maps CID/place-id links in the frontend and backend and added parser, listing lookup and interview-enrichment regression coverage.
+- Verification: reviewed the changed code and added tests; local `pnpm check`, live Treg and browser checks not run in the GitHub connector. CI still needs to verify this revision. Items remain in review.
+
 ### 2026-12-01 · Claude (Opus 5.5) · Onboarding with Scout on stage, website + Maps link, landing cards (ONB-07, ONB-08, ONB-09, WEB-18)
 
 - Looked at the live site signed in (built-in browser, the owner's existing Google session): the Ajanta Sweets draft profile shows "No verified customer quotes yet" because a website alone only joins a Maps listing whose own site matches.
