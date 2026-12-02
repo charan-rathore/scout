@@ -479,6 +479,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-02 · Codex · VGIT-01 compiler guard claim
+
+- Own the confirmed ambiguous-restore compiler defect only. PR #94 retains transcript persistence and revision storage ownership.
+
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
 - Replaced unsourced onboarding receipt examples with capability labels and kept the landing receipt label in sentence case.
