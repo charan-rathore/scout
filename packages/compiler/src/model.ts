@@ -82,12 +82,14 @@ export async function compile(text: string, ctx: CompileContext = {}, model?: In
 async function compileUntidied(text: string, ctx: CompileContext, model?: IntentModel): Promise<CompileResult> {
   const ruled = compileRules(text, ctx);
   const byRules: CompileResult = { op: ruled, source: "rules", repairs: [] };
-  if (!model || (ruled.operation === "clarify" && ruled.reason === "conflicting_constraints")) return byRules;
+  if (!model) return byRules;
+  const cues = extract(text);
+  if (ruled.operation === "clarify" && (ruled.reason === "conflicting_constraints" || cues.restore !== undefined)) return byRules;
   try {
     // The capture is what "this" / "yeh" points at. Unless the user points at it, its title and text are not shown to the model:
     // a model that sees "Tired of the white cast?" will happily search for white cast when the user asked about something else.
     // The capture's id still travels (the scope links to it), only its content is withheld.
-    const modelCtx: CompileContext = ctx.capture && !extract(text).refersToCapture ? { ...ctx, capture: { id: ctx.capture.id } } : ctx;
+    const modelCtx: CompileContext = ctx.capture && !cues.refersToCapture ? { ...ctx, capture: { id: ctx.capture.id } } : ctx;
     const raw = await model.propose(text, modelCtx);
     const parsed = ResearchOp.safeParse(raw);
     if (!parsed.success) return byRules;
@@ -100,6 +102,7 @@ async function compileUntidied(text: string, ctx: CompileContext, model?: Intent
       }
       return { op: ruled, source: "model+guard", repairs: [`operation=${ruled.operation}`] };
     }
+    if (proposed.operation === "restore_revision") return byRules;
     const open = Boolean(ctx.current);
     if (!open && proposed.operation !== "create_investigation" && proposed.operation !== "clarify") return byRules;
     if (open && proposed.operation === "create_investigation") return byRules;

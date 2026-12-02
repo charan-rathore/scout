@@ -18,7 +18,7 @@ export interface Extracted {
   exclude: string[];
   tasks: TaskKind[];
   preserve: TaskKind[];
-  restore?: "original" | "previous" | number;
+  restore?: "original" | "previous" | "ambiguous" | number;
   exportFormat?: "markdown" | "obsidian" | "google_docs";
   deictic: boolean;
   /**
@@ -206,9 +206,13 @@ export function extract(text: string): Extracted {
   }
 
   // ---- restore / export
-  if (/(go back|restore|revert|wapas|pehle wala|original (one|version|investigation)|undo)/i.test(t)) {
-    const m = t.match(/(?:revision|version|v)\s*(\d+)/i);
-    out.restore = m ? Number(m[1]) : /undo|pichla|previous/i.test(t) ? "previous" : "original";
+  if (/\b(?:go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
+    const command = t.trim().replace(/[.!?]+$/, "").trim().replace(/^please\s+/i, "");
+    const numbered = /^(?:restore|revert(?: to)?|go back to) (?:revision|version|v)\s*(\d+)$/i.exec(command);
+    if (numbered) out.restore = Number(numbered[1]);
+    else if (/^(?:undo|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
+    else if (/^(?:(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
+    else out.restore = "ambiguous";
   }
   if (/\bexport\b|\bbrief\b.*(make|create|banao|bana do)|(make|create|banao)[^.]*\bbrief\b|\b(send|push|put|save|share)\b[^.]{0,30}\b(google docs?|docs|obsidian)\b|\b(google docs?|obsidian)\b[^.]{0,30}\b(send|push|save|share)\b|\bobsidian\b/i.test(t)) {
     out.exportFormat = /google|docs/i.test(t) ? "google_docs" : /obsidian/i.test(t) ? "obsidian" : "markdown";
@@ -264,7 +268,7 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
 
   if (x.restore !== undefined && cur) {
     const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
-    if (!target || target >= cur.revision + 1) {
+    if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target > cur.revision) {
       return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: [] });
     }
     return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });

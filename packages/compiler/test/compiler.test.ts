@@ -347,3 +347,25 @@ describe("the subject is what the user asks about, not the word \"ad\"", () => {
     expect(r.op.operation === "create_investigation" && r.op.scope.category).not.toMatch(/\bads?$/i);
   });
 });
+
+describe("spoken restore targets", () => {
+  const rev2 = { current: { ...current, revision: 2, parentRevision: 1 } };
+  const guessed: IntentModel = { name: "stub", propose: async () => ({ operation: "restore_revision", baseRevision: 2, targetRevision: 1 }) };
+
+  it.each(["go back to the version with the higher price", "undo two", "restore revision 0", "don't undo"])(
+    "asks before applying an ambiguous or unsafe restore: %s",
+    async (text) => {
+      expect(compileRules(text, rev2)).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+      expect((await compile(text, rev2, guessed)).op).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+    },
+  );
+
+  it("does not let a model invent a restore from an ordinary request", async () => {
+    expect((await compile("only show things under ₹500", rev2, guessed)).op.operation).toBe("revise_investigation");
+  });
+
+  it.each(["restore revision 1", "undo", "go back to the original investigation", "पहले वाले पर वापस जाओ"])(
+    "keeps deterministic targets: %s",
+    (text) => expect(compileRules(text, rev2)).toMatchObject({ operation: "restore_revision", targetRevision: 1 }),
+  );
+});
