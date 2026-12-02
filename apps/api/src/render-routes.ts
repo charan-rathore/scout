@@ -94,8 +94,9 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
 
   /** A job that stopped reporting is over: say so, instead of showing "rendering" forever. */
   async function settle(job: RenderJob | null) {
-    if (job && (job.status === "queued" || job.status === "running") && Date.now() - Date.parse(job.updatedAt) > STALE_MS) {
-      await o.renders.fail(job.id, "The video took too long or was interrupted. You can try again.");
+    const cutoff = new Date(Date.now() - STALE_MS).toISOString();
+    if (job && (job.status === "queued" || job.status === "running") && job.updatedAt < cutoff) {
+      await o.renders.fail(job.id, "The video took too long or was interrupted. You can try again.", cutoff);
       return (await o.renders.get(job.projectId, job.id)) ?? job;
     }
     return job;
@@ -188,12 +189,20 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         onProgress: (step, percent) => o.renders.progress(job.id, step, percent),
       });
       const prefix = `reels/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${job.id}`;
-      await o.objects!.put(`${prefix}/reel.mp4`, result.reel, "video/mp4");
-      await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
-      await o.renders.complete(job.id, {
-        reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds,
+      const objects = o.objects!;
+      const reelKey = `${prefix}/reel.mp4`;
+      const posterKey = `${prefix}/poster.jpg`;
+      await objects.put(reelKey, result.reel, "video/mp4");
+      await objects.put(posterKey, result.poster, "image/jpeg");
+      const published = await o.renders.complete(job.id, {
+        reelKey, posterKey, durationSeconds: result.durationSeconds,
         note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).` : undefined,
       });
+      if (!published) {
+        // Only delete on a definite rejection. A failed SQL response can hide a successful commit.
+        const cleanup = await Promise.allSettled([objects.delete(reelKey), objects.delete(posterKey)]);
+        if (cleanup.some(({ status }) => status === "rejected")) app.log.warn("Could not delete files from an interrupted render");
+      }
     } catch (error) {
       if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
       await o.renders.fail(job.id, error instanceof RenderError ? error.message : "The video couldn’t be made. You can try again.").catch(() => undefined);
