@@ -319,7 +319,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
-| VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | Codex (harness); Charan / Harsh (consented samples and labels) | VOICE-01 | doing | AC: WER and misparse list recorded in docs/decisions.md |
+| VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | Codex (harness); Charan / Harsh (consented samples and labels) | VOICE-01 | in review (harness); blocked (recordings) | AC: WER and misparse list recorded in docs/decisions.md |
 | VOICE-03 | P1 | Transliterate Devanagari brand names so "लैक्मे नहीं" excludes Lakmé | | VOICE-01 | todo | AC: Benchmark A case |
 | VOICE-04 | P2 | Server-side STT option for non-Chrome browsers (Wispr dev API if approved, else another provider; price it first) | | PROV-05 | todo | |
 | AI-01 | **P0** | AI ladder in the API (direct / gateway / off) + `/v1/ai/*` routes | Claude | | done | tests + real Sarvam calls |
@@ -329,7 +329,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | done | https://scout-cloud.vercel.app (Vercel, account harshsinha-12). Verified: Hindi audio transcribed and Bulbul audio returned over the public internet; per-IP cap 12/min and daily cap 400 enforced across instances via Postgres; a keyless local app shows "AI · Scout cloud" and the real-AI browser test passes 11/11 through it. See docs/hosted-cloud.md. |
 | AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
 | PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
-| VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Codex (scoring); Charan / Harsh (consented samples and labels) | AI-01 | doing | AC: error on category / amounts / keep / go back, in docs |
+| VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Codex (scoring); Charan / Harsh (consented samples and labels) | AI-01 | in review (harness); blocked (recordings) | AC: error on category / amounts / keep / go back, in docs |
 | VOICE-06 | P0 | Prevent late speech playback after cancellation or a newer reply | ChatGPT | VOICE-01 | review | Deferred speech response ordering, cancellation and fallback regression tests |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
@@ -478,6 +478,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-02 · Codex · Conversational voice scoring harness (VOICE-02 / VOICE-05)
+
+- On pinned main f666437, added a private-input scorer with frozen human references, matched cohort checks, per-language WER and critical-field accuracy, latency percentiles, premature submission, false confirmation and stale playback.
+- Three deterministic scorer regressions passed. The checked-in suite does not measure hearing quality or provider performance. Owner/Harsh must supply consented Hindi, Hinglish and English recordings and independent labels. Wispr stays on supported dictation, in a separate live microphone cohort; Bolna Syl remains untested pending account and pricing verification.
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
