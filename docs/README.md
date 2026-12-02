@@ -10,6 +10,8 @@ Start with the [product README](../README.md), [agent instructions](../AGENTS.md
 | Research and correctness | [Research foundations](research.md), [verification](verification.md), [intent cases](../evals/intent/cases.json) |
 | Deployment and accounts | [Run locally](run-locally.md), [Hosted cloud](hosted-cloud.md), [shared deployment](shared-deployment.md), [accounts](accounts.md), [environment settings](../.env.example) |
 | Optional integrations | [Providers and licensing](providers-and-licensing.md), [phone](phone.md), [storyboard media](storyboard-media.md), [render](render.md), [reel playbook](reel-playbook.md) |
+| Presentation | [Round 2 deck](deck/Scout-Round2-Deck.pdf) · [Submission compatibility link](../Scout-Pitch-Deck.pdf) |
+| Deployment files | [Container recipe](../deploy/Dockerfile) · [Compose entry point](../docker-compose.yml) · [Vercel config](../vercel.json) |
 | Design assets | [Skater art](art/skater/README.md) |
 
 Do not move existing runbooks or the root plan while contributors rely on their paths. New subsystem documentation belongs in docs; update this index and the living plan rather than creating a competing status ledger.

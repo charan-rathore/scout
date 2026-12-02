@@ -213,6 +213,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
+| DOC-04 | P1 | Root hierarchy: colocate container recipe and document module boundaries | ChatGPT | | review | Compose path unchanged; packaged and Compose CI; retain submission and agent paths |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -478,6 +479,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-02 · ChatGPT · DOC-04 root hierarchy
+- Moved the unchanged Dockerfile to deploy/Dockerfile, pointed both Compose targets at it, added root navigation and documentation links. Root Compose, package tooling, agent instructions, plan and submitted PDF remain in place. The root PDF and docs/deck/Scout-Round2-Deck.pdf have the same Git blob; keep the submitted URL until owner confirms it can be retired. No extra configuration directory for a single file, no runtime changes.
+- Inspected main f666437 and active PRs. Candidate CI and independent review pending; direct docker build callers must now use -f deploy/Dockerfile. The supported docker compose up --build command is unchanged.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
