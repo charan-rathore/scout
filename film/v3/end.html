@@ -1,12 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-@font-face{font-family:N;src:url(fonts/serif.woff2)}@font-face{font-family:S;src:url(fonts/sans.woff2)}
+@font-face{font-family:N;src:url(fonts/serif.woff2)}@font-face{font-family:S;src:url(fonts/sans.woff2)}@font-face{font-family:D;src:url(fonts/deva.woff2)}@font-face{font-family:M;src:url(fonts/mono.woff2)}
 html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script type="module">
 import {makeBird} from "./bird3d.js";
 const W=1920,H=1080,g=document.getElementById('c').getContext('2d');
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>{t=clamp(t);return t<.5?16*t**5:1-(-2*t+2)**5/2};
-const HOP=1.83; // the original chirp lands here (out 116.73)
+const HOP=2.53; // the original chirp lands here (out 116.73)
 let bird,snow=[];
 function seek(t){
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#d4edf5');bg.addColorStop(1,'#8cc3d6');g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -20,12 +20,15 @@ function seek(t){
   const blink=[0.9,3.4].map(b=>Math.max(0,1-Math.abs(t-b-0.07)/0.07)).reduce((p,q)=>Math.max(p,q),0);
   const cv=bird.render({sq,blink,look:Math.sin(t*1.1)*0.35,tilt:d>0&&d<0.5?0.05:0});
   // soft shadow
-  g.globalAlpha=a*(1-clamp(-y/150)*0.5);g.fillStyle='rgba(30,70,90,.22)';g.beginPath();g.ellipse(W/2,546,130*(1-clamp(-y/200)*0.3),26,0,0,7);g.fill();g.globalAlpha=a;
-  const S=560;g.drawImage(cv,W/2-S/2,600-S*0.93+y+(1-a)*40,S,S);
-  g.globalAlpha=ease((t-0.5)/0.6);g.fillStyle='#141414';g.font='500 120px N';g.textAlign='center';g.fillText('Scout',W/2,800);
-  g.font='500 30px S';g.fillStyle='rgba(20,20,20,.6)';g.fillText('Marketing research that listens',W/2,860);g.globalAlpha=1;
+  g.globalAlpha=a*(1-clamp(-y/150)*0.5);g.fillStyle='rgba(30,70,90,.22)';g.beginPath();g.ellipse(W/2,494,110*(1-clamp(-y/200)*0.3),26,0,0,7);g.fill();g.globalAlpha=a;
+  const S=470;g.drawImage(cv,W/2-S/2,560-S*0.95+y+(1-a)*40,S,S);
+  g.textAlign='center';
+  g.globalAlpha=ease((t-0.4)/0.6);g.fillStyle='#141414';g.font='500 44px D';g.fillText('आपकी आवाज़।  आपकी कहानी।  आपका पंछी।',W/2,730);
+  g.globalAlpha=ease((t-1.0)/0.6);g.font='500 120px N';g.fillText('Scout',W/2,860);
+  g.globalAlpha=ease((t-1.5)/0.6);g.font='500 30px S';g.fillStyle='rgba(20,20,20,.62)';g.fillText('Turn what you notice into what you know.',W/2,915);
+  g.globalAlpha=ease((t-2.2)/0.6);g.font='500 20px M';g.fillStyle='rgba(20,20,20,.5)';g.fillText('scout-cloud.vercel.app   ·   github.com/charan-rathore/scout',W/2,1010);g.globalAlpha=1;
 }
-(async()=>{await document.fonts.load('500 40px N');await document.fonts.load('500 20px S');bird=makeBird(640);
+(async()=>{await document.fonts.load('500 40px N');await document.fonts.load('500 20px S');bird=makeBird(640);await document.fonts.load('500 40px D');await document.fonts.load('500 20px M');
  let s=7;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};for(let i=0;i<140;i++)snow.push({x:r()*W,y:r()*H,v:14+r()*30,w:0.5+r(),p:r()*6,r:0.8+r()*2.2,a:0.25+r()*0.5});
  window.seek=seek;seek(0);window.ready=true})();
 </script></body></html>

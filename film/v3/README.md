@@ -13,3 +13,11 @@ How the v3 cut is built, so any agent (Claude, Codex, ChatGPT) can rebuild or ch
 | Picture | `render_v3.py` | Source film follows the voice edit; the new sections cut in with dissolves and karaoke captions (`captions.py`). |
 
 Every claim on screen comes from the live Ajanta Sweets run (30 Nov 2026): evidence titles, profile, storyboard. Nothing in the film is labelled as made by a tool that did not make it.
+
+## v4 (2 Dec 2026)
+
+- `bird3d.js`: Scout modelled on the owner's logo (big eyes with one catch-light, diamond beak, pink cheeks, single tuft, legs with toes); smooth painted body with a fine shell-fur coat and longer wisps on the silhouette; no fur on the orange face.
+- `flow.html`: the "how Scout flows" map (Listens → Investigates via Treg → Creates, plus Memory and Connects) with colour logos on light chips, drawn links, travelling signals and a camera that visits each group. Bolna, Treg, Sarvam and Composio use name chips until their official logos are supplied.
+- `reel.html`: the Ajanta Diwali reel on a phone with a real Reels layout. Six stills generated with Gemini 3.1 Flash Image (via Figma) from Scout's live storyboard; each claim pinned to its source.
+- `end.html`: आपकी आवाज़। आपकी कहानी। आपका पंछी। / Scout / Turn what you notice into what you know. / links.
+- Timeline: 8 music beats inserted after "...decide what to create" so the map breathes; the old Masala & Co montage keeps its music, loses its voice, and carries the reel. 1:49.

@@ -53,20 +53,18 @@ def bell(f, dur=1.2):
 NOTE={'G4':392.0,'Bb4':466.16,'C5':523.25,'D5':587.33,'F5':698.46,'G5':783.99,'Bb5':932.33}
 for i,w in enumerate([2.9,9.35,17.0,22.7,28.5,33.5,38.2,51.9,113.0]):
     s,pre=whoosh(); place(s,out_time(w)-pre,-21,pan=(-0.25 if i%2 else 0.25))
-for t in (39.6,45.75,55.4,82.74,107.9):
+U=out_time(61.6); R=out_time(97.6); E=out_time(114.5)
+for t in (39.6,out_time(51.27),U,R,out_time(108.2),E):
     s,pre=whoosh(0.30,0.5,220,1700); place(s,t-pre+0.05,-20)
 D=39.6
-for (t,nm),pan in zip([(1.52,'G4'),(2.40,'Bb4'),(2.92,'C5'),(3.42,'D5')],[-0.4,-0.15,0.1,0.35]): place(marimba(NOTE[nm]),D+t,-15,pan)
-for t in (1.40,2.22,2.74,3.24): place(pop(),D+t,-27)
-U=55.4
+for k,t in enumerate([1.15,1.35,1.55,2.0,2.25,2.45,2.65,3.25,3.45,3.65,5.9,6.5]):
+    place(marimba(list(NOTE.values())[k%6]),D+t,-19,np.interp(k,[0,11],[-0.4,0.4]))
 for k in range(40): place(tick(),U+0.3+k*0.05+rng.uniform(-0.01,0.01),-30,0.1)
 for k in range(30): place(tick(),U+8.0+k*0.08+rng.uniform(-0.01,0.01),-30,0.1)
 for t in (2.9,10.6,19.84): place(tick()*3,U+t,-15)
 for t in (10.75,10.9,11.05): place(pop(820),U+t,-27)
-place(bell(1046.5),U+14.06,-30,-0.3)
-G=82.74
-for i,nm in enumerate(['G4','Bb4','C5','D5','F5','G5']): place(marimba(NOTE[nm]),G+0.55+i*0.95+0.3,-17,np.interp(i,[0,5],[-0.3,0.3]))
-s,pre=whoosh(0.4,0.6,200,1500); place(s,G+6.6+0.8-pre,-21)
-place(bell(1046.5),G+22.0,-26,0.2); place(bell(1567.98),G+22.15,-28,0.2)
+for k in range(1,6):
+    s,pre=whoosh(0.12,0.22,500,1800); place(s,R+k*4*0.4838-pre,-27,pan=(-0.2 if k%2 else 0.2))
+for t in (0.3,3.9,7.0): place(pop(660),R+t,-24)
 sf.write('/home/claude/vid/audio/v3_sfx.wav',bus,SR,subtype='FLOAT')
 print('ok',np.abs(bus).max())

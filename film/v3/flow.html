@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:S;src:url(fonts/sans.woff2)}@font-face{font-family:N;src:url(fonts/serif.woff2)}@font-face{font-family:M;src:url(fonts/mono.woff2)}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0c090e;font-family:S}
+#bg{position:absolute;inset:0}
+#stage{position:absolute;inset:0;perspective:1800px;perspective-origin:50% 45%}
+#world{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-style:preserve-3d;transform-origin:960px 540px}
+svg{position:absolute;inset:0;overflow:visible}
+.node{position:absolute;display:flex;align-items:center;gap:16px;padding:14px 22px 14px 14px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(38,30,40,.92),rgba(24,19,27,.92));box-shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 40px -16px rgba(0,0,0,.7);
+  color:#fbf6ee;transform-origin:center;white-space:nowrap}
+.node.lit{box-shadow:0 0 0 1.5px rgba(255,194,51,.9),0 0 34px rgba(255,194,51,.35),0 18px 40px -16px rgba(0,0,0,.7)}
+.chip{width:56px;height:56px;border-radius:14px;background:#fffdf8;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.chip img{width:34px;height:34px;object-fit:contain}
+.chip.wide img{width:46px}
+.chip b{font:700 11px S;letter-spacing:-.01em;color:#141414}
+.node h3{margin:0;font:600 25px/1.1 S;letter-spacing:-.01em}
+.node p{margin:4px 0 0;font:400 16px S;color:rgba(251,246,238,.62)}
+.k{position:absolute;font:500 17px M;letter-spacing:.14em;color:#ffc233;white-space:nowrap}
+.k i{font-style:normal;color:rgba(255,194,51,.55)}
+#scout{position:absolute;left:760px;top:330px;width:400px;height:420px;border-radius:34px;
+  background:radial-gradient(120% 90% at 50% 20%,rgba(255,194,51,.16),rgba(30,24,32,.96) 60%);box-shadow:0 0 0 1.5px rgba(255,194,51,.85),0 0 80px rgba(255,194,51,.25),0 40px 80px -30px #000}
+#scout canvas{position:absolute;left:20px;top:-40px;width:360px;height:360px}
+#scout .t{position:absolute;left:0;right:0;top:282px;text-align:center}
+#scout .t h2{margin:0;font:500 64px/1 N;color:#fffaf0;letter-spacing:-.01em}
+#scout .t p{margin:10px 0 0;font:500 16px M;letter-spacing:.22em;color:#ffc233}
+#cap{position:absolute;left:0;right:0;bottom:64px;text-align:center}
+</style></head><body>
+<canvas id="bg" width="1920" height="1080"></canvas>
+<div id="stage"><div id="world">
+  <svg id="links" width="1920" height="1080"></svg>
+  <div id="scout"><canvas id="bird" width="600" height="600"></canvas><div class="t"><h2>Scout</h2><p>RESEARCH AGENT</p></div></div>
+</div></div>
+<script type="module">
+import {makeBird} from "./bird3d.js";
+const W=1920,H=1080,world=document.getElementById('world'),svg=document.getElementById('links');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>{t=clamp(t);return t<.5?16*t**5:1-(-2*t+2)**5/2};
+const back=t=>{t=clamp(t);const c1=1.5,c3=c1+1;return 1+c3*(t-1)**3+c1*(t-1)**2};
+// ------------------------------------------------------------------ the map: what Scout actually uses, grouped by what it does
+const MARK={wispr:'wispr.png',gmaps:'gmaps.png',reddit:'reddit.png',amazon:'amazon.png',instagram:'instagram.png',
+  meta:'si/meta.svg',gemini:'si/googlegemini.svg',supabase:'si/supabase.svg',vercel:'si/vercel.svg'};
+const N=[ // id, x, y, title, line, mark|wordmark, group, appear time
+ ['wispr',  70, 250,'Wispr Flow','you speak, in any language','wispr','listen',1.15],
+ ['bolna',  70, 420,'Bolna','a 3-minute call with the owner','Bolna','listen',1.35],
+ ['maps',   70, 590,'Google Maps','your shop, found','gmaps','listen',1.55],
+ ['treg', 1150, 160,'Treg','one paid, receipted search API','Treg','inv',2.0],
+ ['meta', 1560,  30,'Meta Ad Library','ads running now','meta','inv',2.25],
+ ['reddit',1600, 175,'Reddit','what buyers really say','reddit','inv',2.45],
+ ['amazon',1560, 320,'Amazon.in','prices in ₹','amazon','inv',2.65],
+ ['gemini',1460, 560,'Gemini','stills for every shot','gemini','make',3.25],
+ ['sarvam',1460, 700,'Sarvam Bulbul','Hindi voice-over','Sarvam','make',3.45],
+ ['insta', 1460, 840,'Instagram','the reel, ready to post','instagram','make',3.65],
+ ['supa',   640, 860,'Supabase · Vercel','every revision, every receipt','supabase','mem',5.9],
+ ['compo',  110, 820,'Composio','brief straight to Google Docs','Composio','conn',6.5],
+];
+const LINK=[ // from node edge to Scout, or Treg fan-out
+ ['wispr','scout',1.25],['bolna','scout',1.45],['maps','scout',1.65],
+ ['scout','treg',2.05],['treg','meta',2.3],['treg','reddit',2.5],['treg','amazon',2.7],
+ ['scout','gemini',3.3],['scout','sarvam',3.5],['scout','insta',3.7],
+ ['scout','supa',5.95],['compo','scout',6.55]];
+const HEAD=[['01 · LISTENS',72,205,1.0],['02 · INVESTIGATES <i>· VIA TREG</i>',1152,112,1.85],['03 · CREATES',1462,512,3.1],['MEMORY <i>· EVERY REVISION</i>',640,812,5.8],['CONNECTS',112,772,6.4]];
+const els={};
+for(const [id,x,y,t,l,mk] of N){
+  const d=document.createElement('div');d.className='node';d.style.left=x+'px';d.style.top=y+'px';
+  const chip=MARK[mk]?`<div class="chip ${mk==='amazon'?'wide':''}"><img src="${MARK[mk]}"></div>`:`<div class="chip"><b>${mk}</b></div>`;
+  d.innerHTML=chip+`<div><h3>${t}</h3><p>${l}</p></div>`;world.appendChild(d);els[id]=d;
+}
+const heads=HEAD.map(([h,x,y])=>{const d=document.createElement('div');d.className='k';d.innerHTML=h;d.style.left=x+'px';d.style.top=y+'px';world.appendChild(d);return d});
+let paths=[],bird,dust=[];
+function anchor(id,side){
+  if(id==='scout')return side==='l'?[760,540]:side==='r'?[1160,540]:side==='b'?[960,750]:[960,330];
+  const e=els[id],x=e.offsetLeft,y=e.offsetTop,w=e.offsetWidth,h=e.offsetHeight;
+  return side==='l'?[x,y+h/2]:side==='r'?[x+w,y+h/2]:side==='t'?[x+w/2,y]:[x+w/2,y+h];
+}
+function build(){
+  for(const [a,b,t0] of LINK){
+    let p0,p1;
+    if(b==='scout'&&a!=='compo'){p0=anchor(a,'r');p1=anchor('scout','l')}
+    else if(a==='compo'){p0=anchor(a,'r');p1=[800,720]}
+    else if(a==='scout'&&b==='supa'){p0=anchor('scout','b');p1=anchor('supa','t')}
+    else if(a==='scout'){p0=anchor('scout','r');p1=anchor(b,'l')}
+    else{p0=anchor(a,'r');p1=anchor(b,'l')}
+    const mx=(p0[0]+p1[0])/2;
+    const d=`M${p0[0]},${p0[1]} C${mx},${p0[1]} ${mx},${p1[1]} ${p1[0]},${p1[1]}`;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);path.setAttribute('fill','none');
+    path.setAttribute('stroke','url(#g)');path.setAttribute('stroke-width','3');path.setAttribute('stroke-linecap','round');svg.appendChild(path);
+    const L=path.getTotalLength();path.style.strokeDasharray=L;
+    const dots=[0,1,2].map(()=>{const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r','5.5');c.setAttribute('fill','#fff3cf');c.style.filter='drop-shadow(0 0 8px #ffc233)';svg.appendChild(c);return c});
+    paths.push({path,L,t0,dots,to:b});
+  }
+  svg.insertAdjacentHTML('afterbegin','<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ffc233" stop-opacity=".95"/><stop offset="1" stop-color="#ff7a3d" stop-opacity=".95"/></linearGradient></defs>');
+}
+// ------------------------------------------------------------------ background: warm dark, a slow wall of faint cards, dust in depth
+const bg=document.getElementById('bg').getContext('2d');
+function drawBg(t){
+  bg.fillStyle='#0c090e';bg.fillRect(0,0,W,H);
+  const g1=bg.createRadialGradient(380,160,10,380,160,900);g1.addColorStop(0,'rgba(255,170,60,.14)');g1.addColorStop(1,'rgba(255,170,60,0)');bg.fillStyle=g1;bg.fillRect(0,0,W,H);
+  const g2=bg.createRadialGradient(1600,980,10,1600,980,1000);g2.addColorStop(0,'rgba(214,25,95,.18)');g2.addColorStop(1,'rgba(214,25,95,0)');bg.fillStyle=g2;bg.fillRect(0,0,W,H);
+  // perspective card wall (floor plane)
+  bg.save();bg.strokeStyle='rgba(255,240,220,.05)';bg.fillStyle='rgba(255,240,220,.025)';
+  const hz=380,sp=(t*18)%140;
+  for(let r=0;r<9;r++){const z0=1+(r*140+sp)/140,z1=z0+0.8;const y0=hz+520/z0*0.9,y1=hz+520/z1*0.9;
+    for(let c=-7;c<=7;c++){const xa=960+c*300/z0,xb=960+(c+0.8)*300/z0,xc=960+(c+0.8)*300/z1,xd=960+c*300/z1;
+      bg.beginPath();bg.moveTo(xa,y0);bg.lineTo(xb,y0);bg.lineTo(xc,y1);bg.lineTo(xd,y1);bg.closePath();bg.globalAlpha=clamp(1.2-r/9);bg.fill();bg.stroke()}}
+  bg.restore();bg.globalAlpha=1;
+  for(const d of dust){const x=(d.x+t*d.vx)%W,y=(d.y+Math.sin(t*d.w+d.p)*8);bg.globalAlpha=d.a;bg.fillStyle='#ffe9c4';bg.beginPath();bg.arc(x,y,d.r,0,7);bg.fill()}bg.globalAlpha=1;
+}
+// ------------------------------------------------------------------ camera: start on Scout, visit each group, then pull back and drift
+const CAM=[[0,960,540,1.55,0],[0.9,960,540,1.4,0],[1.15,560,470,1.3,-3],[1.85,740,480,1.15,-2],[2.1,1340,330,1.3,3],[3.0,1300,420,1.2,3],
+ [3.3,1330,640,1.3,4],[4.4,1250,600,1.15,2],[5.6,960,560,1.0,0],[7.2,960,545,0.9,-1.5],[10.5,960,540,0.94,1.5]];
+function cam(t){for(let i=0;i<CAM.length-1;i++){const a=CAM[i],b=CAM[i+1];if(t<=b[0]){const k=ease((t-a[0])/(b[0]-a[0]));return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)}}return CAM[CAM.length-1].slice(1)}
+function seek(t){
+  drawBg(t);
+  const [cx,cy,s,ry]=cam(t);
+  world.style.transform=`translate(${960-cx}px,${540-cy}px) scale(${s}) rotateY(${ry}deg) rotateX(${2+Math.sin(t*.4)}deg)`;
+  world.style.transformOrigin=`${cx}px ${cy}px`;
+  // Scout node and bird
+  const sk=back(t/0.6),sc=document.getElementById('scout');sc.style.opacity=clamp(t/0.3);sc.style.transform=`scale(${0.85+0.15*sk})`;
+  const lit=paths.some(p=>p.to==='scout'&&((t-p.t0-0.5)%1.2+1.2)%1.2<0.25&&t>p.t0+0.5);
+  const hop=Math.max(0,Math.sin(Math.PI*clamp((t-6.0)/0.45)))*0;
+  const blink=[0.8,3.9,7.4].map(b=>Math.max(0,1-Math.abs(t-b-0.07)/0.07)).reduce((a,b)=>Math.max(a,b),0);
+  // the bird looks toward whatever group is lighting up
+  const look=t<1.1?0:t<2.0?-0.8:t<3.2?0.7:t<5.6?0.5:Math.sin(t*0.9)*0.4;
+  const cv=bird.render({blink,look,sq:Math.max(0,Math.sin(t*2.2))*0.03});
+  const bc=document.getElementById('bird').getContext('2d');bc.clearRect(0,0,600,600);bc.drawImage(cv,0,0,600,600);
+  for(const [id,,, ,, ,,t0] of N){const e=els[id],k=back((t-t0)/0.55);e.style.opacity=clamp((t-t0)/0.25);e.style.transform=`translateY(${(1-k)*18}px) scale(${0.9+0.1*k})`;}
+  HEAD.forEach(([,, ,t0],i)=>{heads[i].style.opacity=clamp((t-t0)/0.4);heads[i].style.transform=`translateX(${(1-ease((t-t0)/0.5))*-14}px)`});
+  for(const p of paths){
+    const k=ease((t-p.t0)/0.55);p.path.style.strokeDashoffset=p.L*(1-k);p.path.style.opacity=k>0?0.9:0;
+    p.dots.forEach((d,i)=>{const u=((t-p.t0-0.5)*0.8+i/3)%1;if(t<p.t0+0.5){d.style.opacity=0;return}
+      const pt=p.path.getPointAtLength(p.L*u);d.setAttribute('cx',pt.x);d.setAttribute('cy',pt.y);d.style.opacity=Math.sin(Math.PI*u)});
+  }
+  for(const [id,,,,,,,t0] of N){const e=els[id];const p=paths.find(q=>q.to===id||(q.to==='scout'&&LINK.find(l=>l[0]===id)));
+    const u=((t-t0-0.5)*0.8)%1;e.classList.toggle('lit',t>t0+0.5&&u>0.85)}
+  sc.style.boxShadow=lit?'0 0 0 2px #ffc233,0 0 120px rgba(255,194,51,.45),0 40px 80px -30px #000':'';
+}
+(async()=>{
+  await document.fonts.load('600 20px S');await document.fonts.load('500 40px N');await document.fonts.load('500 16px M');
+  await Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=r;i.onerror=r})));
+  bird=makeBird(600);build();
+  let s=9;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  for(let i=0;i<140;i++)dust.push({x:r()*W,y:r()*H,vx:4+r()*10,w:.3+r(),p:r()*6,r:.6+r()*1.8,a:.1+r()*.35});
+  window.seek=seek;seek(0);window.ready=true;
+})();
+</script></body></html>

@@ -6,9 +6,7 @@ S=lambda t:int(round(t*sr))
 
 # --- 1. de-whoosh the BED only (source whooshes sat on old transitions) ---
 W=[(2.67,3.21),(9.13,9.56),(16.78,17.18),(22.53,22.93),(28.34,28.74),(33.32,33.78),(38.03,38.43),(40.3,42.80),
-   (45.04,45.42),(51.70,52.01),(58.13,58.53),(61.37,61.72),(69.76,70.11),(76.54,76.98),(83.73,84.14),(97.66,98.12),
-   (99.12,99.29),(100.47,100.62),(101.61,101.80),(102.99,103.13),(104.11,104.29),(105.49,105.62),(106.60,106.79),
-   (107.99,108.31),(109.89,110.23),(110.58,110.83),(112.73,113.11),(113.3,115.0)]
+   (45.04,45.42),(51.70,52.01),(58.13,58.53),(61.37,61.72),(69.76,70.11),(76.54,76.98),(83.73,84.14),(109.89,110.23),(110.58,110.83),(112.73,113.11),(113.3,115.0)]
 n_fft,hop=2048,256
 f=librosa.fft_frequencies(sr=sr,n_fft=n_fft); tw=np.clip((f-900)/600,0,1)[:,None]
 fr=lambda t:int(t*sr/hop)
@@ -40,8 +38,10 @@ def splice(x,pieces,xf):
 vp=vpieces()
 parts=[]
 for a,b in vp:
-    if a==VCUTS[-1][1]:   # resumes after the old montage: drop in the new section first
-        parts.append(('gap',NEW_LEN))
+    for at,nb in INSERTS:
+        if a<at<b:   # split the piece at the insert
+            parts.append((a,at)); parts.append(('gap',nb*BEAT)); a=at
+        elif abs(a-at)<1e-9: parts.append(('gap',nb*BEAT))
     parts.append((a,b))
 v=np.zeros((0,2)); n=S(0.012)
 for p in parts:
@@ -66,15 +66,20 @@ for a,b in VCUTS:
         while any(abs(g-x)<1e-6 for x in beat_cuts): g+=BEAT
         beat_cuts.append(g); debt-=BEAT
 bp=[];t=0.0
-for a,b in intro_cuts: bp.append((t,a)); t=b
-for g in sorted(beat_cuts): bp.append((t,g-0.03)); t=g+BEAT-0.03
-ins=snap(NEW_AT)-0.03
-bp.append((t,ins))
+ev=[]   # (position, kind, data): cuts remove [x,y); inserts add loop beats in front of x
+for c0,c1 in intro_cuts: ev.append((c0,'cut',c1))
+for g in sorted(beat_cuts): ev.append((g-0.03,'cut',g+BEAT-0.03))
 loop0=snap(52.2)-0.03
-extra=round((NEW_LEN-(VCUTS[-1][1]-VCUTS[-1][0]))/BEAT)
-bp.append((loop0,loop0+extra*BEAT))
-bp.append((ins,SRC_END))
+for at,nb in INSERTS: ev.append((snap(at)-0.03,'ins',nb))
+for x,k,d in sorted(ev):
+    if k=='cut': bp.append((t,x)); t=d
+    else:
+        x=max(x,t); bp.append((t,x)); bp.append((loop0,loop0+d*BEAT)); t=x
+bp.append((t,SRC_END)); bp=[p for p in bp if p[1]-p[0]>0.02]; extra=sum(n for _,n in INSERTS)
 bd=splice(bed,bp,0.015)
+for m0,m1 in MUTES:
+    i0,i1=S(out_time(m0)),S(out_time(m1)); f=S(0.08)
+    v[i0:i1]*=0; v[max(0,i0-f):i0]*=np.linspace(1,0,min(f,i0))[:,None]
 L=max(len(v),len(bd)); pad=lambda x:np.pad(x,((0,L-len(x)),(0,0)))
 v,bd=pad(v),pad(bd)
 sf.write(A+'v3_voice_edit.wav',v,sr,subtype='FLOAT'); sf.write(A+'v3_bed_edit.wav',bd,sr,subtype='FLOAT')

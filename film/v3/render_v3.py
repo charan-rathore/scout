@@ -6,15 +6,15 @@ sys.argv=[sys.argv[0],'/tmp/unused.mp4']
 sys.path.insert(0,'/home/claude/vid/build'); import render_video as R
 sys.path.insert(0,'/home/claude/vid/v3'); from edl3 import *; import captions
 FPS,W,H=30,1920,1080
-CLIPS=[(39.60,'/home/claude/vid/stage/dock.mp4',6.15,True),
-       (55.40,'/home/claude/vid/v3/ui.mp4',27.34,True),
-       (out_time(NEW_AT-1e-6)+0.0,'/home/claude/vid/stage/work.mp4',NEW_LEN,False)]
+CLIPS=[(39.60,'/home/claude/vid/stage/flow.mp4',out_time(51.27)-39.60,True),
+       (out_time(61.6),'/home/claude/vid/v3/ui.mp4',27.34,True),
+       (out_time(97.60),'/home/claude/vid/stage/reel.mp4',out_time(108.2)-out_time(97.60),False),
+       (out_time(114.5),'/home/claude/vid/stage/end.mp4',duration()-out_time(114.5),False)]
 XF=0.35
 TOTAL=duration()
 # output -> source map for the voice/picture pieces
 SEG=[];o=0.0
 for a,b in vpieces():
-    if abs(a-VCUTS[-1][1])<1e-9: o+=NEW_LEN
     SEG.append((o,a,b)); o+=b-a
 def out2src(t):
     for o,a,b in SEG:
