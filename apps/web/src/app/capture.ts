@@ -26,17 +26,27 @@ const PLATFORMS: Array<[RegExp, string]> = [
   [/(^|\.)myntra\.com$/, "Myntra"],
 ];
 
+/** Parse explicit numeric or compound media timestamps; never infer a time from a slug. */
+function parsePlaybackSeconds(raw: string | null): number {
+  if (!raw) return NaN;
+  if (/^\d+(?:\.\d+)?s?$/.test(raw)) return Number(raw.replace(/s$/, ""));
+  const parts = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(raw);
+  return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : NaN;
+}
+
 /** Turn a pasted link into a readable snapshot: platform, kind of page and a title from the path. No network call. */
 export function linkSnapshot(raw: string): Capt | null {
   let u: URL;
   try {
+    const value = raw.trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value) && !/^[\w.-]+:\d+(?:\/|$)/.test(value)) return null;
     u = new URL(
       /^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`,
     );
   } catch {
     return null;
   }
-  if (!u.hostname.includes(".")) return null;
+  if (!u.hostname.includes(".") || !["http:", "https:"].includes(u.protocol) || u.username || u.password) return null;
   const host = u.hostname.replace(/^(www|m)\./, "");
   const platform = PLATFORMS.find(([re]) => re.test(host))?.[1];
   const parts = u.pathname.split("/").filter(Boolean);
@@ -54,14 +64,17 @@ export function linkSnapshot(raw: string): Capt | null {
   const slug = [...parts]
     .reverse()
     .find((p) => /[a-z]-[a-z]/i.test(p) && !/^[A-Z0-9]{8,}$/.test(p));
+  let decoded = slug ?? "";
+  try { decoded = decodeURIComponent(decoded); } catch { /* Keep malformed escapes literal. */ }
   const words = slug
-    ? decodeURIComponent(slug)
+    ? decoded
         .replace(/[-_]+/g, " ")
         .replace(/\.\w+$/, "")
         .slice(0, 80)
     : "";
   const title = `${platform ?? host} ${kind}${words ? `: ${words}` : ""}`;
-  const t = Number(u.searchParams.get("t")?.replace(/s$/, ""));
+  const time = u.searchParams.get("t") ?? (platform === "YouTube" ? u.searchParams.get("start") : null);
+  const t = parsePlaybackSeconds(time);
   return {
     url: u.toString(),
     title,
