@@ -68,9 +68,10 @@ const SUBJECT_STOP = new Set(
   very please also just only actually now again indian indians desi ad ads advertisement advertisements tell jaise jaisa aise tarah yeh ye iss isi ke ki ka ko hai
   hain wale wala vale aur for of about from by on in with if whether and or to so do does did make say said love liked interesting nice great cool free paid
   video videos creative creatives campaign campaigns hook opening one ones there here what which who how why many much up down out into over under below above
-  at as not no yes`.split(/\s+/),
+  at as not no yes के की का को में से पर लिए वाले वाला वाली और भी है हैं दिखाओ ढूंढो देखो बताओ`.split(/\s+/),
 );
-const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}&'-]+/gu, " ").split(/\s+/).filter(Boolean);
+// \p{M}: Devanagari vowel signs and viramas are marks, not letters; without them "लिए" splits into "ल" + "ए".
+const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}&'-]+/gu, " ").split(/\s+/).filter(Boolean);
 
 /**
  * What is the user asking about, when it is not a known category? Deterministic and deliberately conservative: it only reads two
@@ -87,10 +88,12 @@ export function subjectFrom(t: string): string | undefined {
     while (w.length && SUBJECT_STOP.has(w[w.length - 1]!)) w.pop();
     if (w.length) return w.slice(0, 4).join(" ").slice(0, 80);
   }
-  for (const m of text.matchAll(/((?:[\p{L}\p{N}&'-]+\s+){1,4})(?:ads?|advertisements?|creatives?|vigyapan)\b/giu)) {
+  for (const m of text.matchAll(/((?:[\p{L}\p{M}\p{N}&'-]+\s+){1,4})(?:ads?|advertisements?|creatives?|vigyapan)\b/giu)) {
     const w = words(m[1] ?? "");
     const run: string[] = [];
-    for (let i = w.length - 1; i >= 0 && !SUBJECT_STOP.has(w[i]!); i--) run.unshift(w[i]!);
+    let i = w.length - 1;
+    while (i >= 0 && SUBJECT_STOP.has(w[i]!) && /\p{Script=Devanagari}/u.test(w[i]!)) i--; // "sweets के ads"
+    for (; i >= 0 && !SUBJECT_STOP.has(w[i]!); i--) run.unshift(w[i]!);
     if (run.length) return run.slice(-3).join(" ").slice(0, 80);
   }
   return undefined;
