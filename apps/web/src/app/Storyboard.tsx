@@ -1,3 +1,4 @@
+import "../styles/storyboard.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
@@ -194,19 +195,13 @@ export function StoryboardPage() {
                 <ol className="creative-shots">
                   {[...current.shots].sort((a, b) => a.n - b.n).map((shot) => (
                     <li key={shot.n} className="creative-shot">
-                      <header><h2>Shot {shot.n} <span>{BEAT[shot.beat]}</span></h2><span className="num">{shot.seconds} s</span></header>
-                      <div className="creative-shot-copy">
-                        <div className="creative-frame">
-                          <h3>Visual direction</h3>
-                          <p>{shot.visual}</p>
-                          {shot.onScreenText && <p className="creative-overlay">{shot.onScreenText}</p>}
-                        </div>
-                        <dl>
-                          <dt>Voice-over</dt>
-                          <dd>{shot.voiceover}</dd>
-                          {shot.onScreenText && <><dt>On-screen text</dt><dd>{shot.onScreenText}</dd></>}
-                        </dl>
+                      <div className="shot-frame" aria-hidden={!images.status?.ready.includes(shot.n)}>
+                        <span className="shot-n num">{String(shot.n).padStart(2, "0")}</span>
+                        {shot.onScreenText && <p className="shot-caption">{shot.onScreenText}</p>}
                       </div>
+                      <header><h2>Shot {shot.n} <span>{BEAT[shot.beat]}</span></h2><span className="num">{shot.seconds} s</span></header>
+                      <p className="shot-vo" lang={current.language}>{shot.voiceover}</p>
+                      <p className="shot-visual">{shot.visual}</p>
                       <ShotImage key={`${current.id}:${shot.n}`} board={current} shot={shot}
                         available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady}
                         batchBusy={images.batch?.busy} />

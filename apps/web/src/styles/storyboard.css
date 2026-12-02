@@ -1,0 +1,95 @@
+/* Storyboard as a shot strip: each shot is a 9:16 frame (the still when it exists, the on-screen line when it does not),
+   then the beat, the voice-over in its own language, and the visual direction as a note. */
+
+.creative-intro > div > h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 3.1rem); line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
+
+.creative-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 22px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.creative-shots .creative-shot {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.shot-frame {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 30% 18%, rgba(255, 194, 51, 0.32), transparent 60%),
+    radial-gradient(90% 60% at 80% 90%, rgba(214, 25, 95, 0.28), transparent 70%),
+    linear-gradient(170deg, #3a2418, #1c1310 70%);
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.08), 0 14px 30px -18px rgba(20, 20, 20, 0.45);
+}
+.shot-frame::after {
+  /* the bottom scrim a real reel has under its caption */
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+}
+.shot-n {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  font: 600 0.75rem / 1 var(--mono);
+  color: rgba(255, 254, 249, 0.75);
+}
+.shot-caption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 16px;
+  z-index: 2;
+  margin: 0;
+  font: 600 1.15rem / 1.15 var(--sans);
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+.creative-shot .creative-shot-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 9 / 16;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.creative-shot .creative-shot-image figure { margin: 0; position: absolute; inset: 0; }
+.creative-shot .creative-shot-image img { width: 100%; height: 100%; object-fit: cover; }
+.creative-shot .creative-shot-image figcaption {
+  position: absolute; top: 10px; right: 10px; padding: 3px 7px; border-radius: 999px;
+  font: 500 0.68rem / 1 var(--sans); color: #fff; background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px);
+}
+.creative-shot:has(.creative-shot-image img) .shot-n,
+.creative-shot:has(.creative-shot-image img) .shot-caption { z-index: 3; }
+.creative-shots .creative-shot header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.creative-shots .creative-shot header h2 { margin: 0; font: 600 var(--t-sm) / 1.2 var(--sans); color: var(--ink); }
+.creative-shots .creative-shot header h2 span { margin-left: 6px; font-weight: 400; color: var(--ink-3); }
+.creative-shots .creative-shot header .num { font-size: var(--t-xs); color: var(--ink-3); }
+.shot-vo { margin: 0; font: 400 1rem / 1.45 var(--deva); color: var(--ink); }
+.shot-visual { margin: 0; font-size: var(--t-xs); line-height: 1.45; color: var(--ink-3); }
+.creative-shots .creative-claims summary {
+  display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px;
+  font-size: var(--t-xs); font-weight: 600; color: var(--forest); background: var(--forest-soft); cursor: pointer; list-style: none;
+}
+.creative-shots .creative-claims summary::-webkit-details-marker { display: none; }
+.creative-shots .creative-claims summary::before { content: "✓"; }
+.creative-story-layout { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); }
+@media (max-width: 900px) { .creative-story-layout { grid-template-columns: 1fr; } }
