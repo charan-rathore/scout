@@ -295,6 +295,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MF-03 | P1 | `POST /v1/media/:id/index` → job; store fingerprint in `media_assets` | Claude | MF-02 | todo | AC: API returns fingerprint; second request is a cache hit |
 | MF-04 | P1 | Workspace timeline: click segment → seek + use as capture interval | Charan | MF-03 | todo | AC: keyboard accessible; selected interval appears in capture |
 | MF-05 | P2 | OCR on frames; visual labels | | MF-02 | todo | |
+| MF-06 | P1 | Preserve silence and duration boundaries in media fingerprint segments | ChatGPT | MF-01 | doing | Synthetic temporal regressions; no unrelated gap or oversized merged interval |
 
 ### Phase 6: frontend + Wispr interaction
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -478,6 +479,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-02 · ChatGPT · MF-06 regression-first
+- Added tests for same-label speech separated by silence, maximum interval duration and unaffected nearby merge behavior. Baseline CI pending. No paid media calls.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 

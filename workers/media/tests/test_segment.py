@@ -42,3 +42,22 @@ def test_sample_fingerprint_matches_contract():
     fp = json.loads((Path(__file__).parent.parent / "samples" / "synthetic-fingerprint.json").read_text())
     assert fp["synthetic"] is True
     assert all(s["labelSource"] in {"heuristic", "model", "human"} for s in fp["segments"])
+
+
+def test_same_label_does_not_bridge_unrelated_silent_interval():
+    words = [Word(5.0, 5.4, "Watch"), Word(5.4, 6.0, "apply"), Word(18.0, 18.5, "Watch"), Word(18.5, 19.0, "blend")]
+    assert [(s.start, s.end) for s in segment(words)] == [(5.0, 6.0), (18.0, 19.0)]
+
+
+def test_same_label_merge_respects_maximum_interval():
+    words = [Word(float(i), i + 1.0, "apply") for i in range(5, 23)]
+    segs = segment(words, max_len=8.0)
+    assert all(s.end - s.start <= 8.0 for s in segs)
+    assert sum(len(s.transcript.split()) for s in segs) == len(words)
+    assert segs[0].start == 5.0 and segs[-1].end == 23.0
+
+
+def test_same_label_nearby_segments_can_still_merge():
+    from scout_media.segment import Segment, merge_adjacent
+    segs = merge_adjacent([Segment(5, 6, "demonstration", transcript="apply"), Segment(6.2, 7, "demonstration", transcript="blend")])
+    assert len(segs) == 1 and segs[0].transcript == "apply blend"
