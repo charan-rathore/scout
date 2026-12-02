@@ -18,6 +18,7 @@ import {
 } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
+import { RunLedger, diffGlyph } from "./RunLedger";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { readResearchLocation, workflowHref } from "../lib/workflow";
@@ -640,7 +641,7 @@ export function Workspace() {
           )}
           {view && (
             <section className="history" aria-label="Revision history">
-              <h2>History</h2>
+              <h2>Rewind <span>every change you said, kept</span></h2>
               <ol>
                 {[...view.revisions].reverse().map((r) => {
                   const active = r.number === view.investigation.activeRevision;
@@ -660,9 +661,15 @@ export function Workspace() {
                             Revision {r.number}
                             {active ? <em>current</em> : null}
                           </b>
-                          {r.summary.slice(0, 3).map((s) => (
-                            <span key={s}>{s}</span>
-                          ))}
+                          {r.summary.slice(0, 3).map((s) => {
+                            const d = diffGlyph(s);
+                            return (
+                              <span key={s} className={`d-${r.number > 1 ? d.tone : "new"}`}>
+                                <i aria-hidden>{r.number > 1 ? d.g : "•"}</i>
+                                {s.replace(/\.$/, "")}
+                              </span>
+                            );
+                          })}
                         </span>
                       </button>
                     </li>
@@ -1148,94 +1155,73 @@ export function Workspace() {
 
           {view && (
             <>
-              <section className="heard" aria-label="What I understood">
-                {heard &&
+              <RunLedger
+                said={
+                  heard &&
                   heard.id === view.investigation.id &&
-                  heard.rev === view.revision.number && (
-                    <p className="heard-said">
-                      <span>I heard</span> “{heard.text}”
-                    </p>
-                  )}
-                <ul
-                  className="scope-chips"
-                  aria-label="What I am searching for"
-                >
-                  <li className="lead">Searching for</li>
-                  {scopeChips(view.revision.scope).map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </section>
-
-              {view.revision.number > 1 && (
-                <section
-                  className="diff"
-                  aria-label="What changed in this revision"
-                >
-                  {view.revision.summary.map((s) => (
-                    <span
-                      key={s}
-                      className={
-                        /retained|kept|Restored/i.test(s)
-                          ? "is-kept"
-                          : /refresh|will run/i.test(s)
-                            ? "is-run"
-                            : ""
-                      }
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </section>
-              )}
-
-              {view.run && (
-                <p className="receipt-line num" aria-label="Run receipt">
-                  <b>Receipt</b>
-                  <span>
-                    {view.run.status === "running"
-                      ? "Searching"
-                      : view.run.status === "partial"
-                        ? "Partly finished"
-                        : view.run.status === "failed"
-                          ? "Couldn't finish"
-                          : "Done"}
-                  </span>
-                  <span>
-                    {view.run.stats.externalCalls}
-                    {view.run.stats.maxCalls
-                      ? ` of ${view.run.stats.maxCalls}`
-                      : ""}{" "}
-                    searches
-                  </span>
-                  {view.run.stats.cacheHits > 0 && (
-                    <span>{view.run.stats.cacheHits} from cache</span>
-                  )}
-                  <span>{view.run.stats.reusedEvidence} reused</span>
-                  <span>
-                    ${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent
-                  </span>
-                  {view.run.status !== "running" && (
-                    <span>
-                      {(view.run.stats.durationMs / 1000).toFixed(1)} s
-                    </span>
-                  )}
-                  <span>
-                    {view.run.mode === "live" ? "live" : "replay"} ·{" "}
-                    {health?.provider ?? ""}
-                  </span>
-                </p>
-              )}
+                  heard.rev === view.revision.number
+                    ? heard.text
+                    : view.revision.number === 1
+                      ? view.investigation.title
+                      : undefined
+                }
+                revision={view.revision.number}
+                scope={scopeChips(view.revision.scope)}
+                running={running}
+                trail={COLUMNS.filter((k) => plan.some((p) => p.kind === k && p.action !== "skip")).map((k) => ({
+                  kind: k,
+                  label: TASK_LABEL[k],
+                  count: grouped.get(k)?.filter((e) => e.applicability !== "excluded").length ?? 0,
+                  state: taskState(k),
+                }))}
+                diff={view.revision.number > 1 ? view.revision.summary : []}
+                receipt={
+                  view.run
+                    ? [
+                        view.run.status === "running"
+                          ? "Searching"
+                          : view.run.status === "partial"
+                            ? "Partly finished"
+                            : view.run.status === "failed"
+                              ? "Couldn't finish"
+                              : "Done",
+                        `${view.run.stats.externalCalls}${view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches`,
+                        ...(view.run.stats.cacheHits > 0 ? [`${view.run.stats.cacheHits} from cache`] : []),
+                        `$${(view.run.stats.costMicroUsd / 1e6).toFixed(4)}`,
+                        ...(view.run.status !== "running" ? [`${(view.run.stats.durationMs / 1000).toFixed(1)} s`] : []),
+                        view.run.mode === "live" ? "live" : "replay",
+                      ]
+                    : []
+                }
+              />
 
               {research && !running && view.run?.status !== "queued" && (
-                <div className="storyboard-next">
-                  <a
-                    className={workspace ? "btn btn-primary" : "btn btn-quiet"}
-                    href={workflowHref("/app/storyboard", research)}
-                  >
-                    Open storyboard
-                  </a>
-                </div>
+                <nav className="next-campaign" aria-label="Plan the next campaign">
+                  <span className="nc-k">Plan the next campaign</span>
+                  <ol>
+                    <li className="is-done">
+                      <b>What customers want</b>
+                      <span className="num">
+                        {view.evidence.filter((e) => e.applicability !== "excluded").length} sources, each linked
+                      </span>
+                    </li>
+                    <li>
+                      <button
+                        disabled={running}
+                        onClick={() => void doExport(health?.googleDocs ? "google_docs" : "markdown")}
+                      >
+                        <b>The brief</b>
+                        <span>Claims tied to their sources</span>
+                      </button>
+                    </li>
+                    <li>
+                      <a href={workflowHref("/app/storyboard", research)} className={workspace ? "is-primary" : undefined}>
+                        <b>Storyboard &amp; reel</b>
+                        <span>Six shots in your language</span>
+                      </a>
+                    </li>
+                  </ol>
+                </nav>
               )}
 
               {view.insights.length > 0 && (
@@ -1305,6 +1291,9 @@ export function Workspace() {
                         <p className="col-fail">
                           {st.why}. Other research is unaffected.
                         </p>
+                      )}
+                      {all.length === 0 && st && st.tone !== "run" && st.tone !== "out" && (
+                        <p className="col-empty">Nothing matched in this run. Change the scope above and only this column runs again.</p>
                       )}
                       <ul className="cards" data-open={open}>
                         {items.map((e, idx) => {
