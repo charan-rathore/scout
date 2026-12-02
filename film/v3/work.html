@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:S;src:url(fonts/sans.woff2)}@font-face{font-family:N;src:url(fonts/serif.woff2)}
+@font-face{font-family:D;src:url(fonts/deva.woff2)}@font-face{font-family:M;src:url(fonts/mono.woff2)}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import {makeBird} from "./bird3d.js";
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+/* Section G: Scout at work. A Scout window lists what it actually did for Ajanta Sweets on the live run (steps, tools,
+   results), the robin hopping down the list; then the reel plays on a phone with each claim pinned to its source. */
+const W=1920,H=1080,c=document.getElementById('c'),g=c.getContext('2d');
+const img=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=n});
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>{t=clamp(t);return t<.5?16*t**5:1-(-2*t+2)**5/2};
+const outBack=t=>{t=clamp(t);const c1=1.4,c3=c1+1;return 1+c3*(t-1)**3+c1*(t-1)**2};
+const BAR=4*0.4838;
+let A={},bird,snow=[],FR=[];
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function wallpaper(t){const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#cfe8f1');bg.addColorStop(.55,'#a9d3e2');bg.addColorStop(1,'#86bcd0');
+  g.fillStyle=bg;g.fillRect(-400,-400,W+800,H+800);
+  for(const s of snow){const y=(s.y+t*s.v)%(H+40)-20,x=s.x+Math.sin(t*s.w+s.p)*12;g.globalAlpha=s.a;g.fillStyle='#fff';g.beginPath();g.arc(x,y,s.r,0,7);g.fill()}g.globalAlpha=1}
+const STEPS=[ // what Scout did on the live run for Ajanta Sweets, 30 Nov 2026
+ {mark:null,ab:'T',tool:'Treg',what:'Read ajantasweets.com',got:'Mithai, namkeen, bakes · since 1986'},
+ {mark:null,ab:'B',tool:'Bolna',what:'Called the owner, in Hindi',got:'Families · ₹200–₹250 a box'},
+ {mark:'reddit',tool:'Reddit',what:'Read what buyers say about Diwali mithai',got:'12 threads kept, each linked'},
+ {mark:null,ab:'M',tool:'Meta Ad Library',what:'Checked local Diwali sweet ads',got:'None running nearby: open space'},
+ {mark:null,ab:'G',tool:'Gemini',what:'Wrote a 6-shot reel in Hindi',got:'1 claim verified · 1 dropped'},
+ {mark:null,ab:'S',tool:'Sarvam',what:'Gave it a Hindi voice',got:'Bulbul · warm, unhurried'},
+];
+const STEP0=0.55, STEPDT=0.95; // a step every two beats
+function windowScout(t,x,y,w,h){
+  g.save();g.shadowColor='rgba(20,40,60,.28)';g.shadowBlur=60;g.shadowOffsetY=24;rr(x,y,w,h,18);g.fillStyle='#faf9f6';g.fill();g.restore();
+  rr(x,y,w,h,18);g.strokeStyle='rgba(0,0,0,.06)';g.stroke();
+  // title bar
+  g.save();rr(x,y,w,h,18);g.clip();g.fillStyle='#f1efea';g.fillRect(x,y,w,58);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(x,y+58,w,1);g.restore();
+  ['#ff5f57','#febc2e','#28c840'].forEach((cl,i)=>{g.fillStyle=cl;g.beginPath();g.arc(x+28+i*22,y+29,7,0,7);g.fill()});
+  g.fillStyle='#141414';g.font='600 18px S';g.textAlign='center';g.fillText('Scout — Ajanta Sweets & Bakes · Diwali campaign',x+w/2,y+35);g.textAlign='left';
+  g.fillStyle='#0b7a5c';g.font='600 15px S';g.fillText('At work',x+40,y+104);
+  g.fillStyle='#141414';g.font='500 34px N';g.fillText('Plan the next campaign',x+40,y+146);
+  const done=STEPS.filter((_,i)=>t>STEP0+i*STEPDT+0.3).length;
+  g.fillStyle='#8c8a84';g.font='500 16px M';g.textAlign='right';g.fillText(`${done} of ${STEPS.length} done · $0.0000`,x+w-40,y+146);g.textAlign='left';
+  const rowH=86,top=y+184;
+  STEPS.forEach((s,i)=>{
+    const t0=STEP0+i*STEPDT,k=clamp((t-t0)/0.35);if(k<=0)return;
+    const ry=top+i*rowH,e=outBack(k);
+    g.save();g.globalAlpha=k;g.translate(0,(1-e)*14);
+    if(i>0){g.fillStyle='rgba(0,0,0,.06)';g.fillRect(x+40,ry-1,w-80,1)}
+    // mark
+    rr(x+40,ry+18,48,48,12);g.fillStyle='#fffef9';g.fill();g.strokeStyle='rgba(0,0,0,.08)';g.stroke();
+    if(s.mark&&A[s.mark]){g.drawImage(A[s.mark],x+48,ry+26,32,32)}else{g.fillStyle='#141414';g.font='600 20px S';g.textAlign='center';g.fillText(s.ab,x+64,ry+50);g.textAlign='left'}
+    g.fillStyle='#141414';g.font='600 21px S';g.fillText(s.what,x+108,ry+40);
+    g.fillStyle='#8c8a84';g.font='500 16px S';g.fillText(s.tool,x+108,ry+64);
+    const tw=g.measureText(s.tool).width;
+    const dn=t>t0+0.3;
+    g.fillStyle=dn?'#0b7a5c':'#9a6b12';g.font='500 16px S';g.fillText('  ·  '+(dn?s.got:'working…'),x+108+tw,ry+64);
+    // check
+    const ck=clamp((t-t0-0.3)/0.25);
+    if(ck>0){g.save();g.translate(x+w-64,ry+42);g.scale(outBack(ck),outBack(ck));g.fillStyle='#0b7a5c';g.beginPath();g.arc(0,0,14,0,7);g.fill();
+      g.strokeStyle='#fff';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(-6,0);g.lineTo(-1.5,5);g.lineTo(7,-5);g.stroke();g.restore()}
+    g.restore();
+  });
+  return {top,rowH};
+}
+function drawBird(x,y,k,t,dir=0,sq=0){
+  const blink=[1.2,4.1,6.9,12.2,17.5].map(b=>Math.max(0,1-Math.abs(t-b-0.07)/0.07)).reduce((a,b)=>Math.max(a,b),0);
+  const cv=bird.render({sq,dir,blink,look:dir||Math.sin(t*1.3)*0.5});const S=1200*k;g.drawImage(cv,x-S/2,y-S*0.93,S,S);
+}
+// ---- the reel on a phone -------------------------------------------------------------------------------------
+const SHOTS=[ // storyboard from the live run: on-screen text, voice-over, seconds
+ ['This Diwali, gift love','Diwali पे मिठास, अपनों के लिए',2.0],
+ ['Fresh mithai from Ajanta','ताज़ा मिठाइयां, शुद्धता और परंपरा के साथ',2.2],
+ ['For your family','परिवार के हर सदस्य के लिए',2.0],
+ ['Family favourite','दिवाली पे मिठास चलना ही है',2.2],
+ ['₹200 – ₹250','200 से 250 रुपये की रेंज में',2.0],
+ ['Visit Ajanta Sweets','Bareilly में Ajanta Sweets आइए',2.4],
+];
+const PHONE0=7.74; // bar 5
+function phone(t,cx,cy,s){
+  const pw=430*s,ph=900*s,x=cx-pw/2,y=cy-ph/2;
+  g.save();g.shadowColor='rgba(20,40,60,.35)';g.shadowBlur=70*s;g.shadowOffsetY=30*s;rr(x,y,pw,ph,64*s);g.fillStyle='#111';g.fill();g.restore();
+  rr(x+3*s,y+3*s,pw-6*s,ph-6*s,61*s);g.strokeStyle='#3a3a3c';g.lineWidth=2*s;g.stroke();
+  const sx=x+14*s,sy=y+14*s,sw=pw-28*s,sh=ph-28*s;
+  g.save();rr(sx,sy,sw,sh,50*s);g.clip();
+  // which shot
+  let lt=t-PHONE0,i=0;while(i<SHOTS.length-1&&lt>SHOTS[i][2]){lt-=SHOTS[i][2];i++}
+  const fr=FR[i];
+  if(fr){const kb=1.06+0.06*clamp(lt/SHOTS[i][2]);const iw=fr.width,ih=fr.height,sc=Math.max(sw/iw,sh/ih)*kb;
+    g.drawImage(fr,sx+sw/2-iw*sc/2,sy+sh/2-ih*sc/2,iw*sc,ih*sc)}
+  else{const gr=g.createLinearGradient(sx,sy,sx,sy+sh);gr.addColorStop(0,'#4a2c1a');gr.addColorStop(1,'#1b120e');g.fillStyle=gr;g.fillRect(sx,sy,sw,sh);
+    const gl=g.createRadialGradient(sx+sw*.35,sy+sh*(.28+.04*Math.sin(t)),4,sx+sw*.35,sy+sh*.3,sw);gl.addColorStop(0,'rgba(255,194,51,.55)');gl.addColorStop(1,'rgba(255,194,51,0)');g.fillStyle=gl;g.fillRect(sx,sy,sw,sh)}
+  // reels chrome: progress, caption, right rail, account
+  const sc2=g.createLinearGradient(0,sy+sh*.55,0,sy+sh);sc2.addColorStop(0,'rgba(0,0,0,0)');sc2.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=sc2;g.fillRect(sx,sy+sh*.55,sw,sh*.45);
+  g.fillStyle='#fff';g.font=`600 ${18*s}px S`;g.fillText('Reels',sx+24*s,sy+58*s);
+  const tk=clamp(lt/0.35);g.globalAlpha=tk;g.font=`700 ${40*s}px S`;
+  const words=SHOTS[i][0].split(' ');let line='',yy=sy+sh-250*s;const lines=[];for(const w of words){const tt=line?line+' '+w:w;if(g.measureText(tt).width>sw-120*s&&line){lines.push(line);line=w}else line=tt}lines.push(line);
+  lines.forEach((l,j)=>{g.fillStyle='rgba(0,0,0,.25)';g.fillText(l,sx+26*s,yy+j*46*s+2*s);g.fillStyle='#fff';g.fillText(l,sx+24*s,yy+j*46*s)});
+  g.font=`500 ${22*s}px D`;g.fillStyle='rgba(255,255,255,.92)';g.fillText(SHOTS[i][1],sx+24*s,sy+sh-118*s);g.globalAlpha=1;
+  // account row
+  g.fillStyle='#fff';g.beginPath();g.arc(sx+44*s,sy+sh-64*s,18*s,0,7);g.fill();g.fillStyle='#d6195f';g.font=`700 ${15*s}px S`;g.textAlign='center';g.fillText('A',sx+44*s,sy+sh-58*s);g.textAlign='left';
+  g.fillStyle='#fff';g.font=`600 ${18*s}px S`;g.fillText('Ajanta Sweets & Bakes',sx+72*s,sy+sh-58*s);
+  
+  // right rail
+  [0,1,2].forEach(j=>{const ix=sx+sw-44*s,iy=sy+sh-330*s+j*76*s;g.strokeStyle='#fff';g.lineWidth=3*s;g.beginPath();
+    if(j===0){g.moveTo(ix,iy+10*s);g.bezierCurveTo(ix-22*s,iy-6*s,ix-10*s,iy-20*s,ix,iy-8*s);g.bezierCurveTo(ix+10*s,iy-20*s,ix+22*s,iy-6*s,ix,iy+10*s)}
+    else if(j===1){g.arc(ix,iy-4*s,14*s,0.4,Math.PI*2-0.1);g.lineTo(ix+15*s,iy+12*s)}
+    else{g.moveTo(ix-14*s,iy-14*s);g.lineTo(ix+14*s,iy-4*s);g.lineTo(ix-14*s,iy+8*s);g.lineTo(ix-8*s,iy-4*s);g.closePath()}
+    g.stroke()});
+  // progress
+  const tot=SHOTS.reduce((a,b)=>a+b[2],0),p=clamp((t-PHONE0)/tot);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(sx,sy+sh-6*s,sw,3*s);g.fillStyle='#fff';g.fillRect(sx,sy+sh-6*s,sw*p,3*s);
+  g.restore();
+  // dynamic island
+  rr(cx-60*s,y+30*s,120*s,34*s,17*s);g.fillStyle='#000';g.fill();
+  return {x,y,pw,ph,shot:i,lt};
+}
+function pin(t,t0,t1,x,y,w,kicker,line,src,side){
+  const a=clamp((t-t0)/0.4)*(1-clamp((t-t1)/0.3));if(a<=0)return;const e=outBack(clamp((t-t0)/0.5));
+  g.save();g.globalAlpha=a;g.translate(x+(1-e)*30*side,y);
+  g.shadowColor='rgba(20,40,60,.2)';g.shadowBlur=30;g.shadowOffsetY=12;rr(0,0,w,132,16);g.fillStyle='#fffef9';g.fill();g.shadowColor='transparent';
+  g.fillStyle='#0b7a5c';g.font='600 14px S';g.fillText(kicker,22,32);
+  g.fillStyle='#141414';g.font='500 22px N';g.fillText(line,22,68);
+  g.fillStyle='#8c8a84';g.font='500 15px S';g.fillText(src,22,104);
+  g.restore();
+}
+function seek(t){
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  // camera: window first, then glide right to the phone
+  const k=ease((t-6.6)/1.6),z=1.0+0.03*Math.sin(t*0.3);
+  const camx=W/2+k*0,shift=-k*W;
+  g.setTransform(z,0,0,z,W/2-camx*z,H/2-H/2*z);
+  wallpaper(t);
+  g.save();g.translate(shift,0);
+  const wx=360,wy=120,ww=1200,wh=760;
+  const r=windowScout(t,wx,wy,ww,wh);
+  // the robin rides the list: it lands on each row as it starts
+  let bi=Math.min(STEPS.length-1,Math.max(0,Math.floor((t-STEP0+0.2)/STEPDT))),bx=wx+ww-150,by=r.top+bi*r.rowH+40,sq=0,dir=0;
+  const ph=(t-STEP0+0.2)-bi*STEPDT;
+  if(t>STEP0-0.2&&bi>0&&ph<0.32){const kk=ph/0.32,ya=r.top+(bi-1)*r.rowH+40;by=ya+(by-ya)*ease(kk)-Math.sin(Math.PI*kk)*60;dir=0.6}
+  if(ph>0.32&&ph<0.45)sq=Math.sin((ph-0.32)/0.13*Math.PI)*0.18;
+  if(t<STEP0-0.2){bx=wx+ww-150;by=wy-2}
+  drawBird(bx,by+10,0.105,t,dir,sq);
+  g.restore();
+  // phone section
+  g.save();g.translate(shift+W,0);
+  if(t>6.4){
+    const pt=phone(t,W/2,H/2+10,1.0);
+    // claims pinned to their sources, as the shots that make them play
+    pin(t,PHONE0+8.2,PHONE0+10.6,W/2+260,H/2+60,500,'Claim · verified','₹200 – ₹250 a box','From the owner call · Bolna',1);
+    pin(t,PHONE0+6.2,PHONE0+8.4,W/2-760,H/2-160,500,'Customer said · r/TwentiesIndia','“Diwali pe chalta hai”','Usually I don\'t eat sugar, but at Diwali…',-1);
+    pin(t,PHONE0+0.4,PHONE0+2.6,W/2-760,H/2-160,500,'Why this hook','No local Diwali ads running','Meta Ad Library · Bareilly',-1);
+    pin(t,PHONE0+2.6,PHONE0+5.0,W/2+260,H/2-220,500,'Seller said · r/StartUpIndia','A boosted reel got visits, not orders','So the reel ends on a store visit',1);
+  }
+  g.restore();
+  g.setTransform(1,0,0,1,0,0);
+}
+(async()=>{
+  A.reddit=await img('reddit.png');
+  for(let i=1;i<=6;i++)FR.push(await img(`frames/shot${i}.jpg`));
+  await document.fonts.load('600 20px S');await document.fonts.load('500 20px N');await document.fonts.load('500 20px D');await document.fonts.load('500 16px M');
+  bird=makeBird(512);const r=rng(5);for(let i=0;i<160;i++)snow.push({x:r()*W,y:r()*H,v:14+r()*30,w:0.5+r(),p:r()*6,r:0.8+r()*2.2,a:0.25+r()*0.5});
+  window.seek=seek;seek(0);window.ready=true;
+})();
+</script></body></html>
