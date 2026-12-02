@@ -6,7 +6,7 @@ import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
-import type { RenderJob, RenderRepo } from "./renders.js";
+import type { RenderJob, RenderLimits, RenderRepo } from "./renders.js";
 import type { StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
 
@@ -16,13 +16,9 @@ import type { StoryboardRepo } from "./storyboards.js";
  * and stores the finished reel in object storage. A job that stops reporting for 3 minutes is marked failed so the owner can retry.
  */
 
+export type { RenderLimits } from "./renders.js";
+
 type Code = ApiError["error"]["code"];
-export interface RenderLimits {
-  /** Renders a workspace may start per day. 0 = no limit. */
-  perProjectPerDay: number;
-  /** Renders all visitors together may start per day. 0 = no limit. */
-  perDay: number;
-}
 export interface RenderTools {
   ffmpeg?: string;
   fontsDir?: string;
@@ -221,9 +217,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (!o.objects || !t.ffmpeg || !t.fontsDir) return o.fail(503, "provider_unavailable", "Video rendering isn’t set up on this server.");
     const latest = await settle(await o.renders.latest(key));
     if (latest && (latest.status === "queued" || latest.status === "running" || latest.status === "done")) return reply.send({ job: view(latest) });
-    if (o.limits.perProjectPerDay > 0 && (await o.renders.countToday(key.projectId)) >= o.limits.perProjectPerDay) return o.fail(429, "budget_exceeded", "You’ve used today’s video renders for this workspace. Try again tomorrow.");
-    if (o.limits.perDay > 0 && (await o.renders.countToday()) >= o.limits.perDay) return o.fail(429, "budget_exceeded", "Scout has made all of today’s videos. Try again tomorrow.");
-    const { job, created } = await o.renders.create(key);
+    const admission = await o.renders.create(key, o.limits);
+    if ("limit" in admission) {
+      return o.fail(429, "budget_exceeded", admission.limit === "workspace"
+        ? "You’ve used today’s video renders for this workspace. Try again tomorrow."
+        : "Scout has made all of today’s videos. Try again tomorrow.");
+    }
+    const { job, created } = admission;
     if (created) {
       const work = runJob(job, found, { ffmpeg: t.ffmpeg, fontsDir: t.fontsDir });
       if (o.background) o.background(work);

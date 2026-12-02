@@ -201,10 +201,13 @@ describe("render jobs in SQL", () => {
       const approved = await renders.approve(key);
       expect(await renders.approve(key)).toBe(approved);
 
-      const { job, created } = await renders.create(key);
+      const unlimited = { perProjectPerDay: 0, perDay: 0 };
+      const admission = await renders.create(key, unlimited);
+      if (!("job" in admission)) throw new Error("Unexpected exhausted quota");
+      const { job, created } = admission;
       expect(created).toBe(true);
-      const again = await renders.create(key);
-      expect([again.created, again.job.id]).toEqual([false, job.id]);
+      const full = { perProjectPerDay: 1, perDay: 1 };
+      expect(await renders.create(key, full)).toMatchObject({ created: false, job: { id: job.id } });
       expect(await renders.get("project-b", job.id)).toBeNull();
       expect(await renders.start(job.id)).toBe(true);
       expect(await renders.start(job.id)).toBe(false);
@@ -214,12 +217,26 @@ describe("render jobs in SQL", () => {
       await renders.fail(job.id, "late failure is ignored");
       expect(await renders.latest(key)).toMatchObject({ status: "done", reelKey: "r.mp4", posterKey: "p.jpg", durationSeconds: 31.5, error: null });
 
-      const retry = await renders.create(key);
-      expect(retry.created).toBe(true);
-      await renders.fail(retry.job.id, "nope");
-      expect((await renders.latest(key))?.status).toBe("failed");
-      await renders.create({ projectId: "project-b", storyboardId: "sb-9" });
-      expect([await renders.countToday("project-a"), await renders.countToday()]).toEqual([2, 3]);
+      expect(await renders.create(key, full)).toMatchObject({ created: false, job: { id: job.id } });
+
+      const retryKey = { ...key, storyboardId: "sb-2" };
+      const firstTry = await renders.create(retryKey, unlimited);
+      if (!("job" in firstTry)) throw new Error("Unexpected exhausted quota");
+      await renders.fail(firstTry.job.id, "nope");
+      expect((await renders.latest(retryKey))?.status).toBe("failed");
+      expect(await renders.create(retryKey, full)).toEqual({ limit: "workspace" });
+
+      // A separate repository instance must take the same global lock.
+      const other = new SqlRenders(db);
+      await other.approvedAt(key);
+      const remaining = { perProjectPerDay: 0, perDay: 3 };
+      const results = await Promise.all([
+        renders.create(retryKey, remaining),
+        other.create({ projectId: "project-b", storyboardId: "sb-9" }, remaining),
+      ]);
+      expect(results.filter((result) => "job" in result && result.created)).toHaveLength(1);
+      expect(results).toContainEqual({ limit: "global" });
+      expect(await renders.countToday()).toBe(3);
       expect(await new MemoryRenders().countToday()).toBe(0);
     } finally {
       await lite.close();

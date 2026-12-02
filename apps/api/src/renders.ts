@@ -23,12 +23,21 @@ export interface BoardKey {
   storyboardId: string;
 }
 
+export interface RenderLimits {
+  /** Renders a workspace may start per day. 0 = no limit. */
+  perProjectPerDay: number;
+  /** Renders all visitors together may start per day. 0 = no limit. */
+  perDay: number;
+}
+
+type RenderAdmission = { job: RenderJob; created: boolean } | { limit: "workspace" | "global" };
+
 export interface RenderRepo {
   /** Approve a draft. Approving twice keeps the first time. */
   approve(key: BoardKey): Promise<string>;
   approvedAt(key: BoardKey): Promise<string | null>;
-  /** Start a job unless one is already in flight for this storyboard, in which case that one is returned and `created` is false. */
-  create(key: BoardKey): Promise<{ job: RenderJob; created: boolean }>;
+  /** Reuse an active or completed job, or reserve a slot and create a new job atomically. */
+  create(key: BoardKey, limits: RenderLimits): Promise<RenderAdmission>;
   get(projectId: string, id: string): Promise<RenderJob | null>;
   latest(key: BoardKey): Promise<RenderJob | null>;
   /** queued -> running. False if the job was not queued. */
@@ -62,11 +71,16 @@ export class MemoryRenders implements RenderRepo {
     const job = mine.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return job ? { ...job } : null;
   }
-  async create(key: BoardKey) {
-    const active = [...this.jobs.values()].find((j) => j.projectId === key.projectId && j.storyboardId === key.storyboardId && ACTIVE.has(j.status));
-    if (active) return { job: { ...active }, created: false };
-    const now = new Date().toISOString();
-    const job: RenderJob = { id: newId(), ...key, status: "queued", step: null, progress: 0, reelKey: null, posterKey: null, durationSeconds: null, error: null, createdAt: now, updatedAt: now };
+  async create(key: BoardKey, limits: RenderLimits): Promise<RenderAdmission> {
+    const existing = [...this.jobs.values()].find((j) => j.projectId === key.projectId && j.storyboardId === key.storyboardId && j.status !== "failed");
+    if (existing) return { job: { ...existing }, created: false };
+    const now = new Date();
+    const since = now.getTime() - 24 * 3600_000;
+    // Keep counting and inserting synchronous so another request cannot use the same slot.
+    if (limits.perProjectPerDay > 0 && this.countSince(since, key.projectId) >= limits.perProjectPerDay) return { limit: "workspace" };
+    if (limits.perDay > 0 && this.countSince(since) >= limits.perDay) return { limit: "global" };
+    const createdAt = now.toISOString();
+    const job: RenderJob = { id: newId(), ...key, status: "queued", step: null, progress: 0, reelKey: null, posterKey: null, durationSeconds: null, error: null, createdAt, updatedAt: createdAt };
     this.jobs.set(job.id, job);
     return { job: { ...job }, created: true };
   }
@@ -93,7 +107,9 @@ export class MemoryRenders implements RenderRepo {
     if (ACTIVE.has(this.jobs.get(id)?.status ?? "done")) this.touch(id, { status: "failed", error });
   }
   async countToday(projectId?: string) {
-    const since = Date.now() - 24 * 3600_000;
+    return this.countSince(Date.now() - 24 * 3600_000, projectId);
+  }
+  private countSince(since: number, projectId?: string) {
     return [...this.jobs.values()].filter((j) => Date.parse(j.createdAt) >= since && (!projectId || j.projectId === projectId)).length;
   }
 }
@@ -143,9 +159,9 @@ export class SqlRenders implements RenderRepo {
     const { rows } = await this.db.query<{ approved_at: Date | string }>("select approved_at from storyboard_approvals where project_id = $1 and storyboard_id = $2", [projectId, storyboardId]);
     return rows[0] ? new Date(rows[0].approved_at).toISOString() : null;
   }
-  private async one(where: string, params: unknown[]) {
+  private async one(where: string, params: unknown[], db = this.db) {
     await this.ensure();
-    const { rows } = await this.db.query<Row>(`select ${COLUMNS} from render_jobs where ${where} order by created_at desc limit 1`, params);
+    const { rows } = await db.query<Row>(`select ${COLUMNS} from render_jobs where ${where} order by created_at desc limit 1`, params);
     return rows[0] ? toJob(rows[0]) : null;
   }
   latest({ projectId, storyboardId }: BoardKey) {
@@ -154,14 +170,24 @@ export class SqlRenders implements RenderRepo {
   get(projectId: string, id: string) {
     return this.one("project_id = $1 and id = $2", [projectId, id]);
   }
-  async create({ projectId, storyboardId }: BoardKey) {
+  async create({ projectId, storyboardId }: BoardKey, limits: RenderLimits): Promise<RenderAdmission> {
     await this.ensure();
-    const { rows } = await this.db.query<Row>(`insert into render_jobs (id, project_id, storyboard_id, status) values ($1, $2, $3, 'queued')
-      on conflict (project_id, storyboard_id) where status in ('queued', 'running') do nothing returning ${COLUMNS}`, [newId(), projectId, storyboardId]);
-    if (rows[0]) return { job: toJob(rows[0]), created: true };
-    const active = await this.one("project_id = $1 and storyboard_id = $2 and status in ('queued', 'running')", [projectId, storyboardId]);
-    if (!active) throw new Error("A render job disappeared while starting. Try again.");
-    return { job: active, created: false };
+    return this.db.transaction(async (tx) => {
+      // The global quota spans projects and function instances. Keep this lock
+      // only for admission, never while running media work.
+      await tx.query("select pg_advisory_xact_lock(547904564)");
+      const existing = await this.one("project_id = $1 and storyboard_id = $2 and status <> 'failed'", [projectId, storyboardId], tx);
+      if (existing) return { job: existing, created: false };
+      if (limits.perProjectPerDay > 0 && (await this.countRecent(tx, projectId)) >= limits.perProjectPerDay) return { limit: "workspace" };
+      if (limits.perDay > 0 && (await this.countRecent(tx)) >= limits.perDay) return { limit: "global" };
+      const { rows } = await tx.query<Row>(`insert into render_jobs (id, project_id, storyboard_id, status) values ($1, $2, $3, 'queued')
+        on conflict (project_id, storyboard_id) where status in ('queued', 'running') do nothing returning ${COLUMNS}`, [newId(), projectId, storyboardId]);
+      if (rows[0]) return { job: toJob(rows[0]), created: true };
+      // A worker on the previous version may still insert without taking this lock.
+      const raced = await this.one("project_id = $1 and storyboard_id = $2 and status <> 'failed'", [projectId, storyboardId], tx);
+      if (!raced) throw new Error("A render job disappeared while starting. Try again.");
+      return { job: raced, created: false };
+    });
   }
   async start(id: string) {
     await this.ensure();
@@ -183,7 +209,10 @@ export class SqlRenders implements RenderRepo {
   }
   async countToday(projectId?: string) {
     await this.ensure();
-    const { rows } = await this.db.query<{ n: number }>(`select count(*)::int as n from render_jobs where created_at > now() - interval '24 hours' and ($1::text is null or project_id = $1)`, [projectId ?? null]);
+    return this.countRecent(this.db, projectId);
+  }
+  private async countRecent(db: SqlClient, projectId?: string) {
+    const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from render_jobs where created_at > now() - interval '24 hours' and ($1::text is null or project_id = $1)`, [projectId ?? null]);
     return rows[0]?.n ?? 0;
   }
 }
