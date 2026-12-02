@@ -273,15 +273,21 @@ describe.each(["memory", "sql"] as const)("render terminal transitions in %s", (
         await db.query("insert into projects values ('project-a')");
       }
       const renders = db ? new SqlRenders(db) : new MemoryRenders();
-      const { job } = await renders.create({ projectId: "project-a", storyboardId: "board" });
-      await renders.start(job.id);
-      await renders.progress(job.id, "Fresh heartbeat", 50);
-      await renders.fail(job.id, "Expired", new Date(0).toISOString());
-      expect(await renders.get("project-a", job.id)).toMatchObject({ status: "running", step: "Fresh heartbeat" });
-      await renders.fail(job.id, "Expired", new Date("2100-01-01").toISOString());
-      expect(await renders.get("project-a", job.id)).toMatchObject({ status: "failed", error: "Expired" });
-      expect(await renders.complete(job.id, { reelKey: "r", posterKey: "p", durationSeconds: 30 })).toBe(false);
-      expect(await renders.get("project-a", job.id)).toMatchObject({ status: "failed", reelKey: null, posterKey: null, error: "Expired" });
+      const { app } = await make({ render: { renders, renderer: () => new Promise<RenderResult>(() => undefined) } });
+      try {
+        await post(app, "/approve");
+        const id = (await post(app, "/render")).json().job.id;
+        await vi.waitFor(async () => expect((await renders.get("project-a", id))?.status).toBe("running"));
+        await renders.progress(id, "Fresh heartbeat", 50);
+        await renders.fail(id, "Expired", new Date(0).toISOString());
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "running", step: "Fresh heartbeat" });
+        await renders.fail(id, "Expired", new Date("2100-01-01").toISOString());
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "failed", error: "Expired" });
+        expect(await renders.complete(id, { reelKey: "r", posterKey: "p", durationSeconds: 30 })).toBe(false);
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "failed", reelKey: null, posterKey: null, error: "Expired" });
+      } finally {
+        await app.close();
+      }
     } finally {
       await lite?.close();
     }
