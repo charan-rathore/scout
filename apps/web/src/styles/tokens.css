@@ -46,6 +46,9 @@
   --t-2xl: 1.953rem;
   --t-3xl: 2.441rem;
   --t-4xl: clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem);
+  /* Illustration-only sizes: text inside drawn phones and ad cards, never interface copy */
+  --t-micro: 0.7rem;
+  --t-nano: 0.6rem;
 
   /* Motion: entrances ease out, nothing eases in; UI under 300 ms */
   --out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -58,6 +61,8 @@
   --r-card: 14px;
   --r-control: 10px;
   --r-chip: 999px;
+  --r-tiny: 4px; /* bars, ticks, tiny tags */
+  --r-device: 40px; /* phone frames in illustrations only */
 
   --shadow-card: 0 1px 0 rgba(31, 36, 33, 0.04), 0 8px 24px -12px rgba(30, 77, 58, 0.22);
   --shadow-lift: 0 2px 0 rgba(31, 36, 33, 0.04), 0 22px 48px -20px rgba(30, 77, 58, 0.35);
@@ -101,7 +106,7 @@ button {
 :focus-visible {
   outline: none;
   box-shadow: var(--focus);
-  border-radius: 6px;
+  border-radius: var(--r-control);
 }
 ::selection {
   background: var(--haldi-soft);
