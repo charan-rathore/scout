@@ -16,7 +16,7 @@ const SAID: Record<Lang, [first: string, revise: string]> = {
   hi: ["यह ओपनिंग दिलचस्प है। ऐसे ही ब्लॉक-प्रिंट कुर्ता विज्ञापन ढूँढो, और देखो ग्राहक किस बात की शिकायत करते हैं।", "असल में, सिर्फ़ ₹1,500 से कम वाले। ग्राहकों वाली रिसर्च रहने देना।"],
   en: ["This opening is interesting. Find similar block-print kurta ads and check what buyers complain about.", "Actually, only under ₹1,500. Keep the customer research."],
 };
-const STEPS = ["Say it", "Scout searches", "Change your mind", "Take the brief"] as const;
+const STEPS = ["Say it", "Scout searches", "Change your mind", "Get the reel"] as const;
 const DUR = [5200, 5200, 5600, 5200];
 
 type Col = "ads" | "voices" | "prices";
@@ -30,6 +30,13 @@ const EV: Ev[] = [
   { id: "p1", col: "prices", kind: "Verified price", title: "Indigo dabu kurta, cotton, M", meta: "Amazon.in · ₹1,299", receipt: [["Source", "Amazon.in listing"], ["Via", "Treg"], ["Matched to", "Sanganer Studio"]] },
   { id: "p2", col: "prices", kind: "Inferred", title: "5 of 8 buyer posts doubt it's real hand block", meta: "Counted by Scout · 5 sources", receipt: [["Method", "Counted, not guessed"], ["Sources", "5 posts"], ["Label", "Inferred pattern"]] },
 ];
+/** The reel Meera gets back: three shots, each answering what buyers doubted. Invented, like the rest of the demo. */
+const REEL: Array<[string, string]> = [
+  ["0–3 s", "Thap. The block hits the cloth."],
+  ["3–9 s", "“Asli haath ka block. Dekh lo.”"],
+  ["9–15 s", "Jaipur cotton, ₹1,199."],
+];
+const GHOST: Record<Col, string> = { ads: "Rival ads land here, each with its library link", voices: "Buyer posts, quoted word for word", prices: "Prices checked on Amazon.in" };
 const COLS: Array<[Col, string]> = [["ads", "Comparable ads"], ["voices", "What customers said"], ["prices", "Prices and patterns"]];
 
 function Card({ ev, step, i }: { ev: Ev; step: number; i: number }) {
@@ -257,7 +264,7 @@ export function HeroDemo() {
                 {EV.filter((e) => e.col === c).map((e, i) => (
                   <Card key={e.id} ev={e} step={step} i={i} />
                 ))}
-                {step === 0 && <span className="hd-ghost" aria-hidden />}
+                {step === 0 && <span className="hd-ghost">{GHOST[c]}</span>}
               </div>
             </section>
           ))}
@@ -265,7 +272,7 @@ export function HeroDemo() {
 
         <p className="hd-receipt num" aria-live="polite">
           {step === 0 && <>Waiting for you to finish the sentence</>}
-          {step === 1 && <>3 of 4 searches · $0.016 · every card linked to its source</>}
+          {step === 1 && <>3 of 4 searches · inside your budget · every card linked to its source</>}
           {step >= 2 && (
             <>
               <b>Revision 2</b> 2 searches · 1 reused · 2 ads set aside, still in history
@@ -273,16 +280,24 @@ export function HeroDemo() {
           )}
         </p>
 
-        <div className={`hd-brief ${step === 3 ? "on" : ""}`} aria-hidden={step !== 3}>
-          <small>Creative brief · revision 2 · 9 sources</small>
-          <h4>Block-print kurta ads, under ₹1,500</h4>
-          <p>
-            Buyers doubt it's real hand block more often than ads prove it<sup>1–3</sup>. Two in-budget ads open on the block in action<sup>4, 5</sup>.
-          </p>
-          <p className="hd-test">
-            <b>Test</b> Show the block hitting the cloth in the first 3 seconds.
-          </p>
-          <span className="hd-brief-out">Markdown · Obsidian · Google Docs · Storyboard</span>
+        <div className={`hd-brief hd-reel ${step === 3 ? "on" : ""}`} aria-hidden={step !== 3}>
+          <div className="hd-reel-frame" aria-label="The reel Scout made, three shots">
+            {REEL.map(([t, line], i) => (
+              <p key={t} className="hd-shot" style={{ ["--n" as string]: i }}>
+                <small className="num">{t}</small>
+                <span>{line}</span>
+              </p>
+            ))}
+            <i className="hd-reel-bar" aria-hidden />
+          </div>
+          <div className="hd-reel-copy">
+            <small>Reel · 30 s · 9:16 · Hinglish voice-over</small>
+            <h4>Meera's shop, under ₹1,500</h4>
+            <p>
+              Opens on the block hitting the cloth, because buyers doubt it's real hand block<sup>1–3</sup>.
+            </p>
+            <span className="hd-brief-out">Storyboard · every line sourced · yours to post</span>
+          </div>
         </div>
       </div>
 

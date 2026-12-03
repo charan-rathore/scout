@@ -49,6 +49,7 @@
   box-shadow: 0 0 0 4px var(--haldi-soft);
 }
 .sec-head h2,
+.sec-head h1,
 .band h2,
 .closing h2,
 .faq2-side h2 {
@@ -4029,4 +4030,171 @@
   .sk-puff {
     transition: none;
   }
+}
+
+/* ---------------------------------------------------------------- taste pass (WEB-15) */
+/* One primary action in the hero: talk to Scout. */
+.hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.closing-cta {
+  justify-content: center;
+}
+.closing .btn-primary {
+  background: var(--cream);
+  color: var(--ink);
+}
+.closing .btn-primary:hover {
+  background: var(--white);
+}
+.closing .btn-quiet {
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.4);
+}
+.closing .btn-quiet:hover {
+  background: rgba(255, 246, 234, 0.1);
+}
+/* On a phone the demo is the proof: show it before the paragraph that describes it. */
+/* The headline still leads; the demo comes straight after it, before the paragraph. */
+@media (max-width: 760px) {
+  .hero {
+    padding-top: 88px;
+    gap: 18px;
+  }
+  .hero-copy {
+    display: contents;
+  }
+  .hero-copy > * {
+    justify-self: start;
+  }
+  .hero-copy > .madefor { order: 0; }
+  .hero-copy > h1 { order: 1; }
+  .hero-stage { order: 2; }
+  .hero-copy > .hero-sub { order: 3; }
+  .hero-copy > .hero-cta { order: 4; }
+  .hero-copy > .hero-proof { order: 5; }
+}
+
+/* The demo's last step: the reel Scout hands back. A 9:16 frame cycling three shots. */
+.hd-reel {
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: min(420px, calc(100% - 32px));
+}
+.hd-reel-frame {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--r-card);
+  background: var(--ink);
+  color: var(--cream);
+  overflow: hidden;
+}
+.hd-shot {
+  position: absolute;
+  inset: auto 10px 22px 10px;
+  display: grid;
+  gap: 4px;
+  font: 400 0.95rem / 1.15 var(--serif);
+  opacity: 0;
+  /* ambient loop, 4.8 s per cycle: each shot holds for a third of it */
+  animation: hd-shot 4.8s linear infinite;
+  animation-delay: calc(var(--n) * 1.6s);
+}
+.hd-shot small {
+  font: 500 var(--t-xs) / 1 var(--mono);
+  color: var(--haldi);
+}
+.hd-reel-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  height: 2px;
+  border-radius: var(--r-chip);
+  background: rgba(255, 246, 234, 0.25);
+}
+.hd-reel-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--haldi);
+  transform-origin: left;
+  animation: hd-reel-play 4.8s linear infinite;
+}
+.hd-reel-copy {
+  display: grid;
+  gap: 6px;
+}
+.hd-reel-copy small {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.hd-reel-copy h4 {
+  font: 500 var(--t-lg) / 1.15 var(--serif);
+}
+.hd-reel-copy p {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+@keyframes hd-shot {
+  0% { opacity: 0; transform: translateY(6px); }
+  4%, 30% { opacity: 1; transform: none; }
+  34%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes hd-reel-play {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-shot { position: static; opacity: 1; animation: none; }
+  .hd-reel-frame { display: grid; align-content: end; gap: 8px; padding: 10px 10px 22px; }
+  .hd-reel-bar::after { animation: none; transform: scaleX(1); }
+}
+
+/* /how: the technical page */
+.how-main {
+  padding-top: clamp(104px, 11vw, 140px);
+}
+
+/* Phones: the demo fits the screen instead of clipping its right edge. */
+@media (max-width: 640px) {
+  .hd,
+  .hd-body,
+  .hd-voice,
+  .hd-voice-top,
+  .hd-said,
+  .hd-heard {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hd-bar {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .hd-url,
+  .hd-tag {
+    display: none;
+  }
+  .hd-voice-top {
+    flex-wrap: wrap;
+  }
+  .hd-heard {
+    flex-wrap: wrap;
+  }
+  .hd-reel {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+}
+/* Before she finishes speaking, each empty column says what will arrive in it. */
+.hd-ghost {
+  display: grid;
+  align-content: start;
+  padding: 14px;
+  font-size: var(--t-xs);
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-wrap: pretty;
 }

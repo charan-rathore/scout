@@ -234,3 +234,9 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .bird-look-scan .bird-gaze, .bird-look-scan .bird-bob { animation: none; }
 }
+
+/* Large buttons: the one primary action of a view (hero, closing) */
+.btn-lg {
+  padding: 0.85em 1.35em;
+  font-size: var(--t-md);
+}

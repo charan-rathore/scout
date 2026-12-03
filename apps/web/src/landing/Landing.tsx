@@ -5,8 +5,6 @@ import { HeroDemo } from "./HeroDemo";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
-import { Architecture } from "./Architecture";
-import { AskBox } from "./AskBox";
 import { SoundToggle } from "./SoundToggle";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
@@ -19,7 +17,7 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 const SECTIONS: Array<[string, string]> = [
   ["story", "How it works"],
-  ["under-the-hood", "Under the hood"],
+  ["/how", "Under the hood"],
   ["impact", "Who it's for"],
   ["roadmap", "Roadmap"],
   ["team", "Team"],
@@ -81,7 +79,7 @@ export function Landing() {
         </a>
         <nav aria-label="Sections" className="nav-links">
           {SECTIONS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className={active === id ? "is-on" : ""} aria-current={active === id ? "true" : undefined}>
+            <a key={id} href={id.startsWith("/") ? id : `#${id}`} className={active === id ? "is-on" : ""} aria-current={active === id ? "true" : undefined}>
               {label}
             </a>
           ))}
@@ -102,32 +100,36 @@ export function Landing() {
           <div className="hero-copy">
             <MadeFor compact />
             <h1>
-              <span>Say what you saw.</span>
-              <em>Know what works.</em>
+              <span>Just talk.</span>
+              <em>Get a reel that sells.</em>
             </h1>
             <p className="hero-sub">
-              Spot an ad that stops your thumb. Say why, in English, हिन्दी or Hinglish. Scout brings back comparable ads, what real customers say and
-              verified prices, each with a receipt. Then it makes the ads for your business: a storyboard, product photos and a ready-to-post reel.
+              Tell Scout what you sell, in English, हिन्दी or Hinglish. It checks what buyers in your category say and what other shops run, then hands
+              back a storyboard and a ready-to-post reel. Every claim in it carries a receipt.
             </p>
-            <AskBox />
+            <div className="hero-cta">
+              <a className="btn btn-primary btn-lg" href="/app/onboarding">
+                Talk to Scout
+              </a>
+              <a className="btn btn-quiet btn-lg" href="#story">
+                See how it works
+              </a>
+            </div>
             <ul className="hero-proof" aria-label="What makes Scout different">
               <li>
-                <b>Voice first</b> mic or Wispr Flow, in your language
+                <b>Your language</b> in the browser or on a phone call
               </li>
               <li>
-                <b>Every finding sourced</b> no link, no finding
+                <b>Every claim sourced</b> no link, no claim
               </li>
               <li>
-                <b>Revisions, not restarts</b> going back is free
-              </li>
-              <li>
-                <b>Makes the ads</b> reels, photos and storyboards
+                <b>Change your mind</b> going back is free
               </li>
             </ul>
           </div>
           <div className="hero-stage">
             <HeroDemo />
-            <p className="hero-hint">Pick a language, click a step, flip a card for its receipt.</p>
+            <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
           </div>
         </section>
 
@@ -138,8 +140,6 @@ export function Landing() {
         <div id="story">
           {narrow ? <StoryMobile /> : <CameraStory />}
         </div>
-
-        <Architecture />
 
         <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
           <header className="sec-head">
@@ -192,11 +192,18 @@ export function Landing() {
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">
-            Noticed something today?
+            Your shop has a story.
             <em>Say it.</em>
           </h2>
-          <p>Scout will bring back the receipts.</p>
-          <AskBox compact />
+          <p>Scout turns it into a reel, with the receipts.</p>
+          <div className="hero-cta closing-cta">
+            <a className="btn btn-primary btn-lg" href="/app/onboarding">
+              Talk to Scout
+            </a>
+            <a className="btn btn-quiet btn-lg" href="/app/sign-in?demo=1">
+              Try the research demo
+            </a>
+          </div>
         </section>
       </main>
 
