@@ -350,6 +350,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-08 | P0 | Onboarding with Scout on stage: illustrated role cards, speech bubble, role by voice, two-link form, language toggle | Claude | | review | Screens at 1440 and 390 px, zero page errors; `roleFromSpeech` / `linksFromText` unit tests (EN, Hinglish, Hindi). Real-mic run not done. |
 | ONB-09 | P0 | Scout waits with you: the bird glances left and right with step-by-step lines on every loading screen | Claude | | review | `ScoutLoader` in the account gate, workspace setup and profile build; honours reduced motion |
 | WEB-18 | P0 | Landing: case cards with drawn tiles and receipt-style results; readable Try chips on the pink band | Claude | | review | Screens at 1440 and 390 px; receipts aligned across cards with subgrid |
+| WEB-15 | **P0** | Taste pass: hero tells the talk-to-reel story, technical board on `/how`, tokens consolidated, `DESIGN.md` | Claude | | review | Hero has one primary action (Talk to Scout); demo ends on the reel; phone order is headline, demo, paragraph; `/how` route in vite and the Vercel build; `scripts/css-audit.py` numbers before/after in the run log |
 | VMEM-01 | P1 | `voice_events` log (set / choose / supersede / revert / tag) with exact words; projection + stale marks | | | todo | Both stores; RLS; replay test rebuilds the profile from events |
 | VMEM-02 | P1 | Spoken timeline with "go back here"; closed revert phrases (undo / wapas / pehle wala / go back to "…") | | VMEM-01 | todo | Anything outside the list must show the restore and wait for yes; no silent reverts |
 | VMEM-03 | P2 | Facts resurface on a schedule (still true / not sure / changed), memoRABLE-style | | VMEM-01 | todo | |
@@ -478,6 +479,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-04 · Claude (Opus 5.5) · Taste pass: talk-to-reel hero, `/how`, tokens, DESIGN.md (WEB-15)
+
+- Hero: "Just talk. Get a reel that sells." One primary action, **Talk to Scout** (`/app/onboarding`, where the browser and phone interview already live). The research box moved out of the hero; the closing has the same action plus "Try the research demo".
+- Hero demo: the last step is now **Get the reel** (a 9:16 frame cycling three shots, with a reduced-motion fallback). Empty columns say what will land in them. The dollar figure left the landing page.
+- Phones: the demo sits straight after the headline and fits a 390 px screen (its right edge used to be clipped: content 487 px wide in a 354 px box).
+- The live architecture board and per-call US-dollar costs moved to `/how` (route added to `apps/web/vercel.json` and `scripts/vercel-build.mjs`).
+- Tokens: font sizes 31 → 12 unique, radii 46 → 18, interaction timings over 300 ms capped at 280 ms (scroll-story beats unchanged). Colour literals outside token definitions are 238: the largest remaining debt.
+- New: `DESIGN.md` (Google Labs DESIGN.md format: story, colour meanings, type, shapes, motion and perception rules), `scripts/css-audit.py`, `docs/design-taste-log.md`. `docs/design-system.md` type section synced with the fonts actually loaded.
+- Verified: `pnpm typecheck` and the web build; screenshots at 1440 and 390 px of the hero, the reel step, every scrolled section, the closing and `/how`. Not verified: the Vercel deploy route for `/how` (only the local preview), and the onboarding call itself (unchanged code).
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 

@@ -1,0 +1,120 @@
+---
+name: Scout
+version: 1
+spec: design.md (Google Labs, alpha)
+updated: 2026-12-04
+colors:
+  paper: "#FAF9F6"
+  paper-2: "#F1EFEA"
+  rule: "#E6E4DE"
+  ink: "#141414"
+  ink-2: "#55534E"
+  ink-3: "#8C8A84"
+  haldi: "#FFC233"
+  rani: "#D6195F"
+  rani-deep: "#A8104A"
+  cream: "#FFF6EA"
+  indigo: "#3C5BD8"
+  ochre: "#9A6B12"
+  forest: "#0B7A5C"
+  white: "#FFFEF9"
+typography:
+  display: "Newsreader Variable (optical sizes), 500, tracking -0.035em"
+  ui: "Schibsted Grotesk Variable, 16px base"
+  mono: "IBM Plex Mono 400/500 (receipts, timestamps, numbers that are evidence)"
+  devanagari: "Tiro Devanagari Hindi, Mukta fallback"
+  scale: { xs: 0.8rem, sm: 0.875rem, md: 1rem, lg: 1.25rem, xl: 1.5625rem, 2xl: 1.953rem, 3xl: 2.441rem }
+  illustration-only: { micro: 0.7rem, nano: 0.6rem }
+radii: { tiny: 4px, control: 10px, card: 14px, surface: 22px, device: 40px, chip: 999px }
+motion:
+  ease-out: "cubic-bezier(0.23, 1, 0.32, 1)"
+  drawer: "cubic-bezier(0.32, 0.72, 0, 1)"
+  fast: 160ms
+  base: 240ms
+---
+
+# Scout DESIGN.md
+
+The tokens above are the values; `apps/web/src/styles/tokens.css` is where code reads them. `docs/design-system.md` describes the motion rigs in depth. When they disagree, fix the code to match this file or change this file on purpose in the same PR.
+
+## Overview
+
+**Who:** Meera, who runs a block-print shop in Jaipur and sells on Instagram and WhatsApp. 9:40 pm, on her phone, between orders. Also: a café owner in Bengaluru, a skincare marketer in Mumbai.
+
+**The verb:** Scout listens to her talk about her shop, checks what buyers and rival shops say, and hands back a reel she can post. She never navigates screens to get it.
+
+**The proof:** the reel arrives, and every line in it points to a receipt (a buyer's post, a rival ad, a checked price).
+
+**The ask:** one primary action per view. On the landing page that is **Talk to Scout**.
+
+Two registers, never a third:
+- **Paper & Ink** (clarity): hero, receipts, who it's for, roadmap, FAQ. Near-white paper, black type, colour only where it carries meaning.
+- **The Set** (story): the scroll story and the closing. A rani-pink stage with paper props and marigold thread.
+
+Technical material (the live architecture board, per-call provider costs) lives on `/how`, not on the landing page.
+
+## Colors
+
+| Token | Meaning | Never |
+|---|---|---|
+| `paper`, `paper-2`, `rule` | the page, a sunk surface, a hairline | decoration |
+| `ink`, `ink-2`, `ink-3` | text, primary action, observations; secondary; tertiary | grey text on a coloured fill |
+| `haldi` | the moment she noticed: playhead, capture pin, progress, "new" | a background wash |
+| `rani`, `rani-deep` | The Set (the story stage) and the hero's second line | small text on paper |
+| `cream` | type and props on The Set | |
+| `indigo` | what customers said | anything Scout inferred |
+| `ochre` | what Scout inferred (patterns) | anything a customer said |
+| `forest` | kept, reused, verified | success confetti |
+
+A colour that is not in this table does not fill a large area. Colours inside drawn illustrations (the phone mock-ups, the ad cards) may use their own palette, but never leak into interface components.
+
+## Typography
+
+- Display is Newsreader at weight 500 with tight tracking. A headline is two short lines: a plain line, then an italic line in `rani` on paper (`haldi` on The Set). Never a single italic word.
+- UI and body are Schibsted Grotesk at 16 px. Body text stops at about 65 characters.
+- Mono is for evidence only: receipts, timestamps, counts, prices in a receipt.
+- Hindi always renders in Tiro Devanagari (Mukta as fallback).
+- Sizes come from the scale. `micro` and `nano` exist only for text drawn inside illustrations.
+
+## Layout
+
+- The first screen on desktop and on a 390 px phone shows the headline and the working demo. On a phone the order is headline, demo, paragraph, action.
+- One demo per screen. Never name the same three things three times in one viewport.
+- Sections follow the story: notice, say it, Scout checks, change your mind, get the reel. A section that does not move that story belongs on `/how` or in the README.
+
+## Elevation & Depth
+
+- Cards sit on paper with `--shadow-card`; a lifted or active card uses `--shadow-lift`. No other shadows in interface components.
+- The demo window is the only floating object above the fold.
+
+## Shapes
+
+Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chips are pills; avatars and dots are circles; `device` (40) is only for drawn phone frames.
+
+## Components
+
+- **Buttons:** one primary per view (ink fill on paper, cream fill on The Set). Press feedback `scale(0.97)`. `btn-lg` only for the hero and the closing.
+- **Receipt card:** front shows the claim; click flips to source, via, and when. Labelled *Illustration* or *Replay* whenever it is not live.
+- **Hero demo:** four steps (Say it, Scout searches, Change your mind, Get the reel), auto-advancing, paused by any touch. Empty columns say what will land in them.
+
+## Do's and Don'ts
+
+Motion:
+- Do ease entrances out; never ease in. Hover and click responses stay at 280 ms or less. Scroll-story beats and reveals of large elements may run longer, and say so in a comment.
+- Do give every loop a reduced-motion path that still tells the whole story.
+- Don't animate anything a person does dozens of times a day.
+
+Perception (why the rules above work):
+- People judge a page's look within about 50 ms, mostly from its visual complexity and how typical it looks for its category. Keep the first screen simple and readable, then surprise inside the demo.
+- Make it new enough to notice but familiar enough to read at once ("most advanced, yet acceptable").
+- Motion that starts pulls the eye; motion that keeps going stops pulling it. Start one thing moving per screen, at the moment it matters.
+- People remember the most intense moment and the end. The peak is the reel arriving; the end is the closing CTA. Spend polish there.
+- Curiosity is a gap between what someone knows and what they want to know. Open the gap in the headline ("Get a reel that sells.") and close it in the demo.
+
+Copy:
+- Do write in sentence case, with active verbs and the seller's words (Hinglish is welcome).
+- Do price in ₹ on the landing page. Provider costs in US dollars appear only on `/how`, labelled as billed.
+- Don't put a number on the page without a source in code, a test or the live `/v1/stats`.
+- Don't present replay or illustration as live.
+
+Check every UI change with `python3 scripts/css-audit.py 'apps/web/src/styles/*.css'` and screenshots at 1440 and 390 px. Budgets: colour literals ≤ 20 outside token definitions (today 238, the largest debt), font sizes ≤ 12, radii ≤ 10.
