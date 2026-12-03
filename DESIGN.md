@@ -105,6 +105,9 @@ Motion:
 - Do ease entrances out; never ease in. Hover and click responses stay at 280 ms or less. Scroll-story beats and reveals of large elements may run longer, and say so in a comment.
 - Do give every loop a reduced-motion path that still tells the whole story.
 - Don't animate anything a person does dozens of times a day.
+- Don't let a stage that plays by itself move anything outside it. Give every state of the hero demo the same box: reserve the full sentence before it is typed, keep cards that haven't arrived in place but invisible, and stack alternative chip sets in one grid cell. Layout shift on the first screen should stay under 0.01 at 390 and 1440 px.
+  <!-- 2026-12-04: measured CLS 0.13 at 390 px; the demo grew from 485 to 1,083 px and pushed "Talk to Scout" down as people reached for it. -->
+- Do lay out a board of columns as a swipe row on phones, with the next column peeking in, instead of stacking it into a tall page.
 
 Perception (why the rules above work):
 - People judge a page's look within about 50 ms, mostly from its visual complexity and how typical it looks for its category. Keep the first screen simple and readable, then surprise inside the demo.
@@ -119,4 +122,4 @@ Copy:
 - Don't put a number on the page without a source in code, a test or the live `/v1/stats`.
 - Don't present replay or illustration as live.
 
-Check every UI change with `python3 scripts/css-audit.py 'apps/web/src/styles/*.css'` and screenshots at 1440 and 390 px. Budgets: colour literals ≤ 40 outside token definitions (today 120, down from 242: the largest debt is the drawn illustrations' own palette), font sizes ≤ 12, radii ≤ 18.
+Check every UI change with `python3 scripts/css-audit.py 'apps/web/src/styles/*.css'`, a layout-shift measurement while the hero plays, and screenshots at 1440 and 390 px. Budgets: colour literals ≤ 40 outside token definitions (today 120, down from 242: the largest debt is the drawn illustrations' own palette), font sizes ≤ 12, radii ≤ 18.

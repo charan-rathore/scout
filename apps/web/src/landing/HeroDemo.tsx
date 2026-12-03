@@ -11,6 +11,12 @@ import { AdPhone } from "./AdPhone";
 
 type Lang = "en" | "hi" | "hinglish";
 const LANGS: Array<[Lang, string]> = [["hinglish", "Hinglish"], ["hi", "हिन्दी"], ["en", "English"]];
+/** What Scout heard: before her revision, and after it. Both sets keep their room so the panel never resizes. */
+type Chip = [label: string, value: string, tone: string];
+const HEARD: [Chip[], Chip[]] = [
+  [["Product", "Block-print kurtas", ""], ["Angle", "Is it real hand block?", ""], ["Will research", "Ads · Reddit · Amazon.in", "f"]],
+  [["Kept", "Customer research", "k"], ["Under", "₹1,500", ""], ["Search again", "Ads only", "r"]],
+];
 const SAID: Record<Lang, [first: string, revise: string]> = {
   hinglish: ["Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.", "Actually, sirf ₹1,500 ke neeche. Customer research rakhna."],
   hi: ["यह ओपनिंग दिलचस्प है। ऐसे ही ब्लॉक-प्रिंट कुर्ता विज्ञापन ढूँढो, और देखो ग्राहक किस बात की शिकायत करते हैं।", "असल में, सिर्फ़ ₹1,500 से कम वाले। ग्राहकों वाली रिसर्च रहने देना।"],
@@ -238,19 +244,30 @@ export function HeroDemo() {
             </div>
           </div>
           <p className={`hd-said ${lang === "hi" ? "is-deva" : ""}`} lang={lang === "hi" ? "hi" : lang === "hinglish" ? "hi-Latn" : "en"}>
-            “{line.slice(0, typed)}
-            {speaking ? <span className="caret" /> : "”"}
+            {SAID[lang].map((l) => (
+              <span key={l} className="hd-said-room" aria-hidden>“{l}”</span>
+            ))}
+            <span className="hd-said-live">
+              “{line.slice(0, typed)}
+              {speaking ? <span className="caret" /> : "”"}
+            </span>
           </p>
+          <div className="hd-heard-wrap">
+          <ul className="hd-heard hd-heard-room" aria-hidden>
+            {HEARD[step >= 2 ? 0 : 1].map(([k, v, t]) => (
+              <li key={k} className={`hd-chip ${t ? `c-${t}` : ""}`}>
+                <i>{k}</i> {v}
+              </li>
+            ))}
+          </ul>
           <ul className="hd-heard" aria-label="What Scout understood">
-            {(step >= 2
-              ? [["Kept", "Customer research", "k"], ["Under", "₹1,500", ""], ["Search again", "Ads only", "r"]]
-              : [["Product", "Block-print kurtas", ""], ["Angle", "Is it real hand block?", ""], ["Will research", "Ads · Reddit · Amazon.in", "f"]]
-            ).map(([k, v, t], i) => (
+            {HEARD[step >= 2 ? 1 : 0].map(([k, v, t], i) => (
               <li key={`${step >= 2}${k}`} className={`hd-chip ${t ? `c-${t}` : ""} ${typed > 12 || reduced ? "on" : ""}`} style={{ transitionDelay: `${i * 80}ms` }}>
                 <i>{k}</i> {v}
               </li>
             ))}
           </ul>
+          </div>
         </div>
 
         <div className="hd-board">

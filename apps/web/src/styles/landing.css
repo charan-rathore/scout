@@ -4198,3 +4198,72 @@
   color: var(--ink-3);
   text-wrap: pretty;
 }
+
+/* ======================== Stable stage (4 Dec 2026)
+   The hero demo plays by itself, so it must never push the words or the button under it.
+   Every state of the demo occupies the same box; only what is inside it changes. */
+/* the full sentence reserves its room before it is typed */
+.hd-said {
+  display: grid;
+}
+.hd-said > span {
+  grid-area: 1 / 1;
+}
+.hd-said-room {
+  visibility: hidden;
+}
+/* cards that have not arrived keep their place, invisibly; the column's promise sits over the empty slots */
+.hd-card:not(.on) {
+  display: grid;
+  visibility: hidden;
+}
+.hd-cards {
+  position: relative;
+}
+.hd-ghost {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+@media (max-width: 640px) {
+  /* on a phone the three columns sit side by side and swipe; the next one peeks in to say there is more */
+  .hd-s0 .hd-board,
+  .hd-ghost {
+    display: grid;
+  }
+  .hd-board {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -12px;
+    padding: 2px 12px 4px;
+    scroll-padding-inline: 12px;
+  }
+  .hd-board::-webkit-scrollbar {
+    display: none;
+  }
+  .hd-board .hd-col,
+  .hd-col:nth-child(3) {
+    display: grid;
+    scroll-snap-align: start;
+  }
+}
+/* every receipt line gets two lines of room, so a longer status never nudges the steps below */
+.hd-receipt {
+  min-height: calc(2lh + 18px);
+  align-content: center;
+}
+/* both sets of "what Scout heard" chips share one cell; the hidden set holds the room */
+.hd-heard-wrap {
+  display: grid;
+}
+.hd-heard-wrap > .hd-heard {
+  grid-area: 1 / 1;
+}
+.hd-heard-room {
+  visibility: hidden;
+}
