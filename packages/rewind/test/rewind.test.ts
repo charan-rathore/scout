@@ -289,3 +289,20 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect(await rw.closeStaleRuns(c.investigation.id, 60_000, Date.now() + 120_000)).toEqual([]); // idempotent
   });
 });
+
+
+it("reruns a preserved task that never completed", () => {
+  const scope = applyPatch(createOp.scope, {});
+  const kind = "consumer_discussions" as const;
+  const key = taskCacheKey(kind, scope);
+  const [decision] = planTasks({ previous: scope, next: scope, existingTasks: [kind], requested: [], preserve: [kind], completed: new Map(), previousKeys: new Map([[kind, key]]) });
+  expect(decision?.action).toBe("run");
+});
+it("keeps the actual earlier source across repeated preservation", () => {
+  const original = applyPatch(createOp.scope, {});
+  const current = applyPatch(original, { topics: ["sticky feel"] });
+  const kind = "consumer_discussions" as const;
+  const key = taskCacheKey(kind, original);
+  const [decision] = planTasks({ previous: current, next: current, existingTasks: [kind], requested: [], preserve: [kind], completed: new Map([[key, 1]]), previousKeys: new Map([[kind, key]]) });
+  expect(decision).toMatchObject({ action: "preserve", cacheKey: key });
+});

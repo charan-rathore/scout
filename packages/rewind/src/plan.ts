@@ -31,11 +31,13 @@ export function planTasks(input: PlanInput): TaskDecision[] {
     const doneAt = input.completed.get(cacheKey);
     const forced = input.requested.includes(kind) && input.previous !== null && deps.length > 0;
 
-    if (input.preserve.includes(kind) && input.previousKeys.has(kind)) {
-      // The user said keep it. If its inputs changed, we keep it anyway and say so.
-      return deps.length === 0
-        ? { kind, action: "reuse", cacheKey, changedDependencies: [], reusedFromRevision: doneAt }
-        : { kind, action: "preserve", cacheKey: input.previousKeys.get(kind)!, changedDependencies: deps };
+    const previousKey = input.previousKeys.get(kind);
+    const previousDoneAt = previousKey === undefined ? undefined : input.completed.get(previousKey);
+    if (input.preserve.includes(kind) && previousKey !== undefined && previousDoneAt !== undefined) {
+      // Preserve the actual successful source, including an earlier explicitly preserved scope.
+      return previousKey === cacheKey
+        ? { kind, action: "reuse", cacheKey, changedDependencies: [], reusedFromRevision: previousDoneAt }
+        : { kind, action: "preserve", cacheKey: previousKey, changedDependencies: deps };
     }
     if (doneAt !== undefined && !forced) {
       return { kind, action: "reuse", cacheKey, changedDependencies: [], reusedFromRevision: doneAt };
