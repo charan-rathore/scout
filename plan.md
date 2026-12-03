@@ -213,6 +213,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
+| PROV-06 | P0 | respect discussion research market | ChatGPT | | review | Regression tests included; CI pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -478,6 +479,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-03 · ChatGPT · PROV-06
+- Discussion query was hardcoded to India regardless of scope.market. Derive the market wording from the region code; test India and US through actual request construction. This does not prove a provider's results are geographically representative.
+- Candidate regression tests committed; CI and independent review pending. No production or paid calls.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 

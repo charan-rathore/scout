@@ -397,3 +397,13 @@ describe("synthesis with no angle: who is advertising", () => {
     expect(synthesise([ad("A"), ad("A"), ad("B"), ad("C")], scope(["fees"])).some((i) => /advertisers/.test(i.text))).toBe(false);
   });
 });
+
+
+it("uses the selected market in the actual discussion request", () => {
+  const { scope } = compileRules(DEMO_1) as CreateInvestigationOp;
+  const india = tregRequest("consumer_discussions", applyPatch(scope, { market: "IN" }));
+  const us = tregRequest("consumer_discussions", applyPatch(scope, { market: "US" }));
+  expect(india.query?.query).toMatch(/ india$/);
+  expect(us.query?.query).toMatch(/ united states$/);
+  expect(us.query?.query).not.toContain("india");
+});
