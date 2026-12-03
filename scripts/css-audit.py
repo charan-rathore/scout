@@ -18,7 +18,7 @@ ms = lambda x: float(x[:-2]) if x.endswith("ms") else float(x[:-1]) * 1000
 durs = [ms(x) for x in re.findall(r"(?<![\w.-])\d*\.?\d+m?s\b", allcss)]
 print(f"files                     {len(files)}")
 print(f"colour literals (unique)  {len(colours)}   (outside token definitions)")
-print(f"font sizes (unique)       {len(set(re.findall(r'font-size:\s*([^;]+);', allcss)))}")
-print(f"radii (unique)            {len(set(re.findall(r'border-radius:\s*([^;]+);', allcss)))}")
+print(f"font sizes (unique)       {len(set(re.findall(r'font-size:\s*([^;}]+?)\s*(?=[;}])', allcss)))}")
+print(f"radii (unique)            {len(set(re.findall(r'border-radius:\s*([^;}]+?)\s*(?=[;}])', allcss)))}")
 print(f"durations over 300 ms     {sum(d > 300 for d in durs)} of {len(durs)}")
 print(f"reduced-motion blocks     {allcss.count('prefers-reduced-motion')}")
