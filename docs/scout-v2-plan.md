@@ -2,6 +2,8 @@
 
 **Status:** Proposed roadmap, 2026-12-03. All new backlog items are `todo` unless verified and recorded in the existing `plan.md`. This document supplements, not replaces, `plan.md` and the existing collaboration protocol. Suggested repository location: `docs/scout-v2-plan.md`.
 
+**Visual companion:** [architecture diagrams, dashboard wireframes, reward and budget charts](scout-v2-visuals.md).
+
 ## 1. Product thesis
 
 Scout is an AI growth team for local businesses. Owners speak in their preferred language; Scout learns the business, creates and maintains its website, plans and produces marketing content, manages approved publishing and helps turn inquiries into customers. The owner should never need to understand prompts, marketing software or a complex analytics dashboard.
