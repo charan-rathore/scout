@@ -84,15 +84,15 @@
   transition: background-color 300ms var(--out), box-shadow 300ms var(--out), color 300ms var(--out);
 }
 .nav.is-scrolled {
-  background: rgba(250, 249, 246, 0.78);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
   backdrop-filter: saturate(1.6) blur(16px);
   -webkit-backdrop-filter: saturate(1.6) blur(16px);
-  box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.07), 0 18px 40px -28px rgba(20, 20, 20, 0.45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 18px 40px -28px color-mix(in srgb, var(--ink) 45%, transparent);
 }
 .nav.is-dark {
   background: rgba(120, 8, 50, 0.55);
   color: var(--cream);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.12);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 12%, transparent);
 }
 .nav.is-dark .btn-primary {
   background: var(--cream);
@@ -125,10 +125,10 @@
 .nav-links a:hover,
 .nav-quiet:hover {
   opacity: 1;
-  background: rgba(20, 20, 20, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .nav.is-dark .nav-links a:hover {
-  background: rgba(255, 246, 234, 0.1);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
 }
 .nav-end {
   display: flex;
@@ -149,7 +149,7 @@
 }
 .sound-toggle:hover {
   opacity: 1;
-  background: rgba(20, 20, 20, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .sound-toggle[aria-pressed="true"] {
   color: var(--rani);
@@ -186,7 +186,7 @@
   top: 4%;
   width: 70%;
   aspect-ratio: 1;
-  background: radial-gradient(closest-side, rgba(255, 194, 51, 0.22), rgba(214, 25, 95, 0.07) 55%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--haldi) 22%, transparent), color-mix(in srgb, var(--rani) 7%, transparent) 55%, transparent);
   filter: blur(10px);
   pointer-events: none;
 }
@@ -260,7 +260,7 @@
   padding: 6px 14px 6px 6px;
   border-radius: var(--r-chip);
   background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule), 0 8px 20px -16px rgba(20, 20, 20, 0.4);
+  box-shadow: inset 0 0 0 1px var(--rule), 0 8px 20px -16px color-mix(in srgb, var(--ink) 40%, transparent);
   font-size: var(--t-xs);
   color: var(--ink-2);
   text-decoration: none;
@@ -268,7 +268,7 @@
 }
 .madefor:hover {
   transform: translateY(-1px);
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 12px 24px -16px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1px var(--ink-3), 0 12px 24px -16px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .madefor-k {
   padding: 4px 10px;
@@ -304,7 +304,7 @@
   display: grid;
   border-radius: var(--r-control);
   background: var(--white);
-  box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.08), 0 2px 0 rgba(20, 20, 20, 0.03), 0 50px 100px -50px rgba(60, 10, 30, 0.55), 0 30px 60px -40px rgba(20, 20, 20, 0.35);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 2px 0 color-mix(in srgb, var(--ink) 3%, transparent), 0 50px 100px -50px color-mix(in srgb, var(--stage-shade) 55%, transparent), 0 30px 60px -40px color-mix(in srgb, var(--ink) 35%, transparent);
   overflow: hidden;
   isolation: isolate;
 }
@@ -327,7 +327,7 @@
   height: 11px;
   border-radius: 50%;
   background: #ff5f57;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 20%, transparent);
 }
 .hd-lights i:nth-child(2) {
   background: #febc2e;
@@ -355,7 +355,7 @@
   padding: 16px;
   min-height: 520px;
   align-content: start;
-  background: radial-gradient(circle at 1px 1px, rgba(20, 20, 20, 0.07) 1px, transparent 0) 0 0 / 18px 18px, var(--paper);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 18px 18px, var(--paper);
 }
 .hd-voice {
   display: grid;
@@ -364,7 +364,7 @@
   border-radius: var(--r-card);
   background: var(--ink);
   color: var(--paper);
-  box-shadow: 0 18px 40px -26px rgba(20, 20, 20, 0.8);
+  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--ink) 80%, transparent);
 }
 .hd-voice-top {
   display: flex;
@@ -382,7 +382,7 @@
   width: 3px;
   height: 4px;
   border-radius: var(--r-tiny);
-  background: rgba(255, 255, 255, 0.4);
+  background: color-mix(in srgb, var(--pure) 40%, transparent);
   transition: height 200ms var(--out);
 }
 .hd-wave.is-live i {
@@ -407,21 +407,21 @@
 }
 .hd-who {
   font-size: var(--t-xs);
-  color: rgba(255, 255, 255, 0.6);
+  color: color-mix(in srgb, var(--pure) 60%, transparent);
 }
 .hd-lang {
   display: flex;
   margin-left: auto;
   padding: 3px;
   border-radius: var(--r-control);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--pure) 8%, transparent);
 }
 .hd-lang button {
   padding: 5px 10px;
   border: 0;
   border-radius: var(--r-control);
   background: transparent;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--pure) 70%, transparent);
   font-size: var(--t-xs);
   font-weight: 600;
   transition: background-color var(--fast) var(--out), color var(--fast) var(--out);
@@ -448,7 +448,7 @@
 .hd-chip {
   padding: 4px 10px;
   border-radius: var(--r-chip);
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--pure) 10%, transparent);
   font-size: var(--t-xs);
   font-weight: 600;
   opacity: 0;
@@ -462,7 +462,7 @@
 .hd-chip i {
   font-style: normal;
   font-weight: 450;
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in srgb, var(--pure) 55%, transparent);
 }
 .hd-chip.c-f {
   background: var(--haldi);
@@ -470,7 +470,7 @@
 }
 .hd-chip.c-f i,
 .hd-chip.c-k i {
-  color: rgba(20, 20, 20, 0.55);
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .hd-chip.c-k {
   background: #b9f0d8;
@@ -544,13 +544,13 @@
   padding: 10px 11px 11px;
   border-radius: var(--r-card);
   background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule), 0 10px 22px -16px rgba(20, 20, 20, 0.45);
+  box-shadow: inset 0 0 0 1px var(--rule), 0 10px 22px -16px color-mix(in srgb, var(--ink) 45%, transparent);
   backface-visibility: hidden;
   transform: rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 280ms var(--out), box-shadow 200ms var(--out), opacity 300ms;
 }
 .hd-card:hover .hd-face {
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 18px 30px -18px rgba(20, 20, 20, 0.55);
+  box-shadow: inset 0 0 0 1px var(--ink-3), 0 18px 30px -18px color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .hd-front::after {
   /* a specular glint that follows the pointer */
@@ -558,7 +558,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.7), transparent 45%);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), color-mix(in srgb, var(--pure) 70%, transparent), transparent 45%);
   opacity: 0;
   transition: opacity 200ms;
   pointer-events: none;
@@ -569,7 +569,7 @@
 }
 .hd-back {
   transform: rotateY(180deg);
-  background: #fffdf5;
+  background: var(--white);
   font-family: var(--mono);
 }
 .hd-card.is-flipped .hd-front {
@@ -659,7 +659,7 @@
   text-decoration-thickness: 1.5px;
 }
 .hd-card.is-kept .hd-front {
-  box-shadow: inset 0 0 0 1.5px #59c99f, 0 10px 22px -16px rgba(11, 122, 92, 0.6);
+  box-shadow: inset 0 0 0 1.5px #59c99f, 0 10px 22px -16px color-mix(in srgb, var(--forest) 60%, transparent);
 }
 .hd-card.is-new .hd-front {
   box-shadow: inset 0 0 0 1.5px var(--haldi), 0 14px 26px -16px rgba(255, 170, 0, 0.7);
@@ -688,7 +688,7 @@
   padding: 18px 18px 16px;
   border-radius: var(--r-card);
   background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule), 0 40px 80px -30px rgba(20, 20, 20, 0.6);
+  box-shadow: 0 0 0 1px var(--rule), 0 40px 80px -30px color-mix(in srgb, var(--ink) 60%, transparent);
   transform: translateY(30px) rotate(1.5deg) scale(0.96);
   opacity: 0;
   pointer-events: none;
@@ -839,7 +839,7 @@
 }
 .say-row {
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--black) 8%, var(--black) 92%, transparent);
 }
 .say-row ul {
   display: flex;
@@ -942,9 +942,9 @@
   gap: clamp(18px, 2.4vw, 40px);
   padding: 36px clamp(16px, 2vw, 28px);
   border-radius: var(--r-surface);
-  background: radial-gradient(circle at 1px 1px, rgba(255, 246, 234, 0.09) 1px, transparent 0) 0 0 / 22px 22px, #17110f;
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--cream) 9%, transparent) 1px, transparent 0) 0 0 / 22px 22px, #17110f;
   color: var(--cream);
-  box-shadow: 0 60px 120px -60px rgba(60, 10, 30, 0.7);
+  box-shadow: 0 60px 120px -60px color-mix(in srgb, var(--stage-shade) 70%, transparent);
   overflow: hidden;
 }
 .arch-edges {
@@ -954,22 +954,22 @@
 }
 .arch-edge {
   fill: none;
-  stroke: rgba(255, 246, 234, 0.22);
+  stroke: color-mix(in srgb, var(--cream) 22%, transparent);
   stroke-width: 1.5;
   stroke-dasharray: 4 5;
 }
 .arch-edge.src-0 {
-  stroke: rgba(255, 246, 234, 0.4);
+  stroke: color-mix(in srgb, var(--cream) 40%, transparent);
 }
 .arch-edge.src-1 {
   stroke: rgba(120, 140, 255, 0.55);
 }
 .arch-edge.src-2 {
-  stroke: rgba(255, 194, 51, 0.55);
+  stroke: color-mix(in srgb, var(--haldi) 55%, transparent);
 }
 .arch-packet {
   fill: var(--haldi);
-  filter: drop-shadow(0 0 6px rgba(255, 194, 51, 0.9));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--haldi) 90%, transparent));
 }
 .arch-packet.src-1 {
   fill: #93a5ff;
@@ -977,11 +977,11 @@
 }
 .arch-packet.src-0 {
   fill: var(--cream);
-  filter: drop-shadow(0 0 5px rgba(255, 246, 234, 0.7));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cream) 70%, transparent));
 }
 .arch-burst {
-  fill: #fff;
-  filter: drop-shadow(0 0 10px #fff);
+  fill: var(--pure);
+  filter: drop-shadow(0 0 10px var(--pure));
 }
 .arch-node {
   position: relative;
@@ -990,20 +990,20 @@
   align-content: start;
   padding: 16px;
   border-radius: var(--r-surface);
-  background: rgba(255, 246, 234, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.1);
+  background: color-mix(in srgb, var(--cream) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 10%, transparent);
   backdrop-filter: blur(6px);
   transition: background-color 250ms var(--out), transform 280ms var(--out), box-shadow 250ms;
 }
 .arch-node:hover {
-  background: rgba(255, 246, 234, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(255, 194, 51, 0.5);
+  background: color-mix(in srgb, var(--cream) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--haldi) 50%, transparent);
   transform: translateY(-3px);
 }
 .arch-ico .icon-tile {
   width: 40px;
   height: 40px;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--black) 50%, transparent));
 }
 .arch-node h3 {
   display: flex;
@@ -1013,12 +1013,12 @@
 }
 .arch-i {
   font: 500 0.7rem/1 var(--mono);
-  color: rgba(255, 246, 234, 0.5);
+  color: color-mix(in srgb, var(--cream) 50%, transparent);
 }
 .arch-node p {
   font-size: var(--t-xs);
   line-height: 1.45;
-  color: rgba(255, 246, 234, 0.68);
+  color: color-mix(in srgb, var(--cream) 68%, transparent);
 }
 .arch-stat {
   display: flex;
@@ -1026,7 +1026,7 @@
   gap: 8px;
   margin-top: 4px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(255, 246, 234, 0.15);
+  border-top: 1px dashed color-mix(in srgb, var(--cream) 15%, transparent);
 }
 .arch-node .arch-stat {
   color: var(--cream);
@@ -1037,7 +1037,7 @@
 }
 .arch-stat span {
   font-size: var(--t-xs);
-  color: rgba(255, 246, 234, 0.6);
+  color: color-mix(in srgb, var(--cream) 60%, transparent);
 }
 .arch-sources {
   display: grid;
@@ -1049,8 +1049,8 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--r-card);
-  background: rgba(255, 246, 234, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.12);
+  background: color-mix(in srgb, var(--cream) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 12%, transparent);
   font-size: var(--t-sm);
   font-weight: 600;
 }
@@ -1059,7 +1059,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--c);
-  box-shadow: 0 0 0 3px rgba(255, 246, 234, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cream) 10%, transparent);
 }
 .arch-src:first-child i {
   background: var(--cream);
@@ -1070,7 +1070,7 @@
 .arch-src b {
   margin-left: auto;
   font: 500 var(--t-xs) / 1 var(--mono);
-  color: rgba(255, 246, 234, 0.7);
+  color: color-mix(in srgb, var(--cream) 70%, transparent);
 }
 .arch-proofs {
   display: grid;
@@ -1215,13 +1215,13 @@
 .receipt {
   position: relative;
   padding: 28px 28px 34px;
-  background: #fffdf5;
+  background: var(--white);
   font-family: var(--mono);
-  box-shadow: 0 40px 70px -40px rgba(20, 20, 20, 0.45), 0 0 0 1px rgba(20, 20, 20, 0.05);
+  box-shadow: 0 40px 70px -40px color-mix(in srgb, var(--ink) 45%, transparent), 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent);
   transform: rotate(-1.6deg);
   transition: transform 280ms var(--out);
   /* a torn bottom edge */
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, var(--black) 1deg 89deg, #0000 90deg) 50% / 14px 100%;
 }
 .receipt:hover {
   transform: rotate(0deg) translateY(-4px);
@@ -1283,7 +1283,7 @@
 }
 .controls li:hover {
   transform: translateY(-3px);
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -30px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -30px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .controls .num {
   font: 500 var(--t-xs) / 1 var(--mono);
@@ -1344,7 +1344,7 @@
 .who-card:hover {
   transform: translateY(-4px) rotate(calc((var(--i) - 1) * 0.5deg));
   border-color: var(--ink-3);
-  box-shadow: 0 30px 60px -36px rgba(20, 20, 20, 0.5);
+  box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .who-card.t-haldi { --t: var(--haldi); --t-soft: #fff4d6; }
 .who-card.t-indigo { --t: var(--indigo); --t-soft: #e9eeff; }
@@ -1381,8 +1381,8 @@
 }
 .who-mic {
   width: 18px; height: 18px; border-radius: 50%; background: var(--t);
-  -webkit-mask: radial-gradient(circle, #000 34%, transparent 36%), radial-gradient(circle, transparent 54%, #000 56%);
-  mask: radial-gradient(circle, #000 34%, transparent 36%), radial-gradient(circle, transparent 54%, #000 56%);
+  -webkit-mask: radial-gradient(circle, var(--black) 34%, transparent 36%), radial-gradient(circle, transparent 54%, var(--black) 56%);
+  mask: radial-gradient(circle, var(--black) 34%, transparent 36%), radial-gradient(circle, transparent 54%, var(--black) 56%);
 }
 .who-card blockquote {
   margin: 0;
@@ -1456,11 +1456,11 @@
   padding: 26px 26px 28px;
 }
 .who-shift div + div {
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--pure) 10%, transparent);
 }
 .who-shift small {
   font-size: var(--t-xs);
-  color: rgba(255, 255, 255, 0.55);
+  color: color-mix(in srgb, var(--pure) 55%, transparent);
 }
 .who-shift b {
   font: 500 clamp(2.2rem, 1.6rem + 2vw, 3.4rem) / 1 var(--serif);
@@ -1468,7 +1468,7 @@
   color: var(--haldi);
 }
 .who-shift div:first-child b {
-  color: rgba(255, 255, 255, 0.5);
+  color: color-mix(in srgb, var(--pure) 50%, transparent);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
   text-decoration-color: var(--rani);
@@ -1476,7 +1476,7 @@
 .who-shift p {
   font-size: var(--t-sm);
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.72);
+  color: color-mix(in srgb, var(--pure) 72%, transparent);
 }
 @media (max-width: 900px) {
   .who-grid,
@@ -1484,7 +1484,7 @@
     grid-template-columns: 1fr;
   }
   .who-shift div + div {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pure) 10%, transparent);
   }
 }
 
@@ -1599,7 +1599,7 @@
 }
 .team-card:hover {
   transform: translateX(6px);
-  box-shadow: inset 0 0 0 1px var(--ink), 0 20px 40px -28px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1px var(--ink), 0 20px 40px -28px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .team-card img,
 .team-init {
@@ -1653,7 +1653,7 @@
   gap: 16px;
   text-align: center;
   border-radius: var(--r-surface);
-  background: radial-gradient(circle at 50% 0%, rgba(255, 194, 51, 0.35), transparent 55%), var(--rani);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
   color: var(--cream);
   width: min(var(--max), calc(100% - 2 * var(--gutter)));
 }
@@ -1674,13 +1674,13 @@
   justify-content: center;
 }
 .closing .askbox-try li:first-child {
-  color: rgba(255, 246, 234, 0.85);
+  color: color-mix(in srgb, var(--cream) 85%, transparent);
   font-weight: 600;
 }
 .closing .askbox-try button {
   padding: 7px 14px;
-  background: rgba(255, 246, 234, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.4);
+  background: color-mix(in srgb, var(--cream) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 40%, transparent);
   color: var(--cream);
   font-size: var(--t-sm);
   font-weight: 500;
@@ -1736,11 +1736,11 @@
   padding: 8px 8px 8px 20px;
   border-radius: var(--r-surface);
   background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 rgba(20, 20, 20, 0.04), 0 28px 56px -28px rgba(20, 20, 20, 0.45);
+  box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent), 0 28px 56px -28px color-mix(in srgb, var(--ink) 45%, transparent);
   transition: box-shadow var(--base) var(--out);
 }
 .askbox-field:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 6px rgba(255, 194, 51, 0.28), 0 30px 60px -28px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 30px 60px -28px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .askbox textarea {
   flex: 1;
@@ -1816,14 +1816,14 @@
   padding: 5px 11px;
   border: 0;
   border-radius: var(--r-chip);
-  background: rgba(20, 20, 20, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink-2);
   font-size: var(--t-xs);
   text-align: left;
   transition: background-color var(--fast) var(--out);
 }
 .askbox-try button:hover {
-  background: rgba(20, 20, 20, 0.09);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .chip {
   display: inline-flex;
@@ -1843,7 +1843,7 @@
   color: var(--ink-3);
 }
 .chip-forest {
-  background: rgba(255, 194, 51, 0.22);
+  background: color-mix(in srgb, var(--haldi) 22%, transparent);
   box-shadow: none;
   color: #6b4a00;
 }
@@ -1928,12 +1928,12 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(80, 0, 30, 0.45));
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, color-mix(in srgb, var(--stage-shade) 45%, transparent));
 }
 .story-grid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, rgba(255, 246, 234, 0.16) 1.1px, transparent 1.4px);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--cream) 16%, transparent) 1.1px, transparent 1.4px);
 }
 .story-world {
   position: absolute;
@@ -1965,7 +1965,7 @@
   stroke: var(--cream);
 }
 .th-brief {
-  stroke: rgba(255, 246, 234, 0.55);
+  stroke: color-mix(in srgb, var(--cream) 55%, transparent);
   stroke-width: 1.8;
 }
 .th.is-out {
@@ -1973,12 +1973,12 @@
 }
 .th-pulse {
   fill: none;
-  stroke: #fffdf8;
+  stroke: var(--white);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-dasharray: 0.035 0.965;
   opacity: 0;
-  filter: drop-shadow(0 0 6px rgba(255, 246, 234, 0.9));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cream) 90%, transparent));
   transition: opacity 0.6s var(--out) 1.1s;
   animation: bead 3.4s linear infinite;
 }
@@ -2013,11 +2013,11 @@
   background:
     linear-gradient(135deg, #f4f1ec 0%, #9d9a95 18%, #e9e6e1 34%, #77746f 52%, #d8d5cf 70%, #8a8782 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px color-mix(in srgb, var(--pure) 55%, transparent),
     inset 0 0 0 3px rgba(30, 28, 26, 0.35),
-    0 2px 0 rgba(255, 255, 255, 0.25),
-    30px 46px 60px -20px rgba(70, 0, 25, 0.6),
-    8px 12px 18px -8px rgba(70, 0, 25, 0.45);
+    0 2px 0 color-mix(in srgb, var(--pure) 25%, transparent),
+    30px 46px 60px -20px color-mix(in srgb, var(--stage-shade) 60%, transparent),
+    8px 12px 18px -8px color-mix(in srgb, var(--stage-shade) 45%, transparent);
 }
 .ph-btn {
   position: absolute;
@@ -2034,7 +2034,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: var(--r-device);
-  background: #000;
+  background: var(--black);
   box-shadow: 0 0 0 3px #050505;
   color: #1d1410;
   font-family: var(--sans);
@@ -2047,7 +2047,7 @@
   inset: 0;
   z-index: 9;
   pointer-events: none;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 28%, transparent 42%);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--pure) 16%, transparent) 0%, color-mix(in srgb, var(--pure) 4%, transparent) 28%, transparent 42%);
 }
 .ph-set {
   position: absolute;
@@ -2161,7 +2161,7 @@
   height: 19px;
   translate: -50% 0;
   border-radius: var(--r-chip);
-  background: #000;
+  background: var(--black);
 }
 .ph-top {
   position: absolute;
@@ -2220,12 +2220,12 @@
   translate: -50% -50%;
   border-radius: 50%;
   background: var(--haldi);
-  box-shadow: 0 0 0 3px rgba(255, 194, 51, 0.35);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--haldi) 35%, transparent);
   scale: 0.6;
   transition: scale 0.6s var(--spring, ease-out);
 }
 .ph-mark.on { scale: 1; animation: ph-ping 2.2s var(--out) infinite; }
-@keyframes ph-ping { 70% { box-shadow: 0 0 0 10px rgba(255, 194, 51, 0); } }
+@keyframes ph-ping { 70% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--haldi) 0%, transparent); } }
 .ph-home { position: absolute; left: 50%; bottom: 8px; z-index: 3; width: 92px; height: 4px; translate: -50% 0; border-radius: var(--r-tiny); background: rgba(29, 20, 16, 0.7); }
 .ph-chip {
   position: absolute;
@@ -2234,11 +2234,11 @@
   padding: 7px 12px;
   border-radius: var(--r-chip);
   background: var(--haldi);
-  color: #2a0a17;
+  color: var(--stage-ink);
   font: 600 0.78rem/1 var(--sans);
   white-space: nowrap;
   rotate: -3deg;
-  box-shadow: 0 10px 20px -10px rgba(60, 0, 20, 0.6);
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--stage-shade) 60%, transparent);
   opacity: 0;
   translate: 10px 0;
   transition: opacity 0.4s var(--out) 0.3s, translate 0.6s var(--spring, ease-out) 0.3s;
@@ -2276,8 +2276,8 @@
   border-radius: var(--r-surface) var(--r-surface) var(--r-surface) var(--r-control);
   rotate: 1.5deg;
   background: var(--cream);
-  color: #2a0a17;
-  box-shadow: 18px 30px 40px -18px rgba(80, 0, 30, 0.55);
+  color: var(--stage-ink);
+  box-shadow: 18px 30px 40px -18px color-mix(in srgb, var(--stage-shade) 55%, transparent);
 }
 .w-bubble p {
   font: 500 1.15rem/1.4 var(--sans);
@@ -2305,7 +2305,7 @@
   height: 28px;
   padding: 0 9px;
   border-radius: var(--r-chip);
-  background: #2a0a17;
+  background: var(--stage-ink);
 }
 .w-wave i {
   width: 3px;
@@ -2325,18 +2325,18 @@
   /* a dark tab pinned above each cluster, not a headline fighting the threads */
   padding: 7px 14px 8px;
   border-radius: var(--r-chip);
-  background: #2a0a17;
+  background: var(--stage-ink);
   color: var(--cream);
   font: 600 1.05rem/1 var(--sans);
   white-space: nowrap;
-  box-shadow: 0 10px 20px -10px rgba(60, 0, 20, 0.6);
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--stage-shade) 60%, transparent);
 }
 .w-card {
   padding: 14px 16px 16px;
   border-radius: var(--r-control);
-  background: #fffdf8;
-  color: #1d0c13;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 16px 26px 34px -18px rgba(80, 0, 30, 0.6);
+  background: var(--white);
+  color: var(--stage-ink);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--black) 5%, transparent), 16px 26px 34px -18px color-mix(in srgb, var(--stage-shade) 60%, transparent);
 }
 .w-card::after {
   /* a strip of tape holding the note to the table */
@@ -2348,8 +2348,8 @@
   height: 18px;
   translate: -50% 0;
   rotate: -3deg;
-  background: rgba(255, 246, 234, 0.6);
-  box-shadow: 0 1px 2px rgba(80, 0, 30, 0.15);
+  background: color-mix(in srgb, var(--cream) 60%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--stage-shade) 15%, transparent);
 }
 .w-kind {
   white-space: nowrap;
@@ -2365,7 +2365,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1d0c13;
+  background: var(--stage-ink);
 }
 .w-post .w-kind::before {
   background: var(--indigo);
@@ -2408,7 +2408,7 @@
   rotate: 0deg !important;
   transform: translateY(-8px) scale(1.04);
   z-index: 5;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 22px 36px 44px -18px rgba(80, 0, 30, 0.7);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--black) 5%, transparent), 22px 36px 44px -18px color-mix(in srgb, var(--stage-shade) 70%, transparent);
 }
 .w-card.on:hover .w-rcpt {
   max-height: 2.4em;
@@ -2426,7 +2426,7 @@
   filter: saturate(0) contrast(0.9);
 }
 .w-card.is-out .w-kind em {
-  background: rgba(168, 16, 74, 0.1);
+  background: color-mix(in srgb, var(--rani-deep) 10%, transparent);
   color: var(--rani-deep);
 }
 .w-card.is-new .w-kind em {
@@ -2434,7 +2434,7 @@
   color: #6b4a00;
 }
 .w-card.is-kept {
-  box-shadow: 0 0 0 3px var(--haldi), 16px 26px 34px -18px rgba(80, 0, 30, 0.6);
+  box-shadow: 0 0 0 3px var(--haldi), 16px 26px 34px -18px color-mix(in srgb, var(--stage-shade) 60%, transparent);
 }
 .w-hyp {
   background: #fff1f6;
@@ -2445,8 +2445,8 @@
   border-radius: var(--r-control);
   rotate: 2deg;
   background: var(--haldi);
-  color: #1d0c13;
-  box-shadow: 18px 30px 40px -18px rgba(80, 0, 30, 0.55);
+  color: var(--stage-ink);
+  box-shadow: 18px 30px 40px -18px color-mix(in srgb, var(--stage-shade) 55%, transparent);
 }
 .w-chip b {
   font-size: var(--t-xs);
@@ -2471,7 +2471,7 @@
   background: var(--forest);
 }
 .w-chip .r::before {
-  background: #fff;
+  background: var(--pure);
 }
 .w-chip .o::before {
   background: var(--rani);
@@ -2480,9 +2480,9 @@
   padding: 28px 28px 22px;
   border-radius: var(--r-tiny);
   rotate: -1.5deg;
-  background: #fffdf8;
-  color: #1d0c13;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04), 24px 50px 60px -24px rgba(80, 0, 30, 0.6);
+  background: var(--white);
+  color: var(--stage-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--black) 4%, transparent), 24px 50px 60px -24px color-mix(in srgb, var(--stage-shade) 60%, transparent);
 }
 .w-brief small {
   font-size: var(--t-micro);
@@ -2537,8 +2537,8 @@
   padding: 5px 12px;
   border-radius: var(--r-chip);
   font-size: var(--t-xs);
-  color: rgba(255, 246, 234, 0.6);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.22);
+  color: color-mix(in srgb, var(--cream) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 22%, transparent);
   transition: color var(--base) var(--out), background-color var(--base) var(--out);
 }
 .story-steps .is-done {
@@ -2554,7 +2554,7 @@
   max-width: 470px;
   padding: 20px 22px 22px;
   border-radius: var(--r-surface);
-  background: rgba(42, 10, 23, 0.82);
+  background: color-mix(in srgb, var(--stage-shade) 82%, transparent);
   backdrop-filter: blur(12px);
   animation: cap-in 520ms var(--out) both;
 }
@@ -2580,34 +2580,34 @@
   height: 26px;
   border-radius: 50%;
   background: var(--haldi);
-  color: #2a0a17;
+  color: var(--stage-ink);
   font: 600 0.8rem/1 var(--sans);
   letter-spacing: 0;
   translate: 0 -0.35em;
 }
 .story-caption p {
   margin-top: 10px;
-  color: rgba(255, 246, 234, 0.8);
+  color: color-mix(in srgb, var(--cream) 80%, transparent);
 }
 .story-note {
   grid-row: 4;
   margin-top: 12px;
   font-size: var(--t-micro);
-  color: rgba(255, 246, 234, 0.55);
+  color: color-mix(in srgb, var(--cream) 55%, transparent);
 }
 
 .story-rider {
   position: absolute;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 10px 8px rgba(80, 0, 30, 0.35));
+  filter: drop-shadow(0 10px 8px color-mix(in srgb, var(--stage-shade) 35%, transparent));
 }
 
 .story-rider3 {
   position: absolute;
   display: none;
   pointer-events: none;
-  filter: drop-shadow(0 14px 10px rgba(80, 0, 30, 0.3));
+  filter: drop-shadow(0 14px 10px color-mix(in srgb, var(--stage-shade) 30%, transparent));
 }
 
 .story-koi {
@@ -2630,11 +2630,11 @@
   padding: 10px 14px;
   border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
   background: var(--cream);
-  color: #2a0a17;
+  color: var(--stage-ink);
   font-size: var(--t-xs);
   line-height: 1.4;
   translate: 0 -110%;
-  box-shadow: 0 16px 30px -14px rgba(60, 0, 20, 0.6);
+  box-shadow: 0 16px 30px -14px color-mix(in srgb, var(--stage-shade) 60%, transparent);
   animation: tip-in 0.5s var(--spring, ease-out) both;
 }
 .koi-tip b { color: var(--rani); margin-right: 4px; }
@@ -2644,14 +2644,14 @@
 .story-ribbon {
   position: absolute;
   overflow: visible;
-  filter: drop-shadow(0 14px 10px rgba(80, 0, 30, 0.35));
+  filter: drop-shadow(0 14px 10px color-mix(in srgb, var(--stage-shade) 35%, transparent));
 }
 .story-ribbon path {
   fill: none;
 }
 .ribbon-band {
   fill: none;
-  stroke: #1d0c13;
+  stroke: var(--stage-ink);
   stroke-width: 54;
   stroke-linecap: butt;
 }
@@ -2693,7 +2693,7 @@
   background: #dedcd5;
 }
 .cx-lights { display: flex; gap: 7px; padding-bottom: 12px; }
-.cx-lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.18); }
+.cx-lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 18%, transparent); }
 .cx-lights i:nth-child(2) { background: #febc2e; }
 .cx-lights i:nth-child(3) { background: #28c840; }
 .cx-tabs {
@@ -2718,8 +2718,8 @@
   white-space: nowrap;
   transition: flex-grow 280ms var(--out), max-width 280ms var(--out), opacity 0.25s var(--out), padding 280ms var(--out), transform 280ms var(--out);
 }
-.cx-tabs li + li { box-shadow: -1px 0 0 rgba(20, 20, 20, 0.12); }
-.cx-tabs li.is-active { background: #f6f5f1; box-shadow: none; color: var(--ink); }
+.cx-tabs li + li { box-shadow: -1px 0 0 color-mix(in srgb, var(--ink) 12%, transparent); }
+.cx-tabs li.is-active { background: var(--paper); box-shadow: none; color: var(--ink); }
 .cx-tabs li span { overflow: hidden; text-overflow: ellipsis; }
 .cx-tabs li i { flex: none; width: 11px; height: 11px; border-radius: var(--r-tiny); background: var(--c); }
 .cx-tabs li.is-gone {
@@ -2737,7 +2737,7 @@
   /* the bottom clears the "tabs open" pill, which sits over this list's corner */
   padding: 20px 22px 56px;
   list-style: none;
-  background: #f6f5f1;
+  background: var(--paper);
   flex: 1;
   align-content: start;
 }
@@ -2758,7 +2758,7 @@
   border-radius: var(--r-tiny);
   box-shadow: inset 0 0 0 1.5px var(--ink-3);
 }
-.cx-chores li.is-done { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(20,20,20,.35); }
+.cx-chores li.is-done { color: var(--ink-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
 .cx-chores li.is-done::before { background: var(--ink-3); box-shadow: none; }
 .cx-count {
   position: absolute;
@@ -2778,7 +2778,7 @@
   gap: 16px;
   padding: 26px 28px;
   border-radius: var(--r-surface);
-  background: radial-gradient(120% 90% at 100% 100%, rgba(214, 25, 95, 0.32), transparent 60%), var(--ink);
+  background: radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--rani) 32%, transparent), transparent 60%), var(--ink);
   color: var(--cream);
   overflow: hidden;
 }
@@ -2790,7 +2790,7 @@
   height: 30px;
   padding: 0 11px;
   border-radius: var(--r-chip);
-  background: rgba(255, 246, 234, 0.1);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
 }
 .cx-mic i { width: 3px; height: 6px; border-radius: var(--r-tiny); background: var(--cream); transition: height 0.2s var(--out); }
 .cx-mic.is-live i { animation: mic 0.9s ease-in-out infinite; background: var(--haldi); }
@@ -2804,7 +2804,7 @@
 }
 .cx-then {
   font-size: var(--t-sm);
-  color: rgba(255, 246, 234, 0.82);
+  color: color-mix(in srgb, var(--cream) 82%, transparent);
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 0.5s var(--out), transform 0.5s var(--out);
@@ -2816,13 +2816,13 @@
   padding: 7px 14px;
   border: 0;
   border-radius: var(--r-chip);
-  background: rgba(255, 246, 234, 0.12);
+  background: color-mix(in srgb, var(--cream) 12%, transparent);
   color: var(--cream);
   font: 500 var(--t-xs, 0.8125rem) var(--sans);
   cursor: pointer;
   transition: background-color var(--fast) var(--out), opacity var(--fast) var(--out);
 }
-.cx-replay:hover { background: rgba(255, 246, 234, 0.2); }
+.cx-replay:hover { background: color-mix(in srgb, var(--cream) 20%, transparent); }
 .cx-replay:disabled { opacity: 0; pointer-events: none; }
 .cx-replay:focus-visible { outline: none; box-shadow: var(--focus); }
 
@@ -2952,7 +2952,7 @@
   background: repeating-linear-gradient(180deg, transparent 0 96px, transparent 96px 106px), transparent;
   box-shadow: inset 0 0 0 1.5px var(--rule);
   border: 0;
-  mask: linear-gradient(#000, transparent);
+  mask: linear-gradient(var(--black), transparent);
 }
 @media (max-width: 640px) {
   .hd-body {
@@ -2987,31 +2987,31 @@
 }
 .tape-mask {
   fill: none;
-  stroke: #fff;
+  stroke: var(--pure);
   stroke-width: 160;
   stroke-dasharray: 0 2;
 }
 .tape-shadow {
   fill: none;
-  stroke: rgba(70, 0, 28, 0.35);
+  stroke: color-mix(in srgb, var(--stage-shade) 35%, transparent);
   stroke-width: 60;
   transform: translate(8px, 14px);
 }
 .tape-teeth {
   /* the torn, perforated edge: short dashes that stick out past the band */
   fill: none;
-  stroke: #fff8ec;
+  stroke: var(--white);
   stroke-width: 64;
   stroke-dasharray: 4 5;
 }
 .tape-band {
   fill: none;
-  stroke: #fff8ec;
+  stroke: var(--white);
   stroke-width: 54;
 }
 .tape-rule {
   fill: none;
-  stroke: rgba(42, 10, 23, 0.14);
+  stroke: color-mix(in srgb, var(--stage-shade) 14%, transparent);
   stroke-width: 40;
   stroke-dasharray: 1 7;
   stroke-opacity: 0.9;
@@ -3020,7 +3020,7 @@
 .tape-text {
   font: 500 15px/1 var(--mono);
   letter-spacing: 0.06em;
-  fill: #2a0a17;
+  fill: var(--stage-ink);
 }
 .tape-v {
   font-weight: 600;
@@ -3029,8 +3029,8 @@
   fill: var(--rani);
 }
 .tape-printer rect {
-  fill: #2a0a17;
-  stroke: rgba(255, 246, 234, 0.25);
+  fill: var(--stage-ink);
+  stroke: color-mix(in srgb, var(--cream) 25%, transparent);
   stroke-width: 1.5;
 }
 .tape-printer .slot {
@@ -3053,7 +3053,7 @@
   width: min(420px, 30vw);
   padding: 104px 28px 30px var(--gutter);
   grid-template-rows: 1fr auto;
-  background: linear-gradient(90deg, rgba(42, 10, 23, 0.55), rgba(42, 10, 23, 0.25) 70%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--stage-shade) 55%, transparent), color-mix(in srgb, var(--stage-shade) 25%, transparent) 70%, transparent);
   pointer-events: auto;
 }
 .story-steps {
@@ -3076,7 +3076,7 @@
   top: 34px;
   bottom: -8px;
   width: 2px;
-  background: rgba(255, 246, 234, 0.18);
+  background: color-mix(in srgb, var(--cream) 18%, transparent);
 }
 .story-steps li:last-child::before {
   display: none;
@@ -3092,7 +3092,7 @@
   padding: 8px 0;
   border: 0;
   background: none;
-  color: rgba(255, 246, 234, 0.55);
+  color: color-mix(in srgb, var(--cream) 55%, transparent);
   text-align: left;
   font: 400 clamp(1.3rem, 1rem + 0.8vw, 1.7rem) / 1.1 var(--serif);
   letter-spacing: -0.015em;
@@ -3108,7 +3108,7 @@
   height: 28px;
   flex: none;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 246, 234, 0.35);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cream) 35%, transparent);
   font: 600 0.78rem/1 var(--sans);
   position: relative;
   z-index: 1;
@@ -3116,7 +3116,7 @@
 }
 .story-steps .is-done .num {
   background: var(--haldi);
-  color: #2a0a17;
+  color: var(--stage-ink);
   box-shadow: none;
 }
 .story-steps .is-on button {
@@ -3126,7 +3126,7 @@
 .story-steps .is-on .num {
   background: var(--cream);
   color: var(--rani-deep);
-  box-shadow: 0 0 0 6px rgba(255, 246, 234, 0.15);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--cream) 15%, transparent);
 }
 .story-steps .is-on {
   background: none;
@@ -3136,12 +3136,12 @@
   max-width: 30ch;
   font-size: var(--t-sm);
   line-height: 1.55;
-  color: rgba(255, 246, 234, 0.82);
+  color: color-mix(in srgb, var(--cream) 82%, transparent);
   animation: cap-in 520ms var(--out) both;
 }
 .story-note {
   font-size: var(--t-xs);
-  color: rgba(255, 246, 234, 0.6);
+  color: color-mix(in srgb, var(--cream) 60%, transparent);
 }
 
 /* evidence cards you can pick up and flip */
@@ -3154,7 +3154,7 @@
   cursor: grabbing;
   z-index: 5;
   transition: opacity 0.35s, filter 0.3s, box-shadow 0.2s !important;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 30px 50px 50px -20px rgba(60, 0, 25, 0.65);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--black) 5%, transparent), 30px 50px 50px -20px color-mix(in srgb, var(--stage-shade) 65%, transparent);
   scale: 1.06;
 }
 .w-card:not(.is-held) {
@@ -3164,7 +3164,7 @@
 }
 .w-card.is-flipped {
   animation: card-flip 520ms var(--out);
-  background: #fffdf2;
+  background: var(--white);
   font-family: var(--mono);
 }
 .w-card.is-flipped h4 {
@@ -3177,7 +3177,7 @@
   padding-top: 10px;
   border-top-color: #c9b8bd;
   font-size: var(--t-xs);
-  color: #2a0a17;
+  color: var(--stage-ink);
 }
 @keyframes card-flip {
   0% {
@@ -3194,10 +3194,10 @@
   display: none;
 }
 .story-hud {
-  background: linear-gradient(90deg, rgba(96, 4, 40, 0.92) 0%, rgba(110, 6, 45, 0.86) 78%, rgba(110, 6, 45, 0));
+  background: linear-gradient(90deg, rgba(96, 4, 40, 0.92) 0%, color-mix(in srgb, var(--stage-shade) 86%, transparent) 78%, color-mix(in srgb, var(--stage-shade) 0%, transparent));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  mask-image: linear-gradient(90deg, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, var(--black) 86%, transparent);
   padding-right: 48px;
 }
 
@@ -3214,7 +3214,7 @@
   gap: 10px;
 }
 .sm-head .eyebrow {
-  color: rgba(255, 246, 234, 0.8);
+  color: color-mix(in srgb, var(--cream) 80%, transparent);
 }
 .sm-head h2 {
   font: 500 2.2rem/1.05 var(--serif);
@@ -3228,13 +3228,13 @@
   margin-top: -18px;
   padding: 10px 0;
   white-space: nowrap;
-  background: #fff8ec;
-  color: #2a0a17;
+  background: var(--white);
+  color: var(--stage-ink);
   font: 500 12px/1 var(--mono);
   letter-spacing: 0.05em;
   transform: rotate(-2deg);
-  box-shadow: 0 10px 0 -4px rgba(70, 0, 28, 0.3);
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%;
+  box-shadow: 0 10px 0 -4px color-mix(in srgb, var(--stage-shade) 30%, transparent);
+  mask: conic-gradient(from -45deg at bottom, #0000, var(--black) 1deg 89deg, #0000 90deg) 50% / 8px 100%;
 }
 .sm-rider {
   display: block;
@@ -3251,8 +3251,8 @@
   gap: 10px;
   padding: 20px;
   border-radius: var(--r-surface);
-  background: rgba(60, 0, 25, 0.35);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.12);
+  background: color-mix(in srgb, var(--stage-shade) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 12%, transparent);
 }
 .sm-ch h3 {
   display: flex;
@@ -3267,13 +3267,13 @@
   height: 26px;
   border-radius: 50%;
   background: var(--haldi);
-  color: #2a0a17;
+  color: var(--stage-ink);
   font: 600 0.78rem/1 var(--sans);
 }
 .sm-ch > p {
   font-size: var(--t-sm);
   line-height: 1.55;
-  color: rgba(255, 246, 234, 0.82);
+  color: color-mix(in srgb, var(--cream) 82%, transparent);
 }
 .sm-vis {
   margin-top: 6px;
@@ -3321,10 +3321,10 @@
   padding: 14px;
   border: 0;
   border-radius: var(--r-control);
-  background: #fffdf8;
-  color: #1d0c13;
+  background: var(--white);
+  color: var(--stage-ink);
   text-align: left;
-  box-shadow: 0 16px 26px -16px rgba(60, 0, 25, 0.6);
+  box-shadow: 0 16px 26px -16px color-mix(in srgb, var(--stage-shade) 60%, transparent);
   transition: transform 280ms var(--out);
 }
 .sm-card small {
@@ -3344,7 +3344,7 @@
   color: #6f5d64;
 }
 .sm-card.is-flipped {
-  background: #fffdf2;
+  background: var(--white);
   font-family: var(--mono);
   animation: card-flip 520ms var(--out);
 }
@@ -3354,7 +3354,7 @@
 .sm-note {
   padding: 16px var(--gutter) 0;
   font-size: var(--t-xs);
-  color: rgba(255, 246, 234, 0.6);
+  color: color-mix(in srgb, var(--cream) 60%, transparent);
 }
 .sm-list {
   grid-template-columns: minmax(0, 1fr);
@@ -3399,7 +3399,7 @@
   --mac-blue-ink: #0b4fae;
   --mac-yellow: #ffcc00;
   --note-line: rgba(60, 50, 20, 0.07);
-  background: #fcfbf8;
+  background: var(--white);
 }
 
 /* a note: the macOS Notes / Stickies card, with a title bar, ruled paper and a real shadow */
@@ -3409,10 +3409,10 @@
   gap: 0;
   background:
     repeating-linear-gradient(180deg, transparent 0 21px, var(--note-line) 21px 22px) 0 30px / 100% calc(100% - 30px) no-repeat,
-    #fffefb;
+    var(--white);
   box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.16),
-    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 0 0 0.5px color-mix(in srgb, var(--black) 16%, transparent),
+    0 1px 1px color-mix(in srgb, var(--black) 5%, transparent),
     0 10px 24px -14px rgba(40, 30, 10, 0.45);
 }
 .hd-face > * {
@@ -3423,8 +3423,8 @@
   height: 26px;
   margin-bottom: 6px;
   border-radius: var(--r-control) var(--r-control) 0 0;
-  background: linear-gradient(#f7f5ef, #efece4);
-  box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+  background: linear-gradient(var(--paper), var(--paper-2));
+  box-shadow: inset 0 -0.5px 0 color-mix(in srgb, var(--black) 12%, transparent);
   font: 600 0.66rem/1 -apple-system, BlinkMacSystemFont, var(--sans);
   letter-spacing: 0.01em;
   color: #6b6760;
@@ -3432,7 +3432,7 @@
 .hd-kind::before {
   width: 7px;
   height: 7px;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 25%, transparent);
 }
 .k-voices .hd-kind {
   background: linear-gradient(#f1f6ff, #e6efff);
@@ -3483,8 +3483,8 @@
 .hd-card.is-kept .hd-front,
 .hd-card.is-new .hd-front {
   box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.16),
-    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 0 0 0.5px color-mix(in srgb, var(--black) 16%, transparent),
+    0 1px 1px color-mix(in srgb, var(--black) 5%, transparent),
     0 10px 24px -14px rgba(40, 30, 10, 0.45);
 }
 .hd-card.is-kept .hd-front::before,
@@ -3510,7 +3510,7 @@
   text-decoration-color: var(--mac-red);
 }
 .hd-back {
-  background: #fffdf2;
+  background: var(--white);
 }
 .hd-back .hd-kind {
   background: linear-gradient(#2b2b2d, #1c1c1e);
@@ -3542,14 +3542,14 @@
   padding: 4px 10px;
   border: 0;
   border-radius: var(--r-control);
-  background: #fff;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.05);
+  background: var(--pure);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--black) 18%, transparent), 0 1px 1px color-mix(in srgb, var(--black) 5%, transparent);
   font: 600 0.72rem/1 var(--sans);
   color: var(--ink-2);
 }
 .hd-sound.is-on {
   background: #1c1c1e;
-  color: #fff;
+  color: var(--pure);
 }
 .hd-sound:not(.is-on) {
   animation: nudge 2.4s ease-in-out 2s 3;
@@ -3568,7 +3568,7 @@
   overflow: visible;
   background:
     repeating-linear-gradient(180deg, transparent 0 23px, var(--note-line) 23px 24px) 0 34px / 100% calc(100% - 34px) no-repeat,
-    #fffefb;
+    var(--white);
 }
 .w-card::after {
   display: none;
@@ -3578,8 +3578,8 @@
   padding: 0 14px;
   height: 30px;
   border-radius: var(--r-control) var(--r-control) 0 0;
-  background: linear-gradient(#f7f5ef, #efece4);
-  box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+  background: linear-gradient(var(--paper), var(--paper-2));
+  box-shadow: inset 0 -0.5px 0 color-mix(in srgb, var(--black) 12%, transparent);
 }
 .w-post .w-kind {
   background: linear-gradient(#f1f6ff, #e6efff);
@@ -3589,7 +3589,7 @@
   background: linear-gradient(#fff9dc, #fff2bf);
 }
 .w-card.is-kept {
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 16px 26px 34px -18px rgba(80, 0, 30, 0.6);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--black) 16%, transparent), 16px 26px 34px -18px color-mix(in srgb, var(--stage-shade) 60%, transparent);
 }
 .w-card.is-kept .w-kind em {
   background: var(--mac-green-soft);
@@ -3632,10 +3632,10 @@
   gap: 2px;
   border-radius: var(--r-card);
   background: rgba(28, 28, 30, 0.05);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 8%, transparent);
 }
 .nav.is-dark .nav-links {
-  background: rgba(255, 246, 234, 0.1);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
 }
 .nav-links a {
   padding: 7px 13px;
@@ -3644,9 +3644,9 @@
 }
 .nav-links a.is-on {
   opacity: 1;
-  background: #fff;
+  background: var(--pure);
   color: var(--ink);
-  box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0.5px 0 color-mix(in srgb, var(--black) 4%, transparent), 0 1px 3px color-mix(in srgb, var(--black) 12%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--black) 8%, transparent);
 }
 @media (max-width: 1080px) {
   .nav-links {
@@ -3682,10 +3682,10 @@
   max-width: 260px;
   padding: 12px 18px 13px;
   border-radius: var(--r-surface);
-  background: #fffdf6;
-  color: #1c0b12;
-  border: 2.5px solid #1c0b12;
-  box-shadow: 4px 5px 0 #1c0b12;
+  background: var(--white);
+  color: var(--stage-ink);
+  border: 2.5px solid var(--stage-ink);
+  box-shadow: 4px 5px 0 var(--stage-ink);
   font: italic 600 1.25rem/1.15 var(--serif);
   letter-spacing: -0.01em;
   animation: bubble-in 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
@@ -3697,12 +3697,12 @@
   bottom: -15px;
   width: 20px;
   height: 16px;
-  background: #fffdf6;
-  border: 2.5px solid #1c0b12;
+  background: var(--white);
+  border: 2.5px solid var(--stage-ink);
   border-top: 0;
   border-left: 0;
   transform: skewX(-35deg);
-  box-shadow: 4px 3px 0 #1c0b12;
+  box-shadow: 4px 3px 0 var(--stage-ink);
 }
 @keyframes bubble-in {
   from {
@@ -3719,8 +3719,8 @@
   gap: 6px;
   padding: 6px;
   border-radius: var(--r-card);
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 24px -16px rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--pure) 78%, transparent);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--black) 12%, transparent), 0 8px 24px -16px color-mix(in srgb, var(--black) 30%, transparent);
   backdrop-filter: blur(8px);
 }
 .hd-col h4 {
@@ -3743,10 +3743,10 @@
   display: none !important;
 }
 .hd-card + .hd-card .hd-front {
-  box-shadow: 0 -0.5px 0 rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 -0.5px 0 color-mix(in srgb, var(--black) 10%, transparent) !important;
 }
 .hd-card:hover .hd-front {
-  background: rgba(0, 0, 0, 0.035) !important;
+  background: color-mix(in srgb, var(--black) 3.5%, transparent) !important;
 }
 .hd-front .hd-title {
   font: 700 0.84rem/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--sans);
@@ -3837,17 +3837,17 @@
 .sk-bubble.is-think p {
   border-radius: var(--r-device);
   font-style: italic;
-  box-shadow: 4px 5px 0 #1c0b12, -10px -4px 0 -6px #fffdf6, -10px -4px 0 -3.5px #1c0b12;
+  box-shadow: 4px 5px 0 var(--stage-ink), -10px -4px 0 -6px var(--white), -10px -4px 0 -3.5px var(--stage-ink);
 }
 .sk-bubble.is-think p::after {
   left: 26px;
   bottom: -22px;
   width: 14px;
   height: 14px;
-  border: 2.5px solid #1c0b12;
+  border: 2.5px solid var(--stage-ink);
   border-radius: 50%;
   transform: none;
-  box-shadow: -10px 12px 0 -3px #fffdf6, -10px 12px 0 -0.5px #1c0b12;
+  box-shadow: -10px 12px 0 -3px var(--white), -10px 12px 0 -0.5px var(--stage-ink);
 }
 
 /* ======================== v6: the board fits its columns
@@ -3958,7 +3958,7 @@
   position: relative;
   width: max-content;
   padding-right: 12px;
-  background: #fcfbf8;
+  background: var(--white);
 }
 
 /* ======================== the skater thinks: a cloud clear above his head, never on him
@@ -3977,7 +3977,7 @@
   max-width: 240px;
   border-radius: var(--r-chip);
   padding: 13px 22px 14px;
-  box-shadow: 4px 5px 0 #1c0b12;
+  box-shadow: 4px 5px 0 var(--stage-ink);
   transform-origin: 22% 100%;
 }
 .sk-thought[data-face="l"] p {
@@ -3991,9 +3991,9 @@
 .sk-puff {
   position: absolute;
   border-radius: 50%;
-  background: #fffdf6;
-  border: 2.5px solid #1c0b12;
-  box-shadow: 2px 3px 0 #1c0b12;
+  background: var(--white);
+  border: 2.5px solid var(--stage-ink);
+  box-shadow: 2px 3px 0 var(--stage-ink);
   opacity: 0;
   scale: 0.4;
   transition: opacity 200ms var(--out), scale 360ms cubic-bezier(0.2, 1.6, 0.4, 1);
@@ -4051,10 +4051,10 @@
 }
 .closing .btn-quiet {
   color: var(--cream);
-  box-shadow: inset 0 0 0 1px rgba(255, 246, 234, 0.4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 40%, transparent);
 }
 .closing .btn-quiet:hover {
-  background: rgba(255, 246, 234, 0.1);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
 }
 /* On a phone the demo is the proof: show it before the paragraph that describes it. */
 /* The headline still leads; the demo comes straight after it, before the paragraph. */
@@ -4114,7 +4114,7 @@
   bottom: 10px;
   height: 2px;
   border-radius: var(--r-chip);
-  background: rgba(255, 246, 234, 0.25);
+  background: color-mix(in srgb, var(--cream) 25%, transparent);
 }
 .hd-reel-bar::after {
   content: "";

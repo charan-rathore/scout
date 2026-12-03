@@ -34,7 +34,7 @@
   position: absolute; inset: 0; z-index: -1; opacity: 0.22;
   background-image: radial-gradient(rgb(255 246 234 / 70%) 1px, transparent 1.2px);
   background-size: 18px 18px;
-  mask-image: linear-gradient(to bottom, #000 30%, transparent 95%);
+  mask-image: linear-gradient(to bottom, var(--black) 30%, transparent 95%);
 }
 .onb-bubble {
   position: relative;
@@ -167,7 +167,7 @@
 .scout-loader-ring {
   position: absolute; inset: -14px; border-radius: 50%;
   background: conic-gradient(from 0deg, var(--rani), var(--haldi), transparent 55%);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), var(--black) calc(100% - 2px));
   animation: scout-spin 1.6s linear infinite;
 }
 @keyframes scout-spin { to { transform: rotate(1turn); } }

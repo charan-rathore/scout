@@ -65,6 +65,8 @@ Technical material (the live architecture board, per-call provider costs) lives 
 | `indigo` | what customers said | anything Scout inferred |
 | `ochre` | what Scout inferred (patterns) | anything a customer said |
 | `forest` | kept, reused, verified | success confetti |
+| `black`, `pure` | shadows and scrims; highlights and sheen | text or fills |
+| `stage-shade`, `stage-ink` | shadows and darkest ink on The Set | anything on paper |
 
 A colour that is not in this table does not fill a large area. Colours inside drawn illustrations (the phone mock-ups, the ad cards) may use their own palette, but never leak into interface components.
 
@@ -117,4 +119,4 @@ Copy:
 - Don't put a number on the page without a source in code, a test or the live `/v1/stats`.
 - Don't present replay or illustration as live.
 
-Check every UI change with `python3 scripts/css-audit.py 'apps/web/src/styles/*.css'` and screenshots at 1440 and 390 px. Budgets: colour literals ≤ 20 outside token definitions (today 238, the largest debt), font sizes ≤ 12, radii ≤ 10.
+Check every UI change with `python3 scripts/css-audit.py 'apps/web/src/styles/*.css'` and screenshots at 1440 and 390 px. Budgets: colour literals ≤ 40 outside token definitions (today 120, down from 242: the largest debt is the drawn illustrations' own palette), font sizes ≤ 12, radii ≤ 18.

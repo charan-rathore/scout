@@ -489,6 +489,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Tokens: font sizes 31 → 12 unique, radii 46 → 18, interaction timings over 300 ms capped at 280 ms (scroll-story beats unchanged). Colour literals outside token definitions are 238: the largest remaining debt.
 - New: `DESIGN.md` (Google Labs DESIGN.md format: story, colour meanings, type, shapes, motion and perception rules), `scripts/css-audit.py`, `docs/design-taste-log.md`. `docs/design-system.md` type section synced with the fonts actually loaded.
 - Verified: `pnpm typecheck` and the web build; screenshots at 1440 and 390 px of the hero, the reel step, every scrolled section, the closing and `/how`. Not verified: the Vercel deploy route for `/how` (only the local preview), and the onboarding call itself (unchanged code).
+- Follow-up the same night: colour literals outside token definitions 242 → 120 (rgba of token colours now `color-mix(in srgb, var(--token) N%, transparent)`; near-white variants merged into `--white`/`--paper`; new `--black`, `--pure`, `--stage-shade`, `--stage-ink`). The scroll story's fifth chapter is now "Get the reel"; its receipt tape shows results (3 rival ads, 2 buyer posts, 1 price, a 30 s reel) instead of US-dollar costs; the FAQ prices a question in rupees first. `pnpm test` 460/460, build, screenshots of the story end and contact sheet.
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 

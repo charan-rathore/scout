@@ -220,7 +220,7 @@
   box-shadow: 0 0 0 2px var(--haldi);
   font-size: var(--t-nano);
   font-weight: 600;
-  color: #fff;
+  color: var(--pure);
 }
 .context-body {
   display: grid;
@@ -335,10 +335,10 @@
   height: 10px;
   border-radius: 50%;
   background: var(--haldi);
-  box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.6);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 60%, transparent);
   animation: ask-live 1.4s var(--out) infinite;
 }
-@keyframes ask-live { 70% { box-shadow: 0 0 0 7px rgba(255, 194, 51, 0); } }
+@keyframes ask-live { 70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--haldi) 0%, transparent); } }
 .ask-row .btn {
   margin-left: 0;
 }
@@ -718,7 +718,7 @@
     z-index: 30;
     background: var(--paper);
     border-top: 1px solid var(--rule);
-    box-shadow: 0 -20px 40px -20px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 -20px 40px -20px color-mix(in srgb, var(--black) 25%, transparent);
   }
 }
 .insp,
@@ -1175,13 +1175,13 @@
 
 /* ======================== v3: investigation workspace */
 .ws {
-  background: radial-gradient(circle at 1px 1px, rgba(20, 20, 20, 0.055) 1px, transparent 0) 0 0 / 22px 22px, var(--paper);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 5.5%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--paper);
 }
 .ws-top {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 249, 246, 0.84);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
   backdrop-filter: saturate(1.6) blur(14px);
   -webkit-backdrop-filter: saturate(1.6) blur(14px);
 }
@@ -1198,7 +1198,7 @@
 }
 .rail {
   gap: 14px;
-  background: rgba(255, 255, 255, 0.55);
+  background: color-mix(in srgb, var(--pure) 55%, transparent);
 }
 .rail-nav {
   display: grid;
@@ -1251,7 +1251,7 @@
 }
 .ask {
   border-radius: var(--r-surface) !important;
-  box-shadow: inset 0 0 0 1px var(--rule), 0 30px 60px -40px rgba(20, 20, 20, 0.45) !important;
+  box-shadow: inset 0 0 0 1px var(--rule), 0 30px 60px -40px color-mix(in srgb, var(--ink) 45%, transparent) !important;
 }
 .empty {
   display: grid;
@@ -1311,7 +1311,7 @@
 }
 .starter:hover {
   transform: translateY(-3px);
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -28px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -28px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .starter small {
   font-size: var(--t-xs);
@@ -1350,7 +1350,7 @@
   padding: 20px 22px;
 }
 .flow li + li {
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--pure) 10%, transparent);
 }
 .flow-n {
   display: grid;
@@ -1368,7 +1368,7 @@
 .flow p {
   font-size: var(--t-sm);
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--pure) 70%, transparent);
 }
 .card-title {
   font-family: var(--serif) !important;
@@ -1379,7 +1379,7 @@
     grid-template-columns: 1fr;
   }
   .flow li + li {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pure) 10%, transparent);
   }
 }
 .empty {
@@ -1394,7 +1394,7 @@
 /* v4: evidence cards as macOS notes */
 .card {
   border-radius: var(--r-card) !important;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.04), 0 12px 26px -18px rgba(40, 30, 10, 0.4) !important;
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--black) 16%, transparent), 0 1px 1px color-mix(in srgb, var(--black) 4%, transparent), 0 12px 26px -18px rgba(40, 30, 10, 0.4) !important;
 }
 .badge-kept {
   background: #e4f6e8 !important;
