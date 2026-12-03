@@ -483,6 +483,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-03 · ChatGPT · Scout 2.0 roadmap (DOCS-13)
 
+- Added [visual companion](docs/scout-v2-visuals.md) with Mermaid architecture, acquisition and training flows, static dashboard and voice wireframes, reward and credit charts, and delivery sequence. All are proposals or illustrative data; no UI code or live metrics added. GitHub rendering not yet visually verified.
+
 - Added the requested standalone [Scout 2.0 proposal](docs/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
 - Linked the proposal from the living plan and documentation index. Existing task owners and implementation statuses are unchanged; reconcile proposed V2 IDs with existing tasks before claiming implementation work. Competition and commercial funding remain separate.
 - Verification: documentation-only; checked roadmap content and repository references. No runtime changes, external API calls, training, publishing or outreach performed. Local `pnpm check` and demo replay not run in the connector; CI and independent review pending.
