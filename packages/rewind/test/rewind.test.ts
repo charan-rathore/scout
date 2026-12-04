@@ -306,3 +306,66 @@ it("keeps the actual earlier source across repeated preservation", () => {
   const [decision] = planTasks({ previous: current, next: current, existingTasks: [kind], requested: [], preserve: [kind], completed: new Map([[key, 1]]), previousKeys: new Map([[kind, key]]) });
   expect(decision).toMatchObject({ action: "preserve", cacheKey: key });
 });
+
+describe.each(stores)("spoken history: the words behind each revision (VGIT-01) on %s", (_name, make) => {
+  it("keeps the exact words on create, revise and restore, and leaves button restores without words", async () => {
+    const rw = new Rewind(await make());
+    const c = await rw.create(P, createOp, { idempotencyKey: "said-1", said: { text: "Yeh opening interesting hai. Find similar sunscreen ads", channel: "wispr" } });
+    const r2 = await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] }, "said-2",
+      { text: "सिर्फ़ ₹500 के अंदर वाले दिखाओ", lang: "hi-IN", channel: "phone" });
+    const r3 = await rw.restore(P, c.investigation.id, { operation: "restore_revision", baseRevision: 2, targetRevision: 1 }, "said-3", { text: "pehle wala", channel: "browser" });
+    const r4 = await rw.restore(P, c.investigation.id, { operation: "restore_revision", baseRevision: 3, targetRevision: 2 }, "said-4");
+    const all = (await rw.view(P, c.investigation.id)).revisions;
+    expect(all.map((r) => r.said?.text ?? null)).toEqual(["Yeh opening interesting hai. Find similar sunscreen ads", "सिर्फ़ ₹500 के अंदर वाले दिखाओ", "pehle wala", null]);
+    expect(all[1]!.said).toEqual({ text: "सिर्फ़ ₹500 के अंदर वाले दिखाओ", lang: "hi-IN", channel: "phone" });
+    expect(r3.revision.said?.channel).toBe("browser");
+    expect(r4.revision.said).toBeUndefined();
+    // a replayed request returns the original words, not new ones
+    const again = await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] }, "said-2", { text: "something else" });
+    expect(again.replayed).toBe(true);
+    expect(again.revision.said?.text).toBe("सिर्फ़ ₹500 के अंदर वाले दिखाओ");
+  });
+});
+
+describe("SqlStore without the said column (deployment before migration 0010)", () => {
+  it("still writes revisions when the role cannot add the column", async () => {
+    const db = new PGlite();
+    await db.exec(coreMigrationSql());
+    const client = pgliteClient(db as never);
+    const denying = { ...client, query: (sql: string, params?: unknown[]) => (/alter table revisions/.test(sql) ? Promise.reject(new Error("permission denied")) : client.query(sql, params as never)) } as typeof client;
+    const rw = new Rewind(new SqlStore(denying));
+    const c = await rw.create(P, createOp, { said: { text: "hello", channel: "keyboard" } });
+    expect(c.revision.number).toBe(1);
+    expect((await rw.view(P, c.investigation.id)).revision.said).toBeUndefined();
+  });
+
+  it("checks again after a transient error and stores words on subsequent revisions", async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(coreMigrationSql());
+      await db.exec("alter table revisions add column said jsonb");
+      const client = pgliteClient(db as never);
+      let failOnce = true;
+      const flaky: typeof client = {
+        ...client,
+        query(sql, params) {
+          if (failOnce && sql.includes("information_schema.columns")) {
+            failOnce = false;
+            return Promise.reject(new Error("temporary connection failure"));
+          }
+          return client.query(sql, params);
+        },
+      };
+      const rw = new Rewind(new SqlStore(flaky));
+      const first = await rw.create(P, createOp, { said: { text: "find sunscreen ads" } });
+      expect((await rw.view(P, first.investigation.id)).revision.said).toBeUndefined();
+
+      await rw.revise(P, first.investigation.id, {
+        operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [],
+      }, "said-recovery", { text: "under ₹500", channel: "keyboard" });
+      expect((await rw.view(P, first.investigation.id)).revision.said).toEqual({ text: "under ₹500", channel: "keyboard" });
+    } finally {
+      await db.close();
+    }
+  });
+});

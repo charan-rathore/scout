@@ -13,6 +13,7 @@ import {
   ReviseInput,
   type InvestigationView,
   type ResearchOp,
+  type Said,
   type Revision,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
@@ -296,7 +297,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {
       investigation: v.investigation,
       revision: v.revision,
-      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt })),
+      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}) })),
       run: v.runs.at(-1),
       evidence,
       insights,
@@ -319,15 +320,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
-  const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget) => {
+  /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
+  const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
+    text: body.text.trim().slice(0, 2000),
+    ...(/[\u0900-\u097F]/.test(body.text) ? { lang: "hi-IN" } : {}),
+    channel: body.channel ?? "unknown",
+  });
+  const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget, said?: Said) => {
     if (op.operation === "export_investigation") {
       return reply.status(200).send({ export: await doExport(projectId, id, op.revision, op.format) });
     }
     const res =
       op.operation === "restore_revision"
-        ? await rewind.restore(projectId, id, op, idempotencyKey)
+        ? await rewind.restore(projectId, id, op, idempotencyKey, said)
         : op.operation === "revise_investigation"
-          ? await rewind.revise(projectId, id, op, idempotencyKey)
+          ? await rewind.revise(projectId, id, op, idempotencyKey, said)
           : (() => {
               throw new HttpError(422, "clarification_needed", "That sounds like a new investigation. Start one from the home screen.");
             })();
@@ -505,7 +512,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
     const s = op.scope;
     const title = `${s.category.charAt(0).toUpperCase()}${s.category.slice(1)} ads${s.topics.length ? ` and ${s.topics.join(", ")}` : ""}${s.brandOrigin === "indian" ? ", Indian brands" : ""}`;
-    const res = await rewind.create(projectId, op, { idempotencyKey: body.idempotencyKey, title });
+    const res = await rewind.create(projectId, op, { idempotencyKey: body.idempotencyKey, title, said: saidFrom(body) });
     if (!res.replayed) await startRun(projectId, res.revision, budgetFor(body.budget));
     return reply.status(res.replayed ? 200 : 201).send(await view(projectId, res.investigation.id));
   });
@@ -530,7 +537,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
     });
-    return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply, budgetFor(body.budget));
+    return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply, budgetFor(body.budget), saidFrom(body));
   });
 
   app.post<{ Params: { id: string } }>("/v1/investigations/:id/restore", async (req, reply) => {

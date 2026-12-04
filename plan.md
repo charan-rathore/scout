@@ -28,7 +28,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0; all additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -373,6 +373,19 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | REEL-02 | P1 | Storyboard realism: shop photos as references, no generated faces, camera language, emotion word drives hook/BPM/grade | | | todo | |
 | REEL-03 | P1 | Trending music: `/ig_audio` trending list filtered by emotion and BPM; Lyria bed in preview, `audio_id` at publish | | Instagram connect | todo | Needs a Business/Creator account via Facebook Login; no download of trending audio |
 
+### GitHub for what you said (owner request 2026-12-01; design in [docs/voice-git.md](docs/voice-git.md))
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| VGIT-01 | P0 | Every revision keeps the exact words (text, language, channel) that made it; exposed on the investigation view | Claude | | review | Contracts 0.7.0 (additive); migration 0010 plus add-on-first-use in SqlStore, falls back if the role cannot alter; tests on both stores (create, revise, restore, button restore has no words, replay keeps original words) and the API journey |
+| VGIT-02 | P1 | Spoken timeline: words as headlines, diff chips, "go back here" | | VGIT-01 | todo | |
+| VGIT-03 | P1 | Blame on brief lines and storyboard shots | | EVD-WHY | todo | |
+| VGIT-04 | P1 | Branch and merge (RW-GIT-03) | | | todo | |
+| VGIT-05 | P1 | Tags and releases ("this is final", posted reel = release) | | | todo | |
+| VGIT-06 | P1 | Repo view: README = profile, research, storyboards, reels, calls, decisions.md | | VGIT-01 | todo | |
+| VGIT-07 | P1 | Profile and storyboard edits as commits too | | VMEM-01 | todo | |
+| VGIT-08 | P2 | Export as a real Git repo / Obsidian vault, one commit per spoken change | | | todo | |
+| FILM-02 | P0 | Demo film v2: warmer, clearer voice; beat-aligned dead-air cuts; directed camera and highlights on news and Reddit; warm whooshes and chirp; 3D dock scene with furry Scout | Claude | | review | Build scripts in `film/` |
+
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -590,6 +603,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Follow-up the same night: colour literals outside token definitions 242 → 120 (rgba of token colours now `color-mix(in srgb, var(--token) N%, transparent)`; near-white variants merged into `--white`/`--paper`; new `--black`, `--pure`, `--stage-shade`, `--stage-ink`). The scroll story's fifth chapter is now "Get the reel"; its receipt tape shows results (3 rival ads, 2 buyer posts, 1 price, a 30 s reel) instead of US-dollar costs; the FAQ prices a question in rupees first. `pnpm test` 460/460, build, screenshots of the story end and contact sheet.
 
 - Second follow-up (02:30 IST): the hero demo now keeps one size while it plays. On a phone it grew from 485 to 1,083 px as cards arrived and pushed "Talk to Scout" down while people reached for it (layout shift 0.13). Every state now shares one box: the typed sentence reserves its room, cards that have not arrived hold their place invisibly under the column's promise, both chip sets share one grid cell, the receipt has two lines of room, and on phones the three columns are a swipe row with the next one peeking in. Layout shift while the hero plays and the page scrolls: 390 px 0.13 → 0.0005, 1440 px 0.009 → 0.006 (Playwright, `PerformanceObserver` on `layout-shift`, production build via `vite preview`). `pnpm check` 460/460.
+
+### 2026-12-01 (evening) · Claude (Opus 5.5) · Demo film v2 (FILM-02) and spoken history on revisions (VGIT-01)
+
+- PR #94 follow-up: SqlStore retries discovery after a failed schema check. A PGlite fault-injection test reproduced ongoing transcript loss on the old branch. Both Rewind and API suites passed (42 tests). No production migration or live calls were run.
+
+- **Film:** re-cut the 2:00 demo from the exported file (no project files). Voice and bed separated with REPET-SIM; voice chain deepens and clears only the voice; harsh whooshes clamped above 1 kHz; old 3–5 kHz chirp replaced by a warmer synthesized one; dead air cut in whole beats at 124 BPM (5 cuts, 2.8 s) and 6 beats added under a new 9.4 s three.js scene where a furry Scout hops across a macOS-style dock (Wispr Flow, Bolna, Maps → Treg → Ad Library, Reddit, Amazon.in → computer use → Gemini, Bulbul, Instagram). Directed camera with ORB-tracked highlights on the news and Reddit beats; captions pasted back unmoved. Final 1:59.9, −14 LUFS, −1 dBTP. Scripts and notes in `film/`. Tiles use neutral glyphs plus names; official logo files from the brands' press kits can be dropped in.
+- **Not possible here:** Whisper and AI stem separation (model hosts are blocked), so stutters were checked by ear-proxy (pauses and spectrogram), not by transcript; the voice is deepened by EQ, not pitch.
+- **VGIT-01:** revisions now keep `said` (exact words, language, channel). The text used to be dropped after compiling, so "GitHub for what you said" had no commit messages. Contracts 0.7.0, migration 0010, SqlStore adds the column on first use and falls back without it. Phone route tags `channel: phone`. Design for the repo view, blame, branches and releases in `docs/voice-git.md`.
+- Verified: typecheck; `apps/api` + `packages/rewind` 213 tests pass (2 new Rewind suites on both stores, API journey asserts the words).
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
