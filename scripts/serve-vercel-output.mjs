@@ -6,9 +6,8 @@ const output = new URL("../.vercel/output/", import.meta.url);
 const { default: handler } = await import(new URL("functions/v1.func/index.mjs", output));
 const manifest = JSON.parse(await readFile(new URL("config.json", output), "utf8"));
 const apiRoute = manifest.routes.find((route) => route.dest?.startsWith("/v1?"));
-const appRoute = manifest.routes.find((route) => route.dest === "/index.html");
 const apiPattern = new RegExp(apiRoute.src);
-const appPattern = new RegExp(appRoute.src);
+const appPatterns = manifest.routes.filter((route) => route.dest === "/index.html").map((route) => new RegExp(route.src));
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -28,7 +27,7 @@ createServer(async (req, res) => {
       await handler(req, res);
       return;
     }
-    const path = url.pathname === "/" || appPattern.test(url.pathname) ? "/index.html" : url.pathname;
+    const path = url.pathname === "/" || appPatterns.some((pattern) => pattern.test(url.pathname)) ? "/index.html" : url.pathname;
     if (!/^\/[\w./-]+$/.test(path) || path.includes("..")) {
       res.writeHead(404).end();
       return;

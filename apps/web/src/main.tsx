@@ -10,6 +10,7 @@ import "@fontsource/mukta/devanagari-400.css";
 import "@fontsource/mukta/devanagari-600.css";
 import "./styles/tokens.css";
 import { Landing } from "./landing/Landing";
+import { How } from "./landing/How";
 import "./styles/landing.css";
 import "./styles/feel.css";
 import { installFeel } from "./lib/feel";
@@ -30,6 +31,8 @@ createRoot(document.getElementById("root")!).render(
       <Suspense fallback={null}>
         <AccountGate><AppPage /></AccountGate>
       </Suspense>
+    ) : path === "/how" ? (
+      <How />
     ) : (
       <Landing />
     )}

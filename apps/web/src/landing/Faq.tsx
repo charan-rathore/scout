@@ -3,7 +3,7 @@ import { play } from "../lib/sound";
 
 const FAQ: Array<[string, string]> = [
   ["Is this real research or a demo?", "Both exist, and Scout always says which one you're looking at. Live mode searches real ad libraries, Reddit and Amazon.in through Treg. Replay mode plays back recorded results, and every card is labelled as replay."],
-  ["What does one question cost?", "You set a cap before anything runs. At today's Treg prices, one ad search, one Reddit search and one Amazon.in search come to about 1.6 US cents together. When you change your mind, only the searches your change affects run again."],
+  ["What does one question cost?", "You set a cap before anything runs. At today's Treg prices, one ad search, one Reddit search and one Amazon.in search come to under ₹2 together (about 1.6 US cents). When you change your mind, only the searches your change affects run again."],
   ["How do I know a finding is real?", "Every finding links to where it came from and when it was fetched. Scout keeps four kinds apart: an ad that exists, something a customer said, something Scout counted, and an idea for you to test. An ad existing is never presented as proof that it works."],
   ["Can I just talk in Hinglish?", "Yes. Speak or type the way you think, in English, Hindi or Hinglish. If you're vague, Scout asks one short question instead of guessing."],
   ["What happens when I change my mind halfway?", "Scout works out which research depends on what you changed, redoes only that, and keeps every earlier version. Going back to an earlier version costs nothing."],

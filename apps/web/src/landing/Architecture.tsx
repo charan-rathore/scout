@@ -118,7 +118,8 @@ function useEdges(root: React.RefObject<HTMLDivElement | null>) {
   return { paths, box };
 }
 
-export function Architecture() {
+export function Architecture({ standalone = false }: { standalone?: boolean } = {}) {
+  const H = standalone ? "h1" : "h2";
   const { t, state } = useStats();
   const reduced = useReducedMotion();
   const flow = useRef<HTMLDivElement>(null);
@@ -135,9 +136,9 @@ export function Architecture() {
     <section className="arch" id="under-the-hood" aria-labelledby="arch-h" style={{ ["--odo-ease" as string]: springEasing(11, 0.55, 1.2, 60) }}>
       <header className="sec-head">
         <p className="eyebrow">Under the hood, live</p>
-        <h2 id="arch-h">One sentence in. A sourced answer out.</h2>
+        <H id="arch-h">One sentence in. A sourced answer out.</H>
         <p className="sec-lede">
-          This is the real pipeline behind the page. The counts beside each step come from this Scout server and refresh every few seconds. They're counts only: nobody's research is shown.
+          This is the real pipeline behind the page. The counts beside each step come from this Scout server and refresh every few seconds. They're counts only: nobody's research is shown.{standalone && " Provider costs are in US dollars, as the providers bill them."}
         </p>
         <p className="arch-status">
           <span className={`live-dot is-${state}`} />

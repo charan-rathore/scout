@@ -19,8 +19,21 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Say what you saw.")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Get a reel that sells.")
         page.screenshot(path=screenshots / f"landing-{width}.png")
+        page.locator(".hd-steps").get_by_role("button", name="Get the reel").click()
+        page.get_by_label("The reel Scout made, three shots").scroll_into_view_if_needed()
+        caption = page.get_by_text("Thap. The block hits the cloth.")
+        expect(caption).to_be_in_viewport(ratio=1)
+        expect(caption).to_have_css("color", "rgb(255, 246, 234)")
+        page.screenshot(path=screenshots / f"reel-{width}.png")
+
+        with page.expect_navigation() as architecture_navigation:
+            page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
+        assert architecture_navigation.value and architecture_navigation.value.ok
+        expect(page.get_by_role("heading", level=1)).to_be_visible()
+        expect(page.get_by_role("link", name="Talk to Scout")).to_be_in_viewport(ratio=1)
+        page.screenshot(path=screenshots / f"how-{width}.png")
 
         response = page.goto(f"{base_url}/app")
         assert response and response.ok

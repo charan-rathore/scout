@@ -107,7 +107,7 @@
 .rail-item {
   padding: 7px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: transparent;
   font-size: var(--t-sm);
   text-align: left;
@@ -215,12 +215,12 @@
   width: 38px;
   height: 56px;
   padding-bottom: 4px;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: linear-gradient(180deg, #f8dca0, #e48c4f);
   box-shadow: 0 0 0 2px var(--haldi);
-  font-size: 0.62rem;
+  font-size: var(--t-nano);
   font-weight: 600;
-  color: #fff;
+  color: var(--pure);
 }
 .context-body {
   display: grid;
@@ -252,9 +252,9 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: transparent;
-  font-size: 1.2rem;
+  font-size: var(--t-lg);
   line-height: 1;
   color: var(--ink-3);
 }
@@ -313,7 +313,7 @@
   display: inline-block;
   min-width: 1.6em;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--r-tiny);
   background: var(--white);
   box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 var(--rule);
   font: 600 0.72rem/1.4 var(--sans);
@@ -325,9 +325,9 @@
   align-items: center;
   gap: 8px;
   padding: 5px 12px 5px 8px;
-  border-radius: 999px;
-  background: #141414;
-  color: var(--cream, #fff6ea);
+  border-radius: var(--r-chip);
+  background: var(--ink);
+  color: var(--cream, var(--cream));
   font-size: var(--t-xs);
 }
 .ask-live i {
@@ -335,10 +335,10 @@
   height: 10px;
   border-radius: 50%;
   background: var(--haldi);
-  box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.6);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 60%, transparent);
   animation: ask-live 1.4s var(--out) infinite;
 }
-@keyframes ask-live { 70% { box-shadow: 0 0 0 7px rgba(255, 194, 51, 0); } }
+@keyframes ask-live { 70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--haldi) 0%, transparent); } }
 .ask-row .btn {
   margin-left: 0;
 }
@@ -353,7 +353,7 @@
 .budget select {
   padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--rule);
   font-size: var(--t-xs);
@@ -607,7 +607,7 @@
   top: 12px;
   bottom: 12px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--r-tiny) var(--r-tiny) 0;
   background: var(--forest);
 }
 .card-anecdote::before {
@@ -633,7 +633,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: var(--t-micro);
   color: var(--ink-3);
   font-weight: 550;
 }
@@ -641,7 +641,7 @@
   margin-left: auto;
   padding: 1px 8px;
   border-radius: var(--r-chip);
-  font-size: 0.7rem;
+  font-size: var(--t-micro);
   font-weight: 550;
   white-space: nowrap;
 }
@@ -663,7 +663,7 @@
 }
 .card-title {
   font-weight: 560;
-  font-size: 0.95rem;
+  font-size: var(--t-md);
   line-height: 1.3;
 }
 .card-snip {
@@ -678,14 +678,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font-size: 0.72rem;
+  font-size: var(--t-micro);
   color: var(--ink-3);
 }
 .card-meta b {
   color: var(--ink);
 }
 .card-note {
-  font-size: 0.72rem;
+  font-size: var(--t-micro);
   color: var(--ink-3);
 }
 .tone-out .card-note,
@@ -718,7 +718,7 @@
     z-index: 30;
     background: var(--paper);
     border-top: 1px solid var(--rule);
-    box-shadow: 0 -20px 40px -20px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 -20px 40px -20px color-mix(in srgb, var(--black) 25%, transparent);
   }
 }
 .insp,
@@ -816,7 +816,7 @@
 .md code {
   font-size: 0.85em;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--r-tiny);
   background: var(--paper-2);
 }
 .files {
@@ -991,7 +991,7 @@
   right: 18px;
   bottom: 5px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-tiny);
   background: currentColor;
   opacity: 0;
   transform-origin: left center;
@@ -1064,7 +1064,7 @@
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-control);
   overflow: hidden;
   box-shadow: 0 0 0 2px var(--haldi);
 }
@@ -1101,7 +1101,7 @@
   min-width: 0;
   padding: 9px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-control);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--rule);
   font: inherit;
@@ -1115,7 +1115,7 @@
 .empty-try .chip {
   padding: 6px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: var(--paper-2);
   font-size: var(--t-xs);
   color: var(--ink-2);
@@ -1131,7 +1131,7 @@
   margin-left: auto;
   padding: 4px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: transparent;
   font-size: var(--t-xs);
   color: var(--ink-3);
@@ -1175,13 +1175,13 @@
 
 /* ======================== v3: investigation workspace */
 .ws {
-  background: radial-gradient(circle at 1px 1px, rgba(20, 20, 20, 0.055) 1px, transparent 0) 0 0 / 22px 22px, var(--paper);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 5.5%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--paper);
 }
 .ws-top {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 249, 246, 0.84);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
   backdrop-filter: saturate(1.6) blur(14px);
   -webkit-backdrop-filter: saturate(1.6) blur(14px);
 }
@@ -1194,17 +1194,17 @@
   letter-spacing: -0.01em;
 }
 .mode {
-  border-radius: 999px !important;
+  border-radius: var(--r-chip) !important;
 }
 .rail {
   gap: 14px;
-  background: rgba(255, 255, 255, 0.55);
+  background: color-mix(in srgb, var(--pure) 55%, transparent);
 }
 .rail-nav {
   display: grid;
   gap: 2px;
   padding: 6px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--white);
   box-shadow: inset 0 0 0 1px var(--rule);
 }
@@ -1214,7 +1214,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 11px;
+  border-radius: var(--r-control);
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--ink-2);
@@ -1238,7 +1238,7 @@
   color: var(--haldi) !important;
 }
 .rail-new {
-  border-radius: 14px !important;
+  border-radius: var(--r-card) !important;
   border-style: dashed !important;
 }
 .rail-list::before {
@@ -1250,8 +1250,8 @@
   color: var(--ink-3);
 }
 .ask {
-  border-radius: 24px !important;
-  box-shadow: inset 0 0 0 1px var(--rule), 0 30px 60px -40px rgba(20, 20, 20, 0.45) !important;
+  border-radius: var(--r-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--rule), 0 30px 60px -40px color-mix(in srgb, var(--ink) 45%, transparent) !important;
 }
 .empty {
   display: grid;
@@ -1288,7 +1288,7 @@
   height: 100%;
   padding: 18px 18px 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--r-surface);
   background: var(--white);
   box-shadow: inset 0 0 0 1px var(--rule);
   text-align: left;
@@ -1311,7 +1311,7 @@
 }
 .starter:hover {
   transform: translateY(-3px);
-  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -28px rgba(20, 20, 20, 0.5);
+  box-shadow: inset 0 0 0 1px var(--ink-3), 0 24px 40px -28px color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .starter small {
   font-size: var(--t-xs);
@@ -1338,7 +1338,7 @@
 .flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: 20px;
+  border-radius: var(--r-surface);
   background: var(--ink);
   color: var(--paper);
   overflow: hidden;
@@ -1350,7 +1350,7 @@
   padding: 20px 22px;
 }
 .flow li + li {
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--pure) 10%, transparent);
 }
 .flow-n {
   display: grid;
@@ -1368,7 +1368,7 @@
 .flow p {
   font-size: var(--t-sm);
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--pure) 70%, transparent);
 }
 .card-title {
   font-family: var(--serif) !important;
@@ -1379,7 +1379,7 @@
     grid-template-columns: 1fr;
   }
   .flow li + li {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pure) 10%, transparent);
   }
 }
 .empty {
@@ -1393,8 +1393,8 @@
 
 /* v4: evidence cards as macOS notes */
 .card {
-  border-radius: 12px !important;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.04), 0 12px 26px -18px rgba(40, 30, 10, 0.4) !important;
+  border-radius: var(--r-card) !important;
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--black) 16%, transparent), 0 1px 1px color-mix(in srgb, var(--black) 4%, transparent), 0 12px 26px -18px rgba(40, 30, 10, 0.4) !important;
 }
 .badge-kept {
   background: #e4f6e8 !important;
