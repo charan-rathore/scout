@@ -1,5 +1,14 @@
 {
   "colourAllow": [],
   "interactiveMaxMs": 300,
-  "allowTrackedCaps": false
+  "allowTrackedCaps": false,
+  "banned": [
+    {
+      "id": "two-button-row",
+      "pattern": "className=\"btn [^\"]*\"[^>]*>\\s*[^<]*</a>\\s*<a className=\"btn ",
+      "files": "apps/web/src/.*\\.tsx$",
+      "says": "two buttons side by side",
+      "fix": "one button per view; the second action is a .text-link"
+    }
+  ]
 }

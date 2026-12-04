@@ -514,6 +514,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Floor findings fixed: `100vh` now falls back to `100dvh` (app and workflow shells), storyboard stills and the screenshot thumbnail carry width and height, two intentional focus styles marked with a reason. Lint totals for `apps/web/src`: 194 findings, 0 floor (183 are colour literals, mostly illustration palettes).
 - Landing: the numbered "01–04" labels on the receipts cards (not a sequence) and the small kickers above section headings are gone; the headings say it alone. Rendered eyebrows at 1440 px: 8 → 0 (Playwright, `gates.py`). Above-the-fold gate at 1280×800: headline, lede and "Talk to Scout" visible.
 - The "Scout brings back" label on the who-it's-for cards moved from tracked mono to the body face; rendered small-caps labels at 1440 px: 3 → 0.
+- Hero and closing: the second action is a text link (one button per view); `.taste.json` adds `banned:two-button-row` so the hook flags a second button. On phones the action now sits under the headline, on the first screen (`Talk to Scout` at y = 244 px at 390×844; it was below the demo and the paragraph). Hero line now says what the owner gets back from not scrolling: "It does the scrolling for you, checking what buyers say and what other shops run". Layout shift unchanged (390 px 0.004, 1440 px 0.009 on load).
+- `apps/web/public/llms.txt`: a plain description of Scout for AI agents, with the same facts as the landing page.
 - `pnpm check`: 515 tests in 50 files pass; web build passes.
 
 

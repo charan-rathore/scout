@@ -86,6 +86,7 @@ export function Landing() {
         </nav>
         <div className="nav-end">
           <SoundToggle />
+          {/* taste-allow banned:two-button-row: the nav pairs Sign in with the demo, as every product nav does */}
           <a className="btn btn-quiet nav-quiet" href="/app/sign-in?demo=1">
             See the demo
           </a>
@@ -104,15 +105,15 @@ export function Landing() {
               <em>Get a reel that sells.</em>
             </h1>
             <p className="hero-sub">
-              Tell Scout what you sell, in English, हिन्दी or Hinglish. It checks what buyers in your category say and what other shops run, then hands
-              back a storyboard and a ready-to-post reel. Every claim in it carries a receipt.
+              Tell Scout what you sell, in English, हिन्दी or Hinglish. It does the scrolling for you, checking what buyers say and what other shops
+              run, and hands back a ready-to-post reel with a receipt for every claim.
             </p>
             <div className="hero-cta">
               <a className="btn btn-primary btn-lg" href="/app/onboarding">
                 Talk to Scout
               </a>
-              <a className="btn btn-quiet btn-lg" href="#story">
-                See how it works
+              <a className="text-link" href="#story">
+                See how it works <span aria-hidden="true">↓</span>
               </a>
             </div>
             <ul className="hero-proof" aria-label="What makes Scout different">
@@ -198,8 +199,8 @@ export function Landing() {
             <a className="btn btn-primary btn-lg" href="/app/onboarding">
               Talk to Scout
             </a>
-            <a className="btn btn-quiet btn-lg" href="/app/sign-in?demo=1">
-              Try the research demo
+            <a className="text-link" href="/app/sign-in?demo=1">
+              Try the research demo <span aria-hidden="true">→</span>
             </a>
           </div>
         </section>

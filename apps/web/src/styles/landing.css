@@ -4037,7 +4037,24 @@
 .hero-cta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 10px 22px;
+}
+/* One button per view: a second action is a quiet text link, not a second button. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 180ms var(--out);
+}
+.text-link:hover {
+  text-decoration-color: currentColor;
 }
 .closing-cta {
   justify-content: center;
@@ -4069,11 +4086,12 @@
   .hero-copy > * {
     justify-self: start;
   }
+  /* Meera is on her phone: the one action sits under the headline, on the first screen, before the demo. */
   .hero-copy > .madefor { order: 0; }
   .hero-copy > h1 { order: 1; }
-  .hero-stage { order: 2; }
-  .hero-copy > .hero-sub { order: 3; }
-  .hero-copy > .hero-cta { order: 4; }
+  .hero-copy > .hero-cta { order: 2; }
+  .hero-stage { order: 3; }
+  .hero-copy > .hero-sub { order: 4; }
   .hero-copy > .hero-proof { order: 5; }
 }
 
