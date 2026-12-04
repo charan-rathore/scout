@@ -481,6 +481,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 ### 2026-12-02 · ChatGPT · DOC-04 root hierarchy
+
+- Integration verification: both Compose build targets resolve to `deploy/Dockerfile` in `docker compose config`. The combined tree passed Chromium replay smoke against the Vercel build output. The Compose runtime awaits its candidate CI job.
 - Moved the unchanged Dockerfile to deploy/Dockerfile, pointed both Compose targets at it, added root navigation and documentation links. Root Compose, package tooling, agent instructions, plan and submitted PDF remain in place. The root PDF and docs/deck/Scout-Round2-Deck.pdf have the same Git blob; keep the submitted URL until owner confirms it can be retired. No extra configuration directory for a single file, no runtime changes.
 - Inspected main f666437 and active PRs. Candidate CI and independent review pending; direct docker build callers must now use -f deploy/Dockerfile. The supported docker compose up --build command is unchanged.
 
