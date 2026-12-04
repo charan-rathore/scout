@@ -397,3 +397,54 @@ describe("synthesis with no angle: who is advertising", () => {
     expect(synthesise([ad("A"), ad("A"), ad("B"), ad("C")], scope(["fees"])).some((i) => /advertisers/.test(i.text))).toBe(false);
   });
 });
+
+
+it("uses the selected market in the actual discussion request", () => {
+  const { scope } = compileRules(DEMO_1) as CreateInvestigationOp;
+  const india = tregRequest("consumer_discussions", applyPatch(scope, { market: "IN" }));
+  const us = tregRequest("consumer_discussions", applyPatch(scope, { market: "US" }));
+  expect(india.query?.query).toMatch(/ india$/);
+  expect(us.query?.query).toMatch(/ united states$/);
+  expect(us.query?.query).not.toContain("india");
+});
+
+it("does not serve a different project's cached response", async () => {
+  const rw = new Rewind(new MemoryStore());
+  const provider = new ReplayProvider(fixture);
+  const cache = new MemoryResponseCache();
+  for (const projectId of ["tenant-a", "tenant-b"]) {
+    const c = await rw.create(projectId, compileRules(DEMO_1) as CreateInvestigationOp);
+    const run = await rw.startRun(c.investigation.id, 1, "replay");
+    const done = await executePlan({ rewind: rw, provider, projectId, run, scope: c.revision.scope, plan: c.revision.plan, cache });
+    expect(done.stats.externalCalls).toBe(2);
+  }
+  expect(provider.calls).toBe(4);
+});
+
+it("cancelling one identical concurrent run does not abort another", async () => {
+  const rewind = new Rewind(new MemoryStore());
+  const a = await rewind.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+  const b = await rewind.create(P, compileRules(DEMO_1) as CreateInvestigationOp);
+  const runA = await rewind.startRun(a.investigation.id, 1, "replay");
+  const runB = await rewind.startRun(b.investigation.id, 1, "replay");
+  let entered!: () => void;
+  const firstEntered = new Promise<void>(r => { entered = r; });
+  let release!: () => void;
+  const gate = new Promise<void>(r => { release = r; });
+  let calls = 0;
+  const provider: ResearchProvider = { name: "cancel-isolation", mode: "replay", async run(_kind, _scope, signal) {
+    calls++; entered(); await gate;
+    if (signal.aborted) throw new ProviderError("aborted", false);
+    return { evidence: [], externalCalls: 1, costMicroUsd: 0 };
+  } };
+  const ac = new AbortController();
+  const first = executePlan({ rewind, provider, projectId: P, run: runA, scope: a.revision.scope, plan: a.revision.plan.slice(0, 1), signal: ac.signal });
+  await firstEntered;
+  const second = executePlan({ rewind, provider, projectId: P, run: runB, scope: b.revision.scope, plan: b.revision.plan.slice(0, 1) });
+  await new Promise<void>(r => setImmediate(r));
+  ac.abort(); release();
+  const [cancelled, completed] = await Promise.all([first, second]);
+  expect(cancelled.status).toBe("cancelled");
+  expect(completed.status).toBe("completed");
+  expect(calls).toBe(2);
+});

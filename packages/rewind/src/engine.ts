@@ -2,6 +2,8 @@ import {
   CreateInvestigationOp,
   ReviseOp,
   RestoreOp,
+  Said,
+  type SaidInput,
   type Evidence,
   type EvidenceView,
   type ExecutionMode,
@@ -101,7 +103,7 @@ export class Rewind {
     return results.filter((r) => r.ok && !cancelled.has(r.runId));
   }
 
-  async create(projectId: string, rawOp: CreateInvestigationOp, opts: { title?: string; idempotencyKey?: string } = {}) {
+  async create(projectId: string, rawOp: CreateInvestigationOp, opts: { title?: string; idempotencyKey?: string; said?: SaidInput } = {}) {
     const again = await this.replayed(projectId, opts.idempotencyKey);
     if (again) return again;
     const op = CreateInvestigationOp.parse(rawOp);
@@ -134,6 +136,7 @@ export class Rewind {
       summary: summarise(null, scope, plan),
       createdAt: at,
       idempotencyKey: opts.idempotencyKey,
+      ...(opts.said ? { said: Said.parse(opts.said) } : {}),
     };
     await this.store.createInvestigation(investigation, revision);
     return { investigation, revision, replayed: false };
@@ -152,7 +155,7 @@ export class Rewind {
     return Math.max(...revs.map((r) => r.number)) + 1;
   }
 
-  async revise(projectId: string, investigationId: string, rawOp: ReviseOp, idempotencyKey?: string): Promise<CommitResult> {
+  async revise(projectId: string, investigationId: string, rawOp: ReviseOp, idempotencyKey?: string, said?: SaidInput): Promise<CommitResult> {
     const again = await this.replayed(projectId, idempotencyKey);
     if (again) return again;
     const op = ReviseOp.parse(rawOp);
@@ -179,11 +182,11 @@ export class Rewind {
       completed: completedKeys(results),
       previousSources,
     });
-    return this.commit(projectId, investigation, baseRev, next, op, plan, idempotencyKey);
+    return this.commit(projectId, investigation, baseRev, next, op, plan, idempotencyKey, said);
   }
 
   /** Restoring never rewinds history: it commits a new revision with the old scope. */
-  async restore(projectId: string, investigationId: string, rawOp: RestoreOp, idempotencyKey?: string): Promise<CommitResult> {
+  async restore(projectId: string, investigationId: string, rawOp: RestoreOp, idempotencyKey?: string, said?: SaidInput): Promise<CommitResult> {
     const again = await this.replayed(projectId, idempotencyKey);
     if (again) return again;
     const op = RestoreOp.parse(rawOp);
@@ -199,7 +202,7 @@ export class Rewind {
       completed: completedKeys(await this.successfulTaskResults(investigationId)),
       previousSources: new Map(),
     });
-    return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey);
+    return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey, said);
   }
 
   private async commit(
@@ -210,6 +213,7 @@ export class Rewind {
     op: Revision["operation"],
     plan: TaskDecision[],
     idempotencyKey?: string,
+    said?: SaidInput,
   ): Promise<CommitResult> {
     const at = this.stamp();
     const revision: Revision = {
@@ -222,6 +226,7 @@ export class Rewind {
       summary: summarise(baseRev.scope, next, plan, baseRev.plan.map((d) => d.kind)),
       createdAt: at,
       idempotencyKey,
+      ...(said ? { said: Said.parse(said) } : {}),
     };
     if (op.operation === "restore_revision") revision.summary.unshift(`Restored revision ${op.targetRevision}.`);
     try {

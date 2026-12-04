@@ -28,6 +28,10 @@
   --plum: #a8104a;
   --plum-soft: rgba(168, 16, 74, 0.08);
   --white: #fffef9;
+  --black: #000; /* shadows and scrims only */
+  --pure: #fff; /* highlights and sheen only */
+  --stage-shade: #46001c; /* shadows on The Set (rani stage) */
+  --stage-ink: #1d0c13; /* darkest ink on The Set */
 
   /* Type: Newsreader (a warm editorial serif with optical sizes) speaks; Schibsted Grotesk (a newsroom
      grotesk) works; IBM Plex Mono prints receipts; Tiro Devanagari carries Hindi with a typesetter's hand. */
@@ -46,6 +50,9 @@
   --t-2xl: 1.953rem;
   --t-3xl: 2.441rem;
   --t-4xl: clamp(2.6rem, 1.4rem + 4.6vw, 5.4rem);
+  /* Illustration-only sizes: text inside drawn phones and ad cards, never interface copy */
+  --t-micro: 0.7rem;
+  --t-nano: 0.6rem;
 
   /* Motion: entrances ease out, nothing eases in; UI under 300 ms */
   --out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -58,6 +65,8 @@
   --r-card: 14px;
   --r-control: 10px;
   --r-chip: 999px;
+  --r-tiny: 4px; /* bars, ticks, tiny tags */
+  --r-device: 40px; /* phone frames in illustrations only */
 
   --shadow-card: 0 1px 0 rgba(31, 36, 33, 0.04), 0 8px 24px -12px rgba(30, 77, 58, 0.22);
   --shadow-lift: 0 2px 0 rgba(31, 36, 33, 0.04), 0 22px 48px -20px rgba(30, 77, 58, 0.35);
@@ -101,7 +110,7 @@ button {
 :focus-visible {
   outline: none;
   box-shadow: var(--focus);
-  border-radius: 6px;
+  border-radius: var(--r-control);
 }
 ::selection {
   background: var(--haldi-soft);
@@ -138,7 +147,7 @@ button {
 .btn-primary {
   background: var(--ink);
   color: var(--white);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 20px -10px rgba(20, 20, 20, 0.7);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pure) 16%, transparent), 0 8px 20px -10px color-mix(in srgb, var(--ink) 70%, transparent);
 }
 .btn-primary:hover {
   background: #2a2a2a;
@@ -233,4 +242,10 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .bird-look-scan .bird-gaze, .bird-look-scan .bird-bob { animation: none; }
+}
+
+/* Large buttons: the one primary action of a view (hero, closing) */
+.btn-lg {
+  padding: 0.85em 1.35em;
+  font-size: var(--t-md);
 }

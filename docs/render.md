@@ -45,7 +45,7 @@ Two settings can animate shots, and they do not stack. `SCOUT_VIDEO_CLIPS=on` (a
 1. Open a storyboard whose shots all have images. The **Video** section should offer **Approve storyboard**. If it says "Video rendering isn't set up on this server yet" after approving, one of the needs above is missing (usually R2, or the build variable).
 2. Approve, then **Generate video**. Progress moves through "Recording voice-over", "Building scene", "Adding captions and sound", "Finishing". Expect about a minute for a real storyboard (about 5 seconds for the synthetic test).
 3. The video plays in the page. **Download video** saves `scout-reel.mp4`.
-4. One render costs: one voice-over call per shot, and a few CPU-seconds. Nothing else is paid.
+4. A narration-only render calls the voice provider once per shot and uses CPU for assembly. A retry currently synthesizes earlier successful lines again. Optional music or motion can add separate provider charges.
 
 ## If something goes wrong
 
@@ -62,7 +62,7 @@ Function logs (Vercel → Logs, filter `Video render failed`) hold the underlyin
 
 ## Running it on your machine
 
-Install ffmpeg with the `subtitles` filter (`brew install ffmpeg`), start the API as in `docs/storyboard-media.md` with image generation on, and the same buttons work. With no database, reels are kept in memory and disappear on restart. Set `FFMPEG_BIN` to use a specific binary. In replay mode with no voice provider, the video has silent audio and says nothing about it being real narration.
+Install ffmpeg with the `subtitles` filter (`brew install ffmpeg`), start the API as in `docs/storyboard-media.md` with image generation on, and the same buttons work. With no database, reels are kept in memory and disappear on restart. Set `FFMPEG_BIN` to use a specific binary. In replay mode with no voice provider, the completed job explicitly labels how many shots have silent narration. For a live reel, a missing voice, empty provider response, or audio that FFmpeg cannot decode fails the job before the reel is uploaded.
 
 ## What is not verified yet
 

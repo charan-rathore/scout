@@ -50,6 +50,11 @@ describe("API: the full demo journey (replay mode)", () => {
     const v2 = await settle(app, id, 2);
     expect(v2.revision.summary).toContain("Customer research retained.");
     expect(v2.run!.stats.externalCalls).toBe(2);
+    // every revision keeps the words that made it (VGIT-01)
+    expect(v2.revisions.map((r) => r.said?.text)).toEqual([
+      "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.",
+      "Actually, focus on products below ₹500, but keep the earlier customer research.",
+    ]);
     const sunveil = v2.evidence.find((e) => e.attributes.brand === "Sunveil" && e.taskKind === "comparable_ads");
     expect(sunveil?.applicability).toBe("excluded");
     expect(v2.insights.length).toBeGreaterThan(0);

@@ -7,6 +7,7 @@ services:
   api:
     build:
       context: .
+      dockerfile: deploy/Dockerfile
       target: api
     environment:
       SCOUT_MODE: ${SCOUT_MODE:-replay}
@@ -52,6 +53,7 @@ services:
   web:
     build:
       context: .
+      dockerfile: deploy/Dockerfile
       target: web
     depends_on:
       api:

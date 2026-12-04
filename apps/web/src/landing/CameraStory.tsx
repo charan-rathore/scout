@@ -42,21 +42,22 @@ const KEYS: Key[] = [
   { x: 450, y: 60, z: 1.05, title: "Say it", line: "She holds one key and says it in Hinglish, the way she'd tell her cousin. No prompt to write." },
   { x: 1010, y: -160, z: 0.78, title: "Scout searches", line: "Similar block-print ads and what buyers actually say, inside the budget she set. Every card keeps its source." },
   { x: 1500, y: -205, z: 0.72, title: "Change your mind", line: "Next morning: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again." },
-  { x: 2545, y: 10, z: 1.02, title: "Take it with you", line: "By 11, she walks into the shoot with a brief where every line points to its proof." },
+  { x: 2545, y: 10, z: 1.02, title: "Get the reel", line: "By 11, she has a brief, a storyboard and a 30-second reel, and every line points to its proof." },
 ];
 
 /** The receipt Scout prints as the story plays: the skater rides the paper it is printing. */
 const TAPE: Array<[string, string]> = [
   ["SCOUT · RECEIPT", "9:40 PM"],
   ["HEARD", "HINGLISH · 1 SENTENCE"],
-  ["SEARCH 1 · AD LIBRARY", "$0.0011"],
-  ["SEARCH 2 · REDDIT", "$0.0019"],
-  ["SEARCH 3 · AMAZON.IN", "$0.0135"],
+  ["SEARCH 1 · AD LIBRARY", "3 RIVAL ADS"],
+  ["SEARCH 2 · REDDIT", "2 BUYER POSTS"],
+  ["SEARCH 3 · AMAZON.IN", "1 PRICE"],
   ["₹1,299", "VERIFIED"],
   ["5 OF 8 BUYERS", "DOUBT HAND BLOCK"],
   ["REVISION 2 · ≤ ₹1,500", "1 REUSED"],
   ["2 ADS SET ASIDE", "STILL IN HISTORY"],
   ["BRIEF", "9 SOURCES"],
+  ["REEL", "30 S · READY TO POST"],
   ["EVERY LINE SOURCED", "✶ THANK YOU ✶"],
 ];
 /**

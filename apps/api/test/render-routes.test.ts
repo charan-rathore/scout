@@ -22,7 +22,7 @@ const board = Storyboard.parse({
 });
 const output = (): RenderResult => ({ reel: Buffer.from("....ftypmp42 reel"), poster: Buffer.from("poster"), durationSeconds: 30 });
 
-async function make(opts: { shots?: number[]; render?: NonNullable<Parameters<typeof buildApp>[0]["render"]> } = {}) {
+async function make(opts: { shots?: number[]; background?: (work: Promise<unknown>) => void; render?: NonNullable<Parameters<typeof buildApp>[0]["render"]> } = {}) {
   const storyboards = new MemoryStoryboards();
   await storyboards.put(board);
   const images = new MemoryStoryboardImages();
@@ -34,7 +34,7 @@ async function make(opts: { shots?: number[]; render?: NonNullable<Parameters<ty
   const app = await buildApp({
     rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
     provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
-    storyboards, storyboardImages: images, render: { objects, tools, renderer: async () => output(), ...opts.render },
+    storyboards, storyboardImages: images, background: opts.background, render: { objects, tools, renderer: async () => output(), ...opts.render },
   });
   return { app, objects };
 }
@@ -166,11 +166,41 @@ describe("rendering an approved storyboard", () => {
         const job = await settled(app, (await post(app, "/render")).json().job.id);
         expect(job.status).toBe(expected);
         if (expected === "failed") expect(job.error).toMatch(/Voice-over needs the AI/);
+        else expect(job.step).toMatch(/Replay.*silent/i);
       } finally {
         await app.close();
       }
     }
     expect(voices).toEqual([null]);
+  });
+
+  it("fails without uploading on partial narration failure and retries in a new job", async () => {
+    const speak = vi.fn()
+      .mockResolvedValueOnce({ bytes: Buffer.from("audio") })
+      .mockResolvedValueOnce({ bytes: Buffer.alloc(0) })
+      .mockRejectedValueOnce(new Error("private provider response"))
+      .mockResolvedValue({ bytes: Buffer.from("audio") });
+    const { app, objects } = await make({ render: { speak, renderer: async (input) => {
+      for (const shot of input.board.shots) await input.voice(shot.voiceover, input.board.language);
+      return output();
+    } } });
+    const put = vi.spyOn(objects, "put");
+    try {
+      await post(app, "/approve");
+      const first = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(first).toMatchObject({ status: "failed", error: expect.stringMatching(/empty voice-over/i) });
+      expect(put).not.toHaveBeenCalled();
+      const second = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(second).toMatchObject({ status: "failed", error: expect.stringMatching(/voice-over provider/i) });
+      expect(put).not.toHaveBeenCalled();
+      const third = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(new Set([first.id, second.id, third.id]).size).toBe(3);
+      expect(third.status).toBe("done");
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(speak.mock.calls).toEqual(Array.from({ length: 6 }, () => ["चाय", "hi-IN"]));
+    } finally {
+      await app.close();
+    }
   });
 
   it("marks a render that stopped reporting as interrupted so it can be retried", async () => {
@@ -186,6 +216,41 @@ describe("rendering an approved storyboard", () => {
       await app.close();
     }
   });
+  it("keeps a timed-out render failed when the old worker finishes after its retry", async () => {
+    const work: Promise<unknown>[] = [];
+    let finishFirst!: (result: RenderResult) => void;
+    const first = new Promise<RenderResult>((resolve) => { finishFirst = resolve; });
+    let attempts = 0;
+    const { app, objects } = await make({
+      background: (task) => { work.push(task); },
+      render: { renderer: () => attempts++ === 0 ? first : Promise.resolve(output()) },
+    });
+    try {
+      await post(app, "/approve");
+      const id = (await post(app, "/render")).json().job.id;
+      await vi.waitFor(() => expect(attempts).toBe(1));
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 4 * 60_000);
+      expect((await get(app, `/render/${id}`)).json().job.status).toBe("failed");
+
+      const retry = await post(app, "/render");
+      expect(retry.statusCode).toBe(202);
+      const retryId = retry.json().job.id;
+      await Promise.all(work.slice(1));
+      finishFirst(output());
+      await Promise.all(work);
+      expect((await get(app, `/render/${id}`)).json().job.status).toBe("failed");
+      expect((await get(app, `/render/${id}/file/reel.mp4`)).statusCode).toBe(404);
+      expect((await get(app, `/render/${retryId}`)).json().job.status).toBe("done");
+      expect(objects.objects.size).toBe(2);
+      expect([...objects.objects.keys()].every((key) => key.includes(`/${retryId}/`))).toBe(true);
+    } finally {
+      finishFirst(output());
+      await Promise.all(work);
+      await app.close();
+    }
+  });
+
 });
 
 describe("render jobs in SQL", () => {
@@ -201,10 +266,13 @@ describe("render jobs in SQL", () => {
       const approved = await renders.approve(key);
       expect(await renders.approve(key)).toBe(approved);
 
-      const { job, created } = await renders.create(key);
+      const unlimited = { perProjectPerDay: 0, perDay: 0 };
+      const admission = await renders.create(key, unlimited);
+      if (!("job" in admission)) throw new Error("Unexpected exhausted quota");
+      const { job, created } = admission;
       expect(created).toBe(true);
-      const again = await renders.create(key);
-      expect([again.created, again.job.id]).toEqual([false, job.id]);
+      const full = { perProjectPerDay: 1, perDay: 1 };
+      expect(await renders.create(key, full)).toMatchObject({ created: false, job: { id: job.id } });
       expect(await renders.get("project-b", job.id)).toBeNull();
       expect(await renders.start(job.id)).toBe(true);
       expect(await renders.start(job.id)).toBe(false);
@@ -214,15 +282,61 @@ describe("render jobs in SQL", () => {
       await renders.fail(job.id, "late failure is ignored");
       expect(await renders.latest(key)).toMatchObject({ status: "done", reelKey: "r.mp4", posterKey: "p.jpg", durationSeconds: 31.5, error: null });
 
-      const retry = await renders.create(key);
-      expect(retry.created).toBe(true);
-      await renders.fail(retry.job.id, "nope");
-      expect((await renders.latest(key))?.status).toBe("failed");
-      await renders.create({ projectId: "project-b", storyboardId: "sb-9" });
-      expect([await renders.countToday("project-a"), await renders.countToday()]).toEqual([2, 3]);
+      expect(await renders.create(key, full)).toMatchObject({ created: false, job: { id: job.id } });
+
+      const retryKey = { ...key, storyboardId: "sb-2" };
+      const firstTry = await renders.create(retryKey, unlimited);
+      if (!("job" in firstTry)) throw new Error("Unexpected exhausted quota");
+      await renders.fail(firstTry.job.id, "nope");
+      expect((await renders.latest(retryKey))?.status).toBe("failed");
+      expect(await renders.create(retryKey, full)).toEqual({ limit: "workspace" });
+
+      // A separate repository instance must take the same global lock.
+      const other = new SqlRenders(db);
+      await other.approvedAt(key);
+      const remaining = { perProjectPerDay: 0, perDay: 3 };
+      const results = await Promise.all([
+        renders.create(retryKey, remaining),
+        other.create({ projectId: "project-b", storyboardId: "sb-9" }, remaining),
+      ]);
+      expect(results.filter((result) => "job" in result && result.created)).toHaveLength(1);
+      expect(results).toContainEqual({ limit: "global" });
+      expect(await renders.countToday()).toBe(3);
       expect(await new MemoryRenders().countToday()).toBe(0);
     } finally {
       await lite.close();
+    }
+  });
+});
+
+
+describe.each(["memory", "sql"] as const)("render terminal transitions in %s", (kind) => {
+  it("does not expire a job whose heartbeat is newer than the cutoff", async () => {
+    const lite = kind === "sql" ? new PGlite() : undefined;
+    try {
+      const db = lite ? pgliteClient(lite as never) : undefined;
+      if (db) {
+        await db.query("create table projects (id text primary key)");
+        await db.query("insert into projects values ('project-a')");
+      }
+      const renders = db ? new SqlRenders(db) : new MemoryRenders();
+      const { app } = await make({ render: { renders, renderer: () => new Promise<RenderResult>(() => undefined) } });
+      try {
+        await post(app, "/approve");
+        const id = (await post(app, "/render")).json().job.id;
+        await vi.waitFor(async () => expect((await renders.get("project-a", id))?.status).toBe("running"));
+        await renders.progress(id, "Fresh heartbeat", 50);
+        await renders.fail(id, "Expired", new Date(0).toISOString());
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "running", step: "Fresh heartbeat" });
+        await renders.fail(id, "Expired", new Date("2100-01-01").toISOString());
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "failed", error: "Expired" });
+        expect(await renders.complete(id, { reelKey: "r", posterKey: "p", durationSeconds: 30 })).toBe(false);
+        expect(await renders.get("project-a", id)).toMatchObject({ status: "failed", reelKey: null, posterKey: null, error: "Expired" });
+      } finally {
+        await app.close();
+      }
+    } finally {
+      await lite?.close();
     }
   });
 });
