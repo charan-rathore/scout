@@ -505,11 +505,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
-### 2026-12-04 · Codex · Scout V2 MCP and B2B outreach roadmap
+### 2026-12-04 · Codex · Scout V2 MCP, B2B outreach and mobile roadmap
 
 - Expanded the Scout V2 plan with the Claude and ChatGPT connector and a customer-run workflow for finding nearby B2B prospects, approving a campaign, and calling eligible contacts through the customer's voice agent.
 - MCP-01 remains `todo`. The V2 backlog proposes simulated customer outreach first, followed by a live pilot after the existing telephony requirements are met.
-- Verified roadmap links, backlog rows and `git diff --check`. The local dependency cache was incomplete, so `pnpm check` could not run. Connector and calling implementation are proposed.
+- Added an iOS and Android chat-and-voice app pilot with USB installs, optional Google Play distribution and ongoing customer UI refinement. The V2 backlog defines physical-device acceptance checks.
+- Verified roadmap links, backlog rows, platform distribution references and `git diff --check`. The local dependency cache was incomplete, so `pnpm check` could not run locally. Connector, calling and mobile app implementation remain proposed.
 
 ### 2026-12-04 · Codex · Integrate the open Scout changes
 

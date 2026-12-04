@@ -10,7 +10,7 @@ Scout is an AI growth team for local businesses. Owners speak in their preferred
 
 Four surfaces share a common business profile and agent runtime:
 
-- **Scout Voice:** customer-facing conversational interface, including web microphone and phone.
+- **Scout Voice:** customer-facing chat and voice across web, phone and the proposed [iOS and Android app](#41-ios-and-android-app).
 - **Scout Admin:** internal lead discovery, CRM, outreach eligibility, campaigns, onboarding, customer operations and costs.
 - **Scout Growth:** website, brand, research, creative production, social publishing, measurement and customer-run B2B outreach.
 - **Scout Intelligence:** model routing, memory, typed action planning, post-training and evaluation (Scout Brain, Scout Gym, ScoutBench).
@@ -89,11 +89,25 @@ Convert an interested lead into a customer workspace only after identity and aut
 
 ## 4. Scout Voice: the owner experience
 
-Home screen: one prominent microphone, text fallback, transcript, Scout response, active task status and compact result/action cards. Progressive disclosure: business facts, website preview, reel/post preview, recent approvals and Rewind history. Mobile-first; low bandwidth; web and phone share project-scoped state. No obligatory admin-like dashboard for customers.
+The customer home is one conversation with a prominent microphone, a text composer, a transcript, Scout's responses and compact results. Show previews, confirmations and undo in the conversation when they apply. Keep business facts, approvals and Rewind history available on demand. Design for low bandwidth and share project-scoped state across web, phone and the mobile app.
 
 Example requests: “Meri bakery ki website bana do”; “Kal ke liye Kannada mein ek post banao”; “500 se kam wali offer hatao”; “Pehle wala design wapas lao”; “Is hafte kitni inquiries aayi?”
 
 Implement language detection and code mixing, interruption/barge-in, clarification and read-back of dates/prices, resume after disconnect, partial STT handling, bounded timeout and retries. Prefer existing Sarvam STT/TTS, Wispr Flow and Bolna. Verify provider capabilities and latency with real consenting speakers. Do not infer approval from tone/prosody. The existing typed action registry/voice-memory design is the basis for screen action, undo and revision history, not an instruction to click pixels autonomously.
+
+### 4.1 iOS and Android app
+
+Start with a single chat-and-voice screen. Tap the microphone to speak, hear Scout's reply, and switch to typing in the same thread. Show when Scout is listening, working or speaking, and provide a stop control. Keep sign-in, workspace selection and microphone permissions as short supporting flows. Reuse Scout's authentication, conversation state and action approvals so a customer can resume the same work on mobile or web. Choose the app framework after a short voice spike on both platforms.
+
+- **iOS pilot.** Connect an iPhone to a Mac by USB and install a development-signed build from Xcode. Document signing, pairing and Developer Mode for the devices used in the pilot. [Apple's physical-device guide](https://developer.apple.com/documentation/Xcode/running-your-app-on-simulated-or-physical-devices) · [Apple's Developer Mode guide](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
+- **Android pilot.** Install a signed APK over USB using Android Studio or `adb` with USB debugging enabled on the test phone. Keep this cable install as a supported fallback for the pilot. [Android's hardware-device guide](https://developer.android.com/studio/run/device.html) · [ADB documentation](https://developer.android.com/tools/adb)
+- **Optional Google Play release.** Try internal testing with a signed Android App Bundle if Play Console access is available. Consider public release after meeting the account's testing and production-access requirements, completing the store privacy information and getting owner approval. [Google Play release guide](https://support.google.com/googleplay/android-developer/answer/9859348) · [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465)
+
+On one physical device per platform, verify installation, sign-in, a spoken request and reply, interruption, typed fallback when microphone access is denied, and reconnect without duplicate turns. Verify that a reopened conversation retains the transcript and that previews and approvals are usable in the thread.
+
+### 4.2 Customer UI refinement
+
+Improve the shared chat and voice experience on web, iOS and Android through small iterations. Follow the [Scout design system](design-system.md) and prioritize a reachable microphone, readable transcripts, clear progress and error recovery, and accessible preview and approval controls. Check small-screen keyboard behavior, screen readers and reduced motion. Use device tests and owner feedback to decide which tasks deserve dedicated screens over time.
 
 ## 5. Scout Growth: services delivered to customers
 
@@ -207,8 +221,11 @@ Use consistent typed errors, cursor pagination, idempotency key on mutating oper
 | V2-LEAD-02 | P0 product | Search jobs/table | Cursor, dedupe, budget, filters, cancellation, export; LEAD-01 |
 | V2-LEAD-03 | P0 product | Website audit/scoring | Unknown vs missing distinct, manually checked pilot sample, source/score explanations; LEAD-02 |
 | V2-CRM-01 | P0 product | Lifecycle/eligibility | Independent status fields, source of opt-in, suppression and expiry; ADMIN-01 |
-| V2-VOICE-01 | P0 product | Clean customer voice UI | Mobile end-to-end, transcript, result preview, fallback and undo; preserve existing flows |
+| V2-VOICE-01 | P0 product | Customer chat and voice on the web | Complete the conversation on mobile web with transcript, result preview, typed fallback and undo; preserve existing flows |
 | V2-MEM-01 | P0 product | Voice event log/action registry | Confirmed facts, restore, dependencies, stale result rejection; reuse existing VMEM/AGENT design |
+| V2-MOBILE-01 | P1 product | iOS and Android app pilot | Repeatable cable install on a physical iPhone and Android phone. Verify voice reply, interruption, typed fallback, reconnect and conversation resume. V2-VOICE-01, V2-MEM-01 |
+| V2-MOBILE-02 | P2 optional | Google Play distribution | Verify Android App Bundle install through internal testing. Consider public release after applicable account requirements and owner approval. V2-MOBILE-01 |
+| V2-UI-01 | P1 product | Customer UI refinement | Review the web and app conversation on small screens with keyboard, screen reader and reduced motion. Prioritize fixes and additional screens based on observed tasks. V2-VOICE-01; add device coverage with V2-MOBILE-01 |
 | V2-SITE-01 | P0 product | Website draft renderer | Validated SiteSpec, accessible preview, no generated arbitrary scripts; verified business profile |
 | V2-DEMO-01 | P1 product | Private demo + onboarding conversion | Owner-authorized share, verified facts, no public launch, cap spend; LEAD-03, CRM-01, SITE-01 |
 | V2-CALL-01 | P0 product | Simulated voice sales agent | Disclosure, stop/opt-out, handoff, no false promises, typed dispositions; CRM-01 |
@@ -248,6 +265,7 @@ Private demos, owner-authorized onboarding, website publishing, Instagram OAuth/
 
 - **MCP.** Run the investigation-to-brief journey in Claude and ChatGPT against a replay workspace before enabling access to customer workspaces.
 - **B2B outbound.** Pilot customer prospect search and simulated calls after shared discovery and calling controls are ready. Use a small approved contact list for the first live pilot once customer routing and eligibility are verified.
+- **Mobile app.** Start the chat-and-voice pilot with cable installs on iOS and Android. Use device feedback to refine the customer UI, then evaluate Google Play testing for Android.
 
 ## 10. Credits and budget
 
