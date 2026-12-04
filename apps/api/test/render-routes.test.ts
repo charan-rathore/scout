@@ -166,11 +166,41 @@ describe("rendering an approved storyboard", () => {
         const job = await settled(app, (await post(app, "/render")).json().job.id);
         expect(job.status).toBe(expected);
         if (expected === "failed") expect(job.error).toMatch(/Voice-over needs the AI/);
+        else expect(job.step).toMatch(/Replay.*silent/i);
       } finally {
         await app.close();
       }
     }
     expect(voices).toEqual([null]);
+  });
+
+  it("fails without uploading on partial narration failure and retries in a new job", async () => {
+    const speak = vi.fn()
+      .mockResolvedValueOnce({ bytes: Buffer.from("audio") })
+      .mockResolvedValueOnce({ bytes: Buffer.alloc(0) })
+      .mockRejectedValueOnce(new Error("private provider response"))
+      .mockResolvedValue({ bytes: Buffer.from("audio") });
+    const { app, objects } = await make({ render: { speak, renderer: async (input) => {
+      for (const shot of input.board.shots) await input.voice(shot.voiceover, input.board.language);
+      return output();
+    } } });
+    const put = vi.spyOn(objects, "put");
+    try {
+      await post(app, "/approve");
+      const first = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(first).toMatchObject({ status: "failed", error: expect.stringMatching(/empty voice-over/i) });
+      expect(put).not.toHaveBeenCalled();
+      const second = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(second).toMatchObject({ status: "failed", error: expect.stringMatching(/voice-over provider/i) });
+      expect(put).not.toHaveBeenCalled();
+      const third = await settled(app, (await post(app, "/render")).json().job.id);
+      expect(new Set([first.id, second.id, third.id]).size).toBe(3);
+      expect(third.status).toBe("done");
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(speak.mock.calls).toEqual(Array.from({ length: 6 }, () => ["चाय", "hi-IN"]));
+    } finally {
+      await app.close();
+    }
   });
 
   it("marks a render that stopped reporting as interrupted so it can be retried", async () => {

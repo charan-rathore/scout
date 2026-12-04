@@ -177,12 +177,21 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
           if (clip) clips.set(shot.n, { bytes: clip.bytes });
         }
       }
+      let silentShots = 0;
       const result = await (o.renderer ?? renderReel)({
         board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft),
         async voice(text, language) {
-          const voice = await o.speak?.(text, language);
-          if (voice) return voice;
-          if (o.silentVoice) return null;
+          const voice = await o.speak?.(text, language).catch(() => {
+            throw new RenderError("The voice-over provider failed. Try rendering again.");
+          });
+          if (voice) {
+            if (!voice.bytes.length) throw new RenderError("The provider returned an empty voice-over. Try rendering again.");
+            return voice;
+          }
+          if (o.silentVoice) {
+            silentShots += 1;
+            return null;
+          }
           throw new RenderError("Voice-over needs the AI (a Sarvam key, or the Scout cloud), and it isn’t available right now.");
         },
         onProgress: (step, percent) => o.renders.progress(job.id, step, percent),
@@ -192,7 +201,10 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
       await o.renders.complete(job.id, {
         reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds,
-        note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).` : undefined,
+        note: [
+          silentShots && `Replay: ${silentShots} of ${sb.shots.length} shots have silent narration.`,
+          counts.fallbacks && `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).`,
+        ].filter(Boolean).join(" ") || undefined,
       });
     } catch (error) {
       if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
