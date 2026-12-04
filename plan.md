@@ -482,6 +482,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-02 · Codex · Terminal render state (RENDER-03)
 
+- Integration verification: the combined Scout tree passed all 507 Vitest tests after resolving its render-route overlap with #97. Late completion rejection, cleanup, and replay narration receipts coexist. This branch still needs candidate CI and the base merge after #97 lands.
+
 - Reproduced on `f666437`: a render expired during polling, its retry finished, and then the first worker changed the old failed job to done. A newer heartbeat also could not protect a job when a poll carried an older observation.
 - Made failure check the current heartbeat and completion update only running jobs. Clean up a late worker's output when storage definitely rejected its receipt. Preserve uploaded objects on an uncertain database result, since the commit may already have succeeded.
 - Verified: three regressions fail on base and pass on the candidate, including memory and SQL cutoff checks and keyless retry through HTTP. Linux `pnpm check` (463 tests) and replay pass. No production or live provider test. Next: independent review.
