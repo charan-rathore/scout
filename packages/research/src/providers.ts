@@ -29,7 +29,11 @@ export class ProviderError extends Error {
 export function queriesFor(kind: TaskKind, scope: Scope): string {
   const angle = scope.topics[0] ?? "";
   if (kind === "comparable_ads") return `${scope.category} ${angle}`.trim();
-  if (kind === "consumer_discussions") return `${scope.category} ${angle} india`.trim();
+  if (kind === "consumer_discussions") {
+    const market = scope.market.toUpperCase();
+    const region = new Intl.DisplayNames(["en"], { type: "region", fallback: "code" }).of(market) ?? market;
+    return `${scope.category} ${angle} ${region.toLowerCase()}`.replace(/\s+/g, " ").trim();
+  }
   return `${scope.category} ${angle}`.trim();
 }
 

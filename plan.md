@@ -216,6 +216,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
 | DOC-04 | P1 | Root hierarchy: colocate container recipe and document module boundaries | ChatGPT | | review | Compose path unchanged; packaged and Compose CI; retain submission and agent paths |
+| PROV-06 | P0 | respect discussion research market | ChatGPT | | review | Regression tests included; CI pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -547,6 +548,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Added the requested standalone [Scout 2.0 proposal](docs/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
 - Linked the proposal from the living plan and documentation index. Existing task owners and implementation statuses are unchanged; reconcile proposed V2 IDs with existing tasks before claiming implementation work. Competition and commercial funding remain separate.
 - Verification: documentation-only; checked roadmap content and repository references. No runtime changes, external API calls, training, publishing or outreach performed. Local `pnpm check` and demo replay not run in the connector; CI and independent review pending.
+
+### 2026-12-03 · ChatGPT · PROV-06
+- Discussion query was hardcoded to India regardless of scope.market. Derive the market wording from the region code; test India and US through actual request construction. This does not prove a provider's results are geographically representative.
+- Candidate regression tests committed; CI and independent review pending. No production or paid calls.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
