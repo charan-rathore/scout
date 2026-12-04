@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.6.0";
+export const CONTRACTS_VERSION = "0.7.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -209,6 +209,16 @@ export const TaskDecision = z.object({
 });
 export type TaskDecision = z.infer<typeof TaskDecision>;
 
+/** The exact words that made a revision: the commit message of "GitHub for what you said" (added in 0.7.0). */
+export const SpokenChannel = z.enum(["browser", "wispr", "phone", "keyboard", "unknown"]);
+export const Said = z.object({
+  text: z.string().min(1).max(2000),
+  lang: z.string().max(16).optional(),
+  channel: SpokenChannel.default("unknown"),
+});
+export type Said = z.infer<typeof Said>;
+export type SaidInput = z.input<typeof Said>;
+
 export const Revision = z.object({
   investigationId: Id,
   number: z.number().int().positive(),
@@ -220,6 +230,8 @@ export const Revision = z.object({
   summary: z.array(z.string()),
   createdAt: z.string(),
   idempotencyKey: z.string().optional(),
+  /** What the person said, verbatim, when this revision was made. Absent for revisions made before 0.7.0 and for button restores. */
+  said: Said.optional(),
 });
 export type Revision = z.infer<typeof Revision>;
 
@@ -296,6 +308,8 @@ export const InstructionInput = z.object({
   idempotencyKey: z.string().min(8).max(80),
   /** The user's own cap on provider calls for the run this instruction starts. The server cap still applies. */
   budget: z.object({ maxCalls: z.number().int().min(1).max(20) }).optional(),
+  /** How the words arrived, kept with the revision (0.7.0). */
+  channel: SpokenChannel.optional(),
 });
 export type InstructionInput = z.infer<typeof InstructionInput>;
 
@@ -321,7 +335,7 @@ export type EvidenceView = z.infer<typeof EvidenceView>;
 export const InvestigationView = z.object({
   investigation: Investigation,
   revision: Revision,
-  revisions: z.array(Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true })),
+  revisions: z.array(Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true })),
   run: Run.optional(),
   evidence: z.array(EvidenceView),
   insights: z.array(
