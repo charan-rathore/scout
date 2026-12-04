@@ -7,6 +7,7 @@
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
 **Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/handoff.md](docs/handoff.md).**
+**Proposed Scout 2.0 roadmap:** [docs/scout-v2-plan.md](docs/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs require reconciliation with §8 before implementation; this living plan remains the status authority.
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
 ---
@@ -210,6 +211,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
@@ -537,6 +539,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Reproduced on `f666437`: a render expired during polling, its retry finished, and then the first worker changed the old failed job to done. A newer heartbeat also could not protect a job when a poll carried an older observation.
 - Made failure check the current heartbeat and completion update only running jobs. Clean up a late worker's output when storage definitely rejected its receipt. Preserve uploaded objects on an uncertain database result, since the commit may already have succeeded.
 - Verified: three regressions fail on base and pass on the candidate, including memory and SQL cutoff checks and keyless retry through HTTP. Linux `pnpm check` (463 tests) and replay pass. No production or live provider test. Next: independent review.
+
+### 2026-12-03 · ChatGPT · Scout 2.0 roadmap (DOCS-13)
+
+- Added [visual companion](docs/scout-v2-visuals.md) with Mermaid architecture, acquisition and training flows, static dashboard and voice wireframes, reward and credit charts, and delivery sequence. All are proposals or illustrative data; no UI code or live metrics added. GitHub rendering not yet visually verified.
+
+- Added the requested standalone [Scout 2.0 proposal](docs/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
+- Linked the proposal from the living plan and documentation index. Existing task owners and implementation statuses are unchanged; reconcile proposed V2 IDs with existing tasks before claiming implementation work. Competition and commercial funding remain separate.
+- Verification: documentation-only; checked roadmap content and repository references. No runtime changes, external API calls, training, publishing or outreach performed. Local `pnpm check` and demo replay not run in the connector; CI and independent review pending.
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
