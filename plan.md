@@ -511,6 +511,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Verified schema parsing for old and new payloads and ran `pnpm typecheck`. No database migration, spoken-history persistence or live provider was exercised in this change.
 
 ### 2026-12-02 · ChatGPT · CAP-02 URL capture robustness
+
+- PR #96 verification preserved bare host URLs with an explicit port followed by a query or fragment. Both new cases reproduced the regression and all 13 capture tests passed after the fix. No URL was fetched.
 - Regression-first commit 6d95c43 covers malformed percent escapes, credential-bearing/unsupported URLs and explicit YouTube time formats. Fix safely decodes slugs, rejects non-web schemes/userinfo and parses numeric or h/m/s timestamps. No remote fetch or automatic tab capture introduced.
 - Candidate CI pending; no production calls or deployment. References: MDN URL API and YouTube embedded-player start parameter. Follow-on EXT-01/CAP-01 remain separate.
 

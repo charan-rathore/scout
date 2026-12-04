@@ -19,6 +19,10 @@ describe("linkSnapshot", () => {
 });
 
 describe("capture URL robustness", () => {
+  it.each(["?t=3", "#details"])("accepts a bare host and port before %s", (suffix) => {
+    expect(linkSnapshot(`example.com:8443${suffix}`)?.url).toBe(`https://example.com:8443/${suffix}`);
+  });
+
   it("does not throw on malformed percent-encoded slugs", () => {
     const capture = linkSnapshot("https://example.com/summer-sale%ZZ");
     expect(capture?.url).toBe("https://example.com/summer-sale%ZZ");
