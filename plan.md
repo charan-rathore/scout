@@ -278,6 +278,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | EXEC-02 | P0 | Report evidence publication failures instead of false completion | ChatGPT | EXEC-01 | review | Fault injection on MemoryStore and PGlite; failure/partial run, unaffected evidence and no repeat paid call |
 | EXEC-03 | P0 | Preserve only successfully completed evidence sources | ChatGPT | EXEC-02 | review | Regression cases for failed previous call and repeatedly preserved key |
+| EXEC-04 | P0 | Isolate research cache and cancellation per project/run | ChatGPT | EXEC-02 | review | Cache isolation and concurrent cancellation regressions |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
@@ -563,6 +564,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-03 · ChatGPT · EXEC-03
 - Preserve only a completed previous key, including when scope changed in an earlier revision. Candidate regressions included; CI pending. No provider calls.
+
+
+### 2026-12-03 · ChatGPT · EXEC-04
+- Scoped executor cache keys by project; limited pending promise sharing to the current execution so another run's cancellation or budget cannot govern it. Old SQL cache entries will miss until repopulated/expired. Concurrent identical runs may pay separately; completed cache reuse remains. CI pending; no live calls.
 
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)

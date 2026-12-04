@@ -22,7 +22,7 @@ export interface ResponseCache {
   set(key: string, value: ProviderCallResult, kind?: TaskKind): void | Promise<void>;
 }
 
-/** In-process TTL cache keyed by provider + task cache key (which already encodes the scope fields). */
+/** In-process TTL cache keyed by provider + task cache key + project. */
 export class MemoryResponseCache implements ResponseCache {
   private m = new Map<string, { v: ProviderCallResult; exp: number }>();
   constructor(private ttlMs?: number) {}
@@ -50,8 +50,6 @@ export interface ExecuteInput {
   signal?: AbortSignal;
 }
 
-const inflight = new Map<string, Promise<ProviderCallResult>>();
-
 /**
  * Bounded executor. Runs only the tasks the plan marks "run", concurrently,
  * under a call/cost budget, with timeouts and bounded retries. Publishes results
@@ -61,6 +59,8 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
   const budget = input.budget ?? DEFAULT_BUDGET;
   const { rewind, provider, run, scope } = input;
   const started = Date.now();
+  // A provider attempt belongs to this run's cancellation and budget.
+  const inflight = new Map<string, Promise<ProviderCallResult>>();
   let seq = 0;
   const stats: RunStats = {
     externalCalls: 0,
@@ -88,7 +88,7 @@ export async function executePlan(input: ExecuteInput): Promise<Run> {
   const cancelled = () => input.signal?.aborted === true;
 
   const attempt = async (kind: TaskKind, cacheKey: string): Promise<ProviderCallResult> => {
-    const key = `${provider.name}|${cacheKey}`;
+    const key = `${provider.name}|${cacheKey}|${input.projectId}`;
     try {
       const cached = await input.cache?.get(key);
       if (cached) {
