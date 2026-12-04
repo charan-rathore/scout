@@ -1,0 +1,20 @@
+# Scout
+
+> Bolo. Scout banayega. A voice marketing agent for small shops in India. The owner says what they want in Hindi, English or both; Scout learns the shop, studies what customers and rival shops are saying, and hands back a brief, a storyboard and a short reel in which every claim links to its source.
+
+Scout was built for the Scaler × Wispr Flow "Build for Bharat" hackathon.
+
+## What it does
+- Listens: the owner talks about the shop and the ad they want, in their own language.
+- Learns the shop from its website, its Google Maps listing and a three-minute phone call.
+- Researches the market: rival ads (Meta Ad Library), buyer posts (Reddit) and prices (Amazon.in), each kept as a receipt with its link.
+- Hands back a brief, a storyboard and a 30-second, 9:16 reel; the owner can change their mind and Scout shows what changed and why.
+- Says "needs a check" instead of guessing when a price or claim cannot be verified.
+
+## Pages
+- [Home](https://scout-cloud.vercel.app/): the story, a demo, receipts, who it is for, the roadmap.
+- [Under the hood](https://scout-cloud.vercel.app/how): the live architecture and per-call provider costs.
+- [Demo workspace](https://scout-cloud.vercel.app/app/sign-in?demo=1): a real business set up in Scout, read-only, no account needed.
+
+## Source
+- [GitHub](https://github.com/charan-rathore/scout)
