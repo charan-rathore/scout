@@ -583,6 +583,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 
 ### 2026-12-03 · ChatGPT · ONB-10
+
+- PR #106 verification found that malformed comma groups still produced prices. Validate grouping before removing separators. All 20 proposal tests passed, including three new cases that failed before the fix and a control for valid Indian and western grouping. No live model was called.
 - Whitespace/currency-only strings coerced to zero; hex/exponent and internal currency fragments could become plausible-looking amounts. Require decimal strings after optional leading INR prefix and comma removal; preserve explicit numeric zero for a minimum.
 - Candidate regression tests committed; CI and independent review pending. No production or paid calls.
 
