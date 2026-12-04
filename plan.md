@@ -273,7 +273,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
-| RES-02 | P1 | Market signal and provenance research field notes | ChatGPT | | review | Source links, actual catalog metadata, experiment proposals; no paid calls |
+| RES-03 | P1 | Market signal and provenance research field notes | ChatGPT | | review | Source links, actual catalog metadata, experiment proposals; no paid calls |
 | RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
 | RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | done | AC: memory and SQL use the same defaults; price responses expire first |
 | RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | done | AC: cache failures neither lose evidence nor repeat a paid request |
@@ -480,7 +480,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
-### 2026-12-03 · ChatGPT · RES-02
+### 2026-12-03 · ChatGPT · RES-03
 - Recorded research, public community signals and Treg capability/price metadata in docs/research.md. No live data calls or verified market-impact claims. New source layer remains an experiment, not a new service.
 
 
