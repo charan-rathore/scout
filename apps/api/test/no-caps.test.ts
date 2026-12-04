@@ -61,20 +61,26 @@ describe("render limits of 0 mean unlimited", () => {
   const A = { "x-scout-project": "project-a" };
   const base = "/v1/investigations/inv-1/storyboards/sb-1";
 
-  async function run(limits: { perProjectPerDay: number; perDay: number }, tries: number) {
+  async function make(limits: { perProjectPerDay: number; perDay: number }, boards = [board]) {
     const storyboards = new MemoryStoryboards();
-    await storyboards.put(board);
     const images = new MemoryStoryboardImages();
-    for (const shot of [1, 2, 3]) {
-      const key = { projectId: "project-a", storyboardId: "sb-1", shot };
-      await images.save(key, (await images.claim(key))!, { mimeType: "image/png", bytes: png });
+    for (const item of boards) {
+      await storyboards.put(item);
+      for (const shot of [1, 2, 3]) {
+        const key = { projectId: item.projectId, storyboardId: item.id, shot };
+        await images.save(key, (await images.claim(key))!, { mimeType: "image/png", bytes: png });
+      }
     }
-    const app = await buildApp({
+    return buildApp({
       rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
       provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
       storyboards, storyboardImages: images,
       render: { objects: new MemoryObjectStore(), tools: { ffmpeg: "ffmpeg", fontsDir: "fonts" }, limits, renderer: async () => { throw new RenderError("try again"); } },
     });
+  }
+
+  async function run(limits: { perProjectPerDay: number; perDay: number }, tries: number) {
+    const app = await make(limits);
     try {
       await app.inject({ method: "POST", url: `${base}/approve`, headers: A });
       const codes: number[] = [];
@@ -97,4 +103,26 @@ describe("render limits of 0 mean unlimited", () => {
     expect(await run({ perProjectPerDay: 0, perDay: 0 }, 6)).toEqual([202, 202, 202, 202, 202, 202]);
     expect(await run({ perProjectPerDay: 2, perDay: 0 }, 4)).toEqual([202, 202, 429, 429]);
   });
+  it.each([
+    { name: "workspace", secondProject: "project-a", perProjectPerDay: 1, perDay: 0, message: /workspace/ },
+    { name: "global", secondProject: "project-b", perProjectPerDay: 0, perDay: 1, message: /today’s videos/ },
+  ])("does not overbook the $name quota with concurrent different storyboards", async ({ secondProject, message, ...limits }) => {
+    const second = { ...board, id: "sb-2", projectId: secondProject };
+    const app = await make(limits, [board, second]);
+    const requests = [board, second].map((item) => ({
+      method: "POST" as const, url: `/v1/investigations/inv-1/storyboards/${item.id}`,
+      headers: { "x-scout-project": item.projectId },
+    }));
+    try {
+      for (const { url, ...req } of requests) {
+        expect((await app.inject({ ...req, url: `${url}/approve` })).statusCode).toBe(200);
+      }
+      const results = await Promise.all(requests.map(({ url, ...req }) => app.inject({ ...req, url: `${url}/render` })));
+      expect(results.map((result) => result.statusCode).sort()).toEqual([202, 429]);
+      expect(results.find((result) => result.statusCode === 429)?.body).toMatch(message);
+    } finally {
+      await app.close();
+    }
+  });
+
 });
