@@ -39,10 +39,10 @@ export function linkSnapshot(raw: string): Capt | null {
   let u: URL;
   try {
     const value = raw.trim();
-    if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value) && !/^[\w.-]+:\d+(?:\/|$)/.test(value)) return null;
-    u = new URL(
-      /^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`,
-    );
+    const http = /^https?:\/\//i.test(value);
+    const hostWithPort = /^[\w.-]+:\d+(?:[/?#]|$)/.test(value);
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !http && !hostWithPort) return null;
+    u = new URL(http ? value : `https://${value}`);
   } catch {
     return null;
   }
