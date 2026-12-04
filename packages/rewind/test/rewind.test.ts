@@ -321,4 +321,34 @@ describe("SqlStore without the said column (deployment before migration 0010)", 
     expect(c.revision.number).toBe(1);
     expect((await rw.view(P, c.investigation.id)).revision.said).toBeUndefined();
   });
+
+  it("checks again after a transient error and stores words on subsequent revisions", async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(coreMigrationSql());
+      await db.exec("alter table revisions add column said jsonb");
+      const client = pgliteClient(db as never);
+      let failOnce = true;
+      const flaky: typeof client = {
+        ...client,
+        query(sql, params) {
+          if (failOnce && sql.includes("information_schema.columns")) {
+            failOnce = false;
+            return Promise.reject(new Error("temporary connection failure"));
+          }
+          return client.query(sql, params);
+        },
+      };
+      const rw = new Rewind(new SqlStore(flaky));
+      const first = await rw.create(P, createOp, { said: { text: "find sunscreen ads" } });
+      expect((await rw.view(P, first.investigation.id)).revision.said).toBeUndefined();
+
+      await rw.revise(P, first.investigation.id, {
+        operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [],
+      }, "said-recovery", { text: "under ₹500", channel: "keyboard" });
+      expect((await rw.view(P, first.investigation.id)).revision.said).toEqual({ text: "under ₹500", channel: "keyboard" });
+    } finally {
+      await db.close();
+    }
+  });
 });

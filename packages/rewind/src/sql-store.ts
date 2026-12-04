@@ -46,7 +46,11 @@ export class SqlStore implements RewindStore {
       } catch {
         return false;
       }
-    })());
+    })().then((available) => {
+      // A transient failure or a pending migration must not disable spoken history for this store.
+      if (!available) this.saidColumn = undefined;
+      return available;
+    }));
   }
 
   async findIdempotent(projectId: string, key: string): Promise<IdempotentHit | null> {
