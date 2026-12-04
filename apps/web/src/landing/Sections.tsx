@@ -108,7 +108,6 @@ export function WhoFor() {
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
-        <p className="eyebrow">Who it's for</p>
         <h2 id="who-h">Built for the people who make India's ads on a phone.</h2>
         <p className="sec-lede">
           Sellers, café owners and small-brand marketers notice what works while they scroll, and lose it to screenshots and tabs. Scout turns that moment
@@ -198,7 +197,6 @@ export function Roadmap() {
   return (
     <section className="road" id="roadmap" aria-labelledby="road-h">
       <header className="sec-head">
-        <p className="eyebrow">Where we're taking it</p>
         <h2 id="road-h">From a sentence to a shoot-ready reel.</h2>
       </header>
       <ol className="road-cols">
@@ -247,7 +245,6 @@ export function Team() {
   return (
     <section className="team" id="team" aria-labelledby="team-h">
       <header className="sec-head">
-        <p className="eyebrow">The team</p>
         <h2 id="team-h">Three builders, one open repo.</h2>
         <p className="sec-lede">
           Scout is MIT-licensed and built in the open. Every claim on this page traces to code, a test or a run log in the repository.

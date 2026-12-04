@@ -362,7 +362,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-08 | P0 | Onboarding with Scout on stage: illustrated role cards, speech bubble, role by voice, two-link form, language toggle | Claude | | review | Screens at 1440 and 390 px, zero page errors; `roleFromSpeech` / `linksFromText` unit tests (EN, Hinglish, Hindi). Real-mic run not done. |
 | ONB-09 | P0 | Scout waits with you: the bird glances left and right with step-by-step lines on every loading screen | Claude | | review | `ScoutLoader` in the account gate, workspace setup and profile build; honours reduced motion |
 | WEB-18 | P0 | Landing: case cards with drawn tiles and receipt-style results; readable Try chips on the pink band | Claude | | review | Screens at 1440 and 390 px; receipts aligned across cards with subgrid |
-| WEB-15 | **P0** | Taste pass: hero tells the talk-to-reel story, technical board on `/how`, tokens consolidated, `DESIGN.md` | Claude | | review | Hero has one primary action (Talk to Scout); demo ends on the reel; phone order is headline, demo, paragraph; `/how` route in vite and the Vercel build; `scripts/css-audit.py` numbers before/after in the run log |
+| WEB-15 | **P0** | Taste pass: hero tells the talk-to-reel story, technical board on `/how`, tokens consolidated, `DESIGN.md` | Claude | | done | Hero has one primary action (Talk to Scout); demo ends on the reel; phone order is headline, demo, paragraph; `/how` route in vite and the Vercel build; `scripts/css-audit.py` numbers before/after in the run log |
+| WEB-16 | P1 | Taste hooks and lint: Claude loads `DESIGN.md` on UI prompts and lints every edited stylesheet or component against `HEAD`; floor findings fixed; landing drops the AI-template eyebrows | Claude | | review | `.claude/settings.json` hooks run `scripts/taste-hook.mjs`; `node scripts/taste-lint.mjs apps/web/src` reports 0 floor; rendered eyebrows on the landing 8 → 0; `pnpm check` passes |
 | VMEM-01 | P1 | `voice_events` log (set / choose / supersede / revert / tag) with exact words; projection + stale marks | | | todo | Both stores; RLS; replay test rebuilds the profile from events |
 | VMEM-02 | P1 | Spoken timeline with "go back here"; closed revert phrases (undo / wapas / pehle wala / go back to "…") | | VMEM-01 | todo | Anything outside the list must show the restore and wait for yes; no silent reverts |
 | VMEM-03 | P2 | Facts resurface on a schedule (still true / not sure / changed), memoRABLE-style | | VMEM-01 | todo | |
@@ -504,6 +505,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-04 · Claude (Opus 5.5) · Taste hooks, design lint, eyebrows removed (WEB-16)
+
+- WEB-15 (PR #110) was merged; this branch starts from `main` at `f129af1`.
+- `scripts/taste-lint.mjs` (no dependencies) checks the tells the design field calls out: raw colours and pure black/white outside tokens, off-scale type and radii, hover/press responses over 300 ms, `transition: all`, transitions on layout properties, removed focus rings, `100vh`, keyframes without reduced motion, small uppercase or tracked labels, gradient text, default display faces, unsized images, raw colours in JSX style props, plus project `banned` patterns from `.taste.json`. `--ratchet HEAD` reports only what an edit made worse.
+- `.claude/settings.json`: a UserPromptSubmit hook adds `DESIGN.md`'s story and Do's and Don'ts when a prompt is about UI; a PostToolUse hook on Edit/Write/MultiEdit lints the edited file against `HEAD` and returns regressions to Claude. Both never block. Verified by piping sample payloads (a deliberate `#123456` and `transition: all 400ms` on `:hover` produced three findings; a non-UI prompt produced none).
+- Floor findings fixed: `100vh` now falls back to `100dvh` (app and workflow shells), storyboard stills and the screenshot thumbnail carry width and height, two intentional focus styles marked with a reason. Lint totals for `apps/web/src`: 194 findings, 0 floor (183 are colour literals, mostly illustration palettes).
+- Landing: the numbered "01–04" labels on the receipts cards (not a sequence) and the small kickers above section headings are gone; the headings say it alone. Rendered eyebrows at 1440 px: 8 → 0 (Playwright, `gates.py`). Above-the-fold gate at 1280×800: headline, lede and "Talk to Scout" visible.
+- `pnpm check`: 515 tests in 50 files pass; web build passes.
+
 
 ### 2026-12-04 · Codex · Integrate the open Scout changes
 

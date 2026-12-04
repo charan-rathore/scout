@@ -25,6 +25,9 @@ const DEFAULTS = {
   // set true when the project's own type is uppercase/mono by design
   allowTrackedCaps: false,
   allowMonoLabels: false,
+  // project rules learned from the user's corrections (learn-taste writes these):
+  // [{ "id": "no-two-button-hero", "pattern": "regex", "files": "\\.(tsx|css)$", "tier": "reflex", "says": "…", "fix": "…" }]
+  banned: [],
 };
 
 const RULES = {
@@ -52,7 +55,7 @@ const colourRe = /#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/g;
 const lineOf = (src, idx) => src.slice(0, idx).split("\n").length;
 const allowed = (lines, n, rule) => {
   const here = lines[n - 1] || "", above = lines[n - 2] || "";
-  const re = new RegExp(`taste-allow\\s+${rule}\\b`);
+  const re = new RegExp(`taste-allow\\s+${rule.replace(/[:]/g, "\\:")}\\b`);
   return re.test(here) || re.test(above);
 };
 
@@ -171,10 +174,29 @@ function lintMarkup(file, src, cfg) {
   return f;
 }
 
+function lintBanned(file, src, cfg) {
+  const f = [];
+  const lines = src.split("\n");
+  for (const b of cfg.banned || []) {
+    if (!b || !b.id || !b.pattern) continue;
+    if (b.files && !new RegExp(b.files).test(file)) continue;
+    const rule = `banned:${b.id}`;
+    RULES[rule] = { tier: b.tier || "reflex", says: b.says || `matches the banned pattern ${b.pattern}`, fix: b.fix || "see DESIGN.md" };
+    let re;
+    try { re = new RegExp(b.pattern, "g"); } catch { continue; }
+    let m;
+    while ((m = re.exec(src))) {
+      const line = lineOf(src, m.index);
+      if (!allowed(lines, line, rule)) f.push({ rule, line, evidence: m[0].replace(/\s+/g, " ").slice(0, 120) });
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+  }
+  return f;
+}
+
 export function lintSource(file, src, cfg = DEFAULTS) {
-  if (isCss(file)) return lintCss(file, src, cfg);
-  if (isMarkup(file)) return lintMarkup(file, src, cfg);
-  return [];
+  const own = isCss(file) ? lintCss(file, src, cfg) : isMarkup(file) ? lintMarkup(file, src, cfg) : [];
+  return own.concat(lintBanned(file, src, cfg));
 }
 
 // ---------- config, files, git
