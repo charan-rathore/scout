@@ -297,6 +297,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MF-03 | P1 | `POST /v1/media/:id/index` → job; store fingerprint in `media_assets` | Claude | MF-02 | todo | AC: API returns fingerprint; second request is a cache hit |
 | MF-04 | P1 | Workspace timeline: click segment → seek + use as capture interval | Charan | MF-03 | todo | AC: keyboard accessible; selected interval appears in capture |
 | MF-05 | P2 | OCR on frames; visual labels | | MF-02 | todo | |
+| MF-06 | P1 | Preserve silence and duration boundaries in media fingerprint segments | ChatGPT | MF-01 | review | Synthetic temporal regressions; no unrelated gap or oversized merged interval |
 
 ### Phase 6: frontend + Wispr interaction
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -512,6 +513,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-12-02 · ChatGPT · DOC-04 root hierarchy
 - Moved the unchanged Dockerfile to deploy/Dockerfile, pointed both Compose targets at it, added root navigation and documentation links. Root Compose, package tooling, agent instructions, plan and submitted PDF remain in place. The root PDF and docs/deck/Scout-Round2-Deck.pdf have the same Git blob; keep the submitted URL until owner confirms it can be retired. No extra configuration directory for a single file, no runtime changes.
 - Inspected main f666437 and active PRs. Candidate CI and independent review pending; direct docker build callers must now use -f deploy/Dockerfile. The supported docker compose up --build command is unchanged.
+
+
+### 2026-12-02 · ChatGPT · MF-06 temporal merge fix
+- Propagated pause/max_len from segmentation to merging; equal labels cannot erase a silence or duration boundary. Existing short nearby merge remains available. No new dependencies, no hosted changes. Single unusually long aligned words are not split by this fix.
+- Regression commit 6ec21aa and candidate CI pending; no claims about real-media retrieval quality yet.
+
+
+### 2026-12-02 · ChatGPT · MF-06 regression-first
+- Added tests for same-label speech separated by silence, maximum interval duration and unaffected nearby merge behavior. Baseline CI pending. No paid media calls.
 
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
