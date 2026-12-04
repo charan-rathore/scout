@@ -14,6 +14,7 @@ Scout was built for the Scaler × Wispr Flow "Build for Bharat" hackathon.
 ## Pages
 - [Home](https://scout-cloud.vercel.app/): the story, a demo, receipts, who it is for, the roadmap.
 - [Under the hood](https://scout-cloud.vercel.app/how): the live architecture and per-call provider costs.
+- [Buyer-doubts prompt](https://scout-cloud.vercel.app/doubts): a free prompt that turns reviews and comments into the doubts that stop people buying, each with a real quote and what the next ad should show.
 - [Demo workspace](https://scout-cloud.vercel.app/app/sign-in?demo=1): a real business set up in Scout, read-only, no account needed.
 
 ## Source

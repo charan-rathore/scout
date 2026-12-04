@@ -516,6 +516,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - The "Scout brings back" label on the who-it's-for cards moved from tracked mono to the body face; rendered small-caps labels at 1440 px: 3 → 0.
 - Hero and closing: the second action is a text link (one button per view); `.taste.json` adds `banned:two-button-row` so the hook flags a second button. On phones the action now sits under the headline, on the first screen (`Talk to Scout` at y = 244 px at 390×844; it was below the demo and the paragraph). Hero line now says what the owner gets back from not scrolling: "It does the scrolling for you, checking what buyers say and what other shops run". Layout shift unchanged (390 px 0.004, 1440 px 0.009 on load).
 - `apps/web/public/llms.txt`: a plain description of Scout for AI agents, with the same facts as the landing page.
+- `/doubts` (new page, route added to vite, `vercel.json` and `scripts/vercel-build.mjs`): a free, copyable prompt that turns an owner's reviews, comments or DMs into the doubts that stop people buying, with a real quote each and what the next ad should show; an illustrative example from the block-print story. Linked from the footer and `llms.txt`. Why: on design X, posts people can reuse are bookmarked 1.2–4.5× as often as they are liked, and an ad-format thread drew "how do I find what's working without being chronically online?"; this is the free taste of Scout's research. 0 lint findings; no horizontal scroll at 390 px.
 - `pnpm check`: 515 tests in 50 files pass; web build passes.
 
 
