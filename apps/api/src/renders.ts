@@ -44,9 +44,10 @@ export interface RenderRepo {
   start(id: string): Promise<boolean>;
   /** Record a step. Also the heartbeat: a running job that stops reporting is treated as interrupted. */
   progress(id: string, step: string, percent: number): Promise<void>;
-  /** `note` replaces the plain "Done", e.g. to say some shots stayed as still images. */
-  complete(id: string, result: { reelKey: string; posterKey: string; durationSeconds: number; note?: string }): Promise<void>;
-  fail(id: string, error: string): Promise<void>;
+  /** running -> done. False if another transition already ended the job. */
+  complete(id: string, result: { reelKey: string; posterKey: string; durationSeconds: number; note?: string }): Promise<boolean>;
+  /** With a cutoff, fail only when the current heartbeat is still older than it. */
+  fail(id: string, error: string, updatedBefore?: string): Promise<void>;
   /** Jobs created in the last 24 hours, for one project or for everyone. */
   countToday(projectId?: string): Promise<number>;
 }
@@ -101,10 +102,15 @@ export class MemoryRenders implements RenderRepo {
     if (this.jobs.get(id)?.status === "running") this.touch(id, { step, progress: percent });
   }
   async complete(id: string, { note, ...result }: { reelKey: string; posterKey: string; durationSeconds: number; note?: string }) {
+    if (this.jobs.get(id)?.status !== "running") return false;
     this.touch(id, { ...result, status: "done", step: note ?? "Done", progress: 100, error: null });
+    return true;
   }
-  async fail(id: string, error: string) {
-    if (ACTIVE.has(this.jobs.get(id)?.status ?? "done")) this.touch(id, { status: "failed", error });
+  async fail(id: string, error: string, updatedBefore?: string) {
+    const job = this.jobs.get(id);
+    if (job && ACTIVE.has(job.status) && (updatedBefore === undefined || job.updatedAt < updatedBefore)) {
+      this.touch(id, { status: "failed", error });
+    }
   }
   async countToday(projectId?: string) {
     return this.countSince(Date.now() - 24 * 3600_000, projectId);
@@ -200,12 +206,14 @@ export class SqlRenders implements RenderRepo {
   }
   async complete(id: string, r: { reelKey: string; posterKey: string; durationSeconds: number; note?: string }) {
     await this.ensure();
-    await this.db.query(`update render_jobs set status = 'done', step = $5, progress = 100, reel_key = $2, poster_key = $3, duration_seconds = $4, error = null, updated_at = now() where id = $1`,
-      [id, r.reelKey, r.posterKey, r.durationSeconds, r.note ?? "Done"]);
+    const { rows } = await this.db.query(`update render_jobs set status = 'done', step = $5, progress = 100, reel_key = $2, poster_key = $3, duration_seconds = $4, error = null, updated_at = now()
+      where id = $1 and status = 'running' returning id`, [id, r.reelKey, r.posterKey, r.durationSeconds, r.note ?? "Done"]);
+    return rows.length === 1;
   }
-  async fail(id: string, error: string) {
+  async fail(id: string, error: string, updatedBefore?: string) {
     await this.ensure();
-    await this.db.query("update render_jobs set status = 'failed', error = $2, updated_at = now() where id = $1 and status in ('queued', 'running')", [id, error]);
+    await this.db.query(`update render_jobs set status = 'failed', error = $2, updated_at = now()
+      where id = $1 and status in ('queued', 'running') and ($3::timestamptz is null or updated_at < $3)`, [id, error, updatedBefore ?? null]);
   }
   async countToday(projectId?: string) {
     await this.ensure();

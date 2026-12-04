@@ -255,6 +255,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-14 | **P0** | Landing, profile and workspace redesign for judges | Claude | | doing (PR open) | New type (Newsreader, Schibsted Grotesk, Plex Mono, Tiro Devanagari); interactive hero demo; line-art skater on a printing receipt tape; live architecture board; impact, roadmap, team; phone story |
 | RENDER-01 | **P0** | Approve a storyboard, then render it to a captioned vertical video: a background job with progress, voice-over, ffmpeg assembly and the reel stored in R2 | Codex | REEL-01, STORE-01 | in review (narration reliability) | `apps/api/src/render.ts`, `render-routes.ts`, `renders.ts`; owner setup in `docs/render.md`. A real 30 s reel renders in about 5 s locally from synthetic stills and voice. Not yet run on Vercel or with real Sarvam voice and real photos |
 | RENDER-02 | P0 | Admit renders atomically against the workspace and site-wide rolling quotas | Codex | RENDER-01 | review | AC: simultaneous starts cannot overbook either cap, and a duplicate returns its render without consuming another slot. |
+| RENDER-03 | P0 | Make render timeout and completion terminal transitions race-safe | Codex | RENDER-01 | review | AC: a stale render cannot publish after a retry, and a new heartbeat wins over an older poll. |
 | VIDEO-01 | **P0** | AI motion: each shot animated by a Gemini Omni clip (image to video, 9:16), cached in R2, capped, opt-in | Claude | RENDER-01 | done locally; hosted run not verified | Off unless `SCOUT_VIDEO_CLIPS=on`; setup in `docs/render.md`. One real 3 s clip verified; composition verified with that real clip |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
 | UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | done | PR #52 deployed. Desktop and mobile replay passed, including old storyboard revisions. The owner created a live storyboard. |
@@ -530,6 +531,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Reproduced on main `f666437`: concurrent approved storyboards both returned 202 with either the workspace or global limit set to one.
 - Moved reuse, quota count, and job creation into one admission step. The Postgres transaction takes a shared advisory lock; the in-memory store completes the check and write synchronously. Existing jobs still bypass the quota, zero still means unlimited, and media work stays outside the lock.
 - Verified: Linux `pnpm check` (462 tests) and `pnpm demo:replay` pass. Disposable PostgreSQL with two pools passed eight 24-request bursts for each limit, plus duplicate reuse and 24-hour expiry. No provider calls or production writes. Next: independent review.
+
+### 2026-12-02 · Codex · Terminal render state (RENDER-03)
+
+- Reproduced on `f666437`: a render expired during polling, its retry finished, and then the first worker changed the old failed job to done. A newer heartbeat also could not protect a job when a poll carried an older observation.
+- Made failure check the current heartbeat and completion update only running jobs. Clean up a late worker's output when storage definitely rejected its receipt. Preserve uploaded objects on an uncertain database result, since the commit may already have succeeded.
+- Verified: three regressions fail on base and pass on the candidate, including memory and SQL cutoff checks and keyless retry through HTTP. Linux `pnpm check` (463 tests) and replay pass. No production or live provider test. Next: independent review.
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
