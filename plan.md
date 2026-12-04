@@ -481,6 +481,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-02 · Codex · VGIT-01 compiler guard claim
 
+- PR #99 follow-up: the first-version command again restores revision 1. A new investigation about backup and restore software can use the model to identify its subject. Both regression cases failed before the fix. All 89 compiler tests passed locally with fixture and stub inputs. No microphone or live-model check.
+
 - PR #94 retains transcript persistence and revision storage ownership. This branch guards the independent compiler defect that mapped qualified, unresolved requests to revision 1.
 - Five new cases fail on pinned main f666437 with the tests alone. The candidate compiler suite passed 87 tests, including deterministic Hindi and English restores and rejected model guesses. No shared contract changes or paid calls.
 

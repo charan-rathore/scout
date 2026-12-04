@@ -84,7 +84,9 @@ async function compileUntidied(text: string, ctx: CompileContext, model?: Intent
   const byRules: CompileResult = { op: ruled, source: "rules", repairs: [] };
   if (!model) return byRules;
   const cues = extract(text);
-  if (ruled.operation === "clarify" && (ruled.reason === "conflicting_constraints" || cues.restore !== undefined)) return byRules;
+  if (ruled.operation === "clarify" && (ruled.reason === "conflicting_constraints" || (ctx.current && cues.restore !== undefined))) {
+    return byRules;
+  }
   try {
     // The capture is what "this" / "yeh" points at. Unless the user points at it, its title and text are not shown to the model:
     // a model that sees "Tired of the white cast?" will happily search for white cast when the user asked about something else.

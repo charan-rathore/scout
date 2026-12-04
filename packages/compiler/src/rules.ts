@@ -209,7 +209,9 @@ export function extract(text: string): Extracted {
   if (/\b(?:go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
     const command = t.trim().replace(/[.!?]+$/, "").trim().replace(/^please\s+/i, "");
     const numbered = /^(?:restore|revert(?: to)?|go back to) (?:revision|version|v)\s*(\d+)$/i.exec(command);
+    const first = /^(?:restore|revert to|go back to) (?:the )?first (?:version|revision)$/i.test(command);
     if (numbered) out.restore = Number(numbered[1]);
+    else if (first) out.restore = "original";
     else if (/^(?:undo|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
     else if (/^(?:(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
     else out.restore = "ambiguous";
