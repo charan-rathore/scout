@@ -133,6 +133,21 @@ This setup is intended for local evaluation, not public production hosting. By d
 
 Setup, optional keys and development are in **[docs/run-locally.md](docs/run-locally.md)**.
 
+## Repository structure
+
+| Directory | Responsibility |
+| --- | --- |
+| [apps/](apps/) | Web experience and API |
+| [packages/](packages/) | Shared contracts and independent domain logic |
+| [workers/](workers/) | Media processing |
+| [deploy/](deploy/) | Container build and reverse proxy |
+| [supabase/](supabase/) | Database migrations |
+| [evals/](evals/) | Evaluation cases and fixtures |
+| [scripts/](scripts/) | Build, demo and verification tooling |
+| [docs/](docs/) | Architecture, research, runbooks, decks and demo assets |
+
+Start with the [documentation index](docs/README.md) for engineering navigation. Root configuration, agent instructions and the submission PDF retain their established paths.
+
 ## Team
 
 Charan Rathore, Harsh Sinha and Dhruv, for **Scaler × Wispr Flow: Build for Bharat** (Livelihoods and Small Business). Contributions: start with [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). [MIT licence](LICENSE).
