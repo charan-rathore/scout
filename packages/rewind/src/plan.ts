@@ -11,8 +11,8 @@ export interface PlanInput {
   preserve: TaskKind[];
   /** cacheKey → revision number whose run completed that exact task. */
   completed: ReadonlyMap<string, number>;
-  /** kind → cacheKey that produced the evidence the base revision showed. */
-  previousKeys: ReadonlyMap<TaskKind, string>;
+  /** Successful sources behind the base revision's evidence, keyed by task kind. */
+  previousSources: ReadonlyMap<TaskKind, { cacheKey: string; revision: number }>;
 }
 
 const ORDER: TaskKind[] = ["comparable_ads", "consumer_discussions", "price_check"];
@@ -31,13 +31,17 @@ export function planTasks(input: PlanInput): TaskDecision[] {
     const doneAt = input.completed.get(cacheKey);
     const forced = input.requested.includes(kind) && input.previous !== null && deps.length > 0;
 
-    const previousKey = input.previousKeys.get(kind);
-    const previousDoneAt = previousKey === undefined ? undefined : input.completed.get(previousKey);
-    if (input.preserve.includes(kind) && previousKey !== undefined && previousDoneAt !== undefined) {
-      // Preserve the actual successful source, including an earlier explicitly preserved scope.
-      return previousKey === cacheKey
-        ? { kind, action: "reuse", cacheKey, changedDependencies: [], reusedFromRevision: previousDoneAt }
-        : { kind, action: "preserve", cacheKey: previousKey, changedDependencies: deps };
+    if (input.preserve.includes(kind) && input.existingTasks.includes(kind)) {
+      const previous = input.previousSources.get(kind);
+      if (!previous) return { kind, action: "run", cacheKey, changedDependencies: deps };
+      const matches = previous.cacheKey === cacheKey;
+      return {
+        kind,
+        action: matches ? "reuse" : "preserve",
+        cacheKey: previous.cacheKey,
+        changedDependencies: matches ? [] : deps,
+        reusedFromRevision: previous.revision,
+      };
     }
     if (doneAt !== undefined && !forced) {
       return { kind, action: "reuse", cacheKey, changedDependencies: [], reusedFromRevision: doneAt };

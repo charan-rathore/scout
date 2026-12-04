@@ -481,6 +481,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 ### 2026-12-03 · ChatGPT · EXEC-03
+
+- PR #107 review follow-up: resolve explicit preservation to the completed source revision that supplied the previous view. Returning to a matching scope keeps the refreshed evidence, and an older success cannot stand in for an unfinished source. The new regression failed on both stores before the fix. Typechecking and 67 focused Rewind, research and API tests passed. No live provider was called.
 - Preserve only a completed previous key, including when scope changed in an earlier revision. Candidate regressions included; CI pending. No provider calls.
 
 

@@ -42,7 +42,7 @@ it("only reuses marketplace evidence when the canonical query inputs match", () 
     requested: [],
     preserve: [],
     completed: new Map([[key, 1]]),
-    previousKeys: new Map([["price_check", key]]),
+    previousSources: new Map([["price_check", { cacheKey: key, revision: 1 }]]),
   })).toEqual([expect.objectContaining({
     kind: "price_check",
     action: "run",
