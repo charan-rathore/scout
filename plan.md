@@ -482,6 +482,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-04 · Claude (Opus 5.5) · Taste pass: talk-to-reel hero, `/how`, tokens, DESIGN.md (WEB-15)
 
+- PR #110 follow-up: kept `/how` reachable from the footer, made the Vercel output preview follow every SPA rewrite, and made the reel captions readable and fully visible with reduced motion. Chromium replay smoke passed at 1440 and 390 px against the generated Vercel output, including the landing, reel, architecture and workspace. Hosted routing and live providers were not exercised locally.
+
 - Hero: "Just talk. Get a reel that sells." One primary action, **Talk to Scout** (`/app/onboarding`, where the browser and phone interview already live). The research box moved out of the hero; the closing has the same action plus "Try the research demo".
 - Hero demo: the last step is now **Get the reel** (a 9:16 frame cycling three shots, with a reduced-motion fallback). Empty columns say what will land in them. The dollar figure left the landing page.
 - Phones: the demo sits straight after the headline and fits a 390 px screen (its right edge used to be clipped: content 487 px wide in a 354 px box).

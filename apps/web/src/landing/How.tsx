@@ -15,9 +15,6 @@ export function How() {
           <span>Scout</span>
         </a>
         <div className="nav-end">
-          <a className="btn btn-quiet" href="/">
-            Back to Scout
-          </a>
           <a className="btn btn-primary" href="/app/onboarding">
             Talk to Scout
           </a>

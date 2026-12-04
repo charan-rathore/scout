@@ -1709,6 +1709,7 @@
 }
 .foot-r {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
 }
 .foot-r a {
@@ -4092,12 +4093,13 @@
   color: var(--cream);
   overflow: hidden;
 }
-.hd-shot {
+.hd-brief .hd-shot {
   position: absolute;
   inset: auto 10px 22px 10px;
   display: grid;
   gap: 4px;
   font: 400 0.95rem / 1.15 var(--serif);
+  color: var(--cream);
   opacity: 0;
   /* ambient loop, 4.8 s per cycle: each shot holds for a third of it */
   animation: hd-shot 4.8s linear infinite;
@@ -4149,8 +4151,8 @@
   to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hd-shot { position: static; opacity: 1; animation: none; }
-  .hd-reel-frame { display: grid; align-content: end; gap: 8px; padding: 10px 10px 22px; }
+  .hd-brief .hd-shot { position: static; opacity: 1; animation: none; }
+  .hd-reel-frame { display: grid; aspect-ratio: auto; align-content: end; gap: 8px; padding: 10px 10px 22px; }
   .hd-reel-bar::after { animation: none; transform: scaleX(1); }
 }
 

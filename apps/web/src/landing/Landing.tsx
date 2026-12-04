@@ -217,6 +217,7 @@ export function Landing() {
         </div>
         <MadeFor />
         <div className="foot-r">
+          <a href="/how">Under the hood</a>
           <a href="https://github.com/charan-rathore/scout">
             <GitHubMark /> Source
           </a>
