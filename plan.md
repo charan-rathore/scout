@@ -250,7 +250,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-02 | **P0** | Build a profile from a website or Google Maps link (Treg web + Maps + reviews, model for the soft fields, quotes verified) and `POST/GET/PUT /v1/business/profile` | Claude | ONB-01 | done (model step not yet run on the live gateway) | `packages/onboarding` (28 tests), `apps/api/test/business.test.ts` (9, incl. PGlite), migration 0003. Live Treg run on a real public business from both link types: Maps link 14 s before parallelising, website 5 s, about 2,400 µ$ each. **Not run:** the model step against the real Sarvam gateway (needs the deploy of `/v1/ai/structure`) |
 | ONB-03 | P1 | Voice interview in the browser (Sarvam STT/TTS) that fills and confirms the profile | | ONB-02 | todo (the Bolna browser call in PHONE-02 covers the need; a Scout-native one is not built) | AC: 6 spoken questions, answers extracted into profile fields marked `interview`, confirm screen |
 | STORY-01 | **P0** | Grounded storyboard: profile + liked ad + customer voice -> shot-by-shot script; a machine check that every factual claim quotes real evidence | Claude | ONB-02 | done | `packages/creative`, storyboard API and migration 0004. Source-backed claims link to a visible evidence card or verified review quote. The owner created a storyboard on the live site. Media is tracked under IMG-01 and REEL-01. |
-| MCP-01 | P1 | Scout as an MCP server (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: tools over stdio and HTTP; a client can run the demo journey |
+| MCP-01 | P1 | [Scout MCP server for Claude and ChatGPT](docs/scout-v2-plan.md#64-scout-mcp-server-for-claude-and-chatgpt) (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: local stdio and authenticated remote HTTP; both clients can run the replay journey with workspace-scoped access |
 | OBS-01 | P1 | Langfuse tracing for every model call, plus Benchmark A as a tracked eval | | | todo (needs Langfuse keys from the owner) | AC: a trace per compile / understand / profile call with cost, latency and prompt version |
 | PHONE-02 | P2 | Bolna onboarding interview (3 minutes, `call_terminate: 180`), by phone or in the browser, that fills the profile | Claude | ONB-02, AUTH-01 | done in replay (no real call yet) | Agent config, call and browser-session routes, post-call extraction marked `interview`, webhook, consent, quiet hours, daily caps. See `docs/phone.md`. The owner creates the agent and runs the first real call |
 | PHONE-03 | P1 | Give callers room to finish, preserve answers after disconnect, and remove the default workspace interview cap | Codex | PHONE-02 | review | Live agent thresholds verified and a completed browser interview recovered. Tests cover transcript finalization, recovery, and a third call in one workspace. |
@@ -504,6 +504,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-04 · Codex · Scout V2 MCP, B2B outreach and mobile roadmap
+
+- Expanded the Scout V2 plan with the Claude and ChatGPT connector and a customer-run workflow for finding nearby B2B prospects, approving a campaign, and calling eligible contacts through the customer's voice agent.
+- MCP-01 remains `todo`. The V2 backlog proposes simulated customer outreach first, followed by a live pilot after the existing telephony requirements are met.
+- Added an iOS and Android chat-and-voice app pilot with USB installs, optional Google Play distribution and ongoing customer UI refinement. The V2 backlog defines physical-device acceptance checks.
+- Verified roadmap links, backlog rows, platform distribution references and `git diff --check`. The local dependency cache was incomplete, so `pnpm check` could not run locally. Connector, calling and mobile app implementation remain proposed.
 
 ### 2026-12-04 · Codex · Integrate the open Scout changes
 
