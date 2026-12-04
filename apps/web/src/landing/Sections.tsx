@@ -287,10 +287,10 @@ export function GitHubMark() {
  * The official marks go in /public/brand/ (scaler.svg, wispr-flow.svg) from each company's press kit.
  * Until a file is there, the name is set in plain type instead of an imitation of the logo.
  */
-function Mark({ src, name }: { src: string; name: string }) {
+function Mark({ src, name, width }: { src: string; name: string; width: number }) {
   const [ok, setOk] = useState(true);
-  // taste-allow img-no-size: press-kit marks vary in width; the row is centred and only shifts sideways by a few px
-  return ok ? <img src={src} alt={name} height="22" onError={() => setOk(false)} /> : <b>{name}</b>;
+  // Explicit width and height reserve the mark's box before it loads, so the pill never grows when the file arrives.
+  return ok ? <img src={src} alt={name} width={width} height={22} onError={() => setOk(false)} /> : <b>{name}</b>;
 }
 
 export function MadeFor({ compact = false }: { compact?: boolean }) {
@@ -298,9 +298,12 @@ export function MadeFor({ compact = false }: { compact?: boolean }) {
     <a className={`madefor ${compact ? "is-compact" : ""}`} href="https://www.scaler.com/" aria-label="Made for Build for Bharat, the Scaler and Wispr Flow hackathon">
       <span className="madefor-k">{compact ? "Built for Bharat" : "Made for Build for Bharat"}</span>
       <span className="madefor-marks">
-        <Mark src="/brand/scaler.svg" name="Scaler" />
+        <Mark src="/brand/scaler.png" name="Scaler" width={128} />
         <i aria-hidden>×</i>
-        <Mark src="/brand/wispr-flow.svg" name="Wispr Flow" />
+        <span className="madefor-wf">
+          <Mark src="/brand/wispr-flow.png" name="" width={22} />
+          <b>Wispr Flow</b>
+        </span>
       </span>
     </a>
   );

@@ -171,7 +171,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: center;
+  /* both columns start on one line: the headline starts where the demo window starts */
+  align-items: start;
   gap: clamp(28px, 4vw, 72px);
   max-width: var(--max);
   margin: 0 auto;
@@ -194,6 +195,7 @@
   display: grid;
   gap: 22px;
   justify-items: start;
+  align-content: start;
 }
 .hero h1 {
   font: 500 clamp(2.5rem, 1.2rem + 3.6vw, 4.3rem) / 1 var(--serif);
@@ -272,6 +274,7 @@
 }
 .madefor-k {
   padding: 4px 10px;
+  white-space: nowrap;
   border-radius: var(--r-chip);
   background: var(--ink);
   color: var(--paper);
@@ -284,8 +287,27 @@
 }
 .madefor-marks img {
   display: block;
-  height: 18px;
+  height: 22px;
   width: auto;
+}
+.madefor-wf {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.madefor-wf b {
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .madefor-marks img {
+    height: 18px;
+  }
+  .madefor-wf b {
+    font-size: var(--t-xs);
+  }
 }
 .madefor-marks b {
   font-weight: 700;
@@ -3873,6 +3895,7 @@
 }
 /* headings share one row height across the three columns (subgrid), so cards always start level */
 .hd-board {
+  /* rows keep their reserved height so cards arriving never move the page (CLS budget, DESIGN.md) */
   grid-template-rows: auto 1fr;
 }
 .hd-board .hd-col {
