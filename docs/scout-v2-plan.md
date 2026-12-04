@@ -12,8 +12,10 @@ Four surfaces share a common business profile and agent runtime:
 
 - **Scout Voice:** customer-facing conversational interface, including web microphone and phone.
 - **Scout Admin:** internal lead discovery, CRM, outreach eligibility, campaigns, onboarding, customer operations and costs.
-- **Scout Growth:** website, brand, research, creative production, social publishing and measurement capabilities.
+- **Scout Growth:** website, brand, research, creative production, social publishing, measurement and customer-run B2B outreach.
 - **Scout Intelligence:** model routing, memory, typed action planning, post-training and evaluation (Scout Brain, Scout Gym, ScoutBench).
+
+Claude and ChatGPT can connect to a Scout workspace through the proposed [Scout MCP server](#64-scout-mcp-server-for-claude-and-chatgpt).
 
 Start with HSR Layout, Bengaluru, and a small set of verticals: salons, cafes, restaurants, boutiques, gyms and local service providers. Dentists are an attractive discovery test case, but medical advertising and patient data require a separate compliance gate before public content or lead handling. Do not assume the screenshot's lead counts or $0.05 cost generalize or have been reproduced.
 
@@ -71,6 +73,8 @@ Generate a private opportunity brief and generic, clearly labelled mock site/con
 
 ### 3.5 AI calling and campaign workflow
 
+Scout would use this workflow for its own acquisition. For example, Scout could discover dental practices with a verified website gap and offer an eligible practice a website demo. [Customer-run B2B outreach](#55-b2b-prospecting-and-outbound-voice) uses the same calling controls in the customer's workspace.
+
 Use the existing Bolna integration as the first candidate; evaluate telephony support before committing. Separate a sales agent from the onboarding/service agent. Build an internal call simulator first; all real outbound promotional calling is feature-flagged off until telecom/legal review, correct registration and approved routing are in place.
 
 **Hard prerequisite in India:** TRAI's September 18, 2026 amendment regulates application-to-person (A2P) calls, including automated and artificial-voice calls; pre-declaration to the telecom service provider is required. Promotional calls use the designated regulated series as applicable, and recipient preferences, consent/eligibility and provider requirements must be enforced. Publicly listed phone numbers do not establish consent. Admin approval alone is not legal authorization. Start with inbound callbacks, verifiable opt-ins and eligible approved contacts; never automatically dial every scraped lead. Obtain current legal/telecom advice for DLT, number series, registration, scripts, permissible calling hours, consent records and retention. Verify the chosen provider actually supports compliant routes. If not, outbound stays disabled.
@@ -117,6 +121,16 @@ Rolling 7-day ready-content window, with optional longer campaign plan. Each ite
 - Referral links, customer referrals and opt-in lead magnet: free digital audit request form. Make inbound demand the sustainable acquisition engine.
 - Voice interpreting for sellers remains an exploratory P2 initiative (`docs/next-tracks.md`), not a launch blocker.
 
+### 5.5 B2B prospecting and outbound voice
+
+A B2B customer can find nearby businesses that fit its own offer and have its workspace's voice agent call approved, eligible prospects on its behalf. A packaging supplier could ask, “Find potential buyers for our takeaway packaging. Start with independent cafés and bakeries within 5 km of our warehouse in HSR Layout.” Scout helps the supplier review the shortlist and draft a call offering a sample or a conversation with its sales team.
+
+1. **Find prospects.** Turn the customer's category, service area and fit criteria into a previewable search. Reuse local discovery and deduplication, show sources and freshness, and let the customer review a workspace-specific shortlist.
+2. **Prepare the outreach.** Configure the customer's voice agent with its business name, approved offer, script, languages and handoff contact. Show the selected recipients, eligibility and estimated spend for owner approval.
+3. **Call and follow up.** Apply the [shared campaign controls](#35-ai-calling-and-campaign-workflow) to a single call or approved batch, including a fresh eligibility check before dialing, AI disclosure and opt-out. Log outcomes in the customer's workspace and assign requested callbacks or interested prospects to its team. Keep workspace access, campaign history and spend scoped to the caller's business.
+
+Pilot with simulated calls and a customer-reviewed shortlist. Enable real calls only after the shared telephony gate passes for the customer and its route. Measure qualified conversations, requested follow-ups, cost per qualified conversation and opt-outs.
+
 ## 6. Scout Intelligence: shared agent architecture
 
 Flow: voice/text -> typed intent proposal -> policy/contract validator -> deterministic planner -> authorized tools -> verified result -> response + immutable event -> offline eval/training. Separate customer, research, creative, admin discovery and sales permissions. Models never receive direct database credentials or unrestricted network/telephony access. Keep policy enforcement outside learned model.
@@ -140,6 +154,14 @@ Eval metrics: exact intent/arguments, state transition success, valid action sch
 ### 6.3 EvalOps and observability
 
 Version prompts, model configs, tools, fixtures, reward weights and dataset splits. Run deterministic CI smoke evals; separate paid/LLM judge runs under budget. Run paired comparisons, ablations, model/provider cost breakdown, regression alerts and experiment registry. Add creative eval (brand consistency, visual/caption quality, language, claims), voice eval (STT intent, latency, interruption, false confirmations) and sales simulator eval (disclosure, opt-outs, factual pitch, handoff, no unauthorized follow-up). Keep customer calls out of competition datasets unless separately consented, licensed and safely anonymized; default synthetic.
+
+### 6.4 Scout MCP server for Claude and ChatGPT
+
+Build on [MCP-01](../plan.md#phase-3-providers-and-executor) with an authenticated remote Model Context Protocol server for Claude custom connectors and ChatGPT custom apps. Use Streamable HTTP for the hosted connector and stdio for local development and replay. Verify setup, authentication and tool availability in both clients on supported accounts and workspaces. [Claude custom connector setup](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) · [ChatGPT custom MCP setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+
+Expose typed tools for reading the business profile, creating, revising and reading investigations, and exporting the evidence-backed brief. For example, an owner can ask Claude or ChatGPT to revise a local competitor investigation and retrieve the updated brief. Route tool calls through Scout's existing validation, workspace permissions, budgets and Rewind. Use revocable, workspace-scoped OAuth access, return validated summaries and evidence references, and keep raw retrieved content out of tool-calling contexts.
+
+Once B2B outreach is available, add tools to preview prospect searches, draft campaigns and check outcomes. A campaign draft can link back to Scout for owner approval. The same Scout dispatch policy governs every call.
 
 ## 7. Implementation architecture and contracts (proposed)
 
@@ -194,12 +216,15 @@ Use consistent typed errors, cursor pagination, idempotency key on mutating oper
 | V2-SITE-02 | P1 product | Website publishing | Ownership and owner approval, HTTPS, rollback, export; SITE-01 |
 | V2-SOC-01 | P1 product | Calendar & Instagram | Official OAuth, approvals, verified publish receipts, reconnect/revoke; MEM-01 |
 | V2-GROW-01 | P1 product | Inbound inquiry/reception | Verified opt-in, source attribution, human escalation, no false bookings; SITE-02 |
+| MCP-01 | P1 product | Scout MCP connector | Connect Claude and ChatGPT to an authorized workspace and complete the investigation-to-brief replay journey in both clients. Verify revoked access and cross-workspace denial. Existing `plan.md` item |
+| V2-B2B-01 | P1 product | Customer prospecting and simulated outreach | Customer finds and reviews nearby prospects, approves an agent script and budget, and sees simulated call outcomes. Verify workspace isolation and opt-outs. V2-LEAD-02, V2-CALL-01 |
+| V2-B2B-02 | P1 gated | Live customer voice outreach | Verify approved routing for the customer, eligibility rechecks, pause/cancel, deduplicated dialing and human follow-up. V2-B2B-01, V2-CALL-02 |
 | V2-OPS-01 | P0 product | Jobs/cost/audit | Durable outbox, reserved budget, recovery, concurrency limits, audit, secret isolation |
 | V2-EVAL-02 | P1 product | Continuous evals | Prompt versions, model comparison, creative/voice/sales regression gates; EVAL-01 |
 | V2-GROW-02 | P2 product | Reviews/local SEO/digests | Real measured metrics, owner controls, no fabricated attribution |
 | V2-LANG-01 | P2 product | Interpretation | Consenting bilingual test users, clear failure handling; existing LANG backlog |
 
-All IDs above are proposed; reconcile overlaps with AGENT/VMEM/RW-GIT/REEL/LANG and current backlog rather than duplicating work. Update `plan.md` with owner/status/dependencies; follow branch convention and log actual tests. Definition of done: tests, API/contract review, docs, replay path, migrations where needed, measurable acceptance, security/privacy review and feature flag for paid or irreversible integrations. `pnpm check` plus Python tests for affected workers, integration tests, real-provider smoke tests only under explicit approval and budget.
+V2-prefixed IDs above are proposed. MCP-01 references the existing implementation backlog item. Reconcile overlaps with AGENT/VMEM/RW-GIT/REEL/LANG and the current backlog. Update `plan.md` with owner/status/dependencies; follow branch convention and log actual tests. Definition of done: tests, API/contract review, docs, replay path, migrations where needed, measurable acceptance, security/privacy review and feature flag for paid or irreversible integrations. `pnpm check` plus Python tests for affected workers, integration tests, real-provider smoke tests only under explicit approval and budget.
 
 ## 9. Delivery plan
 
@@ -218,6 +243,11 @@ Admin RBAC, live Treg spike and replay adapter, lead table, digital audit and CR
 ### Product sprint 2 (proposed following 2-4 weeks)
 
 Private demos, owner-authorized onboarding, website publishing, Instagram OAuth/publishing and approved calendars, opt-in/inbound reception. Real outbound only if telecom/legal gate passes. Pilot with 3-5 willing businesses; measure conversion, cost, satisfaction and retention. Then extend categories/languages and add recurring reports and reviews.
+
+### Product follow-on pilots
+
+- **MCP.** Run the investigation-to-brief journey in Claude and ChatGPT against a replay workspace before enabling access to customer workspaces.
+- **B2B outbound.** Pilot customer prospect search and simulated calls after shared discovery and calling controls are ready. Use a small approved contact list for the first live pilot once customer routing and eligibility are verified.
 
 ## 10. Credits and budget
 
