@@ -86,7 +86,7 @@ describe("scope + planning (pure)", () => {
       requested: ["price_check"],
       preserve: ["consumer_discussions"],
       completed,
-      previousKeys: new Map(),
+      previousSources: new Map([["consumer_discussions", { cacheKey: taskCacheKey("consumer_discussions", prev), revision: 1 }]]),
     });
     expect(plan.map((d) => [d.kind, d.action])).toEqual([
       ["comparable_ads", "run"],
@@ -240,6 +240,26 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect((await rw.view(P, id, 3)).evidence.map((row) => row.title)).toContain("Refreshed ad");
   });
 
+  it("preserves the refreshed source when a later scope matches that source again", async () => {
+    const kind = "consumer_discussions" as const;
+    const { investigation } = await rw.create(P, { ...createOp, requestedTasks: [kind] });
+    const id = investigation.id;
+    await completeRun(rw, id, 1, { [kind]: [ev(kind, "First result")] });
+    const revise = (baseRevision: number, topics: string[], preserve: boolean) => rw.revise(P, id, {
+      operation: "revise_investigation", baseRevision, scopePatch: { topics },
+      preserve: preserve ? [kind] : [], requestedTasks: preserve ? [] : [kind],
+    });
+    const alternative = ["sticky feel"];
+    await revise(1, alternative, false);
+    await revise(2, createOp.scope.topics, false);
+    await completeRun(rw, id, 3, { [kind]: [ev(kind, "Refreshed result")] });
+    await revise(3, alternative, true);
+    const fifth = await revise(4, createOp.scope.topics, true);
+
+    expect(fifth.revision.plan[0]).toMatchObject({ action: "reuse", reusedFromRevision: 3 });
+    expect((await rw.view(P, id, 5)).evidence.map(({ title }) => title)).toEqual(["Refreshed result"]);
+  });
+
   it("totals count runs and evidence without exposing content", async () => {
     const c = await rw.create(P, createOp);
     await completeRun(rw, c.investigation.id, 1, { comparable_ads: [ev("comparable_ads", "T ad", { priceInr: 300 })], consumer_discussions: [ev("consumer_discussions", "T post")] });
@@ -288,4 +308,21 @@ describe.each(stores)("Rewind invariants on %s", (_name, make) => {
     expect((await rw.getRun(finished.id))!.status).toBe("completed");
     expect(await rw.closeStaleRuns(c.investigation.id, 60_000, Date.now() + 120_000)).toEqual([]); // idempotent
   });
+});
+
+
+it("reruns a preserved task that never completed", () => {
+  const scope = applyPatch(createOp.scope, {});
+  const kind = "consumer_discussions" as const;
+  const key = taskCacheKey(kind, scope);
+  const [decision] = planTasks({ previous: scope, next: scope, existingTasks: [kind], requested: [], preserve: [kind], completed: new Map([[key, 1]]), previousSources: new Map() });
+  expect(decision?.action).toBe("run");
+});
+it("keeps the actual earlier source across repeated preservation", () => {
+  const original = applyPatch(createOp.scope, {});
+  const current = applyPatch(original, { topics: ["sticky feel"] });
+  const kind = "consumer_discussions" as const;
+  const key = taskCacheKey(kind, original);
+  const [decision] = planTasks({ previous: current, next: current, existingTasks: [kind], requested: [], preserve: [kind], completed: new Map([[key, 1]]), previousSources: new Map([[kind, { cacheKey: key, revision: 3 }]]) });
+  expect(decision).toMatchObject({ action: "preserve", cacheKey: key, reusedFromRevision: 3 });
 });

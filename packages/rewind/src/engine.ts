@@ -40,6 +40,27 @@ export interface RevisionView {
 
 const TERMINAL: Run["status"][] = ["completed", "failed", "cancelled", "partial"];
 
+function sourceRevision(owner: Revision, decision: TaskDecision, revisions: ReadonlyMap<number, Revision>): number | undefined {
+  let current = owner;
+  let task = decision;
+  for (;;) {
+    if (task.reusedFromRevision !== undefined && task.reusedFromRevision <= current.number) return task.reusedFromRevision;
+    if (task.action === "run") return current.number;
+    const previous = current.parentNumber === null ? undefined : revisions.get(current.parentNumber);
+    const inherited = previous?.plan.find((d) => d.kind === task.kind && d.cacheKey === task.cacheKey);
+    if (!previous || previous.number >= current.number || !inherited) return undefined;
+    current = previous;
+    task = inherited;
+  }
+}
+
+/** cacheKey → first revision whose run completed it successfully. */
+function completedKeys(results: TaskResultRecord[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of results) if (!out.has(r.cacheKey)) out.set(r.cacheKey, r.revisionNumber);
+  return out;
+}
+
 let counter = 0;
 const defaultId = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -74,13 +95,10 @@ export class Rewind {
     return { investigation, revision, replayed: true };
   }
 
-  /** cacheKey → first revision whose (non-cancelled) run completed it successfully. */
-  private async completedKeys(investigationId: string): Promise<Map<string, number>> {
+  private async successfulTaskResults(investigationId: string): Promise<TaskResultRecord[]> {
     const [results, runs] = await Promise.all([this.store.taskResults(investigationId), this.store.runsFor(investigationId)]);
     const cancelled = new Set(runs.filter((r) => r.status === "cancelled").map((r) => r.id));
-    const out = new Map<string, number>();
-    for (const r of results) if (r.ok && !cancelled.has(r.runId) && !out.has(r.cacheKey)) out.set(r.cacheKey, r.revisionNumber);
-    return out;
+    return results.filter((r) => r.ok && !cancelled.has(r.runId));
   }
 
   async create(projectId: string, rawOp: CreateInvestigationOp, opts: { title?: string; idempotencyKey?: string } = {}) {
@@ -96,7 +114,7 @@ export class Rewind {
       requested: op.requestedTasks,
       preserve: [],
       completed: new Map(),
-      previousKeys: new Map(),
+      previousSources: new Map(),
     });
     const investigation: Investigation = {
       id: this.newId("inv"),
@@ -140,14 +158,26 @@ export class Rewind {
     const op = ReviseOp.parse(rawOp);
     const { investigation, baseRev } = await this.loadBase(projectId, investigationId, op.baseRevision);
     const next = applyPatch(baseRev.scope, op.scopePatch);
+    const results = await this.successfulTaskResults(investigationId);
+    const previousSources = new Map<TaskKind, { cacheKey: string; revision: number }>();
+    if (op.preserve.length) {
+      const revisions = new Map((await this.store.listRevisions(investigationId)).map((r) => [r.number, r]));
+      for (const decision of baseRev.plan) {
+        if (!op.preserve.includes(decision.kind)) continue;
+        const revision = sourceRevision(baseRev, decision, revisions);
+        if (revision !== undefined && results.some((r) => r.revisionNumber === revision && r.cacheKey === decision.cacheKey)) {
+          previousSources.set(decision.kind, { cacheKey: decision.cacheKey, revision });
+        }
+      }
+    }
     const plan = planTasks({
       previous: baseRev.scope,
       next,
       existingTasks: baseRev.plan.map((d) => d.kind),
       requested: op.requestedTasks,
       preserve: op.preserve,
-      completed: await this.completedKeys(investigationId),
-      previousKeys: new Map(baseRev.plan.map((d) => [d.kind, d.cacheKey])),
+      completed: completedKeys(results),
+      previousSources,
     });
     return this.commit(projectId, investigation, baseRev, next, op, plan, idempotencyKey);
   }
@@ -166,8 +196,8 @@ export class Rewind {
       existingTasks: target.plan.map((d) => d.kind),
       requested: [],
       preserve: [],
-      completed: await this.completedKeys(investigationId),
-      previousKeys: new Map(),
+      completed: completedKeys(await this.successfulTaskResults(investigationId)),
+      previousSources: new Map(),
     });
     return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey);
   }
@@ -314,19 +344,8 @@ export class Rewind {
     }
     const revisionsByNumber = new Map(revisions.map((r) => [r.number, r]));
     const idsFor = (owner: Revision, decision: Revision["plan"][number]): Iterable<string> => {
-      let current = owner;
-      let task = decision;
-      for (;;) {
-        if (task.reusedFromRevision !== undefined && task.reusedFromRevision <= current.number) {
-          return resultIds.get(task.reusedFromRevision)?.get(task.cacheKey) ?? [];
-        }
-        if (task.action === "run") return resultIds.get(current.number)?.get(task.cacheKey) ?? [];
-        const previous = current.parentNumber === null ? undefined : revisionsByNumber.get(current.parentNumber);
-        const inherited = previous?.plan.find((d) => d.kind === task.kind && d.cacheKey === task.cacheKey);
-        if (!previous || previous.number >= current.number || !inherited) return [];
-        current = previous;
-        task = inherited;
-      }
+      const source = sourceRevision(owner, decision, revisionsByNumber);
+      return source === undefined ? [] : resultIds.get(source)?.get(decision.cacheKey) ?? [];
     };
     const parent = revision.parentNumber === null ? undefined : revisionsByNumber.get(revision.parentNumber);
 
