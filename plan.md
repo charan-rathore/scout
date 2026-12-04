@@ -1,8 +1,6 @@
 # Scout: implementation plan (living document)
 
-> **Every agent and human reads this first, and updates it before ending a run.**
-> Claude, Codex, ChatGPT and teammates all work from this file, not from chat history.
-> Rules for editing it are in [§12](#12-collaboration-protocol). The newest run is at the top of the [run log](#16-run-log).
+> The [backlog](#8-backlog) records ownership and status. The [run log](#16-run-log) records verification and follow-ups, newest first.
 
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
@@ -14,11 +12,8 @@
 
 ## 0. How to use this file
 
-1. Read §1 (status) and the last three run-log entries.
-2. Pick a backlog item in §8 whose status is `todo` and whose dependencies are `done`. Put your name in its **Owner** cell and set it to `doing` in the same commit as your first change (this is the lock).
-3. Work on a branch named `<owner>/<ID>-short-name` (e.g. `codex/EXT-01-side-panel`).
-4. Meet the item's acceptance criteria. Run `pnpm check` (typecheck + tests + build) and `cd workers/media && pytest` if you touched Python.
-5. Before you stop: update the item's status, add a run-log entry (§16) saying what changed, how you verified it, and what's next or blocked. Never mark something `done` that you did not verify.
+1. Pick a ready backlog item and read the run-log entries relevant to it. Claim it with **Owner** and `doing` in the first commit.
+2. Use the [verification guide](docs/verification.md) and the item's acceptance criteria. Update its status and log the result, including evidence still needed.
 
 Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and verified) · `blocked` (say why).
 
@@ -211,7 +206,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | doing | Complete a tracked-text inventory, move checkable rules into CI, and pre-register and run a blinded context ablation before using scores to prune instructions. |
+| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | review | Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
@@ -505,6 +500,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 · Codex · Scout agent context ablation (HARNESS-01)
+
+- Audited tracked prose and ran nine isolated VOICE-03 trials. Median scores out of 10 were 9 full, 10 domain-only, and 3 minimal. The registered rule selected domain-only context for this compiler task.
+- Removed the blanket plan read and redundant rules from the agent entry points. Moved deploy steps into the runbook and enforced run-log changes, contract version increases and prohibited file paths in CI. Added the repo-local `high-agency` skill and a follow-up probe for negation spanning brand clauses.
+- Verified with the compiler probes, blinded judge, PR policy tests, full `pnpm check`, synthetic demo replay and eight Python media tests. One task supplies the pruning evidence. The skill, additional domains and a future VOICE-03 implementation require their own outcome tests.
 
 ### 2026-12-04 · Codex · Scout V2 MCP, B2B outreach and mobile roadmap
 

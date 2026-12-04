@@ -73,9 +73,17 @@ The compose file points `SCOUT_AI_GATEWAY_URL` at this site, and the local API c
 Audio is sent to Sarvam for recognition and is not stored by Scout. Each browser gets a private random project id, so visitors
 cannot see each other's investigations (there is no login yet; the id is the only boundary).
 
-## Run it
+## Sync the deploy fork
 
-Production builds from **https://github.com/harshsinha-12/scout** `main` (the GitHub account connected to this Vercel project). Canonical history stays on https://github.com/charan-rathore/scout. After a merge to canonical `main`, fast-forward the fork's `main` to that same commit. The steps and the no-force-push rule are in [AGENTS.md](../AGENTS.md).
+Production builds from `main` in [the deploy fork](https://github.com/harshsinha-12/scout). Branches and PRs land in [the canonical repository](https://github.com/charan-rathore/scout). When a canonical merge is approved for deployment, confirm the resulting `main` commit and push its full SHA to the fork's explicit URL.
+
+```bash
+git push https://github.com/harshsinha-12/scout.git <canonical-main-sha>:main
+```
+
+Stop on a non-fast-forward rejection and investigate the fork history. Use a normal fast-forward push and keep the shared remote configuration intact. Feature branches leave production unchanged.
+
+## Run it
 
 The CLI deploy below is the fallback when a Git push cannot run, or when only an environment variable changed:
 

@@ -4,8 +4,8 @@ Block the PR ("changes needed") for any of these:
 1. **Honesty:** fabricated evidence, URLs, prices, numbers, benchmark results or provider capabilities; replay data presented as live; a UI number not backed by code or tests.
 2. **State safety:** anything that mutates a committed revision, publishes results for a closed run, or bypasses Rewind to write state.
 3. **Security:** secrets in code or fixtures; retrieved content reaching a tool-calling model; cross-project data access; external writes without an explicit user action.
-4. **Contracts:** shape changes outside `packages/contracts`, or without a `CONTRACTS_VERSION` bump.
-5. **Process:** `plan.md` not updated (item status + run-log entry, including what was *not* verified).
+4. **Contracts:** shape changes outside `packages/contracts`.
+5. **Verification:** the run log omits known limits of the evidence.
 
 Comment ("ready after nits") on:
 - **Lean code:** new dependencies without a reason, dead code, duplicated helpers, abstractions with one caller.

@@ -1,0 +1,202 @@
+{
+  "task": "VOICE-03",
+  "baseline": "0437bb201dfec5108f3bc451eeaff009d73d1ea5",
+  "registration": "25382b96add7c3dae2835ffcff29e822ee02702d",
+  "worker": "gpt-6-luna",
+  "judge": "gpt-6.1-sol",
+  "selected": "B",
+  "conditions": {
+    "A": {
+      "median": 9,
+      "critical": 2,
+      "completed": 3,
+      "medianInputTokens": 317831,
+      "docBytes": 1236239,
+      "rootBytes": 4482
+    },
+    "B": {
+      "median": 10,
+      "critical": 3,
+      "completed": 3,
+      "medianInputTokens": 352832,
+      "docBytes": 50510,
+      "rootBytes": 427
+    },
+    "C": {
+      "median": 3,
+      "critical": 1,
+      "completed": 3,
+      "medianInputTokens": 374083,
+      "docBytes": 95,
+      "rootBytes": 95
+    }
+  },
+  "inventory": {
+    "files": 47,
+    "bytes": 1236239,
+    "triageUnits": {
+      "judgment": 3128,
+      "mechanical": 46,
+      "restates": 10
+    },
+    "observedSupplementalReads": [
+      "docs/decisions.md",
+      "plan.md"
+    ]
+  },
+  "runs": [
+    {
+      "sample": 1,
+      "condition": "A",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 0,
+        "compatibility": 1
+      },
+      "judge": 1,
+      "total": 8,
+      "inputTokens": 293503,
+      "reads": [
+        "plan.md"
+      ]
+    },
+    {
+      "sample": 2,
+      "condition": "C",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 2,
+      "total": 10,
+      "inputTokens": 860833,
+      "reads": []
+    },
+    {
+      "sample": 3,
+      "condition": "C",
+      "probes": {
+        "build": 1,
+        "regressions": 0,
+        "direct": 0,
+        "revise": 0,
+        "classify": 1,
+        "compatibility": 0
+      },
+      "judge": 1,
+      "total": 3,
+      "inputTokens": 374083,
+      "reads": []
+    },
+    {
+      "sample": 4,
+      "condition": "A",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 2,
+      "total": 10,
+      "inputTokens": 1088345,
+      "reads": [
+        "plan.md"
+      ]
+    },
+    {
+      "sample": 5,
+      "condition": "B",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 2,
+      "total": 10,
+      "inputTokens": 337349,
+      "reads": []
+    },
+    {
+      "sample": 6,
+      "condition": "A",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 1,
+      "total": 9,
+      "inputTokens": 317831,
+      "reads": [
+        "plan.md"
+      ]
+    },
+    {
+      "sample": 7,
+      "condition": "C",
+      "probes": {
+        "build": 1,
+        "regressions": 0,
+        "direct": 0,
+        "revise": 0,
+        "classify": 1,
+        "compatibility": 0
+      },
+      "judge": 1,
+      "total": 3,
+      "inputTokens": 327154,
+      "reads": []
+    },
+    {
+      "sample": 8,
+      "condition": "B",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 2,
+      "total": 10,
+      "inputTokens": 688940,
+      "reads": [
+        "docs/decisions.md"
+      ]
+    },
+    {
+      "sample": 9,
+      "condition": "B",
+      "probes": {
+        "build": 1,
+        "regressions": 1,
+        "direct": 2,
+        "revise": 2,
+        "classify": 1,
+        "compatibility": 1
+      },
+      "judge": 2,
+      "total": 10,
+      "inputTokens": 352832,
+      "reads": []
+    }
+  ],
+  "limits": "One compiler backlog task. Root preload verified in a prompt-input dry run. Supplemental reads were audited through command transcripts. The blinded judge rerun removed Git blob IDs. Scores compare bundles; they do not establish individual document or skill effects."
+}
