@@ -36,7 +36,8 @@ const texts = (v: unknown, itemMax: number, maxItems: number): string[] =>
   Array.isArray(v) ? [...new Set(v.map((x) => text(x, itemMax)).filter((x): x is string => !!x))].slice(0, maxItems) : [];
 /** 70, "70", "₹1,299", "1299.50" -> a number; anything else -> undefined. */
 const amount = (v: unknown): number | undefined => {
-  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/[₹,\s]|rs\.?/gi, "")) : NaN;
+  const cleaned = typeof v === "string" ? v.trim().replace(/^(?:₹|rs\.?)\s*/i, "").replace(/,/g, "") : "";
+  const n = typeof v === "number" ? v : /^\d+(?:\.\d+)?$/.test(cleaned) ? Number(cleaned) : NaN;
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 };
 const SENTIMENT = new Map<string, ProposedVoiceTheme["sentiment"]>([["positive", "positive"], ["negative", "negative"], ["mixed", "mixed"], ["neutral", "mixed"]]);

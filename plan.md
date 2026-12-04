@@ -217,6 +217,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
 | DOC-04 | P1 | Root hierarchy: colocate container recipe and document module boundaries | ChatGPT | | review | Compose path unchanged; packaged and Compose CI; retain submission and agent paths |
 | PROV-06 | P0 | respect discussion research market | ChatGPT | | review | Regression tests included; CI pending |
+| ONB-10 | P0 | reject invented price bounds | ChatGPT | | review | Regression tests included; CI pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -551,6 +552,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-03 · ChatGPT · PROV-06
 - Discussion query was hardcoded to India regardless of scope.market. Derive the market wording from the region code; test India and US through actual request construction. This does not prove a provider's results are geographically representative.
+- Candidate regression tests committed; CI and independent review pending. No production or paid calls.
+
+
+### 2026-12-03 · ChatGPT · ONB-10
+- Whitespace/currency-only strings coerced to zero; hex/exponent and internal currency fragments could become plausible-looking amounts. Require decimal strings after optional leading INR prefix and comma removal; preserve explicit numeric zero for a minimum.
 - Candidate regression tests committed; CI and independent review pending. No production or paid calls.
 
 
