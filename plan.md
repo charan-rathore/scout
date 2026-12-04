@@ -505,6 +505,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-04 · Codex · Integrate the open Scout changes
+
+- Combined 15 open PRs with their original commit history. Preserved the render completion and narration behavior, both sets of research and Rewind tests, and the backlog and documentation entries. The spoken-history contract ships first in PR #111.
+- The integrated tree passed `pnpm check` (515 tests, typechecks and build), eight media-worker tests, synthetic demo replay, and packaged Chromium smoke at 1440 and 390 px. No production migration, live-provider calls or microphone tests were run.
+
 ### 2026-12-04 · Codex · Spoken history contract prerequisite (VGIT-01)
 
 - Bumped contracts to 0.7.0 with optional spoken language, channel and exact words for instructions and revision views. This lands the schema for PR #94 independently of persistence and deployment.
