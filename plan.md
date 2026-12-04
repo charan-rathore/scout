@@ -481,6 +481,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ## 16. Run log
 
 ### 2026-12-02 · ChatGPT · MF-06 temporal merge fix
+
+- Integration verification: all eight media-worker pytest cases passed on Python 3.12. They use synthetic timestamps. Actual media alignment and recall were not measured.
 - Propagated pause/max_len from segmentation to merging; equal labels cannot erase a silence or duration boundary. Existing short nearby merge remains available. No new dependencies, no hosted changes. Single unusually long aligned words are not split by this fix.
 - Regression commit 6ec21aa and candidate CI pending; no claims about real-media retrieval quality yet.
 
