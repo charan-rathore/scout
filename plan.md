@@ -513,6 +513,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - `.claude/settings.json`: a UserPromptSubmit hook adds `DESIGN.md`'s story and Do's and Don'ts when a prompt is about UI; a PostToolUse hook on Edit/Write/MultiEdit lints the edited file against `HEAD` and returns regressions to Claude. Both never block. Verified by piping sample payloads (a deliberate `#123456` and `transition: all 400ms` on `:hover` produced three findings; a non-UI prompt produced none).
 - Floor findings fixed: `100vh` now falls back to `100dvh` (app and workflow shells), storyboard stills and the screenshot thumbnail carry width and height, two intentional focus styles marked with a reason. Lint totals for `apps/web/src`: 194 findings, 0 floor (183 are colour literals, mostly illustration palettes).
 - Landing: the numbered "01–04" labels on the receipts cards (not a sequence) and the small kickers above section headings are gone; the headings say it alone. Rendered eyebrows at 1440 px: 8 → 0 (Playwright, `gates.py`). Above-the-fold gate at 1280×800: headline, lede and "Talk to Scout" visible.
+- The "Scout brings back" label on the who-it's-for cards moved from tracked mono to the body face; rendered small-caps labels at 1440 px: 3 → 0.
 - `pnpm check`: 515 tests in 50 files pass; web build passes.
 
 
