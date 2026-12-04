@@ -501,6 +501,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - On pinned main f666437, added a private-input scorer with frozen human references, matched cohort checks, per-language WER and critical-field accuracy, latency percentiles, premature submission, false confirmation and stale playback.
 - Three deterministic scorer regressions passed. The checked-in suite does not measure hearing quality or provider performance. Owner/Harsh must supply consented Hindi, Hinglish and English recordings and independent labels. Wispr stays on supported dictation, in a separate live microphone cohort; Bolna Syl remains untested pending account and pricing verification.
 
+### 2026-12-02 · Codex · VGIT-01 compiler guard claim
+
+- PR #99 follow-up: the first-version command again restores revision 1. A new investigation about backup and restore software can use the model to identify its subject. Both regression cases failed before the fix. All 89 compiler tests passed locally with fixture and stub inputs. No microphone or live-model check.
+
+- PR #94 retains transcript persistence and revision storage ownership. This branch guards the independent compiler defect that mapped qualified, unresolved requests to revision 1.
+- Five new cases fail on pinned main f666437 with the tests alone. The candidate compiler suite passed 87 tests, including deterministic Hindi and English restores and rejected model guesses. No shared contract changes or paid calls.
+
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
 - Replaced unsourced onboarding receipt examples with capability labels and kept the landing receipt label in sentence case.
