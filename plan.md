@@ -329,6 +329,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-02 | P0 | Workspace: ask, capture context, progressive evidence, history/restore, inspector, brief, vault | Claude | | done | Playwright journey, no console errors |
 | WEB-03 | P0 | Wispr Flow check on a real Mac/Windows machine: dictate into `/app` ask box in Hinglish | **Charan** | | todo | AC: text lands in field; ⌘/Ctrl+Enter sends; record a 20 s clip |
 | CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
+| CI-02 | P1 | Run scripted voice investigation, revision, restore and fallback against keyless Compose | ChatGPT | SUB-02 | review | Draft gate reuses e2e-voice.py; CI run and artifact inspection pending; not physical speech accuracy |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | Codex (harness); Charan / Harsh (consented samples and labels) | VOICE-01 | in review (harness); blocked (recordings) | AC: WER and misparse list recorded in docs/decisions.md |
@@ -504,6 +505,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-04 · ChatGPT · CI-02 runtime verification
+- Proposed adding existing scripted voice browser checks to keyless Compose CI and documented [feature map](docs/feature-map.md). No app, provider, or deployment changes.
+- Verification pending: draft PR CI; existing baseline CI passed on `f129af1`. No physical microphone, live provider, or production isolation claim.
+- Next: inspect CI output and screenshots; repair stale driver assertions only against intended behavior before making the check required.
 
 ### 2026-12-04 · Codex · Integrate the open Scout changes
 

@@ -73,11 +73,20 @@ jobs:
           python -m playwright install --with-deps --only-shell chromium
       - name: Reuse existing desktop and mobile browser smoke
         run: python scripts/e2e-vercel.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-compose"
+      - name: Verify scripted speech journey (no real microphone or paid provider)
+        timeout-minutes: 5
+        env:
+          SCOUT_URL: http://127.0.0.1:8080
+        run: |
+          mkdir -p "$RUNNER_TEMP/scout-compose/voice"
+          python scripts/e2e-voice.py "$RUNNER_TEMP/scout-compose/voice"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scout-compose-smoke
-          path: ${{ runner.temp }}/scout-compose/*.png
+          path: |
+            ${{ runner.temp }}/scout-compose/*.png
+            ${{ runner.temp }}/scout-compose/voice/*.png
       - name: Inspect failure
         if: failure()
         run: docker compose logs --tail 80
