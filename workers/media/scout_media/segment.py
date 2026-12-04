@@ -87,16 +87,18 @@ def segment(words: list[Word], pause: float = 0.6, max_len: float = 8.0) -> list
     for i, g in enumerate(groups):
         text = " ".join(w.text.strip() for w in g).strip()
         out.append(Segment(start=g[0].start, end=g[-1].end, label=label_group(text, g[0].start, i, len(groups)), transcript=text))
-    return merge_adjacent(out)
+    return merge_adjacent(out, pause=pause, max_len=max_len)
 
 
-def merge_adjacent(segs: list[Segment]) -> list[Segment]:
-    """Neighbouring segments with the same label read as one beat."""
+def merge_adjacent(segs: list[Segment], pause: float = 0.6, max_len: float = 8.0) -> list[Segment]:
+    """Merge equal labels only if the original temporal boundaries remain valid."""
     merged: list[Segment] = []
     for s in segs:
-        if merged and merged[-1].label == s.label and s.label != "hook":
+        if (merged and merged[-1].label == s.label and s.label != "hook"
+                and s.start - merged[-1].end <= pause
+                and max(s.end, merged[-1].end) - merged[-1].start <= max_len):
             m = merged[-1]
-            m.end = s.end
+            m.end = max(m.end, s.end)
             m.transcript = f"{m.transcript} {s.transcript}".strip()
         else:
             merged.append(s)

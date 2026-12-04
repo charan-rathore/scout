@@ -85,6 +85,16 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
     }
   }, 120_000);
 
+  it("rejects corrupt audio even when FFmpeg can read the WAV header", async () => {
+    const { dir, png, wav } = await assets();
+    try {
+      const truncated = wav.subarray(0, wav.length / 2);
+      await expect(renderReel(input(board("चाय"), png, truncated))).rejects.toThrow(/couldn’t read the voice-over for shot 1/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it("uses silent audio when there is no voice, and refuses a script that cannot fit in 44 seconds", async () => {
     const { dir, png, wav, long } = await assets();
     try {

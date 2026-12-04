@@ -7,6 +7,7 @@
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
 **Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/handoff.md](docs/handoff.md).**
+**Proposed Scout 2.0 roadmap:** [docs/scout-v2-plan.md](docs/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs require reconciliation with §8 before implementation; this living plan remains the status authority.
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
 ---
@@ -27,7 +28,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0; all additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -210,9 +211,13 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
+| DOC-04 | P1 | Root hierarchy: colocate container recipe and document module boundaries | ChatGPT | | review | Compose path unchanged; packaged and Compose CI; retain submission and agent paths |
+| PROV-07 | P0 | respect discussion research market | ChatGPT | | review | Regression tests included; CI pending |
+| ONB-10 | P0 | reject invented price bounds | ChatGPT | | review | Regression tests included; CI pending |
 
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -252,7 +257,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | REEL-01 | **P0** | Narration-first storyboard export and local reel assembly | Codex | UI-01 | doing (locally verified) | `pnpm reel:render` assembles a captioned 30–44 s vertical MP4 from stills and measured voice-over. Replay verified at 30 s. The owner runs real providers. |
 | REEL-02 | **P0** | Reels that hold attention: hook picker from verified claims, beat-synced cuts, Lyria 3 music bed ducked under the voice, Gemini Omni Flash motion for the hook and proof shots | Claude | RENDER-01 | doing (built and tested; not yet run against a funded key) | `packages/creative/src/reel-plan.ts`, `media.ts`; opt-in via `SCOUT_REEL_MUSIC=on`, `SCOUT_REEL_MOTION_SHOTS=2`. Research and demo-video script: `docs/reel-playbook.md`. AC: one real reel with Lyria music and two Omni shots, cuts on the beat, verified with ffprobe |
 | WEB-14 | **P0** | Landing, profile and workspace redesign for judges | Claude | | doing (PR open) | New type (Newsreader, Schibsted Grotesk, Plex Mono, Tiro Devanagari); interactive hero demo; line-art skater on a printing receipt tape; live architecture board; impact, roadmap, team; phone story |
-| RENDER-01 | **P0** | Approve a storyboard, then render it to a captioned vertical video: a background job with progress, voice-over, ffmpeg assembly and the reel stored in R2 | Claude | REEL-01, STORE-01 | done locally; hosted run not verified | `apps/api/src/render.ts`, `render-routes.ts`, `renders.ts`; owner setup in `docs/render.md`. A real 30 s reel renders in about 5 s locally from synthetic stills and voice. Not yet run on Vercel or with real Sarvam voice and real photos |
+| RENDER-01 | **P0** | Approve a storyboard, then render it to a captioned vertical video: a background job with progress, voice-over, ffmpeg assembly and the reel stored in R2 | Codex | REEL-01, STORE-01 | in review (narration reliability) | `apps/api/src/render.ts`, `render-routes.ts`, `renders.ts`; owner setup in `docs/render.md`. A real 30 s reel renders in about 5 s locally from synthetic stills and voice. Not yet run on Vercel or with real Sarvam voice and real photos |
+| RENDER-02 | P0 | Admit renders atomically against the workspace and site-wide rolling quotas | Codex | RENDER-01 | review | AC: simultaneous starts cannot overbook either cap, and a duplicate returns its render without consuming another slot. |
+| RENDER-03 | P0 | Make render timeout and completion terminal transitions race-safe | Codex | RENDER-01 | review | AC: a stale render cannot publish after a retry, and a new heartbeat wins over an older poll. |
 | VIDEO-01 | **P0** | AI motion: each shot animated by a Gemini Omni clip (image to video, 9:16), cached in R2, capped, opt-in | Claude | RENDER-01 | done locally; hosted run not verified | Off unless `SCOUT_VIDEO_CLIPS=on`; setup in `docs/render.md`. One real 3 s clip verified; composition verified with that real clip |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
 | UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | done | PR #52 deployed. Desktop and mobile replay passed, including old storyboard revisions. The owner created a live storyboard. |
@@ -264,16 +271,19 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-04 | **P0** | Two-path onboarding after Google sign-in: a marketer starts with nothing to fill in and goes straight to ad inspiration (the brand is asked for when they write a storyboard); a business gives a website or Google Maps link first | Claude | AUTH-01 | done | Verified with simulated Google sign-in, desktop and mobile. See `docs/accounts.md`. Phone interview is PHONE-02 |
 | ONB-05 | **P0** | Connect Google sign-in, role-specific setup, website and Bolna profile, voice research, and business-grounded video | Codex | ONB-04, PHONE-02, STORY-01, VIDEO-01 | review | Simulated Google sign-in, role pages, business setup, saved interview, research revision and storyboard image/approval path checked in the browser. Production OAuth and live provider validation pending. |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
+| CAP-02 | P0 | Safe URL parsing and explicit video timestamp capture | ChatGPT | | review | malformed slugs do not throw; non-web schemes and userinfo rejected; YouTube time formats preserved |
 | SIM-01 | **P0** | "Similar" means similar: seed the search from the captured ad, re-rank by similarity, show why | | CAP-01 | todo | AC: the Cred-style query returns CRED-like fintech ads first |
 | LIVE-01 | P1 | Turn the hosted site to live Treg research with the daily cap on | **Charan / Harsh** | HARD-01, PROV-02 | done | On since 2026-11-30 ~08:30 IST: `SCOUT_MODE=live`, `RUN_LIMITS=on`, `LIVE_DAILY_COST_MICRO_USD=500000`. `/v1/health` says `mode: live, provider: treg, store: postgres`. One real run on the public site: +2 calls, 2,980 µ$ (ads 1,100 + discussions 1,880, matching Treg's prices), +24 evidence cards, counted from `/v1/stats`. A cap hit shows a plain reason; nothing silently falls back. **Not verified:** the card-level provenance on the live site, a 429 or a cap hit on it, a price-capped revise on live data |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | EXEC-02 | P0 | Report evidence publication failures instead of false completion | ChatGPT | EXEC-01 | review | Fault injection on MemoryStore and PGlite; failure/partial run, unaffected evidence and no repeat paid call |
 | EXEC-03 | P0 | Preserve only successfully completed evidence sources | ChatGPT | EXEC-02 | review | Regression cases for failed previous call and repeatedly preserved key |
+| EXEC-04 | P0 | Isolate research cache and cancellation per project/run | ChatGPT | EXEC-02 | review | Cache isolation and concurrent cancellation regressions |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
 | RES-01 | P1 | Document Rewind dependency traces, provenance and a scale benchmark | Codex | | review | AC: primary sources, mapped to code and measurable follow-ups |
+| RES-03 | P1 | Market signal and provenance research field notes | ChatGPT | | review | Source links, actual catalog metadata, experiment proposals; no paid calls |
 | RES-CANON | P1 | Align canonical cache keys with provider query inputs | Codex | EXEC-01 | done | AC: equivalent input reuses prices; a changed angle refreshes prices |
 | RES-TTL | P1 | Apply different response-cache freshness windows to ads, topics, and prices | Codex | EXEC-01 | done | AC: memory and SQL use the same defaults; price responses expire first |
 | RES-02 | P0 | Keep successful research independent of cache availability | Codex | EXEC-01 | done | AC: cache failures neither lose evidence nor repeat a paid request |
@@ -296,6 +306,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MF-03 | P1 | `POST /v1/media/:id/index` → job; store fingerprint in `media_assets` | Claude | MF-02 | todo | AC: API returns fingerprint; second request is a cache hit |
 | MF-04 | P1 | Workspace timeline: click segment → seek + use as capture interval | Charan | MF-03 | todo | AC: keyboard accessible; selected interval appears in capture |
 | MF-05 | P2 | OCR on frames; visual labels | | MF-02 | todo | |
+| MF-06 | P1 | Preserve silence and duration boundaries in media fingerprint segments | ChatGPT | MF-01 | review | Synthetic temporal regressions; no unrelated gap or oversized merged interval |
 
 ### Phase 6: frontend + Wispr interaction
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -320,7 +331,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | CI-01 (WEB-04) | P1 | Playwright smoke test for the replay journey against Vercel Build Output | Codex | OPS-02 | review | AC: landing, workspace, completed replay, 1440/390 screenshots as CI artifacts |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
-| VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | **Charan / Harsh** | VOICE-01 | todo | AC: WER and misparse list recorded in docs/decisions.md |
+| VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | Codex (harness); Charan / Harsh (consented samples and labels) | VOICE-01 | in review (harness); blocked (recordings) | AC: WER and misparse list recorded in docs/decisions.md |
 | VOICE-03 | P1 | Transliterate Devanagari brand names so "लैक्मे नहीं" excludes Lakmé | | VOICE-01 | todo | AC: Benchmark A case |
 | VOICE-04 | P2 | Server-side STT option for non-Chrome browsers (Wispr dev API if approved, else another provider; price it first) | | PROV-05 | todo | |
 | AI-01 | **P0** | AI ladder in the API (direct / gateway / off) + `/v1/ai/*` routes | Claude | | done | tests + real Sarvam calls |
@@ -330,7 +341,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | AI-05 | **P0** | Deploy the hosted Scout cloud (keys server-side, limits on) and set it as the Docker default | Charan + Claude | AI-01 | done | https://scout-cloud.vercel.app (Vercel, account harshsinha-12). Verified: Hindi audio transcribed and Bulbul audio returned over the public internet; per-IP cap 12/min and daily cap 400 enforced across instances via Postgres; a keyless local app shows "AI · Scout cloud" and the real-AI browser test passes 11/11 through it. See docs/hosted-cloud.md. |
 | AI-06 | P1 | "Here's what I understood" card | Claude | AI-02 | done | Heard line + chips; real-AI e2e 11/11. (Not a blocking confirm: correcting is saying the change.) |
 | PHONE-01 | P2 | Bolna phone agent on Sarvam voices that calls the Scout API mid-call | Claude | AI-05 | **doing** | Built and tested (docs/phone.md). **Waiting on the user (morning):** a Bolna phone number, a public API URL, then agent creation and the one demo call to the user's own phone. |
-| VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Charan (records) + Claude | AI-01 | todo | AC: error on category / amounts / keep / go back, in docs |
+| VOICE-05 | **P0** | Score 20 recorded utterances across Sarvam, the browser and OpenAI | Codex (scoring); Charan / Harsh (consented samples and labels) | AI-01 | in review (harness); blocked (recordings) | AC: error on category / amounts / keep / go back, in docs |
 | VOICE-06 | P0 | Prevent late speech playback after cancellation or a newer reply | ChatGPT | VOICE-01 | review | Deferred speech response ordering, cancellation and fallback regression tests |
 | DOCKER-01 | **P0** | `docker compose up` works with no .env and no keys | Claude | | done | built + run + browser e2e against :8080 |
 | SUB-01 | **P0** | Round 2 submission: public repo, YouTube demo (≤ 3:00), deck PDF, optional live link; submit by 30 Nov 23:59 IST | **Charan** | | todo | AC: links verified signed-out; submission accepted |
@@ -351,6 +362,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-08 | P0 | Onboarding with Scout on stage: illustrated role cards, speech bubble, role by voice, two-link form, language toggle | Claude | | review | Screens at 1440 and 390 px, zero page errors; `roleFromSpeech` / `linksFromText` unit tests (EN, Hinglish, Hindi). Real-mic run not done. |
 | ONB-09 | P0 | Scout waits with you: the bird glances left and right with step-by-step lines on every loading screen | Claude | | review | `ScoutLoader` in the account gate, workspace setup and profile build; honours reduced motion |
 | WEB-18 | P0 | Landing: case cards with drawn tiles and receipt-style results; readable Try chips on the pink band | Claude | | review | Screens at 1440 and 390 px; receipts aligned across cards with subgrid |
+| WEB-15 | **P0** | Taste pass: hero tells the talk-to-reel story, technical board on `/how`, tokens consolidated, `DESIGN.md` | Claude | | review | Hero has one primary action (Talk to Scout); demo ends on the reel; phone order is headline, demo, paragraph; `/how` route in vite and the Vercel build; `scripts/css-audit.py` numbers before/after in the run log |
 | VMEM-01 | P1 | `voice_events` log (set / choose / supersede / revert / tag) with exact words; projection + stale marks | | | todo | Both stores; RLS; replay test rebuilds the profile from events |
 | VMEM-02 | P1 | Spoken timeline with "go back here"; closed revert phrases (undo / wapas / pehle wala / go back to "…") | | VMEM-01 | todo | Anything outside the list must show the restore and wait for yes; no silent reverts |
 | VMEM-03 | P2 | Facts resurface on a schedule (still true / not sure / changed), memoRABLE-style | | VMEM-01 | todo | |
@@ -360,6 +372,19 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PHONE-04 | P1 | Bolna call tuned: five one-word questions, read-backs, 1/2/3 answers, answers as VMEM events | | VMEM-01 | todo | Check the live agent config before changing it |
 | REEL-02 | P1 | Storyboard realism: shop photos as references, no generated faces, camera language, emotion word drives hook/BPM/grade | | | todo | |
 | REEL-03 | P1 | Trending music: `/ig_audio` trending list filtered by emotion and BPM; Lyria bed in preview, `audio_id` at publish | | Instagram connect | todo | Needs a Business/Creator account via Facebook Login; no download of trending audio |
+
+### GitHub for what you said (owner request 2026-12-01; design in [docs/voice-git.md](docs/voice-git.md))
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| VGIT-01 | P0 | Every revision keeps the exact words (text, language, channel) that made it; exposed on the investigation view | Claude | | review | Contracts 0.7.0 (additive); migration 0010 plus add-on-first-use in SqlStore, falls back if the role cannot alter; tests on both stores (create, revise, restore, button restore has no words, replay keeps original words) and the API journey |
+| VGIT-02 | P1 | Spoken timeline: words as headlines, diff chips, "go back here" | | VGIT-01 | todo | |
+| VGIT-03 | P1 | Blame on brief lines and storyboard shots | | EVD-WHY | todo | |
+| VGIT-04 | P1 | Branch and merge (RW-GIT-03) | | | todo | |
+| VGIT-05 | P1 | Tags and releases ("this is final", posted reel = release) | | | todo | |
+| VGIT-06 | P1 | Repo view: README = profile, research, storyboards, reels, calls, decisions.md | | VGIT-01 | todo | |
+| VGIT-07 | P1 | Profile and storyboard edits as commits too | | VMEM-01 | todo | |
+| VGIT-08 | P2 | Export as a real Git repo / Obsidian vault, one commit per spoken change | | | todo | |
+| FILM-02 | P0 | Demo film v2: warmer, clearer voice; beat-aligned dead-air cuts; directed camera and highlights on news and Reddit; warm whooshes and chirp; 3D dock scene with furry Scout | Claude | | review | Build scripts in `film/` |
 
 ### Phase 8: deploy, evaluate, rehearse
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -480,16 +505,135 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-04 · Codex · Integrate the open Scout changes
+
+- Combined 15 open PRs with their original commit history. Preserved the render completion and narration behavior, both sets of research and Rewind tests, and the backlog and documentation entries.
+- The spoken-history contract landed on `main` in PR #111. PR #112 merged the integration into the prerequisite branch. PR #113 targets `main` with the same tested runtime tree and preserves all 15 original heads for a merge commit.
+- The integrated tree passed `pnpm check` (515 tests, typechecks and build), eight media-worker tests, synthetic demo replay, and packaged Chromium smoke at 1440 and 390 px. No production migration, live-provider calls or microphone tests were run.
+
 ### 2026-12-04 · Codex · Spoken history contract prerequisite (VGIT-01)
 
 - Bumped contracts to 0.7.0 with optional spoken language, channel and exact words for instructions and revision views. This lands the schema for PR #94 independently of persistence and deployment.
 - Verified schema parsing for old and new payloads and ran `pnpm typecheck`. No database migration, spoken-history persistence or live provider was exercised in this change.
+
+### 2026-12-02 · ChatGPT · CAP-02 URL capture robustness
+
+- PR #96 verification preserved bare host URLs with an explicit port followed by a query or fragment. Both new cases reproduced the regression and all 13 capture tests passed after the fix. No URL was fetched.
+- Regression-first commit 6d95c43 covers malformed percent escapes, credential-bearing/unsupported URLs and explicit YouTube time formats. Fix safely decodes slugs, rejects non-web schemes/userinfo and parses numeric or h/m/s timestamps. No remote fetch or automatic tab capture introduced.
+- Candidate CI pending; no production calls or deployment. References: MDN URL API and YouTube embedded-player start parameter. Follow-on EXT-01/CAP-01 remain separate.
+
+
+### 2026-12-02 · Codex · Fail closed on reel narration (RENDER-01)
+
+- Reject missing live voice, empty audio, and undecodable narration before upload. Probe decoded stream duration with FFmpeg, preserve the storyboard language argument, and label replay silence in the persisted job step.
+- Pinned main f666437: three injected/fixture regressions fail with the tests alone and pass with the candidate on isolated Maritime Linux. `pnpm check` passed 462 tests, typechecks and web build. `pnpm demo:replay` passed (2 calls for the revision, 3 from scratch, 0 for restore).
+- No live Bulbul requests, production R2 writes or motion calls. The provider response has no independent speech-language verification. Retries currently re-synthesize lines; durable job state detects interruptions, but does not resume individual narration segments. Measure paid re-synthesis and interruption frequency before proposing per-shot reuse or a worker change.
+
+### 2026-12-02 · Codex · Conversational voice scoring harness (VOICE-02 / VOICE-05)
+
+- On pinned main f666437, added a private-input scorer with frozen human references, matched cohort checks, per-language WER and critical-field accuracy, latency percentiles, premature submission, false confirmation and stale playback.
+- Three deterministic scorer regressions passed. The checked-in suite does not measure hearing quality or provider performance. Owner/Harsh must supply consented Hindi, Hinglish and English recordings and independent labels. Wispr stays on supported dictation, in a separate live microphone cohort; Bolna Syl remains untested pending account and pricing verification.
+
+### 2026-12-02 · Codex · VGIT-01 compiler guard claim
+
+- PR #99 follow-up: the first-version command again restores revision 1. A new investigation about backup and restore software can use the model to identify its subject. Both regression cases failed before the fix. All 89 compiler tests passed locally with fixture and stub inputs. No microphone or live-model check.
+
+- PR #94 retains transcript persistence and revision storage ownership. This branch guards the independent compiler defect that mapped qualified, unresolved requests to revision 1.
+- Five new cases fail on pinned main f666437 with the tests alone. The candidate compiler suite passed 87 tests, including deterministic Hindi and English restores and rejected model guesses. No shared contract changes or paid calls.
+
+### 2026-12-02 · ChatGPT · DOC-04 root hierarchy
+
+- Integration verification: both Compose build targets resolve to `deploy/Dockerfile` in `docker compose config`. The combined tree passed Chromium replay smoke against the Vercel build output. The Compose runtime awaits its candidate CI job.
+- Moved the unchanged Dockerfile to deploy/Dockerfile, pointed both Compose targets at it, added root navigation and documentation links. Root Compose, package tooling, agent instructions, plan and submitted PDF remain in place. The root PDF and docs/deck/Scout-Round2-Deck.pdf have the same Git blob; keep the submitted URL until owner confirms it can be retired. No extra configuration directory for a single file, no runtime changes.
+- Inspected main f666437 and active PRs. Candidate CI and independent review pending; direct docker build callers must now use -f deploy/Dockerfile. The supported docker compose up --build command is unchanged.
+
+
+### 2026-12-02 · ChatGPT · MF-06 temporal merge fix
+
+- Integration verification: all eight media-worker pytest cases passed on Python 3.12. They use synthetic timestamps. Actual media alignment and recall were not measured.
+- Propagated pause/max_len from segmentation to merging; equal labels cannot erase a silence or duration boundary. Existing short nearby merge remains available. No new dependencies, no hosted changes. Single unusually long aligned words are not split by this fix.
+- Regression commit 6ec21aa and candidate CI pending; no claims about real-media retrieval quality yet.
+
+
+### 2026-12-02 · ChatGPT · MF-06 regression-first
+- Added tests for same-label speech separated by silence, maximum interval duration and unaffected nearby merge behavior. Baseline CI pending. No paid media calls.
+
+
+### 2026-12-02 · Codex · Atomic render quota admission (RENDER-02)
+
+- Integration verification: the combined Scout tree passed all 507 Vitest tests, including the render admission and retry suites. That run used PGlite and test data. This candidate still needs its GitHub checks.
+
+- Reproduced on main `f666437`: concurrent approved storyboards both returned 202 with either the workspace or global limit set to one.
+- Moved reuse, quota count, and job creation into one admission step. The Postgres transaction takes a shared advisory lock; the in-memory store completes the check and write synchronously. Existing jobs still bypass the quota, zero still means unlimited, and media work stays outside the lock.
+- Verified: Linux `pnpm check` (462 tests) and `pnpm demo:replay` pass. Disposable PostgreSQL with two pools passed eight 24-request bursts for each limit, plus duplicate reuse and 24-hour expiry. No provider calls or production writes. Next: independent review.
+
+### 2026-12-02 · Codex · Terminal render state (RENDER-03)
+
+- Integration verification: the combined Scout tree passed all 507 Vitest tests after resolving its render-route overlap with #97. Late completion rejection, cleanup, and replay narration receipts coexist. This branch still needs candidate CI and the base merge after #97 lands.
+
+- Reproduced on `f666437`: a render expired during polling, its retry finished, and then the first worker changed the old failed job to done. A newer heartbeat also could not protect a job when a poll carried an older observation.
+- Made failure check the current heartbeat and completion update only running jobs. Clean up a late worker's output when storage definitely rejected its receipt. Preserve uploaded objects on an uncertain database result, since the commit may already have succeeded.
+- Verified: three regressions fail on base and pass on the candidate, including memory and SQL cutoff checks and keyless retry through HTTP. Linux `pnpm check` (463 tests) and replay pass. No production or live provider test. Next: independent review.
+
+### 2026-12-03 · ChatGPT · Scout 2.0 roadmap (DOCS-13)
+
+- Added [visual companion](docs/scout-v2-visuals.md) with Mermaid architecture, acquisition and training flows, static dashboard and voice wireframes, reward and credit charts, and delivery sequence. All are proposals or illustrative data; no UI code or live metrics added. GitHub rendering not yet visually verified.
+
+- Added the requested standalone [Scout 2.0 proposal](docs/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
+- Linked the proposal from the living plan and documentation index. Existing task owners and implementation statuses are unchanged; reconcile proposed V2 IDs with existing tasks before claiming implementation work. Competition and commercial funding remain separate.
+- Verification: documentation-only; checked roadmap content and repository references. No runtime changes, external API calls, training, publishing or outreach performed. Local `pnpm check` and demo replay not run in the connector; CI and independent review pending.
+
+### 2026-12-03 · ChatGPT · PROV-07
+- Discussion query was hardcoded to India regardless of scope.market. Derive the market wording from the region code; test India and US through actual request construction. This does not prove a provider's results are geographically representative.
+- Candidate regression tests committed; CI and independent review pending. No production or paid calls.
+
+
+### 2026-12-03 · ChatGPT · ONB-10
+
+- PR #106 verification found that malformed comma groups still produced prices. Validate grouping before removing separators. All 20 proposal tests passed, including three new cases that failed before the fix and a control for valid Indian and western grouping. No live model was called.
+- Whitespace/currency-only strings coerced to zero; hex/exponent and internal currency fragments could become plausible-looking amounts. Require decimal strings after optional leading INR prefix and comma removal; preserve explicit numeric zero for a minimum.
+- Candidate regression tests committed; CI and independent review pending. No production or paid calls.
+
 
 ### 2026-12-03 · ChatGPT · EXEC-03
 
 - PR #107 review follow-up: resolve explicit preservation to the completed source revision that supplied the previous view. Returning to a matching scope keeps the refreshed evidence, and an older success cannot stand in for an unfinished source. The new regression failed on both stores before the fix. Typechecking and 67 focused Rewind, research and API tests passed. No live provider was called.
 - Preserve only a completed previous key, including when scope changed in an earlier revision. Candidate regressions included; CI pending. No provider calls.
 
+
+### 2026-12-03 · ChatGPT · EXEC-04
+- Scoped executor cache keys by project; limited pending promise sharing to the current execution so another run's cancellation or budget cannot govern it. Old SQL cache entries will miss until repopulated/expired. Concurrent identical runs may pay separately; completed cache reuse remains. CI pending; no live calls.
+
+
+### 2026-12-03 · ChatGPT · RES-03
+- Recorded research, public community signals and Treg capability/price metadata in docs/research.md. No live data calls or verified market-impact claims. New source layer remains an experiment, not a new service.
+
+
+### 2026-12-04 · Claude (Opus 5.5) · Taste pass: talk-to-reel hero, `/how`, tokens, DESIGN.md (WEB-15)
+
+- Integration verification: `pnpm check` passed all 507 tests and the web build on the combined tree. The generated Vercel output also passed Chromium smoke at both widths. A local mounted Compose stack and live providers were not exercised.
+
+- PR #110 follow-up: kept `/how` reachable from the footer, made the Vercel output preview follow every SPA rewrite, and made the reel captions readable and fully visible with reduced motion. Chromium replay smoke passed at 1440 and 390 px against the generated Vercel output, including the landing, reel, architecture and workspace. Hosted routing and live providers were not exercised locally.
+
+- Hero: "Just talk. Get a reel that sells." One primary action, **Talk to Scout** (`/app/onboarding`, where the browser and phone interview already live). The research box moved out of the hero; the closing has the same action plus "Try the research demo".
+- Hero demo: the last step is now **Get the reel** (a 9:16 frame cycling three shots, with a reduced-motion fallback). Empty columns say what will land in them. The dollar figure left the landing page.
+- Phones: the demo sits straight after the headline and fits a 390 px screen (its right edge used to be clipped: content 487 px wide in a 354 px box).
+- The live architecture board and per-call US-dollar costs moved to `/how` (route added to `apps/web/vercel.json` and `scripts/vercel-build.mjs`).
+- Tokens: font sizes 31 → 12 unique, radii 46 → 18, interaction timings over 300 ms capped at 280 ms (scroll-story beats unchanged). Colour literals outside token definitions are 238: the largest remaining debt.
+- New: `DESIGN.md` (Google Labs DESIGN.md format: story, colour meanings, type, shapes, motion and perception rules), `scripts/css-audit.py`, `docs/design-taste-log.md`. `docs/design-system.md` type section synced with the fonts actually loaded.
+- Verified: `pnpm typecheck` and the web build; screenshots at 1440 and 390 px of the hero, the reel step, every scrolled section, the closing and `/how`. Not verified: the Vercel deploy route for `/how` (only the local preview), and the onboarding call itself (unchanged code).
+- Follow-up the same night: colour literals outside token definitions 242 → 120 (rgba of token colours now `color-mix(in srgb, var(--token) N%, transparent)`; near-white variants merged into `--white`/`--paper`; new `--black`, `--pure`, `--stage-shade`, `--stage-ink`). The scroll story's fifth chapter is now "Get the reel"; its receipt tape shows results (3 rival ads, 2 buyer posts, 1 price, a 30 s reel) instead of US-dollar costs; the FAQ prices a question in rupees first. `pnpm test` 460/460, build, screenshots of the story end and contact sheet.
+
+- Second follow-up (02:30 IST): the hero demo now keeps one size while it plays. On a phone it grew from 485 to 1,083 px as cards arrived and pushed "Talk to Scout" down while people reached for it (layout shift 0.13). Every state now shares one box: the typed sentence reserves its room, cards that have not arrived hold their place invisibly under the column's promise, both chip sets share one grid cell, the receipt has two lines of room, and on phones the three columns are a swipe row with the next one peeking in. Layout shift while the hero plays and the page scrolls: 390 px 0.13 → 0.0005, 1440 px 0.009 → 0.006 (Playwright, `PerformanceObserver` on `layout-shift`, production build via `vite preview`). `pnpm check` 460/460.
+
+### 2026-12-01 (evening) · Claude (Opus 5.5) · Demo film v2 (FILM-02) and spoken history on revisions (VGIT-01)
+
+- PR #94 follow-up: SqlStore retries discovery after a failed schema check. A PGlite fault-injection test reproduced ongoing transcript loss on the old branch. Both Rewind and API suites passed (42 tests). No production migration or live calls were run.
+
+- **Film:** re-cut the 2:00 demo from the exported file (no project files). Voice and bed separated with REPET-SIM; voice chain deepens and clears only the voice; harsh whooshes clamped above 1 kHz; old 3–5 kHz chirp replaced by a warmer synthesized one; dead air cut in whole beats at 124 BPM (5 cuts, 2.8 s) and 6 beats added under a new 9.4 s three.js scene where a furry Scout hops across a macOS-style dock (Wispr Flow, Bolna, Maps → Treg → Ad Library, Reddit, Amazon.in → computer use → Gemini, Bulbul, Instagram). Directed camera with ORB-tracked highlights on the news and Reddit beats; captions pasted back unmoved. Final 1:59.9, −14 LUFS, −1 dBTP. Scripts and notes in `film/`. Tiles use neutral glyphs plus names; official logo files from the brands' press kits can be dropped in.
+- **Not possible here:** Whisper and AI stem separation (model hosts are blocked), so stutters were checked by ear-proxy (pauses and spectrogram), not by transcript; the voice is deepened by EQ, not pitch.
+- **VGIT-01:** revisions now keep `said` (exact words, language, channel). The text used to be dropped after compiling, so "GitHub for what you said" had no commit messages. Contracts 0.7.0, migration 0010, SqlStore adds the column on first use and falls back without it. Phone route tags `channel: phone`. Design for the repo view, blame, branches and releases in `docs/voice-git.md`.
+- Verified: typecheck; `apps/api` + `packages/rewind` 213 tests pass (2 new Rewind suites on both stores, API journey asserts the words).
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 

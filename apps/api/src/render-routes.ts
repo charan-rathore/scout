@@ -6,7 +6,7 @@ import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
-import type { RenderJob, RenderRepo } from "./renders.js";
+import type { RenderJob, RenderLimits, RenderRepo } from "./renders.js";
 import type { StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
 
@@ -16,13 +16,9 @@ import type { StoryboardRepo } from "./storyboards.js";
  * and stores the finished reel in object storage. A job that stops reporting for 3 minutes is marked failed so the owner can retry.
  */
 
+export type { RenderLimits } from "./renders.js";
+
 type Code = ApiError["error"]["code"];
-export interface RenderLimits {
-  /** Renders a workspace may start per day. 0 = no limit. */
-  perProjectPerDay: number;
-  /** Renders all visitors together may start per day. 0 = no limit. */
-  perDay: number;
-}
 export interface RenderTools {
   ffmpeg?: string;
   fontsDir?: string;
@@ -94,8 +90,9 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
 
   /** A job that stopped reporting is over: say so, instead of showing "rendering" forever. */
   async function settle(job: RenderJob | null) {
-    if (job && (job.status === "queued" || job.status === "running") && Date.now() - Date.parse(job.updatedAt) > STALE_MS) {
-      await o.renders.fail(job.id, "The video took too long or was interrupted. You can try again.");
+    const cutoff = new Date(Date.now() - STALE_MS).toISOString();
+    if (job && (job.status === "queued" || job.status === "running") && job.updatedAt < cutoff) {
+      await o.renders.fail(job.id, "The video took too long or was interrupted. You can try again.", cutoff);
       return (await o.renders.get(job.projectId, job.id)) ?? job;
     }
     return job;
@@ -177,23 +174,43 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
           if (clip) clips.set(shot.n, { bytes: clip.bytes });
         }
       }
+      let silentShots = 0;
       const result = await (o.renderer ?? renderReel)({
         board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft),
         async voice(text, language) {
-          const voice = await o.speak?.(text, language);
-          if (voice) return voice;
-          if (o.silentVoice) return null;
+          const voice = await o.speak?.(text, language).catch(() => {
+            throw new RenderError("The voice-over provider failed. Try rendering again.");
+          });
+          if (voice) {
+            if (!voice.bytes.length) throw new RenderError("The provider returned an empty voice-over. Try rendering again.");
+            return voice;
+          }
+          if (o.silentVoice) {
+            silentShots += 1;
+            return null;
+          }
           throw new RenderError("Voice-over needs the AI (a Sarvam key, or the Scout cloud), and it isn’t available right now.");
         },
         onProgress: (step, percent) => o.renders.progress(job.id, step, percent),
       });
       const prefix = `reels/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${job.id}`;
-      await o.objects!.put(`${prefix}/reel.mp4`, result.reel, "video/mp4");
-      await o.objects!.put(`${prefix}/poster.jpg`, result.poster, "image/jpeg");
-      await o.renders.complete(job.id, {
-        reelKey: `${prefix}/reel.mp4`, posterKey: `${prefix}/poster.jpg`, durationSeconds: result.durationSeconds,
-        note: counts.fallbacks ? `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).` : undefined,
+      const objects = o.objects!;
+      const reelKey = `${prefix}/reel.mp4`;
+      const posterKey = `${prefix}/poster.jpg`;
+      await objects.put(reelKey, result.reel, "video/mp4");
+      await objects.put(posterKey, result.poster, "image/jpeg");
+      const published = await o.renders.complete(job.id, {
+        reelKey, posterKey, durationSeconds: result.durationSeconds,
+        note: [
+          silentShots && `Replay: ${silentShots} of ${sb.shots.length} shots have silent narration.`,
+          counts.fallbacks && `Done. ${counts.fallbacks} of ${sb.shots.length} shots stayed still images (the AI clip failed or there was no time left).`,
+        ].filter(Boolean).join(" ") || undefined,
       });
+      if (!published) {
+        // Only delete on a definite rejection. A failed SQL response can hide a successful commit.
+        const cleanup = await Promise.allSettled([objects.delete(reelKey), objects.delete(posterKey)]);
+        if (cleanup.some(({ status }) => status === "rejected")) app.log.warn("Could not delete files from an interrupted render");
+      }
     } catch (error) {
       if (!(error instanceof RenderError)) app.log.error(error, "Video render failed");
       await o.renders.fail(job.id, error instanceof RenderError ? error.message : "The video couldn’t be made. You can try again.").catch(() => undefined);
@@ -221,9 +238,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (!o.objects || !t.ffmpeg || !t.fontsDir) return o.fail(503, "provider_unavailable", "Video rendering isn’t set up on this server.");
     const latest = await settle(await o.renders.latest(key));
     if (latest && (latest.status === "queued" || latest.status === "running" || latest.status === "done")) return reply.send({ job: view(latest) });
-    if (o.limits.perProjectPerDay > 0 && (await o.renders.countToday(key.projectId)) >= o.limits.perProjectPerDay) return o.fail(429, "budget_exceeded", "You’ve used today’s video renders for this workspace. Try again tomorrow.");
-    if (o.limits.perDay > 0 && (await o.renders.countToday()) >= o.limits.perDay) return o.fail(429, "budget_exceeded", "Scout has made all of today’s videos. Try again tomorrow.");
-    const { job, created } = await o.renders.create(key);
+    const admission = await o.renders.create(key, o.limits);
+    if ("limit" in admission) {
+      return o.fail(429, "budget_exceeded", admission.limit === "workspace"
+        ? "You’ve used today’s video renders for this workspace. Try again tomorrow."
+        : "Scout has made all of today’s videos. Try again tomorrow.");
+    }
+    const { job, created } = admission;
     if (created) {
       const work = runJob(job, found, { ffmpeg: t.ffmpeg, fontsDir: t.fontsDir });
       if (o.background) o.background(work);

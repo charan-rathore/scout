@@ -13,7 +13,7 @@ const CH = [
   ["Say it", "She holds one key and says it in Hinglish, the way she'd tell her cousin."],
   ["Scout searches", "Similar ads and what buyers actually say, inside her budget. Tap a card for its receipt."],
   ["Change your mind", "Next morning: “Only under ₹1,500. Keep the customer research.” Only the ads run again."],
-  ["Take it with you", "By 11 she walks into the shoot with a brief where every line points to its proof."],
+  ["Get the reel", "By 11 she has a brief, a storyboard and a 30-second reel, and every line points to its proof."],
 ] as const;
 
 const CARDS = [
@@ -70,7 +70,7 @@ export function StoryMobile() {
       <div className="sm-tape" aria-hidden>
         <Rider />
         <p>
-          SCOUT · RECEIPT ····· 9:40 PM ✶ SEARCH 1 · AD LIBRARY ····· $0.0011 ✶ SEARCH 2 · REDDIT ····· $0.0019 ✶ ₹1,299 VERIFIED ✶ EVERY LINE SOURCED ✶
+          SCOUT · RECEIPT ····· 9:40 PM ✶ SEARCH 1 · AD LIBRARY ····· 3 RIVAL ADS ✶ SEARCH 2 · REDDIT ····· 2 BUYER POSTS ✶ ₹1,299 VERIFIED ✶ EVERY LINE SOURCED ✶
         </p>
       </div>
       <ol className="sm-list">

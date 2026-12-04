@@ -115,6 +115,22 @@ async function duration(ffmpeg: string, file: string) {
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : NaN;
 }
 
+/** Decode the audio stream instead of trusting a possibly valid header on damaged media. */
+async function narrationDuration(ffmpeg: string, file: string, shot: number) {
+  try {
+    const { stdout } = await run(ffmpeg, [
+      ...QUIET, "-xerror", ...PROTOCOLS, "-i", file, "-map", "0:a:0",
+      "-t", String(MAX_FRAMES / FPS + 1), "-progress", "pipe:1", "-f", "null", "-",
+    ], { timeout: 15_000 });
+    const last = [...stdout.matchAll(/^out_time_us=(\d+)$/gm)].at(-1);
+    const seconds = Number(last?.[1]) / 1_000_000;
+    if (Number.isFinite(seconds) && seconds > 0) return seconds;
+  } catch {
+    // Keep provider media paths and decoder diagnostics out of the public receipt.
+  }
+  throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot}.`);
+}
+
 export function captionParts(text: string) {
   const lines: string[] = [];
   let line = "";
@@ -166,8 +182,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       if (voice) {
         voiceFile = join(work, `voice-${shot.n}.audio`);
         await writeFile(voiceFile, voice.bytes);
-        voiceSeconds = await duration(ffmpeg, voiceFile);
-        if (!Number.isFinite(voiceSeconds) || voiceSeconds <= 0) throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot.n}.`);
+        voiceSeconds = await narrationDuration(ffmpeg, voiceFile, shot.n);
       }
       timeline.push({ shot, image, still, voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + (voice ? 0.35 : 0)) * FPS) });
     }

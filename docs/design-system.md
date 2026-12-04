@@ -1,5 +1,7 @@
 # Scout design system (v2: Paper & Ink + The Set)
 
+> The current tokens, story and rules are in [`DESIGN.md`](../DESIGN.md) at the repository root (machine-readable for agents). This page keeps the motion rigs in depth.
+
 Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-white, black type, colour only where it carries meaning. **The Set** for story (the camera move, the closing): a rani-pink tabletop with paper props, marigold string and grain. Never more than one loud thing on screen.
 
 ## Colour (apps/web/src/styles/tokens.css)
@@ -14,10 +16,10 @@ Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-wh
 | `--forest` | `#0B7A5C` | retained / reused (small semantic use only) |
 
 ## Type
-- **Instrument Serif 400**: the voice. Headlines at −0.035 to −0.045em, line-height 0.86–0.95. Italic for a whole second line, never a single accented word.
-- **Geist**: interface and body (16 px base, 1.25 scale).
-- **Bricolage Grotesque 800**: only on The Set (section labels, captions, the closing). Tracking −0.045em.
-- **Mukta**: Devanagari fallback.
+- **Newsreader** (variable, optical sizes) 500: the voice. Headlines at −0.035em. Italic for a whole second line, never a single accented word.
+- **Schibsted Grotesk** (variable): interface and body (16 px base, 1.25 scale).
+- **IBM Plex Mono**: receipts, timestamps and counts that are evidence.
+- **Tiro Devanagari Hindi**, Mukta fallback: Devanagari.
 
 ## Icons
 Our own tiles, never other companies' logos. iOS-style superellipse (|x|⁵ + |y|⁵ = 1) with base gradient, glyph, specular sheen and an inner hairline (`landing/Icons.tsx`). Official brand marks, if ever needed, come from each brand's press kit.
