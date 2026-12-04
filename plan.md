@@ -479,6 +479,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-04 · Codex · Spoken history contract prerequisite (VGIT-01)
+
+- Bumped contracts to 0.7.0 with optional spoken language, channel and exact words for instructions and revision views. This lands the schema for PR #94 independently of persistence and deployment.
+- Verified schema parsing for old and new payloads and ran `pnpm typecheck`. No database migration, spoken-history persistence or live provider was exercised in this change.
+
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
 - Replaced unsourced onboarding receipt examples with capability labels and kept the landing receipt label in sentence case.
