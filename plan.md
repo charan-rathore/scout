@@ -269,6 +269,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
 | EXEC-01 | P0 | Bounded executor | Claude | RW-03 | done | budget, retry, cache, cancellation tests |
 | EXEC-02 | P0 | Report evidence publication failures instead of false completion | ChatGPT | EXEC-01 | review | Fault injection on MemoryStore and PGlite; failure/partial run, unaffected evidence and no repeat paid call |
+| EXEC-03 | P0 | Preserve only successfully completed evidence sources | ChatGPT | EXEC-02 | review | Regression cases for failed previous call and repeatedly preserved key |
 | PROV-04 | P1 | Composio Google Docs live | Charan + Claude | | done | Verified live (see status): doc opens with links intact; on failure Markdown + reason (with a Connect Link when Google is not connected). |
 | PROV-05 | P2 | Wispr developer API access request (server-side transcription of in-app recordings) | Charan | | todo | AC: approval received or documented "no" |
 | PROV-06 | P1 | Persist provider responses in `research_cache` (TTL) | Claude | EXEC-01 | done | test in research.test.ts |
@@ -483,6 +484,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - On pinned main f666437, added a private-input scorer with frozen human references, matched cohort checks, per-language WER and critical-field accuracy, latency percentiles, premature submission, false confirmation and stale playback.
 - Three deterministic scorer regressions passed. The checked-in suite does not measure hearing quality or provider performance. Owner/Harsh must supply consented Hindi, Hinglish and English recordings and independent labels. Wispr stays on supported dictation, in a separate live microphone cohort; Bolna Syl remains untested pending account and pricing verification.
+
+### 2026-12-03 · ChatGPT · EXEC-03
+
+- PR #107 review follow-up: resolve explicit preservation to the completed source revision that supplied the previous view. Returning to a matching scope keeps the refreshed evidence, and an older success cannot stand in for an unfinished source. The new regression failed on both stores before the fix. Typechecking and 67 focused Rewind, research and API tests passed. No live provider was called.
+- Preserve only a completed previous key, including when scope changed in an earlier revision. Candidate regressions included; CI pending. No provider calls.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
