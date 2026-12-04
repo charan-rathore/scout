@@ -264,6 +264,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-04 | **P0** | Two-path onboarding after Google sign-in: a marketer starts with nothing to fill in and goes straight to ad inspiration (the brand is asked for when they write a storyboard); a business gives a website or Google Maps link first | Claude | AUTH-01 | done | Verified with simulated Google sign-in, desktop and mobile. See `docs/accounts.md`. Phone interview is PHONE-02 |
 | ONB-05 | **P0** | Connect Google sign-in, role-specific setup, website and Bolna profile, voice research, and business-grounded video | Codex | ONB-04, PHONE-02, STORY-01, VIDEO-01 | review | Simulated Google sign-in, role pages, business setup, saved interview, research revision and storyboard image/approval path checked in the browser. Production OAuth and live provider validation pending. |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
+| CAP-02 | P0 | Safe URL parsing and explicit video timestamp capture | ChatGPT | | review | malformed slugs do not throw; non-web schemes and userinfo rejected; YouTube time formats preserved |
 | SIM-01 | **P0** | "Similar" means similar: seed the search from the captured ad, re-rank by similarity, show why | | CAP-01 | todo | AC: the Cred-style query returns CRED-like fintech ads first |
 | LIVE-01 | P1 | Turn the hosted site to live Treg research with the daily cap on | **Charan / Harsh** | HARD-01, PROV-02 | done | On since 2026-11-30 ~08:30 IST: `SCOUT_MODE=live`, `RUN_LIMITS=on`, `LIVE_DAILY_COST_MICRO_USD=500000`. `/v1/health` says `mode: live, provider: treg, store: postgres`. One real run on the public site: +2 calls, 2,980 µ$ (ads 1,100 + discussions 1,880, matching Treg's prices), +24 evidence cards, counted from `/v1/stats`. A cap hit shows a plain reason; nothing silently falls back. **Not verified:** the card-level provenance on the live site, a 429 or a cap hit on it, a price-capped revise on live data |
 | PROV-03 | P0 | Live mode end to end (`SCOUT_MODE=live`) | Claude | PROV-01 | done | Live journey via the API: create + revise ≈ 3 s each, 0 errors, budget respected; one advertiser's repeats collapsed. (Not run through the browser yet.) |
@@ -483,6 +484,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - Bumped contracts to 0.7.0 with optional spoken language, channel and exact words for instructions and revision views. This lands the schema for PR #94 independently of persistence and deployment.
 - Verified schema parsing for old and new payloads and ran `pnpm typecheck`. No database migration, spoken-history persistence or live provider was exercised in this change.
+
+### 2026-12-02 · ChatGPT · CAP-02 URL capture robustness
+- Regression-first commit 6d95c43 covers malformed percent escapes, credential-bearing/unsupported URLs and explicit YouTube time formats. Fix safely decodes slugs, rejects non-web schemes/userinfo and parses numeric or h/m/s timestamps. No remote fetch or automatic tab capture introduced.
+- Candidate CI pending; no production calls or deployment. References: MDN URL API and YouTube embedded-player start parameter. Follow-on EXT-01/CAP-01 remain separate.
+
 
 ### 2026-12-01 · ChatGPT · PR #93 review fixes (ONB-07, ONB-08, WEB-18)
 
