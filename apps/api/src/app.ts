@@ -27,6 +27,7 @@ import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
+import { registerStreetRoutes } from "./street.js";
 import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type InterviewModel } from "./interview.js";
 import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
@@ -206,7 +207,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return readProject(req);
   };
 
-  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/phone/ask", "/v1/auth/session",
+  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/phone/ask", "/v1/auth/session",
     "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
@@ -373,6 +374,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
   const storyboards = deps.storyboards ?? new MemoryStoryboards();
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
+  await registerStreetRoutes(app, {
+    tools: deps.onboardingTools,
+    enterRun,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
   await registerOnboardingRoutes(app, {
     project,
     enterRun,

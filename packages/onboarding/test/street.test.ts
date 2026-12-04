@@ -1,0 +1,146 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { StreetReport } from "@scout/contracts";
+import {
+  areaOf,
+  buildStreetReport,
+  createReplayTools,
+  createTregTools,
+  customerPhrases,
+  readAdRows,
+  streetSearch,
+  LinkError,
+  type OnboardingFixture,
+  type OnboardingTools,
+} from "../src/index.js";
+
+const fx: OnboardingFixture = JSON.parse(readFileSync(new URL("../fixtures/sample-business.json", import.meta.url), "utf8"));
+const at = () => new Date("2026-12-05T10:00:00Z");
+
+describe("areaOf / streetSearch", () => {
+  it("takes the locality and city from an Indian address, dropping the door number, state and PIN", () => {
+    expect(areaOf({ address: "12, 12th Main Rd, Indiranagar, Bengaluru, Karnataka 560038" })).toBe("Indiranagar, Bengaluru");
+    expect(areaOf({ address: "Shop 4, Civil Lines, Bareilly, Uttar Pradesh 243001, India" })).toBe("Civil Lines, Bareilly");
+    expect(areaOf({ city: "Jaipur" })).toBe("Jaipur");
+    expect(streetSearch(fx.place)).toBe("Cafe in Indiranagar, Bengaluru");
+  });
+});
+
+describe("customerPhrases", () => {
+  it("counts a phrase once per review, pairs the words that carry meaning, and marks low-rated ones as complaints", () => {
+    const phrases = customerPhrases(fx.reviews);
+    const by = Object.fromEntries(phrases.map((p) => [p.phrase, p]));
+    expect(by["filter coffee"]).toMatchObject({ reviews: 2, tone: "praise", meanRating: 5 });
+    expect(by["service slow"]).toMatchObject({ reviews: 2, tone: "complaint", meanRating: 2 });
+    // Words already inside a chosen pair are not listed again on their own.
+    expect(by["coffee"]).toBeUndefined();
+    // Every example is a real review's words.
+    for (const p of phrases) expect(fx.reviews.some((r) => r.text.startsWith(p.example.replace(/…$/, "")))).toBe(true);
+  });
+
+  it("never turns one customer's words into a pattern", () => {
+    expect(customerPhrases([{ text: "The kaju katli melts in the mouth", rating: 5 }])).toEqual([]);
+  });
+
+  it("drops filler, Hinglish included", () => {
+    const phrases = customerPhrases([
+      { text: "Bahut accha hai, fresh rusk milta hai", rating: 5 },
+      { text: "Fresh rusk and good tea", rating: 5 },
+    ]);
+    expect(phrases[0]).toMatchObject({ phrase: "fresh rusk", reviews: 2 });
+    expect(phrases.map((p) => p.phrase)).not.toContain("bahut accha");
+  });
+});
+
+describe("buildStreetReport (replay sample)", () => {
+  it("reads the shop's street, its rivals, who advertises and its customers' words, and says only what it found", async () => {
+    const report = await buildStreetReport({ query: "Masala & Co. Café, Indiranagar", tools: createReplayTools(fx), now: at });
+    expect(() => StreetReport.parse(report)).not.toThrow();
+    expect(report.mode).toBe("replay");
+    expect(report.search).toBe("Cafe in Indiranagar, Bengaluru");
+    expect(report.shop).toMatchObject({ title: "Masala & Co. Café", rank: 3, runsMetaAds: false });
+    expect(report.rivals).toHaveLength(8);
+    expect(report.rivals.map((r) => r.rank)).toEqual([1, 2, 4, 5, 6, 7, 8, 9]);
+    expect(report.rivals.find((r) => r.title === "Brew & Bun")).toMatchObject({ runsMetaAds: true, adCount: 1 });
+    expect(report.rivals.filter((r) => r.runsMetaAds !== undefined)).toHaveLength(5);
+
+    const kinds = report.findings.map((f) => f.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["rank", "reviews", "ads", "voice", "complaint"]));
+    const reviews = report.findings.find((f) => f.kind === "reviews")!;
+    expect(reviews.text).toContain("Filter House Indiranagar has 3,020 Google reviews, 2.4 times the shop's 1,280");
+    const ads = report.findings.find((f) => f.kind === "ads")!;
+    expect(ads.text).toContain("2 of the 5 nearest rivals run Meta ads");
+    const voice = report.findings.find((f) => f.kind === "voice")!;
+    expect(voice.spoken).toContain('"filter coffee"');
+
+    // The spoken summary is built only from findings: every number in it appears in a finding or the rival count.
+    const allowed = new Set(report.findings.flatMap((f) => f.spoken.match(/[\d.,]+\d/g) ?? []).concat(String(report.rivals.length)));
+    for (const n of report.spoken.match(/[\d.,]+\d/g) ?? []) expect(allowed.has(n)).toBe(true);
+    expect(report.spoken.startsWith("Aapke aas-paas 8 dukaanein mili.")).toBe(true);
+    expect(report.cost).toEqual({ microUsd: 0, calls: 9 });
+  });
+
+  it("finds the shop from a Google Maps link", async () => {
+    const report = await buildStreetReport({
+      query: "https://www.google.com/maps/place/Masala+%26+Co.+Caf%C3%A9/@12.97,77.64,17z",
+      tools: createReplayTools(fx),
+      now: at,
+    });
+    expect(report.shop.title).toBe("Masala & Co. Café");
+  });
+
+  it("refuses a name Google Maps does not return, rather than reporting on the wrong shop", async () => {
+    await expect(buildStreetReport({ query: "Some Other Bakery, Indiranagar", tools: createReplayTools(fx) })).rejects.toBeInstanceOf(LinkError);
+  });
+
+  it("refuses a website link: the street needs a Maps listing or a name", async () => {
+    await expect(buildStreetReport({ query: "https://masalaandco.example/", tools: createReplayTools(fx) })).rejects.toThrow(/Google Maps link/);
+  });
+
+  it("still reports when ads cannot be checked or reviews cannot be read, and says so", async () => {
+    const { adsSearch: _drop, ...noAds } = createReplayTools(fx);
+    const tools: OnboardingTools = { ...noAds, async mapsReviews() { throw new Error("reviews down"); } };
+    const report = await buildStreetReport({ query: "Masala & Co. Café", tools, now: at });
+    expect(report.rivals.every((r) => r.runsMetaAds === undefined)).toBe(true);
+    expect(report.phrases).toEqual([]);
+    expect(report.findings.map((f) => f.kind)).not.toContain("ads");
+    expect(report.notes.join(" ")).toMatch(/not checked/);
+    expect(report.notes.join(" ")).toMatch(/reviews could not be read/);
+  });
+
+  it("only credits ads to a page whose name matches the listing", async () => {
+    const tools: OnboardingTools = {
+      ...createReplayTools(fx),
+      async adsSearch() {
+        return { ads: [{ pageName: "Brewing Supplies India" }, { pageName: "Kaapi Katte Café" }], costMicro: 1100 };
+      },
+    };
+    const report = await buildStreetReport({ query: "Masala & Co. Café", tools, now: at, adsChecks: 2 });
+    expect(report.rivals.find((r) => r.title === "Kaapi Katte Café")).toMatchObject({ runsMetaAds: true, adCount: 1 });
+    expect(report.rivals.find((r) => r.title === "Brew & Bun")).toMatchObject({ runsMetaAds: false, adCount: 0 });
+    expect(report.cost.microUsd).toBe(3 * 1100);
+  });
+});
+
+describe("Treg ads search", () => {
+  it("sends the verified ads endpoint and reads advertiser names from nested rows", async () => {
+    const seen: Array<{ url: string; body: unknown }> = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      seen.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ result: { data: { results: [[{ page_name: "Brew & Bun", ad_archive_id: "123" }], [{ snapshot: { page_name: "X" } }]] } } }), {
+        status: 200,
+        headers: { "x-treg-cost-micro": "1100" },
+      });
+    }) as unknown as typeof fetch;
+    const tools = createTregTools({ token: "t", fetchImpl });
+    const r = await tools.adsSearch!("Brew & Bun");
+    expect(seen[0]!.url).toBe("https://treg.to/call/anyapi.facebook.ads_search");
+    expect(seen[0]!.body).toEqual({ query: "Brew & Bun", country: "IN", adType: "all" });
+    expect(r.ads).toEqual([{ pageName: "Brew & Bun", adUrl: "https://www.facebook.com/ads/library/?id=123" }]);
+    expect(r.costMicro).toBe(1100);
+  });
+
+  it("ignores rows with no advertiser", () => {
+    expect(readAdRows({ rows: [{ id: 1 }, { pageName: "A", id: 2 }] })).toEqual([{ pageName: "A", adUrl: "https://www.facebook.com/ads/library/?id=2" }]);
+  });
+});
