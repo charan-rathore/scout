@@ -81,9 +81,15 @@ describe("buildProfile with an imperfect model answer", () => {
 });
 
 
-it.each(["", " ", "₹", "Rs.", "0x10", "1e3", "1rs2", "1 2"])("does not invent a price from %j", (min) => {
-  expect(sanitiseProposal({ priceRange: { min, max: 500 } }).value.priceRange).toEqual({ max: 500 });
+it.each(["", " ", "₹", "Rs.", "0x10", "1e3", "1rs2", "1 2", "1,2", "1,,299", "1,299.5,0"])("does not invent a price from %j", (min) => {
+  expect(sanitiseProposal({ priceRange: { min, max: 10000 } }).value.priceRange).toEqual({ max: 10000 });
 });
 it("keeps an explicit zero minimum", () => {
   expect(sanitiseProposal({ priceRange: { min: "0", max: "Rs. 1,200" } }).value.priceRange).toEqual({ min: 0, max: 1200 });
+});
+
+it("keeps valid Indian and western comma grouping", () => {
+  expect(sanitiseProposal({ priceRange: { min: "₹1,23,456.50", max: "234,567" } }).value.priceRange).toEqual({
+    min: 123456.5, max: 234567,
+  });
 });
