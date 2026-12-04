@@ -292,6 +292,7 @@ export function GitHubMark() {
  */
 function Mark({ src, name }: { src: string; name: string }) {
   const [ok, setOk] = useState(true);
+  // taste-allow img-no-size: press-kit marks vary in width; the row is centred and only shifts sideways by a few px
   return ok ? <img src={src} alt={name} height="22" onError={() => setOk(false)} /> : <b>{name}</b>;
 }
 

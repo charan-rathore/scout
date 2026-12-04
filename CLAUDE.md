@@ -7,3 +7,4 @@ Follow [AGENTS.md](AGENTS.md). It is the shared guide for every agent; this file
 - When you review UI, take screenshots (Playwright with the system Chrome works: `executable_path="/usr/bin/google-chrome"`) at 1440 px and 390 px and look at them before claiming a visual change is done.
 - If a provider call can't be verified (no key, blocked host), say so in the run log and keep replay labelled. Don't route around blocks.
 - Use the commit attribution your harness specifies; never commit as another person without their say-so.
+- Before building or changing UI, read `DESIGN.md`. The taste hooks in `.claude/settings.json` load its rules when a prompt is about UI and lint every edited stylesheet or component against `HEAD` (`node scripts/taste-lint.mjs --ratchet HEAD <files>`); fix what they report or mark it `taste-allow <rule>: <reason>`.

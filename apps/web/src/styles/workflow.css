@@ -1,5 +1,6 @@
 .creative-workspace {
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-wrap: anywhere;
 }
 .creative-header {
@@ -396,6 +397,7 @@
 .creative-workspace {
   background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--paper);
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .creative-header {
   position: sticky;

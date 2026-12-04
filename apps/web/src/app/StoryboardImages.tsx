@@ -94,7 +94,7 @@ export function ShotImage({ board, shot, available, ready, onReady, batchBusy }:
   if (!available && !ready) return null;
   return (
     <div className="creative-shot-image">
-      {url && <figure><img src={url} alt={shot.visual} /><figcaption>AI-generated still</figcaption></figure>}
+      {url && <figure><img src={url} alt={shot.visual} width={720} height={1280} /><figcaption>AI-generated still</figcaption></figure>}
       {ready && !url && !error && <p role="status">Loading still…</p>}
       {available && !ready && (
         <button className="btn btn-quiet" type="button" aria-label={`Generate image for shot ${n}`} disabled={busy || batchBusy} onClick={() => void generate()}>
