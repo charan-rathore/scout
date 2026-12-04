@@ -555,6 +555,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-02 · Codex · Atomic render quota admission (RENDER-02)
 
+- Integration verification: the combined Scout tree passed all 507 Vitest tests, including the render admission and retry suites. That run used PGlite and test data. This candidate still needs its GitHub checks.
+
 - Reproduced on main `f666437`: concurrent approved storyboards both returned 202 with either the workspace or global limit set to one.
 - Moved reuse, quota count, and job creation into one admission step. The Postgres transaction takes a shared advisory lock; the in-memory store completes the check and write synchronously. Existing jobs still bypass the quota, zero still means unlimited, and media work stays outside the lock.
 - Verified: Linux `pnpm check` (462 tests) and `pnpm demo:replay` pass. Disposable PostgreSQL with two pools passed eight 24-request bursts for each limit, plus duplicate reuse and 24-hour expiry. No provider calls or production writes. Next: independent review.
