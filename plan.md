@@ -482,6 +482,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-04 · Claude (Opus 5.5) · Taste pass: talk-to-reel hero, `/how`, tokens, DESIGN.md (WEB-15)
 
+- Integration verification: `pnpm check` passed all 507 tests and the web build on the combined tree. The generated Vercel output also passed Chromium smoke at both widths. A local mounted Compose stack and live providers were not exercised.
+
 - PR #110 follow-up: kept `/how` reachable from the footer, made the Vercel output preview follow every SPA rewrite, and made the reel captions readable and fully visible with reduced motion. Chromium replay smoke passed at 1440 and 390 px against the generated Vercel output, including the landing, reel, architecture and workspace. Hosted routing and live providers were not exercised locally.
 
 - Hero: "Just talk. Get a reel that sells." One primary action, **Talk to Scout** (`/app/onboarding`, where the browser and phone interview already live). The research box moved out of the hero; the closing has the same action plus "Try the research demo".
