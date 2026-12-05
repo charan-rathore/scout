@@ -24,7 +24,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `WeeklyMoveOp` in 0.11.0; all additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `WeeklyMoveOp` in 0.11.0, `Revision.move` in 0.13.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -558,6 +558,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 2: the spoken ask runs and Rewind keeps the move
+
+- **Changed:** contracts 0.13.0 (`Revision.move`, additive). `Rewind.recordMove`: a project has one "This week's move" investigation; each move is a new revision on it (no research tasks, plan empty, the spoken words kept). `SqlStore` stores it in `revisions.move` (migration 0011, also added on first use like `said`). API: `weekly_move` from `POST /v1/investigations` and `/revise` builds the street report and move for the owner's profile and returns the investigation view plus `move`; no profile asks for one (422), no research tools is 503. The phone route speaks `move.spoken`.
+- **Verified:** rewind invariants on Memory and SQL (PGlite), API test for create, replay and second revision. 
+- **Next:** part 3: the storyboard's first line is `move.promote.hook`, and the app wires the spoken ask. MOVE-02 stays `doing` until then.
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part C: the B2B caller answers from the profile and approved answers
 
 - The outreach call gets `business_brief` (kind, up to 10 products, address, customers, languages, rating; no price range) and `approved_answers` (the pitch's prices, terms and FAQs; "None approved." when empty). Values lose `{}` so nothing typed can look like a Bolna variable. Prompt: answer in one or two sentences from the call details only; say a price or term only if it is written in the approved answers; otherwise "the team will confirm".

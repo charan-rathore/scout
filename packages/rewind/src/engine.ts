@@ -4,6 +4,7 @@ import {
   RestoreOp,
   Said,
   type SaidInput,
+  type WeeklyMove,
   type Evidence,
   type EvidenceView,
   type ExecutionMode,
@@ -62,6 +63,9 @@ function completedKeys(results: TaskResultRecord[]): Map<string, number> {
   for (const r of results) if (!out.has(r.cacheKey)) out.set(r.cacheKey, r.revisionNumber);
   return out;
 }
+
+/** The one investigation per project that holds its weekly moves as revisions. */
+export const MOVE_TITLE = "This week's move";
 
 let counter = 0;
 const defaultId = (prefix: string) =>
@@ -203,6 +207,52 @@ export class Rewind {
       previousSources: new Map(),
     });
     return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey, said);
+  }
+
+  /**
+   * Keep a weekly move as a revision (MOVE-02). A project has one "This week's move" investigation: the first move creates it,
+   * later moves are new revisions on its active one, so Rewind can show and restore earlier moves. No research tasks run.
+   */
+  async recordMove(projectId: string, o: { move: WeeklyMove; category: string; said?: SaidInput; idempotencyKey?: string }): Promise<CommitResult> {
+    const again = await this.replayed(projectId, o.idempotencyKey);
+    if (again) return again;
+    const at = this.stamp();
+    const scope = normaliseScope({
+      objective: `This week's move for ${o.move.shop}`.slice(0, 400),
+      market: "IN",
+      category: o.category.slice(0, 80) || "shop",
+      topics: [],
+      brandOrigin: "any",
+      currency: "INR",
+      exclude: [],
+    });
+    const summary = [`This week's move: ${o.move.promote.what}`];
+    const existing = (await this.store.listInvestigations(projectId)).find((i) => i.title === MOVE_TITLE);
+    if (!existing) {
+      const investigation: Investigation = { id: this.newId("inv"), projectId, title: MOVE_TITLE, activeRevision: 1, createdAt: at, updatedAt: at };
+      const revision: Revision = {
+        investigationId: investigation.id, number: 1, parentNumber: null, scope,
+        operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
+        ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move,
+      };
+      await this.store.createInvestigation(investigation, revision);
+      return { investigation, revision, replayed: false };
+    }
+    const baseRev = await this.store.getRevision(existing.id, existing.activeRevision);
+    if (!baseRev) throw notFound(`Revision ${existing.activeRevision}`);
+    const revision: Revision = {
+      investigationId: existing.id, number: await this.nextNumber(existing.id), parentNumber: baseRev.number, scope,
+      operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
+      ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move,
+    };
+    try {
+      await this.store.commitRevision(projectId, baseRev.number, revision, at);
+    } catch (e) {
+      const won = await this.replayed(projectId, o.idempotencyKey);
+      if (won) return won;
+      throw e;
+    }
+    return { investigation: { ...existing, activeRevision: revision.number, updatedAt: at }, revision, replayed: false };
   }
 
   private async commit(
