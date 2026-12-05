@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.9.0";
+export const CONTRACTS_VERSION = "0.10.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -489,7 +489,7 @@ export const StreetReport = z.object({
 });
 export type StreetReport = z.infer<typeof StreetReport>;
 
-/* ------------------------------------------------------------------ this week's move (added in 0.9.0) */
+/* ------------------------------------------------------------------ this week's move (added in 0.10.0) */
 
 /**
  * The answer to "iss hafte meri dukaan ke liye kya promote karna chahiye?": one thing to promote, why, when, and the hook, all
