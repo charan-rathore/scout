@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.8.0";
+export const CONTRACTS_VERSION = "0.9.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -371,6 +371,19 @@ export const ProfileSource = z.object({
 });
 export type ProfileSource = z.infer<typeof ProfileSource>;
 
+/** Who a business sells to: people (`b2c`), other businesses (`b2b`), or both (added in 0.9.0). */
+export const MarketKind = z.enum(["b2c", "b2b", "both"]);
+export type MarketKind = z.infer<typeof MarketKind>;
+
+/** Scout's guess at `MarketKind`, pre-selected for the owner to confirm. Never acted on until the owner sets `market`. */
+export const MarketSuggestion = z.object({
+  kind: MarketKind,
+  /** Short reasons in plain words ("Google lists it as a wholesaler"). */
+  reasons: z.array(z.string().max(200)).max(4).default([]),
+  by: z.enum(["rules", "model"]),
+});
+export type MarketSuggestion = z.infer<typeof MarketSuggestion>;
+
 /**
  * What Scout knows about one business, built from its website and Google Maps listing and refined by a voice interview.
  * `category` uses the same open vocabulary as `Scope.category`. Numbers (rating, review count) come from the listing, never from a model.
@@ -390,6 +403,8 @@ export const ProfileFields = z.object({
   customerVoice: z.array(CustomerVoiceTheme).max(8).default([]),
   website: z.string().url().max(500).optional(),
   mapsUrl: z.string().url().max(500).optional(),
+  /** Who the business sells to, as the owner confirmed it (added in 0.9.0). Absent until they confirm. */
+  market: MarketKind.optional(),
 });
 export type ProfileFields = z.infer<typeof ProfileFields>;
 
@@ -401,6 +416,8 @@ export const BusinessProfile = ProfileFields.extend({
   fieldSources: z.record(z.string(), ProfileSourceKind).default({}),
   /** The owner has looked at it and said it is right. Research uses a profile whether or not it is confirmed, and says so. */
   confirmed: z.boolean().default(false),
+  /** Scout's pre-selected answer for `market` (added in 0.9.0). */
+  marketSuggestion: MarketSuggestion.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -488,6 +505,102 @@ export const StreetReport = z.object({
   notes: z.array(z.string()),
 });
 export type StreetReport = z.infer<typeof StreetReport>;
+
+/* ------------------------------------------------------------------ B2B outreach (added in 0.9.0) */
+
+/**
+ * A B2B owner looks for businesses that could buy from them ("cafés and bakeries near my warehouse in HSR Layout"), approves a
+ * shortlist and a pitch, and Scout's voice agent calls them. Phone numbers are the business numbers published on Google Maps.
+ * Calls to prospects are simulated; a real call is placed only to a number on the server's test list.
+ */
+export const ProspectSearchInput = z.object({
+  /** Who to find, in the owner's words: "cafés and bakeries". Split into at most 3 searches. */
+  customers: z.string().trim().min(2).max(200),
+  /** Where: "HSR Layout, Bengaluru". */
+  area: z.string().trim().min(2).max(160),
+  /** Distance limit from the owner's own business, when its location is known. */
+  radiusKm: z.number().min(0.5).max(25).default(5),
+  limit: z.number().int().min(1).max(30).default(15),
+});
+export type ProspectSearchInput = z.infer<typeof ProspectSearchInput>;
+
+export const Prospect = z.object({
+  id: z.string().min(1).max(120),
+  name: z.string().min(1).max(160),
+  category: z.string().max(80).optional(),
+  address: z.string().max(240).optional(),
+  /** The business phone published on its Google Maps listing, E.164. Absent: it cannot be called. */
+  phone: z.string().max(20).optional(),
+  rating: z.object({ value: z.number().min(0).max(5), count: z.number().int().nonnegative() }).optional(),
+  /** Straight-line distance from the owner's business, when both locations are known. */
+  distanceKm: z.number().nonnegative().optional(),
+  website: z.string().url().max(500).optional(),
+  mapsUrl: z.string().url().max(500).optional(),
+  /** Which of the owner's words found it ("bakery"). */
+  matched: z.string().max(80),
+});
+export type Prospect = z.infer<typeof Prospect>;
+
+export const ProspectSearch = z.object({
+  customers: z.string(),
+  area: z.string(),
+  radiusKm: z.number(),
+  /** The Google Maps searches that were run, e.g. "cafe in HSR Layout, Bengaluru". */
+  searches: z.array(z.string()).max(3),
+  /** Where distance is measured from; absent when the owner's location is unknown (then nothing is dropped for distance). */
+  origin: z.object({ label: z.string(), lat: z.number(), lng: z.number() }).optional(),
+  prospects: z.array(Prospect).max(30),
+  skipped: z.object({ tooFar: z.number().int().nonnegative(), duplicate: z.number().int().nonnegative(), self: z.number().int().nonnegative() }),
+  mode: ExecutionMode,
+  cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
+  retrievedAt: z.string(),
+});
+export type ProspectSearch = z.infer<typeof ProspectSearch>;
+
+export const OutreachLanguage = z.enum(["hi-IN", "en-IN"]);
+export type OutreachLanguage = z.infer<typeof OutreachLanguage>;
+
+/** What the caller says on the owner's behalf. The owner edits and approves it; the agent never promises more than this. */
+export const Pitch = z.object({
+  callerBusiness: z.string().trim().min(1).max(120),
+  /** One line about the business: "we make takeaway boxes in HSR Layout". */
+  about: z.string().trim().max(200).optional(),
+  /** What is offered: "a free sample of our takeaway boxes". */
+  offer: z.string().trim().min(3).max(200),
+  /** What happens next if they are interested: "our team will call you back on this number". */
+  nextStep: z.string().trim().min(3).max(200),
+  language: OutreachLanguage.default("hi-IN"),
+});
+export type Pitch = z.infer<typeof Pitch>;
+
+export const OutreachOutcome = z.enum(["interested", "callback", "not_interested", "no_answer", "wrong_number", "do_not_call"]);
+export type OutreachOutcome = z.infer<typeof OutreachOutcome>;
+
+export const OutreachCallInput = z.object({
+  prospect: Prospect,
+  pitch: Pitch,
+  /** `simulated` plays the call out without dialling. `test_call` dials `testNumber`, which must be on the server's allowed list. */
+  mode: z.enum(["simulated", "test_call"]).default("simulated"),
+  testNumber: z.string().trim().max(20).optional(),
+});
+export type OutreachCallInput = z.infer<typeof OutreachCallInput>;
+
+export const CallTurn = z.object({ speaker: z.enum(["scout", "business"]), text: z.string().max(600) });
+export type CallTurn = z.infer<typeof CallTurn>;
+
+export const OutreachCall = z.object({
+  id: Id,
+  prospectId: z.string().max(120),
+  mode: z.enum(["simulated", "test_call"]),
+  status: z.enum(["calling", "done", "failed"]),
+  outcome: OutreachOutcome.optional(),
+  transcript: z.array(CallTurn).max(60),
+  /** One line for the owner: "Interested: wants a sample." */
+  summary: z.string().max(300).optional(),
+  error: z.string().max(300).optional(),
+  at: z.string(),
+});
+export type OutreachCall = z.infer<typeof OutreachCall>;
 
 /* ------------------------------------------------------------------ storyboard */
 
