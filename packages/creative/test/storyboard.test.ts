@@ -255,6 +255,19 @@ describe("the reel from the Gali Report (STREET-03)", () => {
     expect(JSON.stringify(sb.shots)).not.toMatch(/Kaapi|Nimbu/);
   });
 
+  it("keeps the move's hook first when its visual names a rival: the picture is replaced, the shot and its review stay", async () => {
+    const outside = { title: "v1", shots: [shot("hook", { visual: "A cup of coffee outside Kaapi Katte" }), shot("problem"), shot("product"), shot("proof"), shot("cta")] };
+    const sb = await reel(sequence(outside, outside), { avoidNames: rivals, hookQuote: review, idea: "filter coffee for Christmas" });
+    expect(sb.shots.map((s) => s.beat)).toEqual(["hook", "problem", "product", "proof", "cta"]);
+    expect(sb.shots[0]).toMatchObject({ voiceover: "filter coffee", visual: "A close-up of filter coffee for Christmas, served in the shop, warm natural light", claims: [{ source: "customer_voice", quote: review }] });
+    expect(JSON.stringify(sb.shots)).not.toMatch(/Kaapi/);
+  });
+
+  it("refuses a hook that itself names a rival instead of shipping a reel without its opening", async () => {
+    const plain = { shots: [shot("hook"), shot("problem"), shot("product"), shot("cta")] };
+    await expect(reel(model(plain), { hook: "better than kaapi katte", avoidNames: rivals })).rejects.toThrow(/hook names another shop/);
+  });
+
   it("refuses rather than ship fewer than 3 shots once rival-naming shots are gone", async () => {
     const all = { shots: [shot("hook"), shot("problem", { voiceover: "Kaapi Katte is slow" }), shot("cta", { voiceover: "Skip Kaapi Katte" })] };
     await expect(reel(sequence(all, all), { avoidNames: rivals })).rejects.toThrow(/naming another shop/);

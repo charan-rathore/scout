@@ -195,16 +195,25 @@ function withHook(draft: Draft, hook: string, quote?: string): Draft {
   return { ...draft, shots, verified: draft.verified - first.claims.length + claims.length };
 }
 
-/** After the repair: a shot that still names a rival is dropped (its claims with it). The hook shot only loses its on-screen text. */
-function withoutRivals(draft: Draft, names: readonly string[], hooked: boolean): Draft {
+/**
+ * After the repair: a shot that still names a rival is dropped (its claims with it). The move's hook shot is never dropped, since the reel
+ * promised to open with it: a rival in its on-screen text loses the text, a rival in its visual gets `hookVisual` instead. A hook line that
+ * itself names a rival cannot be rewritten, so the reel is refused rather than shipped without its opening.
+ */
+function withoutRivals(draft: Draft, names: readonly string[], hookVisual?: string): Draft {
   if (!names.length) return draft;
   let { verified, dropped } = draft;
   const kept: StoryShot[] = [];
   draft.shots.forEach((s, k) => {
     if (!namedRival(shotTexts(s), names)) return void kept.push(s);
-    if (k === 0 && hooked && !namedRival([s.voiceover, s.visual], names)) {
-      const { onScreenText: _, ...rest } = s;
-      return void kept.push(rest);
+    if (k === 0 && hookVisual !== undefined) {
+      if (namedRival([s.voiceover], names) || namedRival([hookVisual], names)) throw new StoryboardError("This week's hook names another shop, so Scout won't put it in a reel.");
+      const { onScreenText, ...rest } = s;
+      return void kept.push({
+        ...rest,
+        ...(onScreenText && !namedRival([onScreenText], names) ? { onScreenText } : {}),
+        visual: namedRival([s.visual], names) ? hookVisual : s.visual,
+      });
     }
     verified -= s.claims.length;
     dropped += s.claims.length;
@@ -317,7 +326,8 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     if (o.hookQuote && !quote) o.onWarn?.("the move's hook was not found in its review excerpt; kept the hook without a claim");
     draft = withHook(draft, hook, quote);
   }
-  draft = withoutRivals(draft, rivals, Boolean(hook));
+  // A neutral picture for the hook shot if its own visual names a rival: the product, in the shop, no names.
+  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${input.idea}, served in the shop, warm natural light`, 400) : undefined);
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
