@@ -448,7 +448,7 @@ Branch, compare, tag and merge (roadmap §6.1) are already RW-GIT-03 to RW-GIT-0
 | V2-SITE-02 | P1 | Website publishing | | V2-SITE-01 | todo | Domain ownership and owner approval; HTTPS; immutable versions with rollback; export |
 | V2-SOC-01 | P1 | Content calendar and Instagram publishing | | VMEM-01, AGENT-01 | todo | Official OAuth (Meta app review), approvals, verified publish receipts, reconnect and revoke. Provides the Instagram connection REEL-03 needs. |
 | V2-GROW-01 | P1 | Inbound inquiries and AI reception | | V2-SITE-02 | todo | Verified opt-in, source attribution, human escalation, no booking confirmed without a calendar write and read-back |
-| V2-B2B-01 | P1 | Customer prospecting and simulated outreach | | V2-LEAD-02, V2-CALL-01 | todo | Customer reviews a nearby shortlist, approves script and budget, sees simulated outcomes; workspace isolation and opt-outs verified |
+| V2-B2B-01 | **P0** (finale) | Customer prospecting and simulated outreach: onboarding asks B2C / B2B / both (Scout pre-selects, owner confirms); B2B owners search Google Maps via Treg for nearby businesses, tick a shortlist, approve a pitch, and Scout's Bolna sales caller calls them (simulated; real calls only to team test numbers) | Claude | | review | Contracts 0.9.0; `packages/onboarding` market + outreach engine (tests); `/v1/business/market`, `/v1/outreach/*` (API tests: confirmation gate, workspace isolation, allow-list, quiet hours); Bolna agent `90ab28d4-…` created (no call placed); `/app/outreach` checked at 1440 / 390 px. Live Treg search verified once (100 bakeries in HSR Layout, $0.0014, phones + coordinates). Not verified: a real call to a team phone; persistence of opt-outs across sessions (V2-CRM-01). |
 | V2-EVALOPS-01 | P1 | Continuous evals (was V2-EVAL-02) | | EVAL-01, VOICE-02, VOICE-05 | todo | Versioned prompts and model configs; paired model comparison; creative, voice and sales regression gates; paid judge runs budgeted separately |
 | V2-CALL-02 | P1 | Real telephony adapter | | V2-CALL-01 | blocked | Gated on TRAI A2P pre-declaration, DLT/number series and counsel review, plus a provider route verified as compliant. Then: eligibility recheck before dispatch, suppression, signed webhooks, idempotent dialing |
 | V2-B2B-02 | P1 | Live customer voice outreach | | V2-B2B-01, V2-CALL-02 | blocked | Gated by V2-CALL-02. Then: approved routing per customer, eligibility rechecks, pause/cancel, deduplicated dialing, human follow-up |
@@ -555,6 +555,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-06 · Claude (Sonnet 5.5) · B2B outreach: find business customers and call them (V2-B2B-01)
+
+- Finale plan in plain words: [docs/finale-plan.md](docs/finale-plan.md) (due 11 Dec), linked from the plan header and the docs index.
+- Onboarding now suggests who a business sells to (B2C, B2B or both) from its Google category, website and offerings, with a plain reason; the profile model may propose it too. The owner's tap is saved as `market` (`manual`). Prospect search and calls refuse until the owner has confirmed B2B or both.
+- Treg: one live `treg.google.serp.maps` call for "bakery in HSR Layout, Bengaluru" returned 100 places with phone, latitude and longitude, served by DataForSEO, cost 1,400 µ$ (call id `01a2454f…`). Maps rows now keep the phone (E.164) and coordinates.
+- Prospect search: one Maps search per kind of customer (max 3), interleaved, deduplicated, the owner's own listing left out, distance from the owner's listing (one more Maps search), callable first. Replay sample gained deliberately invalid phones (+91 0…) and coordinates.
+- Bolna: new "Scout (B2B outreach caller)" agent created with `scripts/bolna-outreach-agent.ts --apply` (id `90ab28d4-52c8-4a92-b3fe-41e678ee5a7c`; no call placed). It asks for the business by name, says it is an AI calling for the owner's business, makes only the approved offer, stops at the first no, honours "don't call", no tools, 150 s cap. Bolna's docs confirm `{{var}}` from `user_data` works in the prompt and the welcome message.
+- Calls to found businesses are simulated (deterministic per business, labelled). A real call goes only to numbers on `OUTREACH_TEST_NUMBERS`, never 22:00 to 08:00 IST, capped per day; call ids are HMAC-signed per workspace. Outcomes from a real transcript come from fixed rules (opt-out first).
+- Verified: `pnpm check`; new tests in `packages/onboarding/test/outreach.test.ts` and `apps/api/test/outreach.test.ts`; Chrome at 1440 and 390 px against the replay API (profile choice, search, shortlist, pitch, five simulated calls; no console errors, no horizontal scroll); taste-lint 0 new findings. Not verified: a real Bolna call (needs a team number in `OUTREACH_TEST_NUMBERS` on the server), Kannada or other languages beyond Hindi and English, and keeping opt-outs across sessions.
 
 ### 2026-12-05 · Claude (Sonnet 5.5) · DOCS-13 closed
 
