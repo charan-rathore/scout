@@ -556,6 +556,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 · Antigravity (Gemini) · Contracts 0.10.0 for weekly move (MOVE-01, before #125)
+
+- Contracts only, split out of PR #125 ahead of `MOVE-01` / `STREET-02` as `AGENTS.md` asks. Additive: `Vertical`, `MoveEvidence`, `MoveReason`, `Occasion`, `WeeklyMoveInput`, and `WeeklyMove`, bumping `CONTRACTS_VERSION` from `0.9.0` to `0.10.0`. No route or behaviour changes here.
+- Verified: `@scout/contracts` build/typecheck and PR policy check pass locally.
+
 ### 2026-12-05 · Claude (Sonnet 5.5) · B2B outreach: find business customers and call them (V2-B2B-01)
 
 - Review fixes (#121): contracts moved to their own PR (#123), which #121 now stacks on. A real call that ends before Bolna's transcript is ready stays `calling` for up to 4 minutes from the start (the start time is carried, signed, in the call id), like the onboarding call, instead of reading as no answer. Market reasons are capped at 200 characters and name three Google categories at most. Draft pitches fit `Pitch`'s limits for the longest valid profile. "Dobara call kijiye" is now a callback; only a refusal ("dobara call mat karna") is an opt-out. New tests for each; 28 outreach tests and 105 onboarding tests pass.
