@@ -558,6 +558,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contributors table in the README
+
+- README "Team" gains a Contributors table: commits per author on `main`, merges left out, names only (no emails), with a link to GitHub's live contributors graph. `scripts/contributors.mjs` rewrites the block between `<!-- contributors:start/end -->`; its `node:test` runs in pr-hygiene beside the policy test. Counts at `0ba3f4d`: Harsh Sinha 167, Charan Rathore 105, Claude 47 (commits the agent authored itself; their trailers name no human). Dhruv has no commits on `main`.
+- Not automated on push: an Action committing to `main` may be blocked by its review rules, so the table is refreshed by running the script.
+- Verified: `node --test scripts/check-pr-policy.test.mjs scripts/contributors.test.mjs` (5 pass); the generated table matches `git shortlog -sn --no-merges origin/main`.
+
 ### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 1: the weekly-move intent
 
 - **Changed:** contracts 0.11.0 (`WeeklyMoveOp`, additive, own commit). Compiler: `extract` hears the weekly-move ask (a promote cue and a week cue together, EN / Hinglish / Devanagari), `compileRules` returns `weekly_move` before any investigation op, and the model guard treats it like restore/export: rules own it, a model may neither invent it nor turn it into something else. 5 eval cases in `evals/intent/cases.json`, 5 guard tests.
