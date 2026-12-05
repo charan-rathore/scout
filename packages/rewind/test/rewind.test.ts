@@ -389,3 +389,37 @@ describe("SqlStore without the said column (deployment before migration 0010)", 
     }
   });
 });
+
+describe.each(stores)("weekly moves kept as revisions (MOVE-02) on %s", (_name, make) => {
+  const move = (what: string) => ({
+    id: `mv_${what}`, reportId: "sr_1", generatedAt: "2026-12-05T10:00:00Z", shop: "Masala & Co. Café", vertical: "cafe" as const,
+    promote: { what, hook: "best filter coffee", basis: "customer_phrase" as const },
+    reasons: [{ kind: "customers" as const, text: "Customers praise it.", spoken: "Log tareef karte hain.", evidence: [] }],
+    format: { kind: "reel" as const, seconds: 20, cta: "Aaj aaiye", channels: ["instagram"] },
+    confidence: "strong" as const, confidenceWhy: "Many reviews.", alternatives: [], spoken: "Filter coffee promote karo.",
+  });
+
+  it("keeps each move as a revision of one investigation, with the words and the move itself", async () => {
+    const rw = new Rewind(await make());
+    const a = await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", idempotencyKey: "mv-1", said: { text: "iss hafte kya promote karu?", channel: "phone" } });
+    const b = await rw.recordMove(P, { move: move("plum cake"), category: "cafe", idempotencyKey: "mv-2" });
+    expect(a.investigation.id).toBe(b.investigation.id);
+    expect([a.revision.number, b.revision.number, b.revision.parentNumber]).toEqual([1, 2, 1]);
+    const v = await rw.view(P, a.investigation.id);
+    expect(v.revisions.map((r) => r.move?.promote.what)).toEqual(["filter coffee", "plum cake"]);
+    expect(v.revisions[0]!.said?.text).toBe("iss hafte kya promote karu?");
+    expect(v.revisions[1]!.summary).toEqual(["This week's move: plum cake"]);
+    expect(v.revision.plan).toEqual([]);
+  });
+
+  it("replays an idempotent request and keeps projects apart", async () => {
+    const rw = new Rewind(await make());
+    const a = await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", idempotencyKey: "mv-1" });
+    const again = await rw.recordMove(P, { move: move("something else"), category: "cafe", idempotencyKey: "mv-1" });
+    expect(again.replayed).toBe(true);
+    expect(again.revision.move?.promote.what).toBe("filter coffee");
+    const other = await rw.recordMove("proj_other", { move: move("x"), category: "cafe" });
+    expect(other.investigation.id).not.toBe(a.investigation.id);
+    expect(other.revision.number).toBe(1);
+  });
+});

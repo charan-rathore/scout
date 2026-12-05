@@ -53,6 +53,24 @@ export class SqlStore implements RewindStore {
     }));
   }
 
+  /** revisions.move (migration 0011) holds a weekly move; added on first use like `said`. */
+  private moveColumn?: Promise<boolean>;
+  private hasMove() {
+    return (this.moveColumn ??= (async () => {
+      try {
+        const { rows } = await this.db.query(`select 1 from information_schema.columns where table_name = 'revisions' and column_name = 'move'`);
+        if (rows.length) return true;
+        await this.db.query(`alter table revisions add column if not exists move jsonb`);
+        return true;
+      } catch {
+        return false;
+      }
+    })().then((available) => {
+      if (!available) this.moveColumn = undefined;
+      return available;
+    }));
+  }
+
   async findIdempotent(projectId: string, key: string): Promise<IdempotentHit | null> {
     const { rows } = await this.db.query<{ investigation_id: string; revision_number: number }>(
       `select investigation_id, revision_number from idempotency_keys where project_id = $1 and key = $2`,
@@ -64,6 +82,7 @@ export class SqlStore implements RewindStore {
 
   async createInvestigation(inv: Investigation, first: Revision) {
     const said = await this.hasSaid();
+    const move = await this.hasMove();
     await this.db.transaction(async (tx) => {
       await tx.query(`insert into projects (id, name) values ($1, $1) on conflict (id) do nothing`, [inv.projectId]);
       await tx.query(
@@ -71,25 +90,17 @@ export class SqlStore implements RewindStore {
          values ($1, $2, $3, 1, $4, $4)`,
         [inv.id, inv.projectId, inv.title, inv.createdAt],
       );
-      await this.insertRevision(tx, first, said);
+      await this.insertRevision(tx, first, said, move);
       if (first.idempotencyKey) await this.insertKey(tx, inv.projectId, first.idempotencyKey, inv.id, 1);
     });
   }
 
-  private insertRevision(tx: SqlClient, rev: Revision, said: boolean) {
-    const cols = [rev.investigationId, rev.number, rev.parentNumber, j(rev.scope), j(rev.operation), j(rev.plan), j(rev.summary), rev.idempotencyKey ?? null, rev.createdAt];
-    if (!said) {
-      return tx.query(
-        `insert into revisions (investigation_id, number, parent_number, scope, operation, plan, summary, idempotency_key, created_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        cols,
-      );
-    }
-    return tx.query(
-      `insert into revisions (investigation_id, number, parent_number, scope, operation, plan, summary, idempotency_key, created_at, said)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [...cols, rev.said ? j(rev.said) : null],
-    );
+  private insertRevision(tx: SqlClient, rev: Revision, said: boolean, move: boolean) {
+    const cols = ["investigation_id", "number", "parent_number", "scope", "operation", "plan", "summary", "idempotency_key", "created_at"];
+    const vals: unknown[] = [rev.investigationId, rev.number, rev.parentNumber, j(rev.scope), j(rev.operation), j(rev.plan), j(rev.summary), rev.idempotencyKey ?? null, rev.createdAt];
+    if (said) (cols.push("said"), vals.push(rev.said ? j(rev.said) : null));
+    if (move) (cols.push("move"), vals.push(rev.move ? j(rev.move) : null));
+    return tx.query(`insert into revisions (${cols.join(", ")}) values (${vals.map((_, k) => `$${k + 1}`).join(", ")})`, vals);
   }
   private insertKey(tx: SqlClient, projectId: string, key: string, invId: string, n: number) {
     return tx.query(
@@ -122,6 +133,7 @@ export class SqlStore implements RewindStore {
       createdAt: iso(r.created_at),
       idempotencyKey: (r.idempotency_key as string | null) ?? undefined,
       said: r.said ? asObj(r.said) : undefined,
+      move: r.move ? asObj(r.move) : undefined,
     });
   }
   async getRevision(investigationId: string, n: number) {
@@ -135,6 +147,7 @@ export class SqlStore implements RewindStore {
 
   async commitRevision(projectId: string, expectedActive: number, rev: Revision, at: string) {
     const said = await this.hasSaid();
+    const move = await this.hasMove();
     await this.db.transaction(async (tx) => {
       const moved = await tx.query<{ id: string }>(
         `update investigations set active_revision = $1, updated_at = $2
@@ -149,7 +162,7 @@ export class SqlStore implements RewindStore {
         if (!cur.rows[0]) throw notFound("Investigation");
         throw conflict(expectedActive, Number(cur.rows[0].active_revision));
       }
-      await this.insertRevision(tx, rev, said);
+      await this.insertRevision(tx, rev, said, move);
       if (rev.idempotencyKey) await this.insertKey(tx, projectId, rev.idempotencyKey, rev.investigationId, rev.number);
     });
   }

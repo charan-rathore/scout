@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.12.0";
+export const CONTRACTS_VERSION = "0.13.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -239,7 +239,7 @@ export const Revision = z.object({
   idempotencyKey: z.string().optional(),
   /** What the person said, verbatim, when this revision was made. Absent for revisions made before 0.7.0 and for button restores. */
   said: Said.optional(),
-  /** The weekly move this revision recorded (added in 0.12.0, MOVE-02). Present only on `weekly_move` revisions. */
+  /** The weekly move this revision recorded (added in 0.13.0, MOVE-02). Present only on `weekly_move` revisions. */
   move: z.lazy(() => WeeklyMove).optional(),
 });
 export type Revision = z.infer<typeof Revision>;

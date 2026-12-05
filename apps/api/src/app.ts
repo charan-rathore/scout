@@ -11,6 +11,7 @@ import {
   InstructionInput,
   RestoreInput,
   ReviseInput,
+  WeeklyMove,
   type InvestigationView,
   type ResearchOp,
   type Said,
@@ -42,7 +43,7 @@ import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
-import type { OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
 
@@ -334,6 +335,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (op.operation === "export_investigation") {
       return reply.status(200).send({ export: await doExport(projectId, id, op.revision, op.format) });
     }
+    if (op.operation === "weekly_move") return weeklyMove(projectId, idempotencyKey, reply, said);
     const res =
       op.operation === "restore_revision"
         ? await rewind.restore(projectId, id, op, idempotencyKey, said)
@@ -376,6 +378,29 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
   const storyboards = deps.storyboards ?? new MemoryStoryboards();
+
+  /**
+   * "Iss hafte kya promote karu?" spoken in the app (MOVE-02): this shop's street report and weekly move, kept as a Rewind revision
+   * so an earlier move can be seen and restored. Needs the owner's profile (which shop) and live or replay research.
+   */
+  async function weeklyMove(projectId: string, idempotencyKey: string | undefined, reply: FastifyReply, said?: Said) {
+    const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
+    if (!profile) throw new HttpError(422, "clarification_needed", "Tell me about your business first: paste a website or Google Maps link and I will build your profile.");
+    if (!deps.onboardingTools) throw new HttpError(503, "provider_unavailable", "The weekly move needs live research (TREG_TOKEN) or the replay sample.");
+    const query = profile.mapsUrl ?? [profile.name, profile.location?.city].filter(Boolean).join(", ");
+    try {
+      const report = await buildStreetReport({ query, tools: deps.onboardingTools });
+      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: todayInIndia() }));
+      const res = await rewind.recordMove(projectId, { move, category: profile.category ?? move.vertical, said, idempotencyKey });
+      return reply.status(res.replayed ? 200 : 201).send({ ...(await view(projectId, res.investigation.id, res.revision.number)), move: res.revision.move ?? move });
+    } catch (e) {
+      if (e instanceof LinkError) throw new HttpError(400, "validation_failed", e.message);
+      if (e instanceof ToolError && e.status === 429) throw new HttpError(429, "budget_exceeded", e.message);
+      if (e instanceof HttpError || e instanceof RewindError) throw e;
+      app.log.error(e);
+      throw new HttpError(502, "provider_unavailable", "Could not read your street right now. Try again in a moment.");
+    }
+  }
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
@@ -531,6 +556,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
     const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
+    if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
     }
