@@ -8,6 +8,8 @@ export class StoryboardError extends Error {}
 export interface StoryboardInput {
   language: "hi-IN" | "en-IN";
   idea: string;
+  /** The reel's first line, fixed by this week's move: write the rest to follow it. */
+  hook?: string;
   business: {
     name: string;
     category?: string;
@@ -115,6 +117,8 @@ export interface BuildStoryboardOptions {
   model: StoryboardModel;
   language?: "hi-IN" | "en-IN";
   idea?: string;
+  /** This week's move hook (MOVE-02): becomes the first line of the first shot, whatever the model wrote. */
+  hook?: string;
   now?: () => Date;
   /** Ask the model once to fix lines whose claims could not be verified. Default on. */
   repair?: boolean;
@@ -167,9 +171,20 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
   return draft;
 }
 
+/**
+ * The first line is the move's hook, in the customers' own words: the model's opening is replaced, not trusted. The hook is creative
+ * copy, not a claim, so the claims the model hung on the replaced line go with it (and leave the verified count).
+ */
+function withHook(draft: Draft, hook: string): Draft {
+  const first = draft.shots[0]!;
+  const shots = [{ ...first, beat: "hook" as const, voiceover: hook, claims: [] }, ...draft.shots.slice(1)];
+  return { ...draft, shots, verified: draft.verified - first.claims.length };
+}
+
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
   const language = o.language ?? "en-IN";
-  const input = storyboardInput(o.profile, o.view, { language, idea: o.idea });
+  const hook = o.hook?.trim().slice(0, 300) || undefined;
+  const input = { ...storyboardInput(o.profile, o.view, { language, idea: o.idea }), ...(hook ? { hook } : {}) };
   const ask = async (i: StoryboardInput) => {
     try {
       return await o.model.write(i);
@@ -198,6 +213,8 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
       o.onWarn?.(`storyboard repair failed: ${(e as Error).message}`);
     }
   }
+
+  if (hook) draft = withHook(draft, hook);
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,

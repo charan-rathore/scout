@@ -71,6 +71,20 @@ describe("verifyClaim: a claim is kept only if its words are in what it cites", 
 });
 
 describe("buildStoryboard", () => {
+  it("makes the move's hook the first line, shows it to the model, and drops the claims hung on the replaced line", async () => {
+    const m = model(GOOD);
+    const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, hook: "  best filter coffee  ", now: () => new Date("2026-11-30T05:00:00Z") });
+    expect(m.seen[0]!.hook).toBe("best filter coffee");
+    expect(sb.shots[0]).toMatchObject({ n: 1, beat: "hook", voiceover: "best filter coffee", claims: [] });
+    expect(sb.shots[1]!.voiceover).toBe("Line for problem"); // the rest is the model's
+    expect(sb.grounding.verified).toBe(2); // the hook line's claim left with the replaced line
+  });
+
+  it("without a hook the model's opening stands", async () => {
+    const sb = await build(GOOD);
+    expect(sb.shots[0]!.voiceover).toBe("Busy Sunday? We saw you waiting.");
+  });
+
   it("builds a valid storyboard and counts the claims that survived", async () => {
     const m = model(GOOD);
     const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, language: "hi-IN", idea: "fix the Sunday wait", now: () => new Date("2026-11-30T05:00:00Z") });

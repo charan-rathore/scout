@@ -18,7 +18,7 @@ import {
   type Revision,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
-import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
+import { MOVE_TITLE, Rewind, RewindError, type SqlClient } from "@scout/rewind";
 import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
@@ -453,6 +453,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai),
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
+    latestMove: async (projectId) => {
+      const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
+      return inv ? (await rewind.view(projectId, inv.id)).revision.move : undefined;
+    },
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
