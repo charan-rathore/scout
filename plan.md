@@ -556,8 +556,9 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
-### 2026-12-06 · Claude (Sonnet 5.5) · B2B outreach: find business customers and call them (V2-B2B-01)
+### 2026-12-05 · Claude (Sonnet 5.5) · B2B outreach: find business customers and call them (V2-B2B-01)
 
+- CI: compose-smoke had been red on `main` since #115 (`scripts/e2e-voice.py` clicked "English", which now sits behind the collapsed `.opts-toggle` options). The script opens the options first and picks English from the "Speech language" group; 22/22 checks pass locally against replay (`SCOUT_URL=http://localhost:5191`).
 - Finale plan in plain words: [docs/finale-plan.md](docs/finale-plan.md) (due 11 Dec), linked from the plan header and the docs index.
 - Onboarding now suggests who a business sells to (B2C, B2B or both) from its Google category, website and offerings, with a plain reason; the profile model may propose it too. The owner's tap is saved as `market` (`manual`). Prospect search and calls refuse until the owner has confirmed B2B or both.
 - Treg: one live `treg.google.serp.maps` call for "bakery in HSR Layout, Bengaluru" returned 100 places with phone, latitude and longitude, served by DataForSEO, cost 1,400 µ$ (call id `01a2454f…`). Maps rows now keep the phone (E.164) and coordinates.
