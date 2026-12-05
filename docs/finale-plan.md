@@ -91,7 +91,7 @@ get a free website demo. That is the next step after the B2B flow works.
 | Sun 7 Dec | B2B screens: who to find, shortlist, pitch approval, call results. One real call to a team phone. | **Done early** (#122, #129). A real call reached a team phone on 5 Dec; calmer turn-taking and approved answers followed (#130 to #132) |
 | Mon 8 Dec | Gali Report on the landing page. Scout's own lead search (cafés without a website). | Gali Report on the landing page **done** (#125). Own lead search **not started** |
 | Tue 9 Dec | Reel from the Gali Report, then hand-off on WhatsApp. | The reel can open with the weekly move's hook (#134). Reel from the Gali Report (STREET-03) and WhatsApp hand-off (WA-01) **in progress** |
-| Wed 10 Dec | Website draft from the profile. Voice commands for the main steps. | Website draft (V2-SITE-01) **not started**. By voice so far: "iss hafte kya promote karu?" (MOVE-02) |
+| Wed 10 Dec | Website draft from the profile. Voice commands for the main steps. | Website draft (V2-SITE-01) **not started**. "Iss hafte kya promote karu?" works on the API (MOVE-02); the app doesn't send it yet |
 | Thu 11 Dec | Freeze. Full rehearsal twice (live and recorded backup), screenshots on laptop and phone. Fix only what breaks. | Also run one Gali Report live on Treg for a real shop first (only replay so far) |
 
 ## Not real by the 11th, and what we show instead
