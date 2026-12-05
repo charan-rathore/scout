@@ -56,7 +56,8 @@ Rules every call follows:
 - It says up front that it is an AI calling for the owner's business.
 - It speaks the language the person answers in (Hindi, English or Hinglish; more languages can be added as separate agents).
 - If the person says no, or asks not to be called, it apologises, ends the call, and the number is never called again.
-- It never promises prices, delivery dates or anything the owner did not approve.
+- It never promises prices, delivery dates or anything the owner did not approve. When asked "kya cost hai?", it answers only from the
+  prices and terms the owner approved on the pitch (saved on the profile); otherwise it says the team will confirm.
 - No calls between 10 pm and 8 am.
 
 Each call ends with a clear result the owner sees in the list: **interested**, **call back later**, **not interested**,
@@ -77,21 +78,21 @@ get a free website demo. That is the next step after the B2B flow works.
 
 ### 6. The rest of the finale story
 
-- **Gali Report**: one shop compared with the others on its street (built; on the landing page next).
+- **Gali Report**: one shop compared with the others on its street (built, and on the landing page as "this week's move").
 - **Reel**: from the Gali Report's best customer praise, handed to the owner on WhatsApp.
 - **Website draft**: a simple site from the confirmed profile.
 - **Voice everywhere**: the owner can ask for each of these by voice.
 
 ## Day by day
 
-| Day | Done by the end of the day |
-|---|---|
-| Sat 6 Dec | B2B onboarding question (B2C / B2B / both), business search with phone numbers, the sales caller agent on Bolna, simulated calls. CI test fixed. |
-| Sun 7 Dec | B2B screens: who to find, shortlist, pitch approval, call results. One real call to a team phone. |
-| Mon 8 Dec | Gali Report on the landing page. Scout's own lead search (cafés without a website). |
-| Tue 9 Dec | Reel from the Gali Report, then hand-off on WhatsApp. |
-| Wed 10 Dec | Website draft from the profile. Voice commands for the main steps. |
-| Thu 11 Dec | Freeze. Full rehearsal twice (live and recorded backup), screenshots on laptop and phone. Fix only what breaks. |
+| Day | Done by the end of the day | Where it stands (5 Dec, evening) |
+|---|---|---|
+| Sat 6 Dec | B2B onboarding question (B2C / B2B / both), business search with phone numbers, the sales caller agent on Bolna, simulated calls. CI test fixed. | **Done early** (#121 to #123) |
+| Sun 7 Dec | B2B screens: who to find, shortlist, pitch approval, call results. One real call to a team phone. | **Done early** (#122, #129). A real call reached a team phone on 5 Dec; calmer turn-taking and approved answers followed (#130 to #132) |
+| Mon 8 Dec | Gali Report on the landing page. Scout's own lead search (cafés without a website). | Gali Report on the landing page **done** (#125). Own lead search **not started** |
+| Tue 9 Dec | Reel from the Gali Report, then hand-off on WhatsApp. | The reel can open with the weekly move's hook (#134). Reel from the Gali Report (STREET-03) and WhatsApp hand-off (WA-01) **in progress** |
+| Wed 10 Dec | Website draft from the profile. Voice commands for the main steps. | Website draft (V2-SITE-01) **not started**. By voice so far: "iss hafte kya promote karu?" (MOVE-02) |
+| Thu 11 Dec | Freeze. Full rehearsal twice (live and recorded backup), screenshots on laptop and phone. Fix only what breaks. | Also run one Gali Report live on Treg for a real shop first (only replay so far) |
 
 ## Not real by the 11th, and what we show instead
 
@@ -104,5 +105,5 @@ get a free website demo. That is the next step after the B2B flow works.
 
 ## What we need from the team
 
-- A team member's phone number for the live call, added to `OUTREACH_TEST_NUMBERS` on the server.
+- ~~A team member's phone number for the live call, added to `OUTREACH_TEST_NUMBERS` on the server.~~ Done 5 Dec.
 - One real Bengaluru business that agrees to be shown in the demo.
