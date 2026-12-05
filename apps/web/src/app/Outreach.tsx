@@ -42,6 +42,8 @@ export function OutreachPage() {
   const [pitch, setPitch] = useState<Pitch>();
   const [calls, setCalls] = useState<Record<string, OutreachCall | "ringing">>({});
   const [testCall, setTestCall] = useState<OutreachCall>();
+  const [testBusy, setTestBusy] = useState(false);
+  const testInFlight = useRef(false); // one real call at a time: each press dials a phone and uses the day's allowance
   const stopped = useRef(false);
 
   useEffect(() => {
@@ -94,12 +96,12 @@ export function OutreachPage() {
   async function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!pitch) return;
-    const form = new FormData(event.currentTarget);
+    // The fields are bound to `pitch`, so what is approved is exactly what the opening preview shows.
     const approved: Pitch = {
-      callerBusiness: String(form.get("callerBusiness") ?? "").trim(),
-      about: String(form.get("about") ?? "").trim() || undefined,
-      offer: String(form.get("offer") ?? "").trim(),
-      nextStep: String(form.get("nextStep") ?? "").trim(),
+      callerBusiness: pitch.callerBusiness.trim(),
+      about: pitch.about?.trim() || undefined,
+      offer: pitch.offer.trim(),
+      nextStep: pitch.nextStep.trim(),
       language: pitch.language,
     };
     if (!approved.callerBusiness || approved.offer.length < 3 || approved.nextStep.length < 3) return setError("Fill in who is calling, the offer and what happens next.");
@@ -124,8 +126,10 @@ export function OutreachPage() {
   async function ringTeamPhone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const prospect = chosen[0];
-    if (!pitch || !prospect) return;
+    if (!pitch || !prospect || testInFlight.current) return;
     const testNumber = String(new FormData(event.currentTarget).get("phone") ?? "").trim();
+    testInFlight.current = true;
+    setTestBusy(true);
     setError("");
     try {
       let call = await api.startCall({ prospect, pitch, mode: "test_call", testNumber });
@@ -137,10 +141,15 @@ export function OutreachPage() {
       }
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      testInFlight.current = false;
+      setTestBusy(false);
     }
   }
 
   const setLanguage = (language: OutreachLanguage) => pitch && setPitch({ ...pitch, language });
+  const edit = (field: "callerBusiness" | "about" | "offer" | "nextStep") => (e: { target: { value: string } }) =>
+    pitch && setPitch({ ...pitch, [field]: e.target.value });
 
   return (
     <WorkflowShell page="outreach">
@@ -239,10 +248,10 @@ export function OutreachPage() {
                       </button>
                     ))}
                   </div>
-                  <label className="creative-field"><span>Calling for</span><input name="callerBusiness" defaultValue={pitch.callerBusiness} maxLength={120} required /></label>
-                  <label className="creative-field"><span>About you, in one line</span><input name="about" defaultValue={pitch.about} maxLength={200} /></label>
-                  <label className="creative-field"><span>Your offer</span><textarea name="offer" rows={2} defaultValue={pitch.offer} maxLength={200} required /></label>
-                  <label className="creative-field"><span>If they are interested</span><input name="nextStep" defaultValue={pitch.nextStep} maxLength={200} required /></label>
+                  <label className="creative-field"><span>Calling for</span><input name="callerBusiness" value={pitch.callerBusiness} onChange={edit("callerBusiness")} maxLength={120} required /></label>
+                  <label className="creative-field"><span>About you, in one line</span><input name="about" value={pitch.about ?? ""} onChange={edit("about")} maxLength={200} /></label>
+                  <label className="creative-field"><span>Your offer</span><textarea name="offer" rows={2} value={pitch.offer} onChange={edit("offer")} maxLength={200} required /></label>
+                  <label className="creative-field"><span>If they are interested</span><input name="nextStep" value={pitch.nextStep} onChange={edit("nextStep")} maxLength={200} required /></label>
                   <figure className="ox-script">
                     <figcaption>How the call opens</figcaption>
                     {opening(pitch, chosen[0]?.name ?? "the business").map((line) => <p key={line}>{line}</p>)}
@@ -288,7 +297,7 @@ export function OutreachPage() {
                 <form onSubmit={(e) => void ringTeamPhone(e)}>
                   <p className="ox-note">Scout plays {chosen[0]?.name ?? "the first business"}’s call on your phone, so you hear the real agent. Only numbers on the server’s team list can be called.</p>
                   <label className="creative-field"><span>Team phone</span><input name="phone" inputMode="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required /></label>
-                  <button className="btn btn-quiet">{testCall?.status === "calling" ? "Calling…" : "Call this phone"}</button>
+                  <button className="btn btn-quiet" disabled={testBusy} aria-busy={testBusy}>{testBusy ? "Calling…" : "Call this phone"}</button>
                 </form>
                 {testCall && testCall.status !== "calling" && (
                   <p className="ox-summary">{testCall.outcome ? `${OUTCOME[testCall.outcome]}. ${testCall.summary ?? ""}` : testCall.error}</p>
