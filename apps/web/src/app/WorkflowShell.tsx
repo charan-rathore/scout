@@ -5,7 +5,7 @@ import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import "../styles/workflow.css";
 
 export function WorkflowShell({ page, research, children }: {
-  page: "profile" | "storyboard" | "onboarding";
+  page: "profile" | "storyboard" | "onboarding" | "outreach";
   research?: ResearchLocation;
   children: ReactNode;
 }) {

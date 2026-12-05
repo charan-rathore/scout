@@ -1,0 +1,308 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type OutreachLanguage, type Pitch, type Prospect, type ProspectSearch } from "@scout/contracts";
+import { api } from "../lib/api";
+import { play } from "../lib/sound";
+import { ScoutLoader } from "./ScoutLoader";
+import { WorkflowShell } from "./WorkflowShell";
+
+type Step = "find" | "pick" | "pitch" | "calls";
+
+const OUTCOME: Record<NonNullable<OutreachCall["outcome"]>, string> = {
+  interested: "Interested",
+  callback: "Call back later",
+  not_interested: "Not interested",
+  no_answer: "No answer",
+  wrong_number: "Wrong number",
+  do_not_call: "Do not call",
+};
+
+/** "101/B, 17th Main Rd, Sector 3, HSR Layout, Bengaluru, Karnataka 560102" -> "HSR Layout, Bengaluru". */
+export function areaFromAddress(address?: string, city?: string): string {
+  const parts = (address ?? "").split(",").map((p) => p.trim()).filter((p) => p && !/\d/.test(p) && !/^(india|near\b)/i.test(p));
+  const area = parts.slice(-2).join(", ");
+  return area || city || "";
+}
+const masked = (phone: string) => `${phone.slice(0, 3)} ••••• •${phone.slice(-4)}`;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Opening lines, as the caller will say them (kept in step with the server's `openingLines`). */
+function opening(pitch: Pitch, name: string): string[] {
+  return pitch.language === "en-IN"
+    ? [`Hello! Am I speaking with ${name}?`, `I'm Scout, an AI assistant calling on behalf of ${pitch.callerBusiness}.${pitch.about ? ` ${pitch.about}` : ""}`, `They would like to offer you this: ${pitch.offer} Would you be interested?`]
+    : [`Namaste! Kya meri baat ${name} se ho rahi hai?`, `Main Scout hoon, ek AI assistant. Main ${pitch.callerBusiness} ki taraf se call kar rahi hoon.${pitch.about ? ` ${pitch.about}` : ""}`, `Woh aapko yeh offer dena chahte hain: ${pitch.offer} Kya aap interested honge?`];
+}
+
+export function OutreachPage() {
+  const [profile, setProfile] = useState<BusinessProfile | null>();
+  const [step, setStep] = useState<Step>("find");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState<ProspectSearch>();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [pitch, setPitch] = useState<Pitch>();
+  const [calls, setCalls] = useState<Record<string, OutreachCall | "ringing">>({});
+  const [testCall, setTestCall] = useState<OutreachCall>();
+  const stopped = useRef(false);
+
+  useEffect(() => {
+    stopped.current = false; // StrictMode mounts twice in development; the first clean-up must not stop the calls
+    const controller = new AbortController();
+    api.profile(controller.signal).then((p) => !controller.signal.aborted && setProfile(p), (e: Error) => setError(e.message));
+    return () => {
+      controller.abort();
+      stopped.current = true;
+    };
+  }, []);
+
+  const sellsToBusinesses = profile?.market === "b2b" || profile?.market === "both";
+  const chosen = search?.prospects.filter((p) => picked.has(p.id)) ?? [];
+
+  async function find(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const input = ProspectSearchInput.safeParse({ customers: form.get("customers"), area: form.get("area"), radiusKm: Number(form.get("radius")) });
+    if (!input.success) return setError("Say who to find (for example cafés and bakeries) and where.");
+    setBusy(true);
+    setError("");
+    play("whoosh", 0.6);
+    try {
+      const result = await api.findProspects(input.data);
+      setSearch(result);
+      setPicked(new Set(result.prospects.filter((p) => p.phone).slice(0, 5).map((p) => p.id)));
+      setStep("pick");
+      play("done");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toPitch() {
+    setBusy(true);
+    setError("");
+    try {
+      setPitch(pitch ?? (await api.draftPitch("hi-IN")));
+      setStep("pitch");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approve(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pitch) return;
+    const form = new FormData(event.currentTarget);
+    const approved: Pitch = {
+      callerBusiness: String(form.get("callerBusiness") ?? "").trim(),
+      about: String(form.get("about") ?? "").trim() || undefined,
+      offer: String(form.get("offer") ?? "").trim(),
+      nextStep: String(form.get("nextStep") ?? "").trim(),
+      language: pitch.language,
+    };
+    if (!approved.callerBusiness || approved.offer.length < 3 || approved.nextStep.length < 3) return setError("Fill in who is calling, the offer and what happens next.");
+    setPitch(approved);
+    setStep("calls");
+    setError("");
+    for (const prospect of chosen) {
+      if (stopped.current) return;
+      setCalls((c) => ({ ...c, [prospect.id]: "ringing" }));
+      await pause(700); // a beat per call, so the owner can follow along
+      try {
+        const call = await api.startCall({ prospect, pitch: approved, mode: "simulated" });
+        setCalls((c) => ({ ...c, [prospect.id]: call }));
+        play("tick", 0.4);
+      } catch (e) {
+        setCalls((c) => ({ ...c, [prospect.id]: { id: "x", prospectId: prospect.id, mode: "simulated", status: "failed", transcript: [], error: (e as Error).message, at: new Date().toISOString() } }));
+      }
+    }
+    play("done");
+  }
+
+  async function ringTeamPhone(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prospect = chosen[0];
+    if (!pitch || !prospect) return;
+    const testNumber = String(new FormData(event.currentTarget).get("phone") ?? "").trim();
+    setError("");
+    try {
+      let call = await api.startCall({ prospect, pitch, mode: "test_call", testNumber });
+      setTestCall(call);
+      for (let i = 0; i < 60 && call.status === "calling" && !stopped.current; i++) {
+        await pause(4000);
+        call = await api.callStatus(call.id, prospect.id);
+        setTestCall(call);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const setLanguage = (language: OutreachLanguage) => pitch && setPitch({ ...pitch, language });
+
+  return (
+    <WorkflowShell page="outreach">
+      <div className="creative-intro">
+        <div>
+          <h1>Find business <em>customers</em></h1>
+          <p>Scout finds businesses near you, you pick who to call and approve what Scout says, and Scout calls them for you.</p>
+        </div>
+        {search && <span className="creative-tag">{search.mode === "replay" ? "Replay sample" : "Live search"}</span>}
+      </div>
+
+      {!!error && <p className="creative-error" role="alert">{error}</p>}
+      {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
+      {profile === null && <div className="creative-empty"><p>Set up your business profile first.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
+      {profile && !sellsToBusinesses && (
+        <div className="creative-empty">
+          <p>Business search is for businesses that sell to other businesses. Tell Scout who buys from you on your profile.</p>
+          <a className="btn btn-primary" href="/app/profile">Open your profile</a>
+        </div>
+      )}
+
+      {profile && sellsToBusinesses && (
+        <ol className="ox-steps">
+          <li className={step === "find" ? "is-on" : ""} aria-current={step === "find" ? "step" : undefined}>
+            <h2>Who should Scout call?</h2>
+            {step === "find" ? (
+              <form className="ox-find" onSubmit={find}>
+                <fieldset disabled={busy}>
+                  <label className="creative-field">
+                    <span>Kind of business</span>
+                    <input name="customers" required maxLength={200} placeholder="cafés and bakeries" defaultValue={search?.customers} />
+                  </label>
+                  <label className="creative-field">
+                    <span>Where</span>
+                    <input name="area" required maxLength={160} defaultValue={search?.area ?? areaFromAddress(profile.location?.address, profile.location?.city)} placeholder="HSR Layout, Bengaluru" />
+                  </label>
+                  <label className="creative-field ox-radius">
+                    <span>Within</span>
+                    <select name="radius" defaultValue={String(search?.radiusKm ?? 5)}>
+                      {[2, 5, 10].map((km) => <option key={km} value={km}>{km} km of {profile.name}</option>)}
+                    </select>
+                  </label>
+                  <button className="btn btn-primary">{busy ? "Searching Google Maps…" : "Find businesses"}</button>
+                </fieldset>
+              </form>
+            ) : search && (
+              <p className="ox-done">{search.customers} in {search.area}, within {search.radiusKm} km. <button type="button" className="text-link" onClick={() => setStep("find")}>Change</button></p>
+            )}
+          </li>
+
+          {search && step !== "find" && (
+            <li className={step === "pick" ? "is-on" : ""} aria-current={step === "pick" ? "step" : undefined}>
+              <h2>Pick who to call</h2>
+              {step === "pick" ? (
+                <>
+                  <p className="ox-note">
+                    {search.prospects.length} found on Google Maps{search.origin ? `, nearest to ${search.origin.label} first` : ""}.
+                    {search.skipped.tooFar ? ` ${search.skipped.tooFar} further than ${search.radiusKm} km left out.` : ""}
+                    {search.mode === "replay" ? " Replay sample: fictional businesses and numbers." : ""}
+                  </p>
+                  <ul className="ox-list">
+                    {search.prospects.map((p) => (
+                      <li key={p.id}>
+                        <label className={p.phone ? "" : "is-off"}>
+                          <input
+                            type="checkbox"
+                            disabled={!p.phone}
+                            checked={picked.has(p.id)}
+                            onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n; })}
+                          />
+                          <span className="ox-name"><b>{p.name}</b><small>{[p.category, p.distanceKm !== undefined ? `${p.distanceKm} km` : undefined, p.rating ? `${p.rating.value}★ (${p.rating.count.toLocaleString("en-IN")})` : undefined].filter(Boolean).join(" · ")}</small></span>
+                          <span className="ox-phone">{p.phone ? masked(p.phone) : "No phone listed"}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  <button className="btn btn-primary" disabled={!chosen.length || busy} onClick={() => void toPitch()}>
+                    {chosen.length ? `Next: what Scout says to ${chosen.length}` : "Tick at least one business"}
+                  </button>
+                </>
+              ) : (
+                <p className="ox-done">{chosen.length} {chosen.length === 1 ? "business" : "businesses"} picked. {step === "pitch" && <button type="button" className="text-link" onClick={() => setStep("pick")}>Change</button>}</p>
+              )}
+            </li>
+          )}
+
+          {pitch && (step === "pitch" || step === "calls") && (
+            <li className={step === "pitch" ? "is-on" : ""} aria-current={step === "pitch" ? "step" : undefined}>
+              <h2>Approve what Scout says</h2>
+              {step === "pitch" ? (
+                <form className="ox-pitch" onSubmit={(e) => void approve(e)}>
+                  <div className="ox-lang" role="group" aria-label="Call language">
+                    {(["hi-IN", "en-IN"] as const).map((l) => (
+                      <button key={l} type="button" className={pitch.language === l ? "is-on" : ""} aria-pressed={pitch.language === l} onClick={() => setLanguage(l)}>
+                        {l === "hi-IN" ? "Hinglish" : "English"}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="creative-field"><span>Calling for</span><input name="callerBusiness" defaultValue={pitch.callerBusiness} maxLength={120} required /></label>
+                  <label className="creative-field"><span>About you, in one line</span><input name="about" defaultValue={pitch.about} maxLength={200} /></label>
+                  <label className="creative-field"><span>Your offer</span><textarea name="offer" rows={2} defaultValue={pitch.offer} maxLength={200} required /></label>
+                  <label className="creative-field"><span>If they are interested</span><input name="nextStep" defaultValue={pitch.nextStep} maxLength={200} required /></label>
+                  <figure className="ox-script">
+                    <figcaption>How the call opens</figcaption>
+                    {opening(pitch, chosen[0]?.name ?? "the business").map((line) => <p key={line}>{line}</p>)}
+                  </figure>
+                  <p className="ox-note">Scout says it is an AI, stops at the first no, and never calls between 10 pm and 8 am. For the demo, calls to these businesses are simulated.</p>
+                  <button className="btn btn-primary">Approve and call {chosen.length}</button>
+                </form>
+              ) : (
+                <p className="ox-done">Approved: “{pitch.offer}”</p>
+              )}
+            </li>
+          )}
+
+          {step === "calls" && pitch && (
+            <li className="is-on" aria-current="step">
+              <h2>Calls</h2>
+              <ul className="ox-list ox-calls" aria-live="polite">
+                {chosen.map((p: Prospect) => {
+                  const c = calls[p.id];
+                  return (
+                    <li key={p.id}>
+                      <div className="ox-call-row">
+                        <span className="ox-name"><b>{p.name}</b><small>{c === "ringing" ? "Calling…" : c ? (c.mode === "simulated" ? "Simulated call" : "Real call") : "Waiting"}</small></span>
+                        {c && c !== "ringing" && <span className={`ox-outcome ox-${c.outcome ?? c.status}`}>{c.outcome ? OUTCOME[c.outcome] : c.status === "failed" ? "Failed" : ""}</span>}
+                      </div>
+                      {c && c !== "ringing" && (c.summary || c.error) && <p className="ox-summary">{c.summary ?? c.error}</p>}
+                      {c && c !== "ringing" && c.transcript.length > 0 && (
+                        <details>
+                          <summary>Read the call</summary>
+                          <dl className="ox-transcript">
+                            {c.transcript.map((t, i) => (
+                              <div key={i}><dt>{t.speaker === "scout" ? "Scout" : p.name}</dt><dd>{t.text}</dd></div>
+                            ))}
+                          </dl>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <details className="ox-test">
+                <summary>Real test call to a team phone</summary>
+                <form onSubmit={(e) => void ringTeamPhone(e)}>
+                  <p className="ox-note">Scout plays {chosen[0]?.name ?? "the first business"}’s call on your phone, so you hear the real agent. Only numbers on the server’s team list can be called.</p>
+                  <label className="creative-field"><span>Team phone</span><input name="phone" inputMode="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required /></label>
+                  <button className="btn btn-quiet">{testCall?.status === "calling" ? "Calling…" : "Call this phone"}</button>
+                </form>
+                {testCall && testCall.status !== "calling" && (
+                  <p className="ox-summary">{testCall.outcome ? `${OUTCOME[testCall.outcome]}. ${testCall.summary ?? ""}` : testCall.error}</p>
+                )}
+                {testCall && testCall.transcript.length > 0 && (
+                  <dl className="ox-transcript">
+                    {testCall.transcript.map((t, i) => <div key={i}><dt>{t.speaker === "scout" ? "Scout" : "Phone"}</dt><dd>{t.text}</dd></div>)}
+                  </dl>
+                )}
+              </details>
+            </li>
+          )}
+        </ol>
+      )}
+    </WorkflowShell>
+  );
+}
