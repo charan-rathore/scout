@@ -92,8 +92,11 @@ with sync_playwright() as p:
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
     check("restore by voice made revision 3", page.locator(".hist").count() == 3, str(page.locator(".hist").count()))
 
-    # 4) English utterance after switching language
-    page.get_by_role("button", name="English").click()
+    # 4) English utterance after switching language (the language buttons sit behind "options" once a view is open)
+    toggle = page.locator(".opts-toggle")
+    if toggle.count() and toggle.get_attribute("aria-expanded") == "false":
+        toggle.click()
+    page.get_by_role("group", name="Speech language").get_by_role("button", name="English").click()
     n_said = len(page.evaluate("() => window.__said"))
     say(page, "only show things under 1.5k")
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
