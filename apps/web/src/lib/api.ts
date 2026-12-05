@@ -1,4 +1,4 @@
-import type { ApiError, BusinessProfile, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
+import type { ApiError, BusinessProfile, StreetReport, WeeklyMove, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
 import { currentWorkspace } from "./accounts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
@@ -167,6 +167,8 @@ export const api = {
   webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
   interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
+  /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
+  weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   websiteContacts: (signal?: AbortSignal) => call<WebsiteContacts | null>("GET", "/v1/business/contacts", undefined, signal),
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),
