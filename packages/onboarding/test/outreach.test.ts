@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MarketSuggestion, OutreachCall, Pitch, ProspectSearch, ProspectSearchInput, type Prospect } from "@scout/contracts";
 import {
+  answersBrief,
+  businessBrief,
   createReplayTools,
   createTregTools,
   distanceKm,
@@ -147,6 +149,49 @@ describe("pitch and calls", () => {
     expect(outcomes).toEqual(new Set(["interested", "callback", "not_interested", "no_answer", "do_not_call"]));
     const call = simulateCall({ id: "c3", prospect: { ...prospect, phone: undefined }, pitch });
     expect(call).toMatchObject({ status: "failed", transcript: [] });
+  });
+});
+
+describe("what the B2B caller knows", () => {
+  const profile = {
+    name: "Sharma Packaging", category: "Packaging supplier", offerings: Array.from({ length: 12 }, (_, i) => `Box ${i + 1}`),
+    location: { address: "HSR Layout, Bengaluru", city: "Bengaluru" }, audience: "cafés and cloud kitchens", languages: ["Hindi", "Kannada"],
+    rating: { value: 4.4, count: 210, source: "google_maps" as const }, priceRange: { min: 5, max: 40, currency: "INR" as const },
+  };
+  const answers = { prices: "Takeaway boxes ₹6 each, {{offer}} 500 minimum", terms: "Free delivery in HSR; UPI", faqs: [{ question: "Custom print?", answer: "Yes, from 2,000 boxes" }] };
+
+  it("briefs the caller from the profile, without the profile's price range", () => {
+    const brief = businessBrief(profile);
+    expect(brief).toContain("Box 10");
+    expect(brief).not.toContain("Box 11");
+    expect(brief).toContain("HSR Layout, Bengaluru.");
+    expect(brief).not.toMatch(/Bengaluru, Bengaluru/);
+    expect(brief).toContain("4.4 from 210 reviews");
+    expect(brief).not.toMatch(/₹|\b40\b/);
+    expect(businessBrief({ name: "Solo", offerings: [], languages: [] })).toBe("Solo.");
+  });
+  it("reads out only the answers the owner approved, with no template braces", () => {
+    expect(answersBrief()).toBe("None approved.");
+    expect(answersBrief({ faqs: [] })).toBe("None approved.");
+    const said = answersBrief(answers);
+    expect(said).toContain("Prices: Takeaway boxes ₹6 each, offer 500 minimum.");
+    expect(said).toContain("Delivery, minimum order and payment: Free delivery in HSR; UPI.");
+    expect(said).toContain('If asked "Custom print?": Yes, from 2,000 boxes.');
+    expect(said).not.toMatch(/[{}]/);
+  });
+  it("carries the profile's answers into the draft, and an interested business hears them", () => {
+    const draft = Pitch.parse(draftPitch({ ...profile, salesAnswers: answers }));
+    expect(draft.answers).toEqual(answers);
+    expect(draftPitch(profile).answers).toBeUndefined();
+    const keen = Array.from({ length: 50 }, (_, i) => `place_${i}`).find((id) => simulatedOutcome(id) === "interested")!;
+    const call = simulateCall({ id: "c4", prospect: { id: keen, name: "Kaapi Katte", phone: "+910000000100", matched: "cafés" }, pitch: draft });
+    const asked = call.transcript.findIndex((t) => t.speaker === "business" && /Rate kya hai/.test(t.text));
+    expect(asked).toBeGreaterThan(0);
+    expect(call.transcript[asked + 1]).toMatchObject({ speaker: "scout" });
+    expect(call.transcript[asked + 1]!.text).toContain("Free delivery in HSR");
+    // Without approved answers nobody asks, so Scout never has to make a price up.
+    const plain = simulateCall({ id: "c5", prospect: { id: keen, name: "Kaapi Katte", phone: "+910000000100", matched: "cafés" }, pitch: Pitch.parse(draftPitch(profile)) });
+    expect(plain.transcript.some((t) => /Rate kya hai/.test(t.text))).toBe(false);
   });
 });
 

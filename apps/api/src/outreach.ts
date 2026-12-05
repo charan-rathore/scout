@@ -12,6 +12,8 @@ import {
 } from "@scout/contracts";
 import {
   ToolError,
+  answersBrief,
+  businessBrief,
   draftPitch,
   e164,
   findProspects,
@@ -182,6 +184,9 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
           offer: pitch.offer,
           next_step: pitch.nextStep,
           language: pitch.language,
+          business_brief: businessBrief(p),
+          // The pitch's copy of the approved answers; the profile's when an older page sends none.
+          approved_answers: answersBrief(pitch.answers ?? p.salesAnswers),
         },
       });
       const started = Math.floor(now().getTime() / 1000).toString(36);

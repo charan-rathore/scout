@@ -9,6 +9,7 @@ import type {
   Prospect,
   ProspectSearch,
   ProspectSearchInput,
+  SalesAnswers,
 } from "@scout/contracts";
 import { nameMatches } from "./profile.js";
 import type { OnboardingTools, PlaceRow } from "./tools.js";
@@ -151,7 +152,10 @@ export async function findProspects(o: FindProspectsOptions): Promise<ProspectSe
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /** A first draft of the pitch from the confirmed profile. The owner edits it; nothing is said that they did not approve. */
-export function draftPitch(profile: Pick<BusinessProfile, "name" | "category" | "offerings" | "location">, language: OutreachLanguage = "hi-IN"): Pitch {
+export function draftPitch(
+  profile: Pick<BusinessProfile, "name" | "category" | "offerings" | "location" | "salesAnswers">,
+  language: OutreachLanguage = "hi-IN",
+): Pitch {
   // Budgeted against Pitch: about and offer up to 200 characters, the caller's name up to 120.
   const what = clip((profile.offerings.slice(0, 2).join(" and ") || profile.category || "our products").toLowerCase(), 110);
   const where = profile.location?.city ? clip(profile.location.city, 60) : undefined;
@@ -161,7 +165,38 @@ export function draftPitch(profile: Pick<BusinessProfile, "name" | "category" | 
     offer: clip(`A free sample of our ${what}, and our wholesale prices.`, 200),
     nextStep: "Our team will call you back on this number to fix a time.",
     language,
+    ...(profile.salesAnswers ? { answers: profile.salesAnswers } : {}),
   };
+}
+
+/** A call variable: one line of plain text. Braces go, so nothing the owner typed can look like a Bolna {{variable}}. */
+const spoken = (s: string) => s.replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+
+/**
+ * What the B2B caller may say about the business it calls for, from the profile. No price range: the profile's is usually a
+ * retail range from the website or Maps, so prices come only from the answers the owner approved (`answersBrief`).
+ */
+export function businessBrief(p: Pick<BusinessProfile, "name" | "category" | "offerings" | "location" | "audience" | "languages" | "rating">): string {
+  const where = [p.location?.address, p.location?.city && !p.location?.address?.includes(p.location.city) ? p.location.city : undefined].filter(Boolean).join(", ");
+  const lines = [
+    p.category && `Kind of business: ${p.category}.`,
+    p.offerings.length > 0 && `Sells: ${p.offerings.slice(0, 10).join(", ")}.`,
+    where && `Based at: ${where}.`,
+    p.audience && `Usual customers: ${p.audience}.`,
+    p.languages.length > 0 && `Speaks: ${p.languages.join(", ")}.`,
+    p.rating && p.rating.count > 0 && `Google rating: ${p.rating.value} from ${p.rating.count} reviews.`,
+  ].filter((l): l is string => !!l);
+  return clip(spoken(lines.join(" ")) || `${spoken(p.name)}.`, 900);
+}
+
+/** The answers the owner approved, as the caller reads them. Empty means: every question about terms goes to the team. */
+export function answersBrief(a?: SalesAnswers): string {
+  const lines = [
+    a?.prices && `Prices: ${spoken(a.prices)}.`,
+    a?.terms && `Delivery, minimum order and payment: ${spoken(a.terms)}.`,
+    ...(a?.faqs ?? []).map((f) => `If asked "${spoken(f.question)}": ${spoken(f.answer)}.`),
+  ].filter((l): l is string => !!l);
+  return lines.length ? clip(lines.join(" ").replace(/\.\./g, "."), 1800) : "None approved.";
 }
 
 /** The opening the agent says, in order. Every call says it is an AI and who it calls for, before anything else. */
@@ -226,8 +261,15 @@ export function simulateCall(o: { id: string; prospect: Prospect; pitch: Pitch; 
   const fill = (s: string) => s.replace("{next}", o.pitch.nextStep).replace("{caller}", o.pitch.callerBusiness);
   transcript.push({ speaker: "scout", text: lines[0]! });
   transcript.push({ speaker: "business", text: r.business[0]! });
+  // An interested business asks about terms first, and Scout answers only with what the owner approved.
+  const terms = [o.pitch.answers?.prices, o.pitch.answers?.terms].filter(Boolean).map((t) => clip(spoken(t!), 260));
   if (outcome !== "wrong_number") {
     transcript.push({ speaker: "scout", text: `${lines[1]} ${lines[2]}` });
+    if (outcome === "interested" && terms.length) {
+      const hi = o.pitch.language === "hi-IN";
+      transcript.push({ speaker: "business", text: hi ? "Rate kya hai, aur minimum kitna lena padega?" : "What's the rate, and is there a minimum order?" });
+      transcript.push({ speaker: "scout", text: `${hi ? "Ji," : "Sure."} ${terms.join(" ")}` });
+    }
     transcript.push({ speaker: "business", text: r.business[1]! });
   }
   transcript.push({ speaker: "scout", text: fill(r.scout) });
