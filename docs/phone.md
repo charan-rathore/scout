@@ -68,6 +68,22 @@ Bolna may report a disconnect before its transcript is ready. Scout keeps checki
 
 Known limits: Bolna does not document a signature for its webhook, so the secret in the URL path stands in for one. Nothing checks that the number belongs to the person asking, so the daily caps are the guard against misuse; a one-time code would be the next step. Bolna's docs page and its SDK README name different browser-session endpoints; Scout uses the SDK README's `/web-call/freeswitch-session`.
 
+## B2B outreach caller (V2-B2B-01)
+
+A third agent calls businesses for a B2B owner, with the pitch the owner approved on `/app/outreach`. It has no tools. It first asks for the business by name, then says it is Scout, an AI assistant calling for the owner's business, makes the offer, and stops at the first no. If asked not to call again it says so and ends the call.
+
+1. Create it (preview first; neither command places a call):
+   ```bash
+   cd apps/api
+   ./node_modules/.bin/tsx --env-file=../../.env.local scripts/bolna-outreach-agent.ts          # preview only
+   ./node_modules/.bin/tsx --env-file=../../.env.local scripts/bolna-outreach-agent.ts --apply  # creates the agent
+   ```
+   Created on 6 Dec 2026 as `90ab28d4-52c8-4a92-b3fe-41e678ee5a7c`.
+2. Set `BOLNA_OUTREACH_AGENT_ID`, `BOLNA_API_KEY` and `OUTREACH_TEST_NUMBERS` (the team's own phones, comma-separated, E.164) on the server. Google sign-in is required.
+3. Calls to businesses from the search are **simulated**: real promotional AI calls in India need TRAI A2P registration first. The server dials for real only a number on `OUTREACH_TEST_NUMBERS`, never between 22:00 and 08:00 IST, at most `OUTREACH_TEST_CALLS_PER_DAY` (default 20) a day. A team member answers and plays the business.
+
+Per-call details reach the agent as Bolna `user_data` (`prospect_name`, `caller_business`, `about`, `offer`, `next_step`); Bolna fills `{{name}}` in the prompt and welcome message. After the call, Scout reads Bolna's transcript and sets the outcome by fixed rules: do not call, wrong number, not interested, call back, interested.
+
 ## Costs
 
 A call spends Bolna wallet credits per minute (telephony plus the bundled speech and model). A typical demo call is 1 to 2 minutes.

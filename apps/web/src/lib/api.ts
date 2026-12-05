@@ -1,4 +1,7 @@
-import type { ApiError, BusinessProfile, StreetReport, WeeklyMove, Capture, InvestigationView, ProfileEditInput, ScoutEvent, Storyboard, StoryboardInput } from "@scout/contracts";
+import type {
+  ApiError, BusinessProfile, Capture, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
+  ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetReport, WeeklyMove,
+} from "@scout/contracts";
 import { currentWorkspace } from "./accounts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
@@ -174,6 +177,12 @@ export const api = {
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),
   enrichProfile: (profileId: string, link: string) => call<BusinessProfile>("POST", `/v1/business/profile/${encodeURIComponent(profileId)}/maps`, { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
+  market: (signal?: AbortSignal) => call<{ suggestion: MarketSuggestion; market: MarketKind | null }>("GET", "/v1/business/market", undefined, signal),
+  draftPitch: (language: OutreachLanguage, signal?: AbortSignal) => call<Pitch>("GET", `/v1/outreach/pitch?language=${language}`, undefined, signal),
+  findProspects: (input: ProspectSearchInput) => call<ProspectSearch>("POST", "/v1/outreach/prospects", input),
+  startCall: (input: OutreachCallInput) => call<OutreachCall>("POST", "/v1/outreach/calls", input),
+  callStatus: (id: string, prospectId: string, signal?: AbortSignal) =>
+    call<OutreachCall>("GET", `/v1/outreach/calls/${encodeURIComponent(id)}?prospect=${encodeURIComponent(prospectId)}`, undefined, signal),
   storyboard: (id: string, revision?: number, signal?: AbortSignal) =>
     optional<Storyboard>(storyboardPath(id), signal, revision === undefined ? {} : { revision: String(revision) }),
   createStoryboard: (id: string, input: StoryboardInput) => call<Storyboard>("POST", storyboardPath(id), input),

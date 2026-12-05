@@ -60,6 +60,7 @@ Output (omit any field the text does not support; never guess):
  "offerings"?: ["<products or services the text names>"], "priceRange"?: {"min"?: rupees, "max"?: rupees} (only if prices appear in the text),
  "audience"?: "<who it serves, if the text says>", "tone"?: "<2 to 4 words>", "languages"?: ["<languages the text says they serve, or the reviews are written in>"],
  "competitors"?: ["<only brands the text itself names>"],
+ "market"?: "b2c"|"b2b"|"both" (who it sells to: people, other businesses such as shops, cafés, offices or brands, or both; only if the text makes it clear),
  "customerVoice"?: [{"theme": "<what several customers say, in a few words>", "sentiment": "positive"|"negative"|"mixed", "quotes": [{"text": "<copied WORD FOR WORD from reviews[reviewIndex].text, at most 200 characters; use … to skip words>", "reviewIndex": n}]}]}
 
 Rules:

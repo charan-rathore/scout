@@ -715,3 +715,78 @@
 .gate-wait > span { opacity: 0; transform: translateY(6px) scale(0.96); animation: gate-in 320ms 500ms var(--out) forwards; filter: drop-shadow(0 14px 22px rgba(30, 77, 58, 0.18)); }
 @keyframes gate-in { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gate-wait > span { animation: gate-in 1ms 500ms forwards; } }
+
+/* ---------------------------------------------------------------- who buys from you (profile) */
+.creative-main button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+.market { margin-top: 28px; display: grid; gap: 10px; justify-items: start; }
+.market h3 { font: 500 var(--t-lg)/1.2 var(--serif); letter-spacing: -0.02em; }
+.market-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; border: 0; padding: 0; margin: 0; }
+.market-options label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--white);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--out);
+}
+.market-options label:hover { border-color: var(--ink-3); }
+.market-options label.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.market-options input { position: absolute; opacity: 0; pointer-events: none; }
+.market-options label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.market-options small, .market-why { color: var(--ink-2); font-size: var(--t-sm); }
+.market-why { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.market-why p { margin: 0; }
+
+/* ---------------------------------------------------------------- find business customers */
+.ox-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 760px; }
+.ox-steps > li { padding: clamp(16px, 3vw, 24px); border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); }
+.ox-steps > li:not(.is-on) { background: var(--paper); }
+.ox-steps h2 { font: 500 var(--t-xl)/1.15 var(--serif); letter-spacing: -0.02em; margin-bottom: 12px; }
+.ox-steps > li:not(.is-on) h2 { font-size: var(--t-lg); margin-bottom: 4px; }
+.ox-find fieldset, .ox-pitch { display: grid; gap: 14px; border: 0; padding: 0; margin: 0; justify-items: start; }
+.ox-radius { max-width: 320px; }
+.ox-done { margin: 0; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.ox-note { color: var(--ink-2); font-size: var(--t-sm); max-width: 65ch; }
+.ox-list { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; }
+.ox-list > li { border-top: 1px solid var(--rule); }
+.ox-list > li:last-child { border-bottom: 1px solid var(--rule); }
+.ox-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 2px; cursor: pointer; }
+.ox-list label.is-off { cursor: default; color: var(--ink-3); }
+.ox-list input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ink); }
+.ox-name { display: grid; gap: 2px; min-width: 0; }
+.ox-name b { overflow-wrap: anywhere; }
+.ox-name small { color: var(--ink-2); font-size: var(--t-sm); }
+.ox-phone { font: 400 var(--t-sm)/1 var(--mono); color: var(--ink-2); white-space: nowrap; }
+.ox-lang { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--r-chip); padding: 3px; background: var(--paper); }
+.ox-lang button { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-chip); background: transparent; font-weight: 600; cursor: pointer; }
+.ox-lang button.is-on { background: var(--ink); color: var(--white); }
+.creative-main .ox-script { border-inline-start: 0; }
+.ox-script { margin: 0; padding: 14px 16px; width: 100%; border-radius: var(--r-control); background: var(--paper-2); display: grid; gap: 6px; }
+.ox-script figcaption { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.ox-script p { margin: 0; }
+.ox-calls > li { padding: 10px 2px; }
+.ox-call-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ox-outcome { padding: 3px 10px; border-radius: var(--r-chip); border: 1px solid var(--rule); font-size: var(--t-sm); font-weight: 600; white-space: nowrap; }
+.ox-interested { border-color: var(--forest); color: var(--forest); }
+.ox-do_not_call, .ox-failed { color: var(--ink-3); }
+.ox-summary { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
+.ox-calls details, .ox-test { margin-top: 6px; }
+.ox-calls summary, .ox-test summary { font-size: var(--t-sm); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.ox-transcript { margin: 8px 0 0; display: grid; gap: 6px; font-size: var(--t-sm); }
+.ox-transcript div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; }
+.ox-transcript dt { font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.ox-transcript dd { margin: 0; }
+.ox-test { border-top: 1px solid var(--rule); padding-top: 10px; }
+.ox-test form { display: grid; gap: 10px; justify-items: start; margin-top: 8px; }
+
+@media (max-width: 560px) {
+  .market-options { grid-template-columns: 1fr; }
+  .market-options label { min-height: 52px; }
+  .ox-list label { grid-template-columns: auto minmax(0, 1fr); }
+  .ox-phone { grid-column: 2; }
+  .ox-transcript div { grid-template-columns: 1fr; gap: 0; }
+}

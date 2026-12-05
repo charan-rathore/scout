@@ -6,3 +6,5 @@ export * from "./profile.js";
 export * from "./street.js";
 export * from "./occasions.js";
 export * from "./move.js";
+export * from "./market.js";
+export * from "./outreach.js";

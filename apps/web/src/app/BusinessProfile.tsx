@@ -5,6 +5,7 @@ import { api, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, setupDestination, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
+import { MarketChoice } from "./MarketChoice";
 import { Interview } from "./Interview";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
@@ -314,6 +315,7 @@ export function BusinessProfilePage() {
                   {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
                   {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
                 </dl>
+                <MarketChoice profile={profile} onSaved={setProfile} />
                 {canConfirm && <div className="creative-actions">
                   {profile.confirmed ?
                     <a className="btn btn-primary" href={guided ? setupDestination() : workflowHref("/app", research)}>Continue to research</a> :

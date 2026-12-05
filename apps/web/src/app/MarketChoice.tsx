@@ -1,0 +1,69 @@
+import { useEffect, useState } from "react";
+import type { BusinessProfile, MarketKind, MarketSuggestion } from "@scout/contracts";
+import { api } from "../lib/api";
+import { play } from "../lib/sound";
+
+const OPTIONS: Array<{ kind: MarketKind; label: string; hint: string }> = [
+  { kind: "b2c", label: "People", hint: "Shoppers, diners, students, patients" },
+  { kind: "b2b", label: "Other businesses", hint: "Cafés, shops, offices, brands" },
+  { kind: "both", label: "Both", hint: "People and businesses" },
+];
+
+/**
+ * Who does the business sell to? Scout pre-selects its guess and says why; the owner's tap is the answer (saved as theirs).
+ * B2B and both open the way to finding business customers.
+ */
+export function MarketChoice({ profile, onSaved }: { profile: BusinessProfile; onSaved: (next: BusinessProfile) => void }) {
+  const [suggestion, setSuggestion] = useState<MarketSuggestion | undefined>(profile.marketSuggestion);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const confirmed = profile.market;
+  const selected = confirmed ?? suggestion?.kind;
+
+  useEffect(() => {
+    if (profile.marketSuggestion) return;
+    const controller = new AbortController();
+    api.market(controller.signal).then((r) => !controller.signal.aborted && setSuggestion(r.suggestion), () => undefined);
+    return () => controller.abort();
+  }, [profile.id, profile.marketSuggestion]);
+
+  async function save(kind: MarketKind) {
+    setBusy(true);
+    setError("");
+    try {
+      onSaved(await api.editProfile({ market: kind }));
+      play("tick", 0.5);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="market" aria-labelledby="market-heading">
+      <h3 id="market-heading">Who buys from you?</h3>
+      <fieldset className="market-options" disabled={busy}>
+        <legend className="sr-only">Who buys from you</legend>
+        {OPTIONS.map((o) => (
+          <label key={o.kind} className={selected === o.kind ? "is-on" : ""}>
+            <input type="radio" name="market" value={o.kind} checked={selected === o.kind} onChange={() => void save(o.kind)} />
+            <b>{o.label}</b>
+            <small>{o.hint}</small>
+          </label>
+        ))}
+      </fieldset>
+      {!confirmed && suggestion && (
+        <div className="market-why">
+          <p>Scout’s guess{suggestion.reasons.length ? `: ${suggestion.reasons[0]}.` : "."} Is that right?</p>
+          <button type="button" className="text-link" disabled={busy} onClick={() => void save(suggestion.kind)}>Yes, that’s right</button>
+        </div>
+      )}
+      {confirmed && <p className="market-why">Saved as your answer.</p>}
+      {(confirmed === "b2b" || confirmed === "both") && (
+        <a className="text-link" href="/app/outreach">Find business customers</a>
+      )}
+      {error && <p className="creative-error" role="alert">{error}</p>}
+    </section>
+  );
+}
