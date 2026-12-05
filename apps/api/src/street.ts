@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { StreetReport, StreetReportInput, type ApiError } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, type OnboardingTools } from "@scout/onboarding";
+import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError } from "@scout/contracts";
+import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -24,24 +24,37 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   const cache = new Map<string, { at: number; report: StreetReport }>();
   const keyOf = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
 
-  app.post("/v1/street-report", async (req, reply) => {
+  /** The report for these words: from the cache when fresh (no spend, no rate-limit slot), otherwise built and cached. */
+  const getReport = async (req: FastifyRequest, query: string): Promise<{ report: StreetReport; cached: boolean }> => {
     if (!o.tools) return o.fail(503, "provider_unavailable", "The street report needs live research (TREG_TOKEN) or the replay sample.");
-    const { query } = StreetReportInput.parse(req.body);
     const key = `${o.tools.mode}:${keyOf(query)}`;
     const hit = cache.get(key);
-    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.report);
-
+    if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
     try {
-      const report = await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl });
+      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
-      return reply.status(201).send(StreetReport.parse(report));
+      return { report, cached: false };
     } catch (e) {
       if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
       if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
       app.log.error(e);
       return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
     }
+  };
+
+  app.post("/v1/street-report", async (req, reply) => {
+    const { query } = StreetReportInput.parse(req.body);
+    const { report, cached } = await getReport(req, query);
+    return cached ? reply.header("x-scout-cache", "hit").send(report) : reply.status(201).send(report);
+  });
+
+  /** "Iss hafte kya promote karu?": the street report plus the decision drawn from it. No extra provider calls. */
+  app.post("/v1/weekly-move", async (req, reply) => {
+    const { query, today } = WeeklyMoveInput.parse(req.body);
+    const { report, cached } = await getReport(req, query);
+    const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+    return reply.status(cached ? 200 : 201).send({ report, move });
   });
 }
