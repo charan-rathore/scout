@@ -86,6 +86,21 @@ describe("buildWeeklyMove", () => {
     expect(move.promote.what).toBe("til laddoo for Makar Sankranti / Pongal");
     expect(move.confidence).toBe("strong");
     expect(move.alternatives[0]).toMatchObject({ what: "kaju katli" });
+    expect(move.alternatives[0]!.whyNot).not.toContain("fewer than");
+    expect(move.alternatives[0]!.whyNot).toContain("5 reviews");
+    expect(move.alternatives[0]!.whyNot).toContain("Makar Sankranti / Pongal");
+  });
+
+  it("explains equal review counts accurately when an occasion match breaks the tie", async () => {
+    const base = await sampleReport();
+    const report = withPhrases(base, [
+      { phrase: "kaju katli", reviews: 4, meanRating: 4.6, tone: "praise", example: "Kaju katli melts" },
+      { phrase: "til laddoo", reviews: 4, meanRating: 4.8, tone: "praise", example: "Best til laddoo in Civil Lines" },
+    ], "Sweet shop");
+    const move = buildWeeklyMove({ report, today: "2027-01-05" });
+    expect(move.promote.hook).toBe("til laddoo");
+    expect(move.alternatives[0]!.whyNot).toContain("same as");
+    expect(move.alternatives[0]!.whyNot).not.toContain("fewer than");
   });
 
   it("falls back to the occasion, and asks the owner what they make, when no phrase repeats", async () => {
@@ -109,5 +124,19 @@ describe("buildWeeklyMove", () => {
     const move = buildWeeklyMove({ report, today: "2026-12-05" });
     expect(move.promote.hook).not.toBe("cold coffee");
     expect(move.avoid?.text).toContain("cold coffee");
+  });
+
+  it("asks the owner instead of falling back to an occasion item customers complain about", async () => {
+    const report = withPhrases(
+      await sampleReport(),
+      [{ phrase: "christmas specials", reviews: 6, meanRating: 1.8, tone: "complaint", example: "Christmas specials were stale" }],
+      "Cafe",
+    );
+    const move = buildWeeklyMove({ report, today: "2026-12-05" });
+    expect(move.promote).toEqual({ what: "your best seller", hook: "", basis: "ask_owner" });
+    expect(move.confidence).toBe("thin");
+    expect(move.askOwner).toContain("Christmas");
+    expect(move.avoid?.text).toContain("christmas specials");
+    expect(move.spoken).toContain("Abhi data kam hai");
   });
 });

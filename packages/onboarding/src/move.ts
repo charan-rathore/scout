@@ -44,7 +44,21 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
   const vertical = o.vertical ?? verticalOf(report.shop.category);
   const occasions = upcomingOccasions(vertical, o.today, HORIZON_DAYS);
   const praise = report.phrases.filter((p) => p.tone === "praise" || (p.tone === "neutral" && (p.meanRating ?? 0) >= 3.5));
-  const complaint = report.phrases.find((p) => p.tone === "complaint");
+  const complaints = report.phrases.filter((p) => p.tone === "complaint");
+  const complaint = complaints[0];
+  const occasionConflictsWithComplaint = (occ: OccasionDef) => {
+    const sells = occ.sells[vertical]?.toLowerCase() ?? "";
+    if (!sells) return false;
+    return complaints.some((c) => {
+      const cp = c.phrase.toLowerCase().trim();
+      if (!cp) return false;
+      if (sells.includes(cp) || cp.includes(sells)) return true;
+      const stop = new Set(["and", "for", "the", "with"]);
+      const sellsWords = new Set(sells.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stop.has(w)));
+      const cpWords = cp.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stop.has(w));
+      return cpWords.length > 0 && cpWords.every((w) => sellsWords.has(w));
+    });
+  };
 
   // Candidates: each praise phrase, scored by how many reviews use it, with a bonus when it fits the next occasion.
   type Candidate = { phrase: StreetPhrase; order: number; score: number; occasion?: OccasionDef & { daysAway: number } };
@@ -61,7 +75,8 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
     .sort((a, b) => b.score - a.score || a.order - b.order);
 
   const top = candidates[0];
-  const occasion = top?.occasion ?? occasions[0];
+  const fallbackOccasion = !top ? occasions.find((oc) => !occasionConflictsWithComplaint(oc)) : undefined;
+  const occasion = top?.occasion ?? fallbackOccasion ?? occasions[0];
   const occasionOut: Occasion | undefined = occasion
     ? {
         name: occasion.name,
@@ -88,8 +103,8 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
       spoken: `${report.reviewsRead} reviews mein se ${top.phrase.reviews} mein log "${top.phrase.phrase}" ki taareef karte hain.`,
       evidence: [reviewEvidence(top.phrase, report)],
     });
-  } else if (occasion) {
-    promote = { what: `${occasion.sells[vertical]} for ${occasion.name}`, hook: occasion.sells[vertical]!, basis: "occasion" };
+  } else if (fallbackOccasion) {
+    promote = { what: `${fallbackOccasion.sells[vertical]} for ${fallbackOccasion.name}`, hook: fallbackOccasion.sells[vertical]!, basis: "occasion" };
   } else {
     promote = { what: "your best seller", hook: "", basis: "ask_owner" };
   }
@@ -147,7 +162,9 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
     : undefined;
 
   const strongPhrase = Boolean(top && top.phrase.reviews >= STRONG_REVIEWS);
-  const confidence: WeeklyMove["confidence"] = top && occasion && (strongPhrase || top.occasion) ? "strong" : top || occasion ? "fair" : "thin";
+  const blockedByComplaint = !top && !fallbackOccasion && Boolean(occasion);
+  const confidence: WeeklyMove["confidence"] =
+    top && occasion && (strongPhrase || top.occasion) ? "strong" : top || fallbackOccasion ? "fair" : "thin";
   const confidenceWhy =
     confidence === "strong"
       ? "Customers' own words and a dated occasion point the same way."
@@ -155,18 +172,30 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
         ? top
           ? `Based on ${top.phrase.reviews} reviews${occasion ? "" : " and no occasion in the next three weeks"}; worth a quick check with the owner.`
           : "No phrase repeats in the reviews, so the timing comes from the calendar alone."
-        : "Too few reviews with a repeated phrase and no occasion soon: Scout should ask, not decide.";
+        : blockedByComplaint
+          ? `Customers complained about what usually sells for ${occasion!.name}, and no praised product stands out; Scout should ask the owner for an alternative.`
+          : "Too few reviews with a repeated phrase and no occasion soon: Scout should ask, not decide.";
   const askOwner =
-    confidence === "thin"
-      ? "Aapki dukaan mein sabse zyada kya bikta hai, aur log kis cheez ke liye wapas aate hain?"
-      : promote.basis === "occasion"
-        ? `${occasion!.name} ke liye aap kya khaas banate ho?`
-        : undefined;
+    blockedByComplaint
+      ? `"${complaint!.phrase}" ki shikayat hai, isliye ${occasion!.name} ke liye aap iske alawa kya khaas promote karna chahenge?`
+      : confidence === "thin"
+        ? "Aapki dukaan mein sabse zyada kya bikta hai, aur log kis cheez ke liye wapas aate hain?"
+        : promote.basis === "occasion"
+          ? `${occasion!.name} ke liye aap kya khaas banate ho?`
+          : undefined;
 
-  const alternatives = candidates.slice(1, 3).map((c) => ({
-    what: c.phrase.phrase,
-    whyNot: `Mentioned in ${c.phrase.reviews} reviews, fewer than "${top!.phrase.phrase}"${c.occasion ? "" : top?.occasion ? `, and not tied to ${top.occasion.name}` : ""}.`,
-  }));
+  const alternatives = candidates.slice(1, 3).map((c) => {
+    const tieNote = !c.occasion && top?.occasion ? `not tied to ${top.occasion.name}` : undefined;
+    let whyNot: string;
+    if (c.phrase.reviews < top!.phrase.reviews) {
+      whyNot = `Mentioned in ${c.phrase.reviews} reviews, fewer than "${top!.phrase.phrase}"${tieNote ? `, and ${tieNote}` : ""}.`;
+    } else if (c.phrase.reviews === top!.phrase.reviews) {
+      whyNot = `Mentioned in ${c.phrase.reviews} reviews (same as "${top!.phrase.phrase}")${tieNote ? `, and ${tieNote}` : ", ranked behind in review order"}.`;
+    } else {
+      whyNot = `Mentioned in ${c.phrase.reviews} reviews (more than "${top!.phrase.phrase}"'s ${top!.phrase.reviews}), ${tieNote ? `but ${tieNote}` : "lower overall score"}.`;
+    }
+    return { what: c.phrase.phrase, whyNot };
+  });
   if (top && occasion && !top.occasion && alternatives.length < 3) {
     alternatives.push({ what: `${occasion.sells[vertical]} for ${occasion.name}`, whyNot: "No review mentions it yet; the owner can say if the shop makes it." });
   }
