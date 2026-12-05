@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.8.0";
+export const CONTRACTS_VERSION = "0.9.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -488,6 +488,70 @@ export const StreetReport = z.object({
   notes: z.array(z.string()),
 });
 export type StreetReport = z.infer<typeof StreetReport>;
+
+/* ------------------------------------------------------------------ this week's move (added in 0.9.0) */
+
+/**
+ * The answer to "iss hafte meri dukaan ke liye kya promote karna chahiye?": one thing to promote, why, when, and the hook, all
+ * computed by fixed rules from a StreetReport and a dated occasion calendar. The reel is the deliverable; this is the decision.
+ */
+export const Vertical = z.enum(["bakery", "mithai", "cafe", "restaurant", "salon", "boutique", "other"]);
+export type Vertical = z.infer<typeof Vertical>;
+
+export const MoveEvidence = z.object({ label: z.string(), url: z.string().url().optional() });
+export type MoveEvidence = z.infer<typeof MoveEvidence>;
+
+export const MoveReason = z.object({
+  kind: z.enum(["customers", "occasion", "street", "reviews"]),
+  text: z.string(),
+  spoken: z.string(),
+  evidence: z.array(MoveEvidence),
+});
+export type MoveReason = z.infer<typeof MoveReason>;
+
+export const Occasion = z.object({
+  name: z.string(),
+  /** First day of the occasion, YYYY-MM-DD. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  daysAway: z.number().int(),
+  /** What usually sells for it in this vertical: Scout's rule of thumb, for the owner to confirm, not evidence. */
+  sells: z.string(),
+  /** Set when the date moves with the moon or by region. */
+  caveat: z.string().optional(),
+  source: z.string().url(),
+});
+export type Occasion = z.infer<typeof Occasion>;
+
+export const WeeklyMoveInput = z.object({
+  query: z.string().trim().min(3).max(500),
+  /** For testing and planning ahead; defaults to today (Asia/Kolkata). */
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+export type WeeklyMoveInput = z.infer<typeof WeeklyMoveInput>;
+
+export const WeeklyMove = z.object({
+  id: Id,
+  reportId: Id,
+  generatedAt: z.string(),
+  shop: z.string(),
+  vertical: Vertical,
+  /** The one thing to promote. `hook` is the reel's first line: the customers' own words when there are any. */
+  promote: z.object({ what: z.string(), hook: z.string(), basis: z.enum(["customer_phrase", "occasion", "ask_owner"]) }),
+  reasons: z.array(MoveReason).min(1).max(4),
+  occasion: Occasion.optional(),
+  /** Something not to lead with until it is fixed (a complaint customers repeat). */
+  avoid: z.object({ text: z.string(), spoken: z.string(), evidence: z.array(MoveEvidence) }).optional(),
+  format: z.object({ kind: z.literal("reel"), seconds: z.number().int().positive(), cta: z.string(), channels: z.array(z.string()) }),
+  /** How sure the rules are, and why: "thin" means Scout should ask the owner, not decide. */
+  confidence: z.enum(["strong", "fair", "thin"]),
+  confidenceWhy: z.string(),
+  /** A question for the owner when the evidence is thin, asked out loud. */
+  askOwner: z.string().optional(),
+  alternatives: z.array(z.object({ what: z.string(), whyNot: z.string() })).max(3),
+  /** What Scout says, built only from the fields above. */
+  spoken: z.string(),
+});
+export type WeeklyMove = z.infer<typeof WeeklyMove>;
 
 /* ------------------------------------------------------------------ storyboard */
 
