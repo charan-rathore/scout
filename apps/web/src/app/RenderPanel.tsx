@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useCue } from "../lib/feel";
 import type { Storyboard } from "@scout/contracts";
-import { api, type RenderJobView, type RenderState } from "../lib/api";
+import { api, apiUrl, type RenderJobView, type RenderState } from "../lib/api";
+import { whatsAppLink } from "../lib/whatsapp";
 
 const POLL_MS = 2000;
 type Media = { reel: string; poster: string; download: string };
@@ -12,6 +13,7 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [media, setMedia] = useState<{ job: string; urls: Media }>();
+  const [share, setShare] = useState<{ job: string; url: string }>();
   const id = board.investigationId;
   const job = state?.job;
   const active = job?.status === "queued" || job?.status === "running";
@@ -61,6 +63,16 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
     };
   }, [id, board.id, job?.id, job?.status, media?.job]);
 
+  // WA-01: once the video is in, ask for a share link so "Send on WhatsApp" is a plain link (no pop-up blocker). No link: Download stays the button.
+  useEffect(() => {
+    if (!job || job.status !== "done" || media?.job !== job.id || share?.job === job.id) return;
+    let cancelled = false;
+    api.shareRender(id, board.id, job.id).then(({ path }) => !cancelled && setShare({ job: job.id, url: apiUrl(path) }), () => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, board.id, job?.id, job?.status, media?.job, share?.job]);
+
   async function act(work: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -76,6 +88,7 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
   if (!state) return null;
   const allReady = ready !== undefined && board.shots.every((shot) => ready.includes(shot.n));
   const finished = job?.status === "done" && media?.job === job.id ? media.urls : undefined;
+  const whatsApp = finished && share && share.job === job?.id ? whatsAppLink(share.url, board.language) : undefined;
 
   return (
     <section className="render-panel" aria-labelledby="render-title">
@@ -113,10 +126,21 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
         <>
           <video className="render-video" controls playsInline preload="metadata" poster={finished.poster} src={finished.reel} />
           {job?.step && job.step !== "Done" && <p role="status">{job.step}</p>}
-          <div className="creative-actions">
-            <a className="btn btn-primary" href={finished.download} download="scout-reel.mp4">Download video</a>
-            <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
-          </div>
+          {whatsApp ? (
+            <>
+              <p>WhatsApp opens with a link to this video. Pick a chat, even your own number, and tap send. The link works for 7 days.</p>
+              <div className="creative-actions">
+                <a className="btn btn-primary" href={whatsApp} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+                <a className="text-link" href={finished.download} download="scout-reel.mp4">Download video</a>
+                <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
+              </div>
+            </>
+          ) : (
+            <div className="creative-actions">
+              <a className="btn btn-primary" href={finished.download} download="scout-reel.mp4">Download video</a>
+              <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
+            </div>
+          )}
         </>
       )}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
