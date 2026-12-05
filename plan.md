@@ -558,6 +558,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.12.0: approved sales answers (voice calls v2, part B)
+
+- Additive. `SalesAnswers` = optional `prices`, optional `terms` (delivery, minimum order, payment), and up to 6 `faqs` ({ question, answer }). It goes on `ProfileFields.salesAnswers` (so `ProfileEditInput` accepts it and a re-import keeps manual edits) and on `Pitch.answers` (the pitch's editable copy). The B2B caller will answer only from these (part C, `docs/voice-calls-v2.md`).
+- Verified: `pnpm typecheck` clean; parsing checks: old profiles and pitches still parse, strings are trimmed, a seventh FAQ is rejected.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part A: calmer turn-taking, 4-minute B2B call
 
 - Plan, evidence and the owner's decisions are in `docs/voice-calls-v2.md` (onboarding cutting in happened on a phone call; update the existing onboarding agent; approved prices and answers live on the profile; B2B calls may run up to 4 minutes).
