@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OutreachCall, Pitch, ProspectSearch, ProspectSearchInput, type Prospect } from "@scout/contracts";
+import { MarketSuggestion, OutreachCall, Pitch, ProspectSearch, ProspectSearchInput, type Prospect } from "@scout/contracts";
 import {
   createReplayTools,
   createTregTools,
@@ -33,6 +33,14 @@ describe("suggestMarket", () => {
     const b2b = suggestMarket({ category: "Packaging supply store", summary: "We manufacture takeaway boxes for restaurants and cafés." });
     expect(b2b.kind).toBe("b2b");
     expect(b2b.reasons.join(" ")).toMatch(/packaging/);
+  });
+  it("keeps every reason within the contract's limit, however long the Google listing", () => {
+    const extra = ["Packaging company", "Corrugated box manufacturer", "Plastic bag supplier", "Paper bag manufacturer", "Food packaging wholesaler", "Industrial equipment supplier", "Label printing service"];
+    for (const proposed of [undefined, "both"] as const) {
+      const s = MarketSuggestion.parse(suggestMarket({ category: "Packaging supply store", additionalCategories: extra, proposed }));
+      expect(s.reasons.every((r) => r.length <= 200)).toBe(true);
+      expect(s.reasons.join(" ")).toContain("Packaging supply store · Packaging company · Corrugated box manufacturer …");
+    }
   });
   it("assumes people when nothing points either way, and says so", () => {
     const s = suggestMarket({});
@@ -110,6 +118,13 @@ describe("pitch and calls", () => {
     expect(pitch).toMatchObject({ callerBusiness: "Sharma Packaging", language: "hi-IN" });
     expect(pitch.offer).toContain("takeaway boxes");
   });
+  it("keeps a draft within the pitch's limits for the longest valid profile", () => {
+    const long = "x".repeat(80);
+    const draft = draftPitch({ name: "N".repeat(120), category: "Packaging supplier", offerings: [long, long], location: { city: "C".repeat(80) } });
+    const parsed = Pitch.parse(draft);
+    expect(parsed.about!.length).toBeLessThanOrEqual(200);
+    expect(parsed.offer.length).toBeLessThanOrEqual(200);
+  });
   it("opens by checking who answered, then says it is an AI and who it calls for, before the offer", () => {
     for (const language of ["hi-IN", "en-IN"] as const) {
       const lines = openingLines({ ...pitch, language }, prospect);
@@ -153,5 +168,12 @@ describe("reading a real call", () => {
     expect(say("Abhi busy hoon, baad mein")).toBe("callback");
     expect(say("galat number hai")).toBe("wrong_number");
     expect(say("Haan boliye")).toBe("callback"); // nothing decided: someone should follow up
+    // Asking to be called again is not an opt-out; refusing a repeat call is.
+    expect(say("Haan, dobara call kijiye")).toBe("callback");
+    expect(say("Please call me again tomorrow")).toBe("callback");
+    expect(say("दोबारा फ़ोन कीजिए")).toBe("callback");
+    expect(say("Dobara call mat karna")).toBe("do_not_call");
+    expect(say("dobara phone nahi karna")).toBe("do_not_call");
+    expect(say("दोबारा कॉल मत करना")).toBe("do_not_call");
   });
 });

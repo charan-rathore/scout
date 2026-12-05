@@ -558,6 +558,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-05 · Claude (Sonnet 5.5) · B2B outreach: find business customers and call them (V2-B2B-01)
 
+- Review fixes (#121): contracts moved to their own PR (#123), which #121 now stacks on. A real call that ends before Bolna's transcript is ready stays `calling` for up to 4 minutes from the start (the start time is carried, signed, in the call id), like the onboarding call, instead of reading as no answer. Market reasons are capped at 200 characters and name three Google categories at most. Draft pitches fit `Pitch`'s limits for the longest valid profile. "Dobara call kijiye" is now a callback; only a refusal ("dobara call mat karna") is an opt-out. New tests for each; 28 outreach tests and 105 onboarding tests pass.
 - CI: compose-smoke had been red on `main` since #115 (`scripts/e2e-voice.py` clicked "English", which now sits behind the collapsed `.opts-toggle` options). The script opens the options first and picks English from the "Speech language" group; 22/22 checks pass locally against replay (`SCOUT_URL=http://localhost:5191`).
 - Finale plan in plain words: [docs/finale-plan.md](docs/finale-plan.md) (due 11 Dec), linked from the plan header and the docs index.
 - Onboarding now suggests who a business sells to (B2C, B2B or both) from its Google category, website and offerings, with a plain reason; the profile model may propose it too. The owner's tap is saved as `market` (`manual`). Prospect search and calls refuse until the owner has confirmed B2B or both.
@@ -567,6 +568,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Calls to found businesses are simulated (deterministic per business, labelled). A real call goes only to numbers on `OUTREACH_TEST_NUMBERS`, never 22:00 to 08:00 IST, capped per day; call ids are HMAC-signed per workspace. Outcomes from a real transcript come from fixed rules (opt-out first).
 - Screens: the profile asks "Who buys from you?" with Scout's guess pre-selected; `/app/outreach` runs who and where, shortlist (masked phones, nearest first), pitch approval (Hinglish / English, opening read out) and simulated calls with transcripts. Checked in Chrome at 1440 and 390 px against the replay API: five simulated calls, no console errors, no horizontal scroll; taste-lint 0 new findings.
 - Verified: `pnpm check` (556 tests); new tests in `packages/onboarding/test/outreach.test.ts` and `apps/api/test/outreach.test.ts`. Not verified: a real Bolna call (needs a team number in `OUTREACH_TEST_NUMBERS` on the server), Kannada or other languages beyond Hindi and English, and keeping opt-outs across sessions.
+
+### 2026-12-05 · Claude (Sonnet 5.5) · Contracts 0.9.0 for B2B outreach (V2-B2B-01)
+
+- Contracts only, landed ahead of the B2B outreach backend (#121) as `AGENTS.md` asks. Additive: `MarketKind` and `MarketSuggestion` (who a business sells to; optional `market` and `marketSuggestion` on the profile), `ProspectSearchInput` / `Prospect` / `ProspectSearch`, `Pitch` and `OutreachLanguage`, `OutreachCallInput` / `OutreachCall` / `OutreachOutcome` / `CallTurn`. No route or behaviour changes here.
+- Verified: contracts typecheck and `pnpm test` on this branch; existing profiles still parse (both new profile fields are optional).
 
 ### 2026-12-05 · Claude (Sonnet 5.5) · DOCS-13 closed
 

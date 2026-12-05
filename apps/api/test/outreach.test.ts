@@ -152,6 +152,25 @@ describe("pitch and calls", () => {
     const { id } = (await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch, mode: "test_call", testNumber: "+919800000001" } })).json();
     expect((await app.inject({ method: "GET", url: `/v1/outreach/calls/${id}`, headers: A })).json()).toMatchObject({ status: "done", outcome: "no_answer" });
   });
+
+  it("keeps an ended call pending while Bolna finishes the transcript, then gives up after the deadline", async () => {
+    let clock = noon().getTime();
+    const { dialer } = fakeDialer({ status: async () => ({ status: "call-disconnected" }) });
+    const app = await make({ outreach: { dialer, now: () => new Date(clock) } });
+    await withProfile(app, A, "b2b");
+    const prospect = ProspectSearch.parse((await search(app)).json()).prospects[0]!;
+    const pitch = (await app.inject({ method: "GET", url: "/v1/outreach/pitch", headers: A })).json();
+    const { id } = (await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch, mode: "test_call", testNumber: "+919800000001" } })).json();
+    const poll = async () => (await app.inject({ method: "GET", url: `/v1/outreach/calls/${id}`, headers: A })).json();
+
+    clock += 60_000;
+    expect(await poll()).toMatchObject({ status: "calling" });
+    clock += 4 * 60_000;
+    expect(await poll()).toMatchObject({ status: "done", outcome: "no_answer" });
+    // A tampered start time breaks the signature.
+    const forged = id.replace(/\.([0-9a-z]+)\./, (_: string, t: string) => `.${(parseInt(t, 36) + 600).toString(36)}.`);
+    expect((await app.inject({ method: "GET", url: `/v1/outreach/calls/${forged}`, headers: A })).statusCode).toBe(404);
+  });
 });
 
 describe("the Bolna outreach agent", () => {

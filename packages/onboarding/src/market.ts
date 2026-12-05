@@ -53,12 +53,19 @@ const B2C: readonly Rule[] = [
   [/\b(coaching|tuition|classes|academy)\b/i, "classes for students"],
 ];
 
+/** `MarketSuggestion` keeps each reason to 200 characters; a long Google listing must not break the profile. */
+const REASON_MAX = 200;
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
 function hits(rules: readonly Rule[], text: string): string[] {
   return [...new Set(rules.filter(([re]) => re.test(text)).map(([, label]) => label))];
 }
 
 export function suggestMarket(i: MarketInput): MarketSuggestion {
-  const listing = [i.category, ...(i.additionalCategories ?? [])].filter(Boolean).join(" · ");
+  const categories = [i.category, ...(i.additionalCategories ?? [])].filter((c): c is string => !!c);
+  const listing = categories.join(" · ");
+  // The owner reads the first three categories; the rules still read them all.
+  const shown = categories.slice(0, 3).join(" · ") + (categories.length > 3 ? " …" : "");
   const words = [i.summary, i.audience, ...(i.offerings ?? []), i.websiteText?.slice(0, 8_000)].filter(Boolean).join("\n");
 
   const listingB2B = hits(B2B, listing);
@@ -78,8 +85,8 @@ export function suggestMarket(i: MarketInput): MarketSuggestion {
   else byRules = "b2c";
 
   const reasons: string[] = [];
-  if (listingB2B.length) reasons.push(`Google lists it as ${listing} (${listingB2B.join(", ")})`);
-  else if (listingB2C.length && listing) reasons.push(`Google lists it as ${listing}`);
+  if (listingB2B.length) reasons.push(`Google lists it as ${shown} (${listingB2B.join(", ")})`);
+  else if (listingB2C.length && listing) reasons.push(`Google lists it as ${shown}`);
   if (textB2B.length) reasons.push(`Its own words mention ${textB2B.slice(0, 3).join(", ")}`);
   const consumer = byRules === "b2b" ? [] : textB2C.filter((l) => !textB2B.length || l === SERVICE);
   if (consumer.length && !listingB2C.length) reasons.push(`Its own words describe ${consumer.slice(0, 2).join(" and ")}`);
@@ -89,9 +96,9 @@ export function suggestMarket(i: MarketInput): MarketSuggestion {
 
   if (i.proposed) {
     const why = i.proposed === byRules ? reasons : ["Read from its website and Google listing", ...reasons];
-    return { kind: i.proposed, reasons: why.slice(0, 4), by: "model" };
+    return { kind: i.proposed, reasons: why.slice(0, 4).map((r) => clip(r, REASON_MAX)), by: "model" };
   }
-  return { kind: byRules, reasons: reasons.slice(0, 4), by: "rules" };
+  return { kind: byRules, reasons: reasons.slice(0, 4).map((r) => clip(r, REASON_MAX)), by: "rules" };
 }
 
 /** Short labels for the owner. */

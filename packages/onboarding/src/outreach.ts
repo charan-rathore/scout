@@ -148,14 +148,17 @@ export async function findProspects(o: FindProspectsOptions): Promise<ProspectSe
   };
 }
 
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
 /** A first draft of the pitch from the confirmed profile. The owner edits it; nothing is said that they did not approve. */
 export function draftPitch(profile: Pick<BusinessProfile, "name" | "category" | "offerings" | "location">, language: OutreachLanguage = "hi-IN"): Pitch {
-  const what = profile.offerings.slice(0, 2).join(" and ") || profile.category || "our products";
-  const where = profile.location?.city ?? undefined;
+  // Budgeted against Pitch: about and offer up to 200 characters, the caller's name up to 120.
+  const what = clip((profile.offerings.slice(0, 2).join(" and ") || profile.category || "our products").toLowerCase(), 110);
+  const where = profile.location?.city ? clip(profile.location.city, 60) : undefined;
   return {
-    callerBusiness: profile.name,
-    about: `We supply ${what.toLowerCase()}${where ? ` in ${where}` : ""}.`,
-    offer: `A free sample of our ${what.toLowerCase()}, and our wholesale prices.`,
+    callerBusiness: clip(profile.name, 120),
+    about: clip(`We supply ${what}${where ? ` in ${where}` : ""}.`, 200),
+    offer: clip(`A free sample of our ${what}, and our wholesale prices.`, 200),
     nextStep: "Our team will call you back on this number to fix a time.",
     language,
   };
@@ -248,10 +251,11 @@ export function transcriptTurns(transcript: string): CallTurn[] {
 export function outcomeFromTurns(turns: readonly CallTurn[]): OutreachOutcome {
   const said = turns.filter((t) => t.speaker === "business").map((t) => t.text.toLowerCase()).join(" \n ");
   if (!said.trim()) return "no_answer";
-  if (/(call mat|phone mat|dobara (call|phone)|don'?t call|do not call|stop calling|remove (my|this) number|मत कीजिए|मत करो|दोबारा मत)/.test(said)) return "do_not_call";
+  // "Dobara call" alone may be a request to call again ("haan, dobara call kijiye"); only a negation makes it an opt-out.
+  if (/(call mat|phone mat|dobara (call |phone )?(mat|na|nahi|nahin)\b|don'?t call|do not call|stop calling|never call|remove (my|this) number|(कॉल|फ़ोन|फोन) मत|दोबारा (कॉल |फ़ोन |फोन )?मत|मत कीजिए|मत करो)/.test(said)) return "do_not_call";
   if (/(wrong number|galat number|गलत नंबर|रॉन्ग नंबर)/.test(said)) return "wrong_number";
   if (/(not interested|nahi chahiye|zarurat nahi|zaroorat nahi|no thanks|no,? thank|नहीं चाहिए|ज़रूरत नहीं|जरूरत नहीं|इंटरेस्टेड नहीं)/.test(said)) return "not_interested";
-  if (/(baad mein|later|busy|kal (call|baat)|बाद में|बिज़ी|बिजी|कल बात)/.test(said)) return "callback";
+  if (/(baad mein|later|busy|kal (call|baat)|dobara (call|phone)|call (me )?(again|back)|बाद में|बिज़ी|बिजी|कल बात|दोबारा (कॉल|फ़ोन|फोन))/.test(said)) return "callback";
   if (/(interested|bhej|send|sure|zaroor|haan ji bhej|ok(ay)? send|भेज|ज़रूर|जरूर|इंटरेस्टेड)/.test(said)) return "interested";
   return "callback";
 }
