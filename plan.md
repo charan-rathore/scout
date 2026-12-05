@@ -558,6 +558,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 1: the weekly-move intent
+
+- **Changed:** contracts 0.11.0 (`WeeklyMoveOp`, additive, own commit). Compiler: `extract` hears the weekly-move ask (a promote cue and a week cue together, EN / Hinglish / Devanagari), `compileRules` returns `weekly_move` before any investigation op, and the model guard treats it like restore/export: rules own it, a model may neither invent it nor turn it into something else. 5 eval cases in `evals/intent/cases.json`, 5 guard tests.
+- **Verified:** `pnpm vitest run` 578 tests across packages, API and web; typecheck; web build. Not run: live speech (no recogniser here).
+- **Next:** MOVE-02 part 2, the execution: the spoken route builds the project's move, Rewind keeps the move as a revision, and the storyboard's first line is `move.promote.hook`. Until it lands, the API answers the intent with a clarification.
+
 ### 2026-12-05 (afternoon) · Claude (Opus 5.5) · Competition map, the weekly move (MOVE-01) and the landing tool (STREET-02)
 
 - **Corrected:** the morning's field count (66 repos, 34 ledgers, Scout the only demand product) was wrong: its categories summed to 56 and the method was not recorded. Replaced by `scripts/research/competition_map.py` and `docs/research/competition/` (20 searches, 441 repos, 268 that name this event, keyword pass plus a hand-read table). One Take Reel (a paid voice-to-reel product, same theme) is a direct rival on the reel; Speak2Sell, KalaSetu Vaani, BolCatalog, BusinessDost, Kirana Saathi are adjacent. Finalist status unknown for all. The team doc no longer uses the kirana-closure statistic as a cause.
