@@ -207,7 +207,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
-| DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
+| DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | done | Merged in PR #104 (landed via #113). Spec linked from the living plan header and `docs/README.md`; backlog reconciled in §8 Scout 2.0 (PR #119). The Halo workstream is not pursued (owner decision 2026-12-05). Implementation and external verification are tracked per V2 row. |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
 | DOC-03 | P0 | Product-first README and navigable documentation index (Kaam Ki Baat reference) | ChatGPT | | doing | Existing keyless setup and credential manifest retained; every relative link checked |
@@ -554,6 +554,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 · Claude (Sonnet 5.5) · DOCS-13 closed
+
+- DOCS-13 is marked `done`. Its roadmap merged in PR #104 (landed via #113). Its acceptance criterion holds on `main` `e24a61f`: the spec is linked from the plan header and `docs/README.md`, and its backlog was reconciled into §8 by PR #119.
+- Checked `main` after the conflicted merges of #117 and #115: no conflict markers in the tree, all three new run-log entries present, the Finale and Scout 2.0 sections of §8 intact, and no new duplicate backlog IDs (the older REEL-02 duplicate remains). Documentation only; no code run.
 
 ### 2026-12-04 · ChatGPT · CI-02 runtime verification
 - Proposed adding existing scripted voice browser checks to keyless Compose CI and documented [feature map](docs/feature-map.md). No app, provider, or deployment changes.
