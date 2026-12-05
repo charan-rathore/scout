@@ -224,7 +224,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | review | Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
 | MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | review | Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | | STREET-01 | todo | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision |
-| WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | | | todo | No WhatsApp Business API sends without approval; link opens on Android and iOS |
+| WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | Claude | | review | No WhatsApp Business API sends without approval; link opens on Android and iOS. "Send on WhatsApp" on a finished reel opens `wa.me/?text=` (WhatsApp's chat picker) with a signed 7-day link that opens without signing in (`GET /v1/reels?t=`, redirects to a fresh 10-minute R2 link). Not yet tried on a real Android or iOS phone. |
 | BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
 
 ### Phase 1: contracts and demo scenario
@@ -557,6 +557,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Send the reel on WhatsApp (WA-01)
+
+- **Changed:** API `POST …/render/:jobId/share` (signed in, the reel's own workspace) returns a link to a finished reel that works for 7 days; the public `GET /v1/reels?t=<token>` checks it (HMAC over workspace, job and expiry; forged, re-pointed or expired links get 404) and redirects to a fresh 10-minute R2 link, or sends the bytes when the store cannot sign. The token rides in the query because Fastify caps path parameters at 100 characters. The key is the R2 secret with a `reel-share:` prefix (stable on every instance, like the outreach key), random per process in local runs. Web: once the video is in, `RenderPanel` asks for the link, and "Send on WhatsApp" becomes the one button (`https://wa.me/?text=…`, no number, so WhatsApp asks which chat; Hinglish or English by the storyboard's language); "Download video" moves to a text link per `DESIGN.md`. If no link can be made, Download stays the button. Scout sends nothing itself and uses no WhatsApp Business API.
+- **Verified:** `pnpm typecheck`; `pnpm vitest run` 605 tests (58 files) incl. 3 new render-route tests (redirect, other workspace refused, forged / re-pointed / expired / wrong-key links refused, bytes fallback), the signed-out check with Google sign-in on (`accounts.test.ts`), and 2 web tests for the link; web build; taste-lint 0 new; css-audit unchanged. Chrome at 1440 and 390 px against the replay API with only the render state, links and share faked: one button, `wa.me` link carries the full reel link, no horizontal scroll, no console errors beyond the faked 404/503.
+- **Not verified:** opening the link on a real Android or iOS phone (WhatsApp app, then the video in the phone's browser), and a real R2 redirect (tests use a fake signer). The link is anyone-with-the-link for 7 days by design: the owner chooses to send it.
 
 ### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 3: the reel opens with the move's hook
 
