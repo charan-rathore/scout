@@ -16,6 +16,7 @@ import { SqlRenders } from "./renders.js";
 import { omniClipProvider } from "./omni.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
+import { bolnaDialer } from "./outreach.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -120,6 +121,13 @@ export async function bootstrap(o: BootstrapOptions) {
     profiles,
     storyboards,
     interview,
+    outreach: {
+      testCallsPerDay: cfg.OUTREACH_TEST_CALLS_PER_DAY,
+      // Real outreach calls cost money and ring a phone: only with sign-in, an agent, and at least one team test number.
+      dialer: auth && cfg.BOLNA_API_KEY && cfg.BOLNA_OUTREACH_AGENT_ID && cfg.OUTREACH_TEST_NUMBERS.trim()
+        ? bolnaDialer({ apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_OUTREACH_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, testNumbers: cfg.OUTREACH_TEST_NUMBERS })
+        : undefined,
+    },
     render: {
       renders: sql ? new SqlRenders(sql.db) : undefined,
       // Reels live in R2. With no database at all (a local run) they stay in memory; a hosted server without R2 reports rendering as unavailable.

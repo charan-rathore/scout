@@ -1,5 +1,5 @@
 {
-  "note": "SYNTHETIC: an invented café, shaped like real Treg responses (web.extract markdown, a Google Maps place row, reviews with text). Not a real business and not real reviews. The street (nearby cafés) and the advertiser list are invented too: no real business, rating or ad.",
+  "note": "SYNTHETIC: an invented café, shaped like real Treg responses (web.extract markdown, a Google Maps place row, reviews with text). Not a real business and not real reviews. The street (nearby cafés) and the advertiser list are invented too: no real business, rating or ad. Phone numbers are deliberately invalid (+91 followed by 0, which no Indian number uses) and coordinates are approximate; never dial them.",
   "websiteMarkdown": "[Skip to content](#content)\n\n## Masala & Co. Café\n\nFilter coffee, masala chai and all-day breakfast in the heart of Indiranagar, Bengaluru. Everything is made in small batches, and our beans come from estates in Chikmagalur.\n\n### Menu\n\n- Filter coffee (₹90)\n- Masala chai (₹70)\n- Ragi pancakes (₹180)\n- Avocado toast (₹240)\n\nOpen every day, 8 am to 11 pm. We speak English, Hindi and Kannada.\n",
   "place": {
     "title": "Masala & Co. Café",
@@ -16,7 +16,9 @@
     },
     "placeId": "ChIJsyntheticSAMPLE0000000000",
     "domain": "masalaandco.example",
-    "website": "https://masalaandco.example/"
+    "website": "https://masalaandco.example/",
+    "lat": 12.9719,
+    "lng": 77.6412
   },
   "reviews": [
     {
@@ -70,7 +72,10 @@
         "value": 4.5,
         "count": 2310
       },
-      "placeId": "ChIJsyntheticSTREET0000000001"
+      "placeId": "ChIJsyntheticSTREET0000000001",
+      "lat": 12.9784,
+      "lng": 77.6408,
+      "phone": "+910000000100"
     },
     {
       "title": "Brew & Bun",
@@ -81,7 +86,10 @@
         "value": 4.2,
         "count": 1875
       },
-      "placeId": "ChIJsyntheticSTREET0000000002"
+      "placeId": "ChIJsyntheticSTREET0000000002",
+      "lat": 12.9757,
+      "lng": 77.6385,
+      "phone": "+910000000101"
     },
     {
       "title": "Masala & Co. Café",
@@ -98,7 +106,9 @@
       },
       "placeId": "ChIJsyntheticSAMPLE0000000000",
       "domain": "masalaandco.example",
-      "website": "https://masalaandco.example/"
+      "website": "https://masalaandco.example/",
+      "lat": 12.9719,
+      "lng": 77.6412
     },
     {
       "title": "Nimbu Café",
@@ -109,7 +119,10 @@
         "value": 4.6,
         "count": 640
       },
-      "placeId": "ChIJsyntheticSTREET0000000004"
+      "placeId": "ChIJsyntheticSTREET0000000004",
+      "lat": 12.9698,
+      "lng": 77.6449,
+      "phone": "+910000000103"
     },
     {
       "title": "Filter House Indiranagar",
@@ -120,7 +133,9 @@
         "value": 4.1,
         "count": 3020
       },
-      "placeId": "ChIJsyntheticSTREET0000000005"
+      "placeId": "ChIJsyntheticSTREET0000000005",
+      "lat": 12.9662,
+      "lng": 77.6401
     },
     {
       "title": "Morning Tiffin Café",
@@ -131,7 +146,10 @@
         "value": 4.3,
         "count": 410
       },
-      "placeId": "ChIJsyntheticSTREET0000000006"
+      "placeId": "ChIJsyntheticSTREET0000000006",
+      "lat": 12.9741,
+      "lng": 77.6466,
+      "phone": "+910000000105"
     },
     {
       "title": "The Ragi Room",
@@ -142,7 +160,10 @@
         "value": 4.7,
         "count": 220
       },
-      "placeId": "ChIJsyntheticSTREET0000000007"
+      "placeId": "ChIJsyntheticSTREET0000000007",
+      "lat": 12.98,
+      "lng": 77.6359,
+      "phone": "+910000000106"
     },
     {
       "title": "Cup & Saucer",
@@ -153,7 +174,10 @@
         "value": 3.9,
         "count": 905
       },
-      "placeId": "ChIJsyntheticSTREET0000000008"
+      "placeId": "ChIJsyntheticSTREET0000000008",
+      "lat": 12.9351,
+      "lng": 77.695,
+      "phone": "+910000000107"
     },
     {
       "title": "Udupi Upahar Café",
@@ -164,7 +188,10 @@
         "value": 4.4,
         "count": 1530
       },
-      "placeId": "ChIJsyntheticSTREET0000000009"
+      "placeId": "ChIJsyntheticSTREET0000000009",
+      "lat": 12.9688,
+      "lng": 77.6375,
+      "phone": "+910000000108"
     }
   ],
   "advertisers": [

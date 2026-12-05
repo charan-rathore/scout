@@ -3,6 +3,7 @@ import { BusinessProfile, type CustomerVoiceTheme, type ProfileSource, type Prof
 import { LinkError, parseLink, resolveMapsShortLink, type ProfileLink } from "./links.js";
 import type { OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { sanitiseProposal, type Proposed } from "./proposal.js";
+import { suggestMarket } from "./market.js";
 import { norm, quoteIndex } from "./verify.js";
 
 /** What the model is shown. Only retrieved text: nothing the user typed, nothing from elsewhere. */
@@ -282,6 +283,15 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
     sources,
     fieldSources,
     confirmed: false,
+    marketSuggestion: suggestMarket({
+      category,
+      additionalCategories: place?.additionalCategories,
+      summary,
+      offerings: proposed.offerings,
+      audience: proposed.audience,
+      websiteText,
+      proposed: proposed.market,
+    }),
     createdAt: stamp,
     updatedAt: stamp,
   });

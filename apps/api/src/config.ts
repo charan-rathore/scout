@@ -63,6 +63,12 @@ const Env = z.object({
   BOLNA_FROM_NUMBER: z.string().optional(),
   /** Path secret for Bolna's call-finished webhook, `/v1/onboarding/call/webhook/<secret>`. Optional: the page also polls Bolna. */
   BOLNA_WEBHOOK_SECRET: z.string().min(16).optional(),
+  /** B2B outreach caller (scripts/bolna-outreach-agent.ts). Real calls go only to OUTREACH_TEST_NUMBERS; calls to businesses are simulated. */
+  BOLNA_OUTREACH_AGENT_ID: z.string().optional(),
+  /** Comma-separated E.164 numbers of the team's own phones that the outreach caller may really dial. */
+  OUTREACH_TEST_NUMBERS: z.string().default(""),
+  /** Real outreach test calls per server per day. */
+  OUTREACH_TEST_CALLS_PER_DAY: z.coerce.number().int().min(0).default(20),
   /** Interview calls per workspace per day. Zero (the default) means no limit. */
   ONBOARDING_CALLS_PER_PROJECT_PER_DAY: z.coerce.number().int().min(0).default(0),
   /** Interview calls across the whole site per day. Zero (the default) means no limit. */
@@ -113,6 +119,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
   }
   if (c.BOLNA_ONBOARDING_AGENT_ID && !c.BOLNA_API_KEY) throw new Error("BOLNA_ONBOARDING_AGENT_ID needs BOLNA_API_KEY.");
+  if (c.BOLNA_OUTREACH_AGENT_ID && !c.BOLNA_API_KEY) throw new Error("BOLNA_OUTREACH_AGENT_ID needs BOLNA_API_KEY.");
   const r2 = [c.CLOUDFLARE_S3_ENDPOINT, c.CLOUDFLARE_ACCESS_KEY, c.CLOUDFLARE_SECRET_ACCESS_KEY];
   if (r2.some(Boolean)) {
     if (!r2.every(Boolean)) {
