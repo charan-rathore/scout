@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   ApiError,
@@ -118,6 +118,8 @@ export interface AppDeps {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
     silentVoice?: boolean; motion?: { provider: ClipProvider; spend: SpendGuard }; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
     media?: ReelMedia;
+    /** Signs reel share links for WhatsApp (WA-01); stable across instances in production. Absent: a random key per process (local runs). */
+    shareKey?: string;
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
@@ -215,7 +217,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
+    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
@@ -501,6 +503,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.render?.tools,
     renderer: deps.render?.renderer,
     media: deps.render?.media,
+    shareKey: deps.render?.shareKey ?? randomBytes(32).toString("hex"),
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },

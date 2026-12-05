@@ -132,6 +132,8 @@ export async function bootstrap(o: BootstrapOptions) {
       renders: sql ? new SqlRenders(sql.db) : undefined,
       // Reels live in R2. With no database at all (a local run) they stay in memory; a hosted server without R2 reports rendering as unavailable.
       objects: objects ?? (sql ? undefined : new MemoryObjectStore()),
+      // WhatsApp share links (WA-01) must verify on any instance, so the key comes from a server secret, kept apart by its prefix.
+      shareKey: objects && r2 ? `reel-share:${r2.secretAccessKey}` : undefined,
       speak: aiStack.ai && (async (text, language) => {
         const spoken = await aiStack.ai!.speak(text, language);
         return spoken ? { bytes: Buffer.from(spoken.audio) } : null;

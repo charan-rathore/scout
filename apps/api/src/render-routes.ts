@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError, Storyboard } from "@scout/contracts";
@@ -52,6 +53,8 @@ interface Options {
   tools?: RenderTools;
   renderer?: (input: RenderInput) => Promise<RenderResult>;
   media?: ReelMedia;
+  /** Signs reel share links (WA-01). Without it, sharing is off. */
+  shareKey?: string;
 }
 
 const STALE_MS = 3 * 60_000;
@@ -76,6 +79,33 @@ const clipPrompt = (visual: string) => [
   "No text, captions, logos or speech. Keep the same products throughout.",
   `Scene description: ${visual}`,
 ].join("\n");
+
+/** How long a shared reel link works: long enough to forward on WhatsApp and post, short enough not to live forever. */
+const SHARE_SECONDS = 7 * 24 * 60 * 60;
+
+/**
+ * A link to one finished reel that opens without signing in, so the owner can send it on WhatsApp (WA-01). It is signed and dated: it
+ * cannot be forged or pointed at another reel, and it stops working after 7 days. It carries the workspace and job ids, nothing else.
+ */
+export function signReelLink(key: string, projectId: string, jobId: string, expiresAtSeconds: number): string {
+  const body = Buffer.from(JSON.stringify([projectId, jobId, expiresAtSeconds])).toString("base64url");
+  return `${body}.${createHmac("sha256", key).update(body).digest("base64url")}`;
+}
+
+export function readReelLink(key: string, token: string, now = Date.now()): { projectId: string; jobId: string } | null {
+  const [body, mac, extra] = token.split(".");
+  if (!body || !mac || extra !== undefined) return null;
+  const want = Buffer.from(createHmac("sha256", key).update(body).digest("base64url"));
+  const got = Buffer.from(mac);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  try {
+    const [projectId, jobId, exp] = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as unknown[];
+    if (typeof projectId !== "string" || !JobId.safeParse(jobId).success || typeof exp !== "number" || exp * 1000 <= now) return null;
+    return { projectId, jobId: jobId as string };
+  } catch {
+    return null;
+  }
+}
 
 const view = (job: RenderJob) => ({ id: job.id, status: job.status, step: job.step, progress: job.progress, durationSeconds: job.durationSeconds, error: job.error });
 
@@ -277,6 +307,31 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       poster: await sign(job.posterKey, LINK_SECONDS, { contentType: "image/jpeg" }),
     } : null;
     return reply.header("Cache-Control", "private, no-store").send({ links, durationSeconds: job.durationSeconds });
+  });
+
+  /** A link for the owner to send on WhatsApp (WA-01). Scout sends nothing itself: the owner's phone does, when they tap send. */
+  app.post<{ Params: { id: string; storyboardId: string; jobId: string } }>(`${base}/render/:jobId/share`, async (req, reply) => {
+    const job = await finished(req);
+    if (job.status !== "done" || !job.reelKey) return o.fail(409, "revision_conflict", "This video isn’t finished yet.");
+    if (!o.shareKey) return o.fail(503, "provider_unavailable", "Share links aren’t set up on this server.");
+    const exp = Math.floor(Date.now() / 1000) + SHARE_SECONDS;
+    return reply.header("Cache-Control", "private, no-store").send({ path: `/v1/reels?t=${signReelLink(o.shareKey, job.projectId, job.id, exp)}`, expiresAt: new Date(exp * 1000).toISOString() });
+  });
+
+  /**
+   * A shared reel, opened from WhatsApp without signing in: a fresh short-lived link to the video, or its bytes when the store cannot sign.
+   * The token rides in the query: it is longer than the router's 100-character limit on path parameters.
+   */
+  app.get<{ Querystring: { t?: string } }>("/v1/reels", async (req, reply) => {
+    const token = typeof req.query.t === "string" ? req.query.t : "";
+    const link = o.shareKey && token.length <= 400 ? readReelLink(o.shareKey, token) : null;
+    const job = link ? await o.renders.get(link.projectId, link.jobId) : null;
+    if (!job || job.status !== "done" || !job.reelKey) return o.fail(404, "not_found", "This reel link has expired or doesn’t exist. Ask for a new one.");
+    reply.header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer");
+    if (o.objects?.signedUrl) return reply.redirect(await o.objects.signedUrl(job.reelKey, LINK_SECONDS, { contentType: "video/mp4" }), 302);
+    const bytes = await o.objects?.get(job.reelKey);
+    if (!bytes) return o.fail(404, "not_found", "This reel link has expired or doesn’t exist. Ask for a new one.");
+    return reply.header("X-Content-Type-Options", "nosniff").type("video/mp4").send(bytes);
   });
 
   app.get<{ Params: { id: string; storyboardId: string; jobId: string; name: string } }>(`${base}/render/:jobId/file/:name`, async (req, reply) => {
