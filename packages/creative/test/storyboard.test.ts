@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
-import { StoryboardError, buildStoryboard, readProposal, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+import { StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
 const profile = BusinessProfile.parse({
   id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
@@ -194,5 +194,82 @@ describe("repair pass: a dropped claim must not leave the line that asserted it"
     const off = sequence(first, fixed);
     expect((await buildStoryboard({ projectId: "p", profile, view, model: off, repair: false })).title).toBe("v1");
     expect(off.seen).toHaveLength(1);
+  });
+});
+
+describe("the reel from the Gali Report (STREET-03)", () => {
+  const review = "Staff were warm, the filter coffee was perfect and the music was not too loud.";
+  const rivals = ["Kaapi Katte Café", "Nimbu Café", "Filter House Indiranagar"];
+  const sequence = (...answers: unknown[]): StoryboardModel & { seen: StoryboardInput[] } => {
+    const seen: StoryboardInput[] = [];
+    return { name: "seq", seen, async write(i) { seen.push(i); return answers[Math.min(seen.length - 1, answers.length - 1)]; } };
+  };
+  const reel = (m: StoryboardModel, extra: Record<string, unknown> = {}) =>
+    buildStoryboard({ projectId: "p", profile, view, model: m, hook: "filter coffee", now: () => new Date("2026-12-05T05:00:00Z"), ...extra });
+
+  it("hookInReview: the hook's words are in the review, in order, even with filler words between them", () => {
+    expect(hookInReview("filter coffee", review)).toBe(true);
+    expect(hookInReview("service slow", "Too crowded on weekends and the service is slow when it is busy.")).toBe(true);
+    expect(hookInReview("coffee filter", review)).toBe(false);
+    expect(hookInReview("plum cake", review)).toBe(false);
+  });
+
+  it("rivalNames: what a script could call each rival, without generic names, one-word leftovers or the shop itself", () => {
+    expect(rivalNames(["Kaapi Katte Café", "Nimbu Café", "Filter House Indiranagar", "The Ragi Room", "Glen's Bakehouse - HSR Layout", "Bakery", "The Cake Shop", "Masala & Co. Café, Indiranagar", "Abc"], "Masala & Co. Café", "100 Feet Road, Indiranagar, Bengaluru"))
+      .toEqual(["kaapi katte café", "kaapi katte", "nimbu café", "filter house indiranagar", "filter house", "the ragi room", "ragi room", "glen s bakehouse", "glen s"]);
+    const names = rivalNames(rivals, "Masala & Co. Café", "Indiranagar");
+    expect(namedRival(["Unlike Kaapi Katte, we brew to order."], names)).toBe("kaapi katte");
+    expect(namedRival(["Nimbu chai, fresh every morning"], names)).toBeUndefined(); // "nimbu" alone is lemon, not the rival
+  });
+
+  it("the hook keeps the real review its words come from, as a customer_voice claim", async () => {
+    const sb = await reel(model(GOOD), { hookQuote: review });
+    expect(sb.shots[0]).toMatchObject({ beat: "hook", voiceover: "filter coffee", claims: [{ source: "customer_voice", quote: review }] });
+    expect(sb.grounding.verified).toBe(3); // the replaced line's claim left, the review's came in
+    expect(Storyboard.safeParse(sb).success).toBe(true);
+  });
+
+  it("a hook not found in its review keeps no claim, and says so", async () => {
+    const warnings: string[] = [];
+    const sb = await reel(model(GOOD), { hook: "plum cake", hookQuote: review, onWarn: (w: string) => warnings.push(w) });
+    expect(sb.shots[0]!.claims).toEqual([]);
+    expect(warnings).toContain("the move's hook was not found in its review excerpt; kept the hook without a claim");
+  });
+
+  it("tells the model which shops not to name, sends a shot that names one back, and keeps the rewrite", async () => {
+    const named = { title: "v1", shots: [shot("hook"), shot("problem", { voiceover: "Unlike Kaapi Katte, we brew to order." }), shot("product"), shot("cta")] };
+    const clean = { title: "v2", shots: [shot("hook"), shot("problem", { voiceover: "We brew every cup to order." }), shot("product"), shot("cta")] };
+    const m = sequence(named, clean);
+    const sb = await reel(m, { avoidNames: rivals });
+    expect(m.seen[0]!.avoid).toEqual(rivals);
+    expect(m.seen[1]!.repair!.dropped).toEqual([{ shot: 2, claim: 'names another business ("kaapi katte"): rewrite the shot without naming it' }]);
+    expect(sb.title).toBe("v2");
+  });
+
+  it("drops a shot that still names a rival after the rewrite, and the hook shot only loses its on-screen text", async () => {
+    const stubborn = { title: "v1", shots: [shot("hook", { onScreenText: "Better than Nimbu Café" }), shot("problem", { voiceover: "Unlike Kaapi Katte, we brew to order.", claims: [{ text: "Slow service", source: "customer_voice", quote: "The service was very slow" }] }), shot("product"), shot("proof"), shot("cta")] };
+    const sb = await reel(sequence(stubborn, stubborn), { avoidNames: rivals });
+    expect(sb.shots.map((s) => [s.n, s.beat])).toEqual([[1, "hook"], [2, "product"], [3, "proof"], [4, "cta"]]);
+    expect(sb.shots[0]!.onScreenText).toBeUndefined();
+    expect(sb.grounding).toEqual({ verified: 0, dropped: 1 }); // the dropped shot's claim is counted as dropped
+    expect(JSON.stringify(sb.shots)).not.toMatch(/Kaapi|Nimbu/);
+  });
+
+  it("keeps the move's hook first when its visual names a rival: the picture is replaced, the shot and its review stay", async () => {
+    const outside = { title: "v1", shots: [shot("hook", { visual: "A cup of coffee outside Kaapi Katte" }), shot("problem"), shot("product"), shot("proof"), shot("cta")] };
+    const sb = await reel(sequence(outside, outside), { avoidNames: rivals, hookQuote: review, idea: "filter coffee for Christmas" });
+    expect(sb.shots.map((s) => s.beat)).toEqual(["hook", "problem", "product", "proof", "cta"]);
+    expect(sb.shots[0]).toMatchObject({ voiceover: "filter coffee", visual: "A close-up of filter coffee for Christmas, served in the shop, warm natural light", claims: [{ source: "customer_voice", quote: review }] });
+    expect(JSON.stringify(sb.shots)).not.toMatch(/Kaapi/);
+  });
+
+  it("refuses a hook that itself names a rival instead of shipping a reel without its opening", async () => {
+    const plain = { shots: [shot("hook"), shot("problem"), shot("product"), shot("cta")] };
+    await expect(reel(model(plain), { hook: "better than kaapi katte", avoidNames: rivals })).rejects.toThrow(/hook names another shop/);
+  });
+
+  it("refuses rather than ship fewer than 3 shots once rival-naming shots are gone", async () => {
+    const all = { shots: [shot("hook"), shot("problem", { voiceover: "Kaapi Katte is slow" }), shot("cta", { voiceover: "Skip Kaapi Katte" })] };
+    await expect(reel(sequence(all, all), { avoidNames: rivals })).rejects.toThrow(/naming another shop/);
   });
 });

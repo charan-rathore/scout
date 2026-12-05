@@ -76,6 +76,9 @@ export class SqlCaptures implements CaptureRepo {
   }
 }
 
+/** A shop's street (ranks, reviews, rivals' ads) barely moves in a day: a weekly move asked again within this reuses the kept report. */
+const STREET_REUSE_MS = 24 * 60 * 60_000;
+
 export interface AppDeps {
   rewind: Rewind;
   provider: ResearchProvider;
@@ -379,9 +382,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
   const storyboards = deps.storyboards ?? new MemoryStoryboards();
 
+  /** The project's newest weekly-move revision (MOVE-02), with the street report it was built from when one was kept (STREET-03). */
+  async function latestMoveRevision(projectId: string): Promise<Revision | undefined> {
+    const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
+    return inv ? (await rewind.view(projectId, inv.id)).revision : undefined;
+  }
+
   /**
    * "Iss hafte kya promote karu?" spoken in the app (MOVE-02): this shop's street report and weekly move, kept as a Rewind revision
    * so an earlier move can be seen and restored. Needs the owner's profile (which shop) and live or replay research.
+   * Asked again for the same shop within a day, the move reuses the street report its last revision kept (STREET-03): no provider calls.
    */
   async function weeklyMove(projectId: string, idempotencyKey: string | undefined, reply: FastifyReply, said?: Said) {
     const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
@@ -389,9 +399,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (!deps.onboardingTools) throw new HttpError(503, "provider_unavailable", "The weekly move needs live research (TREG_TOKEN) or the replay sample.");
     const query = profile.mapsUrl ?? [profile.name, profile.location?.city].filter(Boolean).join(", ");
     try {
-      const report = await buildStreetReport({ query, tools: deps.onboardingTools });
+      const kept = (await latestMoveRevision(projectId))?.street;
+      const reused = kept && kept.query === query && kept.report.mode === deps.onboardingTools.mode && Date.now() - Date.parse(kept.report.generatedAt) < STREET_REUSE_MS ? kept.report : undefined;
+      const report = reused ?? await buildStreetReport({ query, tools: deps.onboardingTools });
       const move = WeeklyMove.parse(buildWeeklyMove({ report, today: todayInIndia() }));
-      const res = await rewind.recordMove(projectId, { move, category: profile.category ?? move.vertical, said, idempotencyKey });
+      const res = await rewind.recordMove(projectId, { move, category: profile.category ?? move.vertical, said, idempotencyKey, street: { query, report }, reusedStreet: Boolean(reused) });
+      reply.header("x-scout-street", reused ? "reused" : "fresh");
       return reply.status(res.replayed ? 200 : 201).send({ ...(await view(projectId, res.investigation.id, res.revision.number)), move: res.revision.move ?? move });
     } catch (e) {
       if (e instanceof LinkError) throw new HttpError(400, "validation_failed", e.message);
@@ -454,8 +467,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
     latestMove: async (projectId) => {
-      const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
-      return inv ? (await rewind.view(projectId, inv.id)).revision.move : undefined;
+      const rev = await latestMoveRevision(projectId);
+      return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
     },
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
