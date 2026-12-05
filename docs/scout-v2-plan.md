@@ -241,6 +241,8 @@ Use consistent typed errors, cursor pagination, idempotency key on mutating oper
 | V2-GROW-02 | P2 product | Reviews/local SEO/digests | Real measured metrics, owner controls, no fabricated attribution |
 | V2-LANG-01 | P2 product | Interpretation | Consenting bilingual test users, clear failure handling; existing LANG backlog |
 
+**Reconciled 2026-12-05:** these IDs are tracked in [`plan.md` §8 Scout 2.0](../plan.md#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd), which lists where each one went. V2-OPS-01, V2-MEM-01 and V2-LANG-01 are folded into existing items, and V2-EVAL-02 is renamed V2-EVALOPS-01. The Halo items (V2-GYM-01, V2-EVAL-01, V2-TRAIN-01 to V2-TRAIN-03) are not being pursued, so the competition sprint in §9 is inactive. Statuses live in `plan.md`.
+
 V2-prefixed IDs above are proposed. MCP-01 references the existing implementation backlog item. Reconcile overlaps with AGENT/VMEM/RW-GIT/REEL/LANG and the current backlog. Update `plan.md` with owner/status/dependencies; follow branch convention and log actual tests. Definition of done: tests, API/contract review, docs, replay path, migrations where needed, measurable acceptance, security/privacy review and feature flag for paid or irreversible integrations. `pnpm check` plus Python tests for affected workers, integration tests, real-provider smoke tests only under explicit approval and budget.
 
 ## 9. Delivery plan
