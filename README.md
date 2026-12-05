@@ -152,18 +152,3 @@ Start with the [documentation index](docs/README.md) for engineering navigation.
 
 Charan Rathore, Harsh Sinha and Dhruv, for **Scaler × Wispr Flow: Build for Bharat** (Livelihoods and Small Business). Contributions: start with [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). [MIT licence](LICENSE).
 
-### Contributors
-
-Commit counts measure how often someone committed, not how much they did: design, research, testing and demo work don't show up here.
-
-<!-- contributors:start -->
-Commits on `main` as of 2026-12-05, merge commits left out (332 in all). Live view: [GitHub contributors graph](https://github.com/charan-rathore/scout/graphs/contributors).
-
-| Contributor | Commits | Share |
-|---|--:|--:|
-| Harsh Sinha | 177 | 53% |
-| Charan Rathore | 108 | 33% |
-| Claude (AI coding agent, commits it authored itself) | 47 | 14% |
-<!-- contributors:end -->
-
-Refresh with `git fetch origin && node scripts/contributors.mjs`.
