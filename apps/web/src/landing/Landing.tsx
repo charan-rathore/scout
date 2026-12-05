@@ -86,6 +86,7 @@ export function Landing() {
         </nav>
         <div className="nav-end">
           <SoundToggle />
+          {/* taste-allow banned:two-button-row: the nav pairs Sign in with the demo, as every product nav does */}
           <a className="btn btn-quiet nav-quiet" href="/app/sign-in?demo=1">
             See the demo
           </a>
@@ -104,15 +105,15 @@ export function Landing() {
               <em>Get a reel that sells.</em>
             </h1>
             <p className="hero-sub">
-              Tell Scout what you sell, in English, हिन्दी or Hinglish. It checks what buyers in your category say and what other shops run, then hands
-              back a storyboard and a ready-to-post reel. Every claim in it carries a receipt.
+              Tell Scout what you sell, in English, हिन्दी or Hinglish. It does the scrolling for you, checking what buyers say and what other shops
+              run, and hands back a ready-to-post reel with a receipt for every claim.
             </p>
             <div className="hero-cta">
               <a className="btn btn-primary btn-lg" href="/app/onboarding">
                 Talk to Scout
               </a>
-              <a className="btn btn-quiet btn-lg" href="#story">
-                See how it works
+              <a className="text-link" href="#story">
+                See how it works <span aria-hidden="true">↓</span>
               </a>
             </div>
             <ul className="hero-proof" aria-label="What makes Scout different">
@@ -143,7 +144,6 @@ export function Landing() {
 
         <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
           <header className="sec-head">
-            <p className="eyebrow">Receipts</p>
             <h2 id="receipts-h">Your curiosity, with receipts.</h2>
             <p className="sec-lede">What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
           </header>
@@ -170,13 +170,12 @@ export function Landing() {
             </article>
             <ul className="controls">
               {[
-                ["01", "You set the budget", "A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish."],
-                ["02", "You see what changed", "Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”"],
-                ["03", "You choose what leaves", "Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own."],
-                ["04", "Unknown stays unknown", "If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess."],
-              ].map(([n, h, p]) => (
-                <li key={n}>
-                  <span className="num">{n}</span>
+                ["You set the budget", "A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish."],
+                ["You see what changed", "Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”"],
+                ["You choose what leaves", "Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own."],
+                ["Unknown stays unknown", "If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess."],
+              ].map(([h, p]) => (
+                <li key={h}>
                   <h3>{h}</h3>
                   <p>{p}</p>
                 </li>
@@ -200,8 +199,8 @@ export function Landing() {
             <a className="btn btn-primary btn-lg" href="/app/onboarding">
               Talk to Scout
             </a>
-            <a className="btn btn-quiet btn-lg" href="/app/sign-in?demo=1">
-              Try the research demo
+            <a className="text-link" href="/app/sign-in?demo=1">
+              Try the research demo <span aria-hidden="true">→</span>
             </a>
           </div>
         </section>
@@ -217,6 +216,7 @@ export function Landing() {
         </div>
         <MadeFor />
         <div className="foot-r">
+          <a href="/doubts">Free buyer-doubts prompt</a>
           <a href="/how">Under the hood</a>
           <a href="https://github.com/charan-rathore/scout">
             <GitHubMark /> Source
