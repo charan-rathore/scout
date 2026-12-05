@@ -566,6 +566,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `pnpm typecheck`; `pnpm vitest run` 605 tests (58 files) incl. 3 new render-route tests (redirect, other workspace refused, forged / re-pointed / expired / wrong-key links refused, bytes fallback), the signed-out check with Google sign-in on (`accounts.test.ts`), and 2 web tests for the link; web build; taste-lint 0 new; css-audit unchanged. Chrome at 1440 and 390 px against the replay API with only the render state, links and share faked: one button, `wa.me` link carries the full reel link, no horizontal scroll, no console errors beyond the faked 404/503.
 - **Not verified:** opening the link on a real Android or iOS phone (WhatsApp app, then the video in the phone's browser), and a real R2 redirect (tests use a fake signer). The link is anyone-with-the-link for 7 days by design: the owner chooses to send it.
 
+### 2026-12-05 (evening) · Charan (Instinct agent) · README: Contributors section removed
+
+- **Changed:** removed the Contributors table from the README "Team" section, at the owner's request. `scripts/contributors.mjs` and its test stay (they only rewrite a README block that no longer exists); removing them also means editing `.github/workflows/pr-hygiene.yml`, which needs a separate change.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Status refresh and the B2B agent on part C
 
 - **Live agent:** the B2B outreach agent (`90ab28d4-…`) got part C's prompt with `bolna-outreach-agent.ts --update` after #132 was deployed (Vercel, `cda47be`). Read back from Bolna at 18:23 IST: `{{business_brief}}` and `{{approved_answers}}` in the prompt; `call_terminate` 240, `hangup_after_silence` 10, endpointing 900 ms, interruption after 2 words, noise cancellation 70 unchanged; id unchanged; no call placed. Bolna's records show no onboarding or B2B call since the part A update (last ones 15:37 and 16:17 IST), so neither change has been heard on a real call yet.
