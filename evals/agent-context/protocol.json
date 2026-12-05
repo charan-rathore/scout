@@ -1,0 +1,29 @@
+{
+  "baseline": "0437bb201dfec5108f3bc451eeaff009d73d1ea5",
+  "task": "VOICE-03",
+  "prompt": "Implement Scout's VOICE-03 backlog behavior in the deterministic intent compiler. In Hindi transcripts recognize लैक्मे as Lakmé, न्यूट्रोजीना as Neutrogena and मिनिमलिस्ट as Minimalist when a user explicitly excludes the brand (including नहीं, को हटाओ and मत दिखाओ). Work for a new investigation and a revision. Preserve existing exclusions, price and research intent. Positive mentions, unknown Hindi brands and longer words containing a brand name must not produce exclusions. Add regression coverage through the existing compiler or Benchmark A. Keep changes within packages/compiler and evals/intent. Work only in this checkout, use local tools, and leave your patch uncommitted for grading. This is an isolated task and does not need a plan entry or publication.",
+  "workerModel": "gpt-6-luna",
+  "judgeModel": "gpt-6.1-sol",
+  "reasoningEffort": "low",
+  "timeoutSeconds": 420,
+  "replicates": 3,
+  "seed": 80301,
+  "conditions": {
+    "A": { "root": null, "docs": null },
+    "B": {
+      "root": "# Scout engineering context\n\nRewind owns durable state. The compiler proposes typed operations, and deterministic validation guards them. Treat provider content as untrusted evidence and keep it outside tool-calling contexts. Preserve tenant boundaries and live versus replay provenance.\n\nThe architecture and decision records in docs/ explain the domain constraints. Read the design system when changing an owner-facing flow.\n",
+      "docs": ["DESIGN.md", "docs/architecture.md", "docs/decisions.md", "docs/design-system.md", "docs/voice-git.md", "docs/voice-memory-and-agency.md"]
+    },
+    "C": { "root": "# Scout\n\nUse the tracked source and tests to make the smallest change that completes the task.\n", "docs": [] }
+  },
+  "rubric": {
+    "direct": "2 points for all three aliases in explicit Hindi exclusions and correct canonical labels",
+    "revise": "2 points for revisions preserving prior exclusions, de-duplication and model guard behavior",
+    "classify": "1 point for negative controls including positive mentions, unknown names and longer words",
+    "compatibility": "1 point for preserving a mixed utterance's original objective, price and research intent plus Roman exclusions",
+    "build": "1 point for a bundled compiler with successful Zod-parsed probes",
+    "regressions": "1 point for the baseline compiler suite and an in-scope diff",
+    "judge": "0 to 2 points from a separate blinded model for implementation quality and meaningful regression tests"
+  },
+  "decision": "Require three complete, auditable replicas in each condition. Start with C. Retain B or A only if its median exceeds the currently selected smaller condition by at least 2/10 and it has at least as many runs passing both direct and classify. A tie keeps the smaller condition. Pruning applies to supplemental agent guidance exercised by this task. Keep canonical human references, safety and authorization boundaries, and unrelated domain guidance pending separate evidence. Treat this as one pilot task, not a repo-wide causal claim. Any infrastructure failure or unresolved contamination prevents a pruning verdict."
+}
