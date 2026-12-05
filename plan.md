@@ -565,6 +565,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Verified: 110 tests across web, onboarding outreach, API outreach and interview (5 new); typecheck clean; taste-lint 0 new; css-audit unchanged (12 sizes, 18 radii). Chrome at 1440 and 390 px against the replay API: answers entered, approved, saved on the profile (an empty row dropped), two simulated calls show the rates exchange, the next pitch is pre-filled; no console errors.
 - Not done: the live outreach agent still has part A's prompt. Run `bolna-outreach-agent.ts --update` only after part C is deployed (the prompt needs the new variables), then a real test call.
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.12.0: approved sales answers (voice calls v2, part B)
+
+- Additive. `SalesAnswers` = optional `prices`, optional `terms` (delivery, minimum order, payment), and up to 6 `faqs` ({ question, answer }). It goes on `ProfileFields.salesAnswers` (so `ProfileEditInput` accepts it and a re-import keeps manual edits) and on `Pitch.answers` (the pitch's editable copy). The B2B caller will answer only from these (part C, `docs/voice-calls-v2.md`).
+- Verified: `pnpm typecheck` clean; parsing checks: old profiles and pitches still parse, strings are trimmed, a seventh FAQ is rejected.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part A: calmer turn-taking, 4-minute B2B call
 
 - Plan, evidence and the owner's decisions are in `docs/voice-calls-v2.md` (onboarding cutting in happened on a phone call; update the existing onboarding agent; approved prices and answers live on the profile; B2B calls may run up to 4 minutes).
@@ -573,10 +578,6 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Both agent scripts gain `--update <agent id>` (Bolna `PUT /v2/agent/{id}`, full config, keeps an existing webhook). Both live agents were updated in place and read back from Bolna with the new values; ids unchanged.
 - Verified: outreach and interview API tests (29, two changed, one new); repo typecheck clean; script dry runs.
 - Not verified: a real call after the update. Next: place one onboarding and one B2B test call and compare with the transcripts above.
-### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.12.0: approved sales answers (voice calls v2, part B)
-
-- Additive. `SalesAnswers` = optional `prices`, optional `terms` (delivery, minimum order, payment), and up to 6 `faqs` ({ question, answer }). It goes on `ProfileFields.salesAnswers` (so `ProfileEditInput` accepts it and a re-import keeps manual edits) and on `Pitch.answers` (the pitch's editable copy). The B2B caller will answer only from these (part C, `docs/voice-calls-v2.md`).
-- Verified: `pnpm typecheck` clean; parsing checks: old profiles and pitches still parse, strings are trimmed, a seventh FAQ is rejected.
 
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Hear the B2B call on your own phone (V2-B2B-01)
 
