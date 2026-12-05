@@ -1,8 +1,6 @@
 # Scout: implementation plan (living document)
 
-> **Every agent and human reads this first, and updates it before ending a run.**
-> Claude, Codex, ChatGPT and teammates all work from this file, not from chat history.
-> Rules for editing it are in [§12](#12-collaboration-protocol). The newest run is at the top of the [run log](#16-run-log).
+> The [backlog](#8-backlog) records ownership and status. The [run log](#16-run-log) records verification and follow-ups, newest first.
 
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
@@ -14,11 +12,8 @@
 
 ## 0. How to use this file
 
-1. Read §1 (status) and the last three run-log entries.
-2. Pick a backlog item in §8 whose status is `todo` and whose dependencies are `done`. Put your name in its **Owner** cell and set it to `doing` in the same commit as your first change (this is the lock).
-3. Work on a branch named `<owner>/<ID>-short-name` (e.g. `codex/EXT-01-side-panel`).
-4. Meet the item's acceptance criteria. Run `pnpm check` (typecheck + tests + build) and `cd workers/media && pytest` if you touched Python.
-5. Before you stop: update the item's status, add a run-log entry (§16) saying what changed, how you verified it, and what's next or blocked. Never mark something `done` that you did not verify.
+1. Pick a ready backlog item and read the run-log entries relevant to it. Claim it with **Owner** and `doing` in the first commit.
+2. Use the [verification guide](docs/verification.md) and the item's acceptance criteria. Update its status and log the result, including evidence still needed.
 
 Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and verified) · `blocked` (say why).
 
@@ -211,6 +206,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | review | Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
@@ -250,7 +246,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-02 | **P0** | Build a profile from a website or Google Maps link (Treg web + Maps + reviews, model for the soft fields, quotes verified) and `POST/GET/PUT /v1/business/profile` | Claude | ONB-01 | done (model step not yet run on the live gateway) | `packages/onboarding` (28 tests), `apps/api/test/business.test.ts` (9, incl. PGlite), migration 0003. Live Treg run on a real public business from both link types: Maps link 14 s before parallelising, website 5 s, about 2,400 µ$ each. **Not run:** the model step against the real Sarvam gateway (needs the deploy of `/v1/ai/structure`) |
 | ONB-03 | P1 | Voice interview in the browser (Sarvam STT/TTS) that fills and confirms the profile | | ONB-02 | todo (the Bolna browser call in PHONE-02 covers the need; a Scout-native one is not built) | AC: 6 spoken questions, answers extracted into profile fields marked `interview`, confirm screen |
 | STORY-01 | **P0** | Grounded storyboard: profile + liked ad + customer voice -> shot-by-shot script; a machine check that every factual claim quotes real evidence | Claude | ONB-02 | done | `packages/creative`, storyboard API and migration 0004. Source-backed claims link to a visible evidence card or verified review quote. The owner created a storyboard on the live site. Media is tracked under IMG-01 and REEL-01. |
-| MCP-01 | P1 | Scout as an MCP server (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: tools over stdio and HTTP; a client can run the demo journey |
+| MCP-01 | P1 | [Scout MCP server for Claude and ChatGPT](docs/scout-v2-plan.md#64-scout-mcp-server-for-claude-and-chatgpt) (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: local stdio and authenticated remote HTTP; both clients can run the replay journey with workspace-scoped access |
 | OBS-01 | P1 | Langfuse tracing for every model call, plus Benchmark A as a tracked eval | | | todo (needs Langfuse keys from the owner) | AC: a trace per compile / understand / profile call with cost, latency and prompt version |
 | PHONE-02 | P2 | Bolna onboarding interview (3 minutes, `call_terminate: 180`), by phone or in the browser, that fills the profile | Claude | ONB-02, AUTH-01 | done in replay (no real call yet) | Agent config, call and browser-session routes, post-call extraction marked `interview`, webhook, consent, quiet hours, daily caps. See `docs/phone.md`. The owner creates the agent and runs the first real call |
 | PHONE-03 | P1 | Give callers room to finish, preserve answers after disconnect, and remove the default workspace interview cap | Codex | PHONE-02 | review | Live agent thresholds verified and a completed browser interview recovered. Tests cover transcript finalization, recovery, and a third call in one workspace. |
@@ -519,6 +515,18 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - `/doubts` (new page, route added to vite, `vercel.json` and `scripts/vercel-build.mjs`): a free, copyable prompt that turns an owner's reviews, comments or DMs into the doubts that stop people buying, with a real quote each and what the next ad should show; an illustrative example from the block-print story. Linked from the footer and `llms.txt`. Why: on design X, posts people can reuse are bookmarked 1.2–4.5× as often as they are liked, and an ad-format thread drew "how do I find what's working without being chronically online?"; this is the free taste of Scout's research. 0 lint findings; no horizontal scroll at 390 px.
 - `pnpm check`: 515 tests in 50 files pass; web build passes.
 
+### 2026-12-05 · Codex · Scout agent context ablation (HARNESS-01)
+
+- Audited tracked prose and ran nine isolated VOICE-03 trials. Median scores out of 10 were 9 full, 10 domain-only, and 3 minimal. The registered rule selected domain-only context for this compiler task.
+- Removed the blanket plan read and redundant rules from the agent entry points. Moved deploy steps into the runbook and enforced run-log changes, contract version increases and prohibited file paths in CI. Added the repo-local `high-agency` skill and a follow-up probe for negation spanning brand clauses.
+- Verified with the compiler probes, blinded judge, PR policy tests, full `pnpm check`, synthetic demo replay and eight Python media tests. One task supplies the pruning evidence. The skill, additional domains and a future VOICE-03 implementation require their own outcome tests.
+
+### 2026-12-04 · Codex · Scout V2 MCP, B2B outreach and mobile roadmap
+
+- Expanded the Scout V2 plan with the Claude and ChatGPT connector and a customer-run workflow for finding nearby B2B prospects, approving a campaign, and calling eligible contacts through the customer's voice agent.
+- MCP-01 remains `todo`. The V2 backlog proposes simulated customer outreach first, followed by a live pilot after the existing telephony requirements are met.
+- Added an iOS and Android chat-and-voice app pilot with USB installs, optional Google Play distribution and ongoing customer UI refinement. The V2 backlog defines physical-device acceptance checks.
+- Verified roadmap links, backlog rows, platform distribution references and `git diff --check`. The local dependency cache was incomplete, so `pnpm check` could not run locally. Connector, calling and mobile app implementation remain proposed.
 
 ### 2026-12-04 · Codex · Integrate the open Scout changes
 
