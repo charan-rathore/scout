@@ -20,11 +20,12 @@ import { installFeel } from "./lib/feel";
 const Workspace = lazy(() => import("./app/Workspace").then((m) => ({ default: m.Workspace })));
 const Profile = lazy(() => import("./app/BusinessProfile").then((m) => ({ default: m.BusinessProfilePage })));
 const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default: m.StoryboardPage })));
+const Outreach = lazy(() => import("./app/Outreach").then((m) => ({ default: m.OutreachPage })));
 const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ default: m.AccountGate })));
 const isApp = location.pathname.startsWith("/app");
 const path = location.pathname.replace(/\/$/, "");
 installFeel({ ticks: isApp });
-const AppPage = path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : Workspace;
+const AppPage = path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : path === "/app/outreach" ? Outreach : Workspace;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
