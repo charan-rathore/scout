@@ -28,6 +28,7 @@ import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.j
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
 import { registerStreetRoutes } from "./street.js";
+import { registerOutreachRoutes, type OutreachDialer } from "./outreach.js";
 import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type InterviewModel } from "./interview.js";
 import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
@@ -120,6 +121,8 @@ export interface AppDeps {
   mediaKind?: string;
   imageGeneration?: ImageGeneration;
   onboardingTools?: OnboardingTools;
+  /** B2B outreach: real calls only to the team's test numbers. Absent = calls are simulated only. */
+  outreach?: { dialer?: OutreachDialer; testCallsPerDay?: number; now?: () => Date };
   /** Use the bundled creative sample in replay mode without calling a writing model. */
   replayCreativeSample?: boolean;
   /** Per-project provider response cache; defaults to in-process memory. */
@@ -387,6 +390,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.onboardingTools,
     model: replayCreative ? replayProfile : profileModel(deps.ai),
     profiles: deps.profiles ?? defaultProfiles,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
+  await registerOutreachRoutes(app, {
+    project,
+    enterRun,
+    tools: deps.onboardingTools,
+    profiles: deps.profiles ?? defaultProfiles,
+    dialer: deps.outreach?.dialer,
+    testCallsPerDay: deps.outreach?.testCallsPerDay,
+    now: deps.outreach?.now,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
