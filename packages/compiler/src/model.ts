@@ -69,7 +69,7 @@ export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileCon
  * Without a model, or if it fails, errors, or returns something that is not a valid operation, the rules run alone.
  *
  * The rules keep authority over what they can decide deterministically:
- *  - conflicting constraints, restore and export (a model may not turn these into something else);
+ *  - conflicting constraints, restore, export and the weekly move (a model may not turn these into something else);
  *  - whether we are creating (no current investigation) or revising (one is open);
  *  - a concrete operation they already found beats a model "clarify" (clarifications are only taken from the
  *    model when the rules also cannot proceed, because its question is worded in the user's language).
@@ -97,14 +97,15 @@ async function compileUntidied(text: string, ctx: CompileContext, model?: Intent
     if (!parsed.success) return byRules;
     const proposed = parsed.data;
 
-    if (ruled.operation === "restore_revision" || ruled.operation === "export_investigation") {
+    if (ruled.operation === "restore_revision" || ruled.operation === "export_investigation" || ruled.operation === "weekly_move") {
       if (proposed.operation === ruled.operation) {
         // same operation: the rules' arguments (target revision, format) are the verified ones
         return { op: ruled, source: "model+guard", repairs: JSON.stringify(proposed) === JSON.stringify(ruled) ? [] : [`${ruled.operation} arguments from rules`] };
       }
       return { op: ruled, source: "model+guard", repairs: [`operation=${ruled.operation}`] };
     }
-    if (proposed.operation === "restore_revision") return byRules;
+    // A model may not invent a restore or the weekly move: both fire only when the rules heard the ask.
+    if (proposed.operation === "restore_revision" || proposed.operation === "weekly_move") return byRules;
     const open = Boolean(ctx.current);
     if (!open && proposed.operation !== "create_investigation" && proposed.operation !== "clarify") return byRules;
     if (open && proposed.operation === "create_investigation") return byRules;
