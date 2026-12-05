@@ -5,7 +5,7 @@
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
 **Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/handoff.md](docs/handoff.md).**
-**Proposed Scout 2.0 roadmap:** [docs/scout-v2-plan.md](docs/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs require reconciliation with §8 before implementation; this living plan remains the status authority.
+**Proposed Scout 2.0 roadmap:** [docs/scout-v2-plan.md](docs/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs are reconciled into [§8 Scout 2.0](#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd); claim the ID listed there. The Halo track is not being pursued (owner decision 2026-12-05). This living plan remains the status authority.
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
 ---
@@ -206,7 +206,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | review | Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
+| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | review | Proposed spec linked from living plan and docs index; implementation and external verification remain pending |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | review | Links and commands checked against main; PR CI and independent review pending |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | review | Verify docs links and owner setup blocker; CI and review pending |
@@ -359,7 +359,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-09 | P0 | Scout waits with you: the bird glances left and right with step-by-step lines on every loading screen | Claude | | review | `ScoutLoader` in the account gate, workspace setup and profile build; honours reduced motion |
 | WEB-18 | P0 | Landing: case cards with drawn tiles and receipt-style results; readable Try chips on the pink band | Claude | | review | Screens at 1440 and 390 px; receipts aligned across cards with subgrid |
 | WEB-15 | **P0** | Taste pass: hero tells the talk-to-reel story, technical board on `/how`, tokens consolidated, `DESIGN.md` | Claude | | done | Hero has one primary action (Talk to Scout); demo ends on the reel; phone order is headline, demo, paragraph; `/how` route in vite and the Vercel build; `scripts/css-audit.py` numbers before/after in the run log |
-| WEB-16 | P1 | Taste hooks and lint: Claude loads `DESIGN.md` on UI prompts and lints every edited stylesheet or component against `HEAD`; floor findings fixed; landing drops the AI-template eyebrows | Claude | | review | `.claude/settings.json` hooks run `scripts/taste-hook.mjs`; `node scripts/taste-lint.mjs apps/web/src` reports 0 floor; rendered eyebrows on the landing 8 → 0; `pnpm check` passes |
+| WEB-16 | P1 | Taste hooks and lint: Claude loads `DESIGN.md` on UI prompts and lints every edited stylesheet or component against `HEAD`; floor findings fixed; landing drops the AI-template eyebrows | Claude | | done | Merged in PR #114. `.claude/settings.json` hooks run `scripts/taste-hook.mjs`; `node scripts/taste-lint.mjs apps/web/src` reports 0 floor; rendered eyebrows on the landing 8 → 0; `pnpm check` passes |
 | VMEM-01 | P1 | `voice_events` log (set / choose / supersede / revert / tag) with exact words; projection + stale marks | | | todo | Both stores; RLS; replay test rebuilds the profile from events |
 | VMEM-02 | P1 | Spoken timeline with "go back here"; closed revert phrases (undo / wapas / pehle wala / go back to "…") | | VMEM-01 | todo | Anything outside the list must show the restore and wait for yes; no silent reverts |
 | VMEM-03 | P2 | Facts resurface on a schedule (still true / not sure / changed), memoRABLE-style | | VMEM-01 | todo | |
@@ -376,7 +376,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | VGIT-01 | P0 | Every revision keeps the exact words (text, language, channel) that made it; exposed on the investigation view | Claude | | review | Contracts 0.7.0 (additive); migration 0010 plus add-on-first-use in SqlStore, falls back if the role cannot alter; tests on both stores (create, revise, restore, button restore has no words, replay keeps original words) and the API journey |
 | VGIT-02 | P1 | Spoken timeline: words as headlines, diff chips, "go back here" | | VGIT-01 | todo | |
 | VGIT-03 | P1 | Blame on brief lines and storyboard shots | | EVD-WHY | todo | |
-| VGIT-04 | P1 | Branch and merge (RW-GIT-03) | | | todo | |
+| VGIT-04 | P1 | Branch and merge (RW-GIT-03) | | | todo | Duplicate of RW-GIT-03; claim and track it there |
 | VGIT-05 | P1 | Tags and releases ("this is final", posted reel = release) | | | todo | |
 | VGIT-06 | P1 | Repo view: README = profile, research, storyboards, reels, calls, decisions.md | | VGIT-01 | todo | |
 | VGIT-07 | P1 | Profile and storyboard edits as commits too | | VMEM-01 | todo | |
@@ -400,6 +400,49 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EVAL-05 | P1 | Usability study: 5 → 20 Indian SMB owners/creators vs their current workflow | Charan | DEP-02 | todo | AC: consent form; time, interactions, app switches, accuracy, repeat use recorded |
 | SEC-01 | P1 | Replace shared API key with Supabase Auth JWT | | DB-02 | todo | |
 | LIC-01 | P1 | Confirm Hindi aligner model licence; record in docs/licensing.md | Harsh | | todo | |
+
+### Scout 2.0 (reconciled 2026-12-05 from docs/scout-v2-plan.md)
+
+Source: [Scout 2.0 roadmap §8](docs/scout-v2-plan.md#8-execution-backlog-and-acceptance-criteria). The 13 Dec finale comes first. Every finale P0 above ranks ahead of this section. The priorities below rank items within the Scout 2.0 product sprints. Where the roadmap repeated an existing item, claim the existing ID. The roadmap's ID is recorded only in the disposition table.
+
+**Disposition of the 29 roadmap IDs:** 20 new rows below, 4 folded into existing items, and 5 Halo items not pursued.
+
+| Roadmap ID | Tracked as | Note |
+|---|---|---|
+| V2-OPS-01 | JOBS-01 + COST-01 | Same durable jobs, reserved budget and spend ledger. The roadmap's extra AC (audit trail, concurrency limits, crash recovery, secret isolation) attach to JOBS-01. |
+| V2-MEM-01 | VMEM-01, VMEM-02, AGENT-01 | The roadmap names these designs as its basis. Dependency invalidation and stale-result rejection stay in VMEM-01's AC. |
+| V2-LANG-01 | LANG-01 to LANG-04 | Existing interpreting backlog. |
+| MCP-01 | MCP-01 (Phase 3) | Already in this plan. Unchanged. |
+| V2-VOICE-01 | V2-VOICE-01 | New row. Extends VOICE-01 (done) to the full conversation. |
+| V2-CALL-01 | V2-CALL-01 | New row. A separate sales agent built on the Bolna work in PHONE-01 to PHONE-04. |
+| V2-EVAL-02 | V2-EVALOPS-01 | Renamed: the short form clashed with EVAL-02 (Benchmark B). Builds on EVAL-01 and the VOICE-02 / VOICE-05 scoring harness. |
+| V2-GYM-01, V2-EVAL-01, V2-TRAIN-01, V2-TRAIN-02, V2-TRAIN-03 | Not pursued | Halo competition track (Dec 3–10). Owner decision 2026-12-05: focus on the finale. The finale benchmark is BENCH-01 (STREET PR #117). Reopen only by a new owner decision. |
+| All other V2-* IDs | Same ID | New rows below. |
+
+Branch, compare, tag and merge (roadmap §6.1) are already RW-GIT-03 to RW-GIT-05 and VGIT-04 / VGIT-05; VGIT-04 duplicates RW-GIT-03, so claim RW-GIT-03.
+
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| V2-ADMIN-01 | **P0** | Admin shell with server-side RBAC (separate route group, not hidden UI) | | AUTH-01, DB-02 | todo | A non-admin cannot reach admin routes, API or data; tenant boundaries tested on both stores. Needs real auth, so it depends on AUTH-01 / DB-02 (not in the roadmap). |
+| V2-LEAD-01 | **P0** | Treg local-business discovery spike | | V2-ADMIN-01 | todo | Verified endpoint contract and cost; one low-budget HSR Layout query; raw provenance; labelled replay fixture. Reuse the onboarding listing lookup (`findListing`, extracted in STREET-01). |
+| V2-LEAD-02 | **P0** | Lead search jobs and lead table | | V2-LEAD-01, JOBS-01 | todo | Cursor pagination, dedupe by place ID then name/address/phone, budget preview, filters, cancellation, CSV export escaped against formula injection |
+| V2-LEAD-03 | **P0** | Digital presence audit and opportunity scoring | | V2-LEAD-02 | todo | `unverified` / `not_listed` / `not_found_after_checks` stay distinct from `verified_present`; manually checked pilot sample; source and score explanations; versioned weights |
+| V2-CRM-01 | **P0** | Lead lifecycle and contact eligibility | | V2-ADMIN-01 | todo | Lifecycle and eligibility are independent fields; opt-in source, suppression list and expiry recorded; a high score never grants contact permission |
+| V2-VOICE-01 | **P0** | Customer chat and voice on the web | | VOICE-01 | todo | Complete the conversation on mobile web with transcript, result preview, typed fallback and undo; existing flows unchanged |
+| V2-SITE-01 | **P0** | Website draft renderer from a typed `SiteSpec` | | | todo | Validated `SiteSpec` from a verified `BusinessProfile`; 3–5 curated templates; accessible private preview; no generated scripts |
+| V2-CALL-01 | **P0** | Simulated voice sales agent (internal call simulator) | | V2-CRM-01, PHONE-01 | todo | AI disclosure, immediate stop/opt-out, human handoff, no false promises, typed dispositions; no real calls |
+| V2-UI-01 | P1 | Customer UI refinement on small screens | | V2-VOICE-01 | todo | Keyboard, screen reader and reduced-motion review of the conversation; fixes prioritised from observed tasks; device coverage added with V2-MOBILE-01 |
+| V2-MOBILE-01 | P1 | iOS and Android chat-and-voice app pilot | | V2-VOICE-01, VMEM-01, AGENT-01 | todo | Repeatable cable install on one physical iPhone and one Android phone; voice reply, interruption, typed fallback, reconnect without duplicate turns, conversation resume |
+| V2-DEMO-01 | P1 | Private demo and owner-authorised onboarding conversion | | V2-LEAD-03, V2-CRM-01, V2-SITE-01 | todo | Shared only with authorised recipients; owner verifies facts; no public launch; capped spend |
+| V2-SITE-02 | P1 | Website publishing | | V2-SITE-01 | todo | Domain ownership and owner approval; HTTPS; immutable versions with rollback; export |
+| V2-SOC-01 | P1 | Content calendar and Instagram publishing | | VMEM-01, AGENT-01 | todo | Official OAuth (Meta app review), approvals, verified publish receipts, reconnect and revoke. Provides the Instagram connection REEL-03 needs. |
+| V2-GROW-01 | P1 | Inbound inquiries and AI reception | | V2-SITE-02 | todo | Verified opt-in, source attribution, human escalation, no booking confirmed without a calendar write and read-back |
+| V2-B2B-01 | P1 | Customer prospecting and simulated outreach | | V2-LEAD-02, V2-CALL-01 | todo | Customer reviews a nearby shortlist, approves script and budget, sees simulated outcomes; workspace isolation and opt-outs verified |
+| V2-EVALOPS-01 | P1 | Continuous evals (was V2-EVAL-02) | | EVAL-01, VOICE-02, VOICE-05 | todo | Versioned prompts and model configs; paired model comparison; creative, voice and sales regression gates; paid judge runs budgeted separately |
+| V2-CALL-02 | P1 | Real telephony adapter | | V2-CALL-01 | blocked | Gated on TRAI A2P pre-declaration, DLT/number series and counsel review, plus a provider route verified as compliant. Then: eligibility recheck before dispatch, suppression, signed webhooks, idempotent dialing |
+| V2-B2B-02 | P1 | Live customer voice outreach | | V2-B2B-01, V2-CALL-02 | blocked | Gated by V2-CALL-02. Then: approved routing per customer, eligibility rechecks, pause/cancel, deduplicated dialing, human follow-up |
+| V2-MOBILE-02 | P2 | Google Play distribution | | V2-MOBILE-01 | todo | Android App Bundle installs through internal testing; public release only after account requirements and owner approval |
+| V2-GROW-02 | P2 | Reviews, local SEO and monthly digests | | | todo | Real measured metrics only, owner controls, no fabricated attribution |
 
 ---
 
@@ -501,6 +544,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 · Claude (Sonnet 5.5) · Scout 2.0 backlog reconciled into §8; Halo not pursued
+
+- Owner decision: skip the Halo competition track and focus on the 13 Dec finale. V2-GYM-01, V2-EVAL-01 and V2-TRAIN-01 to V2-TRAIN-03 are recorded as not pursued. The finale benchmark remains BENCH-01 (PR #117).
+- Reconciled all 29 roadmap IDs into a new [§8 Scout 2.0](#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd) section: 20 new rows, with V2-OPS-01 folded into JOBS-01 + COST-01, V2-MEM-01 into VMEM-01/02 + AGENT-01, V2-LANG-01 into LANG-01 to LANG-04, and MCP-01 already present. V2-EVAL-02 is renamed V2-EVALOPS-01 because its short form clashed with EVAL-02. V2-CALL-02 and V2-B2B-02 are `blocked` on the telecom/legal gate.
+- Added dependencies the roadmap left out: V2-ADMIN-01 needs AUTH-01 / DB-02, V2-LEAD-02 needs JOBS-01, and V2-CALL-01 builds on PHONE-01. VGIT-04 is marked as a duplicate of RW-GIT-03. The roadmap's §8 now points here.
+- HARNESS-01 (PR #118) and WEB-16 (PR #114) are marked `done`; both are merged on `main`.
+- Verified with a script against both files: all 29 roadmap IDs are accounted for exactly once, every new row has 7 columns, every dependency names an existing ID or STREET-01, and the section anchor resolves from both files. `git diff --check` is clean and the PR policy check passes locally. Documentation only. No code, provider calls or `pnpm check` run.
 
 ### 2026-12-04 · Claude (Opus 5.5) · Taste hooks, design lint, eyebrows removed (WEB-16)
 
