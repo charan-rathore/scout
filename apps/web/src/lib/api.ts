@@ -180,6 +180,9 @@ export const api = {
   market: (signal?: AbortSignal) => call<{ suggestion: MarketSuggestion; market: MarketKind | null }>("GET", "/v1/business/market", undefined, signal),
   draftPitch: (language: OutreachLanguage, signal?: AbortSignal) => call<Pitch>("GET", `/v1/outreach/pitch?language=${language}`, undefined, signal),
   findProspects: (input: ProspectSearchInput) => call<ProspectSearch>("POST", "/v1/outreach/prospects", input),
+  /** Whether this server can really ring a team phone right now (never which numbers). */
+  testCallStatus: (signal?: AbortSignal) =>
+    call<{ ready: boolean; quietHours: boolean; callsLeftToday: number }>("GET", "/v1/outreach/test-call", undefined, signal),
   startCall: (input: OutreachCallInput) => call<OutreachCall>("POST", "/v1/outreach/calls", input),
   callStatus: (id: string, prospectId: string, signal?: AbortSignal) =>
     call<OutreachCall>("GET", `/v1/outreach/calls/${encodeURIComponent(id)}?prospect=${encodeURIComponent(prospectId)}`, undefined, signal),
