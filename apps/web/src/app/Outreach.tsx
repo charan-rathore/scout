@@ -326,8 +326,8 @@ function TryOnPhone({ pitch, prospect }: { pitch?: Pitch; prospect?: Prospect })
     try {
       let c = await api.startCall({ prospect, pitch: said, mode: "test_call", testNumber: phone });
       setCall(c);
-      // The server keeps a call "calling" until Bolna's transcript is in, at most 4 minutes from the start.
-      for (let i = 0; i < 90 && c.status === "calling" && !gone.current; i++) {
+      // The server keeps a call "calling" until Bolna's transcript is in, at most 5 minutes from the start.
+      for (let i = 0; i < 110 && c.status === "calling" && !gone.current; i++) {
         await pause(3000);
         c = await api.callStatus(c.id, prospect.id).catch(() => c); // one lost poll does not end a live call
         if (!gone.current) setCall(c);

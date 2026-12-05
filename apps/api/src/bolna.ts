@@ -94,17 +94,39 @@ You have already said that the call is recorded and that notes go into their Sco
 2. Who usually buys from the business?
 3. Which other businesses do customers compare it with?
 4. Which languages do its customers speak?
-Wait for the caller to finish speaking, including brief pauses while they think. Avoid filler acknowledgments and don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. After the four answers, say thanks and tell them Scout will process their answers after the call. End there. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
+Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. After the four answers, say thanks and tell them Scout will process their answers after the call. End there. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
+
+/**
+ * Turn-taking for the two person-to-person calls (docs/voice-calls-v2.md). Real calls showed Scout starting a reply in the
+ * caller's thinking pauses and then being cut off by a single word, so: wait longer for silence before replying, need two words
+ * (Bolna's default) before Scout stops talking, and filter shop noise. `incremental_delay` is set so Bolna's default can't drift.
+ */
+function personCallTask(o: { endpointing: number; maxTokens: number; callTerminate: number; hangupAfterSilence: number }) {
+  const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid" }).agent_config.tasks[0]!;
+  const { api_tools: _tools, ...tools } = base.tools_config;
+  return {
+    ...base,
+    tools_config: {
+      ...tools,
+      llm_agent: { ...tools.llm_agent, llm_config: { ...tools.llm_agent.llm_config, max_tokens: o.maxTokens } },
+      transcriber: { ...tools.transcriber, endpointing: o.endpointing },
+    },
+    task_config: {
+      ...base.task_config,
+      call_terminate: o.callTerminate,
+      hangup_after_silence: o.hangupAfterSilence,
+      incremental_delay: 900,
+      number_of_words_for_interruption: 2,
+      noise_cancellation_level: 70,
+    },
+  };
+}
 
 /** The interview agent: same voice stack as the research agent, no tools, 3 minutes, and a webhook when the call finishes. */
 export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } = {}) {
   const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid", name: o.name ?? "Scout (onboarding interview)" });
-  const { api_tools: _tools, ...tools } = base.agent_config.tasks[0]!.tools_config;
-  const task = {
-    ...base.agent_config.tasks[0]!,
-    tools_config: { ...tools, transcriber: { ...tools.transcriber, endpointing: 700 } },
-    task_config: { ...base.agent_config.tasks[0]!.task_config, call_terminate: 180 },
-  };
+  // 1.1 s of silence ends the owner's turn: people explaining their shop pause to think mid-answer.
+  const task = personCallTask({ endpointing: 1100, maxTokens: 100, callTerminate: 180, hangupAfterSilence: 12 });
   return {
     agent_config: {
       ...base.agent_config,
@@ -137,16 +159,12 @@ How the call goes:
 4. If they are busy: ask if the {{caller_business}} team may call back later, thank them, and end the call.
 5. If they say no, or are not interested: thank them politely and end the call at once. Do not try to convince them.
 6. If they ask not to be called again: apologise, say they will not be called again, and end the call.
-Never pressure, never argue, never pretend to be a human. If asked whether you are a person, say you are an AI assistant. Keep the whole call under two minutes.`;
+Never pressure, never argue, never pretend to be a human. If asked whether you are a person, say you are an AI assistant. Keep the whole call under four minutes.`;
 
 export function outreachAgentConfig(o: { name?: string; webhookUrl?: string } = {}) {
   const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid", name: o.name ?? "Scout (B2B outreach caller)" });
-  const { api_tools: _tools, ...tools } = base.agent_config.tasks[0]!.tools_config;
-  const task = {
-    ...base.agent_config.tasks[0]!,
-    tools_config: { ...tools, transcriber: { ...tools.transcriber, endpointing: 500 } },
-    task_config: { ...base.agent_config.tasks[0]!.task_config, call_terminate: 150, hangup_after_silence: 8 },
-  };
+  // Four minutes, so the other business can ask about price, minimum order and delivery.
+  const task = personCallTask({ endpointing: 900, maxTokens: 150, callTerminate: 240, hangupAfterSilence: 10 });
   return {
     agent_config: {
       ...base.agent_config,
@@ -186,6 +204,32 @@ export async function createAgent(apiKey: string, config: object, f: typeof fetc
   const j = (await res.json().catch(() => ({}))) as { agent_id?: string; message?: string; detail?: unknown };
   if (!res.ok || !j.agent_id) throw new Error(`Bolna create agent failed (${res.status}): ${JSON.stringify(j).slice(0, 300)}`);
   return { agent_id: j.agent_id };
+}
+
+/** Reads an agent as Bolna stores it (used to keep a webhook that an update would otherwise drop). */
+export async function getAgent(apiKey: string, agentId: string, f: typeof fetch = fetch): Promise<{ agent_name?: string; webhook_url?: string | null }> {
+  const res = await f(`${BOLNA_BASE}/v2/agent/${encodeURIComponent(agentId)}`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10_000) });
+  const j = (await res.json().catch(() => null)) as { agent_name?: string; webhook_url?: string | null } | null;
+  if (!res.ok || !j) throw new Error(`Bolna agent lookup failed (${res.status}).`);
+  return j;
+}
+
+/**
+ * Updates an agent in place, so its id (and the env setting holding it) never changes. Bolna's PUT replaces the whole config;
+ * its PATCH can't change turn-taking settings, so the full config is always sent.
+ */
+export async function updateAgent(apiKey: string, agentId: string, config: object, f: typeof fetch = fetch): Promise<void> {
+  const res = await f(`${BOLNA_BASE}/v2/agent/${encodeURIComponent(agentId)}`, {
+    method: "PUT", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(config), signal: AbortSignal.timeout(15_000),
+  });
+  const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(`Bolna update agent failed (${res.status}): ${JSON.stringify(j).slice(0, 300)}`);
+}
+
+/** Keeps a webhook already set on the live agent when the new config doesn't name one: PUT would silently remove it. */
+export function keepWebhook<T extends { agent_config: object }>(config: T, live: { webhook_url?: string | null }): T {
+  if ("webhook_url" in config.agent_config || !live.webhook_url) return config;
+  return { ...config, agent_config: { ...config.agent_config, webhook_url: live.webhook_url } };
 }
 
 export async function placeCall(
