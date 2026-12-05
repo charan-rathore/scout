@@ -17,6 +17,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Changed files
         id: diff
         run: |
@@ -25,10 +28,13 @@ jobs:
           echo "files<<EOF" >> "$GITHUB_OUTPUT"; cat changed.txt >> "$GITHUB_OUTPUT"; echo "EOF" >> "$GITHUB_OUTPUT"
           LINES=$(git diff --numstat "$BASE"...HEAD -- . ':!pnpm-lock.yaml' ':!**/*.json' | awk '{s+=$1+$2} END {print s+0}')
           echo "lines=$LINES" >> "$GITHUB_OUTPUT"
-      - name: plan.md updated
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-plan-update') }}
+      - name: Check plan, contracts and committed file paths
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          ALLOW_NO_PLAN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'no-plan-update') }}
         run: |
-          grep -qx "plan.md" changed.txt || { echo "::error::Update plan.md (item status + a run-log entry) in this PR. Add the label no-plan-update only for typo-level changes."; exit 1; }
+          node --test scripts/check-pr-policy.test.mjs
+          node scripts/check-pr-policy.mjs "$PR_BASE" "$ALLOW_NO_PLAN_UPDATE"
       - name: Lean PR size
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'large-pr') }}
         run: |
@@ -36,12 +42,6 @@ jobs:
           echo "Changed lines (excluding lockfile/JSON): $L"
           if [ "$L" -gt 1500 ]; then echo "::error::$L lines changed. Split the PR, or add the large-pr label with a reason in the description."; exit 1; fi
           if [ "$L" -gt 600 ]; then echo "::warning::$L lines changed. Consider splitting."; fi
-      - name: Contract changes bump the version
-        run: |
-          if grep -q "^packages/contracts/" changed.txt; then
-            git diff ${{ github.event.pull_request.base.sha }}...HEAD -- packages/contracts/src/index.ts | grep -q '^+export const CONTRACTS_VERSION' \
-              || { echo "::error::packages/contracts changed but CONTRACTS_VERSION was not bumped."; exit 1; }
-          fi
   dependencies:
     runs-on: ubuntu-latest
     steps:

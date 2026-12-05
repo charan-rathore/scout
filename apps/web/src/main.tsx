@@ -11,6 +11,7 @@ import "@fontsource/mukta/devanagari-600.css";
 import "./styles/tokens.css";
 import { Landing } from "./landing/Landing";
 import { How } from "./landing/How";
+import { Doubts } from "./landing/Doubts";
 import "./styles/landing.css";
 import "./styles/feel.css";
 import { installFeel } from "./lib/feel";
@@ -33,6 +34,8 @@ createRoot(document.getElementById("root")!).render(
       </Suspense>
     ) : path === "/how" ? (
       <How />
+    ) : path === "/doubts" ? (
+      <Doubts />
     ) : (
       <Landing />
     )}

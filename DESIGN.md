@@ -108,6 +108,11 @@ Motion:
 - Don't let a stage that plays by itself move anything outside it. Give every state of the hero demo the same box: reserve the full sentence before it is typed, keep cards that haven't arrived in place but invisible, and stack alternative chip sets in one grid cell. Layout shift on the first screen should stay under 0.01 at 390 and 1440 px.
   <!-- 2026-12-04: measured CLS 0.13 at 390 px; the demo grew from 485 to 1,083 px and pushed "Talk to Scout" down as people reached for it. -->
 - Do lay out a board of columns as a swipe row on phones, with the next column peeking in, instead of stacking it into a tall page.
+- Don't put two buttons side by side. Each view has one button; a second action is a `.text-link`. The nav's Sign in + demo pair is the one exception. (Checked: `banned:two-button-row` in `.taste.json`.)
+  <!-- 2026-12-04: the hero and the closing each had a filled and an outlined button; "a hero with two buttons" is on the field's banned lists. -->
+- Do keep the one action on the first phone screen: on phones "Talk to Scout" sits right under the headline, before the demo.
+  <!-- 2026-12-04: at 390 px the action was about 1.5 screens down, below the demo and the paragraph; Scout's buyer is on her phone. -->
+- Don't put a small label above a heading (an eyebrow) or number cards that are not a sequence; the heading says it alone.
 
 Perception (why the rules above work):
 - People judge a page's look within about 50 ms, mostly from its visual complexity and how typical it looks for its category. Keep the first screen simple and readable, then surprise inside the demo.

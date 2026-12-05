@@ -685,7 +685,7 @@ export function Workspace() {
                   rel="noreferrer"
                   title="Open the screenshot"
                 >
-                  <img src={capture.image} alt="Your screenshot" />
+                  <img src={capture.image} alt="Your screenshot" width={56} height={56} />
                 </a>
               ) : (
                 <div className="context-thumb" aria-hidden>
