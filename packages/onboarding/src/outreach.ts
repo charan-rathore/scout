@@ -191,12 +191,18 @@ export function businessBrief(p: Pick<BusinessProfile, "name" | "category" | "of
 
 /** The answers the owner approved, as the caller reads them. Empty means: every question about terms goes to the team. */
 export function answersBrief(a?: SalesAnswers): string {
+  const prices = a?.prices ? spoken(a.prices) : "";
+  const terms = a?.terms ? spoken(a.terms) : "";
+  const faqs = (a?.faqs ?? [])
+    .map((f) => [spoken(f.question), spoken(f.answer)] as const)
+    .filter(([q, ans]) => q && ans)
+    .map(([q, ans]) => `If asked "${q}": ${ans}.`);
   const lines = [
-    a?.prices && `Prices: ${spoken(a.prices)}.`,
-    a?.terms && `Delivery, minimum order and payment: ${spoken(a.terms)}.`,
-    ...(a?.faqs ?? []).map((f) => `If asked "${spoken(f.question)}": ${spoken(f.answer)}.`),
+    prices && `Prices: ${prices}.`,
+    terms && `Delivery, minimum order and payment: ${terms}.`,
+    ...faqs,
   ].filter((l): l is string => !!l);
-  return lines.length ? clip(lines.join(" ").replace(/\.\./g, "."), 1800) : "None approved.";
+  return lines.length ? lines.join(" ").replace(/\.\./g, ".") : "None approved.";
 }
 
 /** The opening the agent says, in order. Every call says it is an AI and who it calls for, before anything else. */

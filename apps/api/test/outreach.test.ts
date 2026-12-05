@@ -121,6 +121,12 @@ describe("pitch and calls", () => {
     const res = await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch: edited, mode: "test_call", testNumber: "+919800000001" } });
     expect(res.statusCode).toBe(201);
     expect(placed[0]!.vars.approved_answers).toBe("Prices: Masala chai premix ₹320/kg, minimum 5 kg. Delivery, minimum order and payment: UPI only.");
+
+    // Clearing answers on the pitch before approving sends "None approved." instead of falling back to the profile's saved answers.
+    const cleared = { ...pitch, answers: { faqs: [] } };
+    const resCleared = await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch: cleared, mode: "test_call", testNumber: "+919800000001" } });
+    expect(resCleared.statusCode).toBe(201);
+    expect(placed[1]!.vars.approved_answers).toBe("None approved.");
   });
 
   it("places a real call only to a team test number, by day, and reads the outcome back for that workspace only", async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type OutreachLanguage, type Pitch, type Prospect, type ProspectSearch, type SalesAnswers } from "@scout/contracts";
 import { api } from "../lib/api";
+import { cleanAnswers, cleanPitch } from "../lib/outreach-pitch";
 import { play } from "../lib/sound";
 import { ScoutLoader } from "./ScoutLoader";
 import { WorkflowShell } from "./WorkflowShell";
@@ -25,24 +26,6 @@ export function areaFromAddress(address?: string, city?: string): string {
 const masked = (phone: string) => `${phone.slice(0, 3)} ••••• •${phone.slice(-4)}`;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
-/** The approved answers as Scout will use them: trimmed, half-written questions dropped, undefined when nothing is left. */
-function cleanAnswers(a?: SalesAnswers): SalesAnswers | undefined {
-  if (!a) return undefined;
-  const out: SalesAnswers = {
-    prices: a.prices?.trim() || undefined,
-    terms: a.terms?.trim() || undefined,
-    faqs: a.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })).filter((f) => f.question.length >= 3 && f.answer),
-  };
-  return out.prices || out.terms || out.faqs.length ? out : undefined;
-}
-
-/** The pitch exactly as Scout will say it: trimmed, or undefined while a required part is missing. */
-function cleanPitch(p: Pitch): Pitch | undefined {
-  const answers = cleanAnswers(p.answers);
-  const out: Pitch = { callerBusiness: p.callerBusiness.trim(), about: p.about?.trim() || undefined, offer: p.offer.trim(), nextStep: p.nextStep.trim(), language: p.language, ...(answers ? { answers } : {}) };
-  return out.callerBusiness && out.offer.length >= 3 && out.nextStep.length >= 3 ? out : undefined;
-}
 
 /** Opening lines, as the caller will say them (kept in step with the server's `openingLines`). */
 function opening(pitch: Pitch, name: string): string[] {
@@ -123,10 +106,10 @@ export function OutreachPage() {
     setStep("calls");
     setError("");
     // The owner chose to keep approved answers on the profile, so the next pitch starts with them.
-    const answers = JSON.stringify(approved.answers ?? null);
+    const answers = JSON.stringify(cleanAnswers(approved.answers) ?? null);
     if (answers !== savedAnswers.current) {
       savedAnswers.current = answers;
-      void api.editProfile({ salesAnswers: approved.answers ?? { faqs: [] } }).catch(() => setError("The calls went ahead, but your answers were not saved to your profile."));
+      void api.editProfile({ salesAnswers: cleanAnswers(approved.answers) ?? { faqs: [] } }).catch(() => setError("The calls went ahead, but your answers were not saved to your profile."));
     }
     for (const prospect of chosen) {
       if (stopped.current) return;

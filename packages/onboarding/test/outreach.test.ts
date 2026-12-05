@@ -178,6 +178,21 @@ describe("what the B2B caller knows", () => {
     expect(said).toContain("Delivery, minimum order and payment: Free delivery in HSR; UPI.");
     expect(said).toContain('If asked "Custom print?": Yes, from 2,000 boxes.');
     expect(said).not.toMatch(/[{}]/);
+    expect(answersBrief({ prices: " {{}}  ", terms: "   ", faqs: [] })).toBe("None approved.");
+
+    const full = answersBrief({
+      prices: "P".repeat(400),
+      terms: "T".repeat(400),
+      faqs: Array.from({ length: 6 }, (_, i) => ({
+        question: `Q${i + 1} ${"q".repeat(155)}`,
+        answer: `A${i + 1} ${"a".repeat(295)}`,
+      })),
+    });
+    expect(full).toContain("P".repeat(400));
+    expect(full).toContain("T".repeat(400));
+    expect(full).toContain(`Q6 ${"q".repeat(155)}`);
+    expect(full).toContain(`A6 ${"a".repeat(295)}`);
+    expect(full).not.toContain("…");
   });
   it("carries the profile's answers into the draft, and an interested business hears them", () => {
     const draft = Pitch.parse(draftPitch({ ...profile, salesAnswers: answers }));
