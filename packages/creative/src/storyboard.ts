@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
-import { quoteIndex } from "@scout/onboarding";
+import { norm, quoteIndex } from "@scout/onboarding";
 
 export class StoryboardError extends Error {}
 
@@ -10,6 +10,8 @@ export interface StoryboardInput {
   idea: string;
   /** The reel's first line, fixed by this week's move: write the rest to follow it. */
   hook?: string;
+  /** Other businesses the script must never name (the shop's rivals on its street). Context only, never content. */
+  avoid?: string[];
   business: {
     name: string;
     category?: string;
@@ -119,6 +121,16 @@ export interface BuildStoryboardOptions {
   idea?: string;
   /** This week's move hook (MOVE-02): becomes the first line of the first shot, whatever the model wrote. */
   hook?: string;
+  /**
+   * The real review the hook's words come from (STREET-03, the street report's example for the phrase). When the hook's words are in it,
+   * the hook shot keeps it as a `customer_voice` claim; otherwise the hook stays creative copy with no claim.
+   */
+  hookQuote?: string;
+  /**
+   * Businesses the script must not name: the shop's rivals (STREET-03). The model is told; a shot that still names one is sent back with
+   * the repair, and dropped if the rewrite names it too. Names shorter than 4 letters, generic words and the shop's own name are ignored.
+   */
+  avoidNames?: readonly string[];
   now?: () => Date;
   /** Ask the model once to fix lines whose claims could not be verified. Default on. */
   repair?: boolean;
@@ -175,16 +187,107 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
  * The first line is the move's hook, in the customers' own words: the model's opening is replaced, not trusted. The hook is creative
  * copy, not a claim, so the claims the model hung on the replaced line go with it (and leave the verified count).
  */
-function withHook(draft: Draft, hook: string): Draft {
+function withHook(draft: Draft, hook: string, quote?: string): Draft {
   const first = draft.shots[0]!;
-  const shots = [{ ...first, beat: "hook" as const, voiceover: hook, claims: [] }, ...draft.shots.slice(1)];
-  return { ...draft, shots, verified: draft.verified - first.claims.length };
+  // STREET-03: when the hook's words are in a real review, that review backs it. Otherwise the hook stays copy, with no claim.
+  const claims: StoryClaim[] = quote ? [{ text: clip(`Customers' own words: "${hook}"`, 300), source: "customer_voice", quote: clip(quote, 400) }] : [];
+  const shots = [{ ...first, beat: "hook" as const, voiceover: hook, claims }, ...draft.shots.slice(1)];
+  return { ...draft, shots, verified: draft.verified - first.claims.length + claims.length };
+}
+
+/**
+ * After the repair: a shot that still names a rival is dropped (its claims with it). The move's hook shot is never dropped, since the reel
+ * promised to open with it: a rival in its on-screen text loses the text, a rival in its visual gets `hookVisual` instead. A hook line that
+ * itself names a rival cannot be rewritten, so the reel is refused rather than shipped without its opening.
+ */
+function withoutRivals(draft: Draft, names: readonly string[], hookVisual?: string): Draft {
+  if (!names.length) return draft;
+  let { verified, dropped } = draft;
+  const kept: StoryShot[] = [];
+  draft.shots.forEach((s, k) => {
+    if (!namedRival(shotTexts(s), names)) return void kept.push(s);
+    if (k === 0 && hookVisual !== undefined) {
+      if (namedRival([s.voiceover], names) || namedRival([hookVisual], names)) throw new StoryboardError("This week's hook names another shop, so Scout won't put it in a reel.");
+      const { onScreenText, ...rest } = s;
+      return void kept.push({
+        ...rest,
+        ...(onScreenText && !namedRival([onScreenText], names) ? { onScreenText } : {}),
+        visual: namedRival([s.visual], names) ? hookVisual : s.visual,
+      });
+    }
+    verified -= s.claims.length;
+    dropped += s.claims.length;
+  });
+  if (kept.length < 3) throw new StoryboardError("Scout could not write this reel without naming another shop. Try again.");
+  return { ...draft, verified, dropped, shots: kept.map((s, k) => ({ ...s, n: k + 1 })) };
+}
+
+/** Are the hook's words in the review, in order? Phrases are word pairs with filler words dropped ("service ... slow"). */
+export function hookInReview(hook: string, review: string): boolean {
+  if (quoteIndex(hook, [review]) >= 0) return true;
+  const want = norm(hook).split(" ").filter(Boolean);
+  if (!want.length) return false;
+  let k = 0;
+  for (const w of norm(review).split(" ")) if (w === want[k] && ++k === want.length) return true;
+  return false;
+}
+
+const GENERIC = new Set([
+  "the", "and", "bakery", "bakers", "bakehouse", "cake", "cakes", "cafe", "café", "coffee", "tea", "house", "restaurant", "salon", "sweets",
+  "mithai", "boutique", "store", "shop", "kitchen", "food", "foods", "hotel", "dhaba", "parlour", "parlor", "studio", "corner", "point", "centre", "center",
+]);
+
+/**
+ * The names a script could use for each rival, normalised: the title before a separator ("Glen's Bakehouse - HSR Layout" ->
+ * "glen s bakehouse"), and, when two or more words are left, the same without a leading "the" or trailing generic or area words
+ * ("Kaapi Katte Café" -> "kaapi katte", "Filter House Indiranagar" -> "filter house"). A single leftover word is not used ("Nimbu Café"
+ * stays whole: "nimbu" alone is just lemon). Generic-only names, names under 4 letters and anything overlapping the shop's own name are
+ * left out. `area` is the shop's address and city, whose words count as area words.
+ */
+export function rivalNames(titles: readonly string[], ownName: string, area = ""): string[] {
+  const own = norm(ownName);
+  const areaWords = new Set(norm(area).split(" ").filter((w) => w.length > 2));
+  const out = new Set<string>();
+  const usable = (n: string) => n.replace(/\s/g, "").length >= 4 && !n.split(" ").every((w) => GENERIC.has(w)) && !(own && (own.includes(n) || n.includes(own)));
+  for (const t of titles) {
+    const core = norm(t.split(/\s[-–—|:]\s|[|,(]/)[0] ?? "");
+    if (!usable(core)) continue;
+    out.add(core);
+    const words = core.split(" ");
+    if (words[0] === "the") words.shift();
+    while (words.length > 2 && (GENERIC.has(words.at(-1)!) || areaWords.has(words.at(-1)!))) words.pop();
+    const short = words.join(" ");
+    if (words.length >= 2 && short !== core && usable(short)) out.add(short);
+  }
+  return [...out];
+}
+
+/** The first rival named in any of the texts, matched on whole words. */
+export function namedRival(texts: ReadonlyArray<string | undefined>, names: readonly string[]): string | undefined {
+  if (!names.length) return undefined;
+  const hay = ` ${texts.filter(Boolean).map((t) => norm(t!)).join(" ")} `;
+  return names.find((n) => hay.includes(` ${n} `));
+}
+
+const shotTexts = (s: StoryShot) => [s.voiceover, s.onScreenText, s.visual];
+
+/** Shots that name a rival, sent back with the repair like an unverified claim. */
+function rivalHits(draft: Draft, names: readonly string[]): Array<{ shot: number; claim: string }> {
+  return draft.shots.flatMap((s) => {
+    const name = namedRival(shotTexts(s), names);
+    return name ? [{ shot: s.n, claim: `names another business ("${name}"): rewrite the shot without naming it` }] : [];
+  });
 }
 
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
   const language = o.language ?? "en-IN";
   const hook = o.hook?.trim().slice(0, 300) || undefined;
-  const input = { ...storyboardInput(o.profile, o.view, { language, idea: o.idea }), ...(hook ? { hook } : {}) };
+  const rivals = rivalNames(o.avoidNames ?? [], o.profile.name, [o.profile.location?.address, o.profile.location?.city].filter(Boolean).join(" "));
+  const input = {
+    ...storyboardInput(o.profile, o.view, { language, idea: o.idea }),
+    ...(hook ? { hook } : {}),
+    ...(o.avoidNames?.length ? { avoid: [...new Set(o.avoidNames.map((n) => n.trim()).filter(Boolean))].slice(0, 15) } : {}),
+  };
   const ask = async (i: StoryboardInput) => {
     try {
       return await o.model.write(i);
@@ -194,27 +297,37 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   };
 
   let draft = toDraft(await ask(input), o.view, o.profile);
+  let named = rivalHits(draft, rivals);
 
   // A dropped claim leaves the line that asserted it in the script ("customers say the food is why they come back"). Ask the model once to
   // either quote the source exactly or stop asserting it; keep the better of the two drafts, and always report the counts of the one kept.
-  if (draft.dropped > 0 && o.repair !== false) {
+  // A shot that names a rival goes back the same way (STREET-03), and fewer rivals named wins over fewer claims dropped.
+  if ((draft.dropped > 0 || named.length > 0) && o.repair !== false) {
     try {
       const retry = toDraft(
         await ask({
           ...input,
-          repair: { dropped: draft.droppedClaims.slice(0, 8), previous: draft.shots.map((s) => ({ n: s.n, beat: s.beat, voiceover: s.voiceover, ...(s.onScreenText ? { onScreenText: s.onScreenText } : {}) })) },
+          repair: { dropped: [...named, ...draft.droppedClaims].slice(0, 8), previous: draft.shots.map((s) => ({ n: s.n, beat: s.beat, voiceover: s.voiceover, ...(s.onScreenText ? { onScreenText: s.onScreenText } : {}) })) },
         }),
         o.view,
         o.profile,
       );
-      if (retry.dropped < draft.dropped) draft = retry;
-      else o.onWarn?.(`storyboard repair did not reduce unverified claims (${draft.dropped} -> ${retry.dropped}); kept the first draft`);
+      const retryNamed = rivalHits(retry, rivals);
+      if (retryNamed.length < named.length || (retryNamed.length === named.length && retry.dropped < draft.dropped)) (draft = retry), (named = retryNamed);
+      else if (!rivals.length) o.onWarn?.(`storyboard repair did not reduce unverified claims (${draft.dropped} -> ${retry.dropped}); kept the first draft`);
+      else o.onWarn?.(`storyboard repair did not improve the draft (unverified ${draft.dropped} -> ${retry.dropped}, rivals named ${named.length} -> ${retryNamed.length}); kept the first draft`);
     } catch (e) {
       o.onWarn?.(`storyboard repair failed: ${(e as Error).message}`);
     }
   }
 
-  if (hook) draft = withHook(draft, hook);
+  if (hook) {
+    const quote = o.hookQuote && hookInReview(hook, o.hookQuote) ? o.hookQuote : undefined;
+    if (o.hookQuote && !quote) o.onWarn?.("the move's hook was not found in its review excerpt; kept the hook without a claim");
+    draft = withHook(draft, hook, quote);
+  }
+  // A neutral picture for the hook shot if its own visual names a rival: the product, in the shop, no names.
+  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${input.idea}, served in the shop, warm natural light`, 400) : undefined);
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,

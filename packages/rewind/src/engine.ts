@@ -4,6 +4,7 @@ import {
   RestoreOp,
   Said,
   type SaidInput,
+  type StreetReport,
   type WeeklyMove,
   type Evidence,
   type EvidenceView,
@@ -212,8 +213,13 @@ export class Rewind {
   /**
    * Keep a weekly move as a revision (MOVE-02). A project has one "This week's move" investigation: the first move creates it,
    * later moves are new revisions on its active one, so Rewind can show and restore earlier moves. No research tasks run.
+   * The street report the move came from is kept with it (STREET-03), so a reel or a later move can reuse it; `reusedStreet` says the
+   * caller took it from an earlier revision instead of paying for it again, and the summary says so.
    */
-  async recordMove(projectId: string, o: { move: WeeklyMove; category: string; said?: SaidInput; idempotencyKey?: string }): Promise<CommitResult> {
+  async recordMove(
+    projectId: string,
+    o: { move: WeeklyMove; category: string; said?: SaidInput; idempotencyKey?: string; street?: { query: string; report: StreetReport }; reusedStreet?: boolean },
+  ): Promise<CommitResult> {
     const again = await this.replayed(projectId, o.idempotencyKey);
     if (again) return again;
     const at = this.stamp();
@@ -227,13 +233,15 @@ export class Rewind {
       exclude: [],
     });
     const summary = [`This week's move: ${o.move.promote.what}`];
+    if (o.street && o.reusedStreet) summary.push(`Street research reused from ${o.street.report.generatedAt.slice(0, 16).replace("T", " ")} UTC: no new provider calls`);
+    const street = o.street ? { street: { query: o.street.query.slice(0, 500), report: o.street.report } } : {};
     const existing = (await this.store.listInvestigations(projectId)).find((i) => i.title === MOVE_TITLE);
     if (!existing) {
       const investigation: Investigation = { id: this.newId("inv"), projectId, title: MOVE_TITLE, activeRevision: 1, createdAt: at, updatedAt: at };
       const revision: Revision = {
         investigationId: investigation.id, number: 1, parentNumber: null, scope,
         operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
-        ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move,
+        ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move, ...street,
       };
       await this.store.createInvestigation(investigation, revision);
       return { investigation, revision, replayed: false };
@@ -243,7 +251,7 @@ export class Rewind {
     const revision: Revision = {
       investigationId: existing.id, number: await this.nextNumber(existing.id), parentNumber: baseRev.number, scope,
       operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
-      ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move,
+      ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move, ...street,
     };
     try {
       await this.store.commitRevision(projectId, baseRev.number, revision, at);

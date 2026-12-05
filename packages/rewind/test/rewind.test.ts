@@ -412,6 +412,28 @@ describe.each(stores)("weekly moves kept as revisions (MOVE-02) on %s", (_name, 
     expect(v.revision.plan).toEqual([]);
   });
 
+  it("keeps the street report the move came from, and says when a move reused it (STREET-03)", async () => {
+    const rw = new Rewind(await make());
+    const report = {
+      id: "sr_1", mode: "replay" as const, generatedAt: "2026-12-05T10:00:00.000Z", search: "Cafe in Indiranagar, Bengaluru",
+      shop: { title: "Masala & Co. Café" }, rivals: [{ title: "Kaapi Katte Café", rank: 1 }],
+      phrases: [{ phrase: "filter coffee", reviews: 3, tone: "praise" as const, example: "The filter coffee was perfect." }],
+      findings: [], spoken: "", reviewsRead: 5, cost: { microUsd: 2000, calls: 4 }, notes: [],
+    };
+    const street = { query: "Masala & Co. Café, Indiranagar", report };
+    const a = await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", street });
+    await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", street, reusedStreet: true });
+    const v = await rw.view(P, a.investigation.id);
+    expect(v.revision.street).toEqual(street);
+    expect((await rw.view(P, a.investigation.id, 1)).revision.street).toEqual(street);
+    expect(v.revisions.map((r) => r.summary)).toEqual([
+      ["This week's move: filter coffee"],
+      ["This week's move: filter coffee", "Street research reused from 2026-12-05 10:00 UTC: no new provider calls"],
+    ]);
+    const plain = await rw.recordMove("proj_plain", { move: move("x"), category: "cafe" });
+    expect((await rw.view("proj_plain", plain.investigation.id)).revision.street).toBeUndefined();
+  });
+
   it("replays an idempotent request and keeps projects apart", async () => {
     const rw = new Rewind(await make());
     const a = await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", idempotencyKey: "mv-1" });

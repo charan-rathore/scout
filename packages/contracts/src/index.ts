@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.14.0";
+export const CONTRACTS_VERSION = "0.15.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -241,6 +241,11 @@ export const Revision = z.object({
   said: Said.optional(),
   /** The weekly move this revision recorded (added in 0.13.0, MOVE-02). Present only on `weekly_move` revisions. */
   move: z.lazy(() => WeeklyMove).optional(),
+  /**
+   * The street report the move was built from, and the words it was looked up by (added in 0.15.0, STREET-03). A reel or a later move
+   * for the same shop reuses it instead of paying for the same research again. Present only on `weekly_move` revisions made since 0.15.0.
+   */
+  street: z.lazy(() => z.object({ query: z.string().max(500), report: StreetReport })).optional(),
 });
 export type Revision = z.infer<typeof Revision>;
 
@@ -703,7 +708,10 @@ export type StoryBeat = z.infer<typeof StoryBeat>;
 export const StoryClaim = z.object({
   text: z.string().min(1).max(300),
   source: z.enum(["evidence", "customer_voice"]),
-  /** For `evidence`: the card the quote comes from. For `customer_voice`: absent (the quote is one of the profile's verified review quotes). */
+  /**
+   * For `evidence`: the card the quote comes from. For `customer_voice`: absent (the quote is one of the profile's verified review quotes,
+   * or, since 0.15.0, a review excerpt from the shop's own street report when the hook comes from this week's move).
+   */
   evidenceId: Id.optional(),
   quote: z.string().min(1).max(400),
 });
