@@ -207,7 +207,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return readProject(req);
   };
 
-  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/phone/ask", "/v1/auth/session",
+  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
     "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;

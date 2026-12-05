@@ -57,3 +57,22 @@ describe("Gali Report API (STREET-01)", () => {
     expect(res.statusCode).toBe(503);
   });
 });
+
+describe("weekly move API (GROW-01)", () => {
+  it("answers 'what should I promote this week' signed out, reusing the cached street report", async () => {
+    const app = await make();
+    const first = await app.inject({ method: "POST", url: "/v1/weekly-move", payload: { query: "Masala & Co. Café, Indiranagar", today: "2026-12-05" } });
+    expect(first.statusCode).toBe(201);
+    const { report, move } = first.json();
+    expect(move).toMatchObject({ reportId: report.id, promote: { hook: "filter coffee" }, occasion: { name: "Christmas" } });
+
+    const report2 = await ask(app, "Masala & Co. Café, Indiranagar");
+    expect(report2.headers["x-scout-cache"]).toBe("hit");
+    expect(report2.json().id).toBe(report.id);
+  });
+
+  it("rejects a malformed date", async () => {
+    const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move", payload: { query: "Masala & Co. Café", today: "5 Dec" } });
+    expect(res.statusCode).toBe(400);
+  });
+});
