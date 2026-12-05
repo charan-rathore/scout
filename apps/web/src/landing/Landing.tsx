@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
+import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
@@ -133,6 +134,8 @@ export function Landing() {
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
           </div>
         </section>
+
+        <WeeklyMove />
 
         <Sayings />
 
