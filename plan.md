@@ -560,6 +560,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.15.0: the street report kept with the move (STREET-03)
+
+- Contracts only, ahead of STREET-03 as `AGENTS.md` asks. Additive: `Revision.street` (`{ query, report: StreetReport }`) on `weekly_move` revisions, so the reel and a later move reuse the street research instead of calling Treg again. `StoryClaim`'s `customer_voice` note now also covers a review excerpt from the shop's own street report (the reel's hook). No route or behaviour changes here.
+- Verified: `pnpm typecheck`; revisions without `street` still parse, a revision with one round-trips.
+
 ### 2026-12-05 (evening) · Charan (Instinct agent) · README: Contributors section removed
 
 - **Changed:** removed the Contributors table from the README "Team" section, at the owner's request. `scripts/contributors.mjs` and its test stay (they only rewrite a README block that no longer exists); removing them also means editing `.github/workflows/pr-hygiene.yml`, which needs a separate change.
