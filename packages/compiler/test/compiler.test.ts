@@ -62,6 +62,49 @@ describe("model guard", () => {
   });
 });
 
+describe("weekly move intent (MOVE-02)", () => {
+  it("rules catch the spoken ask in Hinglish, English and Devanagari", () => {
+    expect(compileRules("Iss hafte kya promote karu?").operation).toBe("weekly_move");
+    expect(compileRules("What should I promote this week for my salon?").operation).toBe("weekly_move");
+    expect(compileRules("इस हफ़्ते क्या बढ़ाना चाहिए?").operation).toBe("weekly_move");
+  });
+
+  it("needs a promote cue and a week cue together", () => {
+    expect(compileRules("Promote the reel").operation).not.toBe("weekly_move");
+    expect(compileRules("Is hafte ke ads dikhao").operation).not.toBe("weekly_move");
+    expect(compileRules("find more like this", { capture: { id: "cap_1", title: "t", selectedText: "s" } }).operation).not.toBe("weekly_move");
+  });
+
+  it("a model may not invent the weekly move", async () => {
+    const keen: IntentModel = { name: "keen", propose: async () => ({ operation: "weekly_move" }) };
+    const r = await compile("Show me shampoo ads under ₹500", {}, keen);
+    expect(r.op.operation).toBe("create_investigation");
+    expect(r.source).toBe("rules");
+  });
+
+  it("a model may not turn the weekly move into something else", async () => {
+    const off: IntentModel = {
+      name: "off",
+      propose: async () => ({
+        operation: "create_investigation",
+        scope: { objective: "x", category: "sunscreen", topics: [], brandOrigin: "any", currency: "INR", exclude: [], market: "IN" },
+        requestedTasks: ["comparable_ads"],
+      }),
+    };
+    const r = await compile("Iss hafte kya promote karu?", {}, off);
+    expect(r.op.operation).toBe("weekly_move");
+    expect(r.source).toBe("model+guard");
+  });
+
+  it("agreement is still the rules' op", async () => {
+    const same: IntentModel = { name: "same", propose: async () => ({ operation: "weekly_move" }) };
+    const r = await compile("iss hafte kya promote karein", {}, same);
+    expect(r.op.operation).toBe("weekly_move");
+    expect(r.source).toBe("model+guard");
+    expect(r.repairs).toEqual([]);
+  });
+});
+
 describe("speech normalisation (Hindi / Devanagari)", () => {
   it("leaves English and Roman Hinglish untouched", () => {
     for (const s of ["only show things under 1.5k", "500 rupees se kam wale products dikhao", ""]) expect(normalizeSpeech(s)).toBe(s);

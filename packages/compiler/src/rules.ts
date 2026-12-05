@@ -31,6 +31,8 @@ export interface Extracted {
   revisionCue: boolean;
   /** The user said to keep something ("keep", "rehne do", "mat badlo"). Gates any model-proposed `preserve`. */
   keepCue: boolean;
+  /** The weekly-move ask: "iss hafte kya promote karu?" (MOVE-02). Not an investigation. */
+  weeklyMove: boolean;
 }
 
 /**
@@ -131,11 +133,16 @@ function captureSubject(c: { title?: string; selectedText?: string }): string | 
   return extract(text).category ?? subjectFrom(normalizeSpeech(c.title ?? ""));
 }
 
+/** Selling ask: "promote", Hinglish "badhana/badhao", Devanagari equivalents (nukta already folded by normalisation). */
+const PROMOTE_CUE = /\b(promote|promotion|badhana|badhna|badhao)\b|बढाना|बढाओ|बढाएं|प्रमोट/iu;
+/** This-week cue: "this week", "iss hafte", "agle hafte", Devanagari हफ्ते/सप्ताह. */
+const WEEK_CUE = /\b(this\s+week|is+\s*hafte|agle\s+hafte)\b|हफ्ते|हफ्ता|सप्ताह/iu;
+
 /** Pull every explicit constraint out of an English / Hindi / Hinglish instruction. */
 export function extract(text: string): Extracted {
   // Devanagari / Hindi number words → Roman Hinglish tokens; English input passes through untouched.
   const t = ` ${normalizeSpeech(text).replace(/\s+/g, " ").trim()} `;
-  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, refersToCapture: false, revisionCue: false, keepCue: false };
+  const out: Extracted = { topics: [], exclude: [], tasks: [], preserve: [], deictic: false, refersToCapture: false, revisionCue: false, keepCue: false, weeklyMove: false };
 
   // ---- price
   const maxRe = [
@@ -228,6 +235,10 @@ export function extract(text: string): Extracted {
     /\b(?:this|that|yeh|ye|isi|iss)\s*[.?!]*\s*$/i.test(t);
   if (!out.category) out.subject = subjectFrom(t);
   out.revisionCue = /\b(actually|instead|focus|only|now|also|change|switch|narrow|but|balki|sirf|ab)\b/i.test(t);
+  // "Iss hafte kya promote karu?" asks for this week's move (MOVE-02), not an investigation. It needs a promote cue
+  // and a week cue together: either alone stays an ordinary instruction ("promote the reel" has no week, "is hafte ke
+  // ads" asks nothing about promoting).
+  out.weeklyMove = PROMOTE_CUE.test(t) && WEEK_CUE.test(t);
   out.exclude = [...new Set(out.exclude)];
   out.tasks = [...new Set(out.tasks)];
   return out;
@@ -263,6 +274,10 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
       options: [`Under ₹${x.priceMax}`, `Above ₹${x.priceMin}`],
     });
   }
+
+  // The weekly-move ask routes to the move, not to an investigation (MOVE-02). Deterministic: a model may propose it
+  // only when the rules heard it too, and may never turn it into something else.
+  if (x.weeklyMove) return ResearchOp.parse({ operation: "weekly_move" });
 
   if (x.exportFormat && cur) {
     return ResearchOp.parse({ operation: "export_investigation", revision: cur.revision, format: x.exportFormat });

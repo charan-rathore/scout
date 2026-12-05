@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.10.0";
+export const CONTRACTS_VERSION = "0.11.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -126,14 +126,21 @@ export const ClarifyOp = z.object({
   options: z.array(z.string()).max(4).default([]),
 });
 
+/** "Iss hafte kya promote karu?": the ask for this week's move, not an investigation. No arguments: the shop's profile and street decide. */
+export const WeeklyMoveOp = z.object({
+  operation: z.literal("weekly_move"),
+});
+
 export const ResearchOp = z.discriminatedUnion("operation", [
   CreateInvestigationOp,
   ReviseOp,
   RestoreOp,
   ExportOp,
   ClarifyOp,
+  WeeklyMoveOp,
 ]);
 export type ResearchOp = z.infer<typeof ResearchOp>;
+export type WeeklyMoveOp = z.infer<typeof WeeklyMoveOp>;
 export type CreateInvestigationOp = z.infer<typeof CreateInvestigationOp>;
 export type ReviseOp = z.infer<typeof ReviseOp>;
 export type RestoreOp = z.infer<typeof RestoreOp>;
