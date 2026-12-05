@@ -215,6 +215,15 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PROV-07 | P0 | respect discussion research market | ChatGPT | | review | Regression tests included; CI pending |
 | ONB-10 | P0 | reject invented price bounds | ChatGPT | | review | Regression tests included; CI pending |
 
+### Finale: the street, the reel, the hand-off (owner request 2026-12-05; review and plan in the team doc "Scout finale: product review, moat and the plan to win")
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | review | Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
+| STREET-02 | **P0** | Gali Report on the landing page: paste a Maps link or name, Scout speaks the findings (Bulbul), evidence list beside it | | STREET-01 | todo | Works signed out; spoken text is `report.spoken` only; every finding shows its sources; replay label visible; screenshots at 1440 and 390 px |
+| STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | | STREET-01 | todo | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision |
+| WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | | | todo | No WhatsApp Business API sends without approval; link opens on Android and iOS |
+| BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
+
 ### Phase 1: contracts and demo scenario
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -545,6 +554,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 · Claude (Opus 5.5) · Finale review and the Gali Report backend (STREET-01)
+
+- **Review:** compared Scout with the visible Build for Bharat field (66 public small-business repos: 34 ledgers, 1 demand-generation product, Scout), ETHGlobal Mumbai's 8 finalists and other recent winners, Treg's new Local Business API (2 Dec), stack updates and recent papers. Recommendation: narrow V2 for the finale; re-aim the Treg discovery spike at the owner's own street; cut admin CRM, outbound calling, mobile, MCP and Halo training until after 13 Dec. Full write-up in the team doc; new finale backlog above (STREET, WA, BENCH).
+- **Changed:** contracts 0.8.0 (`StreetReportInput`, `StreetPlace`, `StreetPhrase`, `StreetFinding`, `StreetReport`; additive, own commit). `packages/onboarding`: `adsSearch` on the Treg and replay tools (same `anyapi.facebook.ads_search` endpoint research verified on 30 Nov), `findListing` extracted from `buildProfile` unchanged in behaviour, new `street.ts` (`buildStreetReport`, `customerPhrases`, `areaOf`, `streetSearch`). API: `POST /v1/street-report`, public, per-visitor limited, cached 30 minutes. Sample fixture gains an invented street and advertisers, labelled synthetic.
+- **Verified:** `pnpm check` (typecheck, 531 tests, web build) passes. Tests cover: phrases counted once per review and never from one review; complaints marked by rating; ads credited only to a matching page name; the spoken summary contains only numbers from findings; a name Maps does not return is refused, not guessed; reviews or ads failing still yields a report that says so; cache hit does not spend again; rate limit and budget errors.
+- **Not verified:** any live Treg call for this feature (no token here); Indian coverage of Treg's local data; the Hinglish wording read aloud by Bulbul; the UI (STREET-02 is next).
 ### 2026-12-05 · Claude (Sonnet 5.5) · Scout 2.0 backlog reconciled into §8; Halo not pursued
 
 - Owner decision: skip the Halo competition track and focus on the 13 Dec finale. V2-GYM-01, V2-EVAL-01 and V2-TRAIN-01 to V2-TRAIN-03 are recorded as not pursued. The finale benchmark remains BENCH-01 (PR #117).

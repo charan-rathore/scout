@@ -127,6 +127,33 @@ function readWebsiteContacts(markdown: string, sourceUrl: string): WebsiteContac
   return { sourceUrl, emails: [...emails].slice(0, 5), phones: [...phones].slice(0, 5) };
 }
 
+/**
+ * The one listing a Maps link names: by place id or cid when it has one, otherwise by a matching name. Never "the first result".
+ * A link that identifies a place (place id or cid) must get exactly that place: never fall back to "the first result", which can be
+ * another branch or a similarly named business. A link that only has a name must match by name.
+ */
+export async function findListing(
+  tools: Pick<OnboardingTools, "mapsSearch">,
+  m: Extract<ProfileLink, { kind: "maps" }>,
+): Promise<{ place: PlaceRow; found: { places: PlaceRow[]; callId?: string; costMicro: number } }> {
+  if (!m.name && !m.placeId && !m.cid) throw new LinkError("Could not read the place's name from that Google Maps link. Open the listing in Google Maps, tap Share, and paste that link.");
+  const found = await tools.mapsSearch(m.name ?? m.placeId ?? m.cid!);
+  const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
+  const hasId = Boolean(m.placeId || m.cid);
+  const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;
+  const hit = byId ?? byName;
+  if (!hit) {
+    throw new LinkError(
+      !found.places.length
+        ? "Google Maps returned no business for that link."
+        : hasId
+          ? "Google Maps did not return the business that link points to. Paste the business's website instead."
+          : "The listings Google Maps returned do not match the name in that link. Paste the business's website instead.",
+    );
+  }
+  return { place: hit, found };
+}
+
 export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusinessProfile> {
   const now = o.now ?? (() => new Date());
   const at = () => now().toISOString();
@@ -151,26 +178,9 @@ export async function buildProfile(o: BuildProfileOptions): Promise<StoredBusine
     if (m.short) throw new LinkError("Could not read that Google Maps link.");
     return m;
   };
-  /** The one listing a Maps link names: by place id or cid when it has one, otherwise by a matching name. Never "the first result". */
   const findPlace = async (m: MapsLink): Promise<PlaceRow> => {
-    if (!m.name && !m.placeId && !m.cid) throw new LinkError("Could not read the place's name from that Google Maps link. Open the listing in Google Maps, tap Share, and paste that link.");
-    const found = await o.tools.mapsSearch(m.name ?? m.placeId ?? m.cid!);
+    const { place: hit, found } = await findListing(o.tools, m);
     track("maps", m.url, found);
-    // A link that identifies a place (place id or cid) must get exactly that place: never fall back to "the first result", which can be
-    // another branch or a similarly named business. A link that only has a name must match by name.
-    const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
-    const hasId = Boolean(m.placeId || m.cid);
-    const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;
-    const hit = byId ?? byName;
-    if (!hit) {
-      throw new LinkError(
-        !found.places.length
-          ? "Google Maps returned no business for that link."
-          : hasId
-            ? "Google Maps did not return the business that link points to. Paste the business's website instead."
-            : "The listings Google Maps returned do not match the name in that link. Paste the business's website instead.",
-      );
-    }
     return hit;
   };
   const pinned = link.kind === "website" && o.mapsLink?.trim() ? await readMaps(o.mapsLink) : undefined;
