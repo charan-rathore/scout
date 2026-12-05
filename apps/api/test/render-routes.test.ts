@@ -7,6 +7,7 @@ import { buildApp, MemoryCaptures } from "../src/app.js";
 import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
 import { RenderError, type RenderInput, type RenderResult } from "../src/render.js";
 import { MemoryRenders, SqlRenders } from "../src/renders.js";
+import { readReelLink, signReelLink } from "../src/render-routes.js";
 import { MemoryStoryboardImages } from "../src/storyboard-images.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
 
@@ -251,6 +252,69 @@ describe("rendering an approved storyboard", () => {
     }
   });
 
+});
+
+describe("sending a finished reel on WhatsApp (WA-01)", () => {
+  const signing: ObjectStore = Object.assign(new MemoryObjectStore(), {
+    signedUrl: async (key: string, ttl: number) => `https://r2.example/${key}?ttl=${ttl}`,
+  });
+  const finishedReel = async (objects?: ObjectStore) => {
+    const { app } = await make({ render: { ...(objects ? { objects } : {}), shareKey: "test-share-key" } });
+    await post(app, "/approve");
+    const id = (await post(app, "/render")).json().job.id as string;
+    await settled(app, id);
+    return { app, id };
+  };
+
+  it("signs a 7-day link that opens without signing in and redirects to a fresh short-lived video link", async () => {
+    const { app, id } = await finishedReel(signing);
+    try {
+      const shared = await post(app, `/render/${id}/share`);
+      expect(shared.statusCode).toBe(200);
+      const { path, expiresAt } = shared.json();
+      expect(path).toMatch(/^\/v1\/reels\?t=[\w-]+\.[\w-]+$/);
+      expect(Date.parse(expiresAt) - Date.now()).toBeGreaterThan(6.9 * 24 * 3600_000);
+      const opened = await app.inject({ url: path }); // no workspace header: opened from WhatsApp
+      expect(opened.statusCode).toBe(302);
+      expect(opened.headers.location).toBe(`https://r2.example/reels/project-a/sb-1/${id}/reel.mp4?ttl=600`);
+      expect(opened.headers["cache-control"]).toBe("private, no-store");
+      expect(opened.headers["referrer-policy"]).toBe("no-referrer");
+      expect((await post(app, `/render/${id}/share`, B)).statusCode).toBe(404); // another workspace cannot mint a link
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("refuses a forged, re-pointed or expired link", async () => {
+    const { app, id } = await finishedReel(signing);
+    try {
+      const token = (await post(app, `/render/${id}/share`)).json().path.split("?t=").pop() as string;
+      const [body, mac] = token.split(".");
+      const otherBody = Buffer.from(JSON.stringify(["project-b", id, Math.floor(Date.now() / 1000) + 3600])).toString("base64url");
+      const past = signReelLink("test-share-key", "project-a", id, Math.floor(Date.now() / 1000) - 1);
+      for (const bad of [`${otherBody}.${mac}`, `${body}.${mac!.slice(1)}x`, signReelLink("wrong-key", "project-a", id, 4e9), past, "nonsense", `${token}.extra`]) {
+        const res = await app.inject({ url: `/v1/reels?t=${encodeURIComponent(bad)}` });
+        expect(res.statusCode).toBe(404);
+        expect(res.json().error.message).toMatch(/expired or doesn’t exist/);
+      }
+      expect(readReelLink("test-share-key", token)).toEqual({ projectId: "project-a", jobId: id });
+      expect(readReelLink("test-share-key", token, Date.now() + 8 * 24 * 3600_000)).toBeNull();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("sends the video itself when the store cannot sign links", async () => {
+    const { app, id } = await finishedReel();
+    try {
+      const opened = await app.inject({ url: (await post(app, `/render/${id}/share`)).json().path });
+      expect(opened.statusCode).toBe(200);
+      expect(opened.headers["content-type"]).toBe("video/mp4");
+      expect(opened.rawPayload.toString()).toContain("ftypmp42");
+    } finally {
+      await app.close();
+    }
+  });
 });
 
 describe("render jobs in SQL", () => {
