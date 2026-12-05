@@ -22,6 +22,8 @@ export interface Proposed {
   languages?: string[];
   competitors?: string[];
   customerVoice?: ProposedVoiceTheme[];
+  /** Who the business sells to, if the text makes it clear. */
+  market?: "b2c" | "b2b" | "both";
 }
 export interface Sanitised {
   value: Proposed;
@@ -61,6 +63,9 @@ export function sanitiseProposal(raw: unknown): Sanitised {
   take("offerings", texts(raw.offerings, 80, 10));
   take("languages", texts(raw.languages, 30, 6));
   take("competitors", texts(raw.competitors, 80, 10));
+
+  const market = typeof raw.market === "string" ? raw.market.trim().toLowerCase() : undefined;
+  take("market", market === "b2c" || market === "b2b" || market === "both" ? market : undefined);
 
   if (isRecord(raw.priceRange)) {
     let min = amount(raw.priceRange.min);

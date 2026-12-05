@@ -14,6 +14,10 @@ export interface PlaceRow {
   /** The business's own site, when the listing has one (never a Google or aggregator URL). */
   website?: string;
   domain?: string;
+  /** The business phone published on the listing, E.164 (`+919876543210`). */
+  phone?: string;
+  lat?: number;
+  lng?: number;
 }
 /** A review with text. The reviewer's name and profile are deliberately dropped: they are not needed and are personal data. */
 export interface Review {
@@ -91,6 +95,16 @@ export interface TregToolsOptions {
 const GOOGLE_OR_AGGREGATOR = /(^|\.)(google\.[a-z.]+|goo\.gl|facebook\.com|instagram\.com|justdial\.com|zomato\.com|swiggy\.com|tripadvisor\.[a-z.]+)$/i;
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object") : []);
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** A published business phone as E.164, or undefined. Indian 10-digit numbers get +91; anything else must already carry a country code. */
+export function e164(raw: unknown): string | undefined {
+  const s = str(raw);
+  if (!s) return undefined;
+  const digits = s.replace(/[^\d+]/g, "");
+  const out = digits.startsWith("+") ? digits : /^0?[6-9]\d{9}$/.test(digits) ? `+91${digits.replace(/^0/, "")}` : /^91[6-9]\d{9}$/.test(digits) ? `+${digits}` : undefined;
+  return out && /^\+[1-9]\d{7,14}$/.test(out) ? out : undefined;
+}
 
 export function createTregTools(opts: TregToolsOptions): OnboardingTools {
   const base = (opts.baseUrl ?? "https://treg.to").replace(/\/$/, "");
@@ -145,6 +159,9 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
             cid: str(p.cid),
             domain,
             website: url && domain && !GOOGLE_OR_AGGREGATOR.test(domain) ? url : undefined,
+            phone: e164(p.phone),
+            lat: num(p.latitude),
+            lng: num(p.longitude),
           },
         ];
       });
