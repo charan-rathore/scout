@@ -558,6 +558,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part A: calmer turn-taking, 4-minute B2B call
+
+- Plan, evidence and the owner's decisions are in `docs/voice-calls-v2.md` (onboarding cutting in happened on a phone call; update the existing onboarding agent; approved prices and answers live on the profile; B2B calls may run up to 4 minutes).
+- Evidence: the last five onboarding call records on Bolna show Scout replying in the owner's thinking pauses ("ठीक है।") and then being cut off mid-word ("नोट कर", "माफ़ कीजिए,"). The live agents used 0.7 s / 0.5 s endpointing and `number_of_words_for_interruption: 1`, with noise cancellation off.
+- Both person-to-person agents now share one turn-taking setup in `bolna.ts`: endpointing 1100 ms (onboarding) / 900 ms (B2B), interruption after 2 words, `noise_cancellation_level` 70, `incremental_delay` 900. Onboarding replies: max 100 tokens, at most two short sentences, no bare acknowledgements. B2B: `call_terminate` 240 s, `hangup_after_silence` 10 s; the API keeps a call pending up to 5 minutes and the panel polls that long.
+- Both agent scripts gain `--update <agent id>` (Bolna `PUT /v2/agent/{id}`, full config, keeps an existing webhook). Both live agents were updated in place and read back from Bolna with the new values; ids unchanged.
+- Verified: outreach and interview API tests (29, two changed, one new); repo typecheck clean; script dry runs.
+- Not verified: a real call after the update. Next: place one onboarding and one B2B test call and compare with the transcripts above.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Hear the B2B call on your own phone (V2-B2B-01)
 
 - `/app/outreach` has a "Hear it on your phone" panel beside the steps (after them below 1100 px). Once a pitch exists, the owner enters a phone and Scout rings it with the pitch as it reads now, playing the call to the first business picked, so they hear the agent before approving. A clock runs while the call is live; then the outcome, a one-line summary and the transcript ("Scout" / "You"). It replaces the collapsed box that only appeared after the simulated calls. Sticky on wide screens, capped to the screen height so a long transcript scrolls inside it.
