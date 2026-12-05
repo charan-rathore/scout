@@ -560,6 +560,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Charan (Instinct agent) · README: Contributors section removed
+
+- **Changed:** removed the Contributors table from the README "Team" section, at the owner's request. `scripts/contributors.mjs` and its test stay (they only rewrite a README block that no longer exists); removing them also means editing `.github/workflows/pr-hygiene.yml`, which needs a separate change.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Status refresh and the B2B agent on part C
 
 - **Live agent:** the B2B outreach agent (`90ab28d4-…`) got part C's prompt with `bolna-outreach-agent.ts --update` after #132 was deployed (Vercel, `cda47be`). Read back from Bolna at 18:23 IST: `{{business_brief}}` and `{{approved_answers}}` in the prompt; `call_terminate` 240, `hangup_after_silence` 10, endpointing 900 ms, interruption after 2 words, noise cancellation 70 unchanged; id unchanged; no call placed. Bolna's records show no onboarding or B2B call since the part A update (last ones 15:37 and 16:17 IST), so neither change has been heard on a real call yet.
