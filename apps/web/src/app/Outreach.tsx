@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type OutreachLanguage, type Pitch, type Prospect, type ProspectSearch } from "@scout/contracts";
+import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type OutreachLanguage, type Pitch, type Prospect, type ProspectSearch, type SalesAnswers } from "@scout/contracts";
 import { api } from "../lib/api";
 import { play } from "../lib/sound";
 import { ScoutLoader } from "./ScoutLoader";
@@ -26,9 +26,21 @@ const masked = (phone: string) => `${phone.slice(0, 3)} ••••• •${pho
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+/** The approved answers as Scout will use them: trimmed, half-written questions dropped, undefined when nothing is left. */
+function cleanAnswers(a?: SalesAnswers): SalesAnswers | undefined {
+  if (!a) return undefined;
+  const out: SalesAnswers = {
+    prices: a.prices?.trim() || undefined,
+    terms: a.terms?.trim() || undefined,
+    faqs: a.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })).filter((f) => f.question.length >= 3 && f.answer),
+  };
+  return out.prices || out.terms || out.faqs.length ? out : undefined;
+}
+
 /** The pitch exactly as Scout will say it: trimmed, or undefined while a required part is missing. */
 function cleanPitch(p: Pitch): Pitch | undefined {
-  const out: Pitch = { callerBusiness: p.callerBusiness.trim(), about: p.about?.trim() || undefined, offer: p.offer.trim(), nextStep: p.nextStep.trim(), language: p.language };
+  const answers = cleanAnswers(p.answers);
+  const out: Pitch = { callerBusiness: p.callerBusiness.trim(), about: p.about?.trim() || undefined, offer: p.offer.trim(), nextStep: p.nextStep.trim(), language: p.language, ...(answers ? { answers } : {}) };
   return out.callerBusiness && out.offer.length >= 3 && out.nextStep.length >= 3 ? out : undefined;
 }
 
@@ -49,6 +61,8 @@ export function OutreachPage() {
   const [pitch, setPitch] = useState<Pitch>();
   const [calls, setCalls] = useState<Record<string, OutreachCall | "ringing">>({});
   const stopped = useRef(false);
+  /** The approved answers as last saved on the profile (JSON), so approving saves only a change. */
+  const savedAnswers = useRef("null");
 
   useEffect(() => {
     stopped.current = false; // StrictMode mounts twice in development; the first clean-up must not stop the calls
@@ -88,7 +102,9 @@ export function OutreachPage() {
     setBusy(true);
     setError("");
     try {
-      setPitch(pitch ?? (await api.draftPitch("hi-IN")));
+      const draft = pitch ?? (await api.draftPitch("hi-IN"));
+      if (!pitch) savedAnswers.current = JSON.stringify(cleanAnswers(draft.answers) ?? null);
+      setPitch(draft);
       setStep("pitch");
     } catch (e) {
       setError((e as Error).message);
@@ -106,6 +122,12 @@ export function OutreachPage() {
     setPitch(approved);
     setStep("calls");
     setError("");
+    // The owner chose to keep approved answers on the profile, so the next pitch starts with them.
+    const answers = JSON.stringify(approved.answers ?? null);
+    if (answers !== savedAnswers.current) {
+      savedAnswers.current = answers;
+      void api.editProfile({ salesAnswers: approved.answers ?? { faqs: [] } }).catch(() => setError("The calls went ahead, but your answers were not saved to your profile."));
+    }
     for (const prospect of chosen) {
       if (stopped.current) return;
       setCalls((c) => ({ ...c, [prospect.id]: "ringing" }));
@@ -122,6 +144,10 @@ export function OutreachPage() {
   }
 
   const setLanguage = (language: OutreachLanguage) => pitch && setPitch({ ...pitch, language });
+  const answers: SalesAnswers = pitch?.answers ?? { faqs: [] };
+  const setAnswers = (next: Partial<SalesAnswers>) => pitch && setPitch({ ...pitch, answers: { ...answers, ...next } });
+  const setFaq = (i: number, field: "question" | "answer", value: string) =>
+    setAnswers({ faqs: answers.faqs.map((f, j) => (j === i ? { ...f, [field]: value } : f)) });
   const edit = (field: "callerBusiness" | "about" | "offer" | "nextStep") => (e: { target: { value: string } }) =>
     pitch && setPitch({ ...pitch, [field]: e.target.value });
 
@@ -227,6 +253,24 @@ export function OutreachPage() {
                     <label className="creative-field"><span>About you, in one line</span><input name="about" value={pitch.about ?? ""} onChange={edit("about")} maxLength={200} /></label>
                     <label className="creative-field"><span>Your offer</span><textarea name="offer" rows={2} value={pitch.offer} onChange={edit("offer")} maxLength={200} required /></label>
                     <label className="creative-field"><span>If they are interested</span><input name="nextStep" value={pitch.nextStep} onChange={edit("nextStep")} maxLength={200} required /></label>
+                    <fieldset className="ox-answers">
+                      <legend>When they ask</legend>
+                      <p className="ox-note">Scout says a price or term only if it is written here. For anything else it says your team will confirm. Saved to your profile when you approve.</p>
+                      <label className="creative-field"><span>Prices you’re OK to share</span><textarea name="prices" rows={2} value={answers.prices ?? ""} onChange={(e) => setAnswers({ prices: e.target.value })} maxLength={400} placeholder="Filter coffee ₹450 a kg, minimum 5 kg" /></label>
+                      <label className="creative-field"><span>Delivery, minimum order and payment</span><textarea name="terms" rows={2} value={answers.terms ?? ""} onChange={(e) => setAnswers({ terms: e.target.value })} maxLength={400} placeholder="Free delivery within 5 km. UPI, or 15 days’ credit after the first order." /></label>
+                      {answers.faqs.map((f, i) => (
+                        <div className="ox-faq" key={i}>
+                          <label className="creative-field"><span>If they ask</span><input value={f.question} onChange={(e) => setFaq(i, "question", e.target.value)} maxLength={160} placeholder="Do you make custom blends?" /></label>
+                          <label className="creative-field"><span>Scout says</span><input value={f.answer} onChange={(e) => setFaq(i, "answer", e.target.value)} maxLength={300} placeholder="Yes, from 10 kg" /></label>
+                          <button type="button" className="text-link" onClick={() => setAnswers({ faqs: answers.faqs.filter((_, j) => j !== i) })}>Remove</button>
+                        </div>
+                      ))}
+                      {answers.faqs.length < 6 && (
+                        <button type="button" className="text-link" onClick={() => setAnswers({ faqs: [...answers.faqs, { question: "", answer: "" }] })}>
+                          Add {answers.faqs.length ? "another" : "a"} question they might ask
+                        </button>
+                      )}
+                    </fieldset>
                     <figure className="ox-script">
                       <figcaption>How the call opens</figcaption>
                       {opening(pitch, chosen[0]?.name ?? "the business").map((line) => <p key={line}>{line}</p>)}
