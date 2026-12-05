@@ -774,14 +774,34 @@
 .ox-interested { border-color: var(--forest); color: var(--forest); }
 .ox-do_not_call, .ox-failed { color: var(--ink-3); }
 .ox-summary { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
-.ox-calls details, .ox-test { margin-top: 6px; }
-.ox-calls summary, .ox-test summary { font-size: var(--t-sm); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.ox-calls details { margin-top: 6px; }
+.ox-calls summary { font-size: var(--t-sm); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 .ox-transcript { margin: 8px 0 0; display: grid; gap: 6px; font-size: var(--t-sm); }
 .ox-transcript div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 8px; }
 .ox-transcript dt { font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
 .ox-transcript dd { margin: 0; }
-.ox-test { border-top: 1px solid var(--rule); padding-top: 10px; }
-.ox-test form { display: grid; gap: 10px; justify-items: start; margin-top: 8px; }
+
+/* "Hear it on your phone": beside the steps on wide screens (stays in view while the pitch is edited), after them on narrow ones. */
+.ox-layout { display: grid; gap: 14px; align-items: start; }
+@media (min-width: 1100px) {
+  .ox-layout { grid-template-columns: minmax(0, 760px) minmax(300px, 1fr); gap: 24px; }
+  /* A long transcript scrolls inside the panel, so its end is never stuck below the screen. */
+  .ox-try { position: sticky; top: 96px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
+}
+.ox-try { max-width: 760px; padding: clamp(16px, 3vw, 22px); border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); display: grid; gap: 12px; }
+.ox-try h2 { font: 500 var(--t-lg)/1.2 var(--serif); letter-spacing: -0.02em; }
+.ox-try .ox-note { margin: 0; }
+.ox-try code { font: 400 var(--t-xs)/1 var(--mono); overflow-wrap: anywhere; }
+.ox-try-form { display: grid; gap: 10px; justify-items: start; }
+.ox-try-form .creative-field { width: min(100%, 280px); }
+.ox-try-call { border-top: 1px solid var(--rule); padding-top: 12px; }
+.ox-try-live { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.ox-clock { font: 400 var(--t-sm)/1 var(--mono); color: var(--ink-2); }
+.ox-try .ox-transcript div { grid-template-columns: 1fr; gap: 0; }
+/* The one thing that moves on this screen, and only while a phone is really ringing. */
+.ox-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--haldi); animation: ox-live 1.2s ease-out infinite alternate; }
+@keyframes ox-live { to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .ox-live-dot { animation: none; } }
 
 @media (max-width: 560px) {
   .market-options { grid-template-columns: 1fr; }
