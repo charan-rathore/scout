@@ -5,6 +5,7 @@
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
 **Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/backend-plan.md](docs/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/handoff.md](docs/handoff.md).**
+**Finale plan (due 11 Dec, plain words):** [docs/finale-plan.md](docs/finale-plan.md): what each piece is, day by day, and what is simulated.
 **Proposed Scout 2.0 roadmap:** [docs/scout-v2-plan.md](docs/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs are reconciled into [§8 Scout 2.0](#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd); claim the ID listed there. The Halo track is not being pursued (owner decision 2026-12-05). This living plan remains the status authority.
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, invite pending, see §15)
 
