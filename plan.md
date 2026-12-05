@@ -558,6 +558,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part C: the B2B caller answers from the profile and approved answers
+
+- The outreach call gets `business_brief` (kind, up to 10 products, address, customers, languages, rating; no price range) and `approved_answers` (the pitch's prices, terms and FAQs; "None approved." when empty). Values lose `{}` so nothing typed can look like a Bolna variable. Prompt: answer in one or two sentences from the call details only; say a price or term only if it is written in the approved answers; otherwise "the team will confirm".
+- `/app/outreach` pitch step gains "When they ask": prices, delivery/minimum/payment, and up to 6 question-and-answer pairs. Pre-filled from the profile; approving saves a change back as `salesAnswers` (manual). Simulated calls: an interested business asks about rate and minimum and hears the approved terms.
+- Verified: 110 tests across web, onboarding outreach, API outreach and interview (5 new); typecheck clean; taste-lint 0 new; css-audit unchanged (12 sizes, 18 radii). Chrome at 1440 and 390 px against the replay API: answers entered, approved, saved on the profile (an empty row dropped), two simulated calls show the rates exchange, the next pitch is pre-filled; no console errors.
+- Not done: the live outreach agent still has part A's prompt. Run `bolna-outreach-agent.ts --update` only after part C is deployed (the prompt needs the new variables), then a real test call.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.12.0: approved sales answers (voice calls v2, part B)
 
 - Additive. `SalesAnswers` = optional `prices`, optional `terms` (delivery, minimum order, payment), and up to 6 `faqs` ({ question, answer }). It goes on `ProfileFields.salesAnswers` (so `ProfileEditInput` accepts it and a re-import keeps manual edits) and on `Pitch.answers` (the pitch's editable copy). The B2B caller will answer only from these (part C, `docs/voice-calls-v2.md`).

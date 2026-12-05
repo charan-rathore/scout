@@ -106,6 +106,29 @@ describe("pitch and calls", () => {
     expect(call.outcome).toBeDefined();
   });
 
+  it("saves approved answers on the profile, drafts them into the pitch, and gives the caller the pitch's copy", async () => {
+    const { dialer, placed } = fakeDialer();
+    const app = await make({ outreach: { dialer, now: noon } });
+    await withProfile(app, A, "b2b");
+    const salesAnswers = { prices: "Masala chai premix ₹320/kg, minimum 5 kg", faqs: [] };
+    const saved = await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { salesAnswers } });
+    expect(saved.json()).toMatchObject({ salesAnswers, fieldSources: { salesAnswers: "manual" } });
+    const pitch = Pitch.parse((await app.inject({ method: "GET", url: "/v1/outreach/pitch", headers: A })).json());
+    expect(pitch.answers).toEqual(salesAnswers);
+
+    const prospect = ProspectSearch.parse((await search(app)).json()).prospects[0]!;
+    const edited = { ...pitch, answers: { ...salesAnswers, terms: "UPI only" } };
+    const res = await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch: edited, mode: "test_call", testNumber: "+919800000001" } });
+    expect(res.statusCode).toBe(201);
+    expect(placed[0]!.vars.approved_answers).toBe("Prices: Masala chai premix ₹320/kg, minimum 5 kg. Delivery, minimum order and payment: UPI only.");
+
+    // Clearing answers on the pitch before approving sends "None approved." instead of falling back to the profile's saved answers.
+    const cleared = { ...pitch, answers: { faqs: [] } };
+    const resCleared = await app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch: cleared, mode: "test_call", testNumber: "+919800000001" } });
+    expect(resCleared.statusCode).toBe(201);
+    expect(placed[1]!.vars.approved_answers).toBe("None approved.");
+  });
+
   it("places a real call only to a team test number, by day, and reads the outcome back for that workspace only", async () => {
     const { dialer, placed } = fakeDialer();
     const app = await make({ outreach: { dialer, now: noon } });
@@ -123,7 +146,8 @@ describe("pitch and calls", () => {
     expect(res.statusCode).toBe(201);
     const started = OutreachCall.parse(res.json());
     expect(started).toMatchObject({ mode: "test_call", status: "calling" });
-    expect(placed[0]).toMatchObject({ to: "+919800000001", vars: { prospect_name: prospect.name, caller_business: "Masala & Co. Café", offer: pitch.offer } });
+    expect(placed[0]).toMatchObject({ to: "+919800000001", vars: { prospect_name: prospect.name, caller_business: "Masala & Co. Café", offer: pitch.offer, approved_answers: "None approved." } });
+    expect(placed[0]!.vars.business_brief!.length).toBeGreaterThan(10);
 
     const done = OutreachCall.parse((await app.inject({ method: "GET", url: `/v1/outreach/calls/${started.id}?prospect=${prospect.id}`, headers: A })).json());
     expect(done).toMatchObject({ status: "done", outcome: "interested" });
@@ -207,6 +231,11 @@ describe("the Bolna outreach agent", () => {
     expect(task.task_config).toMatchObject({ call_terminate: 240, hangup_after_silence: 10, number_of_words_for_interruption: 2, noise_cancellation_level: 70 });
     expect(task.tools_config.transcriber.endpointing).toBe(900);
     expect(SCOUT_OUTREACH_PROMPT).toMatch(/under four minutes/);
+    // It answers questions only from what it was given, and only says a price the owner approved.
+    expect(SCOUT_OUTREACH_PROMPT).toContain("{{business_brief}}");
+    expect(SCOUT_OUTREACH_PROMPT).toContain("{{approved_answers}}");
+    expect(SCOUT_OUTREACH_PROMPT).toMatch(/only if it is written in the approved answers/);
+    expect(SCOUT_OUTREACH_PROMPT).toMatch(/team will confirm it/);
   });
 });
 

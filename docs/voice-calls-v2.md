@@ -86,17 +86,18 @@ A shop owner who hears the pitch asks "kya cost hai?", "minimum kitna lena padeg
 
 ### Changes
 
-1. **A brief from the profile.** The caller gets the business's products (up to 10), price range, city and area, who it sells to, languages and rating.
+1. **A brief from the profile** (`businessBrief`, call variable `business_brief`). The caller gets the business's kind, products (up to 10), address, usual customers, languages and Google rating. **Not the profile's price range:** that's usually a retail range read from the website or Maps, so the caller states prices only from the approved answers.
 2. **Owner-approved answers, saved on the profile** (decision above). Three optional fields:
    - **Prices you're OK to share**, e.g. "Filter coffee ₹450/kg, minimum 5 kg".
    - **Delivery, minimum order and payment terms.**
    - **Other answers**: short question-and-answer pairs.
 
-   The pitch step pre-fills them from the profile and lets the owner edit them for that pitch. The "Hear it on your phone" panel on `/app/outreach` tests them before any business hears them.
-3. **Prompt rule:** answer only from the brief and the approved answers. If something isn't covered, say the team will confirm, and remember the question. Still says it's an AI and still stops at the first no.
+   They're entered in a "When they ask" group on the pitch step (`/app/outreach`), pre-filled from the profile. Approving the pitch saves them back to the profile (`salesAnswers`, a manual edit) when they changed. The "Hear it on your phone" panel uses the answers as they read in the form, so the owner can test them before any business hears them. They reach the caller as `approved_answers` (`answersBrief`); with none, it reads "None approved."
+   In simulated calls, an interested business asks "Rate kya hai, aur minimum kitna lena padega?" and Scout answers with the approved prices and terms. With no approved answers, nobody asks, so Scout never has to make a price up.
+3. **Prompt rule:** answer questions in one or two sentences, only from the call details. Say a price, quantity, date or term only if it's written in the approved answers, exactly as written. Otherwise say the team will confirm. Never guess, round, discount or promise; don't take orders. Still says it's an AI and still stops at the first no.
 4. **Longer calls:** `call_terminate` 150 → **240 s** (4 minutes), `hangup_after_silence` 8 → **10 s**. Each call costs more Bolna credit.
 5. **Same turn-taking fixes:** endpointing 500 → **900 ms**, interruption after **2** words, noise cancellation **70**.
-6. **After the call (optional):** list "They asked about X and Scout couldn't answer" in the result, so the owner knows what to follow up on.
+6. **After the call (optional, not built yet):** list "They asked about X and Scout couldn't answer" in the result, so the owner knows what to follow up on.
 
 ## Work order
 
@@ -104,7 +105,9 @@ A shop owner who hears the pitch asks "kya cost hai?", "minimum kitna lena padeg
 | --- | --- | --- |
 | A | Turn-taking settings for both agents, `--update <agent id>` on both agent scripts (Bolna `PUT /v2/agent/{id}`, full config, keeps an existing webhook), shorter onboarding turns, the 4-minute B2B call. Applied to the live agents and tested by phone. | No |
 | B | Contracts: the business profile gains optional approved sales answers; `Pitch` can carry them. Its own PR, per `AGENTS.md`. | Yes |
-| C | The profile brief and approved answers in the B2B call, the profile and pitch-step fields, the new prompt rule. Checked at 1440 and 390 px, then a real call. | No (uses B) |
+| C | The profile brief and approved answers in the B2B call, the pitch-step fields (saved to the profile), the new prompt rule, the rates exchange in simulated calls. Checked at 1440 and 390 px. | No (uses B) |
+
+**Order matters for the live B2B agent.** Part C's prompt uses `{{business_brief}}` and `{{approved_answers}}`, which only a server running part C sends. Update the live outreach agent with `--update` **after** part C is deployed, not before. Then place a real test call and ask about price and minimum order.
 
 ## Updating a live agent
 
