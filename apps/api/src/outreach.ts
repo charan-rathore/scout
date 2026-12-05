@@ -51,6 +51,15 @@ export function bolnaDialer(o: { apiKey: string; agentId: string; from?: string;
   };
 }
 
+/** GET /v1/outreach/test-call. */
+export interface TestCallStatus {
+  /** A Bolna outreach agent and at least one team test number are set up (and sign-in is on). */
+  ready: boolean;
+  /** 22:00 to 08:00 India time: no calls. */
+  quietHours: boolean;
+  callsLeftToday: number;
+}
+
 interface Opts {
   project: (req: FastifyRequest) => string;
   /** Per-visitor limit: a search makes paid calls. */
@@ -75,6 +84,12 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
   const now = o.now ?? (() => new Date());
   const searches = new Map<string, { at: number; result: ProspectSearch }>();
   const dialled: number[] = [];
+  /** Real test calls left on this server in the last 24 hours. */
+  const callsLeft = () => {
+    const day = now().getTime() - 24 * 3600_000;
+    while (dialled.length && dialled[0]! < day) dialled.shift();
+    return Math.max(0, (o.testCallsPerDay ?? 20) - dialled.length);
+  };
 
   async function profileOf(req: FastifyRequest): Promise<BusinessProfile> {
     const p = await o.profiles.latest(o.project(req));
@@ -128,6 +143,13 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
   const sign = (projectId: string, executionId: string, started: string) =>
     createHmac("sha256", o.dialer!.signingKey).update(`${projectId}:${executionId}:${started}`).digest("base64url").slice(0, 22);
 
+  /** Whether the outreach screen can offer a real test call right now. Never lists the allowed numbers. */
+  app.get("/v1/outreach/test-call", async (): Promise<TestCallStatus> => ({
+    ready: !!o.dialer,
+    quietHours: isQuietHours(now()),
+    callsLeftToday: o.dialer ? callsLeft() : 0,
+  }));
+
   app.post("/v1/outreach/calls", async (req, reply) => {
     const projectId = o.project(req);
     const input = OutreachCallInput.parse(req.body);
@@ -142,11 +164,11 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
     // A real call: only to the team's own test phones, never to a business from the search.
     if (!o.dialer) return o.fail(503, "provider_unavailable", "Real test calls are not set up on this server (BOLNA_OUTREACH_AGENT_ID and OUTREACH_TEST_NUMBERS).");
     const to = e164(input.testNumber);
-    if (!to || !o.dialer.allowed.has(to)) return o.fail(403, "validation_failed", "Scout only places real calls to the team's test numbers. Calls to businesses are simulated.");
+    if (!to || !o.dialer.allowed.has(to)) {
+      return o.fail(403, "validation_failed", "Scout only rings the team's own test phones, and this number is not on the list. Add it to OUTREACH_TEST_NUMBERS on the server. Calls to businesses are simulated.");
+    }
     if (isQuietHours(now())) return o.fail(409, "validation_failed", "No calls between 10 pm and 8 am India time.");
-    const day = now().getTime() - 24 * 3600_000;
-    while (dialled.length && dialled[0]! < day) dialled.shift();
-    if (dialled.length >= (o.testCallsPerDay ?? 20)) return o.fail(429, "budget_exceeded", "Today's test calls are used up.");
+    if (callsLeft() <= 0) return o.fail(429, "budget_exceeded", "Today's test calls are used up.");
     dialled.push(now().getTime());
 
     const { pitch, prospect } = input;

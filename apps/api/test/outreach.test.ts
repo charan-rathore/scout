@@ -131,6 +131,26 @@ describe("pitch and calls", () => {
     expect((await app.inject({ method: "GET", url: `/v1/outreach/calls/${started.id}`, headers: B })).statusCode).toBe(404);
   });
 
+  it("tells the screen whether a real test call is possible, counting down the day's calls", async () => {
+    const status = async (app: App) => (await app.inject({ method: "GET", url: "/v1/outreach/test-call", headers: A })).json();
+    expect(await status(await make())).toEqual({ ready: false, quietHours: false, callsLeftToday: 0 });
+    expect(await status(await make({ outreach: { dialer: fakeDialer().dialer, now: night } }))).toMatchObject({ ready: true, quietHours: true });
+
+    const app = await make({ outreach: { dialer: fakeDialer().dialer, now: noon, testCallsPerDay: 2 } });
+    expect(await status(app)).toEqual({ ready: true, quietHours: false, callsLeftToday: 2 });
+    await withProfile(app, A, "b2b");
+    const prospect = ProspectSearch.parse((await search(app)).json()).prospects[0]!;
+    const pitch = (await app.inject({ method: "GET", url: "/v1/outreach/pitch", headers: A })).json();
+    const call = () => app.inject({ method: "POST", url: "/v1/outreach/calls", headers: A, payload: { prospect, pitch, mode: "test_call", testNumber: "+919800000001" } });
+    expect((await call()).statusCode).toBe(201);
+    expect(await status(app)).toMatchObject({ callsLeftToday: 1 });
+    expect((await call()).statusCode).toBe(201);
+    expect((await call()).statusCode).toBe(429);
+    expect(await status(app)).toMatchObject({ callsLeftToday: 0 });
+    // The allowed numbers are never sent to the browser.
+    expect(JSON.stringify(await status(app))).not.toContain("9800000001");
+  });
+
   it("refuses real calls at night and when no dialler is set up", async () => {
     const { dialer } = fakeDialer();
     for (const [deps, status] of [[{ outreach: { dialer, now: night } }, 409], [{}, 503]] as const) {
