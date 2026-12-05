@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.7.0";
+export const CONTRACTS_VERSION = "0.8.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -417,6 +417,77 @@ export type ProfileLinkInput = z.infer<typeof ProfileLinkInput>;
 /** The owner's corrections. Any field they send is recorded as `manual`. */
 export const ProfileEditInput = ProfileFields.partial().extend({ confirmed: z.boolean().optional() });
 export type ProfileEditInput = z.infer<typeof ProfileEditInput>;
+
+/* ------------------------------------------------------------------ street report (added in 0.8.0) */
+
+/**
+ * The Gali Report: one shop seen against its street. Everything in it comes from retrieved listings, reviews and ad-library rows,
+ * computed by fixed rules (no model writes a number or a finding). Asked for without signing in, so it holds no personal data:
+ * no reviewer names, no phone numbers, no emails.
+ */
+export const StreetReportInput = z.object({
+  /** A Google Maps link to the shop, or its name and area as text ("Ajanta Sweets, Civil Lines, Bareilly"). */
+  query: z.string().trim().min(3).max(500),
+});
+export type StreetReportInput = z.infer<typeof StreetReportInput>;
+
+export const StreetPlace = z.object({
+  title: z.string(),
+  category: z.string().optional(),
+  address: z.string().optional(),
+  rating: z.object({ value: z.number().min(0).max(5), count: z.number().int().nonnegative() }).optional(),
+  /** 1-based position in Google Maps' results for the report's search; absent when the place was not in the results. */
+  rank: z.number().int().positive().optional(),
+  mapsUrl: z.string().url().optional(),
+  /** Live Meta ads found for this name: true/false when checked, absent when not checked. */
+  runsMetaAds: z.boolean().optional(),
+  adCount: z.number().int().nonnegative().optional(),
+  adsUrl: z.string().url().optional(),
+});
+export type StreetPlace = z.infer<typeof StreetPlace>;
+
+/** Words the shop's own customers keep using, counted once per review that uses them. */
+export const StreetPhrase = z.object({
+  phrase: z.string(),
+  reviews: z.number().int().positive(),
+  /** Mean star rating of the reviews that use it, when they carry one. Low = a complaint, not a hook. */
+  meanRating: z.number().min(0).max(5).optional(),
+  tone: z.enum(["praise", "complaint", "neutral"]),
+  /** An excerpt of one real review that uses the phrase (no reviewer name). */
+  example: z.string(),
+});
+export type StreetPhrase = z.infer<typeof StreetPhrase>;
+
+export const StreetFinding = z.object({
+  kind: z.enum(["rank", "reviews", "rating", "ads", "voice", "complaint"]),
+  /** Plain English, with the numbers. */
+  text: z.string(),
+  /** The same finding as Scout says it out loud, in Hinglish. */
+  spoken: z.string(),
+  evidence: z.array(z.object({ label: z.string(), url: z.string().url().optional() })),
+});
+export type StreetFinding = z.infer<typeof StreetFinding>;
+
+export const StreetReport = z.object({
+  id: Id,
+  mode: ExecutionMode,
+  generatedAt: z.string(),
+  /** The Google Maps search the street was read from, e.g. "Bakery in Indiranagar, Bengaluru". */
+  search: z.string(),
+  shop: StreetPlace,
+  /** Nearby rivals in Google's order, the shop itself excluded. */
+  rivals: z.array(StreetPlace),
+  phrases: z.array(StreetPhrase),
+  findings: z.array(StreetFinding),
+  /** What Scout says first, built only from `findings`. */
+  spoken: z.string(),
+  /** Reviews read for `phrases`, and how many of them had words. */
+  reviewsRead: z.number().int().nonnegative(),
+  cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
+  /** Limits a reader should know (which rivals were checked for ads, what "rank" means). */
+  notes: z.array(z.string()),
+});
+export type StreetReport = z.infer<typeof StreetReport>;
 
 /* ------------------------------------------------------------------ storyboard */
 

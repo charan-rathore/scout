@@ -1,5 +1,6 @@
 .ws {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-rows: auto auto 1fr;
 }
@@ -289,6 +290,7 @@
   letter-spacing: -0.005em;
 }
 .ask textarea:focus {
+  /* taste-allow outline-none: the whole .ask box shows focus through :focus-within */
   outline: none;
   box-shadow: none;
 }
@@ -1080,6 +1082,7 @@
   font-size: var(--t-sm);
   color: var(--ink);
 }
+/* taste-allow outline-none: the note is an inline field; focus shows as a solid underline */
 .context-note:focus { outline: none; border-bottom-color: var(--ink-2); }
 .context-meta { color: var(--ink-3); font-size: var(--t-xs); }
 

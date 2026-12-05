@@ -1,25 +1,174 @@
 {
-  "note": "SYNTHETIC: an invented café, shaped like real Treg responses (web.extract markdown, a Google Maps place row, reviews with text). Not a real business and not real reviews.",
+  "note": "SYNTHETIC: an invented café, shaped like real Treg responses (web.extract markdown, a Google Maps place row, reviews with text). Not a real business and not real reviews. The street (nearby cafés) and the advertiser list are invented too: no real business, rating or ad.",
   "websiteMarkdown": "[Skip to content](#content)\n\n## Masala & Co. Café\n\nFilter coffee, masala chai and all-day breakfast in the heart of Indiranagar, Bengaluru. Everything is made in small batches, and our beans come from estates in Chikmagalur.\n\n### Menu\n\n- Filter coffee (₹90)\n- Masala chai (₹70)\n- Ragi pancakes (₹180)\n- Avocado toast (₹240)\n\nOpen every day, 8 am to 11 pm. We speak English, Hindi and Kannada.\n",
   "place": {
     "title": "Masala & Co. Café",
     "category": "Cafe",
-    "additionalCategories": ["Coffee shop", "Breakfast restaurant"],
+    "additionalCategories": [
+      "Coffee shop",
+      "Breakfast restaurant"
+    ],
     "address": "12, 12th Main Rd, Indiranagar, Bengaluru, Karnataka 560038",
     "city": "Bengaluru",
-    "rating": { "value": 4.4, "count": 1280 },
+    "rating": {
+      "value": 4.4,
+      "count": 1280
+    },
     "placeId": "ChIJsyntheticSAMPLE0000000000",
     "domain": "masalaandco.example",
     "website": "https://masalaandco.example/"
   },
   "reviews": [
-    { "rating": 5, "date": "2026-11-28", "text": "The filter coffee here is the best I have had in Bangalore, strong and not too sweet." },
-    { "rating": 5, "date": "2026-11-27", "text": "Lovely ragi pancakes and the staff remembered my name on the second visit." },
-    { "rating": 2, "date": "2026-11-26", "text": "Waited forty minutes for a simple toast on Sunday morning. The service was very slow." },
-    { "rating": 4, "date": "2026-11-25", "text": "Great chai and a cosy place to work, but it gets very crowded after 11 am." },
-    { "rating": 2, "date": "2026-11-24", "text": "Too crowded on weekends and the service is slow when it is busy." },
-    { "rating": 5, "date": "2026-11-23", "text": "Best masala chai in Indiranagar. Reasonable prices for the area as well." },
-    { "rating": 3, "date": "2026-11-22", "text": "Food is good but the avocado toast felt overpriced for the portion." },
-    { "rating": 5, "date": "2026-11-21", "text": "Staff were warm, the filter coffee was perfect and the music was not too loud." }
+    {
+      "rating": 5,
+      "date": "2026-11-28",
+      "text": "The filter coffee here is the best I have had in Bangalore, strong and not too sweet."
+    },
+    {
+      "rating": 5,
+      "date": "2026-11-27",
+      "text": "Lovely ragi pancakes and the staff remembered my name on the second visit."
+    },
+    {
+      "rating": 2,
+      "date": "2026-11-26",
+      "text": "Waited forty minutes for a simple toast on Sunday morning. The service was very slow."
+    },
+    {
+      "rating": 4,
+      "date": "2026-11-25",
+      "text": "Great chai and a cosy place to work, but it gets very crowded after 11 am."
+    },
+    {
+      "rating": 2,
+      "date": "2026-11-24",
+      "text": "Too crowded on weekends and the service is slow when it is busy."
+    },
+    {
+      "rating": 5,
+      "date": "2026-11-23",
+      "text": "Best masala chai in Indiranagar. Reasonable prices for the area as well."
+    },
+    {
+      "rating": 3,
+      "date": "2026-11-22",
+      "text": "Food is good but the avocado toast felt overpriced for the portion."
+    },
+    {
+      "rating": 5,
+      "date": "2026-11-21",
+      "text": "Staff were warm, the filter coffee was perfect and the music was not too loud."
+    }
+  ],
+  "street": [
+    {
+      "title": "Kaapi Katte Café",
+      "category": "Cafe",
+      "address": "1, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.5,
+        "count": 2310
+      },
+      "placeId": "ChIJsyntheticSTREET0000000001"
+    },
+    {
+      "title": "Brew & Bun",
+      "category": "Cafe",
+      "address": "2, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.2,
+        "count": 1875
+      },
+      "placeId": "ChIJsyntheticSTREET0000000002"
+    },
+    {
+      "title": "Masala & Co. Café",
+      "category": "Cafe",
+      "additionalCategories": [
+        "Coffee shop",
+        "Breakfast restaurant"
+      ],
+      "address": "12, 12th Main Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.4,
+        "count": 1280
+      },
+      "placeId": "ChIJsyntheticSAMPLE0000000000",
+      "domain": "masalaandco.example",
+      "website": "https://masalaandco.example/"
+    },
+    {
+      "title": "Nimbu Café",
+      "category": "Cafe",
+      "address": "4, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.6,
+        "count": 640
+      },
+      "placeId": "ChIJsyntheticSTREET0000000004"
+    },
+    {
+      "title": "Filter House Indiranagar",
+      "category": "Cafe",
+      "address": "5, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.1,
+        "count": 3020
+      },
+      "placeId": "ChIJsyntheticSTREET0000000005"
+    },
+    {
+      "title": "Morning Tiffin Café",
+      "category": "Cafe",
+      "address": "6, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.3,
+        "count": 410
+      },
+      "placeId": "ChIJsyntheticSTREET0000000006"
+    },
+    {
+      "title": "The Ragi Room",
+      "category": "Cafe",
+      "address": "7, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.7,
+        "count": 220
+      },
+      "placeId": "ChIJsyntheticSTREET0000000007"
+    },
+    {
+      "title": "Cup & Saucer",
+      "category": "Cafe",
+      "address": "8, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 3.9,
+        "count": 905
+      },
+      "placeId": "ChIJsyntheticSTREET0000000008"
+    },
+    {
+      "title": "Udupi Upahar Café",
+      "category": "Cafe",
+      "address": "9, 100 Feet Rd, Indiranagar, Bengaluru, Karnataka 560038",
+      "city": "Bengaluru",
+      "rating": {
+        "value": 4.4,
+        "count": 1530
+      },
+      "placeId": "ChIJsyntheticSTREET0000000009"
+    }
+  ],
+  "advertisers": [
+    "Brew & Bun",
+    "Filter House Indiranagar"
   ]
 }

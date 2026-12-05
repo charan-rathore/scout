@@ -1,4 +1,5 @@
 import type { ExecutionMode } from "@scout/contracts";
+import { norm } from "./verify.js";
 
 /** One Google Maps listing, reduced to what a profile uses. */
 export interface PlaceRow {
@@ -24,13 +25,20 @@ interface Billed {
   callId?: string;
   costMicro: number;
 }
-/** The three things onboarding fetches. Treg in production, a recorded sample in replay mode, a fake in tests. */
+/** One live ad from the Meta Ad Library, reduced to who runs it. The ad's own text is not kept. */
+export interface AdRow {
+  pageName: string;
+  adUrl?: string;
+}
+/** The things onboarding fetches. Treg in production, a recorded sample in replay mode, a fake in tests. */
 export interface OnboardingTools {
   readonly name: string;
   readonly mode: ExecutionMode;
   webExtract(url: string): Promise<Billed & { markdown: string; finalUrl?: string }>;
   mapsSearch(q: string): Promise<Billed & { places: PlaceRow[] }>;
   mapsReviews(place: string, limit: number): Promise<Billed & { reviews: Review[] }>;
+  /** Live Meta ads whose advertiser or text matches `q` in India. Optional: without it the Gali Report skips the ads check. */
+  adsSearch?(q: string): Promise<Billed & { ads: AdRow[] }>;
 }
 
 export class ToolError extends Error {
@@ -45,8 +53,32 @@ export class ToolError extends Error {
 /** Reserve a price before a paid call; settle to the real cost after. Null = refused (daily budget used up or counter unreachable). */
 export type Reserve = (estimateMicroUsd: number) => Promise<{ settle(actualMicroUsd: number): Promise<void> } | null>;
 
-/** Worst-case reservations per tool, in micro-USD (observed 2026-11-30: page 250, maps search 2,000, 20 reviews 140). */
-export const ONBOARDING_ESTIMATE_MICRO_USD = { webExtract: 10_000, mapsSearch: 5_000, mapsReviews: 1_000 } as const;
+/** Worst-case reservations per tool, in micro-USD (observed 2026-11-30: page 250, maps search 2,000, 20 reviews 140, ads search 1,100). */
+export const ONBOARDING_ESTIMATE_MICRO_USD = { webExtract: 10_000, mapsSearch: 5_000, mapsReviews: 1_000, adsSearch: 3_000 } as const;
+
+/** The Meta Ad Library search Scout's research already uses (verified live 2026-11-30); overridable because the catalog changes. */
+export const ADS_SEARCH_ENDPOINT = process.env.TREG_ADS_ENDPOINT || "anyapi.facebook.ads_search";
+
+/** Rows that look like Meta Ad Library ads, wherever the provider nests them (AnyAPI and ScrapeCreators differ). */
+export function readAdRows(body: unknown): AdRow[] {
+  const out: AdRow[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 6 || out.length >= 200) return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    if (!v || typeof v !== "object") return;
+    const r = v as Record<string, unknown>;
+    const snap = (r.snapshot ?? {}) as Record<string, unknown>;
+    const page = str(r.pageName) ?? str(r.page_name) ?? str(snap.page_name);
+    const id = str(r.ad_archive_id) ?? str(r.adArchiveID) ?? (typeof r.id === "string" || typeof r.id === "number" ? String(r.id) : undefined);
+    if (page && (id || str(r.sourceUrl))) {
+      out.push({ pageName: page, adUrl: str(r.sourceUrl) ?? (id ? `https://www.facebook.com/ads/library/?id=${id}` : undefined) });
+      return;
+    }
+    for (const child of Object.values(r)) walk(child, depth + 1);
+  };
+  walk(body, 0);
+  return out;
+}
 
 export interface TregToolsOptions {
   token: string;
@@ -129,6 +161,10 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
       });
       return { reviews, costMicro, callId };
     },
+    async adsSearch(q) {
+      const { root, costMicro, callId } = await call(ADS_SEARCH_ENDPOINT, { query: q, country: "IN", adType: "all" }, ONBOARDING_ESTIMATE_MICRO_USD.adsSearch);
+      return { ads: readAdRows(root), costMicro, callId };
+    },
   };
 }
 
@@ -138,6 +174,10 @@ export interface OnboardingFixture {
   websiteMarkdown: string;
   place: PlaceRow;
   reviews: Review[];
+  /** The street around `place`, in Google's order, `place` included (the Gali Report's replay). */
+  street?: PlaceRow[];
+  /** Advertiser names with live ads in the sample. */
+  advertisers?: string[];
 }
 export function createReplayTools(fx: OnboardingFixture): OnboardingTools {
   return {
@@ -146,11 +186,17 @@ export function createReplayTools(fx: OnboardingFixture): OnboardingTools {
     async webExtract() {
       return { markdown: fx.websiteMarkdown, costMicro: 0 };
     },
-    async mapsSearch() {
-      return { places: [fx.place], costMicro: 0 };
+    async mapsSearch(q) {
+      // A search for the place itself returns the place; a search for its category and area returns the recorded street.
+      const looksLikeStreet = fx.street?.length && / in /i.test(q) && !norm(q).includes(norm(fx.place.title));
+      return { places: looksLikeStreet ? fx.street! : [fx.place], costMicro: 0 };
     },
     async mapsReviews(_place, limit) {
       return { reviews: fx.reviews.slice(0, limit), costMicro: 0 };
+    },
+    async adsSearch(q) {
+      const hits = (fx.advertisers ?? []).filter((a) => norm(a).includes(norm(q)) || norm(q).includes(norm(a)));
+      return { ads: hits.map((pageName) => ({ pageName })), costMicro: 0 };
     },
   };
 }
