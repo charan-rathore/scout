@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.13.0";
+export const CONTRACTS_VERSION = "0.14.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -743,6 +743,8 @@ export const StoryboardInput = z.object({
   language: z.enum(["hi-IN", "en-IN"]).default("en-IN"),
   /** What the owner liked or wants to try, in their words. Defaults to the investigation's objective. */
   idea: z.string().trim().max(400).optional(),
+  /** Write the reel for this week's move: its first line is the move's hook, its idea the move's product (added in 0.14.0, MOVE-02). */
+  fromMove: z.boolean().optional(),
 });
 export type StoryboardInput = z.infer<typeof StoryboardInput>;
 

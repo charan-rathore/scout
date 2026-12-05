@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { BusinessProfile } from "@scout/contracts";
+import type { Ai } from "../src/ai/index.js";
 import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
 import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
 import { MemoryProfiles } from "../src/profiles.js";
@@ -41,5 +42,34 @@ describe("spoken weekly move (MOVE-02)", () => {
     const second = await say(app, "What should I promote this week?", "move-key-3");
     expect(second.json().investigation.id).toBe(body.investigation.id);
     expect(second.json().revision.number).toBe(2);
+  });
+});
+
+describe("the reel for this week's move (MOVE-02)", () => {
+  const fake = { intentModel: () => undefined, structured: async () => ({ value: { title: "t", shots: ["hook", "problem", "product", "cta"].map((beat) => ({ beat, seconds: 4, visual: `A ${beat} frame`, voiceover: `Line for ${beat}`, claims: [] })) }, tier: "direct" as const }) } as unknown as Ai;
+  const setup = async () => {
+    const profiles = new MemoryProfiles();
+    await profiles.put(BusinessProfile.parse({ id: "bp_1", projectId: "biz-a", name: "Masala & Co. Café", category: "cafe", location: { city: "Indiranagar" }, createdAt: "2026-12-05T01:00:00Z", updatedAt: "2026-12-05T01:00:00Z" }));
+    const app = await make({ profiles, ai: fake });
+    const inv = (await app.inject({ method: "POST", url: "/v1/investigations", headers: A, payload: { text: "find similar cafe ads", idempotencyKey: "reel-inv-1" } })).json().investigation.id as string;
+    return { app, inv };
+  };
+  const reel = (app: Awaited<ReturnType<typeof make>>, inv: string) => app.inject({ method: "POST", url: `/v1/investigations/${inv}/storyboard`, headers: A, payload: { fromMove: true } });
+
+  it("asks for the move first when there is none", async () => {
+    const { app, inv } = await setup();
+    const res = await reel(app, inv);
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.message).toMatch(/promote this week/);
+  });
+
+  it("opens the reel with the move's hook once the move has been asked for", async () => {
+    const { app, inv } = await setup();
+    const moved = await say(app, "Iss hafte kya promote karu?", "reel-move-1");
+    const res = await reel(app, inv);
+    expect(res.statusCode).toBe(201);
+    const sb = res.json();
+    expect(sb.shots[0]).toMatchObject({ beat: "hook", voiceover: moved.json().move.promote.hook });
+    expect(sb.idea).toBe(moved.json().move.promote.what);
   });
 });

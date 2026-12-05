@@ -24,7 +24,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `WeeklyMoveOp` in 0.11.0, `Revision.move` in 0.13.0; all additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.6.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `WeeklyMoveOp` in 0.11.0, `Revision.move` in 0.13.0, `StoryboardInput.fromMove` in 0.14.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -222,7 +222,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | review | Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
 | STREET-02 | **P0** | "Iss hafte kya promote karein?" on the landing page: one field, the weekly move, sources, the street table | Claude | MOVE-01 | review | Signed out; sample shop only on replay and labelled; spoken text is `move.spoken`; screenshots at 1440 and 390 px in `docs/screenshots/weekly-move-*.png`; taste-lint 0 new findings |
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | review | Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
-| MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | doing | Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
+| MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | review | Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | | STREET-01 | todo | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | | | todo | No WhatsApp Business API sends without approval; link opens on Android and iOS |
 | BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
@@ -557,6 +557,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 3: the reel opens with the move's hook
+
+- **Changed:** contracts 0.14.0 (`StoryboardInput.fromMove`, additive). `buildStoryboard` takes a `hook`: it is shown to the model, then becomes the first line of shot 1 whatever the model wrote (the claims on the replaced line leave with it, since the hook is copy, not a claim). `POST /v1/investigations/:id/storyboard` with `fromMove: true` reads the project's latest weekly move from Rewind: none gives a 422 asking for the move first, an `ask_owner` move gives the owner question, otherwise hook and idea come from the move.
+- **Verified:** creative unit tests (hook first, shown to the model, claims dropped, no hook leaves the model's opening), API tests (no move, then move then reel). Part 1 and 2: PRs #127 and #133.
+- **Not done:** the web app does not yet send `fromMove` or the spoken ask; the Make this reel button on the landing card still goes through its own path. Set to `review` because the three acceptance clauses hold on the API; `done` needs the app wiring and a look at it running.
 
 ### 2026-12-05 (evening) · Charan (Instinct agent) · MOVE-02 part 2: the spoken ask runs and Rewind keeps the move
 
