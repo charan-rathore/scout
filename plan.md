@@ -558,6 +558,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Contracts 0.12.0: approved sales answers (voice calls v2, part B)
+
+- Additive. `SalesAnswers` = optional `prices`, optional `terms` (delivery, minimum order, payment), and up to 6 `faqs` ({ question, answer }). It goes on `ProfileFields.salesAnswers` (so `ProfileEditInput` accepts it and a re-import keeps manual edits) and on `Pitch.answers` (the pitch's editable copy). The B2B caller will answer only from these (part C, `docs/voice-calls-v2.md`).
+- Verified: `pnpm typecheck` clean; parsing checks: old profiles and pitches still parse, strings are trimmed, a seventh FAQ is rejected.
+
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Hear the B2B call on your own phone (V2-B2B-01)
 
 - `/app/outreach` has a "Hear it on your phone" panel beside the steps (after them below 1100 px). Once a pitch exists, the owner enters a phone and Scout rings it with the pitch as it reads now, playing the call to the first business picked, so they hear the agent before approving. A clock runs while the call is live; then the outcome, a one-line summary and the transcript ("Scout" / "You"). It replaces the collapsed box that only appeared after the simulated calls. Sticky on wide screens, capped to the screen height so a long transcript scrolls inside it.

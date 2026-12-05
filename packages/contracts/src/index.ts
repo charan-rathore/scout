@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.11.0";
+export const CONTRACTS_VERSION = "0.12.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -395,6 +395,21 @@ export type MarketSuggestion = z.infer<typeof MarketSuggestion>;
  * What Scout knows about one business, built from its website and Google Maps listing and refined by a voice interview.
  * `category` uses the same open vocabulary as `Scope.category`. Numbers (rating, review count) come from the listing, never from a model.
  */
+/**
+ * What the owner approves the B2B caller to say when a business asks about price, minimum order, delivery or anything else
+ * (added in 0.12.0). The caller answers only from these; anything else is "the team will confirm". Saved on the profile so every
+ * pitch reuses them; a pitch may carry an edited copy.
+ */
+export const SalesAnswers = z.object({
+  /** Prices they are OK to share: "Filter coffee ₹450/kg, minimum 5 kg". */
+  prices: z.string().trim().max(400).optional(),
+  /** Delivery, minimum order and payment terms: "Free delivery in HSR above ₹2,000; UPI or 15-day credit". */
+  terms: z.string().trim().max(400).optional(),
+  /** Other short answers: { question: "Do you do custom blends?", answer: "Yes, from 10 kg" }. */
+  faqs: z.array(z.object({ question: z.string().trim().min(3).max(160), answer: z.string().trim().min(1).max(300) })).max(6).default([]),
+});
+export type SalesAnswers = z.infer<typeof SalesAnswers>;
+
 export const ProfileFields = z.object({
   name: z.string().min(1).max(120),
   category: z.string().min(1).max(80).optional(),
@@ -412,6 +427,8 @@ export const ProfileFields = z.object({
   mapsUrl: z.string().url().max(500).optional(),
   /** Who the business sells to, as the owner confirmed it (added in 0.9.0). Absent until they confirm. */
   market: MarketKind.optional(),
+  /** Answers the owner approved for the B2B caller (added in 0.12.0). Absent until they write some. */
+  salesAnswers: SalesAnswers.optional(),
 });
 export type ProfileFields = z.infer<typeof ProfileFields>;
 
@@ -577,6 +594,8 @@ export const Pitch = z.object({
   /** What happens next if they are interested: "our team will call you back on this number". */
   nextStep: z.string().trim().min(3).max(200),
   language: OutreachLanguage.default("hi-IN"),
+  /** The approved answers for this pitch, pre-filled from the profile's `salesAnswers` (added in 0.12.0). */
+  answers: SalesAnswers.optional(),
 });
 export type Pitch = z.infer<typeof Pitch>;
 
