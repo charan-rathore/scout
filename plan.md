@@ -558,6 +558,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Hear the B2B call on your own phone (V2-B2B-01)
+
+- `/app/outreach` has a "Hear it on your phone" panel beside the steps (after them below 1100 px). Once a pitch exists, the owner enters a phone and Scout rings it with the pitch as it reads now, playing the call to the first business picked, so they hear the agent before approving. A clock runs while the call is live; then the outcome, a one-line summary and the transcript ("Scout" / "You"). It replaces the collapsed box that only appeared after the simulated calls. Sticky on wide screens, capped to the screen height so a long transcript scrolls inside it.
+- API: `GET /v1/outreach/test-call` returns `ready`, `quietHours`, `callsLeftToday` (never the allowed numbers), so the panel says plainly when the server cannot dial or it is quiet hours. An off-list number now gets "add it to OUTREACH_TEST_NUMBERS". No contract change.
+- Verified: 12 outreach API tests (one new) and the web tests pass; typecheck clean; taste-lint 0 new findings; css-audit within budget. Checked in Chrome at 1440 and 390 px against the replay API with only the Bolna call routes faked (ringing, then a finished transcript, and the server-off state); no console errors.
+- Not verified: a real Bolna call. The local `.env.local` has `BOLNA_API_KEY` and `BOLNA_OUTREACH_AGENT_ID` but no `OUTREACH_TEST_NUMBERS`, and the dialer also needs Google sign-in configured. Whether Bolna returns transcript turns mid-call is unknown; the panel shows them whenever the poll has them, at the latest when the call ends.
+
 ### 2026-12-05 (afternoon) · Claude (Opus 5.5) · Competition map, the weekly move (MOVE-01) and the landing tool (STREET-02)
 
 - **Corrected:** the morning's field count (66 repos, 34 ledgers, Scout the only demand product) was wrong: its categories summed to 56 and the method was not recorded. Replaced by `scripts/research/competition_map.py` and `docs/research/competition/` (20 searches, 441 repos, 268 that name this event, keyword pass plus a hand-read table). One Take Reel (a paid voice-to-reel product, same theme) is a direct rival on the reel; Speak2Sell, KalaSetu Vaani, BolCatalog, BusinessDost, Kirana Saathi are adjacent. Finalist status unknown for all. The team doc no longer uses the kirana-closure statistic as a cause.
