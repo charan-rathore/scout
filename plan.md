@@ -219,7 +219,9 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | review | Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
-| STREET-02 | **P0** | Gali Report on the landing page: paste a Maps link or name, Scout speaks the findings (Bulbul), evidence list beside it | | STREET-01 | todo | Works signed out; spoken text is `report.spoken` only; every finding shows its sources; replay label visible; screenshots at 1440 and 390 px |
+| STREET-02 | **P0** | "Iss hafte kya promote karein?" on the landing page: one field, the weekly move, sources, the street table | Claude | GROW-01 | review | Signed out; sample shop only on replay and labelled; spoken text is `move.spoken`; screenshots at 1440 and 390 px in `docs/screenshots/weekly-move-*.png`; taste-lint 0 new findings |
+| GROW-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | review | Contracts 0.9.0 (additive, own commit); `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
+| GROW-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | | GROW-01 | todo | Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | | STREET-01 | todo | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | | | todo | No WhatsApp Business API sends without approval; link opens on Android and iOS |
 | BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
@@ -555,6 +557,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-05 (afternoon) · Claude (Opus 5.5) · Competition map, the weekly move (GROW-01) and the landing tool (STREET-02)
+
+- **Corrected:** the morning's field count (66 repos, 34 ledgers, Scout the only demand product) was wrong: its categories summed to 56 and the method was not recorded. Replaced by `scripts/research/competition_map.py` and `docs/research/competition/` (20 searches, 441 repos, 268 that name this event, keyword pass plus a hand-read table). One Take Reel (a paid voice-to-reel product, same theme) is a direct rival on the reel; Speak2Sell, KalaSetu Vaani, BolCatalog, BusinessDost, Kirana Saathi are adjacent. Finalist status unknown for all. The team doc no longer uses the kirana-closure statistic as a cause.
+- **Changed:** contracts 0.9.0 (`WeeklyMove`, `Occasion`, `Vertical`, `WeeklyMoveInput`). `packages/onboarding`: `occasions.ts` (11 dated occasions, sources, caveats for moon or regional dates), `move.ts` (rules in the file header). API `POST /v1/weekly-move` (public, shares the street cache, no extra provider calls). Web: `landing/WeeklyMove.tsx` under the hero, `api.weeklyMove`, styles from existing tokens.
+- **Verified:** `pnpm check` 541 tests, typecheck and web build pass. Screenshots at 1440 and 390 px looked at (no horizontal overflow). taste-lint ratchet 0 new findings; css-audit colour literals unchanged at 120. Replay endpoint answered "filter coffee" for the sample with Christmas in 20 days, 2 of 5 rivals advertising and "service slow" to avoid.
+- **Not verified:** live Treg for any of this (no token here); Bulbul reading the Hinglish lines; whether owners trust a rule-based recommendation (field test, 10 Dec). Occasion "sells" lines are rules of thumb for the owner to confirm, labelled as such in the contract.
+
 ### 2026-12-05 · Claude (Sonnet 5.5) · DOCS-13 closed
 
 - DOCS-13 is marked `done`. Its roadmap merged in PR #104 (landed via #113). Its acceptance criterion holds on `main` `e24a61f`: the spec is linked from the plan header and `docs/README.md`, and its backlog was reconciled into §8 by PR #119.
@@ -564,6 +573,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Proposed adding existing scripted voice browser checks to keyless Compose CI and documented [feature map](docs/feature-map.md). No app, provider, or deployment changes.
 - Verification pending: draft PR CI; existing baseline CI passed on `f129af1`. No physical microphone, live provider, or production isolation claim.
 - Next: inspect CI output and screenshots; repair stale driver assertions only against intended behavior before making the check required.
+
 ### 2026-12-05 · Claude (Opus 5.5) · Finale review and the Gali Report backend (STREET-01)
 
 - **Review:** compared Scout with the visible Build for Bharat field (66 public small-business repos: 34 ledgers, 1 demand-generation product, Scout), ETHGlobal Mumbai's 8 finalists and other recent winners, Treg's new Local Business API (2 Dec), stack updates and recent papers. Recommendation: narrow V2 for the finale; re-aim the Treg discovery spike at the owner's own street; cut admin CRM, outbound calling, mobile, MCP and Halo training until after 13 Dec. Full write-up in the team doc; new finale backlog above (STREET, WA, BENCH).
