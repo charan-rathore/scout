@@ -25,6 +25,7 @@ export interface WeeklyMoveOptions {
 }
 
 const STRONG_REVIEWS = 3;
+const PLURAL: Record<Vertical, string> = { bakery: "bakeries", mithai: "sweet shops", cafe: "cafés", restaurant: "restaurants", salon: "salons", boutique: "boutiques", other: "shops" };
 const HORIZON_DAYS = 21;
 
 const reviewEvidence = (p: StreetPhrase, report: StreetReport): MoveEvidence => ({
@@ -96,7 +97,7 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
   if (occasion) {
     reasons.push({
       kind: "occasion",
-      text: `${occasion.name} is ${whenText(occasion.daysAway)} (${occasion.date}); ${vertical === "other" ? "shops" : `${vertical} shops`} usually push ${occasion.sells[vertical]}.${occasion.caveat ? ` ${occasion.caveat}` : ""}`,
+      text: `${occasion.name} is ${whenText(occasion.daysAway)} (${occasion.date}); ${PLURAL[vertical]} usually push ${occasion.sells[vertical]}.${occasion.caveat ? ` ${occasion.caveat}` : ""}`,
       spoken: `${occasion.name} ${whenSpoken(occasion.daysAway)} hai.`,
       evidence: [{ label: `${occasion.name}: ${occasion.date}`, url: occasion.source }],
     });
@@ -139,7 +140,7 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
 
   const avoid = complaint
     ? {
-        text: `Do not lead with anything about "${complaint.phrase}": ${complaint.reviews} reviews complain about it (average ${complaint.meanRating?.toFixed(1)} stars). Fix it before paying for reach.`,
+        text: `${complaint.reviews} reviews complain about "${complaint.phrase}" (average ${complaint.meanRating?.toFixed(1)} stars). Fix it before paying for reach.`,
         spoken: `"${complaint.phrase}" ki shikayat ${complaint.reviews} reviews mein hai. Reel mein uski baat nahi karenge.`,
         evidence: [reviewEvidence(complaint, report)],
       }

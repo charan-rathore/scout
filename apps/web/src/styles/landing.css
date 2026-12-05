@@ -4376,3 +4376,218 @@
 .doubts-q { color: var(--ink-2); }
 .doubts-more { margin: 24px 0 0; max-width: 60ch; color: var(--ink-2); line-height: 1.6; }
 .doubts-more-link { margin: 0; }
+/* ---------------------------------------------------------------- this week's move (signed-out free tool) */
+.move-head h2 span,
+.move-answer span {
+  display: block;
+}
+.move-head h2 em,
+.move-answer em {
+  display: block;
+  font-style: italic;
+  color: var(--rani);
+}
+.move-head .sec-lede {
+  margin-top: 16px;
+}
+.move-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  max-width: 720px;
+  margin-top: 28px;
+}
+.move-input {
+  min-width: 0;
+  padding: 0.85em 1em;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-card);
+  font: inherit;
+  font-size: var(--t-md);
+  color: var(--ink);
+}
+.move-input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink), var(--focus);
+}
+.move-form .btn {
+  font-size: var(--t-md);
+}
+.move-try {
+  grid-column: 1 / -1;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.move-chip {
+  border: 0;
+  border-radius: var(--r-chip);
+  padding: 0.3em 0.8em;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--out);
+}
+.move-chip:hover {
+  background: var(--rule);
+}
+.move-label {
+  font: 500 var(--t-xs) var(--mono);
+  color: var(--ink-3);
+}
+.move-status {
+  min-height: 1.6em;
+  margin-top: 14px;
+  max-width: 720px;
+}
+.move-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+.move-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--haldi);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.move-error {
+  color: var(--rani-deep);
+}
+.move-card {
+  max-width: 760px;
+  margin-top: 8px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  outline: none;
+}
+.move-card:focus-visible {
+  box-shadow: var(--shadow-card), var(--focus);
+}
+.move-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font: 400 var(--t-xs) var(--mono);
+  color: var(--ink-3);
+}
+.move-answer {
+  margin-top: 14px;
+  font: 500 clamp(1.8rem, 1.2rem + 2vw, 2.6rem) / 1.08 var(--serif);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.move-hook {
+  margin-top: 14px;
+  color: var(--ink-2);
+}
+.move-hook q {
+  color: var(--indigo);
+  font-weight: 550;
+}
+.move-reasons {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0 0 0 1.2em;
+  max-width: 62ch;
+}
+.move-reasons li::marker {
+  font: 500 var(--t-sm) var(--mono);
+  color: var(--ink-3);
+}
+.move-ev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font: 400 var(--t-xs) var(--mono);
+  color: var(--ink-3);
+}
+.move-ev a {
+  color: var(--ink-2);
+  text-underline-offset: 3px;
+}
+.move-avoid {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  max-width: 62ch;
+  color: var(--ink-2);
+}
+.move-avoid b {
+  color: var(--ink);
+}
+.move-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.move-conf {
+  font: 500 var(--t-xs) var(--mono);
+  color: var(--ink-3);
+}
+.move-conf.is-strong {
+  color: var(--forest);
+}
+.move-street {
+  margin-top: 22px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.move-street summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.move-street table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.move-street th {
+  text-align: left;
+  font: 500 var(--t-xs) var(--mono);
+  color: var(--ink-3);
+  padding: 6px 8px 6px 0;
+}
+.move-street td {
+  padding: 7px 8px 7px 0;
+  border-top: 1px solid var(--rule);
+}
+.move-street td:not(:nth-child(2)) {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.move-street tr.is-you td {
+  font-weight: 600;
+}
+.move-street a {
+  color: inherit;
+}
+.move-notes {
+  margin-top: 10px;
+  padding-left: 1.1em;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+@media (max-width: 560px) {
+  .move-form {
+    grid-template-columns: 1fr;
+  }
+  .move-form .btn {
+    justify-content: center;
+  }
+  .move-street th:nth-child(4),
+  .move-street td:nth-child(4) {
+    display: none;
+  }
+}
