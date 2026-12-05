@@ -567,6 +567,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Calls to found businesses are simulated (deterministic per business, labelled). A real call goes only to numbers on `OUTREACH_TEST_NUMBERS`, never 22:00 to 08:00 IST, capped per day; call ids are HMAC-signed per workspace. Outcomes from a real transcript come from fixed rules (opt-out first).
 - Verified: `pnpm check` (556 tests); new tests in `packages/onboarding/test/outreach.test.ts` and `apps/api/test/outreach.test.ts`. The screens (`/app/outreach`, the profile's market choice) land in a stacked PR. Not verified: a real Bolna call (needs a team number in `OUTREACH_TEST_NUMBERS` on the server), Kannada or other languages beyond Hindi and English, and keeping opt-outs across sessions.
 
+### 2026-12-05 · Claude (Sonnet 5.5) · Contracts 0.9.0 for B2B outreach (V2-B2B-01)
+
+- Contracts only, landed ahead of the B2B outreach backend (#121) as `AGENTS.md` asks. Additive: `MarketKind` and `MarketSuggestion` (who a business sells to; optional `market` and `marketSuggestion` on the profile), `ProspectSearchInput` / `Prospect` / `ProspectSearch`, `Pitch` and `OutreachLanguage`, `OutreachCallInput` / `OutreachCall` / `OutreachOutcome` / `CallTurn`. No route or behaviour changes here.
+- Verified: contracts typecheck and `pnpm test` on this branch; existing profiles still parse (both new profile fields are optional).
+
 ### 2026-12-05 · Claude (Sonnet 5.5) · DOCS-13 closed
 
 - DOCS-13 is marked `done`. Its roadmap merged in PR #104 (landed via #113). Its acceptance criterion holds on `main` `e24a61f`: the spec is linked from the plan header and `docs/README.md`, and its backlog was reconciled into §8 by PR #119.
