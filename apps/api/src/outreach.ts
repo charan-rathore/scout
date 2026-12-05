@@ -68,6 +68,8 @@ interface Opts {
 const ANSWERED = new Set(["completed", "call-disconnected"]);
 const UNANSWERED = new Set(["no-answer", "busy"]);
 const FAILED = new Set(["failed", "error", "canceled", "cancelled", "balance-low", "stopped"]);
+/** Bolna can report a call as ended before its transcript is ready (docs/phone.md). Like the onboarding call, wait up to a minute past the call cap. */
+const TRANSCRIPT_DEADLINE_MS = 4 * 60_000;
 
 export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
   const now = o.now ?? (() => new Date());
@@ -122,8 +124,9 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
     }
   });
 
-  const sign = (projectId: string, executionId: string) =>
-    createHmac("sha256", o.dialer!.signingKey).update(`${projectId}:${executionId}`).digest("base64url").slice(0, 22);
+  /** The id carries when the call started (seconds, base 36), signed with the workspace, so a poll knows how long to wait for the transcript. */
+  const sign = (projectId: string, executionId: string, started: string) =>
+    createHmac("sha256", o.dialer!.signingKey).update(`${projectId}:${executionId}:${started}`).digest("base64url").slice(0, 22);
 
   app.post("/v1/outreach/calls", async (req, reply) => {
     const projectId = o.project(req);
@@ -159,7 +162,8 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
           language: pitch.language,
         },
       });
-      const call: OutreachCall = { id: `live_${executionId}.${sign(projectId, executionId)}`, prospectId: prospect.id, mode: "test_call", status: "calling", transcript: [], at: now().toISOString() };
+      const started = Math.floor(now().getTime() / 1000).toString(36);
+      const call: OutreachCall = { id: `live_${executionId}.${started}.${sign(projectId, executionId, started)}`, prospectId: prospect.id, mode: "test_call", status: "calling", transcript: [], at: now().toISOString() };
       return reply.status(201).send(OutreachCall.parse(call));
     } catch (e) {
       app.log.error(e);
@@ -169,10 +173,10 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
 
   app.get<{ Params: { id: string }; Querystring: { prospect?: string } }>("/v1/outreach/calls/:id", async (req) => {
     const projectId = o.project(req);
-    const m = /^live_([A-Za-z0-9-]{8,80})\.([A-Za-z0-9_-]{22})$/.exec(req.params.id);
+    const m = /^live_([A-Za-z0-9-]{8,48})\.([0-9a-z]{1,8})\.([A-Za-z0-9_-]{22})$/.exec(req.params.id);
     if (!o.dialer || !m) return o.fail(404, "not_found", "No such call.");
-    const [, executionId, sig] = m;
-    const want = Buffer.from(sign(projectId, executionId!));
+    const [, executionId, started, sig] = m;
+    const want = Buffer.from(sign(projectId, executionId!, started!));
     if (!timingSafeEqual(want, Buffer.from(sig!))) return o.fail(404, "not_found", "No such call.");
 
     const base = { id: req.params.id, prospectId: String(req.query.prospect ?? "").slice(0, 120), mode: "test_call" as const, at: now().toISOString() };
@@ -182,6 +186,9 @@ export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {
     if (UNANSWERED.has(ex.status)) return OutreachCall.parse({ ...base, status: "done", outcome: "no_answer", transcript: turns, summary: outcomeSummary("no_answer") });
     if (FAILED.has(ex.status)) return OutreachCall.parse({ ...base, status: "failed", transcript: turns, error: (ex.error ?? `Call ${ex.status}`).slice(0, 300) });
     if (!ANSWERED.has(ex.status)) return OutreachCall.parse({ ...base, status: "calling", transcript: turns });
+    // Ended, but nothing from the business yet: the transcript may still be on its way, so keep the caller polling until the deadline.
+    const waiting = now().getTime() - parseInt(started!, 36) * 1000 < TRANSCRIPT_DEADLINE_MS;
+    if (!turns.some((t) => t.speaker === "business") && waiting) return OutreachCall.parse({ ...base, status: "calling", transcript: turns });
     const outcome = outcomeFromTurns(turns);
     return OutreachCall.parse({ ...base, status: "done", outcome, transcript: turns, summary: outcomeSummary(outcome) });
   });
