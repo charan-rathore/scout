@@ -224,6 +224,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | review | Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
 | MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | doing | Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | | STREET-01 | todo | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision |
+| VOY-01 | P1 | Voyager (voyager.so) as a switchable media provider for storyboard stills and AI clips, to A/B test against Gemini | Claude | | review | `SCOUT_MEDIA_PROVIDER=voyager` + `VOYAGER_API_KEY`; `apps/api/src/voyager.ts`; 6 tests with a fake fetch; `pnpm voyager:smoke` lists models, reads the image field and prices a clip before any spend. **Not verified live** (no key yet). Video list prices are 2 to 3x Gemini Omni's, so it stays opt-in |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | | | todo | No WhatsApp Business API sends without approval; link opens on Android and iOS |
 | BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
 
@@ -557,6 +558,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-05 (night) · Claude (Opus 5.5) · VOY-01: Voyager as an opt-in media provider
+
+- Why: the owner is buying a Voyager trial (3 days) to test image and video quality. Voyager is one jobs API over Nano Banana, Seedance and others; list prices (voyager.so/developers, 2026-12-05): Nano Banana 2.1 $0.04/image, Seedance 2.0 $0.15/s, Seedance 2.5 $0.23/s at 720p. Gemini Omni at 720p is about $0.07/s, so Voyager video costs 2 to 3x more and stays opt-in per test.
+- Built: `voyagerClient` (create with `Prefer: wait=60` and an Idempotency-Key, long-poll `?wait=25`, https-only download with size limits, key scrubbed from errors), `voyagerImageProvider` (ImageProvider) and `voyagerClipProvider` (ClipProvider; reads the image field from the model's `input_schema`). Config `SCOUT_MEDIA_PROVIDER`, `VOYAGER_*`; separate spend keys `voyager-image-cost`, `voyager-video-cost` under the existing daily caps.
+- Verified: 6 new tests with a fake fetch; full suite 596 passed; typecheck clean.
+- Not verified: no Voyager key in the session. The video model id (`seedance-2.0`) and image-field name are unconfirmed; run `VOYAGER_API_KEY=... pnpm voyager:smoke` first, then `--image` for one paid still.
 
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Voice calls v2, part C: the B2B caller answers from the profile and approved answers
 

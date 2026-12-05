@@ -79,6 +79,17 @@ const Env = z.object({
   GEMINI_VIDEO_RESOLUTION: z.enum(["360p", "720p", "1080p"]).default("720p"),
   /** All visitors together, per UTC day. A 30 second video at 720p is about $2.10. */
   GEMINI_VIDEO_DAILY_CAP_MICRO_USD: z.coerce.number().int().refine((v) => v === 0 || v >= 100_000, "Use 0 for no cap, or at least 100000.").default(3_000_000),
+  /**
+   * Which provider makes storyboard stills and AI clips: Gemini (default) or Voyager (voyager.so, one API for Nano Banana,
+   * Seedance and more). Voyager's video list prices are higher than Gemini Omni's (Seedance 2.0 $0.15/s, 2.5 $0.23/s vs
+   * Omni 720p about $0.07/s), so switch per test, not by default. The daily caps above still apply.
+   */
+  SCOUT_MEDIA_PROVIDER: z.enum(["gemini", "voyager"]).default("gemini"),
+  VOYAGER_API_KEY: z.string().optional(),
+  VOYAGER_IMAGE_MODEL: z.string().default("nano-banana-2.1"),
+  /** Unverified default: check the id with `pnpm voyager:smoke` (it lists the account's models). */
+  VOYAGER_VIDEO_MODEL: z.string().default("seedance-2.0"),
+  VOYAGER_VIDEO_RESOLUTION: z.string().default("720p"),
   /** Video renders (each makes voice-over calls and a few CPU-minutes of ffmpeg). Per workspace and in total, per day. */
   RENDER_PER_PROJECT_PER_DAY: z.coerce.number().int().min(0).default(3),
   RENDER_PER_DAY: z.coerce.number().int().min(0).default(10),
@@ -114,9 +125,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if ((c.SCOUT_REEL_MUSIC === "on" || c.SCOUT_REEL_MOTION_SHOTS > 0) && !c.GEMINI_API_KEY) {
     throw new Error("SCOUT_REEL_MUSIC and SCOUT_REEL_MOTION_SHOTS need GEMINI_API_KEY.");
   }
-  if (c.SCOUT_VIDEO_CLIPS === "on" && !c.GEMINI_API_KEY) throw new Error("SCOUT_VIDEO_CLIPS=on needs GEMINI_API_KEY.");
-  if (c.SCOUT_STORYBOARD_IMAGES === "on" && !c.GEMINI_API_KEY) {
-    throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY.");
+  const voyager = c.SCOUT_MEDIA_PROVIDER === "voyager";
+  if (voyager && !c.VOYAGER_API_KEY) throw new Error("SCOUT_MEDIA_PROVIDER=voyager needs VOYAGER_API_KEY.");
+  if (c.SCOUT_VIDEO_CLIPS === "on" && !voyager && !c.GEMINI_API_KEY) throw new Error("SCOUT_VIDEO_CLIPS=on needs GEMINI_API_KEY (or SCOUT_MEDIA_PROVIDER=voyager).");
+  if (c.SCOUT_STORYBOARD_IMAGES === "on" && !voyager && !c.GEMINI_API_KEY) {
+    throw new Error("SCOUT_STORYBOARD_IMAGES=on needs GEMINI_API_KEY (or SCOUT_MEDIA_PROVIDER=voyager).");
   }
   if (c.BOLNA_ONBOARDING_AGENT_ID && !c.BOLNA_API_KEY) throw new Error("BOLNA_ONBOARDING_AGENT_ID needs BOLNA_API_KEY.");
   if (c.BOLNA_OUTREACH_AGENT_ID && !c.BOLNA_API_KEY) throw new Error("BOLNA_OUTREACH_AGENT_ID needs BOLNA_API_KEY.");

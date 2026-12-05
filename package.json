@@ -20,7 +20,8 @@
     "reel:render": "tsx --tsconfig tsconfig.json scripts/render-storyboard.ts",
     "capture:fixtures": "tsx --tsconfig tsconfig.json scripts/capture-fixtures.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build",
-    "db:migrate": "pnpm --filter @scout/api migrate"
+    "db:migrate": "pnpm --filter @scout/api migrate",
+    "voyager:smoke": "tsx --tsconfig tsconfig.json scripts/voyager-smoke.ts"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
