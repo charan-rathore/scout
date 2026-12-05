@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { BusinessProfile, OutreachCall, Pitch, ProspectSearch } from "@scout/contracts";
 import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
 import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
-import { outreachAgentConfig, SCOUT_OUTREACH_PROMPT } from "../src/bolna.js";
+import { keepWebhook, outreachAgentConfig, SCOUT_OUTREACH_PROMPT, updateAgent } from "../src/bolna.js";
 import type { OutreachDialer } from "../src/outreach.js";
 
 const research: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
@@ -185,7 +185,9 @@ describe("pitch and calls", () => {
 
     clock += 60_000;
     expect(await poll()).toMatchObject({ status: "calling" });
-    clock += 4 * 60_000;
+    clock += 3.5 * 60_000; // still inside the 4-minute call cap plus a minute
+    expect(await poll()).toMatchObject({ status: "calling" });
+    clock += 60_000;
     expect(await poll()).toMatchObject({ status: "done", outcome: "no_answer" });
     // A tampered start time breaks the signature.
     const forged = id.replace(/\.([0-9a-z]+)\./, (_: string, t: string) => `.${(parseInt(t, 36) + 600).toString(36)}.`);
@@ -202,6 +204,27 @@ describe("the Bolna outreach agent", () => {
     expect(SCOUT_OUTREACH_PROMPT).toMatch(/never pretend to be a human/i);
     const task = config.agent_config.tasks[0]!;
     expect("api_tools" in task.tools_config).toBe(false);
-    expect(task.task_config.call_terminate).toBeLessThanOrEqual(180);
+    expect(task.task_config).toMatchObject({ call_terminate: 240, hangup_after_silence: 10, number_of_words_for_interruption: 2, noise_cancellation_level: 70 });
+    expect(task.tools_config.transcriber.endpointing).toBe(900);
+    expect(SCOUT_OUTREACH_PROMPT).toMatch(/under four minutes/);
+  });
+});
+
+describe("updating a live Bolna agent", () => {
+  it("replaces the whole config with PUT and keeps a webhook the new config doesn't name", async () => {
+    const send = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify({ agent_id: "ag-1", status: "updated" }), { status: 200 }));
+    const config = keepWebhook(outreachAgentConfig(), { webhook_url: "https://scout.example/hook" });
+    await updateAgent("bn-test", "ag-1", config, send as unknown as typeof fetch);
+    const [url, init] = send.mock.calls[0]!;
+    expect(String(url)).toBe("https://api.bolna.ai/v2/agent/ag-1");
+    expect(init?.method).toBe("PUT");
+    const body = JSON.parse(String(init?.body));
+    expect(body.agent_config.webhook_url).toBe("https://scout.example/hook");
+    expect(body.agent_prompts.task_1.system_prompt).toBe(SCOUT_OUTREACH_PROMPT);
+    // A webhook the new config sets wins, and no webhook is invented.
+    expect(keepWebhook(outreachAgentConfig({ webhookUrl: "https://new/hook" }), { webhook_url: "https://old/hook" }).agent_config).toMatchObject({ webhook_url: "https://new/hook" });
+    expect(keepWebhook(outreachAgentConfig(), { webhook_url: null }).agent_config).not.toHaveProperty("webhook_url");
+    const fail = vi.fn(async () => new Response(JSON.stringify({ detail: "bad" }), { status: 422 }));
+    await expect(updateAgent("bn-test", "ag-1", config, fail as unknown as typeof fetch)).rejects.toThrow(/422/);
   });
 });
