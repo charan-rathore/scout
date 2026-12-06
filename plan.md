@@ -232,6 +232,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | LOOP-01 | P1 | "On you" list from the shop's WhatsApp: order, question, complaint; "N people asked for X → tell them when it arrives" | | WA-02 | todo | Only if time remains before the 11 Dec freeze (evidence doc §5) |
 | FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
 | PRICE-01 | P1 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | todo | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
+| KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
+| ORD-01 | P0 (needs owner OK) | Orders with attribution: a customer's reply to a Scout message becomes an order card the owner confirms; evening total; 20% holdout | | WA-02 | todo | Reply "do kilo bhej dena" → order card in under 3 s on the test number; totals labelled demo until a real shop runs it |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | Claude | | review | No WhatsApp Business API sends without approval; link opens on Android and iOS. "Send on WhatsApp" on a finished reel opens `wa.me/?text=` (WhatsApp's chat picker) with a signed 7-day link that opens without signing in (`GET /v1/reels?t=`, redirects to a fresh 10-minute R2 link). Not yet tried on a real Android or iOS phone. |
@@ -568,6 +570,18 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-07 (night, 01:09–01:45) · Claude (Opus 5.5) · DIR-02: Scout's code today, the field, the direction
+
+- Read the whole repository and the live site. Mapped 198 Round 2 repos; the list is in `docs/research/competition/round2-repos-2026-12-07.txt`. Read the official hackathon page and press coverage.
+- New threat found: Meta's free WhatsApp Business AI and Business Agent.
+- Read on prior attempts (Dukaan, JioMart, Vyapar promos) and three field experiments (Kenya SMS training, Mexico card terminals, CHI 2025 WhatsApp sellers).
+- Read full X threads (our own launch thread, the 1.07M-view MRP thread, the Wispr CEO's India thread, a quick-commerce CPM thread, a back-to-kirana post) and two more Hindi shopkeeper videos.
+- Wrote `docs/research/2026-12-07-codebase-competition-direction.md`. `docs/direction.md` gets a new §7c, three decisions marked "needs OK" and pick-up item 8c. New backlog rows KIRANA-01 and ORD-01.
+- Brings in the 7 Dec deep-research commit, which was pushed after PR #143 merged and so was missing from main.
+- Fixed `apps/api/test/outreach.test.ts`, which read the real clock and failed between 10 pm and 8 am IST.
+- Verified: the outreach test file passes 13/13. The full suite had 626/627 before the fix, and the only failure was this one. Internal links checked. Claims checked against linked sources; single posts and videos marked anecdotal.
+- Not done: whether the finale includes a fresh 24-hour build; a real shop's consent; WhatsApp Cloud API work (WA-02).
 
 ### 2026-12-07 (night) · Claude (Opus 5.5) · DIR-01 part 4: deep research, one entry doc
 
