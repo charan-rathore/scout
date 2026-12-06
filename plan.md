@@ -230,6 +230,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | OWN-01 | P0 | Owner's own clips and photos (sent on WhatsApp or uploaded) become reel shots; AI video only fills gaps | | DIR-01 | todo | Reel from 3 owner clips under 60 s; faces/minors warning; music stripped (evidence doc §8) |
 | REV-01 | P0 | Review ask after an order: ask every customer by voice in their language, hand back their own words with the Google review link | | WA-02 | todo | No filtering by sentiment, no incentives, no Scout-written text; complaints become an owner item (evidence doc §6) |
 | LOOP-01 | P1 | "On you" list from the shop's WhatsApp: order, question, complaint; "N people asked for X → tell them when it arrives" | | WA-02 | todo | Only if time remains before the 11 Dec freeze (evidence doc §5) |
+| FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
+| PRICE-01 | P1 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | todo | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | Claude | | review | No WhatsApp Business API sends without approval; link opens on Android and iOS. "Send on WhatsApp" on a finished reel opens `wa.me/?text=` (WhatsApp's chat picker) with a signed 7-day link that opens without signing in (`GET /v1/reels?t=`, redirects to a fresh 10-minute R2 link). Not yet tried on a real Android or iOS phone. |
@@ -565,6 +567,26 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-07 (night) · Claude (Opus 5.5) · DIR-01 part 4: deep research, one entry doc
+
+- Added `docs/research/2026-12-07-deep-research.md`:
+  - **Why now:** quick-commerce discounts are settling, brand margins on quick commerce now match kiranas, Diwali 2026 shoppers want value over speed; counter-evidence is included.
+  - **The strategy doc's 8 sources checked** against the originals, with two corrections.
+  - **Brand vs local-shop marketing**, using Ehrenberg-Bass.
+  - **Ground voices:** TV9 Laxmi Nagar ground report and a Money9 analysis (6 Dec) as full transcripts, a shopkeeper's price comparison, top comments, 12 X searches (the Wispr Flow founder's "ajao" post among them).
+  - **Five root-cause analyses**, voice personalisation through the Wispr Flow API's context fields, open-source tools (IndicConformer, IndicF5, PyMC-Marketing), Voyager costs per shop, a measurement plan with a holdout, and new edge cases.
+- `docs/direction.md`:
+  - A **doc map** making it the single entry point.
+  - Six decisions: mixed sweets-and-daily-needs demo shop (needs Charan's OK); reach not ads; price card; Wispr Flow API for owner dictation; no cloned voice; one entry doc.
+  - New §7b and pick-up items 8a and 8b.
+- New backlog rows FLOW-01 and PRICE-01. `docs/README.md` now points to direction.md first.
+- **Verified:** every number checked against its linked source; single posts and videos marked anecdotal. Documentation only.
+- **Not done:**
+  - The Round 2 problem statement is still missing.
+  - No Wispr Flow API key yet.
+  - Reddit stays blocked in the browser pane.
+  - No owner interviews yet.
 
 ### 2026-12-06 (afternoon) · Claude (Opus 5.5) · DIR-01 part 3: personas, journeys and the "make money" demo
 
