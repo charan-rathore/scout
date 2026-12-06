@@ -192,6 +192,29 @@
 .render-panel h2 { margin: 0; }
 .render-panel progress { width: 100%; height: 10px; accent-color: var(--forest); }
 .render-video { width: min(100%, 320px); aspect-ratio: 9 / 16; background: var(--black); border-radius: var(--r-control); }
+/* SHARE-01: the share menu. A card in the middle on a computer, a sheet from the bottom on a phone. It opens on a tap and is used
+   a few times a week, so a 200 ms ease-out is enough; reduced motion gets none. */
+.share-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--rule); border-radius: var(--r-surface); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lift); overflow: auto; }
+.share-dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.share-dialog[open] { animation: share-in 200ms var(--out); }
+@keyframes share-in { from { opacity: 0; transform: translateY(12px); } }
+.share-body { display: grid; gap: 12px; padding: 20px; }
+.share-body h3, .share-body p { margin: 0; }
+/* the dialog sits inside .creative-notes, whose h3 is indigo (what customers said); this heading is Scout's own words, so ink */
+.share-dialog .share-body h3 { color: var(--ink); font: 500 var(--t-lg)/1.2 var(--serif); letter-spacing: -0.02em; }
+.share-body p { color: var(--ink-2); }
+.share-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.share-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--paper); color: var(--ink); font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; transition: background 160ms var(--out), border-color 160ms var(--out); }
+.share-row:hover { background: var(--paper-2); border-color: var(--ink-3); }
+.share-row:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; }
+.share-note { color: var(--forest); font-size: var(--t-sm); font-weight: 400; }
+.share-fallback { overflow-wrap: anywhere; font-size: var(--t-sm); }
+.share-close { justify-self: start; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+@media (max-width: 600px) {
+  .share-dialog { width: 100%; max-width: none; margin: auto 0 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  @keyframes share-in { from { transform: translateY(100%); } }
+}
+@media (prefers-reduced-motion: reduce) { .share-dialog[open] { animation: none; } }
 .interview { display: grid; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line, currentColor); }
 .interview h2 { margin: 0; }
 .creative-onboarding .interview {
