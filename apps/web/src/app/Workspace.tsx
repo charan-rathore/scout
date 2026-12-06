@@ -1,3 +1,4 @@
+import { moveAnswer } from "../lib/move-answer";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import {
@@ -337,6 +338,13 @@ export function Workspace() {
       const captureId = await ensureCapture();
       if (!view || viewing) {
         const v = await api.create(words, captureId, maxCalls);
+        const spokenMove = moveAnswer(v);
+        if (spokenMove) {
+          setNotice({ tone: "info", text: spokenMove.spoken });
+          if (viaVoice) tell(spokenMove.spoken);
+          setText("");
+          return;
+        }
         if (viaVoice && readAloud)
           speakNext.current = {
             id: v.investigation.id,
@@ -365,7 +373,11 @@ export function Workspace() {
           captureId,
           maxCalls,
         );
-        if ("export" in r) {
+        const spokenMove = moveAnswer(r);
+        if (spokenMove) {
+          setNotice({ tone: "info", text: spokenMove.spoken });
+          if (viaVoice) tell(spokenMove.spoken);
+        } else if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
           if (viaVoice) tell(spokenAck("export", voiceLang));
