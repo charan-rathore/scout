@@ -24,7 +24,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 
 | Area | State | Verified by |
 |---|---|---|
-| Contracts (Zod) | **done** v0.14.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `StreetReport` in 0.8.0, B2B outreach in 0.9.0, `WeeklyMove` in 0.10.0, `WeeklyMoveOp` in 0.11.0, `SalesAnswers` in 0.12.0, `Revision.move` in 0.13.0, `StoryboardInput.fromMove` in 0.14.0; all additive) | typecheck; every API body parsed at the boundary |
+| Contracts (Zod) | **done** v0.15.0 (adds `BusinessProfile` for onboarding in 0.4.0, `Storyboard` in 0.5.0, optional `ProfileLinkInput.mapsLink` in 0.6.0, `Revision.said` and `InstructionInput.channel` in 0.7.0, `StreetReport` in 0.8.0, B2B outreach in 0.9.0, `WeeklyMove` in 0.10.0, `WeeklyMoveOp` in 0.11.0, `SalesAnswers` in 0.12.0, `Revision.move` in 0.13.0, `StoryboardInput.fromMove` in 0.14.0, `Revision.street` in 0.15.0; all additive) | typecheck; every API body parsed at the boundary |
 | Rewind engine (revisions, reuse, restore, idempotency, CAS, cancellation, stale-result guard, tenant isolation) | **done** | 20 invariant tests run on **both** MemoryStore and SqlStore (real Postgres via PGlite) |
 | Intent compiler (EN / HI / Hinglish rules + model guard) | **done** for demo grammar | Benchmark A: 12/12 cases in `evals/intent/cases.json` |
 | Research executor (budgets, timeouts, retries, dedupe, cache, partial results) | **done** | executor tests incl. cancellation and budget exhaustion |
@@ -565,6 +565,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Changed:** `apps/web/src/lib/move-answer.ts`: when "iss hafte kya promote karu?" is said in the workspace (new investigation or revise), the reply is a weekly-move revision, so the workspace shows `move.spoken` as a notice (and speaks it when the words came by voice) instead of swapping the open investigation for the move's record. 3 unit tests.
 - **Verified:** web tests 67 pass; web typecheck. **Not verified:** in a browser (no run of the workspace here), live voice.
 - **Left:** "Make this reel" in the workspace sending `fromMove: true`. MOVE-02 stays `doing`.
+
+### 2026-12-05 (evening) · Grok · Finale direction audit (read-only)
+
+- **Read:** plan §1 and §8, the finale plan, `docs/demo.md`, the 5 Dec competition map, and the web routes (`WeeklyMove`, `Workspace`, `Storyboard`, `AccountGate`, `workflow.ts`). No product code changed. No `pnpm check`, no browser, no provider calls.
+- **The joint is still open.** Landing "Make this reel" goes to `/app/sign-in?q=Make a reel: …`. Sign-in keeps `q`, and the research box is prefilled with that English sentence. It does not run the weekly move and does not send `fromMove`. `Storyboard` posts `{ revision, idea, language }` only. The workspace never reads `move`. MOVE-02 and STREET-03 stay API-only until that wiring lands.
+- **Direction for the 13 Dec stage:** one shop, one weekly move, one reel whose hook is a real customer sentence, WhatsApp on a real phone, then the existing "change your mind" rewind. `docs/demo.md` still scripts the sunscreen research agent; the finale plan still schedules a website draft (V2-SITE-01) for 10 Dec. Do not start the website, lead CRM, or more calling before the joint and two rehearsals (DEP-03).
+- **Status line:** §1 contracts said 0.14.0; `CONTRACTS_VERSION` in code is 0.15.0. Corrected the version only. §6 still says Treg has had no live call; §1 is the one to trust.
 
 ### 2026-12-05 (evening) · Claude (Sonnet 5.5) · Send the reel on WhatsApp (WA-01)
 
