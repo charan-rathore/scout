@@ -451,7 +451,7 @@ Branch, compare, tag and merge (roadmap §6.1) are already RW-GIT-03 to RW-GIT-0
 | V2-LEAD-03 | **P0** | Digital presence audit and opportunity scoring | | V2-LEAD-02 | todo | `unverified` / `not_listed` / `not_found_after_checks` stay distinct from `verified_present`; manually checked pilot sample; source and score explanations; versioned weights |
 | V2-CRM-01 | **P0** | Lead lifecycle and contact eligibility | | V2-ADMIN-01 | todo | Lifecycle and eligibility are independent fields; opt-in source, suppression list and expiry recorded; a high score never grants contact permission |
 | V2-VOICE-01 | **P0** | Customer chat and voice on the web | | VOICE-01 | todo | Complete the conversation on mobile web with transcript, result preview, typed fallback and undo; existing flows unchanged |
-| V2-SITE-01 | **P0** | Website draft renderer from a typed `SiteSpec` | | | todo | Validated `SiteSpec` from a verified `BusinessProfile`; 3–5 curated templates; accessible private preview; no generated scripts |
+| V2-SITE-01 | P1 | Website draft renderer from a typed `SiteSpec` | | | todo (not for the finale; dropped 6 Dec) | Validated `SiteSpec` from a verified `BusinessProfile`; 3–5 curated templates; accessible private preview; no generated scripts |
 | V2-CALL-01 | **P0** | Simulated voice sales agent (internal call simulator) | | V2-CRM-01, PHONE-01 | todo | AI disclosure, immediate stop/opt-out, human handoff, no false promises, typed dispositions; no real calls. Partly covered by V2-B2B-01's simulated outreach calls (AI disclosure, stop at the first no, typed outcomes); left: human handoff and an internal simulator view |
 | V2-UI-01 | P1 | Customer UI refinement on small screens | | V2-VOICE-01 | todo | Keyboard, screen reader and reduced-motion review of the conversation; fixes prioritised from observed tasks; device coverage added with V2-MOBILE-01 |
 | V2-MOBILE-01 | P1 | iOS and Android chat-and-voice app pilot | | V2-VOICE-01, VMEM-01, AGENT-01 | todo | Repeatable cable install on one physical iPhone and one Android phone; voice reply, interruption, typed fallback, reconnect without duplicate turns, conversation resume |
@@ -573,6 +573,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `pnpm typecheck`; `pnpm vitest run` 633 tests (61 files) incl. 5 new for the links and the move-reply check; taste-lint 0 findings. Chrome (system, headless) at 390 and 1440 px against the replay API: landing sample, "Make this reel", workspace asked the move with one `POST /v1/investigations`, storyboard `POST` body `{revision, language, fromMove: true}`, first shot is the hook with voice-over "filter coffee", no console errors, a reload sent no second ask.
 - **Not verified:** on a phone; with real Google sign-in (the keyless server skips it, and the gate keeps the query on the redirect by reading the code, not by running it); on live Treg and the live storyboard model.
 - **Found, not changed:** a replay profile built from a website carries `mapsUrl` `…/place/?q=place_id:ChIJsyntheticSAMPLE…`, which the Maps-link reader can't use, so asking the move for it returns 400 "Could not read the place's name". Real profiles have a readable link or none. For the browser check I set a readable `mapsUrl` with `PUT /v1/business/profile`.
+
+### 2026-12-06 (evening) · Claude (Sonnet 5.5) · Website draft dropped from the finale
+
+- **Decision (Harsh):** no website draft for the 13 Dec finale; it costs model tokens and `docs/direction.md` §8 already froze it unless demoable. V2-SITE-01 moves from P0 to P1 and stays `todo`; V2-SITE-02 and V2-GROW-01 (which depend on it) stay P1.
+- **Changed (docs only):** `docs/finale-plan.md` (piece 6, the Wed 10 Dec row, the "not ready" table). No code.
+- **Noted for later:** if it comes back, serve every site from the existing API function at one route (for example `/business/<slug>`) and keep the `SiteSpec` in Postgres; no per-site Vercel deploy. `scout-cloud.vercel.app` reported contracts 0.12.0 on 6 Dec while `main` is 0.15.0, so that deployment is behind `main`; check which Vercel project it is before the 11 Dec freeze.
+- **Not verified:** the `/business` path the owner mentioned; it returns 404 on `scout-cloud.vercel.app` and is not in the repo.
 
 ### 2026-12-06 (afternoon) · Claude (Opus 5.5) · DIR-01 part 3: personas, journeys and the "make money" demo
 

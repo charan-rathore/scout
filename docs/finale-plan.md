@@ -80,7 +80,7 @@ get a free website demo. That is the next step after the B2B flow works.
 
 - **Gali Report**: one shop compared with the others on its street (built, and on the landing page as "this week's move").
 - **Reel**: from the Gali Report's best customer praise, handed to the owner on WhatsApp.
-- **Website draft**: a simple site from the confirmed profile.
+- ~~**Website draft**: a simple site from the confirmed profile.~~ **Dropped from the finale (6 Dec):** it can't be demoed in the 3-minute story and costs model tokens ([direction §8](direction.md)). It stays in the V2 backlog as V2-SITE-01.
 - **Voice everywhere**: the owner can ask for each of these by voice.
 
 ## Day by day
@@ -91,7 +91,7 @@ get a free website demo. That is the next step after the B2B flow works.
 | Sun 7 Dec | B2B screens: who to find, shortlist, pitch approval, call results. One real call to a team phone. | **Done early** (#122, #129). A real call reached a team phone on 5 Dec; calmer turn-taking and approved answers followed (#130 to #132) |
 | Mon 8 Dec | Gali Report on the landing page. Scout's own lead search (cafés without a website). | Gali Report on the landing page **done** (#125). Own lead search **not started** |
 | Tue 9 Dec | Reel from the Gali Report, then hand-off on WhatsApp. | The reel can open with the weekly move's hook (#134). Reel from the Gali Report (STREET-03) and WhatsApp hand-off (WA-01) **in progress** |
-| Wed 10 Dec | Website draft from the profile. Voice commands for the main steps. | Website draft (V2-SITE-01) **not started**. "Iss hafte kya promote karu?" works on the API (MOVE-02); the app doesn't send it yet |
+| Wed 10 Dec | Voice commands for the main steps, tested with a real mic (VOICE-02). The app sends the weekly move into the reel (MOVE-02 wiring). ~~Website draft~~ dropped. | "Iss hafte kya promote karu?" works on the API (MOVE-02); the app doesn't send it yet |
 | Thu 11 Dec | Freeze. Full rehearsal twice (live and recorded backup), screenshots on laptop and phone. Fix only what breaks. | Also run one Gali Report live on Treg for a real shop first (only replay so far) |
 
 ## Not real by the 11th, and what we show instead
@@ -100,7 +100,7 @@ get a free website demo. That is the next step after the B2B flow works.
 |---|---|
 | Real AI sales calls to businesses (needs TRAI telecom registration) | Simulated calls, plus one real call to a team phone |
 | Posting to Instagram automatically (needs Meta app review) | Download the reel, or send it on WhatsApp |
-| Websites on the business's own domain | A preview link |
+| A website for the business (dropped from the finale) | Not shown |
 | iPhone and Android apps | The website on a phone |
 
 ## What we need from the team
