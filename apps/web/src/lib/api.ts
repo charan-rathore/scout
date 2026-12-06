@@ -5,6 +5,8 @@ import type {
 import { currentWorkspace } from "./accounts";
 
 const BASE = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
+/** An absolute URL for an API path, for links that leave the app (a reel shared on WhatsApp). */
+export const apiUrl = (path: string) => new URL(`${BASE}${path}`, window.location.href).href;
 
 /**
  * Each browser gets its own private project id. The API scopes every investigation to the `x-scout-project` header, so a shared
@@ -158,6 +160,8 @@ export const api = {
   startRender: (id: string, board: string) => call<{ job: RenderJobView }>("POST", `${renderPath(id, board)}/render`),
   renderJob: (id: string, board: string, job: string, signal?: AbortSignal) => call<{ job: RenderJobView }>("GET", `${renderPath(id, board)}/render/${job}`, undefined, signal),
   renderLinks: (id: string, board: string, job: string) => call<RenderLinks>("GET", `${renderPath(id, board)}/render/${job}/links`),
+  /** A 7-day link to a finished reel that opens without signing in, for the WhatsApp hand-off (WA-01). `path` is relative to the API. */
+  shareRender: (id: string, board: string, job: string) => call<{ path: string; expiresAt: string }>("POST", `${renderPath(id, board)}/render/${job}/share`),
   async renderFile(id: string, board: string, job: string, name: "reel.mp4" | "poster.jpg"): Promise<Blob> {
     const response = await fetch(`${BASE}${renderPath(id, board)}/render/${job}/file/${name}`, { headers: { "x-scout-project": project() } });
     if (!response.ok) throw new Error("Could not load the video.");

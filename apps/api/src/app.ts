@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   ApiError,
@@ -11,13 +11,14 @@ import {
   InstructionInput,
   RestoreInput,
   ReviseInput,
+  WeeklyMove,
   type InvestigationView,
   type ResearchOp,
   type Said,
   type Revision,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
-import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
+import { MOVE_TITLE, Rewind, RewindError, type SqlClient } from "@scout/rewind";
 import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
@@ -42,7 +43,7 @@ import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
-import type { OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
 
@@ -74,6 +75,9 @@ export class SqlCaptures implements CaptureRepo {
     return p ? Capture.parse(typeof p === "string" ? JSON.parse(p) : p) : null;
   }
 }
+
+/** A shop's street (ranks, reviews, rivals' ads) barely moves in a day: a weekly move asked again within this reuses the kept report. */
+const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
   rewind: Rewind;
@@ -114,6 +118,8 @@ export interface AppDeps {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
     silentVoice?: boolean; motion?: { provider: ClipProvider; spend: SpendGuard }; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
     media?: ReelMedia;
+    /** Signs reel share links for WhatsApp (WA-01); stable across instances in production. Absent: a random key per process (local runs). */
+    shareKey?: string;
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
@@ -211,7 +217,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret"]);
+    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
@@ -334,6 +340,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (op.operation === "export_investigation") {
       return reply.status(200).send({ export: await doExport(projectId, id, op.revision, op.format) });
     }
+    if (op.operation === "weekly_move") return weeklyMove(projectId, idempotencyKey, reply, said);
     const res =
       op.operation === "restore_revision"
         ? await rewind.restore(projectId, id, op, idempotencyKey, said)
@@ -376,6 +383,39 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const defaultProfiles = new MemoryProfiles(); // shared by the onboarding and storyboard routes when no repo is supplied
   const storyboards = deps.storyboards ?? new MemoryStoryboards();
+
+  /** The project's newest weekly-move revision (MOVE-02), with the street report it was built from when one was kept (STREET-03). */
+  async function latestMoveRevision(projectId: string): Promise<Revision | undefined> {
+    const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
+    return inv ? (await rewind.view(projectId, inv.id)).revision : undefined;
+  }
+
+  /**
+   * "Iss hafte kya promote karu?" spoken in the app (MOVE-02): this shop's street report and weekly move, kept as a Rewind revision
+   * so an earlier move can be seen and restored. Needs the owner's profile (which shop) and live or replay research.
+   * Asked again for the same shop within a day, the move reuses the street report its last revision kept (STREET-03): no provider calls.
+   */
+  async function weeklyMove(projectId: string, idempotencyKey: string | undefined, reply: FastifyReply, said?: Said) {
+    const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
+    if (!profile) throw new HttpError(422, "clarification_needed", "Tell me about your business first: paste a website or Google Maps link and I will build your profile.");
+    if (!deps.onboardingTools) throw new HttpError(503, "provider_unavailable", "The weekly move needs live research (TREG_TOKEN) or the replay sample.");
+    const query = profile.mapsUrl ?? [profile.name, profile.location?.city].filter(Boolean).join(", ");
+    try {
+      const kept = (await latestMoveRevision(projectId))?.street;
+      const reused = kept && kept.query === query && kept.report.mode === deps.onboardingTools.mode && Date.now() - Date.parse(kept.report.generatedAt) < STREET_REUSE_MS ? kept.report : undefined;
+      const report = reused ?? await buildStreetReport({ query, tools: deps.onboardingTools });
+      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: todayInIndia() }));
+      const res = await rewind.recordMove(projectId, { move, category: profile.category ?? move.vertical, said, idempotencyKey, street: { query, report }, reusedStreet: Boolean(reused) });
+      reply.header("x-scout-street", reused ? "reused" : "fresh");
+      return reply.status(res.replayed ? 200 : 201).send({ ...(await view(projectId, res.investigation.id, res.revision.number)), move: res.revision.move ?? move });
+    } catch (e) {
+      if (e instanceof LinkError) throw new HttpError(400, "validation_failed", e.message);
+      if (e instanceof ToolError && e.status === 429) throw new HttpError(429, "budget_exceeded", e.message);
+      if (e instanceof HttpError || e instanceof RewindError) throw e;
+      app.log.error(e);
+      throw new HttpError(502, "provider_unavailable", "Could not read your street right now. Try again in a moment.");
+    }
+  }
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
@@ -428,6 +468,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai),
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
+    latestMove: async (projectId) => {
+      const rev = await latestMoveRevision(projectId);
+      return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
+    },
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
@@ -459,6 +503,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.render?.tools,
     renderer: deps.render?.renderer,
     media: deps.render?.media,
+    shareKey: deps.render?.shareKey ?? randomBytes(32).toString("hex"),
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -531,6 +576,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
     const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
+    if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
     }

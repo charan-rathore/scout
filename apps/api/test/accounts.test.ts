@@ -156,6 +156,8 @@ describe("Google accounts and saved workspace ownership", () => {
       expect((await edit(a, "https://other.example")).statusCode).toBe(403);
       expect((await access("", legacyProject, boardUrl)).statusCode).toBe(401);
       expect((await legacy.inject({ url: boardUrl, headers: oldHeader })).statusCode).toBe(401);
+      // A reel shared on WhatsApp (WA-01) opens signed out: the route answers for itself (a bad link is 404), not the sign-in gate.
+      expect((await app.inject({ url: "/v1/reels?t=not-a-link" })).statusCode).toBe(404);
 
       const phoneSession = signSession(phoneSecret, { nonce: "112233445566" });
       const phone = await app.inject({ method: "POST", url: "/v1/phone/ask", payload: {
