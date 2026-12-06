@@ -19,7 +19,7 @@ import {
 import { checkApplicability } from "./applicability.js";
 import { RewindError, notFound } from "./errors.js";
 import { planTasks, summarise } from "./plan.js";
-import { applyPatch, normaliseScope } from "./scope.js";
+import { applyPatch, normaliseScope, sha256 } from "./scope.js";
 import type { RewindStore, TaskResultRecord } from "./store.js";
 
 export interface RewindOptions {
@@ -210,6 +210,21 @@ export class Rewind {
     return this.commit(projectId, investigation, baseRev, target.scope, op, plan, idempotencyKey, said);
   }
 
+  private weeklyMoveId(projectId: string) {
+    return `inv_move_${sha256(projectId).slice(0, 32)}`;
+  }
+
+  async weeklyMoveInvestigation(projectId: string): Promise<Investigation | undefined> {
+    const stable = await this.store.getInvestigation(projectId, this.weeklyMoveId(projectId));
+    if (stable) return stable;
+    // Older projects already have a history under a generated ID. Retain that history.
+    for (const candidate of await this.store.listInvestigations(projectId)) {
+      if (candidate.title !== MOVE_TITLE) continue;
+      const first = await this.store.getRevision(candidate.id, 1);
+      if (first?.operation.operation === "weekly_move") return candidate;
+    }
+  }
+
   /**
    * Keep a weekly move as a revision (MOVE-02). A project has one "This week's move" investigation: the first move creates it,
    * later moves are new revisions on its active one, so Rewind can show and restore earlier moves. No research tasks run.
@@ -235,16 +250,23 @@ export class Rewind {
     const summary = [`This week's move: ${o.move.promote.what}`];
     if (o.street && o.reusedStreet) summary.push(`Street research reused from ${o.street.report.generatedAt.slice(0, 16).replace("T", " ")} UTC: no new provider calls`);
     const street = o.street ? { street: { query: o.street.query.slice(0, 500), report: o.street.report } } : {};
-    const existing = (await this.store.listInvestigations(projectId)).find((i) => i.title === MOVE_TITLE);
+    let existing = await this.weeklyMoveInvestigation(projectId);
     if (!existing) {
-      const investigation: Investigation = { id: this.newId("inv"), projectId, title: MOVE_TITLE, activeRevision: 1, createdAt: at, updatedAt: at };
+      const investigation: Investigation = { id: this.weeklyMoveId(projectId), projectId, title: MOVE_TITLE, activeRevision: 1, createdAt: at, updatedAt: at };
       const revision: Revision = {
         investigationId: investigation.id, number: 1, parentNumber: null, scope,
         operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
         ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move, ...street,
       };
-      await this.store.createInvestigation(investigation, revision);
-      return { investigation, revision, replayed: false };
+      try {
+        await this.store.createInvestigation(investigation, revision);
+        return { investigation, revision, replayed: false };
+      } catch (error) {
+        const replay = await this.replayed(projectId, o.idempotencyKey);
+        if (replay) return replay;
+        existing = (await this.store.getInvestigation(projectId, investigation.id)) ?? undefined;
+        if (!existing) throw error;
+      }
     }
     const baseRev = await this.store.getRevision(existing.id, existing.activeRevision);
     if (!baseRev) throw notFound(`Revision ${existing.activeRevision}`);

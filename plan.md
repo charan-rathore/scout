@@ -225,7 +225,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | done | Merged in #117. Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
 | STREET-02 | **P0** | "Iss hafte kya promote karein?" on the landing page: one field, the weekly move, sources, the street table | Claude | MOVE-01 | done | Merged in #125. Signed out; sample shop only on replay and labelled; spoken text is `move.spoken`; screenshots at 1440 and 390 px in `docs/screenshots/weekly-move-*.png`; taste-lint 0 new findings |
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | done | Merged in #125 (contracts #126). Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
-| MOVE-03 | P0 | Keep a single weekly-move timeline across concurrent first requests | Codex | MOVE-01 | doing | Concurrent identical requests replay one revision, and distinct requests stay on one timeline in memory and Postgres. |
+| MOVE-03 | P0 | Keep a single weekly-move timeline across concurrent first requests | Codex | MOVE-01 | review | Concurrent identical requests replay one revision, and distinct requests stay on one timeline in memory and Postgres. |
 | MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | doing (API done; workspace shows the spoken answer; reel button left) | Merged in #127, #133 and #134 (contracts 0.11.0, 0.13.0, 0.14.0: `StoryboardInput.fromMove`). The workspace now shows the move's spoken line instead of opening its record. Left: a "Make this reel" action that sends `fromMove`, and a look at it running in a browser (not done). Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | WA-02 | P0 | WhatsApp on Meta's test number: owner's voice note in → STT → weekly move → voice-note reply → "haan" → send to allow-listed customers; opt-in record; 10-minute undo | | DIR-01 | todo | Works with 5 team phones; no send without "haan"; non-opted-in numbers skipped and counted; timings logged (direction §4, evidence doc §4) |
 | OWN-01 | P0 | Owner's own clips and photos (sent on WhatsApp or uploaded) become reel shots; AI video only fills gaps | | DIR-01 | todo | Reel from 3 owner clips under 60 s; faces/minors warning; music stripped (evidence doc §8) |
@@ -567,6 +567,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-06 · Codex · Weekly-move concurrency (MOVE-03)
+
+- Rewind now gives a project's first weekly move a stable investigation identity. Requests racing the first write replay the existing key or append to the winning timeline. Existing move histories retain their IDs.
+- Reproduced four failures across MemoryStore and Postgres before the fix. All 56 Rewind and move API tests pass with the fix, and the TypeScript check passes against the current tree.
 
 ### 2026-12-06 (afternoon) · Claude (Opus 5.5) · DIR-01 part 3: personas, journeys and the "make money" demo
 

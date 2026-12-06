@@ -87,6 +87,8 @@ export class MemoryStore implements RewindStore {
     return clone(this.idem.get(`${projectId}:${key}`) ?? null);
   }
   async createInvestigation(inv: Investigation, first: Revision) {
+    const existing = this.investigations.get(inv.id);
+    if (existing) throw conflict(0, existing.activeRevision);
     this.investigations.set(inv.id, clone(inv));
     this.revisions.set(inv.id, [clone(first)]);
     if (first.idempotencyKey) {
