@@ -14,6 +14,7 @@ import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
 import { SqlRenders } from "./renders.js";
 import { omniClipProvider } from "./omni.js";
+import { voyagerClipProvider, voyagerImageProvider } from "./voyager.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 import { bolnaDialer } from "./outreach.js";
@@ -86,6 +87,7 @@ export async function bootstrap(o: BootstrapOptions) {
   const r2 = r2Config(cfg);
   const objects = sql && r2 ? await r2ObjectStore(r2) : undefined;
   const aiStack = await ai(cfg, sql?.db);
+  const useVoyager = cfg.SCOUT_MEDIA_PROVIDER === "voyager" && Boolean(cfg.VOYAGER_API_KEY);
   const liveCalls = cfg.BOLNA_API_KEY && cfg.BOLNA_ONBOARDING_AGENT_ID;
   // A live call phones a real person, so it needs a signed-in owner behind it. Without sign-in only the labelled replay sample can run.
   if (liveCalls && !auth) throw new Error("The Bolna onboarding interview needs Google sign-in, because it places calls that cost money.");
@@ -139,9 +141,11 @@ export async function bootstrap(o: BootstrapOptions) {
         return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
       }),
       silentVoice: cfg.SCOUT_MODE === "replay",
-      motion: cfg.SCOUT_VIDEO_CLIPS === "on" && sql && cfg.GEMINI_API_KEY ? {
-        provider: omniClipProvider({ apiKey: cfg.GEMINI_API_KEY, model: cfg.GEMINI_VIDEO_MODEL, resolution: cfg.GEMINI_VIDEO_RESOLUTION }),
-        spend: createSqlSpendGuard(sql.db, cfg.GEMINI_VIDEO_DAILY_CAP_MICRO_USD, Date.now, "gemini-video-cost"),
+      motion: cfg.SCOUT_VIDEO_CLIPS === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {
+        provider: useVoyager
+          ? voyagerClipProvider({ apiKey: cfg.VOYAGER_API_KEY!, model: cfg.VOYAGER_VIDEO_MODEL, resolution: cfg.VOYAGER_VIDEO_RESOLUTION })
+          : omniClipProvider({ apiKey: cfg.GEMINI_API_KEY!, model: cfg.GEMINI_VIDEO_MODEL, resolution: cfg.GEMINI_VIDEO_RESOLUTION }),
+        spend: createSqlSpendGuard(sql.db, cfg.GEMINI_VIDEO_DAILY_CAP_MICRO_USD, Date.now, useVoyager ? "voyager-video-cost" : "gemini-video-cost"),
       } : undefined,
       limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
       media: cfg.GEMINI_API_KEY ? {
@@ -152,9 +156,9 @@ export async function bootstrap(o: BootstrapOptions) {
     },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
-    imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && cfg.GEMINI_API_KEY ? {
-      provider: geminiImageProvider(cfg.GEMINI_API_KEY),
-      spend: createSqlSpendGuard(sql.db, cfg.GEMINI_IMAGE_DAILY_CAP_MICRO_USD, Date.now, "gemini-image-cost"),
+    imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {
+      provider: useVoyager ? voyagerImageProvider({ apiKey: cfg.VOYAGER_API_KEY!, model: cfg.VOYAGER_IMAGE_MODEL }) : geminiImageProvider(cfg.GEMINI_API_KEY!),
+      spend: createSqlSpendGuard(sql.db, cfg.GEMINI_IMAGE_DAILY_CAP_MICRO_USD, Date.now, useVoyager ? "voyager-image-cost" : "gemini-image-cost"),
     } : undefined,
     onboardingTools,
     replayCreativeSample: onboardingTools?.mode === "replay" && aiStack.tier === "off",
