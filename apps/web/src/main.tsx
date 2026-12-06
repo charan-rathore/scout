@@ -21,6 +21,9 @@ const Workspace = lazy(() => import("./app/Workspace").then((m) => ({ default: m
 const Profile = lazy(() => import("./app/BusinessProfile").then((m) => ({ default: m.BusinessProfilePage })));
 const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default: m.StoryboardPage })));
 const Outreach = lazy(() => import("./app/Outreach").then((m) => ({ default: m.OutreachPage })));
+// The public feed and business pages need no account and no workspace code: they are their own small chunk too (FEED-03).
+const FeedScreen = lazy(() => import("./feed/Feed").then((m) => ({ default: m.FeedScreen })));
+const BusinessScreen = lazy(() => import("./feed/BusinessPage").then((m) => ({ default: m.BusinessScreen })));
 const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ default: m.AccountGate })));
 const isApp = location.pathname.startsWith("/app");
 const path = location.pathname.replace(/\/$/, "");
@@ -37,6 +40,10 @@ createRoot(document.getElementById("root")!).render(
       <How />
     ) : path === "/doubts" ? (
       <Doubts />
+    ) : path === "/feed" ? (
+      <Suspense fallback={null}><FeedScreen /></Suspense>
+    ) : path.startsWith("/b/") ? (
+      <Suspense fallback={null}><BusinessScreen /></Suspense>
     ) : (
       <Landing />
     )}
