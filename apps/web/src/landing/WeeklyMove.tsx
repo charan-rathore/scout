@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError } from "../lib/api";
 import { speakSmart, stopSpeaking } from "../lib/voice";
+import { moveReelEntry } from "../lib/move-reel";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
@@ -187,7 +188,7 @@ export function WeeklyMove() {
 
           <div className="move-actions">
             {done.move.confidence !== "thin" && (
-              <a className="btn btn-primary" href={`/app/sign-in?q=${encodeURIComponent(`Make a reel: ${done.move.promote.what}. ${done.report.shop.title}`)}`}>
+              <a className="btn btn-primary" href={moveReelEntry()}>
                 Make this reel
               </a>
             )}
