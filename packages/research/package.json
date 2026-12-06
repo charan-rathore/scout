@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@scout/contracts": "workspace:*",
-    "@scout/rewind": "workspace:*",
-    "zod": "^4.6.7"
+    "@scout/rewind": "workspace:*"
   }
 }

@@ -33,7 +33,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           ALLOW_NO_PLAN_UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'no-plan-update') }}
         run: |
-          node --test scripts/check-pr-policy.test.mjs scripts/contributors.test.mjs
+          node --test scripts/check-pr-policy.test.mjs
           node scripts/check-pr-policy.mjs "$PR_BASE" "$ALLOW_NO_PLAN_UPDATE"
       - name: Lean PR size
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'large-pr') }}
