@@ -200,6 +200,15 @@ Ordered by impact on what the owner feels:
 
 ---
 
+## 7a. The backbone line and the demo story (6 Dec, afternoon)
+
+**Everyone helps the kirana count money. Scout helps it make money.** Udhaar ledgers and billing apps count money (and other teams in our theme built them). Scout brings orders: it answers customers on WhatsApp when the owner can't, tells the owner what people asked for, and sends one polite message the owner approves by voice.
+
+- Personas, journeys and the three-phone demo are in [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md).
+- **Customer side matters too [fact, YouTube comments]:** viewers blame rude service, overpricing and no returns, not only discounts. So every Scout message is polite, shows the price and states the return rule.
+- **The sharpest number:** in a 60-firm study, 70% of micro firms had a Google profile but only 3.3% got customers from Google; the barrier is time (42%) and know-how (30%), not budget (5%).
+- **Demo spine (3 min):** 11 pm customer voice note answered in seconds → owner hears "5 people asked for paneer" and says "haan" → regular orders from the message → owner's own clip becomes a Status post → review in the customer's own words → "Is hafte ki kamai" card. Every number labelled real or demo.
+
 ## 8. What to pick up now, in order
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.

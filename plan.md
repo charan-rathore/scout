@@ -566,6 +566,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-06 (afternoon) · Claude (Opus 5.5) · DIR-01 part 3: personas, journeys and the "make money" demo
+
+- Added `docs/research/2026-12-06-personas-and-journeys.md`: what BCG, McKinsey, Grant Thornton, Redseer, Meta/RAI, Bain/Meta and a 60-firm MSME study found, and the gap Scout fills; three owner personas and three customer personas, each trait tied to a source or marked anecdotal; today-vs-Scout journeys; a three-phone, three-minute demo; answers to the deck questions from the Round 2 rules.
+- `docs/direction.md` §7a: the backbone line and demo spine.
+- Sources this pass: YouTube (India Today Hindi transcript and top comments; one wrong-video load discarded), X searches, web searches for LinkedIn and case studies. Reddit is blocked in the browser pane; LinkedIn posts came only through search snippets.
+- Verified: claims checked against the linked sources; unsourced ones marked [open] or [anecdotal]. Documentation only.
+- Not done: the Round 2 problem statement and judging criteria (not public; needs the 27 Nov email or Discord); store-count figure for the deck; real interviews.
+
 ### 2026-12-06 (midday) · Claude (Opus 5.5) · DIR-01 part 2: evidence, WhatsApp and review rules, new items
 
 - Added `docs/research/2026-12-06-kirana-whatsapp-evidence.md`: what the hackathon site asks for (small-business example is voice bookkeeping; finale is build and demo in person; other teams in our theme built udhaar ledgers), adoption evidence (Jaipur 1,003-shop study, Bloom et al., marketing vs finance RCT, Redseer willingness), owners' words from the news, WhatsApp Coexistence and opt-in rules, HelloSol and an "On you" list for a shop, review policy (Google, IS 19000:2022), real data feeds, and an edge-case table.
