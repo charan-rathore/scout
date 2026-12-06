@@ -1,0 +1,252 @@
+# Scout direction: the one page every agent reads first
+
+**What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](../plan.md#8-backlog)**; verification stays in the [run log](../plan.md#16-run-log).
+
+**Started:** 6 Dec 2026, from the owner's notes, a mentor's feedback on our launch film, Harsh's finale audit ([PR #141](https://github.com/charan-rathore/scout/pull/141)) and a research pass (web, X, Reddit via search, papers). Sources are at the end.
+
+---
+
+## 0. How to read and update this file (any agent, any tool)
+
+1. **Read in this order:** this file → `plan.md` §1 and §8 → the latest run-log entries → the doc for the item you are touching.
+2. **After a discussion or research session, update this file in the same PR as the work:**
+   - Add a dated line to the [decision log](#1-decision-log) (`YYYY-MM-DD · who · decision · why`). Never delete a decision; supersede it with a new line that says which one it replaces.
+   - Put new evidence in the section it changes, tagged **[fact]** (with a link), **[inference]** (our reading) or **[open]** (unanswered). Add the source to [§11](#11-sources).
+   - If the [pick-up list](#8-what-to-pick-up-now-in-order) changes, change it here and mirror the IDs in `plan.md` §8.
+3. **For ChatGPT or any tool without repo access:** paste this file, ask for the change as a diff against the section headings, then commit it (or ask Claude/Codex to). Keep headings stable so links keep working.
+4. Keep it short. If a section grows past one screen, move the detail to its own doc and link it.
+
+---
+
+## 1. Decision log
+
+| Date | Who | Decision | Why |
+|---|---|---|---|
+| 2026-12-05 | Harsh (audit, #141) | Finish **Gali Report → weekly move → cited reel → WhatsApp** before starting the website draft, lead CRM or more calling | The weekly-move reel works on the API but not as a click path in the app |
+| 2026-12-06 | Charan + mentor feedback | **Agents do not make the slides or edit the demo video.** The team makes them by hand; agents only gather references (§5) | Judges can spot AI editing and everyone will use it; hand-made stands out |
+| 2026-12-06 | Charan + mentor feedback | **Live demo of the working product, about 3 minutes**, rough slides are fine; most of the time on the solution, not the problem | The launch film spent its length on the problem and showed no working product |
+| 2026-12-06 | Charan + mentor feedback | **No background music** in any recording; a clear mic | Music clashed with an unclear voice |
+| 2026-12-06 | Charan + mentor feedback | **If we can't demo it by 11 Dec, we don't build it.** Core idea first | Features that can't be shown cost time and blur the story |
+| 2026-12-06 | Charan + mentor feedback | **Show production readiness**: live, real users, measured latency, analytics, failure handling | That is what separates a product from a concept video |
+| 2026-12-06 | Charan | **WhatsApp + voice is the entry point** we double down on | Owners already take orders and lists on WhatsApp and send voice notes |
+| 2026-12-06 | Charan | **Scout should use services like Scalio and Voyager**, not compete with them on content generation | Content generation is crowded (§3); our edge is deciding what to say |
+| 2026-12-06 | Claude (proposal, needs owner OK) | The demo shop should be one where quick commerce is **not** a substitute (bakery, sweet shop, boutique, block printer), not a plain kirana | See §2: kiranas mostly need retention on WhatsApp; discovery shops need reels |
+
+---
+
+## 2. The problem, sharpened
+
+### What the evidence says
+
+- **[fact]** Kiranas still hold most of the grocery market: Redseer put it at about 91% in 2025, and NielsenIQ had traditional trade at 82% of FMCG sales in the year to June 2026, with a 4.2% value decline for April–June 2026.
+- **[fact]** Quick commerce is moving out of the metros: dark stores are in 477 cities (CLSA, Aug 2026), and about a third of them are now in tier-2 cities and smaller towns. In a Grant Thornton survey (1,600+ consumers, 1,000 kiranas), 51% of consumers said they rely less on kiranas than a year ago, and Datum found 46% of quick-commerce shoppers cut kirana spending.
+- **[fact]** Closure counts are disputed: trade bodies claim 2 lakh closures in 2024 and about 10 lakh in FY26, but these are unverified.
+- **[inference, anecdotal]** What kiranas lose first is the ₹50–200 impulse buy and the late-night slot, not the monthly staples. A widely shared X thread (185K views) says this, citing Bernstein and NuvoRetail, but we have not read those reports.
+- **[fact]** What kiranas keep: credit (udhaar), trust built over years, free home delivery for regulars, often lower prices on basics (a viral post compared eggs at ₹5.5 locally vs 50–100% more on apps), and **orders over WhatsApp** (shopkeepers describe taking monthly orders on WhatsApp Business with free delivery above a threshold).
+- **[fact]** WhatsApp is the channel: 97% of MSMEs in one survey use WhatsApp or WhatsApp Business; 60% of digitally aware MSMEs use WhatsApp Business for sales and marketing (ISF survey); and one report found 70% of surveyed users prefer WhatsApp for sending shopping lists and orders to their local grocery store. WhatsApp reported 7 billion voice notes a day back in 2022.
+- **[fact]** The marketing gap is real: over 90% of MSMEs take digital payments, but only 13% use digital marketing; about 70% still rely on referrals, print or trade events.
+- **[fact]** People are tired of generic AI marketing: one analysis of seven marketing subreddits found skeptical threads about AI marketing drew about three times the upvotes of tool recommendations.
+- **[fact, HCI]** A CHI 2025 interview study with 14 home-based Indian WhatsApp sellers found they lean on the *personal* nature of WhatsApp and their own networks, and feel left out by WhatsApp's advanced business tools.
+
+### What this means for Scout
+
+- **[inference]** We should not try to pull people off 10-minute apps. That fight is about logistics and discounts, and a marketing tool can't win it.
+- **[inference]** There are two different jobs, and we should not blur them:
+  1. **Keep the regulars (kirana, chemist, dairy):** the customer already knows the shop. The job is staying top of mind where they already order, on WhatsApp: "what came in today", "Diwali hamper ready", "monthly list reminder". The output is a WhatsApp Status image or short clip plus a forwardable message, not an Instagram reel.
+  2. **Win discovery (bakery, sweet shop, boutique, salon, tailor, block printer, café):** quick commerce doesn't replace these. People find them on Instagram and Google Maps. Here reels and the Gali Report (how you rank on your street, what your customers praise) earn their place.
+- **[inference]** The Scout we already built (Gali Report → weekly move → reel) fits job 2 best. For the finale, show **one discovery shop end to end**, and mention job 1 as the same engine with a WhatsApp Status output.
+- **[inference]** Scout should never message the shop's customers itself. The owner forwards from their own WhatsApp. It stays personal (which the CHI study says matters), costs nothing, and avoids spam rules.
+
+### What we still don't know (interviews must answer)
+
+- **[open]** Does a bakery or sweet-shop owner already post reels? Who makes them (son, niece, local freelancer)? What did the last one cost?
+- **[open]** Would they trust a "this week's move" from Scout, and what makes them trust it (their own reviews quoted back? a neighbour's shop?)
+- **[open]** Will they send a voice note to a *business* number, or only to people they know?
+- **[open]** What would they pay per month, and who in the family approves it?
+
+Interview kit: [§9](#9-interviews).
+
+---
+
+## 3. How Scout differs (and plugs into the rest)
+
+| Product | What it does | What it does not do |
+|---|---|---|
+| **Scalio** (Delhi, 2025; 500K+ Android installs; US$29.99–49.99/month) | Learns your brand once, then makes reels, photoshoots, posts and stories, plus a social calendar; scheduled posting; ads on the higher plan | Its pricing page lists no voice input, no research or competitor analysis and no analytics. It answers "make me a post", not "what should I promote this week, and why" |
+| **Conqer AI** | Daily branded posters sent to the owner on WhatsApp | Same poster logic for everyone; no street or review evidence |
+| **Meta Business AI on WhatsApp** (India, May 2026) | Replies to customers, recommends products, drives sales inside WhatsApp Business | Customer service, not marketing decisions or creative |
+| **WATI / AiSensy / Interakt** | Broadcasts and chatbots over the WhatsApp API | Tools for someone who already knows what to send |
+| **Canva, Predis, InVideo** | Design and video tools | Need a person who knows marketing |
+
+**Our wedge, in one line:** *Scalio makes the post. Scout tells the owner which post to make this week, why, in their own customers' words, from one voice note, and hands it back on WhatsApp.*
+
+- **The brain is ours:** street research (rivals, ratings, review gap, who advertises), the weekly move with sources, the hook taken from a real review, Rewind keeping every change, voice in Hindi and Hinglish.
+- **The hands are rented:** video and image generation through Gemini today, Voyager as an opt-in A/B ([PR #140](https://github.com/charan-rathore/scout/pull/140)), and Scalio's API later (**[open]** its footer links API docs we have not read; check terms before building).
+- **[inference]** Say this out loud in the pitch: "We don't compete with Scalio, we tell Scalio what to make." It answers the obvious judge question.
+
+---
+
+## 4. WhatsApp + voice: the entry point
+
+### Facts that shape the design
+
+- **[fact]** WhatsApp Business Platform prices in India (from 1 Oct 2026): **marketing message ₹0.8631**; utility, authentication and service ₹0.115; **the first 1,000 service messages a month per number are free**. The free WhatsApp Business app broadcasts to at most 256 contacts.
+- **[fact, Meta pricing page]** When the owner messages Scout first, Scout's free-form replies inside the customer-service window are service messages, so a pilot fits inside the free 1,000.
+- **[inference]** So the cheap and honest design is: **owner → Scout** over the API (voice notes in, reels and text out), and **Scout → owner's customers never**; the owner forwards from their own phone.
+
+### The flow we want to show
+
+1. The owner sends a voice note to Scout's WhatsApp number: *"Iss hafte kya promote karu?"*
+2. Scout replies with the weekly move (one line, two reasons with sources), then the stills, then the reel when it is ready (async, which is normal on WhatsApp).
+3. Scout adds a ready-to-forward Status caption and a broadcast text in the owner's language.
+4. The owner forwards it. Done. No app, no login.
+
+### What exists vs what is needed
+
+| Piece | State |
+|---|---|
+| Signed reel link opening on a phone, "Send on WhatsApp" (click-to-chat) | **In review** (WA-01) |
+| Voice in the web app (hi-IN / en-IN), Hinglish intent, "iss hafte kya promote karu?" on the API | Done in replay; **never tested with a human voice on a real mic** (VOICE-02) |
+| WhatsApp Cloud API number, webhook, voice-note download, Sarvam STT | **Not started**. **[open]** Meta business verification time is the risk; start the application today |
+| Fallback if the API isn't approved by Tue 9 Dec | Demo the same loop with the web voice input and the WA-01 hand-off; say plainly that WhatsApp inbound is next |
+
+**[open]** Agent 37 (one always-on agent per shop, with a WhatsApp connection) could host a per-shop assistant cheaply, but its WhatsApp link may not use the official API. Pilot only, never with real customers, until we check.
+
+---
+
+## 5. Demo direction (made by hand; agents only gather references)
+
+**Shape (about 3 minutes, then questions):**
+
+| Time | What happens |
+|---|---|
+| 0:00–0:20 | One real shop, one number (for example its Maps rank on its street) and the owner's one-line pain, in their voice if consented |
+| 0:20–2:20 | **Live:** a teammate sends the voice note (on WhatsApp if §4 is ready, else in the app) → Gali Report on a real, consenting shop → weekly move with sources → reel → forward on WhatsApp |
+| 2:20–2:45 | One hand-drawn diagram: what is ours (research, decision, Rewind, voice) vs rented (generation) |
+| 2:45–3:00 | What's next and real numbers: shops tried, time to first output, cost per reel |
+
+**Rules from the feedback:** no music; a lapel mic; one speaker and one person driving the laptop; screenshots and a raw (unedited, no music) screen recording as the fallback; rehearse twice on Thursday 11 Dec. If something fails, switch to the recording without apologising, then go back to live.
+
+**References to study (all human-made):**
+
+- **Steve Jobs, iPhone launch (Macworld 2007):** he uses the product live instead of describing features, and reveals it in small steps. Behind the scenes it was a rehearsed "golden path" on fragile prototypes. **[inference]** That is exactly our job: one golden path, rehearsed until it can't fail.
+- **Steve Jobs, GarageBand (Macworld 2004):** often called the best live product demo. He plays a backing track John Mayer recorded in GarageBand and composes a live part into it on stage, so the audience watches something being made in front of them. Our version: a real voice note becomes a real reel on stage.
+- **Airbnb seed deck (2008/09):** short, plain slides that back up the founder's spoken pitch.
+- **YouTube's Sequoia deck:** one simple claim (sharing video is too hard; we make it easy).
+- **Buffer's deck:** real traction numbers on the slide. Ours: shops tried, minutes saved, cost per reel.
+- **Hackathon judging advice:** keep the demo itself to about half of the time or more (AngelHack), and a confusing demo loses to a simpler one judges understand (JetBrains judges).
+
+**Production-readiness to show (not tell):** a live URL, a small timings panel (time to first evidence, time to reel, cost per reel), labelled replay vs live, and one handled failure (for example a clip refused by the provider stays a still and the reel still finishes).
+
+---
+
+## 6. Backend plan: latency and quality without compromise
+
+**Where time goes today [fact, from `docs/render.md`]:** the render runs inside a Vercel function capped at 300 s; optional media may use only the first 200 s; clips are made three at a time, and one 3-second 360p clip took about 22 s in a real test; anything that runs out of time stays a still.
+
+Ordered by impact on what the owner feels:
+
+1. **Stills first, video later.** Send the move, the storyboard stills and the voice-over in seconds; the reel follows when ready. On WhatsApp this is natural and hides the render time. *Measure:* time to first useful output (target under 30 s).
+2. **Pick the hook before paying for video.** Generate 2–3 hook stills, let a multimodal model judge them pairwise against the shop and the review quote, and render video only for the winner. This mirrors CTR-driven ad generation, where a multimodal LLM is both judge and generator (WWW 2025). *Measure:* human preference on 10 shops, cost per reel.
+3. **Start research before the owner asks.** Run the Gali Report as soon as the Maps link arrives during onboarding, so "iss hafte kya promote karu?" answers from cache. Rewind and the response cache already support reuse.
+4. **Parallel voice-over per shot, cached by text + voice.** Re-renders and retries then cost nothing.
+5. **Move long renders off the 300 s function** only after measuring how often we hit the limit; record the reason in `docs/decisions.md` (AGENTS.md rule). Options: a job worker, or a sandbox host such as Agent 37.
+6. **Analytics (content-free):** per-step timings, cost per reel, failures by type, a funnel from link pasted to reel forwarded. No customer content in events.
+7. **Quality A/B:** Gemini vs Voyager on the same 10 storyboards, rated blind by three people on a fixed rubric (hook in 3 s, matches the shop, no AI tells, captions legible).
+
+**Not for now:** model-level video acceleration (feature caching such as PreciseCache, ICLR 2026; DisCa; FIS-DiT). These only help if we host the video model ourselves, and we use hosted APIs.
+
+---
+
+## 7. Bugs and risks right now (6 Dec)
+
+| # | Issue | Where | Effect on the demo |
+|---|---|---|---|
+| 1 | "Make this reel" on the landing page only prefills the research box; the storyboard form never sends `fromMove` | MOVE-02, PR #141 | **The core loop has a broken joint** |
+| 2 | Gali Report has only run on replay; never live on Treg for a real shop | STREET-01 | The live demo depends on it |
+| 3 | Voice never tested with a human on a real mic (word-error rate unknown) | VOICE-02 | The opening voice note could misfire on stage |
+| 4 | Renders past 200 s of optional media fall back to stills | `docs/render.md` | A long reel can come out half stills |
+| 5 | WhatsApp is only click-to-chat; no inbound voice notes | WA-01 | §4's entry point isn't real yet |
+| 6 | Voyager adapter untested with a real key | PR #140 | Don't switch providers without the smoke test |
+| 7 | Supabase Auth and the "user A can't read user B" test are not done | DB-02 | Matters once real shops sign in |
+| 8 | `plan.md` §6 still says Treg has had no live call; §1 is correct | PR #141 | Confuses agents reading the plan |
+| 9 | Real AI sales calls to businesses need TRAI registration | finale plan | Keep calls simulated plus one call to a team phone |
+
+---
+
+## 8. What to pick up now, in order
+
+Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
+
+1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → WhatsApp hand-off. MOVE-02, STREET-03, WA-01.
+2. **Run the loop live on one real, consenting shop** (bug 2). Record every timing and cost in the run log. This is our "real user" proof.
+3. **Real-mic voice test** with 20 Hinglish utterances (VOICE-02), and fix the top misparses.
+4. **Stills first, reel later** (§6.1) and the **timings panel** (§6.6). Small, visible, and they answer "production ready".
+5. **WhatsApp inbound voice-note spike** (§4): apply for the Cloud API number today; decide on **Tue 9 Dec** whether it goes in the demo.
+6. **Voyager A/B** once the key arrives (PR #140), only if it beats Gemini on the rubric.
+7. **Interviews** (§9): at least 5 shops before Thursday; the answers go into §2.
+
+**Frozen unless demoable:** the website draft (V2-SITE-01), Scout's own lead search, more B2B calling, the Rive skater, the browser extension.
+
+---
+
+## 9. Interviews
+
+**Who:** 5+ owners before 11 Dec, at least 3 from discovery shops (bakery, sweets, boutique, salon) and 2 kiranas. Consent first; no recordings in Git.
+
+**Ask (in their language):**
+
+1. How do new customers find you? How do old customers order?
+2. What did you post or send last week? Who made it? How long did it take?
+3. Show me your WhatsApp Business: broadcasts, Status, catalogue. What gets replies?
+4. Have Blinkit, Zepto or Instamart changed which customers come in, and when?
+5. If someone told you "promote this item this week because your customers keep praising it", would you believe them? What would make you believe them?
+6. Would you send a voice note to a business number to get a post made? Try it now (with our test number).
+7. What do you pay today for marketing (person, agency, boosts)? What would you pay per month?
+8. What would make you stop using a tool like this?
+
+**Mine before the interviews:** YouTube interviews with kirana and bakery owners about quick commerce and WhatsApp orders (Hindi and regional channels), and the CHI 2025 WhatsApp sellers paper. **[open]** Nobody has collected these yet.
+
+---
+
+## 10. Open questions for the team
+
+- Which real shop is the demo shop, and has it agreed?
+- Is the finale offline (stage, projector, Wi-Fi)? This decides how live the demo can be.
+- What exactly does the finale brief ask for? Copy it into §1 when it arrives.
+- Do we apply for the WhatsApp Cloud API under Scout's name now? Who owns the Meta business account?
+- Budget: the owner offered $20–30 more. The best uses so far are a Bolna India number ($5/month) and Treg credit for live street runs.
+
+---
+
+## 11. Sources
+
+Market and behaviour
+- [Clickpost, Kirana vs quick commerce 2026](https://www.clickpost.ai/blog/kirana-vs-quick-commerce-india) (Redseer 91%, NielsenIQ 82% and −4.2%, closure claims)
+- [IndustryWired, Quick commerce and local shops](https://industrywired.com/business/quick-commerce-india-how-it-is-changing-retail-and-local-shops-12856769) (Grant Thornton 51%, Datum 46%)
+- [Tribune/ANI, quick commerce in 477 cities (CLSA)](https://www.tribuneindia.com/news/business/quick-commerce-expands-to-477-cities-as-players-target-smaller-untapped-markets-clsa/); [Apparel Resources, a third of dark stores in tier-2](https://apparelresources.com/business-news/sourcing/indias-q-commerce-dark-stores-push-smaller-cities-network-set-triple-2030/)
+- [Outlook Business, kiranas take orders on WhatsApp](https://www.outlookbusiness.com/corporate/kiranas-embrace-tech-to-counter-quick-commerce-threat)
+- X: [Janhavi Jain thread on what quick commerce changed](https://x.com/janwhyy/status/2044668601802818009) (anecdotal, cites Bernstein and NuvoRetail); [egg prices post](https://x.com/GuruShareMarket/status/2052268301397774659); [Dharmesh Ba on a Tiruppur shop's economics](https://x.com/dharmeshba/status/1998626312748150851) (not fully read)
+- [YourStory, MSME digital adoption](https://yourstory.com/2025/05/digital-transformation-msme-adoption-india-2025) (13% digital marketing); [ISF survey via Media Infoline](https://www.mediainfoline.com/brand/overregulation-of-data-and-digital-tools-risks-undermining-msme-success-in-india-reveals-india-sme-forum-survey) (60% use WhatsApp Business)
+- [Entrepreneur India, 97% of MSMEs on WhatsApp](https://entrepreneur.com/en-in/news-and-trends/whatsapp-and-whatsapp-business-dominate-msme-landscape-with/476232); [70% prefer WhatsApp to send grocery lists](https://sathee.iitk.ac.in/gk/current-affair/07-01-2024/technology/whatsapp-targets-small-businesses-for-its-next-growth-phase-in-india); [TechCrunch, 7 billion voice notes a day](https://techcrunch.com/2022/03/30/people-are-sending-7-billion-voice-messages-on-whatsapp-every-day)
+- [zplatform, AI marketing on Reddit](https://zplatform.ai/guides/ai-marketing-reddit/) (skepticism draws about 3x the upvotes)
+
+WhatsApp
+- [Meta, WhatsApp Business Platform pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing); [TelecomTalk, Oct 2026 India rates](https://telecomtalk.info/whatsappbusiness-price-reveal-telegram-arattai-may-benefit/1012403/); [DEV, Business app 256-contact broadcasts](https://dev.to/buildbyravirai/whatsapp-business-api-for-indian-businesses-in-2026-setup-pricing-and-the-mistakes-everyone-makes-12n0)
+- [Meta, Business AI on WhatsApp for small businesses in India](https://about.fb.com/news/2026/05/introducing-business-ai-on-whatsapp-for-small-businesses-in-india/)
+
+Competitors
+- [Scalio about](https://studio.scalio.app/about), [pricing](https://scalio.app/pricing/), [Play Store](https://play.google.com/store/apps/details?id=com.scalioai.app), [Tracxn](https://tracxn.com/d/companies/scalio/__-roDcpTBFKZA4OV7NewpSTF83HSJVTrd1diEfY1izks)
+- [Conqer AI](https://indiacsr.in/conqer-ai-marketing-posters-whatsapp-small-business/)
+
+Papers
+- ["Business on WhatsApp is tough now", CHI 2025](https://dl.acm.org/doi/10.1145/3706598.3713988); [Situated infrastructuring of WhatsApp for Business in India, CHI EA 2024](https://dl.acm.org/doi/abs/10.1145/3613905.3651034)
+- [CTR-Driven Advertising Image Generation with MLLMs, WWW 2025](https://arxiv.org/abs/2502.06823); [Design Your Ad, CVPR 2026](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Design_Your_Ad_Personalized_Advertising_Image_and_Text_Generation_with_CVPR_2026_paper.pdf)
+- [PreciseCache, ICLR 2026](https://arxiv.org/abs/2603.00976); [DisCa](https://arxiv.org/abs/2602.05449); [FIS-DiT](https://arxiv.org/html/2605.11869); [Efficient video diffusion survey](https://arxiv.org/html/2604.15911v1)
+
+Demos and decks
+- [Steve Jobs iPhone 2007, notes](https://echai.ventures/startingup/r/steve-jobs-introduces-the-original-iphone-macworld-2007--r-steve-jobs-introduces-the-original-iphon) and [the golden path behind it](https://www.ibtimes.co.uk/sleight-hand-white-lies-bottle-scotch-how-apple-pulled-off-first-iphone-launch-1600085); [GarageBand 2004 analysis](https://www.freecodecamp.org/news/why-steve-jobs-garageband-reveal-is-the-best-live-product-demo-of-all-time-535c3192e267/)
+- [Airbnb, YouTube, Buffer and other real decks](https://www.cirrusinsight.com/blog/startup-pitch-decks)
+- [AngelHack demo tips](https://angelhack.com/blog/10-tips-to-help-you-rock-your-next-hackathon-demo/); [JetBrains, notes from the judging table](https://blog.jetbrains.com/ai/2026/06/how-to-win-a-hackathon-notes-from-the-judging-table/)
+
+**Research gaps (be honest):** Reddit could not be opened directly from our tools, so Reddit evidence here comes through search results and secondary analyses. X research was cut short when the browser disconnected. No YouTube interviews have been watched yet.
