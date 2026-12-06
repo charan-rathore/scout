@@ -210,6 +210,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| QUAL-02 | P1 | Verify outreach eligibility regardless of when CI starts | Codex | HARNESS-01 | doing | Test call eligibility uses a fixed clock and asserts both sides of the India time window. |
 | HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | done | Merged in PR #104 (landed via #113). Spec linked from the living plan header and `docs/README.md`; backlog reconciled in §8 Scout 2.0 (PR #119). The Halo workstream is not pursued (owner decision 2026-12-05). Implementation and external verification are tracked per V2 row. |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | done | Merged in #5. Links and commands checked against main |
