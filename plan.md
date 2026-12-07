@@ -210,6 +210,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| QUAL-01 | P1 | Enforce workspace import boundaries and remove unused dependencies | Codex | HARNESS-01 | review | CI rejects undeclared workspace imports and imports that bypass package exports; frozen install and replay checks pass after dependency cleanup. |
 | QUAL-02 | P1 | Verify outreach eligibility regardless of when CI starts | Codex | HARNESS-01 | review | Test call eligibility uses a fixed clock and asserts both sides of the India time window. |
 | HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | done | Merged in PR #104 (landed via #113). Spec linked from the living plan header and `docs/README.md`; backlog reconciled in §8 Scout 2.0 (PR #119). The Halo workstream is not pursued (owner decision 2026-12-05). Implementation and external verification are tracked per V2 row. |
@@ -573,6 +574,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-06 · Codex · Workspace import boundaries (QUAL-01)
+
+- Added a TypeScript source check to local and CI checks. It rejects undeclared Scout package imports and private entry points, including relative imports across workspace boundaries. Declared the web app's existing exports-package dependency, removed five unused direct Zod declarations, and removed the retired Contributors generator.
+- Verified a frozen install, deliberate violations, lint, typecheck, 621 tests, web build, and the synthetic replay journey. Rendering tests used a local FFmpeg build with subtitle support. Hosted deployment and live provider calls were outside this check.
 ### 2026-12-06 · Codex · Weekly-move concurrency (MOVE-03)
 
 - Rewind now gives a project's first weekly move a stable investigation identity. Requests racing the first write replay the existing key or append to the winning timeline. Existing move histories retain their IDs.
