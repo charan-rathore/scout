@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { exportsPath } from "./export-map.mjs";
 
 const root = new URL("../", import.meta.url);
 const trackedPaths = execFileSync("git", [
@@ -44,7 +45,7 @@ for (const path of new Set(trackedPaths)) {
       const name = specifier.split("/").slice(0, 2).join("/");
       if (specifier.startsWith("@scout/")) {
         const subpath = specifier === name ? "." : `./${specifier.slice(name.length + 1)}`;
-        if (!Object.hasOwn(byName.get(name)?.exports ?? {}, subpath)) {
+        if (!exportsPath(byName.get(name)?.exports, subpath)) {
           report(target, `Import only exported workspace paths: ${specifier}`);
         } else if (name !== manifest.name && !Object.hasOwn(dependencies, name)) {
           report(target, `Declare ${name} in ${owner}/package.json.`);
