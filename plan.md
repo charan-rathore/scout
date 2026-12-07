@@ -578,6 +578,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · ChatGPT · ENTRY-01 fewer turns and exact listing handoff
+
+- Start at shop name/area instead of role selection; manual/agency path remains. Final voice transcripts initiate lookup, explicit spoken yes/no confirms or rejects; interim-only text never auto-acts. Fixed generated Maps URL to round-trip through exact-ID profile setup. Added mocked signed-in desktop/mobile browser journey and corrected subpixel viewport tolerance (observed 0.9999987). CI pending.
+
+
 ### 2026-12-08 · ChatGPT · ENTRY-01 latency fast path
 
 - Owner identity confirmation uses `/v1/shop-lookup`: one Maps search instead of a full street report (reviews, rivals and ads deferred). Bounded public identity cache and concurrent request coalescing; 12-second browser wait cap, retry/manual escape. Server-Timing on misses/joins. Provider latency still unmeasured; CI tests authored for one search, coalescing and rate limits.

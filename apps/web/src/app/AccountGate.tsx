@@ -371,7 +371,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
     : <div className="account-header-action">{error && <p role="alert">{error}</p>}{signOut}</div>;
 
   if (!workspace && !managing && !role && (!session.accountType || session.accountType === "business")) {
-    return <VoiceWelcome controls={controls} knownBusiness={session.accountType === "business"} onCreate={async (input, requestId) => {
+    return <VoiceWelcome controls={controls} onCreate={async (input, requestId) => {
       const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
       remember(projectId);
       openWorkspace({ ...input, projectId }, "business");
