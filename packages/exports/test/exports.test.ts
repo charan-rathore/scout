@@ -52,4 +52,20 @@ describe("exports", () => {
     expect(files.some((f) => f.path.startsWith("Scout-Vault/Evidence/") && f.content.includes('scout_id: "ev_a"'))).toBe(true);
     expect(files.some((f) => f.path.startsWith("Scout-Vault/Briefs/"))).toBe(true);
   });
+
+  it("keeps Hindi titles readable in vault names instead of collapsing them to 'untitled'", () => {
+    const hindi = { ...input, investigation: { ...inv, title: "सनस्क्रीन विज्ञापन और सफ़ेद परत" } };
+    const other = { ...input, investigation: { ...inv, id: "inv_2", title: "मिठाई के दाम" } };
+    const notes = (x: typeof hindi) => obsidianVault(x).filter((f) => f.path.startsWith("Scout-Vault/Investigations/") || f.path.startsWith("Scout-Vault/Briefs/")).map((f) => f.path);
+    const a = notes(hindi);
+    const b = notes(other);
+    expect(a.join("\n")).not.toContain("untitled");
+    expect(b.join("\n")).not.toContain("untitled");
+    expect(a).not.toEqual(b);
+    // every wikilink in the investigation note points at a note that exists
+    const files = obsidianVault(hindi);
+    const names = new Set(files.map((f) => f.path.split("/").pop()!.replace(/\.md$/, "")));
+    const note = files.find((f) => f.path.startsWith("Scout-Vault/Investigations/"))!;
+    for (const [, link] of note.content.matchAll(/\[\[([^\]]+)\]\]/g)) expect(names.has(link!)).toBe(true);
+  });
 });
