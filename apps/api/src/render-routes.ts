@@ -58,6 +58,8 @@ interface Options {
 }
 
 const STALE_MS = 3 * 60_000;
+/** How often a render that is waiting on one slow provider call proves it is alive. Well under STALE_MS. */
+const HEARTBEAT_MS = 30_000;
 const LINK_SECONDS = 600;
 const Params = z.object({ id: z.string().min(1).max(80), storyboardId: z.string().min(1).max(80) });
 const JobId = z.string().regex(/^render_[a-f0-9]{20}$/);
@@ -159,6 +161,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const length = clipSeconds(seconds);
       const ticket = await motion.spend.reserve(length * motion.provider.microUsdPerSecond);
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
+      // One clip can take longer than STALE_MS. Re-save the job's current step now and then so a poll does not call a live render dead.
+      const heartbeat = setInterval(() => {
+        void (async () => {
+          const current = await o.renders.get(job.projectId, job.id);
+          if (current?.status === "running") await o.renders.progress(job.id, current.step ?? "Animating shots", current.progress);
+        })().catch(() => undefined);
+      }, HEARTBEAT_MS);
       try {
         const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
         await objects.put(key, clip, "video/mp4");
@@ -168,6 +177,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         if (error instanceof ClipError) await ticket.settle(0);
         counts.fallbacks += 1;
         return null;
+      } finally {
+        clearInterval(heartbeat);
       }
     };
   }
