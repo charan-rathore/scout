@@ -331,7 +331,18 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (o.objects?.signedUrl) return reply.redirect(await o.objects.signedUrl(job.reelKey, LINK_SECONDS, { contentType: "video/mp4" }), 302);
     const bytes = await o.objects?.get(job.reelKey);
     if (!bytes) return o.fail(404, "not_found", "This reel link has expired or doesn’t exist. Ask for a new one.");
-    return reply.header("X-Content-Type-Options", "nosniff").type("video/mp4").send(bytes);
+    reply.header("X-Content-Type-Options", "nosniff").header("Accept-Ranges", "bytes").type("video/mp4");
+    // This response has no validator to match If-Range. Ignore it and requests for multiple ranges.
+    const range = req.method === "GET" && !req.headers["if-range"]
+      ? /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range ?? "") : null;
+    if (!range || (!range[1] && !range[2])) return reply.send(bytes);
+    const length = bytes.length;
+    const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
+    if (start > end) return reply.code(416).header("Content-Range", `bytes */${length}`).send();
+    return reply.code(206)
+      .header("Content-Range", `bytes ${start}-${end}/${length}`)
+      .send(bytes.subarray(start, end + 1));
   });
 
   app.get<{ Params: { id: string; storyboardId: string; jobId: string; name: string } }>(`${base}/render/:jobId/file/:name`, async (req, reply) => {
