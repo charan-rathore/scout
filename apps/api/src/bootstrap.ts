@@ -13,6 +13,7 @@ import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@sco
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
 import { SqlRenders } from "./renders.js";
+import { SqlFeed } from "./feed.js";
 import { omniClipProvider } from "./omni.js";
 import { voyagerClipProvider, voyagerImageProvider } from "./voyager.js";
 import { SqlCalls } from "./interview-calls.js";
@@ -155,6 +156,7 @@ export async function bootstrap(o: BootstrapOptions) {
       } : undefined,
     },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
+    feed: sql ? new SqlFeed(sql.db) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {
       provider: useVoyager ? voyagerImageProvider({ apiKey: cfg.VOYAGER_API_KEY!, model: cfg.VOYAGER_IMAGE_MODEL }) : geminiImageProvider(cfg.GEMINI_API_KEY!),

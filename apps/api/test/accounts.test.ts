@@ -158,6 +158,16 @@ describe("Google accounts and saved workspace ownership", () => {
       expect((await legacy.inject({ url: boardUrl, headers: oldHeader })).statusCode).toBe(401);
       // A reel shared on WhatsApp (WA-01) opens signed out: the route answers for itself (a bad link is 404), not the sign-in gate.
       expect((await app.inject({ url: "/v1/reels?t=not-a-link" })).statusCode).toBe(404);
+      // The Scout feed (FEED-02): anyone may read it (a public route missing from the list answers 401 here); only a signed-in owner may
+      // post, edit or take down. The list matches by URL, so every public route is a GET and every write sits under /v1/business/. The
+      // owner routes also check the workspace themselves, so a signed-out write is refused even if one were listed by mistake.
+      expect((await app.inject({ url: "/v1/feed" })).statusCode).toBe(200);
+      expect((await app.inject({ url: "/v1/businesses/nobody-here" })).statusCode).toBe(404);
+      expect((await app.inject({ url: `/v1/feed/post_${"0".repeat(20)}/video` })).statusCode).toBe(404);
+      for (const [method, url] of [["GET", "/v1/business/page"], ["PUT", "/v1/business/page"], ["POST", "/v1/business/posts"], ["DELETE", `/v1/business/posts/post_${"0".repeat(20)}`]] as const) {
+        expect((await app.inject({ method, url, headers: { origin }, payload: method === "GET" || method === "DELETE" ? undefined : {} })).statusCode, `${method} ${url}`).toBe(401);
+      }
+      expect((await app.inject({ method: "POST", url: "/v1/feed", payload: {} })).statusCode, "no write on a public URL").toBe(404);
 
       const phoneSession = signSession(phoneSecret, { nonce: "112233445566" });
       const phone = await app.inject({ method: "POST", url: "/v1/phone/ask", payload: {
