@@ -205,7 +205,7 @@ Ordered by impact on what the owner feels:
 
 | # | Issue | Where | Effect on the demo |
 |---|---|---|---|
-| 1 | "Make this reel" on the landing page only prefills the research box; the storyboard form never sends `fromMove` | MOVE-02, PR #141 | **The core loop has a broken joint** |
+| 1 | The workspace hands a saved weekly move to the storyboard with `fromMove`. The landing action still prefills the research box | MOVE-02, PR #141 | Rehearse the workspace path and finish the landing hand-off |
 | 2 | Gali Report has only run on replay; never live on Treg for a real shop | STREET-01 | The live demo depends on it |
 | 3 | Voice never tested with a human on a real mic (word-error rate unknown) | VOICE-02 | The opening voice note could misfire on stage |
 | 4 | Renders past 200 s of optional media fall back to stills | `docs/render.md` | A long reel can come out half stills |
