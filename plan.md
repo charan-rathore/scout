@@ -613,6 +613,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Changed:** `slug()` in `packages/exports` now keeps letters, numbers and combining marks in any script. Before, a Hindi title became `untitled`, so two investigations wrote to the same vault note.
 - **Verified:** new test in `packages/exports/test/exports.test.ts` fails before and passes after; `pnpm typecheck` clean; full vitest 694 pass in 3 shards.
 
+### 2026-12-07 (night, 23:45) · Claude (Opus 5.5) · Visual QA of the live site and main
+
+- **Checked:** every public page and the app screens at 1440 and 390 px, on https://scout-cloud.vercel.app (public pages and read-only demo) and on a production build of `75e6197` in keyless replay with AI off. 23 issues: 5 high, 9 medium, 9 low. The report with screenshots is in the session artifacts, not the repo.
+- **High:** storyboard stills render 240 × 1280 (`workflow.css:412` needs `height: auto`); the sticky FAQ intro covers the first answer on phones (`landing.css:2873`); the phone prompt box crops its text and squeezes the "Scout is listening" pill; desktop source details open above the visible area (`app.css:703`); the suggested "Go back to the original" asks which version instead of restoring (`rules.ts:223`, offline rules).
+- **Not changed:** no code. CSS fixes for the stills, the FAQ, the new-research right margin, the hero margin and the "Confirmed" badge were tried by injecting them in Chrome and worked.
+- **Not checked:** signed-in Google accounts, real mic, real calls, Safari, physical phones. Feed and business pages were viewed with stand-in reels.
+
 ### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
 
 - **Changed:** added `.agents/skills/code-style/` (`SKILL.md` and `references/{python,react-native,react-web,web-api,workers}.md`).
