@@ -268,21 +268,27 @@ export class Rewind {
         if (!existing) throw error;
       }
     }
-    const baseRev = await this.store.getRevision(existing.id, existing.activeRevision);
-    if (!baseRev) throw notFound(`Revision ${existing.activeRevision}`);
-    const revision: Revision = {
-      investigationId: existing.id, number: await this.nextNumber(existing.id), parentNumber: baseRev.number, scope,
-      operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
-      ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move, ...street,
-    };
-    try {
-      await this.store.commitRevision(projectId, baseRev.number, revision, at);
-    } catch (e) {
-      const won = await this.replayed(projectId, o.idempotencyKey);
-      if (won) return won;
-      throw e;
+    // Several writers can lose the same race. Each loser re-reads the newest active revision and appends again, so no move is dropped.
+    for (let attempt = 0; ; attempt++) {
+      const baseRev = await this.store.getRevision(existing.id, existing.activeRevision);
+      if (!baseRev) throw notFound(`Revision ${existing.activeRevision}`);
+      const revision: Revision = {
+        investigationId: existing.id, number: await this.nextNumber(existing.id), parentNumber: baseRev.number, scope,
+        operation: { operation: "weekly_move" }, plan: [], summary, createdAt: at, idempotencyKey: o.idempotencyKey,
+        ...(o.said ? { said: Said.parse(o.said) } : {}), move: o.move, ...street,
+      };
+      try {
+        await this.store.commitRevision(projectId, baseRev.number, revision, at);
+        return { investigation: { ...existing, activeRevision: revision.number, updatedAt: at }, revision, replayed: false };
+      } catch (e) {
+        const won = await this.replayed(projectId, o.idempotencyKey);
+        if (won) return won;
+        if (!(e instanceof RewindError) || e.code !== "revision_conflict" || attempt >= 8) throw e;
+        const latest = await this.store.getInvestigation(projectId, existing.id);
+        if (!latest) throw e;
+        existing = latest;
+      }
     }
-    return { investigation: { ...existing, activeRevision: revision.number, updatedAt: at }, revision, replayed: false };
   }
 
   private async commit(
