@@ -127,15 +127,15 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@scout/exports':
+        specifier: workspace:*
+        version: link:../../packages/exports
       react:
         specifier: ^19.1.0
         version: 19.3.1
       react-dom:
         specifier: ^19.1.0
         version: 19.3.1(react@19.3.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@types/react':
         specifier: ^19.1.0
@@ -158,9 +158,6 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../contracts
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/contracts:
     dependencies:
@@ -182,9 +179,6 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../contracts
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/onboarding:
     dependencies:
@@ -200,18 +194,12 @@ importers:
       '@scout/rewind':
         specifier: workspace:*
         version: link:../rewind
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/rewind:
     dependencies:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../contracts
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
 packages:
 
