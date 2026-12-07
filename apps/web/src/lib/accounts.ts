@@ -16,6 +16,15 @@ export type AccountSession =
   | { enabled: true; signedIn: false; demo?: WorkspaceSummary }
   | { enabled: true; signedIn: true; accountType: AccountType | null; agencyName: string | null; workspaces: WorkspaceSummary[] };
 
+/** The workspace this tab last chose, kept in sessionStorage. */
+export const selectionKey = "scout.workspace";
+/** The workspace the app opens: the one chosen in this tab if the account still has it, else the first. */
+export function selectWorkspace(workspaces: WorkspaceSummary[]) {
+  let selected: string | null = null;
+  try { selected = sessionStorage.getItem(selectionKey); } catch { /* storage can be disabled */ }
+  return workspaces.find(({ projectId }) => projectId === selected) ?? workspaces[0];
+}
+
 let workspace: WorkspaceSummary | undefined;
 let account: AccountType | undefined;
 export const currentWorkspace = () => workspace;

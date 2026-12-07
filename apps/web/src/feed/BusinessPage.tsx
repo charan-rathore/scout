@@ -4,6 +4,7 @@ import { api, apiUrl, ScoutApiError } from "../lib/api";
 import { feedHref, readHandle, seconds } from "../lib/feed";
 import { logoDataUrl } from "../lib/logo";
 import { Avatar } from "./Avatar";
+import { ownerOfPage } from "./owner";
 import "../styles/feed.css";
 
 type Load = { kind: "loading" } | { kind: "missing" } | { kind: "error"; message: string } | { kind: "ready"; page: BusinessPage };
@@ -28,8 +29,8 @@ export function BusinessScreen() {
         setLoad(e instanceof ScoutApiError && e.status === 404 ? { kind: "missing" } : { kind: "error", message: e instanceof ScoutApiError ? e.message : "This page couldn’t load. Try again in a moment." });
       },
     );
-    // Whether this is the signed-in owner's own page. Signed out, or someone else's: the answer is simply no.
-    api.ownPage(controller.signal).then(({ page }) => setOwn(page?.business.handle === handle), () => setOwn(false));
+    // Whether this is the signed-in owner's own page (opens their workspace first). Signed out, or someone else's: the answer is simply no.
+    void ownerOfPage(handle, controller.signal).then((mine) => !controller.signal.aborted && setOwn(mine));
     return () => controller.abort();
   }, [handle]);
 
