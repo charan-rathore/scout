@@ -58,6 +58,8 @@ interface Options {
 }
 
 const STALE_MS = 3 * 60_000;
+/** How often a render that is waiting on one slow provider call proves it is alive. Well under STALE_MS. */
+const HEARTBEAT_MS = 30_000;
 const LINK_SECONDS = 600;
 const Params = z.object({ id: z.string().min(1).max(80), storyboardId: z.string().min(1).max(80) });
 const JobId = z.string().regex(/^render_[a-f0-9]{20}$/);
@@ -159,6 +161,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const length = clipSeconds(seconds);
       const ticket = await motion.spend.reserve(length * motion.provider.microUsdPerSecond);
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
+      // One clip can take longer than STALE_MS. Re-save the job's current step now and then so a poll does not call a live render dead.
+      const heartbeat = setInterval(() => {
+        void (async () => {
+          const current = await o.renders.get(job.projectId, job.id);
+          if (current?.status === "running") await o.renders.progress(job.id, current.step ?? "Animating shots", current.progress);
+        })().catch(() => undefined);
+      }, HEARTBEAT_MS);
       try {
         const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
         await objects.put(key, clip, "video/mp4");
@@ -168,6 +177,8 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         if (error instanceof ClipError) await ticket.settle(0);
         counts.fallbacks += 1;
         return null;
+      } finally {
+        clearInterval(heartbeat);
       }
     };
   }
@@ -331,7 +342,18 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (o.objects?.signedUrl) return reply.redirect(await o.objects.signedUrl(job.reelKey, LINK_SECONDS, { contentType: "video/mp4" }), 302);
     const bytes = await o.objects?.get(job.reelKey);
     if (!bytes) return o.fail(404, "not_found", "This reel link has expired or doesn’t exist. Ask for a new one.");
-    return reply.header("X-Content-Type-Options", "nosniff").type("video/mp4").send(bytes);
+    reply.header("X-Content-Type-Options", "nosniff").header("Accept-Ranges", "bytes").type("video/mp4");
+    // This response has no validator to match If-Range. Ignore it and requests for multiple ranges.
+    const range = req.method === "GET" && !req.headers["if-range"]
+      ? /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range ?? "") : null;
+    if (!range || (!range[1] && !range[2])) return reply.send(bytes);
+    const length = bytes.length;
+    const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
+    if (start > end) return reply.code(416).header("Content-Range", `bytes */${length}`).send();
+    return reply.code(206)
+      .header("Content-Range", `bytes ${start}-${end}/${length}`)
+      .send(bytes.subarray(start, end + 1));
   });
 
   app.get<{ Params: { id: string; storyboardId: string; jobId: string; name: string } }>(`${base}/render/:jobId/file/:name`, async (req, reply) => {

@@ -38,25 +38,27 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
     const projectId = o.project(req);
     await o.enterRun(req);
     const body = StoryboardInput.parse(req.body ?? {});
+    const view = await o.view(projectId, req.params.id, body.revision);
     let hook: string | undefined;
     let hookQuote: string | undefined;
     let street: StreetReport | undefined;
     let idea = body.idea;
     if (body.fromMove) {
-      const latest = await o.latestMove?.(projectId);
-      const move = latest?.move;
+      const source = view.revision.move
+        ? { move: view.revision.move, street: view.revision.street?.report }
+        : await o.latestMove?.(projectId);
+      const move = source?.move;
       if (!move) o.fail(422, "clarification_needed", "Ask me what to promote this week first, then I can write the reel for it.");
       if (move!.promote.basis === "ask_owner") o.fail(422, "clarification_needed", move!.askOwner ?? "I need to know what sells most before I can write this week's reel.");
       hook = move!.promote.hook;
       idea ||= move!.promote.what;
       // STREET-03: the hook is the customers' top praise phrase, so the review it came from backs it; the street's rivals are context only.
-      street = latest!.street;
+      street = source?.street;
       if (move!.promote.basis === "customer_phrase") hookQuote = street?.phrases.find((p) => p.phrase === move!.promote.hook)?.example;
     }
     const profile = await o.profiles.latest(projectId);
     if (!profile) o.fail(422, "clarification_needed", "Tell me about your business first: paste a website or Google Maps link and I will build your profile.");
     const avoidNames = body.fromMove ? [...(street?.rivals.map((r) => r.title) ?? []), ...profile!.competitors] : undefined;
-    const view = await o.view(projectId, req.params.id, body.revision); // 404 across projects
     if (!o.model) o.fail(503, "provider_unavailable", "Writing a storyboard needs the AI (a Sarvam key, or the Scout cloud).");
     try {
       const sb = await buildStoryboard({ projectId, profile: profile!, view, model: o.model!, language: body.language, idea, hook, hookQuote, avoidNames, onWarn: (m) => app.log.warn(m) });

@@ -18,7 +18,7 @@ import {
   type Revision,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
-import { MOVE_TITLE, Rewind, RewindError, type SqlClient } from "@scout/rewind";
+import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
 import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
@@ -391,7 +391,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   /** The project's newest weekly-move revision (MOVE-02), with the street report it was built from when one was kept (STREET-03). */
   async function latestMoveRevision(projectId: string): Promise<Revision | undefined> {
-    const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
+    const inv = await rewind.weeklyMoveInvestigation(projectId);
     return inv ? (await rewind.view(projectId, inv.id)).revision : undefined;
   }
 
