@@ -1,3 +1,5 @@
+import type { InvestigationView } from "@scout/contracts";
+
 export interface ResearchLocation {
   id: string;
   revision?: number;
@@ -14,6 +16,11 @@ export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", 
   const query = new URLSearchParams({ investigation: research.id });
   if (research.revision) query.set("revision", String(research.revision));
   return `${path}?${query}`;
+}
+
+export function weeklyMoveStoryboardHref({ investigation, revision }: InvestigationView) {
+  if (!revision.move || revision.move.promote.basis === "ask_owner") return;
+  return `${workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number })}&fromMove=1`;
 }
 
 export function businessSetupHref() {
