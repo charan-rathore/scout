@@ -578,6 +578,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · ChatGPT · ENTRY-01 latency fast path
+
+- Owner identity confirmation uses `/v1/shop-lookup`: one Maps search instead of a full street report (reviews, rivals and ads deferred). Bounded public identity cache and concurrent request coalescing; 12-second browser wait cap, retry/manual escape. Server-Timing on misses/joins. Provider latency still unmeasured; CI tests authored for one search, coalescing and rate limits.
+
+
 ### 2026-12-08 · ChatGPT · ENTRY-01 voice-first entry
 
 - Centered the public lookup, inline architecture, mobile FAQ, removed landing/account sound icon; added owner voice/text welcome and live Maps confirmation, existing Bolna interview handoff, bird body motion and terminal call cleanup.

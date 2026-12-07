@@ -20,12 +20,14 @@ export function VoiceWelcome({ controls, knownBusiness, onCreate }: {
   const [lang, setLang] = useState<Language>("hi-IN");
   const [step, setStep] = useState<Step>(knownBusiness ? "shop" : "role");
   const [draft, setDraft] = useState("");
-  const [report, setReport] = useState<StreetReport>();
+  const [report, setReport] = useState<Pick<StreetReport, "mode" | "shop">>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [talking, setTalking] = useState(false);
   const request = useRef<{ key: string; id: string }>(undefined);
   const pending = useRef(false);
+  const lookup = useRef<AbortController>(undefined);
+  useEffect(() => () => lookup.current?.abort(), []);
   const p = prompts[lang];
   const voice = useVoiceInput({ lang, onInterim: setDraft, onFinal: setDraft });
   useEffect(() => () => stopSpeaking(), []);
@@ -62,7 +64,13 @@ export function VoiceWelcome({ controls, knownBusiness, onCreate }: {
     if (step !== "shop" || answer.length < 3) return;
     pending.current = true; setBusy(true);
     try {
-      const { report: found } = await api.weeklyMove(answer);
+      const controller = new AbortController();
+      lookup.current = controller;
+      const timer = window.setTimeout(() => controller.abort(), 12_000);
+      let found: Pick<StreetReport, "mode" | "shop">;
+      try { found = await api.shopLookup(answer, controller.signal); }
+      finally { window.clearTimeout(timer); }
+      if (controller.signal.aborted) return;
       if (found.mode !== "live") {
         setError("This server returned replay data, not a real shop. Use the demo or enter a link in manual setup.");
         return;
@@ -73,7 +81,7 @@ export function VoiceWelcome({ controls, knownBusiness, onCreate }: {
       }
       setReport(found); setStep("confirm"); setDraft("");
       say(found.shop.title + ". " + p.confirm);
-    } catch (e) { setError(e instanceof Error ? e.message : "Scout couldn’t find your shop. Try again."); }
+    } catch (e) { setError(e instanceof Error && e.name === "AbortError" ? "The lookup took too long. Try again or use manual setup." : e instanceof Error ? e.message : "Scout couldn’t find your shop. Try again."); }
     finally { pending.current = false; setBusy(false); }
   }
   async function confirm() {
@@ -93,7 +101,7 @@ export function VoiceWelcome({ controls, knownBusiness, onCreate }: {
         {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} className="btn btn-quiet" aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
       </div>
       <Bird size={148} tile={false} look={busy ? "scan" : voice.listening ? "left" : talking ? "right" : undefined} title="Scout" />
-      <p className="welcome-status" role="status">{busy ? "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : "Scout"}</p>
+      <p className="welcome-status" role="status">{busy ? step === "confirm" ? "Setting up your workspace…" : "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : "Scout"}</p>
       <h1 id="welcome-title">{p[step]}</h1>
       {step === "confirm" && report ? <div className="welcome-match">
         <strong>{report.shop.title}</strong><p>{report.shop.address ?? "Check the listing before continuing."}</p>
