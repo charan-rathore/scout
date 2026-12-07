@@ -2869,8 +2869,12 @@
   gap: 32px 64px;
   align-items: start;
 }
-@media (max-width: 860px) { .faq2 { grid-template-columns: 1fr; } }
 .faq2-side { position: sticky; top: 110px; display: grid; gap: 16px; justify-items: start; }
+/* in one column the heading would stick on top of the questions */
+@media (max-width: 860px) {
+  .faq2 { grid-template-columns: 1fr; }
+  .faq2-side { position: static; }
+}
 .faq2-side p { color: var(--ink-2); max-width: 34ch; }
 .faq2-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .faq2-list li { border-bottom: 1px solid var(--rule); }
