@@ -63,6 +63,28 @@ describe("the reel for this week's move (MOVE-02)", () => {
     expect(res.json().error.message).toMatch(/promote this week/);
   });
 
+  it("keeps the selected move's hook when a newer move exists", async () => {
+    const rewind = new Rewind(new MemoryStore());
+    const profiles = new MemoryProfiles();
+    await profiles.put(BusinessProfile.parse({ id: "bp_1", projectId: "biz-a", name: "Masala & Co. Café", category: "cafe", location: { city: "Indiranagar" }, createdAt: "2026-12-05T01:00:00Z", updatedAt: "2026-12-05T01:00:00Z" }));
+    const app = await make({ profiles, ai: fake, rewind });
+    const first = (await say(app, "What should I promote this week?", "reel-pinned-move")).json();
+    await rewind.recordMove("biz-a", {
+      category: "cafe",
+      move: { ...first.move, promote: { what: "Masala chai", hook: "Fresh masala chai", basis: "occasion" } },
+    });
+    const res = await app.inject({
+      method: "POST", url: `/v1/investigations/${first.investigation.id}/storyboard`,
+      headers: A, payload: { fromMove: true, revision: first.revision.number },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({
+      revision: first.revision.number,
+      idea: first.move.promote.what,
+      shots: [expect.objectContaining({ voiceover: first.move.promote.hook }), expect.anything(), expect.anything(), expect.anything()],
+    });
+  });
+
   it("opens the reel with the move's hook once the move has been asked for", async () => {
     const { app, inv } = await setup();
     const moved = await say(app, "Iss hafte kya promote karu?", "reel-move-1");

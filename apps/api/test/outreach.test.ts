@@ -158,6 +158,7 @@ describe("pitch and calls", () => {
   it("tells the screen whether a real test call is possible, counting down the day's calls", async () => {
     const status = async (app: App) => (await app.inject({ method: "GET", url: "/v1/outreach/test-call", headers: A })).json();
     expect(await status(await make({ outreach: { now: noon } }))).toEqual({ ready: false, quietHours: false, callsLeftToday: 0 });
+    expect(await status(await make({ outreach: { now: night } }))).toEqual({ ready: false, quietHours: true, callsLeftToday: 0 });
     expect(await status(await make({ outreach: { dialer: fakeDialer().dialer, now: night } }))).toMatchObject({ ready: true, quietHours: true });
 
     const app = await make({ outreach: { dialer: fakeDialer().dialer, now: noon, testCallsPerDay: 2 } });

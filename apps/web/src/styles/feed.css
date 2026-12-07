@@ -1,0 +1,59 @@
+/* The Scout feed and business pages (FEED-03). Paper & Ink around a black stage: the reel is the only dark thing on the page. */
+.feed, .biz { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100dvh; background: var(--paper); color: var(--ink); }
+.feed { grid-template-rows: auto 1fr; height: 100dvh; min-height: 0; }
+.biz { align-content: start; }
+.feed button.text-link, .biz button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+.feed-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.feed-brand { color: var(--ink); font: 500 var(--t-lg)/1.2 var(--serif); letter-spacing: -0.02em; text-decoration: none; }
+.feed-note { padding: 24px 16px; color: var(--ink-2); }
+.feed-empty { display: grid; justify-items: start; align-content: center; gap: 12px; max-width: 34rem; margin: 0 auto; padding: 24px 16px; }
+.feed-empty h1, .feed-empty h2 { margin: 0; font: 500 var(--t-xl)/1.15 var(--serif); letter-spacing: -0.02em; }
+.feed-empty p { margin: 0; color: var(--ink-2); }
+
+/* One reel per screen. The list is the scroller, so the page itself never moves and the bar stays put. */
+.feed-list { display: grid; grid-auto-rows: 100%; justify-content: center; height: 100%; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+.feed-list:focus-visible { outline: 2px solid var(--haldi); outline-offset: -2px; }
+.reel { display: grid; place-items: center; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.reel article { position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100vw; overflow: hidden; background: var(--black); color: var(--white); }
+@media (min-width: 700px) { .reel article { height: calc(100% - 24px); border-radius: var(--r-surface); } }
+.reel video, .reel article > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reel-hit { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; }
+.reel-hit:focus-visible { outline: 2px solid var(--haldi); outline-offset: -4px; }
+.reel-meta { position: absolute; inset: auto 0 0; display: grid; gap: 8px; padding: 56px 16px 16px; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--black) 72%, transparent)); }
+.reel-meta p { margin: 0; text-shadow: 0 1px 2px color-mix(in srgb, var(--black) 60%, transparent); }
+.reel-meta a, .reel-meta button { pointer-events: auto; }
+.reel-who { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.reel-who span:last-child { display: grid; line-height: 1.25; }
+.reel-who small { color: color-mix(in srgb, var(--white) 78%, transparent); font-size: var(--t-xs); }
+.reel-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reel-sound { min-height: 44px; margin-left: auto; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.reel-sound:focus-visible, .reel-who:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; }
+.chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: var(--r-chip); background: var(--haldi); color: var(--ink); font-size: var(--t-xs); font-weight: 500; }
+
+.avatar { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%; background: var(--paper-2); color: var(--ink); font: 500 var(--t-md)/1 var(--serif); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-sm { width: 40px; height: 40px; }
+.avatar-md { width: 56px; height: 56px; font-size: var(--t-lg); }
+.avatar-lg { width: 96px; height: 96px; font-size: var(--t-lg); }
+
+.biz-head { display: flex; align-items: flex-start; gap: 20px; max-width: 64rem; width: 100%; margin: 0 auto; padding: 24px 16px 8px; box-sizing: border-box; }
+.biz-head > div { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.biz-head h1 { margin: 0; font: 500 var(--t-2xl)/1.1 var(--serif); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.biz-handle { margin: 0; color: var(--ink-2); font-family: var(--mono); font-size: var(--t-sm); }
+.biz-bio { margin: 4px 0 0; max-width: 40rem; }
+.biz-count { margin: 0; color: var(--ink-3); font-size: var(--t-sm); }
+.biz-head .text-link { margin-top: 8px; }
+.biz-edit { display: grid; justify-items: start; gap: 16px; max-width: 64rem; width: 100%; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+.biz-edit > * { max-width: 36rem; }
+.biz-field { display: grid; gap: 6px; width: 100%; font-weight: 500; }
+.biz-field textarea, .biz-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); color: var(--ink); font: inherit; font-weight: 400; }
+.biz-tile .text-link { margin-top: 4px; min-height: 44px; }
+.biz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; max-width: 64rem; width: 100%; margin: 0 auto; padding: 16px; list-style: none; box-sizing: border-box; }
+.tile { position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--r-card); background: var(--black); }
+.tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 240ms var(--out); }
+.tile:hover img { transform: scale(1.03); }
+.tile:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
+.tile-meta { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--black) 62%, transparent); color: var(--white); font-family: var(--mono); font-size: var(--t-xs); }
+.tile-chip { position: absolute; left: 8px; top: 8px; }
+.tile-caption { margin: 8px 0 0; font-size: var(--t-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .tile img { transition: none; } .tile:hover img { transform: none; } }

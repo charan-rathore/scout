@@ -66,6 +66,8 @@ writeFileSync(
         { src: "^/app(/.*)?$", dest: "/index.html" },
         { src: "^/how/?$", dest: "/index.html" },
         { src: "^/doubts/?$", dest: "/index.html" },
+        { src: "^/feed/?$", dest: "/index.html" },
+        { src: "^/b/[a-z0-9-]+/?$", dest: "/index.html" },
       ],
     },
     null,

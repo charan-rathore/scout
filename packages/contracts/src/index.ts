@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.15.0";
+export const CONTRACTS_VERSION = "0.16.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -755,6 +755,69 @@ export const StoryboardInput = z.object({
   fromMove: z.boolean().optional(),
 });
 export type StoryboardInput = z.infer<typeof StoryboardInput>;
+
+/* ------------------------------------------------------------------ the Scout feed (added in 0.16.0, FEED-01) */
+
+/**
+ * A business's ID on the Scout feed: 3 to 30 lower-case letters, digits and hyphens, none at either end. It is the last part of the
+ * business's page address (`/b/<handle>`) and is shown as `@handle`. It is made from the business's name when it first posts, then
+ * never changes, so links to the page keep working.
+ */
+export const FeedHandle = z.string().regex(/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/);
+export type FeedHandle = z.infer<typeof FeedHandle>;
+
+/** What anyone may see of a business on the feed. Nothing private from the profile: no address, phone number, reviews or prices. */
+export const PublicBusiness = z.object({
+  handle: FeedHandle,
+  name: z.string().min(1).max(120),
+  bio: z.string().max(160).optional(),
+  city: z.string().max(80).optional(),
+  /** Where the logo is served from (`/v1/businesses/<handle>/logo`). Absent until the owner adds one; pages then show the name's first letter. */
+  logoPath: z.string().max(200).optional(),
+});
+export type PublicBusiness = z.infer<typeof PublicBusiness>;
+
+/** One reel the owner chose to post. `videoPath` and `posterPath` open without signing in and stop working when the post is taken down. */
+export const FeedPost = z.object({
+  id: z.string().regex(/^post_[a-f0-9]{20}$/),
+  business: PublicBusiness,
+  caption: z.string().max(140),
+  language: z.enum(["hi-IN", "en-IN"]),
+  durationSeconds: z.number().nonnegative().optional(),
+  /** Made on recorded sample data, not on a real shop's research. Shown with a "Replay" label, never as live. */
+  replay: z.boolean(),
+  publishedAt: z.string(),
+  videoPath: z.string().max(200),
+  posterPath: z.string().max(200),
+});
+export type FeedPost = z.infer<typeof FeedPost>;
+
+/** A page of the feed, newest first. `nextCursor` is null on the last page. */
+export const FeedPage = z.object({ posts: z.array(FeedPost), nextCursor: z.string().max(200).nullable() });
+export type FeedPage = z.infer<typeof FeedPage>;
+
+/** A business's own page: who it is and what it has posted, newest first. */
+export const BusinessPage = z.object({ business: PublicBusiness, posts: z.array(FeedPost) });
+export type BusinessPage = z.infer<typeof BusinessPage>;
+
+/** The owner's view of their own page. `page` is null until the first post makes it. */
+export const OwnPage = z.object({ page: BusinessPage.nullable() });
+export type OwnPage = z.infer<typeof OwnPage>;
+
+/** Post a finished reel: the render job is the reel, and the investigation finds its storyboard. The caption defaults to the storyboard's title. */
+export const PublishReelInput = z.object({
+  investigationId: z.string().min(1).max(80),
+  jobId: z.string().regex(/^render_[a-f0-9]{20}$/),
+  caption: z.string().trim().max(140).optional(),
+});
+export type PublishReelInput = z.infer<typeof PublishReelInput>;
+
+/** Change how the page looks; the handle never changes. `logo` is a small PNG, JPEG or WebP as a data URL, or null to remove it. */
+export const PageEditInput = z.object({
+  bio: z.string().trim().max(160).optional(),
+  logo: z.string().max(400_000).nullable().optional(),
+});
+export type PageEditInput = z.infer<typeof PageEditInput>;
 
 export const ApiError = z.object({
   error: z.object({

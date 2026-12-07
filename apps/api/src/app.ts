@@ -18,7 +18,7 @@ import {
   type Revision,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
-import { MOVE_TITLE, Rewind, RewindError, type SqlClient } from "@scout/rewind";
+import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
 import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, type Budget, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
@@ -39,6 +39,8 @@ import { registerImageRoutes, type ImageGeneration } from "./creative-images.js"
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
+import { MemoryFeed, registerFeedRoutes, type FeedRepo } from "./feed.js";
+import { reelIsReplay } from "./reel-provenance.js";
 import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
@@ -112,6 +114,8 @@ export interface AppDeps {
   /** Business onboarding: where profiles are kept, and how a link is read (Treg live, or the replay sample). Absent tools = the route answers 503. */
   profiles?: ProfileRepo;
   storyboards?: StoryboardRepo;
+  /** Public pages and posted reels (FEED-02). Memory when omitted. */
+  feed?: FeedRepo;
   storyboardImages?: StoryboardImages;
   /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
   render?: {
@@ -217,7 +221,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels"]);
+    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
+    // the Scout feed (FEED-02): read-only, and only what an owner posted. Every route here is GET; the owner's own are under /v1/business/.
+    "/v1/feed", "/v1/feed/:postId/video", "/v1/feed/:postId/poster", "/v1/businesses/:handle", "/v1/businesses/:handle/logo"]);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
@@ -386,7 +392,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   /** The project's newest weekly-move revision (MOVE-02), with the street report it was built from when one was kept (STREET-03). */
   async function latestMoveRevision(projectId: string): Promise<Revision | undefined> {
-    const inv = (await rewind.list(projectId)).find((i) => i.title === MOVE_TITLE);
+    const inv = await rewind.weeklyMoveInvestigation(projectId);
     return inv ? (await rewind.view(projectId, inv.id)).revision : undefined;
   }
 
@@ -489,11 +495,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const renders = deps.render?.renders ?? new MemoryRenders();
   await registerRenderRoutes(app, {
     project,
     storyboards,
     images: stills,
-    renders: deps.render?.renders ?? new MemoryRenders(),
+    renders,
     objects: deps.render?.objects,
     speak: deps.render?.speak,
     silentVoice: deps.render?.silentVoice ?? false,
@@ -504,6 +511,27 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     renderer: deps.render?.renderer,
     media: deps.render?.media,
     shareKey: deps.render?.shareKey ?? randomBytes(32).toString("hex"),
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
+
+  await registerFeedRoutes(app, {
+    project,
+    repo: deps.feed ?? new MemoryFeed(),
+    profiles: deps.profiles ?? defaultProfiles,
+    storyboards,
+    renders,
+    objects: deps.render?.objects,
+    replay: (projectId, board) =>
+      reelIsReplay(
+        {
+          sources: (p, id, revision) => rewind.view(p, id, revision),
+          profileModes: async (p) => ((await (deps.profiles ?? defaultProfiles).latest(p))?.sources ?? []).map((s) => s.mode),
+        },
+        projectId,
+        board,
+      ),
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },

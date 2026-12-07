@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
+import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
 import { RenderPanel } from "./RenderPanel";
@@ -75,15 +76,16 @@ export function StoryboardPage() {
   const images = useStoryboardImages(current);
   const previous = board && !current ? board : null;
   const profile = context?.profile;
+  // Opened from "Make this reel" on a saved move (MOVE-02): the reel's first line is the move's hook, so a rewrite keeps `fromMove`.
+  const fromMove = readFromMove();
+  const move = fromMove ? context?.view.revision.move : undefined;
   const replay = context?.health.mode === "replay";
   const runPending = context?.view.run?.status === "running" || context?.view.run?.status === "queued";
   const seconds = current?.shots.reduce((total, shot) => total + shot.seconds, 0);
 
-  async function write(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function generate(input: Record<string, unknown>) {
     if (!research?.revision) return;
-    const form = new FormData(event.currentTarget);
-    const result = StoryboardInput.safeParse({ revision: research.revision, idea: form.get("idea"), language: form.get("language") });
+    const result = StoryboardInput.safeParse({ revision: research.revision, ...(move ? { fromMove: true } : {}), ...input });
     if (!result.success) {
       setError("Enter a creative idea up to 400 characters and choose a language.");
       return;
@@ -101,11 +103,27 @@ export function StoryboardPage() {
     }
   }
 
+  function write(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    return generate({ idea: form.get("idea"), language: form.get("language") });
+  }
+
+  // The owner already tapped "Make this reel": write it once the research view, the profile and the saved storyboards have loaded.
+  const autoWrite = useRef(fromMove);
+  useEffect(() => {
+    if (!autoWrite.current || !context || !profile || runPending || !research?.revision || busy) return;
+    autoWrite.current = false;
+    if (!current) void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN" });
+    // runs once when everything has loaded; `generate` reads that render's state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [context, profile, runPending, research?.revision, busy]);
+
   const form = profile && !runPending && (
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language

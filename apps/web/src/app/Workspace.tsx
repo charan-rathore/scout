@@ -1,4 +1,5 @@
 import { moveAnswer } from "../lib/move-answer";
+import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import {
@@ -21,7 +22,7 @@ import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
-import { readResearchLocation, workflowHref } from "../lib/workflow";
+import { readResearchLocation, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -143,6 +144,7 @@ export function Workspace() {
     tone: "ask" | "error" | "info";
     text: string;
     options?: string[];
+    storyboardHref?: string;
   } | null>(null);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
@@ -340,7 +342,7 @@ export function Workspace() {
         const v = await api.create(words, captureId, maxCalls);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
-          setNotice({ tone: "info", text: spokenMove.spoken });
+          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(v) });
           if (viaVoice) tell(spokenMove.spoken);
           setText("");
           return;
@@ -374,8 +376,8 @@ export function Workspace() {
           maxCalls,
         );
         const spokenMove = moveAnswer(r);
-        if (spokenMove) {
-          setNotice({ tone: "info", text: spokenMove.spoken });
+        if (spokenMove && "investigation" in r) {
+          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(r) });
           if (viaVoice) tell(spokenMove.spoken);
         } else if ("export" in r) {
           setExported(r.export);
@@ -425,6 +427,18 @@ export function Workspace() {
       setBusy(false);
     }
   };
+
+  // The landing page's "Make this reel" brings the owner here (through sign-in and the profile if needed) to ask this week's move
+  // once. The one-time words leave the address first, so a reload or a back-tap doesn't ask, and pay for, the street again.
+  const askMove = useRef(readMoveIntent() && !entry);
+  useEffect(() => {
+    if (!askMove.current || !health) return;
+    askMove.current = false;
+    history.replaceState(null, "", withoutMoveIntent(location.href));
+    void submit(MOVE_QUESTION);
+    // runs once, when the server has answered; submit reads the state of that first render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [health]);
 
   const onSaid = (said: string) => {
     setText(said);
@@ -998,6 +1012,9 @@ export function Workspace() {
               role={notice.tone === "error" ? "alert" : "status"}
             >
               <p>{notice.text}</p>
+              {notice.storyboardHref && (
+                <a className="btn btn-primary" href={notice.storyboardHref}>Make this reel</a>
+              )}
               {notice.options?.length ? (
                 <div className="banner-options">
                   {notice.options.map((o) => (
