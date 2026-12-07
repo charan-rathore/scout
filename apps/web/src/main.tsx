@@ -17,6 +17,7 @@ import "./styles/feel.css";
 import { installFeel } from "./lib/feel";
 
 // The workspace is its own chunk: the landing page doesn't pay for it.
+const Offer = lazy(() => import("./app/Offer").then((m) => ({ default: m.OfferPage })));
 const Workspace = lazy(() => import("./app/Workspace").then((m) => ({ default: m.Workspace })));
 const Profile = lazy(() => import("./app/BusinessProfile").then((m) => ({ default: m.BusinessProfilePage })));
 const Storyboard = lazy(() => import("./app/Storyboard").then((m) => ({ default: m.StoryboardPage })));
@@ -28,7 +29,7 @@ const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ defaul
 const isApp = location.pathname.startsWith("/app");
 const path = location.pathname.replace(/\/$/, "");
 installFeel({ ticks: isApp });
-const AppPage = path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : path === "/app/outreach" ? Outreach : Workspace;
+const AppPage = path === "/app/offer" ? Offer : path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : path === "/app/outreach" ? Outreach : Workspace;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

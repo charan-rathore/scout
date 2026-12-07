@@ -629,6 +629,7 @@ export function Workspace() {
             <a href={workflowHref("/app/profile", research ?? entry)}>
               <i aria-hidden>▤</i> Business profile
             </a>
+            {!inDemo() && <a href="/app/offer"><i aria-hidden>₹</i> Price & stock offer</a>}
             {(research ?? entry) && (
               <a href={workflowHref("/app/storyboard", (research ?? entry)!)}>
                 <i aria-hidden>▦</i> Storyboard
