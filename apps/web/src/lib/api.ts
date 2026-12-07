@@ -159,11 +159,11 @@ export const api = {
   approveStoryboard: (id: string, board: string) => call<RenderState>("POST", `${renderPath(id, board)}/approve`),
   startRender: (id: string, board: string) => call<{ job: RenderJobView }>("POST", `${renderPath(id, board)}/render`),
   renderJob: (id: string, board: string, job: string, signal?: AbortSignal) => call<{ job: RenderJobView }>("GET", `${renderPath(id, board)}/render/${job}`, undefined, signal),
-  renderLinks: (id: string, board: string, job: string) => call<RenderLinks>("GET", `${renderPath(id, board)}/render/${job}/links`),
+  renderLinks: (id: string, board: string, job: string, signal?: AbortSignal) => call<RenderLinks>("GET", `${renderPath(id, board)}/render/${job}/links`, undefined, signal),
   /** A 7-day link to a finished reel that opens without signing in, for the WhatsApp hand-off (WA-01). `path` is relative to the API. */
   shareRender: (id: string, board: string, job: string) => call<{ path: string; expiresAt: string }>("POST", `${renderPath(id, board)}/render/${job}/share`),
-  async renderFile(id: string, board: string, job: string, name: "reel.mp4" | "poster.jpg"): Promise<Blob> {
-    const response = await fetch(`${BASE}${renderPath(id, board)}/render/${job}/file/${name}`, { headers: { "x-scout-project": project() } });
+  async renderFile(id: string, board: string, job: string, name: "reel.mp4" | "poster.jpg", signal?: AbortSignal): Promise<Blob> {
+    const response = await fetch(`${BASE}${renderPath(id, board)}/render/${job}/file/${name}`, { headers: { "x-scout-project": project() }, signal });
     if (!response.ok) throw new Error("Could not load the video.");
     return response.blob();
   },

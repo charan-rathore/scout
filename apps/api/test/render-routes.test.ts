@@ -304,6 +304,38 @@ describe("sending a finished reel on WhatsApp (WA-01)", () => {
     }
   });
 
+  it("serves single ranges from a shared reel when the store cannot sign", async () => {
+    const { app, id } = await finishedReel();
+    try {
+      const { path } = (await post(app, `/render/${id}/share`)).json();
+      const whole = (await app.inject({ url: path })).rawPayload;
+      expect(whole.length).toBeGreaterThan(8);
+      for (const [range, start, end] of [
+        ["bytes=0-1", 0, 1],
+        ["bytes=4-", 4, whole.length - 1],
+        ["bytes=-4", whole.length - 4, whole.length - 1],
+      ] as const) {
+        const slice = await app.inject({ url: path, headers: { range } });
+        expect(slice.statusCode).toBe(206);
+        expect(slice.headers["accept-ranges"]).toBe("bytes");
+        expect(slice.headers["content-range"]).toBe(`bytes ${start}-${end}/${whole.length}`);
+        expect(slice.headers["cache-control"]).toBe("private, no-store");
+        expect(slice.rawPayload).toEqual(whole.subarray(start, end + 1));
+      }
+      const missing = await app.inject({ url: path, headers: { range: `bytes=${whole.length}-` } });
+      expect(missing.statusCode).toBe(416);
+      expect(missing.headers["content-range"]).toBe(`bytes */${whole.length}`);
+      const multiple = await app.inject({ url: path, headers: { range: "bytes=0-1,4-5" } });
+      expect(multiple.statusCode).toBe(200);
+      expect(multiple.rawPayload).toEqual(whole);
+      const conditional = await app.inject({ url: path, headers: { range: "bytes=0-1", "if-range": '"older"' } });
+      expect(conditional.statusCode).toBe(200);
+      expect(conditional.rawPayload).toEqual(whole);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("sends the video itself when the store cannot sign links", async () => {
     const { app, id } = await finishedReel();
     try {

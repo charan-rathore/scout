@@ -1,7 +1,3 @@
-import type { WeeklyMove } from "@scout/contracts";
-import { moveAnswer } from "./move-answer";
-import { workflowHref, type ResearchLocation } from "./workflow";
-
 /** What the owner says to ask for this week's move. The landing page's "Make this reel" carries it into the app (MOVE-02). */
 export const MOVE_QUESTION = "Iss hafte kya promote karu?";
 
@@ -11,9 +7,7 @@ export const MOVE_QUESTION = "Iss hafte kya promote karu?";
  */
 export const moveReelEntry = () => `/app/sign-in?${new URLSearchParams({ q: MOVE_QUESTION, move: "1" })}`;
 
-/** The storyboard page for a saved move. It writes the reel from the move's hook as soon as it opens. */
-export const moveReelHref = (research: ResearchLocation) => `${workflowHref("/app/storyboard", research)}&fromMove=1`;
-
+/** True when the storyboard page was opened from "Make this reel" (`fromMove=1`) and should write the reel on its own. */
 export const readFromMove = (params = new URLSearchParams(location.search)) => params.get("fromMove") === "1";
 
 /** True when the workspace was opened by "Make this reel" and should ask the move without waiting for a tap. */
@@ -25,18 +19,4 @@ export function withoutMoveIntent(url: string): string {
   u.searchParams.delete("move");
   u.searchParams.delete("q");
   return `${u.pathname}${u.search}`;
-}
-
-/**
- * A reply that is this week's move, with the investigation it was saved under: what the reel button needs.
- * Nothing when the reply is ordinary, or when Scout still has to ask the owner what sells (the reel has no hook yet).
- */
-export function reelFromMove(reply: unknown): { research: ResearchLocation; move: WeeklyMove } | undefined {
-  const move = moveAnswer(reply);
-  if (!move || move.promote?.basis === "ask_owner") return undefined;
-  const r = reply as { investigation?: { id?: unknown }; revision?: { number?: unknown } };
-  const id = r.investigation?.id;
-  const revision = r.revision?.number;
-  if (typeof id !== "string" || !id) return undefined;
-  return { research: { id, revision: typeof revision === "number" && revision > 0 ? revision : undefined }, move };
 }
