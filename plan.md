@@ -577,6 +577,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
+
+- **Changed:** added `.agents/skills/code-style/` (`SKILL.md` and `references/{python,react-native,react-web,web-api,workers}.md`).
+- **Verified:** `node scripts/check-pr-policy.mjs` passes against `origin/main`, relative reference links in `SKILL.md` resolve, and YAML frontmatter parses. `evals/agent-context` ablation was not run (added as an opt-in skill alongside `high-agency` without changing `AGENTS.md`).
+
 ### 2026-12-07 · Claude (Sonnet 5.5) · The six stacked PRs for the re-scoped finale are open
 
 - **Opened (each targets the one before it; merge in this order):** #153 MOVE-02 app wiring → #154 the re-scope docs → #155 SHARE-01 share menu → #156 contracts 0.16.0 (FEED-01, on its own as the repo rules ask) → #157 FEED-02 API → #158 FEED-03 screens. #153 targets `main`.
