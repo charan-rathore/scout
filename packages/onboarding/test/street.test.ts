@@ -4,6 +4,9 @@ import { StreetReport } from "@scout/contracts";
 import {
   areaOf,
   buildStreetReport,
+  lookupStreetShop,
+  parseLink,
+  findListing,
   createReplayTools,
   createTregTools,
   customerPhrases,
@@ -78,6 +81,15 @@ describe("buildStreetReport (replay sample)", () => {
     for (const n of report.spoken.match(/[\d.,]+\d/g) ?? []) expect(allowed.has(n)).toBe(true);
     expect(report.spoken.startsWith("Aapke aas-paas 8 dukaanein mili.")).toBe(true);
     expect(report.cost).toEqual({ microUsd: 0, calls: 9 });
+  });
+
+  it("round trips the lookup's Maps URL into the exact listing used by profile setup", async () => {
+    const tools = createReplayTools(fx);
+    const { shop } = await lookupStreetShop({ query: fx.place.title, tools });
+    const link = parseLink(shop.mapsUrl!);
+    expect(link.kind).toBe("maps");
+    if (link.kind !== "maps") throw new Error("Expected Maps link");
+    expect((await findListing(tools, link)).place).toEqual(fx.place);
   });
 
   it("finds the shop from a Google Maps link", async () => {

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
-import { SoundToggle } from "../landing/SoundToggle";
+import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
 import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
@@ -48,7 +48,7 @@ function AccountScreen({ title, lede, controls, back, variant, aside, children }
     {children}
   </section>;
   return <div className="account-screen">
-    <header className="creative-header"><AppBrand /><div className="header-end"><SoundToggle />{controls}</div></header>
+    <header className="creative-header"><AppBrand /><div className="header-end">{controls}</div></header>
     <main className={`account-main ${variant === "signin" ? "account-main-signin" : ""} ${aside ? "account-main-onb" : ""}`}>
       {aside ? <div className="onb-grid">{aside}{panel}</div> : panel}
     </main>
@@ -369,6 +369,21 @@ export function AccountGate({ children }: { children: ReactNode }) {
       </div>
     </details>
     : <div className="account-header-action">{error && <p role="alert">{error}</p>}{signOut}</div>;
+
+  if (!workspace && !managing && !role && (!session.accountType || session.accountType === "business")) {
+    return <VoiceWelcome controls={controls} onCreate={async (input, requestId) => {
+      const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
+      remember(projectId);
+      openWorkspace({ ...input, projectId }, "business");
+      const next = new URL(businessSetupHref(), location.origin);
+      try {
+        const profile = await api.profile();
+        if (!profile) await api.createProfile(input.sourceLink);
+        if (profile?.confirmed) { location.assign(setupDestination()); return; }
+      } catch { next.searchParams.set("sourceError", "1"); }
+      location.assign(next.pathname + next.search);
+    }} />;
+  }
 
   if (!workspace && !session.accountType && !role) {
     return <RoleScreen controls={controls} setupQuery={setupQuery} />;

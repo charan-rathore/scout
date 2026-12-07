@@ -58,6 +58,34 @@ describe("Gali Report API (STREET-01)", () => {
   });
 });
 
+describe("shop lookup fast path", () => {
+  const lookup = (app: Awaited<ReturnType<typeof make>>, query = "Masala & Co. Café, Indiranagar") =>
+    app.inject({ method: "POST", url: "/v1/shop-lookup", payload: { query } });
+  it("only looks up identity, shares concurrent work and caches successful results", async () => {
+    let searches = 0;
+    const base = createReplayTools(sample);
+    const app = await make({ onboardingTools: { ...base,
+      async mapsSearch(q) { searches++; await new Promise(resolve => setTimeout(resolve, 30)); return base.mapsSearch(q); },
+      async mapsReviews() { throw new Error("reviews must not run"); },
+      async adsSearch() { throw new Error("ads must not run"); },
+    } });
+    const [a, b] = await Promise.all([lookup(app), lookup(app)]);
+    expect(a.statusCode).toBe(200); expect(b.statusCode).toBe(200);
+    expect(a.json()).toMatchObject({ mode: "replay", shop: { title: "Masala & Co. Café" } });
+    expect(a.json()).toEqual(b.json()); expect(searches).toBe(1);
+    expect([a.headers["x-scout-cache"], b.headers["x-scout-cache"]].sort()).toEqual(["joined", "miss"]);
+    expect((await lookup(app)).headers["x-scout-cache"]).toBe("hit");
+    expect(searches).toBe(1);
+    await app.close();
+  });
+  it("rejects unknown shops, preserves rate limits and does not cache failures", async () => {
+    const app = await make({ runLimits: createLimits({ perIpPerMinute: 1, dailyCalls: 100 }) });
+    expect((await lookup(app, "Nowhere Bakery, Atlantis")).statusCode).toBe(400);
+    expect((await lookup(app)).statusCode).toBe(429);
+    await app.close();
+  });
+});
+
 describe("weekly move API (GROW-01)", () => {
   it("answers 'what should I promote this week' signed out, reusing the cached street report", async () => {
     const app = await make();

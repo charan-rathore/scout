@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Bird } from "../landing/Bird";
 import { useCue } from "../lib/feel";
 import { api, type InterviewCall, type InterviewInfo } from "../lib/api";
 
@@ -50,6 +51,8 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
       api.interviewCall(live.call.id, controller.signal).then((call) => {
         if (controller.signal.aborted) return;
         if (call.status === "done" || call.status === "failed") {
+          web.current?.stop();
+          web.current = undefined;
           setPhase({ kind: "ended", call });
           if (call.status === "done") onApplied();
         } else if (call.status !== live.call.status) {
@@ -57,6 +60,8 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
         }
       }, () => undefined).finally(() => { pending = false; });
       if (Date.now() - live.started > GIVE_UP_MS) {
+        web.current?.stop();
+        web.current = undefined;
         setPhase({ kind: "ended", call: { ...live.call, status: "failed", error: "The call took too long to finish. You can try again." } });
       }
     }, POLL_MS);
@@ -102,7 +107,8 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
 
   return (
     <section className="interview" aria-labelledby="interview-title">
-      <h2 id="interview-title">Tell Scout about the business in a 3-minute call</h2>
+      <div className="interview-bird"><Bird size={104} tile={false} look={live ? "scan" : undefined} title="Scout" /></div>
+      <h2 id="interview-title">Tell Scout about your business</h2>
       {replay && <p className="creative-replay">Replay sample · This interview uses sample answers.</p>}
       <p>Scout asks what you sell, who buys it, who you compete with, and what languages your customers use. Review the notes before confirming.</p>
       {phase.kind === "ended" && (
@@ -128,7 +134,7 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
             </label>
             <div className="creative-actions">
               <button className="btn btn-primary" type="button" disabled={!consent} onClick={() => void start("web")}>
-                {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk in the browser"}
+                {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk to Scout"}
               </button>
             </div>
             {!replay && <details className="interview-phone">

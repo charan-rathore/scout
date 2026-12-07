@@ -6,7 +6,8 @@ import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
-import { SoundToggle } from "./SoundToggle";
+import { Architecture } from "./Architecture";
+import "../styles/voice-first.css";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
@@ -18,7 +19,7 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 const SECTIONS: Array<[string, string]> = [
   ["story", "How it works"],
-  ["/how", "Under the hood"],
+  ["under-the-hood", "Under the hood"],
   ["impact", "Who it's for"],
   ["roadmap", "Roadmap"],
   ["team", "Team"],
@@ -86,7 +87,6 @@ export function Landing() {
           ))}
         </nav>
         <div className="nav-end">
-          <SoundToggle />
           {/* taste-allow banned:two-button-row: the nav pairs Sign in with the demo, as every product nav does */}
           <a className="btn btn-quiet nav-quiet" href="/app/sign-in?demo=1">
             See the demo
@@ -98,19 +98,20 @@ export function Landing() {
       </header>
 
       <main id="main">
-        <section className="hero">
+        <WeeklyMove primary />
+        <section className="hero hero-secondary">
           <div className="hero-copy">
             <MadeFor compact />
-            <h1>
+            <h2>
               <span>Just talk.</span>
-              <em>Get a reel that sells.</em>
-            </h1>
+              <em>Find your next move.</em>
+            </h2>
             <p className="hero-sub">
               Tell Scout what you sell, in English, हिन्दी or Hinglish. It does the scrolling for you, checking what buyers say and what other shops
               run, and hands back a ready-to-post reel with a receipt for every claim.
             </p>
             <div className="hero-cta">
-              <a className="btn btn-primary btn-lg" href="/app/onboarding">
+              <a className="btn btn-primary btn-lg" href="/app/sign-in">
                 Talk to Scout
               </a>
               <a className="text-link" href="#story">
@@ -134,8 +135,6 @@ export function Landing() {
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
           </div>
         </section>
-
-        <WeeklyMove />
 
         <Sayings />
 
@@ -190,6 +189,7 @@ export function Landing() {
         <WhoFor />
         <Roadmap />
         <Team />
+        <Architecture />
         <Faq />
 
         <section className="closing" aria-labelledby="closing-h">
@@ -199,7 +199,7 @@ export function Landing() {
           </h2>
           <p>Scout turns it into a reel, with the receipts.</p>
           <div className="hero-cta closing-cta">
-            <a className="btn btn-primary btn-lg" href="/app/onboarding">
+            <a className="btn btn-primary btn-lg" href="/app/sign-in">
               Talk to Scout
             </a>
             <a className="text-link" href="/app/sign-in?demo=1">
@@ -221,7 +221,7 @@ export function Landing() {
         <div className="foot-r">
           <a href="/feed">Scout feed</a>
           <a href="/doubts">Free buyer-doubts prompt</a>
-          <a href="/how">Under the hood</a>
+          <a href="#under-the-hood">Under the hood</a>
           <a href="https://github.com/charan-rathore/scout">
             <GitHubMark /> Source
           </a>

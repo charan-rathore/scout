@@ -66,6 +66,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, title }: {
         <g stroke="#2b2b30" strokeWidth="1.1" strokeLinecap="round" fill="none">
           <path d="M28.6 49.5v5.2M35.4 49.5v5.2M27 54.9h3.2M33.8 54.9h3.2" />
         </g>
+        <g className="bird-turn">
         <g filter={`url(#${f("brush")})`}>
           {/* body */}
           <ellipse cx="32" cy="34" rx="18.6" ry="18.2" fill={`url(#${f("body")})`} />
@@ -92,6 +93,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, title }: {
         {/* cheeks */}
         <ellipse cx="22.4" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
         <ellipse cx="41.6" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
+        </g>
       </g>
     </svg>
   );

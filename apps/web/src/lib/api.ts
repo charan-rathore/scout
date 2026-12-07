@@ -181,6 +181,7 @@ export const api = {
   webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
   interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
+  shopLookup: (query: string, signal?: AbortSignal) => call<{ mode: StreetReport["mode"]; shop: StreetReport["shop"] }>("POST", "/v1/shop-lookup", { query }, signal),
   /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
   weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),

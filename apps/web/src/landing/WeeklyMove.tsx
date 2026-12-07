@@ -19,7 +19,8 @@ const STEPS = ["Finding your shop on Google Maps", "Reading your street", "Readi
  * "Iss hafte kya promote karein?" for anyone, signed out: one field, one answer, every line linked to where it came from.
  * The answer is the decision (what to promote and why); making the reel is the next step, in the app.
  */
-export function WeeklyMove() {
+export function WeeklyMove({ primary = false }: { primary?: boolean }) {
+  const Heading = primary ? "h1" : "h2";
   const id = useId();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -71,15 +72,14 @@ export function WeeklyMove() {
   const done = state.kind === "done" ? state : null;
 
   return (
-    <section className="band move" id="this-week" aria-labelledby="move-h">
+    <section className={`band move${primary ? " move-primary" : ""}`} id="this-week" aria-labelledby="move-h">
       <header className="move-head">
-        <h2 id="move-h">
+        <Heading id="move-h">
           <span>Iss hafte kya promote karein?</span>
           <em>Ask about your own shop.</em>
-        </h2>
+        </Heading>
         <p className="sec-lede">
-          Every AI tool will make you a reel. Scout first tells you which one: it reads your Google reviews, the shops on your street and the dates
-          ahead, then says what to promote and why. No sign-in.
+          Scout reads your Google reviews, nearby shops and upcoming occasions to suggest what to promote and why. Try your own shop without signing in.
         </p>
       </header>
 
@@ -123,6 +123,7 @@ export function WeeklyMove() {
         )}
       </form>
 
+      <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>
       <div className="move-status" aria-live="polite">
         {state.kind === "loading" && (
           <p className="move-loading">
@@ -138,9 +139,11 @@ export function WeeklyMove() {
             <span>{done.report.shop.title}</span>
             <span aria-hidden>·</span>
             <span>{done.report.search}</span>
+            <span>· {done.report.reviewsRead} reviews read</span>
             {done.report.mode === "replay" && <span className="move-label">Replay: invented shop</span>}
           </p>
 
+          {done.report.shop.address && <p className="move-address">{done.report.shop.address}{done.report.shop.rating && ` · ${done.report.shop.rating.value.toFixed(1)} / 5 (${done.report.shop.rating.count} ratings)`}</p>}
           {done.move.confidence === "thin" ? (
             <h3 id="move-answer" className="move-answer">
               <span>Pehle ek sawaal.</span>

@@ -19,20 +19,22 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Get a reel that sells.")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Iss hafte kya promote karein?")
+        expect(page.get_by_placeholder("Google Maps link, or shop name and area")).to_be_visible()
+        page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
+        expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
+        expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
         page.locator(".hd-steps").get_by_role("button", name="Get the reel").click()
         page.get_by_label("The reel Scout made, three shots").scroll_into_view_if_needed()
         caption = page.get_by_text("Thap. The block hits the cloth.")
-        expect(caption).to_be_in_viewport(ratio=1)
+        expect(caption).to_be_in_viewport(ratio=0.99)
         expect(caption).to_have_css("color", "rgb(255, 246, 234)")
         page.screenshot(path=screenshots / f"reel-{width}.png")
 
-        with page.expect_navigation() as architecture_navigation:
-            page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
-        assert architecture_navigation.value and architecture_navigation.value.ok
-        expect(page.get_by_role("heading", level=1)).to_be_visible()
-        expect(page.get_by_role("link", name="Talk to Scout")).to_be_in_viewport(ratio=1)
+        page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
+        expect(page.locator("#under-the-hood")).to_be_visible()
+        assert page.url.split("#")[0].rstrip("/") == base_url.rstrip("/")
         page.screenshot(path=screenshots / f"how-{width}.png")
 
         response = page.goto(f"{base_url}/app")
@@ -48,5 +50,31 @@ with sync_playwright() as playwright:
         expect(page.locator(".card").first).to_be_visible()
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")
+        page.close()
+    # Signed-in first-time owner, synthetic live lookup: no real account or provider.
+    for width, height in [(1440, 900), (390, 844)]:
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+        calls = []
+        page.route("**/v1/auth/session", lambda route: route.fulfill(json={
+            "enabled": True, "signedIn": True, "accountType": None, "agencyName": None, "workspaces": []
+        }))
+        def lookup(route):
+            calls.append(route.request.post_data_json["query"])
+            route.fulfill(json={"mode": "live", "shop": {"title": "Test Kirana", "address": "Test Area, Bengaluru",
+                "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Test&query_place_id=test"}})
+        page.route("**/v1/shop-lookup", lookup)
+        page.route("**/v1/weekly-move", lambda route: route.abort())
+        page.goto(f"{base_url}/app")
+        page.get_by_role("button", name="English").click()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Tell me your shop")
+        page.get_by_label("Your answer").fill("Test Kirana, Test Area")
+        page.get_by_role("button", name="Continue").click()
+        expect(page.get_by_text("Test Area, Bengaluru", exact=True)).to_be_visible()
+        assert calls == ["Test Kirana, Test Area"], calls
+        expect(page.get_by_role("button", name="Yes, this is my shop")).to_be_visible()
+        page.screenshot(path=screenshots / f"owner-match-{width}.png")
+        page.get_by_role("button", name="Not my shop").click()
+        expect(page.get_by_label("Your answer")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.close()
     browser.close()

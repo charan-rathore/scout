@@ -28,7 +28,7 @@ const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?
 const samePlace = (a: PlaceRow, b: PlaceRow) =>
   Boolean((a.placeId && a.placeId === b.placeId) || (a.cid && a.cid === b.cid) || (!a.placeId && !a.cid && norm(a.title) === norm(b.title)));
 const mapsUrlOf = (p: PlaceRow) =>
-  p.placeId ? `https://www.google.com/maps/place/?q=place_id:${p.placeId}` : p.cid ? `https://maps.google.com/?cid=${p.cid}` : undefined;
+  p.placeId ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.title)}&query_place_id=${encodeURIComponent(p.placeId)}` : p.cid ? `https://maps.google.com/?cid=${p.cid}` : undefined;
 const adsLibraryUrl = (name: string) =>
   `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=${encodeURIComponent(name)}&search_type=keyword_unordered`;
 const median = (xs: number[]) => {
@@ -171,6 +171,12 @@ const toStreetPlace = (p: PlaceRow, rank?: number): StreetPlace => ({
 
 /** An advertiser is this business only if its page name matches the listing's name (an ad search by name also finds other pages). */
 const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => nameMatches(title, a.pageName));
+
+/** Identity only: no reviews, rivals, ads or model calls before the owner confirms. */
+export async function lookupStreetShop(o: Pick<StreetReportOptions, "query" | "tools" | "fetchImpl">) {
+  const { shop } = await locateShop(o, () => {});
+  return { mode: o.tools.mode, shop: toStreetPlace(shop) };
+}
 
 export async function buildStreetReport(o: StreetReportOptions): Promise<StreetReport> {
   const now = o.now ?? (() => new Date());
