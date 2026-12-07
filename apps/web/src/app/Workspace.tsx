@@ -1,4 +1,5 @@
 import { moveAnswer } from "../lib/move-answer";
+import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import {
@@ -426,6 +427,18 @@ export function Workspace() {
       setBusy(false);
     }
   };
+
+  // The landing page's "Make this reel" brings the owner here (through sign-in and the profile if needed) to ask this week's move
+  // once. The one-time words leave the address first, so a reload or a back-tap doesn't ask, and pay for, the street again.
+  const askMove = useRef(readMoveIntent() && !entry);
+  useEffect(() => {
+    if (!askMove.current || !health) return;
+    askMove.current = false;
+    history.replaceState(null, "", withoutMoveIntent(location.href));
+    void submit(MOVE_QUESTION);
+    // runs once, when the server has answered; submit reads the state of that first render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [health]);
 
   const onSaid = (said: string) => {
     setText(said);
