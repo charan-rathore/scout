@@ -399,6 +399,30 @@ describe.each(stores)("weekly moves kept as revisions (MOVE-02) on %s", (_name, 
     confidence: "strong" as const, confidenceWhy: "Many reviews.", alternatives: [], spoken: "Filter coffee promote karo.",
   });
 
+  it("replays simultaneous first requests with the same key", async () => {
+    const store = await make();
+    const a = new Rewind(store);
+    const b = new Rewind(store);
+    const request = { move: move("filter coffee"), category: "cafe", idempotencyKey: "same-first" };
+    const results = await Promise.all([a.recordMove(P, request), b.recordMove(P, request)]);
+    expect(results.map((result) => result.replayed).sort()).toEqual([false, true]);
+    expect(new Set(results.map((result) => result.investigation.id)).size).toBe(1);
+    expect(await a.list(P)).toHaveLength(1);
+  });
+
+  it("puts distinct simultaneous first requests on the same timeline", async () => {
+    const store = await make();
+    const a = new Rewind(store);
+    const b = new Rewind(store);
+    const results = await Promise.all([
+      a.recordMove(P, { move: move("filter coffee"), category: "cafe", idempotencyKey: "first-coffee" }),
+      b.recordMove(P, { move: move("plum cake"), category: "cafe", idempotencyKey: "first-cake" }),
+    ]);
+    expect(results.map((result) => result.revision.number).sort()).toEqual([1, 2]);
+    expect(new Set(results.map((result) => result.investigation.id)).size).toBe(1);
+    expect(await a.list(P)).toHaveLength(1);
+  });
+
   it("keeps each move as a revision of one investigation, with the words and the move itself", async () => {
     const rw = new Rewind(await make());
     const a = await rw.recordMove(P, { move: move("filter coffee"), category: "cafe", idempotencyKey: "mv-1", said: { text: "iss hafte kya promote karu?", channel: "phone" } });

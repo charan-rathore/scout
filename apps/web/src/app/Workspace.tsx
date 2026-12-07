@@ -1,5 +1,5 @@
 import { moveAnswer } from "../lib/move-answer";
-import { MOVE_QUESTION, moveReelHref, readMoveIntent, reelFromMove, withoutMoveIntent } from "../lib/move-reel";
+import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import {
@@ -22,7 +22,7 @@ import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
-import { readResearchLocation, workflowHref } from "../lib/workflow";
+import { readResearchLocation, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -144,9 +144,8 @@ export function Workspace() {
     tone: "ask" | "error" | "info";
     text: string;
     options?: string[];
+    storyboardHref?: string;
   } | null>(null);
-  // The move just asked for, with the investigation it was saved under: what "Make this reel" opens (MOVE-02).
-  const [moveReel, setMoveReel] = useState<ReturnType<typeof reelFromMove>>(undefined);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
@@ -335,7 +334,6 @@ export function Workspace() {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
-    setMoveReel(undefined);
     play("whoosh", 0.6);
     speakNext.current = null;
     try {
@@ -344,8 +342,7 @@ export function Workspace() {
         const v = await api.create(words, captureId, maxCalls);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
-          setMoveReel(reelFromMove(v));
-          setNotice({ tone: "info", text: spokenMove.spoken });
+          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(v) });
           if (viaVoice) tell(spokenMove.spoken);
           setText("");
           return;
@@ -379,9 +376,8 @@ export function Workspace() {
           maxCalls,
         );
         const spokenMove = moveAnswer(r);
-        if (spokenMove) {
-          setMoveReel(reelFromMove(r));
-          setNotice({ tone: "info", text: spokenMove.spoken });
+        if (spokenMove && "investigation" in r) {
+          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(r) });
           if (viaVoice) tell(spokenMove.spoken);
         } else if ("export" in r) {
           setExported(r.export);
@@ -1016,12 +1012,8 @@ export function Workspace() {
               role={notice.tone === "error" ? "alert" : "status"}
             >
               <p>{notice.text}</p>
-              {moveReel && (
-                <div className="banner-options">
-                  <a className="btn btn-primary" href={moveReelHref(moveReel.research)}>
-                    Make this reel
-                  </a>
-                </div>
+              {notice.storyboardHref && (
+                <a className="btn btn-primary" href={notice.storyboardHref}>Make this reel</a>
               )}
               {notice.options?.length ? (
                 <div className="banner-options">

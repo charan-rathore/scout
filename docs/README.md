@@ -1,6 +1,6 @@
 # Scout documentation
 
-Start with the [product README](../README.md), [agent instructions](../AGENTS.md) and [living plan](../plan.md). The plan is the source of truth for task ownership and verification; the original brief is retained for context, not current implementation authority.
+**Start with [direction.md](direction.md)**: the single entry point, with a doc map of everything below. Then the [product README](../README.md), [agent instructions](../AGENTS.md) and [living plan](../plan.md). The plan is the source of truth for task ownership and verification; the original brief is retained for context, not current implementation authority.
 
 | Area | Read |
 | --- | --- |

@@ -19,7 +19,8 @@
     "demo:replay": "tsx --tsconfig tsconfig.json scripts/demo-replay.ts",
     "reel:render": "tsx --tsconfig tsconfig.json scripts/render-storyboard.ts",
     "capture:fixtures": "tsx --tsconfig tsconfig.json scripts/capture-fixtures.ts",
-    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "lint": "node scripts/check-workspace-imports.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:migrate": "pnpm --filter @scout/api migrate",
     "voyager:smoke": "tsx --tsconfig tsconfig.json scripts/voyager-smoke.ts"
   },

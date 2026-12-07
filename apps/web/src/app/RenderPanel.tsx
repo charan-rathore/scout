@@ -3,8 +3,8 @@ import { useCue } from "../lib/feel";
 import type { Storyboard } from "@scout/contracts";
 import { api, apiUrl, type RenderJobView, type RenderState } from "../lib/api";
 import { whatsAppLink } from "../lib/whatsapp";
+import { pollRenderJob } from "../lib/render-poll";
 
-const POLL_MS = 2000;
 type Media = { reel: string; poster: string; download: string };
 
 /** Approve the storyboard, then turn it into a video. Approval needs a still for every shot, so the video is exactly what was reviewed. */
@@ -28,40 +28,35 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
 
   useEffect(() => {
     if (!job || !active) return;
-    const controller = new AbortController();
-    const timer = setInterval(() => {
-      api.renderJob(id, board.id, job.id, controller.signal).then(({ job: next }) => {
-        if (!controller.signal.aborted) setState((current) => current && { ...current, job: next });
-      }, () => undefined);
-    }, POLL_MS);
-    return () => {
-      clearInterval(timer);
-      controller.abort();
-    };
+    return pollRenderJob(
+      (signal) => api.renderJob(id, board.id, job.id, signal),
+      (next) => setState((current) => current?.job?.id === next.id ? { ...current, job: next } : current),
+    );
   }, [id, board.id, job?.id, active]);
 
   useEffect(() => {
-    if (!job || job.status !== "done" || media?.job === job.id) return;
+    if (!job || job.status !== "done") return;
+    const controller = new AbortController();
     let revoke: string[] = [];
-    let cancelled = false;
     (async () => {
-      const { links } = await api.renderLinks(id, board.id, job.id);
+      const { links } = await api.renderLinks(id, board.id, job.id, controller.signal);
       let urls: Media;
       if (links) {
         urls = links;
       } else {
-        const [reel, poster] = await Promise.all([api.renderFile(id, board.id, job.id, "reel.mp4"), api.renderFile(id, board.id, job.id, "poster.jpg")]);
+        const [reel, poster] = await Promise.all([api.renderFile(id, board.id, job.id, "reel.mp4", controller.signal), api.renderFile(id, board.id, job.id, "poster.jpg", controller.signal)]);
+        if (controller.signal.aborted) return;
         const made = [URL.createObjectURL(reel), URL.createObjectURL(poster)];
         revoke = made;
         urls = { reel: made[0]!, poster: made[1]!, download: made[0]! };
       }
-      if (cancelled) revoke.forEach((url) => URL.revokeObjectURL(url));
-      else setMedia({ job: job.id, urls });
-    })().catch(() => !cancelled && setError("Scout couldn’t load the finished video. Reload to try again."));
+      if (!controller.signal.aborted) setMedia({ job: job.id, urls });
+    })().catch(() => !controller.signal.aborted && setError("Scout couldn’t load the finished video. Reload to try again."));
     return () => {
-      cancelled = true;
+      controller.abort();
+      revoke.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [id, board.id, job?.id, job?.status, media?.job]);
+  }, [id, board.id, job?.id, job?.status]);
 
   // WA-01: once the video is in, ask for a share link so "Send on WhatsApp" is a plain link (no pop-up blocker). No link: Download stays the button.
   useEffect(() => {

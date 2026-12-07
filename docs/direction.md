@@ -16,6 +16,19 @@
 3. **For ChatGPT or any tool without repo access:** paste this file, ask for the change as a diff against the section headings, then commit it (or ask Claude/Codex to). Keep headings stable so links keep working.
 4. Keep it short. If a section grows past one screen, move the detail to its own doc and link it.
 
+### Doc map: one entry point for the whole repo (7 Dec)
+
+This file is the **only** place to start. Everything else is an appendix. If two docs disagree, this file and `plan.md` win.
+
+| Read when | Doc | Status |
+|---|---|---|
+| Always, first | **this file** → [plan.md](../plan.md) §1, §8, §16 | live |
+| You need the evidence behind a decision | [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
+| You are building the finale | [finale-plan.md](finale-plan.md), [backend-plan.md](backend-plan.md), [phone.md](phone.md), [voice-calls-v2.md](voice-calls-v2.md), [render.md](render.md), [storyboard-media.md](storyboard-media.md), [hosted-cloud.md](hosted-cloud.md) | reference; this file's §8 decides the order |
+| You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design-system.md) | live |
+| Running or deploying | [run-locally.md](run-locally.md), [hosted-cloud.md](hosted-cloud.md), [accounts.md](accounts.md), [verification.md](verification.md) | live runbooks |
+| History only | [brief.md](brief.md), [handoff.md](handoff.md), [scout-v2-plan.md](scout-v2-plan.md), [scout-v2-visuals.md](scout-v2-visuals.md), [next-tracks.md](next-tracks.md), [research.md](research.md), [voice-research.md](voice-research.md), [demo.md](demo.md) (the old film script; superseded by §5) | superseded where this file disagrees |
+
 ---
 
 ## 1. Decision log
@@ -37,6 +50,12 @@
 | 2026-12-06 | Charan (inspired by HelloSol) | A **"On you" list** from the shop's WhatsApp (orders, questions, complaints) is the home screen idea; for the finale only three kinds plus "5 people asked for X → tell them" | Turns WhatsApp traffic into demand signals and retention; full inbox waits (evidence doc §5) |
 | 2026-12-06 | Claude + evidence | **No news feed.** The weekly move may cite one outside signal (mandi price, festival, scheme link) with source and date | Avoids a feature we can't demo or keep accurate (evidence doc §7) |
 | 2026-12-06 | Claude (proposal, needs owner OK) | The demo shop should be one where quick commerce is **not** a substitute (bakery, sweet shop, boutique, block printer), not a plain kirana | See §2: kiranas mostly need retention on WhatsApp; discovery shops need reels |
+| 2026-12-07 | Claude (proposal, needs owner OK; refines the line above) | Demo **one mixed shop: sweets plus daily needs** (milk, paneer, bread, namkeen, fresh mithai), so one demo shows the 11 pm paneer order and a festival box | Kirana money is retention and reachability; sweet-shop money is occasions. Both are in the evidence (deep research §8) |
+| 2026-12-07 | Charan + evidence | **This file is the single entry point** for the repo; other docs are appendices (doc map above) | One shared brain for Charan's, Harsh's and ChatGPT's agents |
+| 2026-12-07 | Claude + evidence | Scout sells the shop **reach and memory inside its own catchment, not "ads"**, and measures **orders, not views**, with a 20% holdout | Brand marketing laws applied to one shop (deep research §4, §9) |
+| 2026-12-07 | Claude + evidence | Add a **price card**: the few staples where the owner's price beats an app price *the owner checked that day*, sent to opted-in regulars, with credit and exchange rules stated | Owners say they're cheaper but "it never reaches the customer"; customers say shops charge MRP (deep research §5.2, root-cause analysis B) |
+| 2026-12-07 | Claude + evidence | Use the **Wispr Flow API** for the owner's dictation in the app: warm it up when Scout opens, with `dictionary_context` = shop items + customer names and `conversation` = the open thread; Sarvam stays for WhatsApp voice notes | Flow's API takes exactly the context that makes "wahi bhej do" work (deep research §7.1); the judges built Flow for "ajao"-style speech |
+| 2026-12-07 | Claude | **No cloned owner voice in the finale** | Consent and trust risk; Sarvam voices are enough (deep research §7.2) |
 
 ---
 
@@ -186,7 +205,7 @@ Ordered by impact on what the owner feels:
 
 | # | Issue | Where | Effect on the demo |
 |---|---|---|---|
-| 1 | "Make this reel" on the landing page only prefills the research box; the storyboard form never sends `fromMove` | MOVE-02, PR #141 | **The core loop has a broken joint** |
+| 1 | The workspace hands a saved weekly move to the storyboard with `fromMove`. The landing action still prefills the research box | MOVE-02, PR #141 | Rehearse the workspace path and finish the landing hand-off |
 | 2 | Gali Report has only run on replay; never live on Treg for a real shop | STREET-01 | The live demo depends on it |
 | 3 | Voice never tested with a human on a real mic (word-error rate unknown) | VOICE-02 | The opening voice note could misfire on stage |
 | 4 | Renders past 200 s of optional media fall back to stills | `docs/render.md` | A long reel can come out half stills |
@@ -209,6 +228,27 @@ Ordered by impact on what the owner feels:
 - **The sharpest number:** in a 60-firm study, 70% of micro firms had a Google profile but only 3.3% got customers from Google; the barrier is time (42%) and know-how (30%), not budget (5%).
 - **Demo spine (3 min):** 11 pm customer voice note answered in seconds → owner hears "5 people asked for paneer" and says "haan" → regular orders from the message → owner's own clip becomes a Status post → review in the customer's own words → "Is hafte ki kamai" card. Every number labelled real or demo.
 
+## 7b. Deep research, 7 Dec: the thesis, why now, root causes
+
+Full evidence: [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md).
+
+- **Thesis:** the kirana loses because it **can't be reached and can't be heard**, not because it's worse. Scout gives it a voice on its customers' phones: it answers every message, tells the owner who asked for what, sends one honest message on "haan", and counts the orders that come back.
+- **Why now [fact]:**
+  - Quick-commerce discounts have settled around 15% (Jefferies, Sep 2026), and Zepto's free-delivery minimum doubled to ₹199.
+  - FMCG brands now earn about the same on quick commerce as in kiranas (Parle, AWL, Nov 2026).
+  - Diwali 2026: only 22% of quick-commerce users cared most about speed; 71% wanted value, 65% quality.
+  - *Against:* traditional-trade value still fell 4.2% in Apr–Jun 2026 (NielsenIQ).
+- **Root causes:**
+  - **(A)** no availability outside the owner's attention;
+  - **(B)** an information gap, not a price gap (staples are often cheaper at the kirana, but nobody knows);
+  - **(C)** decision cost, not tool cost;
+  - **(D)** the relationship has no channel between visits;
+  - **(E)** any failure in front of customers kills adoption.
+- **The strategy doc's 8 sources are confirmed**, with two corrections:
+  - The Flourish sample's owners were 83% under 40, so add the son or nephew at the counter as a persona.
+  - The "Ipsos" partner on the India SME Forum survey isn't in any coverage we found, so cite the survey alone.
+- **The government-backed WEF/BCG X playbook** names WhatsApp order bots, AI posts and local-language voice as the right uses for micro firms. It never mentions kiranas. That gap is ours.
+
 ## 8. What to pick up now, in order
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
@@ -221,6 +261,8 @@ Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md`
 6. **Real-mic voice test** (VOICE-02) with 20 Hinglish utterances; fix the top misparses.
 7. **Timings panel** and stills-first delivery (§6).
 8. If time remains: the **On you** list with three kinds, and "5 people asked for X → tell them" (LOOP-01, new).
+8a. **Owner dictation through Wispr Flow** (FLOW-01, new): warm up when the app opens; shop items and customer names in `dictionary_context`; the open WhatsApp thread in `conversation`; falls back to Sarvam and then the browser. Only if a Flow API key arrives by 9 Dec.
+8b. **Price card** (PRICE-01, new): owner says 3 prices by voice → a WhatsApp card for opted-in regulars, with "price checked today" and credit and exchange lines. Demoable in under 20 seconds.
 9. Voyager A/B (PR #140) and interviews (§9) run alongside.
 
 **Frozen unless demoable:** the website draft (V2-SITE-01), Scout's own lead search, more B2B calling, the Rive skater, the browser extension, a news/policy feed, Coexistence on a real number, Google Trends.
