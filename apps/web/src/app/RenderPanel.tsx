@@ -125,7 +125,7 @@ export function RenderPanel({ board, ready }: { board: Storyboard; ready: number
             <>
               <p>Share a link to this video on WhatsApp, X, Telegram and more. The link works for 7 days.</p>
               <div className="creative-actions">
-                <ShareMenu url={shareUrl} language={board.language} />
+                <ShareMenu url={shareUrl} language={board.language} post={job ? () => api.publishReel({ investigationId: id, jobId: job.id }) : undefined} />
                 <a className="text-link" href={finished.download} download="scout-reel.mp4">Download video</a>
                 <span className="creative-tag num">{job?.durationSeconds?.toFixed(0)} s · vertical 9:16</span>
               </div>

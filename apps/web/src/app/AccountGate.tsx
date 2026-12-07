@@ -3,7 +3,7 @@ import { Mark } from "../landing/Landing";
 import { SoundToggle } from "../landing/SoundToggle";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
-import { accountsApi, legacyProject, openWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
+import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { businessSetupHref, setupDestination } from "../lib/workflow";
 import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
@@ -11,7 +11,6 @@ import { MapsHelp, RolePicker, ScoutStage, type Gaze } from "./Onboarding";
 import { ScoutLoader } from "./ScoutLoader";
 import "../styles/workflow.css";
 
-const selectionKey = "scout.workspace";
 /** Set by "See a demo workspace" on the sign-in page; the demo is read-only and needs no account. */
 const demoKey = "scout.demo";
 export const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
@@ -37,12 +36,6 @@ const roleChoices: AccountType[] = ["business", "freelancer", "agency"];
 
 function remember(id: string) {
   try { sessionStorage.setItem(selectionKey, id); } catch { /* reopen the first workspace if storage is disabled */ }
-}
-
-function selectWorkspace(workspaces: WorkspaceSummary[]) {
-  let selected: string | null = null;
-  try { selected = sessionStorage.getItem(selectionKey); } catch { /* storage can be disabled */ }
-  return workspaces.find(({ projectId }) => projectId === selected) ?? workspaces[0];
 }
 
 function AccountScreen({ title, lede, controls, back, variant, aside, children }: {

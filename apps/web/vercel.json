@@ -1,3 +1,3 @@
 {
-  "rewrites": [{ "source": "/app/(.*)", "destination": "/index.html" }, { "source": "/app", "destination": "/index.html" }, { "source": "/how", "destination": "/index.html" }, { "source": "/doubts", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/app/(.*)", "destination": "/index.html" }, { "source": "/app", "destination": "/index.html" }, { "source": "/how", "destination": "/index.html" }, { "source": "/doubts", "destination": "/index.html" }, { "source": "/feed", "destination": "/index.html" }, { "source": "/b/:handle", "destination": "/index.html" }]
 }

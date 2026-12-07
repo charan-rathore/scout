@@ -1,5 +1,5 @@
 import type {
-  ApiError, BusinessProfile, Capture, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
+  ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
   ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetReport, WeeklyMove,
 } from "@scout/contracts";
 import { currentWorkspace } from "./accounts";
@@ -162,6 +162,13 @@ export const api = {
   renderLinks: (id: string, board: string, job: string, signal?: AbortSignal) => call<RenderLinks>("GET", `${renderPath(id, board)}/render/${job}/links`, undefined, signal),
   /** A 7-day link to a finished reel that opens without signing in, for the WhatsApp hand-off (WA-01). `path` is relative to the API. */
   shareRender: (id: string, board: string, job: string) => call<{ path: string; expiresAt: string }>("POST", `${renderPath(id, board)}/render/${job}/share`),
+  /** The Scout feed (FEED-03). Reading needs no sign-in; the rest is the owner's, in their own workspace. */
+  feed: (cursor?: string, signal?: AbortSignal) => call<FeedPage>("GET", `/v1/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, undefined, signal),
+  business: (handle: string, signal?: AbortSignal) => call<BusinessPage>("GET", `/v1/businesses/${encodeURIComponent(handle)}`, undefined, signal),
+  ownPage: (signal?: AbortSignal) => call<OwnPage>("GET", "/v1/business/page", undefined, signal),
+  editPage: (edit: PageEditInput) => call<OwnPage>("PUT", "/v1/business/page", edit),
+  publishReel: (input: PublishReelInput) => call<FeedPost>("POST", "/v1/business/posts", input),
+  takeDown: (postId: string) => call<null>("DELETE", `/v1/business/posts/${encodeURIComponent(postId)}`),
   async renderFile(id: string, board: string, job: string, name: "reel.mp4" | "poster.jpg", signal?: AbortSignal): Promise<Blob> {
     const response = await fetch(`${BASE}${renderPath(id, board)}/render/${job}/file/${name}`, { headers: { "x-scout-project": project() }, signal });
     if (!response.ok) throw new Error("Could not load the video.");
