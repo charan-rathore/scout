@@ -172,6 +172,12 @@ const toStreetPlace = (p: PlaceRow, rank?: number): StreetPlace => ({
 /** An advertiser is this business only if its page name matches the listing's name (an ad search by name also finds other pages). */
 const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => nameMatches(title, a.pageName));
 
+/** Identity only: no reviews, rivals, ads or model calls before the owner confirms. */
+export async function lookupStreetShop(o: Pick<StreetReportOptions, "query" | "tools" | "fetchImpl">) {
+  const { shop } = await locateShop(o, () => {});
+  return { mode: o.tools.mode, shop: toStreetPlace(shop) };
+}
+
 export async function buildStreetReport(o: StreetReportOptions): Promise<StreetReport> {
   const now = o.now ?? (() => new Date());
   const maxRivals = o.maxRivals ?? 10;

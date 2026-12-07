@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -22,6 +22,8 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   const cacheMs = o.cacheMs ?? 30 * 60_000;
   const now = o.now ?? Date.now;
   const cache = new Map<string, { at: number; report: StreetReport }>();
+  const lookupCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof lookupStreetShop>> }>();
+  const lookupPending = new Map<string, Promise<Awaited<ReturnType<typeof lookupStreetShop>>>>();
   const keyOf = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
 
   /** The report for these words: from the cache when fresh (no spend, no rate-limit slot), otherwise built and cached. */
@@ -43,6 +45,45 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
     }
   };
+
+  // Only public listing identity is cached. No owner/session information is shared.
+  app.post("/v1/shop-lookup", async (req, reply) => {
+    const { query } = StreetReportInput.parse(req.body);
+    const tools = o.tools;
+    if (!tools) return o.fail(503, "provider_unavailable", "Shop lookup needs live research or the replay sample.");
+    const key = `${tools.mode}:${keyOf(query)}`;
+    const started = now();
+    const hit = lookupCache.get(key);
+    if (hit && started - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.value);
+    let pending = lookupPending.get(key);
+    const joined = !!pending;
+    if (!pending) {
+      if (lookupPending.size >= 32) return o.fail(429, "budget_exceeded", "Scout is busy. Try again in a moment.");
+      pending = (async () => {
+        await o.enterRun(req);
+        const value = await lookupStreetShop({ query, tools, fetchImpl: o.fetchImpl });
+        if (lookupCache.size >= 500) lookupCache.delete(lookupCache.keys().next().value!);
+        lookupCache.set(key, { at: now(), value });
+        return value;
+      })();
+      lookupPending.set(key, pending);
+    }
+    try {
+      const value = await pending;
+      reply.header("server-timing", `shop_lookup;dur=${Math.max(0, now() - started)}`);
+      return reply.header("x-scout-cache", joined ? "joined" : "miss").send(value);
+    } catch (e) {
+      if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
+      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+      // Preserve the existing rate limiter's HTTP error rather than disguising it as a provider failure.
+      if (e instanceof Error && "statusCode" in e && e.statusCode === 429) throw e;
+      if (e instanceof Error && "status" in e && e.status === 429) throw e;
+      app.log.error(e);
+      return o.fail(502, "provider_unavailable", "Could not find that shop right now. Try again in a moment.");
+    } finally {
+      if (lookupPending.get(key) === pending) lookupPending.delete(key);
+    }
+  });
 
   app.post("/v1/street-report", async (req, reply) => {
     const { query } = StreetReportInput.parse(req.body);

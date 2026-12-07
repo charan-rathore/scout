@@ -19,7 +19,11 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Get a reel that sells.")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Iss hafte kya promote karein?")
+        expect(page.get_by_placeholder("Google Maps link, or shop name and area")).to_be_visible()
+        page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
+        expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
+        expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
         page.locator(".hd-steps").get_by_role("button", name="Get the reel").click()
         page.get_by_label("The reel Scout made, three shots").scroll_into_view_if_needed()
@@ -28,11 +32,9 @@ with sync_playwright() as playwright:
         expect(caption).to_have_css("color", "rgb(255, 246, 234)")
         page.screenshot(path=screenshots / f"reel-{width}.png")
 
-        with page.expect_navigation() as architecture_navigation:
-            page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
-        assert architecture_navigation.value and architecture_navigation.value.ok
-        expect(page.get_by_role("heading", level=1)).to_be_visible()
-        expect(page.get_by_role("link", name="Talk to Scout")).to_be_in_viewport(ratio=1)
+        page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
+        expect(page.locator("#under-the-hood")).to_be_visible()
+        assert page.url.split("#")[0].rstrip("/") == base_url.rstrip("/")
         page.screenshot(path=screenshots / f"how-{width}.png")
 
         response = page.goto(f"{base_url}/app")
