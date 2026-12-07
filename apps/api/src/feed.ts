@@ -267,8 +267,8 @@ export interface FeedRouteDeps {
   storyboards: StoryboardRepo;
   renders: RenderRepo;
   objects?: ObjectStore;
-  /** True when the server runs on recorded sample data: every post then says so. */
-  replay: boolean;
+  /** Whether this reel was made from recorded sample research, read from the reel's own sources and not from the server's mode today. */
+  replay: (projectId: string, board: Storyboard) => Promise<boolean>;
   fail: (status: number, code: ApiError["error"]["code"], message: string) => never;
 }
 
@@ -313,7 +313,7 @@ export async function registerFeedRoutes(app: FastifyInstance, o: FeedRouteDeps)
     await pageFor(projectId);
     const { listed, created } = await o.repo.publish(projectId, {
       jobId: job.id, caption: (input.caption || board.title).slice(0, 140), language: board.language,
-      ...(job.durationSeconds === null ? {} : { durationSeconds: job.durationSeconds }), replay: o.replay,
+      ...(job.durationSeconds === null ? {} : { durationSeconds: job.durationSeconds }), replay: await o.replay(projectId, board),
     });
     return reply.status(created ? 201 : 200).send(publicPost(listed));
   });

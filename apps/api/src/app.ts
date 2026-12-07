@@ -40,6 +40,7 @@ import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-imag
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import { MemoryFeed, registerFeedRoutes, type FeedRepo } from "./feed.js";
+import { reelIsReplay } from "./reel-provenance.js";
 import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
@@ -522,7 +523,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     storyboards,
     renders,
     objects: deps.render?.objects,
-    replay: deps.provider.mode === "replay" || deps.onboardingTools?.mode === "replay",
+    replay: (projectId, board) =>
+      reelIsReplay(
+        {
+          sources: (p, id, revision) => rewind.view(p, id, revision),
+          profileModes: async (p) => ((await (deps.profiles ?? defaultProfiles).latest(p))?.sources ?? []).map((s) => s.mode),
+        },
+        projectId,
+        board,
+      ),
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
