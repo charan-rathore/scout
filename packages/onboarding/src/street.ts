@@ -16,6 +16,7 @@ export interface StreetReportOptions {
   query: string;
   tools: OnboardingTools;
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
   now?: () => Date;
   /** Rivals listed (default 10). */
   maxRivals?: number;
@@ -137,14 +138,14 @@ async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number
   const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|(maps\.)?google\.)/i.test(q);
   if (looksLikeLink) {
     let link = parseLink(q);
-    if (link.kind === "maps" && link.short) link = parseLink(await resolveMapsShortLink(link.url, o.fetchImpl));
+    if (link.kind === "maps" && link.short) link = parseLink(await resolveMapsShortLink(link.url, o.fetchImpl, 8000, o.signal));
     if (link.kind !== "maps") throw new LinkError("Paste the shop's Google Maps link, or type its name and area.");
     if (link.short) throw new LinkError("Could not read that Google Maps link.");
-    const { place, found } = await findListing(o.tools, link);
+    const { place, found } = await findListing(o.tools, link, o.signal);
     spend(found);
     return { shop: place, viaText: false };
   }
-  const found = await o.tools.mapsSearch(q);
+  const found = await o.tools.mapsSearch(q, o.signal);
   spend(found);
   const name = q.split(",")[0]!.trim();
   const hit = found.places.find((p) => nameMatches(name, p.title));
@@ -173,7 +174,7 @@ const toStreetPlace = (p: PlaceRow, rank?: number): StreetPlace => ({
 const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => nameMatches(title, a.pageName));
 
 /** Identity only: no reviews, rivals, ads or model calls before the owner confirms. */
-export async function lookupStreetShop(o: Pick<StreetReportOptions, "query" | "tools" | "fetchImpl">) {
+export async function lookupStreetShop(o: Pick<StreetReportOptions, "query" | "tools" | "fetchImpl" | "signal">) {
   const { shop } = await locateShop(o, () => {});
   return { mode: o.tools.mode, shop: toStreetPlace(shop) };
 }

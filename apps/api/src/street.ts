@@ -12,6 +12,7 @@ interface Opts {
   /** How long a shop's report is reused for the same words (default 30 minutes): a judge asking twice does not pay twice. */
   cacheMs?: number;
   now?: () => number;
+  lookupTimeoutMs?: number;
 }
 
 /**
@@ -61,7 +62,9 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       if (lookupPending.size >= 32) return o.fail(429, "budget_exceeded", "Scout is busy. Try again in a moment.");
       pending = (async () => {
         await o.enterRun(req);
-        const value = await lookupStreetShop({ query, tools, fetchImpl: o.fetchImpl });
+        const signal = AbortSignal.timeout(o.lookupTimeoutMs ?? 10_000);
+        const value = await lookupStreetShop({ query, tools, fetchImpl: o.fetchImpl, signal });
+        signal.throwIfAborted();
         if (lookupCache.size >= 500) lookupCache.delete(lookupCache.keys().next().value!);
         lookupCache.set(key, { at: now(), value });
         return value;
@@ -75,6 +78,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     } catch (e) {
       if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
       if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+      if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) return o.fail(504, "provider_unavailable", "Shop lookup took too long. Try again or enter a Maps link.");
       // Preserve the existing rate limiter's HTTP error rather than disguising it as a provider failure.
       if (e instanceof Error && "statusCode" in e && e.statusCode === 429) throw e;
       if (e instanceof Error && "status" in e && e.status === 429) throw e;

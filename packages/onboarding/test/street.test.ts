@@ -134,6 +134,29 @@ describe("buildStreetReport (replay sample)", () => {
   });
 });
 
+describe("shop lookup deadline", () => {
+  it("forwards cancellation to the real Maps fetch and does not start a pre-aborted call", async () => {
+    let calls = 0;
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      calls++;
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init.signal!;
+        if (signal.aborted) reject(signal.reason);
+        else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    }) as typeof fetch;
+    const tools = createTregTools({ token: "test", fetchImpl });
+    const controller = new AbortController();
+    const pending = lookupStreetShop({ query: fx.place.title, tools, signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(calls).toBe(1);
+    await expect(lookupStreetShop({ query: fx.place.title, tools, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(calls).toBe(1);
+  });
+});
+
 describe("Treg ads search", () => {
   it("sends the verified ads endpoint and reads advertiser names from nested rows", async () => {
     const seen: Array<{ url: string; body: unknown }> = [];
