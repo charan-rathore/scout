@@ -280,7 +280,7 @@ Full write-up: [research/2026-12-07-codebase-competition-direction.md](research/
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
 
-0. **Voice-first entry and price proof (ENTRY-01, PRICE-01):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
+0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; both in draft review):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
 1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → share. MOVE-02 (app wired, in review), STREET-03, WA-01.
 2. **Run it live on one real, consenting shop** (bug 2) and write down every timing and cost by hand. This is our "real user" proof.
 3. **Share menu** on a finished reel (SHARE-01): WhatsApp, X, Telegram, Facebook, LinkedIn, email, copy link, the phone's own share sheet.

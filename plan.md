@@ -232,8 +232,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | LOOP-01 | P1 | "On you" list from the shop's WhatsApp: order, question, complaint; "N people asked for X → tell them when it arrives" | | | todo (not for the finale; its WhatsApp source, WA-02, was dropped 6 Dec) | Only if WhatsApp comes back (evidence doc §5) |
 | FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
 | PERF-01 | P0 | Enforce shared 10-second provider deadline for shop lookup; retryable timeout, no failed cache | ChatGPT | ENTRY-01 | review | Cancellation test and full CI; live p95 target under 3 seconds, unmeasured. See docs/lookup-latency.md. |
-| ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | review | Draft PR; needs CI, mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
-| PRICE-01 | P1 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | todo (its WhatsApp send was behind WA-02, dropped 6 Dec: decide how the card reaches regulars; a share link from the share menu would do) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
+| ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | done | Merged #162; CI passed; needs mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
+| PRICE-01 | P0 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | done (merged #163; manual WhatsApp handoff, no live send; CI passed) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
 | ORD-01 | P0 (needs owner OK) | Orders with attribution: a customer's reply to a Scout message becomes an order card the owner confirms; evening total; 20% holdout | | WA-02 | todo | Reply "do kilo bhej dena" → order card in under 3 s on the test number; totals labelled demo until a real shop runs it |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
@@ -582,6 +582,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-12-08 · ChatGPT · PERF-01 provider deadline
 
 - Propagated lookup deadline to Maps short links and Treg fetch; 504 on timeout; no failed cache. Cancellation test authored, CI pending. No live performance claims.
+
+
+
+- ENTRY-01 #162 and PRICE-01 #163 merged after all four CI jobs and hygiene passed; production deployment and real microphone/WhatsApp still unverified.
+
+### 2026-12-08 · ChatGPT · PRICE-01 manual offer draft
+
+- Added /app/offer and workspace entry, product dictation, integer-paise checks, stock/expiry and owner-checked comparison freshness, approval invalidation and WhatsApp chat-picker handoff. No inventory persistence or automatic sends. Unit tests authored; CI and phone checks pending.
+
+
 
 
 ### 2026-12-08 · ChatGPT · ENTRY-01 fewer turns and exact listing handoff
