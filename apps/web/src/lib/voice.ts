@@ -135,7 +135,7 @@ export interface VoiceInput {
 }
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
-export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string) => void }): VoiceInput {
+export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void }): VoiceInput {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<RecognitionLike | null>(null);
@@ -186,7 +186,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       if (recRef.current === rec) recRef.current = null;
       // Some engines end without a final result; a clear interim transcript is still what the user said.
       const said = (finalText || interimText).trim();
-      if (said && !failed) handlers.current.onFinal(said);
+      if (said && !failed) handlers.current.onFinal(said, !!finalText && finalText === said);
     };
     try {
       rec.start();
