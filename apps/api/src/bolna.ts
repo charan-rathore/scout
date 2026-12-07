@@ -94,7 +94,7 @@ You have already said that the call is recorded and that notes go into their Sco
 2. Who usually buys from the business?
 3. Which other businesses do customers compare it with?
 4. Which languages do its customers speak?
-Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. After the four answers, say thanks and tell them Scout will process their answers after the call. End there. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
+Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. If the caller says stop, bas, bye, or asks to end, thank them and end the call immediately. After the four answers, briefly read back the key facts in the caller’s language, ask if they are right, accept one correction, then say thanks and tell them Scout will process their answers after the call. End the call; do not ask another question. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
 
 /**
  * Turn-taking for the two person-to-person calls (docs/voice-calls-v2.md). Real calls showed Scout starting a reply in the

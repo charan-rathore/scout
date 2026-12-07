@@ -224,6 +224,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Finale: the street, the reel, the hand-off (owner request 2026-12-05; review and plan in the team doc "Scout finale: product review, moat and the plan to win")
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | review | Draft PR; needs CI, mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
 | STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | done | Merged in #117. Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
 | STREET-02 | **P0** | "Iss hafte kya promote karein?" on the landing page: one field, the weekly move, sources, the street table | Claude | MOVE-01 | done | Merged in #125. Signed out; sample shop only on replay and labelled; spoken text is `move.spoken`; screenshots at 1440 and 390 px in `docs/screenshots/weekly-move-*.png`; taste-lint 0 new findings |
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | done | Merged in #125 (contracts #126). Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
@@ -576,6 +577,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-08 · ChatGPT · ENTRY-01 voice-first entry
+
+- Centered the public lookup, inline architecture, mobile FAQ, removed landing/account sound icon; added owner voice/text welcome and live Maps confirmation, existing Bolna interview handoff, bird body motion and terminal call cleanup.
+- Verification: source inspection only; CI and physical mic/phone/visual checks pending. No provider config or production deploy changed. PRICE-01 and WhatsApp policy/verification plan in `docs/voice-first-finale.md`.
+
 
 ### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
 
