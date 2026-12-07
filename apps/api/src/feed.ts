@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { FeedHandle, FeedPost, OwnPage, PageEditInput, PublishReelInput, type ApiError, type PublicBusiness } from "@scout/contracts";
+import { FeedHandle, FeedPost, OwnPage, PageEditInput, PublishReelInput, type ApiError, type PublicBusiness, type Storyboard } from "@scout/contracts";
 import type { SqlClient } from "@scout/rewind";
 import type { ObjectStore } from "./object-store.js";
 import type { ProfileRepo } from "./profiles.js";
