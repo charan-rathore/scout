@@ -98,17 +98,18 @@ export function subjectFrom(t: string): string | undefined {
   return undefined;
 }
 
+const MULTIPLIER: Record<string, number> = { k: 1_000, lakh: 100_000, lakhs: 100_000, lac: 100_000, lacs: 100_000, crore: 10_000_000, crores: 10_000_000 };
 const num = (s: string) => {
-  const m = s.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k)?/i);
+  const m = s.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(k|lakhs?|lacs?|crores?)?\b/i);
   if (!m) return undefined;
-  const n = Number(m[1]) * (m[2] ? 1000 : 1);
+  const n = Math.round(Number(m[1]) * (m[2] ? MULTIPLIER[m[2].toLowerCase()]! : 1) * 100) / 100;
   return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
 const CUR = String.raw`(?:₹|rs\.?|inr|rupees?)?\s*`;
 // An amount: 500, 1,500, 5,00,000 (Indian grouping), 1.5, 1.5k, 2 k. A comma only belongs to the number when 2-3 digits follow it,
-// and a "k" only counts as thousands when it ends the word. ("under ₹500, keep the research" is 500, not 500 x "k"eep.)
-const AMT = String.raw`(\d+(?:,\d{2,3})*(?:\.\d+)?(?:\s?k\b)?)`;
+// and "k", "lakh" or "crore" only count as a multiplier when they end the word. ("under ₹500, keep the research" is 500, not 500 x "k"eep.)
+const AMT = String.raw`(\d+(?:,\d{2,3})*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|crores?)\b)?)`;
 
 /**
  * "credit card ad" -> "credit card". The subject is what the user is asking about; "ad" is what they want to see of it, and the
