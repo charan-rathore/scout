@@ -56,6 +56,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-07 | Claude + evidence | Add a **price card**: the few staples where the owner's price beats an app price *the owner checked that day*, sent to opted-in regulars, with credit and exchange rules stated | Owners say they're cheaper but "it never reaches the customer"; customers say shops charge MRP (deep research §5.2, root-cause analysis B) |
 | 2026-12-07 | Claude + evidence | Use the **Wispr Flow API** for the owner's dictation in the app: warm it up when Scout opens, with `dictionary_context` = shop items + customer names and `conversation` = the open thread; Sarvam stays for WhatsApp voice notes | Flow's API takes exactly the context that makes "wahi bhej do" work (deep research §7.1); the judges built Flow for "ajao"-style speech |
 | 2026-12-07 | Claude | **No cloned owner voice in the finale** | Consent and trust risk; Sarvam voices are enough (deep research §7.2) |
+| 2026-12-06 (evening) | Harsh | **Drop from the finale:** WhatsApp on Meta's test number (WA-02), the owner's own clips path (OWN-01), the review ask (REV-01), the timings panel and stills-first delivery, and the website draft. **Add:** a share menu on a finished reel (SHARE-01) and Scout's own feed with a public page per business (FEED-01 to FEED-03) | Meta test numbers are hard to set up and the rest costs time and tokens before the 11 Dec freeze. The WhatsApp, review and owner-clip decisions above stay as direction for later, not for the finale |
 
 ---
 
@@ -120,6 +121,8 @@ Interview kit: [§9](#9-interviews).
 
 ## 4. WhatsApp + voice: the entry point
 
+> **Paused for the finale (6 Dec, evening):** the Meta test-number flow below (WA-02) is dropped. For the finale the owner shares a finished reel from a share menu (SHARE-01) and can post it to Scout's own feed (FEED-01 to FEED-03). Click-to-chat on WhatsApp stays (WA-01). The rest of this section is the direction for after the finale.
+
 ### Facts that shape the design
 
 - **[fact]** WhatsApp Business Platform prices in India (from 1 Oct 2026): **marketing message ₹0.8631**; utility, authentication and service ₹0.115; **the first 1,000 service messages a month per number are free**. The free WhatsApp Business app broadcasts to at most 256 contacts.
@@ -141,7 +144,7 @@ Interview kit: [§9](#9-interviews).
 |---|---|
 | Signed reel link opening on a phone, "Send on WhatsApp" (click-to-chat) | **In review** (WA-01) |
 | Voice in the web app (hi-IN / en-IN), Hinglish intent, "iss hafte kya promote karu?" on the API | Done in replay; **never tested with a human voice on a real mic** (VOICE-02) |
-| WhatsApp Cloud API on the **test number** (5 team phones), webhook, voice-note in, voice-note out | **Not started**; about a day of work, no verification needed. Sarvam publishes a WhatsApp-bot guide that handles voice messages |
+| WhatsApp Cloud API on the **test number** (5 team phones), webhook, voice-note in, voice-note out | **Dropped for the finale** (6 Dec). Was about a day of work; Sarvam publishes a WhatsApp-bot guide that handles voice messages |
 | Coexistence on a real shop's number | **Not for the finale**: needs a Tech Provider or partner and a Meta Business Portfolio |
 | Fallback if the test-number flow isn't solid by Tue 9 Dec | Demo the same loop with web voice input and the WA-01 hand-off; say plainly that WhatsApp is next |
 
@@ -174,7 +177,7 @@ Interview kit: [§9](#9-interviews).
 - **Real finalist demos to watch:** freeCodeCamp's TreeHacks 2026 documentary (finalists demo live; the grand prize, Shepherd, was a smart cane shown working), Lovable's Build Launch Win livestream (finalist pitches from 36:29), and the ETHGlobal showcase where every project has a short demo video. Watch for: how fast they get to the product, and how they recover when something stalls.
 - **Hackathon judging advice:** keep the demo itself to about half of the time or more (AngelHack), and a confusing demo loses to a simpler one judges understand (JetBrains judges).
 
-**Production-readiness to show (not tell):** a live URL, a small timings panel (time to first evidence, time to reel, cost per reel), labelled replay vs live, and one handled failure (for example a clip refused by the provider stays a still and the reel still finishes).
+**Production-readiness to show (not tell):** a live URL, labelled replay vs live (write the time to first evidence, time to reel and cost per reel down by hand; no panel), and one handled failure (for example a clip refused by the provider stays a still and the reel still finishes).
 
 ---
 
@@ -226,7 +229,8 @@ Ordered by impact on what the owner feels:
 - Personas, journeys and the three-phone demo are in [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md).
 - **Customer side matters too [fact, YouTube comments]:** viewers blame rude service, overpricing and no returns, not only discounts. So every Scout message is polite, shows the price and states the return rule.
 - **The sharpest number:** in a 60-firm study, 70% of micro firms had a Google profile but only 3.3% got customers from Google; the barrier is time (42%) and know-how (30%), not budget (5%).
-- **Demo spine (3 min):** 11 pm customer voice note answered in seconds → owner hears "5 people asked for paneer" and says "haan" → regular orders from the message → owner's own clip becomes a Status post → review in the customer's own words → "Is hafte ki kamai" card. Every number labelled real or demo.
+- **Update (6 Dec, evening):** the spine below needs WhatsApp inbound, which is dropped for the finale. The shorter spine: ask by voice → Gali Report → this week's move → the reel with the customers' own words → the share menu → it shows on the Scout feed under the shop's page.
+- **Demo spine (3 min, longer version):** 11 pm customer voice note answered in seconds → owner hears "5 people asked for paneer" and says "haan" → regular orders from the message → owner's own clip becomes a Status post → review in the customer's own words → "Is hafte ki kamai" card. Every number labelled real or demo.
 
 ## 7b. Deep research, 7 Dec: the thesis, why now, root causes
 
@@ -253,17 +257,16 @@ Full evidence: [research/2026-12-07-deep-research.md](research/2026-12-07-deep-r
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
 
-1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → WhatsApp hand-off. MOVE-02, STREET-03, WA-01.
-2. **Run it live on one real, consenting shop** (bug 2) and log every timing and cost. This is our "real user" proof.
-3. **WhatsApp on the test number** (WA-02, new): owner's voice note in → Sarvam STT → weekly move → **voice-note reply** → "haan" → send to the allow-listed "customers". Opt-in record and 10-minute undo included.
-4. **Owner's own clips into the reel** (OWN-01, new): clips and photos sent on WhatsApp become shots; AI video fills gaps only.
-5. **Review ask** (REV-01, new): after an order, ask every customer by voice, hand back their own words with the Google link. No filtering, no incentives.
-6. **Real-mic voice test** (VOICE-02) with 20 Hinglish utterances; fix the top misparses.
-7. **Timings panel** and stills-first delivery (§6).
-8. If time remains: the **On you** list with three kinds, and "5 people asked for X → tell them" (LOOP-01, new).
-8a. **Owner dictation through Wispr Flow** (FLOW-01, new): warm up when the app opens; shop items and customer names in `dictionary_context`; the open WhatsApp thread in `conversation`; falls back to Sarvam and then the browser. Only if a Flow API key arrives by 9 Dec.
-8b. **Price card** (PRICE-01, new): owner says 3 prices by voice → a WhatsApp card for opted-in regulars, with "price checked today" and credit and exchange lines. Demoable in under 20 seconds.
-9. Voyager A/B (PR #140) and interviews (§9) run alongside.
+1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → share. MOVE-02 (app wired, in review), STREET-03, WA-01.
+2. **Run it live on one real, consenting shop** (bug 2) and write down every timing and cost by hand. This is our "real user" proof.
+3. **Share menu** on a finished reel (SHARE-01): WhatsApp, X, Telegram, Facebook, LinkedIn, email, copy link, the phone's own share sheet.
+4. **Scout feed** (FEED-01 to FEED-03): every business has a public page (logo and name; the handle is its ID) and anyone can scroll through the published reels.
+5. **Real-mic voice test** (VOICE-02) with 20 Hinglish utterances; fix the top misparses.
+6. **Owner dictation through Wispr Flow** (FLOW-01, new): warm up when the app opens; shop items and customer names in `dictionary_context`; the open WhatsApp thread in `conversation`; falls back to Sarvam and then the browser. Only if a Flow API key arrives by 9 Dec.
+7. **Price card** (PRICE-01, new): owner says 3 prices by voice → a WhatsApp card for opted-in regulars, with "price checked today" and credit and exchange lines. Demoable in under 20 seconds. **Open question:** its send path was WhatsApp, and WA-02 is dropped for the finale; decide how the card reaches regulars (a share link from the share menu would do).
+8. Voyager A/B (PR #140) and interviews (§9) run alongside.
+
+**Dropped for the finale (6 Dec):** WhatsApp on Meta's test number (WA-02), owner's own clips (OWN-01), the review ask (REV-01), the timings panel and stills-first delivery, and the "On you" list (LOOP-01, which needed WhatsApp).
 
 **Frozen unless demoable:** the website draft (V2-SITE-01), Scout's own lead search, more B2B calling, the Rive skater, the browser extension, a news/policy feed, Coexistence on a real number, Google Trends.
 
