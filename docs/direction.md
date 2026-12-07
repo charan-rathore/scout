@@ -23,7 +23,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | Read when | Doc | Status |
 |---|---|---|
 | Always, first | **this file** → [plan.md](../plan.md) §1, §8, §16 | live |
-| You need the evidence behind a decision | [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
+| You need the evidence behind a decision | [research/2026-12-07-codebase-competition-direction.md](research/2026-12-07-codebase-competition-direction.md) (what Scout's code is today, the ~1,000-team field, Meta's free WhatsApp agent, why Dukaan and JioMart didn't stick, the proposed direction and demo) · [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
 | You are building the finale | [finale-plan.md](finale-plan.md), [backend-plan.md](backend-plan.md), [phone.md](phone.md), [voice-calls-v2.md](voice-calls-v2.md), [render.md](render.md), [storyboard-media.md](storyboard-media.md), [hosted-cloud.md](hosted-cloud.md) | reference; this file's §8 decides the order |
 | You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design-system.md) | live |
 | Running or deploying | [run-locally.md](run-locally.md), [hosted-cloud.md](hosted-cloud.md), [accounts.md](accounts.md), [verification.md](verification.md) | live runbooks |
@@ -57,6 +57,9 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-07 | Claude + evidence | Use the **Wispr Flow API** for the owner's dictation in the app: warm it up when Scout opens, with `dictionary_context` = shop items + customer names and `conversation` = the open thread; Sarvam stays for WhatsApp voice notes | Flow's API takes exactly the context that makes "wahi bhej do" work (deep research §7.1); the judges built Flow for "ajao"-style speech |
 | 2026-12-07 | Claude | **No cloned owner voice in the finale** | Consent and trust risk; Sarvam voices are enough (deep research §7.2) |
 | 2026-12-06 (evening) | Harsh | **Drop from the finale:** WhatsApp on Meta's test number (WA-02), the owner's own clips path (OWN-01), the review ask (REV-01), the timings panel and stills-first delivery, and the website draft. **Add:** a share menu on a finished reel (SHARE-01) and Scout's own feed with a public page per business (FEED-01 to FEED-03) | Meta test numbers are hard to set up and the rest costs time and tokens before the 11 Dec freeze. The WhatsApp, review and owner-clip decisions above stay as direction for later, not for the finale |
+| 2026-12-07 | Claude + evidence (needs Charan's and Harsh's OK) | **Stop leading with "Scout answers customers at 11 pm"**; it supersedes that part of the 6 Dec decisions. Meta's free Business AI and Business Agent already answer inbound WhatsApp chats in Indian languages. Scout stands on the owner's side: hears the owner, decides who should hear what, writes it politely, sends on "haan", counts orders. Scout handles replies to its own messages only | Meta launched both in India (May and July 2026); neither decides or sends proactively (codebase-competition doc §3) |
+| 2026-12-07 | Claude + evidence (needs OK) | **The reel is not the kirana's end goal.** It stays as an optional Status post for the sweets side; the kirana story ends on orders | A kirana owner's son on our own launch thread: "the end goal is a reel?" (doc §1) |
+| 2026-12-07 | Claude + evidence (needs OK) | Add a `kirana` vertical, an **"aaj kya aaya" list** by voice (instead of a catalogue), customers with opt-in, and **orders with attribution** | The code has none of these; kiranas carry 500 to 1,000+ items, so a catalogue won't work (doc §1, §3) |
 
 ---
 
@@ -253,6 +256,24 @@ Full evidence: [research/2026-12-07-deep-research.md](research/2026-12-07-deep-r
   - The "Ipsos" partner on the India SME Forum survey isn't in any coverage we found, so cite the survey alone.
 - **The government-backed WEF/BCG X playbook** names WhatsApp order bots, AI posts and local-language voice as the right uses for micro firms. It never mentions kiranas. That gap is ours.
 
+## 7c. The field and the direction (7 Dec, night)
+
+Full write-up: [research/2026-12-07-codebase-competition-direction.md](research/2026-12-07-codebase-competition-direction.md).
+
+- **The field.**
+  - About 1,000 teams reach the 13 Dec finale (30,000+ took part); 15 teams share ₹30 lakh.
+  - The organisers' own small-business example is "voice bookkeeping for shopkeepers".
+  - In 198 Round 2 repos we found 78 small-business entries, at least 33 of them ledgers, khata or billing tools (about 20 called "DukaanVoice"). None we found brings the shop's customers back.
+- **The threat.** Meta's free WhatsApp Business AI and Business Agent answer customers 24/7 in Indian languages. Answering is commodity; **deciding and sending for the owner, and proving orders, is not.**
+- **Why Dukaan and JioMart didn't stick:** a storefront link brings nobody new, and putting a platform's brand between the shop and its customers erodes the very trust that's the shop's edge. Scout keeps the shop's own number and voice.
+- **Deeper causes:**
+  - MRP comes from an 8–12% retail margin, so price-truth messages cover staples only.
+  - The money is share of wallet from existing customers.
+  - Brands pay over ₹1,000 CPM on quick commerce, so offers sent through a kirana's own WhatsApp list are a later business model.
+  - The Wispr CEO's "social cost" of writing means a polite, correct message in the customer's language is part of the product.
+- **Demo:** owner speaks the day's stock → Scout picks who asked or is overdue → "haan" → a real customer phone gets a polite message and replies "do kilo bhej dena" → order card → evening total. Labelled demo until a real shop opts in.
+- **[open]** Is the finale a fresh 24-hour build? Ask on Discord.
+
 ## 8. What to pick up now, in order
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
@@ -265,6 +286,15 @@ Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md`
 6. **Owner dictation through Wispr Flow** (FLOW-01, new): warm up when the app opens; shop items and customer names in `dictionary_context`; the open WhatsApp thread in `conversation`; falls back to Sarvam and then the browser. Only if a Flow API key arrives by 9 Dec.
 7. **Price card** (PRICE-01, new): owner says 3 prices by voice → a WhatsApp card for opted-in regulars, with "price checked today" and credit and exchange lines. Demoable in under 20 seconds. **Open question:** its send path was WhatsApp, and WA-02 is dropped for the finale; decide how the card reaches regulars (a share link from the share menu would do).
 8. Voyager A/B (PR #140) and interviews (§9) run alongside.
+8a. **Kirana core, if Charan and Harsh agree** (KIRANA-01, ORD-01, new — note that ORD-01 depends on a customer messaging path after WA-02's drop):
+    - a `kirana` vertical;
+    - the "aaj kya aaya" voice list;
+    - customer cards with opt-in;
+    - "who asked / who is overdue" picks;
+    - an order card from a reply to Scout's message;
+    - the evening total, labelled.
+
+    This supersedes the reel-first ending of item 1 for the kirana demo.
 
 **Dropped for the finale (6 Dec):** WhatsApp on Meta's test number (WA-02), owner's own clips (OWN-01), the review ask (REV-01), the timings panel and stills-first delivery, and the "On you" list (LOOP-01, which needed WhatsApp).
 

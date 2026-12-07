@@ -1,0 +1,198 @@
+24f2004663/Build-for-Bharat | Round 2 submission for Build for Bharat hosted by Scaler x Wispr Flow
+24kq5a5415-netizen/smart-kirana-ai-prediction | AI-Enabled Smart Kirana Management and POS Platform for Rural Retail
+Abdullahsaadsharief/Build-for-Bharat | 
+Abhishek200512/DukaanVoice | A voice-first AI-powered business assistant for Indian small shopkeepers to manage sales, expenses, customer credit, payments, and inventory
+Abishek-Suresh/voice-shopper | Voice shopper for a supermarket. Tamil or Hindi speech, a project made for Scalar x Wispr hackathon
+AdityaChaudhari15/carecue | Voice-first visit notes and a prescription timetable, built for Scaler × Wispr Flow.
+Advaita1409/hunar-bol | Build For Bharat Hackathon project
+Ak759-wq/udhaar-vaani | Udhaar Vaani – voice-powered khata assistant for kirana shopkeepers (Scaler × Wispr India Runs on Voice)
+Akash1070/Archana-AI | Scaler × Wispr Flow — Build for Bharat ("India Runs on Voice")
+Akashkr28/kisan-saathi | Voice-first farming advisor for India's small farmers (Build for Bharat)
+Akashvishwa29/kirana-ai | Kirana AI shop inventory, sales and bill scanner
+AkhilaAtelli/CivicVoice | Voice-first multilingual civic grievance registration prototype for the Scaler × Wispr Flow hackathon.
+Akshat-2011/bachat-bol | Voice-first bookkeeping for self-help group meetings in India (Scaler x Wispr hackathon)
+Akshat-2011/bol-ke-report | Voice-first cyber-fraud complaint helper for India (Scaler x Wispr hackathon)
+Akshat-2011/saathi | Saathi: voice-first Hindi phone helper for elderly users. Guide, don't tap. (Scaler x Wispr hackathon prototype)
+Akshit-Singh-00/DabbaBol | Voice-first lunch packing for home tiffin kitchens | Scaler x Wispr hackathon
+Alok-codes21/panchnama-assist | Voice-first draft seizure-inventory prototype. Spoken Hindi/Hinglish field observations become structured, human-verified draft records. It 
+Altamashazam7/bolkhata | Voice-first bookkeeping assistant for kirana shop owners. Built for Scaler × Wispr Flow Build for Bharat Hackathon.
+AnanthKumar1810/KaarigarVani | Telugu and English voice-assisted job cards for two-wheeler workshops. Scaler × Wispr Flow Round 2.
+Ankush0140/EventSaathi | A multilingual voice-first event management assistant for India. Built for the Wispr × Scaler Hackathon.
+AshvikaHiremath/VaaniSahay | Multilingual voice-first civic guidance assistant for Karnataka government services | Scaler × Wispr Hackathon
+Asrith15/Wisprflowxscaler | 
+Aveek06/Wispr-Hackathon | ScamChecker: speak, and hear if a call or message is a scam. Voice-first app for older people in India (Scaler x Wispr Flow hackathon).
+AviralDeshratna11/wisprflowhack | 
+Balaganesh1122/dukaan-voice | Voice-first multilingual shop management assistant for small retailers
+Bhabina2005/DukaanVoice | 
+Confomitty/wisprflow-r2 | Creating a WisprFlow type app for special needs people.
+DaKaufeeBoii/Saritabao | 🎙️ Saritabao (सरिताबाओ) - Voice-First AI Kirana Assistant | Scaler × Wispr Flow Hackathon
+Darshanpawar7/WisprCare | A voice saathi that warns India's elders about scam calls in their own language (11 Indian languages) and calls their children when needed. 
+Dhrupad-05/Wisprflow-Hackathon | 
+Divyendu-Vimal/SaafAwaaz | WisprFlow
+Ganesh-0509/bolikhata-app | Voice-first mandi accounting for India's APMC markets. Built for Scaler × Wispr Flow 2026 Hackathon
+Gautam-kumar01/-VyaparVoice-Ai | VyaparVoice AI (व्यापार-वाणी) is a real-time, voice-first agentic workflow system for India’s 63M+ kirana & wholesale merchants that convert
+HRUTHIK-REDDY-ALLAM/wispr-hackathon | 
+HUSEINALI123/dawai-saathi | Hindi voice-first daily TB medicine check-in: a simulated phone call in the browser plus a health worker risk dashboard. Prototype for the W
+Hari251193/Wisprflow-alternate | 
+Haris87-star/SvaraPrana-Scaler-2026 | Multilingual, offline AI voice-first eldercare companion for India — Scaler × Wispr Flow Hackathon 2026
+HarishKaimal/VAARTA-Voice-Co-Pilot | VAARTA — Real-time multilingual voice co-pilot for Indian public service counters (Scaler × Wispr Flow Hackathon)
+Ipsita-Mondal-30/kamai-build-for-bharat | Kamai: voice ledger, verifiable credit passport and rain-out insurance for street vendors. Build for Bharat, Track 1.
+Jagadish182004/vyapar-voice | 
+JishnudipSaha/wispr-hackathon | 
+KaranGade24/DukaanVoice | 
+Kush27110405/KaamLekha | Voice-first digital job cards for independent Indian service workers. Scaler × Wispr Flow Build for Bharat – Round 2 prototype.
+MELTzx/unofficial-wisprflow-linux | Unofficial Wispr Flow client for Linux — push-to-talk voice dictation anywhere your cursor is. GNOME extension + daemon. Security-audited.
+Mahendra-Vikas/NEURA-Build-for-Bharat | NEURA is a multilingual, multimodal, voice-first AI assistant that can see, listen, speak, reason, remember and automate tasks. Built with P
+MatrixZockt/wisprflow-linux | Unofficial Wispr Flow Linux client — hold a key, speak, and your words are typed into any app. GTK4/Libadwaita, Wayland and X11, snippets, d
+Meril06/VyaparVoice | An AI-powered, voice-first field sales companion that helps salespeople record customer visits, manage leads, remember customer requirements
+N-06/alice-bharat | Alice, a multilingual voice-first personal assistant prototype for Build for Bharat.
+NIKHIL-killer/aloka-build-for-bharat | Aloka · A Telugu-first, source-backed admissions guide for Build for Bharat.
+Naiya-krish/DukaanVoice | 
+Notiharish/kirana-ai | Kirana AI voice billing and store management
+Noufalthecoder/wisprflow | 
+OrionPme/kadamkadha-wispr-hackathon | 
+PeKkaPie95/HisaabBol | Voice-first bookkeeping web app for Indian shopkeepers (Scalar x Wispr Hackathon)
+Pratyaksha462/vyapar-voice | An app for the local community and sellers
+Pravin-19/CivicVoice | Build for Bharat - Voice based Grievance form - Scalar Wispr Hackathon
+PushkarDesai-06/wisprflow | App for Scaler X WisprFlow Hackathon
+RDisCoding/wisprflow-hackathon | 
+Rajatpundir7/VyaparVoice | 
+Ramanathans2/BOLI-Scaler-x-WisprFlow | BOLI is a voice-first AI business assistant empowering India's kirana stores to manage purchases, sales, inventory, Khata and reports throug
+Rishiii57/Wispr-hackathon | MYNAH: a voice reading tutor for children in Gujarati, Hindi and English (Wispr x Scaler Build for Bharat)
+RohitSwami33/local-wisprflowclone- | 
+Roopalgn/wisprflow-scaler | 
+Roshan-859/last-principle-web | Last Principle — Scaler x Wispr Hackathon team website
+Saahirrrr/nammakural | Voice-first civic reporting and recurrence tracking for the Build for Bharat hackathon
+Sameernak786/bharat-voice-assistant | Voice-first prototype for Build for Bharat Round 2
+Samritha-S/build-for-bharat-voice | 
+Sathasivamthirumoorthi/asha-kural | Voice-first HBNC home visit form for ASHA workers (Build for Bharat prototype)
+Sha12-mL/Build-for-bharat-voice-retail-manager | Ai powered voice enabled smart retail Management System for small Grocery Shops- Build for Bharat Hackathon NOV 2026 
+Sha12-mL/build-for-bharat-voice-retail-manager-2026 | AI-Powered Voice-Enabled Smart Retail Management System for Small Grocery Shops in India. A multilingual voice-first application that helps 
+Shashank-kumar01/DukaanVoice | 
+Shaurya002800/boli-bahi-scaler | Voice sales daybook for small shops | Scaler × Wispr Round 2
+Shivyoddha/kirana-saathi | Voice-first business insights for kirana shops · Flutter Android and web · Scaler × Wispr Flow hackathon
+Snehatailor/dukaan-club | Dukaan Club working prototype - Build for Bharat Hackathon with Paytm
+SparshSunilNaik/Vaani | Official submission for Build For Bharat Hackathon
+SrishtikSekar/WisprxScaler-Hackathon | 
+Sujayhs07/Scalar-X-Wisprflow | 
+SyedYousufFaizan/zubaan | Voice-first wage agreement prototype for the Scaler × Wispr Flow hackathon
+Tarun160706/VyaparVoice-AI | A multilingual voice-first AI bookkeeping assistant for Indian small businesses, supporting Tamil and English voice transactions, spoken con
+Tarunkmr0023/VyaparVoiceAI | Voice-driven AI assistant for kirana store operations using Gemini Live API and Spring Boot
+ThallapallyArshitha/DukaanVoice | Voice-first sales recording assistant for small Indian businesses.
+Tuesday-Labs/ekam-build-for-bharat | Ekam — voice-first assistive Android prototype for older adults; Build for Bharat submission source
+UmerBasith/wispro_hackathon | 
+Vaanchhit/bolsutra_wisprflow | 
+Vans-Vans29/Dukaan-Voice | 
+Varun576253/tareekh | Tareekh Round 2 demo for Build for Bharat
+VinitHudiya19/build-for-bharat---Vyapar-Mitra | 
+VyaparVaani-VoiceAI/vyaparvaani-voice-ai-agent | 
+WANAONTOP/kaagaz-saathi | Voice-first paperwork guidance for India. Build for Bharat Round 2.
+Yash22022006-glitch/VyaparVoice_Web | 
+Yash22022006-glitch/Vyapar_Voice_V1 | VyaparVoice is an AI-powered multilingual business communication platform that helps Indian small businesses translate calls, capture import
+Zahir-Designer/sahayogi-app-scaler-wispr-flow-challenge | Sahayogi App - Scaler Wispr Flow Challenge (Build for Bharat)
+aaryannagda/scaler-wispr-hackathon | 
+abhinavkanwarcse/kirana-ai | 
+adi-IITB1809/dukaan-ai | Scaler X WisprFlow Hackathon
+adityashukla8/wisprflow | 
+aftabnaik19/wispr-scaler-hackathon | 
+ajnclaw/bolnabro_wisprflow_hackathon | 
+akhilsu/alavu | Voice-first measurement cards for tailors, installers and everyday measuring. Scaler × Wispr Flow Build for Bharat 2026.
+akshwillwin/vanitype-v2 | VaniType, continued after the Wispr hackathon: fuzzy live tracking, recogniser alternatives, instant mic restart
+alchemy-ds/Scalar-Wispr-Hackathon | 
+amarjithrsrk/floodlink--voice | Voice-first bilingual (English + Tamil) emergency flood reporting & live officer triage for Chennai — Scaler × Wispr National Hackathon 2026
+ananjaygoel/my-call-coach | Voice coaching for Indian small-business sales teams. Scaler × Wispr Flow Round 2.
+apranav1711-byte/sahayak-voice-scam-check | Voice-first scam-call protection for India (Scalr x Wispr hackathon)
+arulebin/vernacura-voice | Voice-first Tamil speech practice for children: the child's word is scored in the browser against the parent's own voice. Scaler x Wispr hac
+arun408/Dukaan-Voice | Voice-first business assistant for Indian small shop owners.
+astapt3final/Dukaan_Voice | A voice-first bookkeeping assistant for local kirana shops.
+aviva-cursor/Sarkar-Sathi-AI | Scaler Wispr Flow Hackathon
+ayush1203kr/bolkhata-build-for-bharat | 
+bagodiprathyusha/kiranavoice-ai | Voice-first business assistant for India's kirana shopkeepers: record sales, stock and udhaar by speaking in your own language, get profit r
+bajrangi-IT/WISPRFLOW- | WISPR
+baladivyasreeponnuru-oss/Vyapara_Voice | 
+bhaskarsaisudheer/Shop_Keeper_app | Dukaan Voice is a voice-first assistant for kirana stores. Speak in Hinglish to record credit, payments, stock, and bills.
+bhimeshagrawal/dukaan-voice | 
+chaitanya-sk/KIRANAS-AI | KIRANAS is an AI-powered inventory and demand forecasting platform for rural FMCG retailers. It predicts product demand, identifies dead sto
+chatakonda-vasanth/DukaanVoice | 
+chetan28097/sahayak | Sahayak: voice-first bank assistant for India (Kannada, Hindi, English). Build for Bharat.
+codedetech/Apni-Awaaz | Apni Awaaz is a voice-first civic companion for India. | Scaler × Wispr Flow Hackathon
+drecchia/flowpause-wisprflow-spotify | Pauses Spotify (PC, Echo, and other Connect devices) while Wispr Flow dictates on Windows, and resumes on the same device.
+gd23456/solaris | Team Solaris · Build for Bharat 2026 (Scaler × Wispr Flow)
+giri2005sonu-eng/newlyborns-wisprflow-nuildforindia | 
+hashmessi/picko-voice-decision-model-engine- | **Scaler × Wispr Flow ("India Runs on Voice")**
+iRajath/pick-up-where-i-left-off | Voice handoffs for students resuming coding projects between classes. Scaler × Wispr Flow Round 2.
+intelliraff/bolbahi | Scaler-Wispr Hackathon project
+itsriteshs/wisprflow_DoubtMap | 
+ivivek08/vyaparo-voice-khata | A voice-enabled digital khata management application for small businesses to manage customers, transactions, payments, and credit records wi
+jain1997/bolbill-wisprflow-hackathon | Local-first voice billing prototype for Indian kirana counters
+jatinjethavavbi/wisprflow | wispr clone landing pages
+jatinjethavavbi/wisprflow_clone | build clone of https://wisprflow.ai/
+jivanreddy402/NagaraVoice-AI | Voice-first civic complaint prototype for the Scaler × Wispr Flow Build for Bharat hackathon
+jonnarajkumarreddy/invitezz-voice | Voice-first multilingual event invitations and RSVPs. Scaler × Wispr Flow Round 2 prototype.
+kaavyasingh04-ship-it/Avsar-build-for-bharat | 
+lazyKid64/Haq-Saathi | Finalist at Scaler × Wispr Flow "India Runs on Voice" Hackathon 
+lm-harshit/DukaanVoice | A voice-first bookkeeping assistant for local kirana shops.
+lucyfier56/wispr-hackathon | 
+madhavkapila/rekollect-public | Rekollect voice memory prototype, Build for Bharat 2026 Round 2
+mahi2k7-coder/StockSense-AI-Voice-First-Bharat | StockSense AI – Voice-first multilingual market intelligence platform empowering farmers and small businesses to discover market opportuniti
+mangeshraut712/bolsalon | Hindi voice-to-intake drafts for salon front desks. Wispr × Scaler Build for Bharat prototype.
+mehul-bhirud/BolParchi | Voice-first prototype: a doctor's spoken medicine instructions become a spoken card in the patient's language (Scaler x Wispr hackathon)
+mohitgupta86-netizen/ACCOMPANY | SCALAR and WISPRFLOW Hackathon
+monisha2976/DukaanVoice | Multilingual voice-first business assistant for Indian small vendors
+mukul-srv/zubaan | Ambient verbal agreement recorder for India's informal labor economy　(Scaler × Wispr Flow hackathon)
+nandakishore0021/SolveLab | Voice-first whiteboard tutor for Classes 10–12. Scaler × Wispr Flow hackathon prototype.
+navneet-25/wisprflow-spec-site | Clean-room voice dictation landing page built from CloneSmith's WisprFlow motion and typography spec
+nideshkaarthikrs/thambi-enna-solludhu | WisprFlow hackathon online round
+nishannishan0825/wisprflow-project | 
+omxdigital22/Wispr-Hackathon | 
+pkabra116-ui/atak_wisprflow | 
+pprime6056-design/EchoTrio-VyaparVoice | 
+pracda/kiranaAI | 
+pranaysuyash/bol-ke-mangao | Voice-first kirana draft prototype for the Scaler × Wispr Flow hackathon. All rights reserved.
+prashanthkota08-dev/janmitra-ai | Telugu-first voice companion for Telangana income certificate follow-up. Scaler × Wispr Flow Round 2 prototype.
+pratap-nitjsr/wispr-scaler | 
+psp2535/Scaler_wisprflow | 
+rA9k/Yatra-Vani | Submission for Scaler x Flow Build for Bharat Hackathon
+raghhavvvv/wisprmd | wisprflow hackathon
+rakeshpydi/VaidyaVani | VaidyaVani: Voice-first Bharat OPD platform powered by Wispr Flow
+rghvbgdi/wisprflow_eduflow | 
+rohitkamra/scaler-wisprflow-hackathon | 
+saarim21/HaqSaathi | Submission for Wispr hackathon
+saarth-24/bolkhata-build-for-bharat | 
+sadiyasyed28/DukaanVoice | Voice-first shop management for kirana stores, powered by MCP and safe AI-assisted actions.
+saferthanroz-design/dukaan-voice-ai | Voice-first udhaar ledger prototype for the Scaler × Wispr Flow India Runs on Voice hackathon.
+sahu-SuMiT/kirana-ledger | Scaler-WisprFlow-Project
+sakshamsingh7/ASHA-Saathi--voice-hackathon-project | A voice-first AI application built for the Scaler × Wispr Flow India Runs on Voice hackathon.
+sanjanahv/WisprFlow | 
+seervidinesh882-beep/VyaparVoice | Voice-first AI bookkeeping and smart ledger management for small Indian businesses.
+shankartce/scaler-wisprflow | 
+shettysaikumar20/DukaanVoice | 
+shruthi-246/karigar-ai-build-for-bharat | Karigar AI: voice-first multilingual listing agent for Indian artisans (Build for Bharat, Round 2)
+shubhagrawal975/BoloX_AI | Universal multilingual voice-to-action shopping intelligence layer | Scaler × Wispr Flow Hackathon 2026
+shubhanshu-a32/Sahayata | SAHAYATA – Multilingual, voice-first AI digital companion for elderly and visually impaired users in India. (Scaler × Wispr Flow Hackathon)
+skanda137/scalar_wisprflow | 
+somuai/dukaanflow | DukaanFlow | Build for Bharat Round 2 voice-first kirana prototype
+sourangshochowdhury-alt/sanjog | Sanjog — Bengali-first voice accessible video discovery and playback prototype for the Scaler × Wispr Flow Everyday Access hackathon.
+spignelon/JeevanDhaaraAI | JeevanDhaara AI: voice-first health triage in Indian languages (Wispr Flow + Gemini). Scaler x Wispr hackathon.
+staymotivated24rr-bot/clearn-build-for-bharat | A voice-first AI education platform that transforms classroom lessons into continuous learning, missed-class recovery and evidence-based aca
+stephyrajmoparthi-blip/Build-for-Bharat-Voice- | 
+subhadra592/Dukaansaathi-Voice | 
+sumitjha33/VyaparVoice | 
+sunflower5537/vyapar-voice | A voice-first WhatsApp business assistant for Indian small businesses
+tejasr-arch/my-hisaab-build-for-bharat | My Hisaab: voice-first personal work-and-pay diary. Starts without API keys.
+thakurakshat1008-coder/Dukaan-Voice |  DukaanVoice AI – India's Voice-Powered Business Assistant  1. The Problem Millions of small shopkeepers and local business owners in India 
+thejasrao262003/meri-taraf-se | Voice assistant that phones customer care for older Indians, in Kannada, Hindi and English. Scaler × Wispr Flow hackathon.
+tunirsaha/scaler-wisprflow-hackathon | scaler-wisprflow-hackathon
+ujj14kal/safeguard-build-for-bharat | 
+urjithatalluru-2006/DukaanVoice | 
+vamsiprojects184-cpu/poshanvani | PoshanVani - Multilingual Voice-First Child Growth Monitoring Assistant (Build for Bharat)
+vanshikaaggarwal02/vyapari | Voice-first business assistant for independent professionals and local service businesses. Built for the Scaler × Wispr Flow hackathon.
+varungeorge343/wispr_hackathon | this is for the wispr hackathon, where we are solving a problem statement in healthcare track to bridge the communication gap between patien
+vedantuj-lab/HisaabSathi | WisprFlow
+venkatamohangonnuri/bol-bharosa | bol-bharosa:a voice-first scam shield,ledger and crop helper for india. Wispr-scaler hackathon
+vikashabib007/Building-for-Bharat | Building solutions for Bharat with AI and machine learning
+vinuah-dev/bolvaani-anganwadi | Voice-first Anganwadi registers: speak once, records ready. Scaler x Wispr hackathon.
+vinukaliyar/here-is-your-bus | Voice-first roadside pickup coordination for Indian intercity buses (Build for Bharat)
+vivekboyina/HAKKU | HAKKU – Voice-first AI assistant for accessible legal awareness in India. Built for Scaler × Wispr Flow Hackathon 2026.
+vivekvking/kirana-airtag | 
+yashwanthkrishna25/VyaparVoice-Build-for-Bharat-Round-2-prototype | Deployed  Live Link
