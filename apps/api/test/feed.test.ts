@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { BusinessProfile, Storyboard } from "@scout/contracts";
+import { BusinessProfile, Storyboard, type CreateInvestigationOp } from "@scout/contracts";
 import { ReplayProvider } from "@scout/research";
 import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,12 +12,17 @@ import { MemoryRenders } from "../src/renders.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
 
 const A = { "x-scout-project": "project-a" };
+const researchOp: CreateInvestigationOp = {
+  operation: "create_investigation",
+  scope: { objective: "Find similar Indian sunscreen ads", market: "IN", category: "sunscreen", topics: [], brandOrigin: "any", currency: "INR", exclude: [] },
+  requestedTasks: ["comparable_ads"],
+};
 const B = { "x-scout-project": "project-b" };
 // a real 1x1 PNG: the logo check looks at the first bytes, not just the claimed type
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yWnkAAAAASUVORK5CYII=", "base64");
 const dataUrl = (type: string, bytes: Buffer) => `data:${type};base64,${bytes.toString("base64")}`;
-const board = (project: string, n: number) => Storyboard.parse({
-  id: `sb-${project}-${n}`, projectId: project, investigationId: `inv-${project}`, revision: 1, profileId: "bp-1", title: `Reel ${n}`, idea: "", language: "hi-IN",
+const board = (project: string, n: number, investigationId = `inv-${project}`) => Storyboard.parse({
+  id: `sb-${project}-${n}`, projectId: project, investigationId, revision: 1, profileId: "bp-1", title: `Reel ${n}`, idea: "", language: "hi-IN",
   createdAt: "2026-11-30T01:00:00Z", grounding: { verified: 0, dropped: 0 },
   shots: [1, 2, 3].map((s) => ({ n: s, beat: "hook", seconds: 3, visual: `Shot ${s}`, voiceover: "चाय" })),
 });
@@ -31,8 +36,8 @@ async function make(opts: { objects?: ObjectStore; profiles?: Array<ReturnType<t
   const profiles = new MemoryProfiles();
   for (const p of opts.profiles ?? [profile("project-a"), profile("project-b")]) await profiles.put(p);
   /** A finished render for a storyboard of this project: the reel, its poster, and the job that points at them. */
-  const finish = async (project: string, n: number, done = true) => {
-    const b = board(project, n);
+  const finish = async (project: string, n: number, done = true, investigationId?: string) => {
+    const b = board(project, n, investigationId);
     await storyboards.put(b);
     const admission = await renders.create({ projectId: project, storyboardId: b.id }, { perProjectPerDay: 0, perDay: 0 });
     if (!("job" in admission)) throw new Error("no slot");
@@ -44,12 +49,13 @@ async function make(opts: { objects?: ObjectStore; profiles?: Array<ReturnType<t
     }
     return { jobId: admission.job.id, investigationId: b.investigationId };
   };
+  const rewind = new Rewind(new MemoryStore());
   const app = await buildApp({
-    rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+    rewind, captures: new MemoryCaptures(), storeKind: "memory",
     provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
     profiles, storyboards, render: { renders, objects },
   });
-  return { app, finish, objects };
+  return { app, finish, objects, rewind };
 }
 type Made = Awaited<ReturnType<typeof make>>;
 const publish = (m: Made, headers: Record<string, string>, payload: unknown) => m.app.inject({ method: "POST", url: "/v1/business/posts", headers, payload: payload as object });
@@ -57,6 +63,18 @@ const publish = (m: Made, headers: Record<string, string>, payload: unknown) => 
 afterEach(() => vi.useRealTimers());
 
 describe("posting a reel to the Scout feed (FEED-02)", () => {
+  it("labels a reel by the research it was made from, not by the mode the server is in when it is posted", async () => {
+    const m = await make(); // this server runs on the recorded sample
+    const live = await m.rewind.create("project-a", researchOp, { idempotencyKey: "live-research-1" });
+    await m.rewind.startRun(live.investigation.id, 1, "live");
+    const sample = await m.rewind.create("project-a", researchOp, { idempotencyKey: "sample-research-1" });
+    await m.rewind.startRun(sample.investigation.id, 1, "replay");
+    const fromLive = await m.finish("project-a", 1, true, live.investigation.id);
+    const fromSample = await m.finish("project-a", 2, true, sample.investigation.id);
+    expect((await publish(m, A, fromLive)).json().replay).toBe(false);
+    expect((await publish(m, A, fromSample)).json().replay).toBe(true);
+  });
+
   it("makes the page with a handle from the business's name, and the post is public", async () => {
     const m = await make();
     const job = await m.finish("project-a", 1);
