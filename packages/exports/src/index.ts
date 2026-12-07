@@ -19,14 +19,21 @@ const SOURCE_LABEL: Record<EvidenceView["taskKind"], string> = {
   consumer_discussions: "Customer discussion",
   price_check: "Price listing",
 };
+/**
+ * A file and wikilink name from a title. Keeps letters, numbers and combining marks in any script, so a Hindi title stays
+ * readable (and two different Hindi titles stay different) instead of collapsing to "untitled".
+ */
 const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .slice(0, 60) || "untitled";
+  Array.from(
+    s
+      .toLowerCase()
+      .normalize("NFKC")
+      .replace(/[^\p{L}\p{N}\p{M}_\s-]/gu, "")
+      .trim()
+      .replace(/\s+/g, "-"),
+  )
+    .slice(0, 60)
+    .join("") || "untitled";
 
 function scopeLines(r: Revision): string[] {
   const s = r.scope;

@@ -427,3 +427,17 @@ describe("spoken restore targets", () => {
     });
   });
 });
+
+describe("Indian amount words", () => {
+  it.each([
+    ["sunscreen ads under 1.5 lakh", { priceMax: 150000 }],
+    ["moisturiser ads under 2 lakhs", { priceMax: 200000 }],
+    ["above 3 lac", { priceMin: 300000 }],
+    ["cars under 1 crore", { priceMax: 10000000 }],
+    ["500 se kam 2 lakh nahi", { priceMax: 500 }],
+    ["under 1.5k", { priceMax: 1500 }],
+    ["under 500 rupees", { priceMax: 500 }],
+  ])("%s", (text, want) => {
+    expect(extract(text)).toMatchObject(want);
+  });
+});
