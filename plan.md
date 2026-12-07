@@ -210,6 +210,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Repository documentation
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| QUAL-02 | P1 | Verify outreach eligibility regardless of when CI starts | Codex | HARNESS-01 | review | Test call eligibility uses a fixed clock and asserts both sides of the India time window. |
 | HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | done | Merged in PR #104 (landed via #113). Spec linked from the living plan header and `docs/README.md`; backlog reconciled in §8 Scout 2.0 (PR #119). The Halo workstream is not pursued (owner decision 2026-12-05). Implementation and external verification are tracked per V2 row. |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | done | Merged in #5. Links and commands checked against main |
@@ -225,11 +226,13 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | STREET-01 | **P0** | Gali Report backend: one shop against its street (rank for its category search, nearest rivals, review gap, rating vs median, who runs Meta ads, customers' own phrases), fixed rules only, open without sign-in | Claude | | done | Merged in #117. Contracts 0.8.0 (additive, own commit); `buildStreetReport` in `packages/onboarding`; `POST /v1/street-report` public, per-visitor limited, 30-minute cache, spend guard on every paid call; replay street in the sample fixture; 12 package tests + 4 API tests. **Not verified live** (no Treg token in the session): run one Bengaluru shop live before demo work depends on it |
 | STREET-02 | **P0** | "Iss hafte kya promote karein?" on the landing page: one field, the weekly move, sources, the street table | Claude | MOVE-01 | done | Merged in #125. Signed out; sample shop only on replay and labelled; spoken text is `move.spoken`; screenshots at 1440 and 390 px in `docs/screenshots/weekly-move-*.png`; taste-lint 0 new findings |
 | MOVE-01 | **P0** | This week's move: one thing to promote, the hook in customers' words, reasons with sources, what to avoid, confidence; thin evidence asks the owner | Claude | STREET-01 | done | Merged in #125 (contracts #126). Contracts 0.10.0 (additive; numbered after #123's 0.9.0); branch `claude/GROW-01-weekly-move`, renamed MOVE-01 to avoid V2-GROW-01; `buildWeeklyMove` + dated occasion calendar Dec 2026 to Apr 2027 with a source per entry and a test that fails when under 60 days remain; `POST /v1/weekly-move` shares the street cache; 8 package + 2 API tests |
-| MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Charan (Instinct) | MOVE-01 | doing (API done; workspace shows the spoken answer; reel button left) | Merged in #127, #133 and #134 (contracts 0.11.0, 0.13.0, 0.14.0: `StoryboardInput.fromMove`). The workspace now shows the move's spoken line instead of opening its record. Left: a "Make this reel" action that sends `fromMove`, and a look at it running in a browser (not done). Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
+| MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Codex | MOVE-01 | review (workspace hand-off) | Merged in #127, #133 and #134 (contracts 0.11.0, 0.13.0, 0.14.0: `StoryboardInput.fromMove`). The workspace now shows the move's spoken line instead of opening its record. The workspace action opens the saved move revision and sends `fromMove`. Landing prefill and live browser rehearsal remain. Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | WA-02 | P0 | WhatsApp on Meta's test number: owner's voice note in → STT → weekly move → voice-note reply → "haan" → send to allow-listed customers; opt-in record; 10-minute undo | | DIR-01 | todo | Works with 5 team phones; no send without "haan"; non-opted-in numbers skipped and counted; timings logged (direction §4, evidence doc §4) |
 | OWN-01 | P0 | Owner's own clips and photos (sent on WhatsApp or uploaded) become reel shots; AI video only fills gaps | | DIR-01 | todo | Reel from 3 owner clips under 60 s; faces/minors warning; music stripped (evidence doc §8) |
 | REV-01 | P0 | Review ask after an order: ask every customer by voice in their language, hand back their own words with the Google review link | | WA-02 | todo | No filtering by sentiment, no incentives, no Scout-written text; complaints become an owner item (evidence doc §6) |
 | LOOP-01 | P1 | "On you" list from the shop's WhatsApp: order, question, complaint; "N people asked for X → tell them when it arrives" | | WA-02 | todo | Only if time remains before the 11 Dec freeze (evidence doc §5) |
+| FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
+| PRICE-01 | P1 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | todo | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | Claude | | review | No WhatsApp Business API sends without approval; link opens on Android and iOS. "Send on WhatsApp" on a finished reel opens `wa.me/?text=` (WhatsApp's chat picker) with a signed 7-day link that opens without signing in (`GET /v1/reels?t=`, redirects to a fresh 10-minute R2 link). Not yet tried on a real Android or iOS phone. |
@@ -572,6 +575,33 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - Poll one render status request at a time so a slow response cannot overwrite newer progress. Stop polling after a terminal response, and abort polling and media downloads when leaving a storyboard. Release blob-backed previews on cleanup.
 - Verified fake-timer regressions for delayed, failed and cancelled polls, WhatsApp link tests, web typecheck and the production build. Browser playback from a live object store was not exercised.
+### 2026-12-06 · Codex · Weekly move to reel (MOVE-02)
+
+- The workspace's weekly-move reply now links to a storyboard pinned to that move revision. The API uses that revision's hook and street evidence even after the owner asks for a new move. Ordinary storyboard requests retain their existing behavior.
+- Verified 10 focused tests and web typecheck. The API regression creates two moves and verifies that the earlier revision still opens with its own hook. Landing prefill and live browser rehearsal remain.
+### 2026-12-06 · Codex · Outreach clock (QUAL-02)
+
+- Fixed the outreach eligibility test that failed when CI ran after 10 pm IST. It now verifies dialler-off readiness and quiet hours against explicit daytime and nighttime clocks.
+- Verified all 13 outreach tests. No calls were placed.
+### 2026-12-07 (night) · Claude (Opus 5.5) · DIR-01 part 4: deep research, one entry doc
+
+- Added `docs/research/2026-12-07-deep-research.md`:
+  - **Why now:** quick-commerce discounts are settling, brand margins on quick commerce now match kiranas, Diwali 2026 shoppers want value over speed; counter-evidence is included.
+  - **The strategy doc's 8 sources checked** against the originals, with two corrections.
+  - **Brand vs local-shop marketing**, using Ehrenberg-Bass.
+  - **Ground voices:** TV9 Laxmi Nagar ground report and a Money9 analysis (6 Dec) as full transcripts, a shopkeeper's price comparison, top comments, 12 X searches (the Wispr Flow founder's "ajao" post among them).
+  - **Five root-cause analyses**, voice personalisation through the Wispr Flow API's context fields, open-source tools (IndicConformer, IndicF5, PyMC-Marketing), Voyager costs per shop, a measurement plan with a holdout, and new edge cases.
+- `docs/direction.md`:
+  - A **doc map** making it the single entry point.
+  - Six decisions: mixed sweets-and-daily-needs demo shop (needs Charan's OK); reach not ads; price card; Wispr Flow API for owner dictation; no cloned voice; one entry doc.
+  - New §7b and pick-up items 8a and 8b.
+- New backlog rows FLOW-01 and PRICE-01. `docs/README.md` now points to direction.md first.
+- **Verified:** every number checked against its linked source; single posts and videos marked anecdotal. Documentation only.
+- **Not done:**
+  - The Round 2 problem statement is still missing.
+  - No Wispr Flow API key yet.
+  - Reddit stays blocked in the browser pane.
+  - No owner interviews yet.
 
 ### 2026-12-06 (afternoon) · Claude (Opus 5.5) · DIR-01 part 3: personas, journeys and the "make money" demo
 

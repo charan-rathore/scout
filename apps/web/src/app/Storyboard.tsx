@@ -75,6 +75,7 @@ export function StoryboardPage() {
   const images = useStoryboardImages(current);
   const previous = board && !current ? board : null;
   const profile = context?.profile;
+  const move = new URLSearchParams(location.search).get("fromMove") === "1" ? context?.view.revision.move : undefined;
   const replay = context?.health.mode === "replay";
   const runPending = context?.view.run?.status === "running" || context?.view.run?.status === "queued";
   const seconds = current?.shots.reduce((total, shot) => total + shot.seconds, 0);
@@ -83,7 +84,9 @@ export function StoryboardPage() {
     event.preventDefault();
     if (!research?.revision) return;
     const form = new FormData(event.currentTarget);
-    const result = StoryboardInput.safeParse({ revision: research.revision, idea: form.get("idea"), language: form.get("language") });
+    const result = StoryboardInput.safeParse({
+      revision: research.revision, idea: form.get("idea"), language: form.get("language"), fromMove: Boolean(move),
+    });
     if (!result.success) {
       setError("Enter a creative idea up to 400 characters and choose a language.");
       return;
@@ -105,7 +108,7 @@ export function StoryboardPage() {
     <form className="creative-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         Creative idea
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
+        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language
