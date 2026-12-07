@@ -577,6 +577,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Charan · Exports: keep non-Latin titles in vault note names
+
+- **Changed:** `slug()` in `packages/exports` now keeps letters, numbers and combining marks in any script. Before, a Hindi title became `untitled`, so two investigations wrote to the same vault note.
+- **Verified:** new test in `packages/exports/test/exports.test.ts` fails before and passes after; `pnpm typecheck` clean; full vitest 694 pass in 3 shards.
+
 ### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
 
 - **Changed:** added `.agents/skills/code-style/` (`SKILL.md` and `references/{python,react-native,react-web,web-api,workers}.md`).
