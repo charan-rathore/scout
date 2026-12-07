@@ -22,6 +22,7 @@ import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
+import { answerWith } from "../lib/clarify-option";
 import { readResearchLocation, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -78,8 +79,9 @@ const DEMO = {
   next: [
     "Actually, focus on products below ₹500, but keep the earlier customer research.",
     "Make it Indian brands only",
-    "Go back to the original",
   ],
+  // only worth suggesting once there is an earlier revision to return to
+  undo: "Go back to the original",
 };
 
 const APPLICABILITY: Record<
@@ -154,6 +156,20 @@ export function Workspace() {
   const [optsOpen, setOptsOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
   const askRef = useRef<HTMLTextAreaElement>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
+  // the panel scrolls by itself, so each new finding starts at its heading
+  useEffect(() => {
+    if (inspectorRef.current) inspectorRef.current.scrollTop = 0;
+  }, [selected, showOut]);
+  // and sits right under the sticky bar, which wraps to two lines when the account controls don't fit
+  const topRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = topRef.current;
+    if (!bar) return;
+    const watch = new ResizeObserver(() => bar.parentElement?.style.setProperty("--ws-top-h", `${bar.offsetHeight}px`));
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, []);
   const listening = useScoutHotkey(askRef);
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
@@ -575,7 +591,7 @@ export function Workspace() {
 
   return (
     <div className="ws">
-      <header className="ws-top">
+      <header ref={topRef} className="ws-top">
         <AppBrand className="ws-brand" />
         <h1 className="ws-title">
           {view?.investigation.title ?? "New investigation"}
@@ -996,7 +1012,7 @@ export function Workspace() {
             </div>
             {view && !viewing && !running && (
               <ul className="suggest" aria-label="Try saying">
-                {DEMO.next.map((s) => (
+                {(view.investigation.activeRevision > 1 ? [...DEMO.next, DEMO.undo] : DEMO.next).map((s) => (
                   <li key={s}>
                     <button type="button" onClick={() => setText(s)}>
                       {s}
@@ -1022,7 +1038,7 @@ export function Workspace() {
                     <button
                       key={o}
                       className="btn btn-quiet"
-                      onClick={() => void submit(`${text} ${o}`.trim())}
+                      onClick={() => void submit(answerWith(text, o))}
                     >
                       {o}
                     </button>
@@ -1427,6 +1443,7 @@ export function Workspace() {
         </main>
 
         <aside
+          ref={inspectorRef}
           className={`inspector ${selected || showOut ? "is-open" : ""}`}
           aria-label="Details"
         >
