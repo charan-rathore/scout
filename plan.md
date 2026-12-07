@@ -235,6 +235,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | PRICE-01 | P1 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | todo | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
+| WA-03 | P0 | Serve byte ranges for reels shared through the API | Codex | WA-01 | review | Non-signing storage serves single ranges for seeking; signed object links keep their redirect. |
 | WA-01 | P0 | Hand the reel to the owner on WhatsApp (click-to-chat link with the reel URL; the owner taps send) | Claude | | review | No WhatsApp Business API sends without approval; link opens on Android and iOS. "Send on WhatsApp" on a finished reel opens `wa.me/?text=` (WhatsApp's chat picker) with a signed 7-day link that opens without signing in (`GET /v1/reels?t=`, redirects to a fresh 10-minute R2 link). Not yet tried on a real Android or iOS phone. |
 | VOY-01 | P1 | Voyager (voyager.so) as a switchable media provider for storyboard stills and AI clips, to A/B test against Gemini | Claude | | review | `SCOUT_MEDIA_PROVIDER=voyager` + `VOYAGER_API_KEY`; `apps/api/src/voyager.ts`; 6 tests with a fake fetch; `pnpm voyager:smoke` lists models, reads the image field and prices a clip before any spend. **Not verified live** (no key yet). Video list prices are 2 to 3x Gemini Omni's, so it stays opt-in |
 | BENCH-01 | P0 | ScoutBench-lite: 40 real Hinglish owner requests (consenting speakers), scored end to end: intent, state after the turn, latency | | | todo | Numbers with sample size in the README and deck; failures listed |
@@ -571,6 +572,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-06 · Codex · Shared reel byte ranges (WA-03)
+
+- Shared MP4 links backed by storage without signed URLs now support single byte ranges. Signed-storage redirects continue to let object storage handle the range.
+- Confirmed the new API test returned the full file before the fix. All 15 render-route tests and TypeScript passed after the change. Did not test a physical Safari device.
 ### 2026-12-06 · Codex · Browser render lifecycle (RENDER-07)
 
 - Poll one render status request at a time so a slow response cannot overwrite newer progress. Stop polling after a terminal response, and abort polling and media downloads when leaving a storyboard. Release blob-backed previews on cleanup.
