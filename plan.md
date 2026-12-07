@@ -577,6 +577,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Charan · Compiler: read lakh, lac and crore in price caps
+
+- **Changed:** `num()` and `AMT` in `packages/compiler/src/rules.ts` now take lakh, lac and crore as multipliers next to k. Before, "under 1.5 lakh" set a cap of 1.5 rupees.
+- **Verified:** new `Indian amount words` tests fail before (4) and pass after; `pnpm typecheck` clean; full vitest in 3 shards.
+
 ### 2026-12-08 · Charan · Exports: keep non-Latin titles in vault note names
 
 - **Changed:** `slug()` in `packages/exports` now keeps letters, numbers and combining marks in any script. Before, a Hindi title became `untitled`, so two investigations wrote to the same vault note.
