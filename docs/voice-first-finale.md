@@ -10,7 +10,11 @@ Decision from Charan/Harsh's Hindi meeting: voice input/output, simple onboardin
 5. Owner approves exact draft; WhatsApp share link first (owner chooses recipient and taps send). Real delivery requires a connected Business number, approved marketing template when applicable, verified webhook, opt-in and opt-out. Inbound buttons: Reserve / Not now / Stop offers. No native poll dependency. A reply is an inquiry, not a sale; owner confirms fulfillment and contribution. Use a labelled fixture for anything not connected.
 6. Reel optional for discovery: use actual shop footage with consent and cited hook; do not wait for video to finish to show price card.
 
-## Backend contracts (proposed, not shipped by ENTRY-01)
+## PRICE-01 implementation boundary
+
+Draft UI `/app/offer` supports owner-entered product (voice or text), price, cost, stock, expiry, optional owner-checked item comparison, exact-message approval and WhatsApp chat picker. It does not save the draft, reserve stock, verify competitor data, send or measure delivery. Tests cover price arithmetic and stale/invalid comparisons. Real phone and CI verification pending.
+
+## Backend contracts (proposed, not shipped by ENTRY-01 or PRICE-01)
 - Offer: tenant, SKU/brand/pack, price in integer paise, cost and variable fulfillment cost, stock, validUntil, owner confirmation, revision.
 - Comparison: exact SKU and pack, serviceable location, timestamp, source, item price, fee basis, freshness. Unknown or expired -> no comparative claim. No unauthorized scraping of quick-commerce apps. Owner-supplied screenshot is a labelled observation, not a live API.
 - Demand signal: customer pseudonymous ID, opt-in purpose/channel/time, item asked, last contact, expiry; no inferred sensitive attributes. Rank recent requests ahead of generic promotions. Reserve stock atomically, deduplicate webhook message IDs and send attempts. Never equate accepted provider request with delivered or paid.

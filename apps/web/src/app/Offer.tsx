@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import { AppBrand, inDemo } from "./AccountGate";
+import { currentWorkspace } from "../lib/accounts";
+import { buildOffer, emptyOffer, offerShareLink, type OfferInput } from "../lib/price-offer";
+import { useVoiceInput } from "../lib/voice";
+import "../styles/offer.css";
+
+export function OfferPage() {
+  const [input, setInput] = useState<OfferInput>(emptyOffer);
+  const [lang, setLang] = useState<"hi-IN" | "en-IN">(currentWorkspace()?.language ?? "hi-IN");
+  const [approved, setApproved] = useState("");
+  const [now, setNow] = useState(Date.now);
+  const voice = useVoiceInput({ lang, onInterim: text => update("product", text), onFinal: text => update("product", text) });
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  function update<K extends keyof OfferInput>(key: K, value: OfferInput[K]) {
+    setInput(prev => ({ ...prev, [key]: value })); setApproved("");
+  }
+  const result = buildOffer(input, now, lang);
+  const ready = "message" in result && result.message !== undefined ? result : undefined;
+  const approvalKey = JSON.stringify({ input, lang, message: ready?.message });
+  const share = ready && approved === approvalKey && !inDemo() && !voice.listening;
+  const field = (key: Exclude<keyof OfferInput, "samePack">, label: string, type = "text", maxLength = 100) =>
+    <label className="offer-field">{label}<input type={type} maxLength={maxLength} value={input[key]} onChange={e => update(key, e.target.value)} /></label>;
+  return <div className="account-screen">
+    <header className="creative-header"><AppBrand /><a className="btn btn-quiet" href="/app">Back to Scout</a></header>
+    <main className="offer-main">
+      <h1>What arrived at your shop?</h1>
+      <p>Make one pickup offer for customers who asked for it. Scout checks the numbers before you share.</p>
+      <div className="offer-grid">
+        <section aria-label="Offer details">
+          {field("product", "Product, brand and pack size")}
+          {voice.supported && <button type="button" className="btn btn-quiet" aria-pressed={voice.listening} onClick={() => voice.listening ? voice.stop() : voice.start()}>{voice.listening ? "Stop listening" : "Say the product name"}</button>}
+          {voice.error && <p role="alert">{voice.error}</p>}
+          {field("price", "Selling price (₹)")}
+          {field("cost", "Your total variable cost per unit (₹)")}
+          {field("stock", "Available units")}
+          {field("until", "Offer ends (your device time)", "datetime-local")}
+          <details>
+            <summary>Compare an item price (optional)</summary>
+            {field("comparisonPrice", "Other shop/app item price (₹)")}
+            {field("comparisonSource", "Source name")}
+            {field("comparisonArea", "Area where checked")}
+            {field("checkedAt", "When you checked (your device time)", "datetime-local")}
+            <label className="offer-check"><input type="checkbox" checked={input.samePack} onChange={e => update("samePack", e.target.checked)} /> I checked the identical brand, pack, location and item-price basis.</label>
+            <p>Scout does not fetch or independently verify this price. Comparisons older than 24 hours are omitted.</p>
+          </details>
+        </section>
+        <section aria-label="Message preview">
+          <h2>WhatsApp message</h2>
+          <label className="offer-field">Language<select value={lang} onChange={e => { setLang(e.target.value === "hi-IN" ? "hi-IN" : "en-IN"); setApproved(""); }}><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select></label>
+          {ready ? <>
+            <p>Contribution per unit: ₹{(ready.contribution / 100).toFixed(2)} (before fixed costs)</p>
+            {ready.savings !== null ? <p>Owner-checked item price gap: ₹{(ready.savings / 100).toFixed(2)}</p> : <p>No verified-by-owner lower-price comparison included.</p>}
+            <div className="offer-message">{ready.message}</div>
+            <label className="offer-check"><input type="checkbox" checked={approved === approvalKey} disabled={inDemo() || voice.listening} onChange={e => setApproved(e.target.checked ? approvalKey : "")} /> I confirm the stock, price and terms, and will share only with customers who opted in.</label>
+            {share ? <a className="btn btn-primary" href={offerShareLink(ready.message)} target="_blank" rel="noreferrer">Open WhatsApp</a> : <button className="btn btn-primary" disabled>Open WhatsApp</button>}
+          </> : <p role="status">{result.error}</p>}
+          <p>Draft only. WhatsApp opens its chat picker; you choose the recipient and tap send. Scout does not send, reserve stock, or record an order. This draft is not saved.</p>
+        </section>
+      </div>
+    </main>
+  </div>;
+}
