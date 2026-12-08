@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
+
+- **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
+- **Not changed:** no sending, no WhatsApp wiring, no UI (WA-02 and the finale cut from 6 Dec stand). This is the tested rule layer for when the ask is wired in.
+- **Verified:** 25 new tests in `packages/onboarding/test/review-ask.test.ts` (sweet shop, bakery, kirana examples); onboarding vitest 162 pass; `tsc --noEmit` clean.
+- **Not verified:** a real Google review page, a real WhatsApp send.
+
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
