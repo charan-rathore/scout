@@ -579,6 +579,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · A same-named shop in another city emptied the call list
+
+- **Why:** A live search for cafés in Bareilly returned 189 places and kept none: every one was further than 10 km from a pin titled Ajanta Sweets & Bakes. The radius is measured from that pin. With no street address on the profile, Scout searches the name and takes the first listing that roughly matches, so a same-named shop outside Bareilly makes the whole city look too far. The filter is the one that was already there when a call was placed; the pin it measures from is what moved.
+- **Changed:** If that pin sits more than 25 km from the listings that name the area in the search, the radius is measured from those listings instead. A profile that names its city is no longer pinned to a same-named shop in another city.
+- **Verified:** `packages/onboarding/test/outreach.test.ts` 23/23, including a Delhi pin against Bareilly cafés and the old nearby-street case. No Treg token here, so this was not re-run as a live Maps search.
+
 ### 2026-12-08 · Grok · Mic button label sits in the middle
 
 - **Changed:** the welcome button (“स्काउट से बात करें” / “Talk to Scout”) centres its label on both axes. The line box no longer inherits the page’s 1.55 leading, which had left the words sitting in the upper part of the black button.

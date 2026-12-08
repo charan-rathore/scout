@@ -19,6 +19,7 @@ import {
   suggestMarket,
   transcriptTurns,
   type OnboardingFixture,
+  type OnboardingTools,
 } from "../src/index.js";
 
 const fx: OnboardingFixture = JSON.parse(readFileSync(new URL("../fixtures/sample-business.json", import.meta.url), "utf8"));
@@ -99,6 +100,52 @@ describe("findProspects", () => {
     expect(firstWithout).toBe(result.prospects.length - 1); // the one listing with no phone comes last
     for (const p of result.prospects) expect(p.distanceKm).toBeLessThanOrEqual(3);
     expect(result.mode).toBe("replay");
+  });
+  it("measures a Bareilly search from Bareilly when the only same-named shop is in Delhi", async () => {
+    const delhi = { lat: 28.6139, lng: 77.209 };
+    const bareilly = { lat: 28.367, lng: 79.4305 };
+    const tools: OnboardingTools = {
+      name: "fake",
+      mode: "replay",
+      async webExtract() { return { markdown: "", costMicro: 0 }; },
+      async mapsReviews() { return { reviews: [], costMicro: 0 }; },
+      async mapsSearch(q) {
+        if (/ajanta/i.test(q)) return { places: [{ title: "Ajanta Sweets & Bakes", address: "Karol Bagh, New Delhi", lat: delhi.lat, lng: delhi.lng }], costMicro: 0 };
+        return {
+          places: [
+            { title: "Sharma Bakery", address: "Civil Lines, Bareilly, Uttar Pradesh", lat: bareilly.lat + 0.01, lng: bareilly.lng, phone: "+919800000001" },
+            { title: "Delhi Cafe", address: "Connaught Place, New Delhi", lat: delhi.lat, lng: delhi.lng + 0.01, phone: "+919800000002" },
+          ],
+          costMicro: 0,
+        };
+      },
+    };
+    const origin = await locateBusiness(tools, { name: "Ajanta Sweets & Bakes" });
+    expect(origin).toMatchObject({ lat: delhi.lat, lng: delhi.lng });
+    const input = ProspectSearchInput.parse({ customers: "cafes", area: "Bareilly UP", radiusKm: 10 });
+    const result = await findProspects({ input, tools, self: { name: "Ajanta Sweets & Bakes", origin } });
+    expect(result.prospects.map((p) => p.name)).toEqual(["Sharma Bakery"]);
+    expect(result.skipped.tooFar).toBe(1);
+    expect(result.origin?.label).toBe("Bareilly UP");
+  });
+  it("does not pin a same-named shop in another city when the profile names its own", async () => {
+    const tools: OnboardingTools = {
+      name: "fake",
+      mode: "replay",
+      async webExtract() { return { markdown: "", costMicro: 0 }; },
+      async mapsReviews() { return { reviews: [], costMicro: 0 }; },
+      async mapsSearch() {
+        return {
+          places: [
+            { title: "Ajanta Sweets & Bakes", address: "Karol Bagh, New Delhi", lat: 28.6139, lng: 77.209 },
+            { title: "Ajanta Sweets & Bakes", address: "Civil Lines, Bareilly, Uttar Pradesh", lat: 28.367, lng: 79.4305 },
+          ],
+          costMicro: 0,
+        };
+      },
+    };
+    const origin = await locateBusiness(tools, { name: "Ajanta Sweets & Bakes", location: { city: "Bareilly" } });
+    expect(origin).toMatchObject({ lat: 28.367, lng: 79.4305 });
   });
   it("keeps everything when the owner's location is unknown", async () => {
     const input = ProspectSearchInput.parse({ customers: "cafes", area: "Indiranagar, Bengaluru" });
