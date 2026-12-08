@@ -578,6 +578,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (02:10) · Claude (Sonnet 5.5) · Five objective medium visual bugs
+
+- **Changed:** (1) the new-research column may shrink (`minmax(0, 1fr)`), so a long unbroken word in the capture title no longer widens the whole page; (2) the closing "Try the research demo" link is cream on the rani stage; (3) the sound button is cream on the dark story bar; (4) the "Made for" badge wraps inside the screen; (5) an empty column says nothing matched and suggests a wider search. Stacked on PR #160.
+- **Verified:** on production builds against the local replay API. (1) a 120-character word in the ask box: page width 1,211 px before, 390 px after; (2) link colour rgb(20,20,20) to rgb(255,246,234); (3) rani on the dark bar measured about 1.9:1, now cream; (4) the badge's right edge 444 px on a 390 px screen before, 372 px after, with "Wispr Flow" visible; (5) the message appears in the empty column. `pnpm check` (704 tests), taste-lint 0 findings, css-audit budgets unchanged.
+- **Not verified:** (5) used a response with the ads removed (replay data never leaves a column empty), so it is a stand-in, not a real empty search. The original "cards touch the right edge" report did not reproduce on an empty new-research screen; it did with a long unbroken string.
+- **Not done:** the other four medium issues (muted-grey contrast token, story speech bubbles, phone workspace navigation, phone landing menu) are design changes and wait for the revamp.
+
 ### 2026-12-08 (00:50) · Claude (Opus 5.5) · Fix the five high-priority visual issues
 
 - **Changed:** (1) storyboard stills keep their ratio (`height: auto`, `workflow.css`); (2) the FAQ intro stops being sticky once it stacks, at 860 px and below (`landing.css`); (3) the phone prompt box grows with its text (`field-sizing: content`, a two-line floor) and drops the keyboard hint on small and touch screens, so the budget and the button share one row (`app.css`); (4) the desktop details panel is sticky under the top bar, scrolls inside, and returns to its heading on each new card, using the bar's measured height because it wraps between 981 and 1280 px (`app.css`, `Workspace.tsx`); (5) "Go back to the original" (and "restore/revert to the original") restores revision 1, and when Scout does have to ask which version, it offers up to four "Restore revision N" buttons that restore on one tap (`rules.ts`, `lib/clarify-option.ts`). The "Go back to the original" chip is hidden on revision 1.
