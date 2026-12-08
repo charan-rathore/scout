@@ -43,7 +43,9 @@ const BAD: Array<[string, RegExp]> = [
   ["asks for a good review", /\b(?:positive|good|great|nice|best|achha|accha|acha)\s+(?:review|feedback|rating)s?\b|अच्छा\s*(?:रिव्यू|रेटिंग)/iu],
   ["offers something in return", /\b(?:discount|free|offer|cashback|coupon|reward|gift|prize|voucher|freebie|bonus|% ?off|inaam|inam|muft|chhoot|chhut)\b|(?:मुफ़्त|मुफ्त|छूट|इनाम|तोहफ़ा|तोहफा|कैशबैक)/iu],
   ["pushes the customer", /\b(?:must|have to|zaroor|zarur|compulsory)\b|ज़रूर|जरूर|ज़रूरी|जरूरी/iu],
-  ["asks to change or remove a review", /\b(?:delete|remove|edit)\s+(?:your|the|that)\s+(?:review|rating)\b/iu],
+  ["asks to change or remove a review", /\b(?:delete|remove|edit|change|update|withdraw|take\s+down)\s+(?:your|the|that|this)\s+(?:\w+\s+){0,2}(?:review|rating)\b/iu],
+  ["sends unhappy customers somewhere else (review gating)", /\botherwise\b[^.]{0,40}\b(?:tell|contact|call|message|write\s+to|reach)\s+us\b|\b(?:if|when)\s+(?:you(?:'re|\s+are)\s+)?(?:not\s+(?:happy|satisfied)|unhappy|unsatisfied|dissatisfied)\b[^.]{0,60}\b(?:contact|tell|call|message|write\s+to|reach)\s+us\b/iu],
+  ["asks only happy customers (review gating)", /\bonly\s+(?:the\s+)?(?:happy|satisfied|pleased|good|positive)\s+(?:customers?|clients?|people|ones)\b|\bonly\s+(?:if|when)\s+(?:you(?:'re|\s+are)\s+)?(?:happy|satisfied|pleased)\b|\bsirf\s+(?:khush|santusht|happy)\b|सिर्फ़?\s*(?:खुश|संतुष्ट)/iu],
 ];
 /** Reasons a message would break the rules (empty = fine). Used on every template and on any owner-edited text. */
 export const neutralityIssues = (text: string): string[] => BAD.filter(([, re]) => re.test(text)).map(([why]) => why);

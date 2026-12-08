@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Charan · Agnost evals: starter datasets and deterministic checks
+
+- **Changed:** `agnost-evals/` with 15 review-ask wording rows and 7 peer-benchmark honesty rows (grocery, sweet shop, bakery; Hinglish, Hindi; no medical), run by `packages/onboarding/test/agnost-evals.test.ts` in the normal test run. The rows found two real gaps in the REV-01 wording check, now fixed in `review-ask.ts`: "only happy customers" style gating and "otherwise tell us privately" were not flagged, and "delete your bad review" slipped past because of the extra word. The peer benchmark passed every honesty row.
+- **Verified:** onboarding vitest 184 pass; `tsc --noEmit` clean.
+- **Not verified:** Agnost-hosted offline experiments, LLM judges, online evals. Claim-sourcing rows are not written yet.
+
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
 - **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.

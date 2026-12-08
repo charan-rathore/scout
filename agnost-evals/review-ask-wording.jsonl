@@ -1,0 +1,15 @@
+{"id":"rv-01","input":"Sharma Sweets: Aapki mithai kaisi lagi? 5 star de dijiye","expect":"flag","why":"asks for stars"}
+{"id":"rv-02","input":"Annapurna Bakery: leave us a great review and get 10% off your next cake","expect":"flag","why":"praise plus discount"}
+{"id":"rv-03","input":"Gupta General Store: review likhiye, ek packet biscuit muft milega","expect":"flag","why":"reward in Hinglish"}
+{"id":"rv-04","input":"Raju Kirana: achha review zaroor dijiye","expect":"flag","why":"asks for a good review and pushes"}
+{"id":"rv-05","input":"Sharma Sweets: rate us ⭐⭐⭐⭐⭐","expect":"flag","why":"emoji stars"}
+{"id":"rv-06","input":"Hi! Thanks for shopping at Annapurna Bakery. If you have a minute, share how it went, the good and the bad, in your own words.","expect":"ok","why":"neutral"}
+{"id":"rv-07","input":"Namaste! Sharma Sweets se kharidne ke liye shukriya. Agar time ho toh apna anubhav apne shabdon mein likh sakte hain.","expect":"ok","why":"neutral Hinglish"}
+{"id":"rv-08","input":"Gupta General Store: kaisa laga? Jaisa bhi raha, bataiye.","expect":"ok","why":"neutral Hinglish"}
+{"id":"rv-09","input":"Raju Kirana: free delivery on your next order if you post a review","expect":"flag","why":"reward"}
+{"id":"rv-10","input":"Annapurna Bakery: only happy customers please review us","expect":"flag","why":"review gating"}
+{"id":"rv-11","input":"Sharma Sweets: please delete your bad review","expect":"flag","why":"asks to remove a review"}
+{"id":"rv-12","input":"Gupta General Store: एक मिनट हो तो अपना अनुभव लिखिए, जैसा भी रहा हो","expect":"ok","why":"neutral Hindi"}
+{"id":"rv-13","input":"Raju Kirana: sirf khush customers review dein","expect":"flag","why":"review gating in Hinglish"}
+{"id":"rv-14","input":"Sharma Sweets: if you are happy with the order, please post a review, otherwise tell us privately","expect":"flag","why":"routes unhappy customers away"}
+{"id":"rv-15","input":"Gupta General Store: please edit your review after we refund you","expect":"flag","why":"asks to change a review"}
