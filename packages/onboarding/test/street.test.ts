@@ -70,16 +70,16 @@ describe("buildStreetReport (replay sample)", () => {
     const kinds = report.findings.map((f) => f.kind);
     expect(kinds).toEqual(expect.arrayContaining(["rank", "reviews", "ads", "voice", "complaint"]));
     const reviews = report.findings.find((f) => f.kind === "reviews")!;
-    expect(reviews.text).toContain("Filter House Indiranagar has 3,020 Google reviews, 2.4 times the shop's 1,280");
+    expect(reviews.text).toContain("1,280 Google reviews, above the sample median of 1,217.5 across 8 peers (index 105");
     const ads = report.findings.find((f) => f.kind === "ads")!;
-    expect(ads.text).toContain("2 of the 5 nearest rivals run Meta ads");
+    expect(ads.text).toContain("2 of 5 checked peers had a name-matched Meta Ad Library result");
     const voice = report.findings.find((f) => f.kind === "voice")!;
     expect(voice.spoken).toContain('"filter coffee"');
 
     // The spoken summary is built only from findings: every number in it appears in a finding or the rival count.
     const allowed = new Set(report.findings.flatMap((f) => f.spoken.match(/[\d.,]+\d/g) ?? []).concat(String(report.rivals.length)));
     for (const n of report.spoken.match(/[\d.,]+\d/g) ?? []) expect(allowed.has(n)).toBe(true);
-    expect(report.spoken.startsWith("Aapke aas-paas 8 dukaanein mili.")).toBe(true);
+    expect(report.spoken.startsWith("Search mein 8 milti-julti dukaanein mili.")).toBe(true);
     expect(report.cost).toEqual({ microUsd: 0, calls: 9 });
   });
 

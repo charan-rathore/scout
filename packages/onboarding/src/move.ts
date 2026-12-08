@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { WeeklyMove, type MoveEvidence, type MoveReason, type Occasion, type StreetPhrase, type StreetReport, type Vertical } from "@scout/contracts";
+import { peerBenchmark } from "./local-peers.js";
 import { upcomingOccasions, verticalOf, type OccasionDef } from "./occasions.js";
 
 /**
@@ -10,7 +11,7 @@ import { upcomingOccasions, verticalOf, type OccasionDef } from "./occasions.js"
  * Rules, in order:
  *  1. The hook is the customers' strongest praise phrase (2+ reviews). Their words beat ours.
  *  2. An occasion within 21 days that this kind of shop sells for sets the timing; a phrase that matches the occasion wins.
- *  3. The street decides the framing: rivals buying ads means "be the one they talk about"; nobody advertising means "cheap reach".
+ *  3. The peer sample gives context, not proof of spend or cheap reach.
  *  4. A repeated complaint is never the hook, and is named as something to fix first.
  *  5. Too little evidence ("thin"): no phrase and no occasion. Scout asks the owner what sells most instead of deciding.
  */
@@ -118,38 +119,18 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
     });
   }
 
-  // The street: who is paying for attention.
-  const checked = report.rivals.filter((r) => r.runsMetaAds !== undefined);
-  const advertisers = checked.filter((r) => r.runsMetaAds);
-  if (checked.length) {
-    reasons.push(
-      advertisers.length
-        ? {
-            kind: "street",
-            text: `${advertisers.length} of ${checked.length} nearby rivals run Meta ads (${advertisers.map((a) => a.title).join(", ")}). A reel in customers' own words is how a shop without an ad budget stands out.`,
-            spoken: top
-              ? `Paas ki ${advertisers.length} dukaanein ads pe paisa laga rahi hain. Aapke paas unse achhi cheez hai: customers ki apni baat.`
-              : `Paas ki ${advertisers.length} dukaanein ads pe paisa laga rahi hain.`,
-            evidence: advertisers.slice(0, 3).map((a) => ({ label: `${a.title} in the Meta Ad Library`, ...(a.adsUrl ? { url: a.adsUrl } : {}) })),
-          }
-        : {
-            kind: "street",
-            text: `None of the ${checked.length} nearest rivals runs Meta ads, so a good reel has little paid competition nearby.`,
-            spoken: `Aas-paas koi ad nahi chala raha. Abhi aage nikalna sasta hai.`,
-            evidence: checked.slice(0, 3).map((a) => ({ label: `${a.title} in the Meta Ad Library`, ...(a.adsUrl ? { url: a.adsUrl } : {}) })),
-          },
-    );
-  }
-
-  // Reviews: if the shop trails the street on Google, the reel should end by asking for a review.
-  const leader = [...report.rivals].filter((r) => r.rating).sort((a, b) => b.rating!.count - a.rating!.count)[0];
-  const behind = Boolean(leader?.rating && report.shop.rating && leader.rating.count > report.shop.rating.count * 1.5);
-  if (behind && reasons.length < 4) {
+  // Reuse the scoped facts from the report; do not infer advertising economics.
+  const adFinding = report.findings.find(f => f.kind === "ads");
+  if (adFinding) reasons.push({ kind: "street", text: adFinding.text, spoken: adFinding.spoken, evidence: adFinding.evidence });
+  const reviewFinding = report.findings.find(f => f.kind === "reviews");
+  const benchmark = peerBenchmark(report.rivals);
+  const behind = report.shop.rating !== undefined && benchmark.reviewMedian !== undefined && report.shop.rating.count < benchmark.reviewMedian;
+  if (reviewFinding && reasons.length < 4) {
     reasons.push({
       kind: "reviews",
-      text: `${leader!.title} has ${leader!.rating!.count.toLocaleString("en-IN")} Google reviews to the shop's ${report.shop.rating!.count.toLocaleString("en-IN")}, so the reel ends by asking for one.`,
-      spoken: `Reel ke end mein Google review maangenge, kyunki ${leader!.title} ke reviews aapse kaafi zyada hain.`,
-      evidence: [{ label: `${leader!.title} on Google Maps`, ...(leader!.mapsUrl ? { url: leader!.mapsUrl } : {}) }],
+      text: reviewFinding.text + (behind ? " Check whether customers can find and trust your listing." : " Keep listing information current."),
+      spoken: reviewFinding.spoken,
+      evidence: reviewFinding.evidence,
     });
   }
 
@@ -200,7 +181,7 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
     alternatives.push({ what: `${occasion.sells[vertical]} for ${occasion.name}`, whyNot: "No review mentions it yet; the owner can say if the shop makes it." });
   }
 
-  const cta = behind ? "Order on WhatsApp, and leave us a Google review" : "Order on WhatsApp or visit today";
+  const cta = "Order on WhatsApp or visit today";
   const spokenParts = [
     confidence === "thin" ? "Abhi data kam hai, isliye main pehle aapse poochunga." : `Iss hafte "${promote.what}" promote karo.`,
     ...reasons.slice(0, 3).map((r) => r.spoken),

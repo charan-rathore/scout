@@ -1,0 +1,14 @@
+# GEO-01 — a defensible peer benchmark (8 Dec 2026)
+
+Single-outlet businesses need a comparison set, but public listings describe supply, not visits, market share, sales or customer demand. India-only policy: normalized primary category + explicitly present trailing PIN, rejecting conflicting known cities. If the owner's PIN is missing, require matching known city and valid coordinates within 2 km straight-line. This is a fallback candidate boundary, not a behavioral catchment. Do not expand silently when evidence is thin. Pincode is postal geography, not an ad-buyable unit or a guarantee of customer travel. No proprietary employer/client data used.
+
+Keep original provider rank and exclude duplicate stable IDs and duplicate name/address from peer sample. Require stable IDs for peers. Limit to existing maxRivals and state sample coverage; no extra API calls. Median instead of leader; require three valid peer observations per metric (engineering heuristic, not statistical significance). Review count zero is distinct from missing. Rating needs positive review count. Index = shop review count / nonzero peer median * 100; no index when median zero. Never claim sales or demand from rating. No cheap-reach inference from name-only Ad Library searches; ambiguous names and failures remain unknown. A match does not establish local branch spend. Keep purchase CTA separate from review ask.
+
+## Next (not implemented here)
+- Observe opt-in customer-reported locality/pickup/delivery at inquiry or fulfillment, link to approved campaign (MEAS-01); no home addresses or cross-device identity. Aggregate only when sufficiently populated; no inferred visit likelihood. Distinguish owner-reported service area from observed customer origin.
+- Primary/secondary/prospect tiers only after real evidence: returning customers, observed fulfilled demand and explicitly untested adjacent areas. Compare observed periods and eligible peer cohorts; do not use estimated customer origins as facts. Consider travel network barriers and delivery cost with authorized route API if needed.
+- Market adapter: postal key parser, language/timezone, verified occasion/trigger feed, category aliases, source availability and policy. India is the only supported GEO-01 policy. Do not claim Jakarta is configuration-only until source coverage and local taxonomy are tested.
+- Triggers: owner-confirmed stock and repeated customer requests before weather/calendar feeds. Test whether the recommended action is profitable and feasible. No blanket weather/demand causal claim.
+- Demo: one real consenting shop; show eligible vs returned listings, review index, actual owner-confirmed product, source-coded offer and actual fulfillment (or clearly labelled replay). Benchmark is context; business outcome is the goal.
+
+No new provider requests, dependencies or contract changes. Tests and CI required; synthetic fixture is not a live pilot.

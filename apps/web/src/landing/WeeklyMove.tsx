@@ -205,8 +205,9 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
 
           <details className="move-street">
             <summary>
-              Your street: {done.report.rivals.length} {done.report.rivals.length === 1 ? "shop" : "shops"} nearby
+              Local peer sample: {done.report.rivals.length} {done.report.rivals.length === 1 ? "shop" : "shops"}
             </summary>
+            {done.report.findings.filter(f => f.kind === "reviews" || f.kind === "rating").map(f => <p key={f.kind}>{f.text}</p>)}
             <table>
               <thead>
                 <tr>
@@ -214,19 +215,19 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
                   <th scope="col">Shop</th>
                   <th scope="col">Rating</th>
                   <th scope="col">Reviews</th>
-                  <th scope="col">Meta ads</th>
+                  <th scope="col">Meta ad name match</th>
                 </tr>
               </thead>
               <tbody>
                 {[done.report.shop, ...done.report.rivals]
                   .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
                   .map((p) => (
-                    <tr key={p.title} className={p.title === done.report.shop.title ? "is-you" : ""}>
+                    <tr key={p.mapsUrl ?? p.title + (p.rank ?? "shop")} className={p === done.report.shop ? "is-you" : ""}>
                       <td>{p.rank ?? "–"}</td>
                       <td>{p.mapsUrl ? <a href={p.mapsUrl} target="_blank" rel="noreferrer">{p.title}</a> : p.title}</td>
                       <td>{p.rating ? p.rating.value.toFixed(1) : "–"}</td>
                       <td>{p.rating ? p.rating.count.toLocaleString("en-IN") : "–"}</td>
-                      <td>{p.runsMetaAds === undefined ? "not checked" : p.runsMetaAds ? "yes" : "no"}</td>
+                      <td>{p.runsMetaAds === undefined ? "not checked" : p.runsMetaAds ? "found" : "not found"}</td>
                     </tr>
                   ))}
               </tbody>
