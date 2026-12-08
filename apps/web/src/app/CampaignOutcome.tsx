@@ -70,7 +70,7 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
       <div><strong>{money(m.contribution)}</strong><span>Contribution before fixed / campaign costs</span></div>
     </div>
     <label className="offer-field">Revenue credit model<select aria-label="Revenue credit model" value={model} onChange={e => setModel(e.target.value as Model)}><option value="last">Last recorded source</option><option value="first">First recorded source</option><option value="linear">Equal credit per recorded touch</option></select></label>
-    <dl className="offer-credit">{([...channels, "unknown"] as const).map(ch => <div key={ch}><dt>{sourceLabels[ch]}</dt><dd>{money(m.credit[ch])} · {m.funnel[ch].inquiries} {m.funnel[ch].inquiries === 1 ? "inquiry" : "inquiries"} → {m.funnel[ch].orders} {m.funnel[ch].orders === 1 ? "order" : "orders"}</dd></div>)}</dl>
+    <dl className="offer-credit">{([...channels, "unknown"] as const).map(ch => <div key={ch}><dt>{sourceLabels[ch]}</dt><dd><span>{money(m.credit[ch])}</span> <small>· {m.funnel[ch].inquiries} {m.funnel[ch].inquiries === 1 ? "inquiry" : "inquiries"} → {m.funnel[ch].orders} {m.funnel[ch].orders === 1 ? "order" : "orders"}</small></dd></div>)}</dl>
     {m.mostlyUnattributed && <p role="status">Most recorded revenue came without a code. Ask customers to quote the Ref line from the message, or this report will mostly say "Unknown".</p>}
     <p>Source codes can be forwarded. Earlier touches are self-reported. This allocates recorded revenue, not incremental sales or verified advertising exposure. Stock is a campaign cap, not live inventory.</p>
     {notice && <p role="status">{notice}</p>}
