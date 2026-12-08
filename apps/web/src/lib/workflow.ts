@@ -27,6 +27,8 @@ export function businessSetupHref() {
   const params = new URLSearchParams(location.search);
   const path = location.pathname.replace(/\/$/, "");
   if (path === "/app/storyboard") params.set("next", "storyboard");
+  // someone sent to onboarding from business search should come back to it, not land on the research page
+  if (path === "/app/outreach") params.set("next", "outreach");
   params.delete("signin");
   params.delete("sourceError");
   const query = params.toString();
@@ -35,7 +37,8 @@ export function businessSetupHref() {
 
 export function setupDestination() {
   const params = new URLSearchParams(location.search);
-  const path = params.get("next") === "storyboard" && readResearchLocation(params) ? "/app/storyboard" : "/app";
+  const next = params.get("next");
+  const path = next === "storyboard" && readResearchLocation(params) ? "/app/storyboard" : next === "outreach" ? "/app/outreach" : "/app";
   for (const key of ["next", "signin", "sourceError"]) params.delete(key);
   return params.size ? `${path}?${params}` : path;
 }

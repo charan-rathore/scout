@@ -50,7 +50,8 @@ export function OutreachPage() {
   useEffect(() => {
     stopped.current = false; // StrictMode mounts twice in development; the first clean-up must not stop the calls
     const controller = new AbortController();
-    api.profile(controller.signal).then((p) => !controller.signal.aborted && setProfile(p), (e: Error) => setError(e.message));
+    // A request cancelled by the clean-up below rejects too (React runs effects twice in development): that is not an error to show.
+    api.profile(controller.signal).then((p) => !controller.signal.aborted && setProfile(p), (e: Error) => !controller.signal.aborted && setError(e.message));
     return () => {
       controller.abort();
       stopped.current = true;
