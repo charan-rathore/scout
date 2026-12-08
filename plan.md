@@ -579,6 +579,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
+- **Changed:** a new landing section, `BusinessCalls`, explains business search (who to reach, pick, approve what Scout says, Scout calls) with an invented call sheet and a plain note that calls are a rehearsal today. A slow "Built with" strip (`Stack`) under the hero names the services Scout really uses, instead of a "trusted by" row. New `landing-v5.css`; footer link "Business calls". Also carries commit 7da1ed7 (one hero, steady phone demo box), which PR #167 merged without.
+- **Verified:** screenshots at 1440 px and 390 px; layout shift 0 on the production build at both sizes (the dev server shows 0.008 and 0.018 from font loading in the hero, not from these sections); reduced motion turns the strip into a wrapped static list; `css-audit` unchanged from `main`; `taste-lint` 0 findings.
+- **Not verified:** nothing is live here. The call sheet is an invented example, and calls to businesses stay simulated (docs/phone.md).
+- **Next:** official press-kit marks in `/public/brand/` if the team wants logos; phone menu below 1080 px; story and receipts sections.
+
 ### 2026-12-08 · ChatGPT · PERF-01 provider deadline
 
 - Propagated lookup deadline to Maps short links and Treg fetch; 504 on timeout; no failed cache. Cancellation test and `pnpm check` verified after merging `main` (#160, #166, #167). No live performance claims.
