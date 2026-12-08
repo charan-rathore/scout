@@ -2,7 +2,7 @@
 name: Scout
 version: 1
 spec: design.md (Google Labs, alpha)
-updated: 2026-12-04
+updated: 2026-12-08
 colors:
   paper: "#FAF9F6"
   paper-2: "#F1EFEA"
@@ -60,7 +60,7 @@ Technical material (the live architecture board, per-call provider costs) lives 
 | `paper`, `paper-2`, `rule` | the page, a sunk surface, a hairline | decoration |
 | `ink`, `ink-2`, `ink-3` | text, primary action, observations; secondary; tertiary | grey text on a coloured fill |
 | `haldi` | the moment she noticed: playhead, capture pin, progress, "new" | a background wash |
-| `rani`, `rani-deep` | The Set (the story stage) and the hero's second line | small text on paper |
+| `rani`, `rani-deep` | The Set (the story stage, and the panel the hero demo sits on) | small text on paper |
 | `cream` | type and props on The Set | |
 | `indigo` | what customers said | anything Scout inferred |
 | `ochre` | what Scout inferred (patterns) | anything a customer said |
@@ -72,7 +72,8 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 
 ## Typography
 
-- Display is Newsreader at weight 500 with tight tracking. A headline is two short lines: a plain line, then an italic line in `rani` on paper (`haldi` on The Set). Never a single italic word.
+- Display is Newsreader at weight 500 with tight tracking. A headline is two short lines: a plain line in `ink`, then the same face muted (about 56% `ink` over `paper`; display size only, where 3:1 is enough) on paper; on The Set the second line is italic `haldi`. Never a single italic word.
+  <!-- 2026-12-08: the italic rani second line read as a template; the founders' reference sites (nav, headline, product panel, footer) all keep one face and mute the second half. -->
 - UI and body are Schibsted Grotesk at 16 px. Body text stops at about 65 characters.
 - Mono is for evidence only: receipts, timestamps, counts, prices in a receipt.
 - Hindi always renders in Tiro Devanagari (Mukta as fallback).
@@ -97,6 +98,9 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 
 - **Buttons:** one primary per view (ink fill on paper, cream fill on The Set). Press feedback `scale(0.97)`. `btn-lg` only for the hero and the closing.
 - **Receipt card:** front shows the claim; click flips to source, via, and when. Labelled *Illustration* or *Replay* whenever it is not live.
+- **Nav:** the logo, plain section links with no box around them, and one pill (Sign in). "See the demo" is a plain link. The nav's Sign in + demo pair stays the one two-action exception.
+- **Demo stage:** below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
+- **Footer:** the tagline and three link columns (Product, Company, Resources), a hairline, then the copyright line with the made-for badge, over a band of block-print flowers drawn in code. Only real links; no invented social accounts.
 - **Hero demo:** four steps (Say it, Scout searches, Change your mind, Get the reel), auto-advancing, paused by any touch. Empty columns say what will land in them.
 
 ## Do's and Don'ts
