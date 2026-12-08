@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+
+### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
+
+- **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
+- **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
+- **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
