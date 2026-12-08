@@ -52,7 +52,7 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
     <p>Use an anonymous receipt/reference, not a name or phone number. A blank campaign code remains unknown; record an earlier channel only if the customer tells you.</p>
     <form className="offer-record" onSubmit={e => { e.preventDefault(); add(); }}>
       <label className="offer-field">Anonymous reference<input value={ref} maxLength={24} onChange={e => setRef(e.target.value)} required /></label>
-      <label className="offer-field">Code from customer (optional)<input value={code} maxLength={15} onChange={e => setCode(e.target.value)} /></label>
+      <label className="offer-field">Code from customer (optional)<input value={code} maxLength={30} onChange={e => setCode(e.target.value)} /></label>
       <label className="offer-field">Earlier source (customer-reported)<select aria-label="Earlier source (customer-reported)" value={earlier} onChange={e => setEarlier(e.target.value as Channel | "")}><option value="">Not known</option>{channels.map(ch => <option key={ch} value={ch}>{sourceLabels[ch]}</option>)}</select></label>
       <button className="btn btn-primary" disabled={now >= c.expires}>Record inquiry</button>
     </form>
@@ -70,7 +70,8 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
       <div><strong>{money(m.contribution)}</strong><span>Contribution before fixed / campaign costs</span></div>
     </div>
     <label className="offer-field">Revenue credit model<select aria-label="Revenue credit model" value={model} onChange={e => setModel(e.target.value as Model)}><option value="last">Last recorded source</option><option value="first">First recorded source</option><option value="linear">Equal credit per recorded touch</option></select></label>
-    <dl className="offer-credit">{([...channels, "unknown"] as const).map(ch => <div key={ch}><dt>{sourceLabels[ch]}</dt><dd>{money(m.credit[ch])}</dd></div>)}</dl>
+    <dl className="offer-credit">{([...channels, "unknown"] as const).map(ch => <div key={ch}><dt>{sourceLabels[ch]}</dt><dd>{money(m.credit[ch])} · {m.funnel[ch].inquiries} {m.funnel[ch].inquiries === 1 ? "inquiry" : "inquiries"} → {m.funnel[ch].orders} {m.funnel[ch].orders === 1 ? "order" : "orders"}</dd></div>)}</dl>
+    {m.mostlyUnattributed && <p role="status">Most recorded revenue came without a code. Ask customers to quote the Ref line from the message, or this report will mostly say "Unknown".</p>}
     <p>Source codes can be forwarded. Earlier touches are self-reported. This allocates recorded revenue, not incremental sales or verified advertising exposure. Stock is a campaign cap, not live inventory.</p>
     {notice && <p role="status">{notice}</p>}
   </section>;

@@ -19,3 +19,6 @@ Offer page optionally starts one immutable campaign after exact approval. Four s
 5. Demo: actual product and price → approval → two channel variants → customer presents code → owner confirms fulfilled order → compare first/last/linear and explain missing touches. Do not promise sales or causal credit.
 
 No new infrastructure/provider calls in MEAS-01; no additional latency on onboarding or research.
+
+## Retyped codes and the channel funnel
+Customers retype codes on phones, so matching ignores case, spaces, hyphens and dash lookalikes (`abcdef123456 ig` is the reel code). A wrong campaign id or channel still fails. Each channel shows inquiries and fulfilled orders by the code the customer quoted, whatever credit model is chosen, so the owner can see which channel brings people who actually buy. When half or more of recorded revenue has no code, the page says so instead of presenting "Unknown" as a result.

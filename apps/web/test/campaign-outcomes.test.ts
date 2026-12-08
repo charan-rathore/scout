@@ -32,4 +32,28 @@ describe("manual campaign attribution", () => {
     const rows = recordInquiry(c, [], "R1", channelCode(c, "reel"), "reel", 100);
     expect(rows[0]?.earlier).toBeUndefined();
   });
+  it("accepts a code retyped on a phone: lowercase, spaces, missing hyphen or an en dash", () => {
+    for (const typed of [" abcdef123456-ig ", "ABCDEF123456 IG", "abcdef123456ig", "ABCDEF123456\u2013IG", "ABCDEF123456\u2014IG"]) {
+      expect(recordInquiry(c, [], "R1", typed, undefined, 100)[0]?.codeSource).toBe("reel");
+    }
+    expect(() => recordInquiry(c, [], "R1", "ABCDEF123456-XX", undefined, 100)).toThrow();
+    expect(() => recordInquiry(c, [], "R1", "ABCDEF12345-IG", undefined, 100)).toThrow();
+  });
+  it("fulfils a reference typed in lowercase, as recordInquiry stores it", () => {
+    const rows = recordInquiry(c, [], " ab1 ", "", undefined, 100);
+    expect(fulfill(c, rows, "ab1", 1, 200)[0]).toMatchObject({ ref: "AB1", fulfilledUnits: 1 });
+  });
+  it("shows the funnel per quoted channel and flags mostly unattributed revenue", () => {
+    let rows = recordInquiry(c, [], "A", channelCode(c, "whatsapp"), undefined, 100);
+    rows = recordInquiry(c, rows, "B", channelCode(c, "whatsapp"), undefined, 101);
+    rows = recordInquiry(c, rows, "C", "", undefined, 102);
+    rows = fulfill(c, rows, "A", 1, 200);
+    const s = summarize(c, rows, "last");
+    expect(s.funnel.whatsapp).toEqual({ inquiries: 2, orders: 1 });
+    expect(s.funnel.unknown).toEqual({ inquiries: 1, orders: 0 });
+    expect(s.mostlyUnattributed).toBe(false);
+    const u = summarize(c, fulfill(c, rows, "C", 2, 300), "last");
+    expect(u.mostlyUnattributed).toBe(true);
+    expect(summarize(c, [], "last").mostlyUnattributed).toBe(false);
+  });
 });
