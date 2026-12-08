@@ -584,6 +584,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - **Changed:** the peer sample uses the exact primary category when it gives 3 or more peers; otherwise a small India-first alias table and additional categories widen it, and the report says "related categories". A spaced PIN (`411 001`) reads as `411001`.
 - **Verified:** 3 new tests in `packages/onboarding/test/local-peers.test.ts` fail before and pass after; onboarding and web vitest pass; `pnpm typecheck` clean.
+- **Follow-up:** the reviews finding adds "more than N of M peers" and the reviews needed to reach the peer median (`standing()`, valid counts only, 3+ peers). 2 new tests; onboarding vitest 137 pass.
 
 ### 2026-12-08 · ChatGPT · GEO-01 peer benchmark
 

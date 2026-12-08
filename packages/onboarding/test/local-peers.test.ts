@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distinctListings, localPeers, peerBenchmark, pinOf } from "../src/local-peers.js";
+import { distinctListings, localPeers, peerBenchmark, pinOf, standing } from "../src/local-peers.js";
 import type { PlaceRow } from "../src/tools.js";
 const shop: PlaceRow = { title: "Owner", placeId: "owner", cid: "1", category: "Café", city: "Bengaluru", address: "HSR, Karnataka 560102, India", lat: 12.91, lng: 77.64, rating: { value: 4.4, count: 10 } };
 const row = (id: string, patch: Partial<PlaceRow> = {}): PlaceRow => ({ ...shop, title: id, placeId: id, cid: undefined, rating: { value: 4, count: 20 }, ...patch });
@@ -67,5 +67,18 @@ describe("local peer cohort", () => {
     const r = select(k, rows);
     expect(r.categoryMatch).toBe("related");
     expect(r.peers.map(p => p.p.title)).toEqual(["g1", "g2", "g3"]);
+  });
+});
+
+describe("standing among peers", () => {
+  it("counts only strictly beaten peers and the reviews needed to reach the median", () => {
+    expect(standing(25, [10, 20, 30, 40, 50])).toEqual({ beats: 2, of: 5, toMedian: 5 });
+    expect(standing(30, [10, 30, 30, 40, 50])).toEqual({ beats: 1, of: 5, toMedian: 0 });
+    expect(standing(100, [10, 20, 30])).toEqual({ beats: 3, of: 3, toMedian: 0 });
+  });
+  it("refuses a verdict on too few or invalid peers instead of treating them as zero", () => {
+    expect(standing(25, [10, 20])).toBeUndefined();
+    expect(standing(25, [10, 20, -1, NaN])).toBeUndefined();
+    expect(standing(-1, [1, 2, 3])).toBeUndefined();
   });
 });

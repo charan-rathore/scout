@@ -4,7 +4,7 @@ import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
-import { distinctListings, localPeers, peerBenchmark, matchesListing } from "./local-peers.js";
+import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
@@ -266,10 +266,12 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   notes.push(`Review count available for ${benchmark.countCoverage}/${rivals.length} peers; star ratings with reviews for ${benchmark.ratingCoverage}/${rivals.length}. At least 3 valid peers per metric; missing is not zero. This measures listing visibility and reputation, not sales.`);
   if (count !== undefined && countMedian !== undefined) {
     const position = count > countMedian ? "above" : count < countMedian ? "below" : "equal to";
+    const st = standing(count, rivals.flatMap(p => p.rating && Number.isSafeInteger(p.rating.count) && p.rating.count >= 0 ? [p.rating.count] : []));
+    const where = st ? ` More than ${st.beats} of ${st.of} peers${st.toMedian ? `; ${fmtInt(st.toMedian)} more reviews would reach the median` : ""}.` : "";
     const index = countMedian > 0 ? ` (index ${(count / countMedian * 100).toFixed(0)}; peer median = 100)` : "";
     findings.push({
       kind: "reviews",
-      text: `${shop.title} has ${fmtInt(count)} Google reviews, ${position} the sample median of ${fmtInt(countMedian)} across ${benchmark.countCoverage} peers${index}.`,
+      text: `${shop.title} has ${fmtInt(count)} Google reviews, ${position} the sample median of ${fmtInt(countMedian)} across ${benchmark.countCoverage} peers${index}.${where}`,
       spoken: `Aapke ${fmtInt(count)} Google reviews hain. ${benchmark.countCoverage} milti-julti dukaanon ka beech ka aankda ${fmtInt(countMedian)} hai.`,
       evidence: [...shopLink, ...peerEvidence],
     });

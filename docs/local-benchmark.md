@@ -15,3 +15,6 @@ No new provider requests, dependencies or contract changes. Tests and CI require
 
 ## Related categories and spaced PINs
 Google labels one kind of shop many ways. The exact primary category is used whenever it gives at least 3 peers. Only when it gives fewer, a small explicit India-first alias table (sweets/mithai/confectionery, grocery/kirana/provision, cafe, bakery, salon, pharmacy, tailor, restaurant) plus the listing's additional categories widens the sample, and the report says the sample is "related categories". Unrelated types never count. A spaced PIN (`411 001`) reads as `411001`.
+
+## Where the shop stands, and the gap to the median
+The reviews finding now also says how many sampled peers the shop has strictly more reviews than, and how many extra reviews would reach the peer median ("More than 2 of 5 peers; 5 more reviews would reach the median"). It uses only valid counts (missing is never zero), needs at least 3 peers, and ties are not counted as beaten. It is a checkable target for the owner's review ask, not a promise of rank or sales.

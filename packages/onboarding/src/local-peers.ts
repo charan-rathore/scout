@@ -110,3 +110,14 @@ export function peerBenchmark(peers: readonly Pick<PlaceRow, "rating">[]) {
     ratingMedian: ratings.length >= INDIA_PEER_POLICY.minRatedPeers ? median(ratings) : undefined,
   };
 }
+
+/**
+ * Where one shop sits among comparable peers, from valid counts only (missing is never zero). Ties are not counted as beaten.
+ * `toMedian` is the extra reviews needed to reach the peer median: a concrete, checkable target, not a promise of rank or sales.
+ */
+export function standing(own: number, peerCounts: readonly number[]) {
+  const valid = peerCounts.filter(n => Number.isSafeInteger(n) && n >= 0);
+  if (!Number.isSafeInteger(own) || own < 0 || valid.length < INDIA_PEER_POLICY.minRatedPeers) return undefined;
+  const med = median(valid);
+  return { beats: valid.filter(n => n < own).length, of: valid.length, toMedian: Math.max(0, Math.ceil(med - own)) };
+}
