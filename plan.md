@@ -584,6 +584,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** screenshots at 1440 px and 390 px; layout shift 0 on the production build at both sizes (the dev server shows 0.008 and 0.018 from font loading in the hero, not from these sections); reduced motion turns the strip into a wrapped static list; `css-audit` unchanged from `main`; `taste-lint` 0 findings.
 - **Not verified:** nothing is live here. The call sheet is an invented example, and calls to businesses stay simulated (docs/phone.md).
 - **Follow-up (logos):** the "Built with" strip now shows each service's own mark, in one ink colour, from `public/brand/stack/` (Simple Icons CC0 for nine; the icon files Treg, Sarvam, Bolna and Composio publish; Wispr Flow's existing PNG). Used only to say we use the service. Review fix: with reduced motion the list now wraps instead of being clipped.
+- **Follow-up (logo alignment):** the logo sat lower than the text because the row was baseline-aligned. Name and role now share a baseline inside `.stack-text`, and the logo is centred against that block (measured: centre offset 0 px at 1440 px and 390 px).
 - **Next:** official press-kit marks in `/public/brand/` if the team wants logos; phone menu below 1080 px; story and receipts sections.
 
 ### 2026-12-08 (04:30) · Claude (Sonnet 5.5) · Business search: keep the way back through onboarding

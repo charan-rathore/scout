@@ -29,8 +29,11 @@ function Row({ hidden = false }: { hidden?: boolean }) {
         <li key={name}>
           {/* decorative: the name sits right beside it. Fixed width and height keep the strip from shifting as marks load. */}
           <img src={`/brand/${mark}`} alt="" width={22} height={22} />
-          <b>{name}</b>
-          <span>{role}</span>
+          {/* name and role share one baseline; the logo is centred against that block */}
+          <div className="stack-text">
+            <b>{name}</b>
+            <span>{role}</span>
+          </div>
         </li>
       ))}
     </ul>
