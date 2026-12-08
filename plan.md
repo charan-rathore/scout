@@ -579,6 +579,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
+- **Changed:** a new landing section, `BusinessCalls`, explains business search (who to reach, pick, approve what Scout says, Scout calls) with an invented call sheet and a plain note that calls are a rehearsal today. A slow "Built with" strip (`Stack`) under the hero names the services Scout really uses, instead of a "trusted by" row. New `landing-v5.css`; footer link "Business calls". Also carries commit 7da1ed7 (one hero, steady phone demo box), which PR #167 merged without.
+- **Verified:** screenshots at 1440 px and 390 px; layout shift 0 on the production build at both sizes (the dev server shows 0.008 and 0.018 from font loading in the hero, not from these sections); reduced motion turns the strip into a wrapped static list; `css-audit` unchanged from `main`; `taste-lint` 0 findings.
+- **Not verified:** nothing is live here. The call sheet is an invented example, and calls to businesses stay simulated (docs/phone.md).
+- **Next:** official press-kit marks in `/public/brand/` if the team wants logos; phone menu below 1080 px; story and receipts sections.
+
 ### 2026-12-08 (04:30) · Claude (Sonnet 5.5) · Business search: keep the way back through onboarding
 - **Changed:** `/app/outreach` now survives the profile-setup redirect. `businessSetupHref()` adds `next=outreach` and `setupDestination()` returns `/app/outreach` for it (before, the user finished onboarding on `/app`). `Outreach.tsx` no longer shows "signal is aborted without reason" when the dev-mode double effect cancels its first profile request.
 - **Why:** AccountGate sends a signed-in user whose profile is not confirmed to onboarding from any `/app` page. That gate is intended; losing the destination was the bug.
@@ -598,7 +604,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Left out on purpose:** "Backed by" lines, customer-logo rows and stat numbers from the references. None of it is true for Scout. The real "Built for Bharat, Scaler × Wispr Flow" badge stands where they put theirs, and the footer has no invented social links.
 - **Verified:** production builds at 1440 and 390 px (plus 1024 and 820 for the nav); layout shift while the hero plays 0.0019 at 1440 and 0.0001 at 390 (budget 0.01); `pnpm check` 719 tests; taste-lint 0 findings; css-audit budgets unchanged (13 font sizes is `main`'s count). Before and after shots are in the session artifacts.
 - **Not verified:** Safari and Firefox, a physical phone, and a fresh-context design review (not run). The muted headline is large text at about 4:1, which meets the 3:1 rule for display size; small muted text elsewhere is the separate grey-token issue.
-- **Next, if kept:** the story and receipts sections, the app workspace, and a phone menu (links are still hidden below 1080 px). Open question for the owner: the page opens with two stacked heroes (the voice-first lookup, then "Just talk."), which none of the references do.
+- **Next, if kept:** the story and receipts sections, the app workspace, and a phone menu (links are still hidden below 1080 px). The owner then pointed out that the page opened with two stacked heroes that read as the same introduction twice (the voice-first lookup, then "Just talk." with its own pitch and a second primary button). Merged into one: the lookup stays the only headline and action; the demo moved up under it as the product shot; the second headline, pitch paragraph, "Talk to Scout" button and "See how it works" link were removed (the lookup keeps its "Prefer to talk? Start with Scout" link and the nav keeps How it works); the three proof points and the made-for badge were kept. Moving the demo up exposed an existing instability: on a phone its receipt line wrapped to a third line at "Scout searches" and pushed the page 17 px, so the strip now reserves three lines at 760 px and below. Phone layout shift: 0.0219 before, 0 after.
 
 ### 2026-12-08 (02:10) · Claude (Sonnet 5.5) · Five objective medium visual bugs
 

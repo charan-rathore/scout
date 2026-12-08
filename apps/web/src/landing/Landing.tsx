@@ -9,10 +9,13 @@ import { StoryMobile } from "./StoryMobile";
 import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
+import "../styles/landing-v5.css";
 import { BlockPrint } from "./BlockPrint";
+import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
+import { Stack } from "./Stack";
 
 export function Mark({ size = 34 }: { size?: number }) {
   return <Bird size={size} />;
@@ -100,43 +103,30 @@ export function Landing() {
       </header>
 
       <main id="main">
+        <div className="hero-badge">
+          <MadeFor compact />
+        </div>
         <WeeklyMove primary />
-        <section className="hero hero-secondary">
-          <div className="hero-copy">
-            <MadeFor compact />
-            <h2>
-              <span>Just talk.</span>
-              <em>Find your next move.</em>
-            </h2>
-            <p className="hero-sub">
-              Tell Scout what you sell, in English, हिन्दी or Hinglish. It does the scrolling for you, checking what buyers say and what other shops
-              run, and hands back a ready-to-post reel with a receipt for every claim.
-            </p>
-            <div className="hero-cta">
-              <a className="btn btn-primary btn-lg" href="/app/sign-in">
-                Talk to Scout
-              </a>
-              <a className="text-link" href="#story">
-                See how it works <span aria-hidden="true">↓</span>
-              </a>
-            </div>
-            <ul className="hero-proof" aria-label="What makes Scout different">
-              <li>
-                <b>Your language</b> in the browser or on a phone call
-              </li>
-              <li>
-                <b>Every claim sourced</b> no link, no claim
-              </li>
-              <li>
-                <b>Change your mind</b> going back is free
-              </li>
-            </ul>
-          </div>
+        {/* One hero: the lookup above is the headline and the action. The demo is its product shot, not a second introduction. */}
+        <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
           <div className="hero-stage">
             <HeroDemo />
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
           </div>
+          <ul className="hero-proof" aria-label="What makes Scout different">
+            <li>
+              <b>Your language</b> in the browser or on a phone call
+            </li>
+            <li>
+              <b>Every claim sourced</b> no link, no claim
+            </li>
+            <li>
+              <b>Change your mind</b> going back is free
+            </li>
+          </ul>
         </section>
+
+        <Stack />
 
         <Sayings />
 
@@ -188,6 +178,8 @@ export function Landing() {
           </div>
         </section>
 
+        <BusinessCalls />
+
         <WhoFor />
         <Roadmap />
         <Team />
@@ -223,6 +215,7 @@ export function Landing() {
           <nav className="foot-col" aria-labelledby="foot-product">
             <h2 id="foot-product">Product</h2>
             <a href="#story">How it works</a>
+            <a href="#business-calls">Business calls</a>
             <a href="#impact">Who it's for</a>
             <a href="#under-the-hood">Under the hood</a>
             <a href="#roadmap">Roadmap</a>
