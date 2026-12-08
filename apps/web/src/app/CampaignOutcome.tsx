@@ -1,19 +1,27 @@
-import { useState } from "react";
-import { channelCode, channels, fulfill, makeCampaign, recordInquiry, sourceLabels, summarize, taggedMessage, type Campaign, type Channel, type Inquiry, type Model } from "../lib/campaign-outcomes";
+import { useEffect, useState } from "react";
+import { channelCode, channels, fulfill, makeCampaign, recordInquiry, restoreCampaign, serializeCampaign, storageKey, sourceLabels, summarize, taggedMessage, type Campaign, type Channel, type Inquiry, type Model } from "../lib/campaign-outcomes";
 import { offerShareLink } from "../lib/price-offer";
 import { copyLink } from "../lib/share";
 
 const money = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** Deliberately session-only: no customer identifiers, webhooks, analytics SDK or persistence. */
+/** Owner-typed records kept on this device only (localStorage): no customer identifiers, webhooks or analytics SDK. */
 export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean; snapshot?: Omit<Campaign, "code">; now: number }) {
-  const [campaign, setCampaign] = useState<Campaign>();
-  const [rows, setRows] = useState<Inquiry[]>([]);
+  const saved = () => { try { return restoreCampaign(localStorage.getItem(storageKey), Date.now()); } catch { return undefined; } };
+  const [campaign, setCampaign] = useState<Campaign | undefined>(() => saved()?.campaign);
+  const [rows, setRows] = useState<Inquiry[]>(() => saved()?.rows ?? []);
   const [ref, setRef] = useState("");
   const [code, setCode] = useState("");
   const [earlier, setEarlier] = useState<Channel | "">("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [model, setModel] = useState<Model>("last");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    try { if (campaign) localStorage.setItem(storageKey, serializeCampaign(campaign, rows)); } catch { /* storage can be disabled; records then live for this tab only */ }
+  }, [campaign, rows]);
+  function clearAll() {
+    try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
+    setCampaign(undefined); setRows([]); setNotice("");
+  }
   function start() {
     if (!approved || !snapshot || Date.now() >= snapshot.shareUntil || campaign) return;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -38,7 +46,7 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
   }
   return <section className="offer-campaign" aria-label="Campaign measurement">
     <h2>Your campaign · {c.code}</h2>
-    <p>Manual owner records in this tab only. Reloading or leaving loses them. No automatic reply tracking or delivery confirmation.</p>
+    <p>Manual owner records, saved on this device only so a week-long offer survives reloads (cleared a week after it ends). No automatic reply tracking or delivery confirmation.</p>
     <p>{money(c.price)} per unit · {c.stock} campaign units</p>
     {!share && <p role="status">Sharing paused: offer changed, approval removed or comparison expired. Existing records still refer to the original offer.</p>}
     <div className="offer-codes">
@@ -74,5 +82,6 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
     {m.mostlyUnattributed && <p role="status">Most recorded revenue came without a code. Ask customers to quote the Ref line from the message, or this report will mostly say "Unknown".</p>}
     <p>Source codes can be forwarded. Earlier touches are self-reported. This allocates recorded revenue, not incremental sales or verified advertising exposure. Stock is a campaign cap, not live inventory.</p>
     {notice && <p role="status">{notice}</p>}
+    <button type="button" className="btn btn-quiet" onClick={() => { if (window.confirm("Delete this campaign and its records from this device?")) clearAll(); }}>Delete campaign records</button>
   </section>;
 }

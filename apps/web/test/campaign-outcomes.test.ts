@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { channelCode, fulfill, makeCampaign, recordInquiry, summarize, taggedMessage } from "../src/lib/campaign-outcomes";
+import { channelCode, fulfill, makeCampaign, recordInquiry, restoreCampaign, serializeCampaign, summarize, taggedMessage, keepAfterExpiry } from "../src/lib/campaign-outcomes";
 const c = makeCampaign({ message: "Paneer ₹190", price: 19001, contribution: 1501, stock: 3, expires: 1000, shareUntil: 900 }, "ABCDEF123456");
 describe("manual campaign attribution", () => {
   it("does not count a code or inquiry as an order; preserves unknown source", () => {
@@ -55,5 +55,25 @@ describe("manual campaign attribution", () => {
     const u = summarize(c, fulfill(c, rows, "C", 2, 300), "last");
     expect(u.mostlyUnattributed).toBe(true);
     expect(summarize(c, [], "last").mostlyUnattributed).toBe(false);
+  });
+});
+
+describe("week-long persistence", () => {
+  const rows = fulfill(c, recordInquiry(c, [], "R1", channelCode(c, "reel"), "status", 100), "R1", 2, 200);
+  it("round-trips a campaign and its records exactly", () => {
+    expect(restoreCampaign(serializeCampaign(c, rows), 500)).toEqual({ campaign: c, rows });
+  });
+  it("keeps records for a week after the offer ends, then drops them", () => {
+    expect(restoreCampaign(serializeCampaign(c, rows), c.expires + keepAfterExpiry)).toBeDefined();
+    expect(restoreCampaign(serializeCampaign(c, rows), c.expires + keepAfterExpiry + 1)).toBeUndefined();
+  });
+  it("rejects corrupt or tampered storage instead of inventing revenue", () => {
+    expect(restoreCampaign(null, 500)).toBeUndefined();
+    expect(restoreCampaign("{nope", 500)).toBeUndefined();
+    const bad = (f: (d: any) => void) => { const d = JSON.parse(serializeCampaign(c, rows)); f(d); return restoreCampaign(JSON.stringify(d), 500); };
+    expect(bad(d => { d.rows[0].fulfilledUnits = 99; })).toBeUndefined();
+    expect(bad(d => { d.rows[0].codeSource = "tv"; })).toBeUndefined();
+    expect(bad(d => { d.rows.push(d.rows[0]); })).toBeUndefined();
+    expect(bad(d => { d.campaign.code = "zz"; })).toBeUndefined();
   });
 });

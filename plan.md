@@ -585,6 +585,8 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
 - **Verified:** 3 new tests in `apps/web/test/campaign-outcomes.test.ts` fail before and pass after; web and onboarding vitest pass; `pnpm typecheck` clean.
 
+- Follow-up: campaign + records persist in localStorage (validated on restore, dropped 7 days after expiry, delete button), so week-long offers survive reloads. 3 new tests.
+
 ### 2026-12-08 · ChatGPT · MEAS-01 local campaign measurement
 
 - Added optional campaign snapshot, source codes, tagged copy, manual inquiry/fulfillment and transparent first/last/linear allocation to existing offer page. No extra provider calls, storage, identity stitching or external writes. Tests authored for unknown, duplicate, expiry, capacity and exact revenue conservation; CI pending. See docs/measurement.md. Durable events and live pilot are separate gates. Added synthetic desktop/mobile browser coverage for approval, source code, inquiry vs order, linear credit, and paused sharing after edit. First browser run found an inaccessible exact select label; added explicit accessible names rather than weakening coverage. Treg provider-specific catalog schemas verified; no account calls.

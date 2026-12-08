@@ -60,3 +60,34 @@ export function summarize(c: Campaign, rows: readonly Inquiry[], model: Model) {
   }
   return { inquiries: rows.length, orders, units, revenue, contribution, credit, funnel, mostlyUnattributed: revenue > 0 && credit.unknown * 2 >= revenue };
 }
+
+/** A week-long offer outlives a tab. Records stay on this device only (anonymous refs, no names or phones) and are dropped a week after the offer ends. */
+export const storageKey = "scout.campaign.v1";
+export const keepAfterExpiry = 7 * 24 * 60 * 60 * 1000;
+export const serializeCampaign = (campaign: Campaign, rows: readonly Inquiry[]) => JSON.stringify({ v: 1, campaign, rows });
+/** Returns undefined for anything stale, tampered or malformed: a bad blob must never crash the page or invent revenue. */
+export function restoreCampaign(raw: string | null, now: number): { campaign: Campaign; rows: Inquiry[] } | undefined {
+  if (!raw) return undefined;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || data.v !== 1 || !Array.isArray(data.rows)) return undefined;
+    const { code, ...rest } = data.campaign ?? {};
+    const campaign = makeCampaign(rest, code);
+    if (!Number.isFinite(now) || now > campaign.expires + keepAfterExpiry) return undefined;
+    const rows: Inquiry[] = [];
+    let sold = 0;
+    for (const r of data.rows) {
+      if (!r || typeof r.ref !== "string" || !/^[A-Z0-9-]{1,24}$/.test(r.ref) || rows.some(x => x.ref === r.ref)) return undefined;
+      if (r.codeSource !== "unknown" && !channels.includes(r.codeSource)) return undefined;
+      if (r.earlier !== undefined && !channels.includes(r.earlier)) return undefined;
+      if (!Number.isFinite(r.at)) return undefined;
+      if (r.fulfilledUnits !== undefined) {
+        if (!Number.isSafeInteger(r.fulfilledUnits) || r.fulfilledUnits < 1 || !Number.isFinite(r.fulfilledAt)) return undefined;
+        sold += r.fulfilledUnits;
+      }
+      rows.push({ ref: r.ref, at: r.at, codeSource: r.codeSource, ...(r.earlier ? { earlier: r.earlier } : {}), ...(r.fulfilledUnits !== undefined ? { fulfilledUnits: r.fulfilledUnits, fulfilledAt: r.fulfilledAt } : {}) });
+    }
+    if (sold > campaign.stock) return undefined;
+    return { campaign, rows };
+  } catch { return undefined; }
+}
