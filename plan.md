@@ -579,6 +579,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · The investigation page is a sentence
+
+- **Changed:** the empty investigation is the mic and one large sentence. The language pill, the "Tap and speak" caption, and the how-to paragraph are gone. हिन्दी and English are words, the current one underlined. The field is a hairline on the paper. After a search, what she said is that same sentence, and Open storyboard is a link.
+- **Verified:** Chrome at 1440 and 390, empty and after a replay run. No console errors. taste-lint 0 new findings. Typecheck clean.
+- **Looked at:** public posts from @uisabor, @kail_designs, @yasirahmadnoori, @athrix_codes, @ethanm876, @jose_ub_, @vullnetademaj, @damngruz. Took the scale and the quiet, left their palettes and landing-page chrome.
+
 ### 2026-12-08 · Grok · Search budget control leaves the composer
 
 - **Changed:** the "Search budget / up to 4" select is gone from the investigation composer. A new instruction still asks for four searches, the previous default. The server cap is unchanged. The receipt still says how many of those searches ran.

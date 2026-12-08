@@ -991,32 +991,15 @@ export function Workspace() {
                 }
               }}
             >
-              <div className="seg" role="group" aria-label="Speech language">
-                {VOICE_LANGS.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    className={voiceLang === l.code ? "is-on" : ""}
-                    aria-pressed={voiceLang === l.code}
-                    title={l.hint}
-                    onClick={() => pickLang(l.code)}
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
               {micControl(true)}
-              <p className="voice-status" role="status">
-                {micStatus}
-              </p>
+              {micStatus !== "Tap and speak" && (
+                <p className="voice-status" role="status">
+                  {micStatus}
+                </p>
+              )}
               <h2 className={text.trim() ? "is-said" : ""} lang={/[\u0900-\u097F]/.test(text) ? "hi" : undefined}>
                 {text.trim() || "What caught your attention?"}
               </h2>
-              {!text.trim() && (
-                <p className="voice-lede">
-                  Tap the mic and say it, in Hindi, English or Hinglish. Type it below if you would rather.
-                </p>
-              )}
               {!micOk && (
                 <p className="voice-note" role="status">
                   Voice input needs Chrome or Edge. You can still type below, or dictate with Wispr Flow.
@@ -1029,7 +1012,6 @@ export function Workspace() {
               )}
               {!text.trim() && !voice.listening && (
                 <div className="voice-tries">
-                  <span>Try saying</span>
                   {SPOKEN_TRIES.map((q) => (
                     <button
                       key={q.label}
@@ -1045,6 +1027,20 @@ export function Workspace() {
                   ))}
                 </div>
               )}
+              <div className="seg" role="group" aria-label="Speech language">
+                {VOICE_LANGS.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    className={voiceLang === l.code ? "is-on" : ""}
+                    aria-pressed={voiceLang === l.code}
+                    title={l.hint}
+                    onClick={() => pickLang(l.code)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
             </section>
           )}
 
@@ -1054,8 +1050,8 @@ export function Workspace() {
                 {heard &&
                   heard.id === view.investigation.id &&
                   heard.rev === view.revision.number && (
-                    <p className="heard-said">
-                      <span>I heard</span> “{heard.text}”
+                    <p className="heard-said" lang={/[\u0900-\u097F]/.test(heard.text) ? "hi" : undefined}>
+                      {heard.text}
                     </p>
                   )}
                 <ul
@@ -1131,10 +1127,7 @@ export function Workspace() {
 
               {research && !running && view.run?.status !== "queued" && (
                 <div className="storyboard-next">
-                  <a
-                    className={workspace ? "btn btn-primary" : "btn btn-quiet"}
-                    href={workflowHref("/app/storyboard", research)}
-                  >
+                  <a className="text-link" href={workflowHref("/app/storyboard", research)}>
                     Open storyboard
                   </a>
                 </div>
