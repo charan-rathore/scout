@@ -155,6 +155,11 @@
   color: var(--rani);
   opacity: 1;
 }
+/* rani on the dark rani bar disappears; cream matches the rest of the bar */
+.nav.is-dark .sound-toggle,
+.nav.is-dark .sound-toggle[aria-pressed="true"] {
+  color: var(--cream);
+}
 @media (max-width: 1080px) {
   .nav-links {
     display: none;
@@ -300,6 +305,14 @@
   color: var(--ink);
   letter-spacing: -0.01em;
   white-space: nowrap;
+}
+/* the badge is wider than a 390 px screen (426 px): let it wrap inside the screen instead of being clipped */
+.madefor {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.madefor-marks {
+  flex-wrap: wrap;
 }
 @media (max-width: 420px) {
   .madefor-marks img {
@@ -2869,8 +2882,12 @@
   gap: 32px 64px;
   align-items: start;
 }
-@media (max-width: 860px) { .faq2 { grid-template-columns: 1fr; } }
 .faq2-side { position: sticky; top: 110px; display: grid; gap: 16px; justify-items: start; }
+/* in one column the heading would stick on top of the questions */
+@media (max-width: 860px) {
+  .faq2 { grid-template-columns: 1fr; }
+  .faq2-side { position: static; }
+}
 .faq2-side p { color: var(--ink-2); max-width: 34ch; }
 .faq2-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .faq2-list li { border-bottom: 1px solid var(--rule); }
@@ -4093,6 +4110,10 @@
 }
 .closing-cta {
   justify-content: center;
+}
+/* ink on the rani stage is 3.65:1; cream is 4.71:1 */
+.closing .text-link {
+  color: var(--cream);
 }
 .closing .btn-primary {
   background: var(--cream);

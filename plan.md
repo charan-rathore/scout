@@ -231,7 +231,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | MOVE-02 | P0 | Route "iss hafte kya promote karu?" spoken in the app (intent) to the weekly move, then straight into the storyboard | Codex | MOVE-01 | review (PR #153: landing to reel wired; replay only, not on a phone or live) | Merged in #127, #133 and #134 (contracts 0.11.0, 0.13.0, 0.14.0: `StoryboardInput.fromMove`). The workspace now shows the move's spoken line instead of opening its record. The workspace action opens the saved move revision and sends `fromMove`. The landing "Make this reel" now goes through sign-in and the profile step; the workspace asks the move once (`move=1`, removed from the address so a reload doesn't ask again) and the storyboard page writes the reel by itself; run in Chrome at 390 and 1440 px on replay, not on a phone or live. Compiler intent with a rules fallback; the storyboard's first line is `move.promote.hook`; Rewind keeps the move as a revision |
 | LOOP-01 | P1 | "On you" list from the shop's WhatsApp: order, question, complaint; "N people asked for X → tell them when it arrives" | | | todo (not for the finale; its WhatsApp source, WA-02, was dropped 6 Dec) | Only if WhatsApp comes back (evidence doc §5) |
 | FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
-| PERF-01 | P0 | Enforce shared 10-second provider deadline for shop lookup; retryable timeout, no failed cache | ChatGPT | ENTRY-01 | review | Cancellation test and full CI; live p95 target under 3 seconds, unmeasured. See docs/lookup-latency.md. |
+| PERF-01 | P0 | Enforce shared 10-second provider deadline for shop lookup; retryable timeout, no failed cache | ChatGPT | ENTRY-01 | done (PR #165) | Cancellation test and full CI; live p95 target under 3 seconds, unmeasured. See docs/lookup-latency.md. |
 | ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | done | Merged #162; CI passed; needs mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
 | PRICE-01 | P0 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | done (merged #163; manual WhatsApp handoff, no live send; CI passed) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
@@ -581,11 +581,32 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-08 · ChatGPT · PERF-01 provider deadline
 
-- Propagated lookup deadline to Maps short links and Treg fetch; 504 on timeout; no failed cache. Cancellation test authored, CI pending. No live performance claims.
-
-
-
+- Propagated lookup deadline to Maps short links and Treg fetch; 504 on timeout; no failed cache. Cancellation test and `pnpm check` verified after merging `main` (#160, #166, #167). No live performance claims.
 - ENTRY-01 #162 and PRICE-01 #163 merged after all four CI jobs and hygiene passed; production deployment and real microphone/WhatsApp still unverified.
+
+### 2026-12-08 (03:20) · Claude (Sonnet 5.5) · Landing revamp 1: nav, headline, demo panel, footer
+
+- **Why:** the owner shared eleven reference sites (YC-style product pages and illustrated footers) and asked for the landing page to follow their patterns instead of components that read as AI-made. This is the first slice; the app workspace and the other sections are later PRs.
+- **Changed:** a new `styles/landing-v4.css` (loaded after `landing.css` and `voice-first.css`, so nothing old was edited): plain nav links with Sign in as the one pill; headline second half muted instead of italic rani; the second hero centred, with the demo window on a rani panel under the call to action; a footer of Product, Company and Resources columns, a hairline, the copyright line with the made-for badge, and a block-print flower band (`BlockPrint.tsx`, drawn in SVG, no asset). `DESIGN.md` changed on purpose: headline rule, rani use, and new Nav, Demo stage and Footer entries. Stacked on #166.
+- **Left out on purpose:** "Backed by" lines, customer-logo rows and stat numbers from the references. None of it is true for Scout. The real "Built for Bharat, Scaler × Wispr Flow" badge stands where they put theirs, and the footer has no invented social links.
+- **Verified:** production builds at 1440 and 390 px (plus 1024 and 820 for the nav); layout shift while the hero plays 0.0019 at 1440 and 0.0001 at 390 (budget 0.01); `pnpm check` 719 tests; taste-lint 0 findings; css-audit budgets unchanged (13 font sizes is `main`'s count). Before and after shots are in the session artifacts.
+- **Not verified:** Safari and Firefox, a physical phone, and a fresh-context design review (not run). The muted headline is large text at about 4:1, which meets the 3:1 rule for display size; small muted text elsewhere is the separate grey-token issue.
+- **Next, if kept:** the story and receipts sections, the app workspace, and a phone menu (links are still hidden below 1080 px). Open question for the owner: the page opens with two stacked heroes (the voice-first lookup, then "Just talk."), which none of the references do.
+
+### 2026-12-08 (02:10) · Claude (Sonnet 5.5) · Five objective medium visual bugs
+
+- **Changed:** (1) the new-research column may shrink (`minmax(0, 1fr)`), so a long unbroken word in the capture title no longer widens the whole page; (2) the closing "Try the research demo" link is cream on the rani stage; (3) the sound button is cream on the dark story bar; (4) the "Made for" badge wraps inside the screen; (5) an empty column says nothing matched and suggests a wider search. Stacked on PR #160.
+- **Verified:** on production builds against the local replay API. (1) a 120-character word in the ask box: page width 1,211 px before, 390 px after; (2) link colour rgb(20,20,20) to rgb(255,246,234); (3) rani on the dark bar measured about 1.9:1, now cream; (4) the badge's right edge 444 px on a 390 px screen before, 372 px after, with "Wispr Flow" visible; (5) the message appears in the empty column. `pnpm check` (704 tests), taste-lint 0 findings, css-audit budgets unchanged.
+- **Not verified:** (5) used a response with the ads removed (replay data never leaves a column empty), so it is a stand-in, not a real empty search. The original "cards touch the right edge" report did not reproduce on an empty new-research screen; it did with a long unbroken string.
+- **Not done:** the other four medium issues (muted-grey contrast token, story speech bubbles, phone workspace navigation, phone landing menu) are design changes and wait for the revamp.
+
+### 2026-12-08 (00:50) · Claude (Opus 5.5) · Fix the five high-priority visual issues
+
+- **Changed:** (1) storyboard stills keep their ratio (`height: auto`, `workflow.css`); (2) the FAQ intro stops being sticky once it stacks, at 860 px and below (`landing.css`); (3) the phone prompt box grows with its text (`field-sizing: content`, a two-line floor) and drops the keyboard hint on small and touch screens, so the budget and the button share one row (`app.css`); (4) the desktop details panel is sticky under the top bar, scrolls inside, and returns to its heading on each new card, using the bar's measured height because it wraps between 981 and 1280 px (`app.css`, `Workspace.tsx`); (5) "Go back to the original" (and "restore/revert to the original") restores revision 1, and when Scout does have to ask which version, it offers up to four "Restore revision N" buttons that restore on one tap (`rules.ts`, `lib/clarify-option.ts`). The "Go back to the original" chip is hidden on revision 1.
+- **Correction to the QA entry below:** issue 5 is not only offline. A restore must be heard by the rules even when a model proposes one, so the hosted AI path asked too. The new model-stub test fails on the old rules.
+- **Verified:** six new compiler tests plus one intent case fail on `75e6197` and pass now; `pnpm check` (704 tests) and `pnpm demo:replay` pass; taste-lint 0 findings; css-audit budgets unchanged (119 colour literals, 12 font sizes, 18 radii). Before and after at 1440 and 390 px on production builds: stills 240 × 1280 → 240 × 427 (page 9,200 → 5,359 px); FAQ gap −211 → +32 px at 390; prompt row 129 → 42 px at 390 with the text fitting; panel heading y −603 → 85 at 1440. The restore flow ran in a browser on the local replay API (chip, then a vague phrase, then a button). The screenshots are in the session artifacts, not the repo.
+- **Not verified:** Safari and Firefox (`field-sizing` falls back to the two-line floor), a physical phone, the hosted site (still on contracts 0.12.0), and the phone-call channel reading the new options aloud (covered by the existing `phone.ts` path, no call placed).
+- **Next:** the nine medium and nine low issues from the QA entry.
 
 ### 2026-12-08 · ChatGPT · PRICE-01 manual offer draft
 
@@ -621,6 +642,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - **Changed:** `slug()` in `packages/exports` now keeps letters, numbers and combining marks in any script. Before, a Hindi title became `untitled`, so two investigations wrote to the same vault note.
 - **Verified:** new test in `packages/exports/test/exports.test.ts` fails before and passes after; `pnpm typecheck` clean; full vitest 694 pass in 3 shards.
+
+### 2026-12-07 (night, 23:45) · Claude (Opus 5.5) · Visual QA of the live site and main
+
+- **Checked:** every public page and the app screens at 1440 and 390 px, on https://scout-cloud.vercel.app (public pages and read-only demo) and on a production build of `75e6197` in keyless replay with AI off. 23 issues: 5 high, 9 medium, 9 low. The report with screenshots is in the session artifacts, not the repo.
+- **High:** storyboard stills render 240 × 1280 (`workflow.css:412` needs `height: auto`); the sticky FAQ intro covers the first answer on phones (`landing.css:2873`); the phone prompt box crops its text and squeezes the "Scout is listening" pill; desktop source details open above the visible area (`app.css:703`); the suggested "Go back to the original" asks which version instead of restoring (`rules.ts:223`, offline rules).
+- **Not changed:** no code. CSS fixes for the stills, the FAQ, the new-research right margin, the hero margin and the "Confirmed" badge were tried by injecting them in Chrome and worked.
+- **Not checked:** signed-in Google accounts, real mic, real calls, Safari, physical phones. Feed and business pages were viewed with stand-in reels.
 
 ### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
 
