@@ -4,6 +4,7 @@ import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
+import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
@@ -26,18 +27,10 @@ export interface StreetReportOptions {
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
-const samePlace = (a: PlaceRow, b: PlaceRow) =>
-  Boolean((a.placeId && a.placeId === b.placeId) || (a.cid && a.cid === b.cid) || (!a.placeId && !a.cid && norm(a.title) === norm(b.title)));
 const mapsUrlOf = (p: PlaceRow) =>
   p.placeId ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.title)}&query_place_id=${encodeURIComponent(p.placeId)}` : p.cid ? `https://maps.google.com/?cid=${p.cid}` : undefined;
 const adsLibraryUrl = (name: string) =>
   `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=${encodeURIComponent(name)}&search_type=keyword_unordered`;
-const median = (xs: number[]) => {
-  if (!xs.length) return undefined;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
 const fmtInt = (n: number) => n.toLocaleString("en-IN");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
@@ -171,7 +164,7 @@ const toStreetPlace = (p: PlaceRow, rank?: number): StreetPlace => ({
 });
 
 /** An advertiser is this business only if its page name matches the listing's name (an ad search by name also finds other pages). */
-const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => nameMatches(title, a.pageName));
+const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => norm(title) === norm(a.pageName));
 
 /** Identity only: no reviews, rivals, ads or model calls before the owner confirms. */
 export async function lookupStreetShop(o: Pick<StreetReportOptions, "query" | "tools" | "fetchImpl" | "signal">) {
@@ -207,24 +200,19 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     notes.push("The shop's reviews could not be read this time, so there are no customer phrases.");
   }
 
-  const seen = new Set<string>();
-  const street = streetR.value.places.filter((p) => {
-    const k = placeKey(p);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-  const shopIndex = street.findIndex((p) => samePlace(p, shop));
-  const shopRank = shopIndex >= 0 ? shopIndex + 1 : undefined;
-  const rivalsRaw = street
-    .map((p, i) => ({ p, rank: i + 1 }))
-    .filter(({ p }) => !samePlace(p, shop))
-    .slice(0, maxRivals);
-
-  // Live Meta ads: the shop and its nearest rivals, one search each.
+  const street = distinctListings(streetR.value.places);
+  const shopRank = street.find(row => matchesListing(row, shop))?.rank;
+  const cohort = localPeers(shop, street, maxRivals);
+  const rivalsRaw = cohort.peers;
+  notes.push(cohort.scope && shop.category
+    ? `Peer sample: ${rivalsRaw.length} of ${cohort.eligible} eligible returned listings, ${cohort.categoryMatch === "related" ? `in categories related to "${shop.category}" (the exact label had too few peers)` : `matching primary category "${shop.category}"`} and ${cohort.scope}. Not a census, market share or customer catchment.`
+    : "Peer benchmark unavailable: listing needs a stable ID, primary category, and PIN or city with valid coordinates.");
+  // A name match is not proof of outlet-level ad targeting. Skip ambiguous names.
+  const nameCounts = new Map<string, number>();
+  for (const { p } of street) nameCounts.set(norm(p.title), (nameCounts.get(norm(p.title)) ?? 0) + 1);
   const adState = new Map<string, { runs: boolean; count: number }>();
   if (o.tools.adsSearch && adsChecks > 0) {
-    const toCheck = [shop, ...rivalsRaw.slice(0, adsChecks).map(({ p }) => p)];
+    const toCheck = [shop, ...rivalsRaw.slice(0, adsChecks).map(({ p }) => p)].filter(p => (nameCounts.get(norm(p.title)) ?? 0) <= 1);
     const results = await Promise.allSettled(toCheck.map((p) => o.tools.adsSearch!(p.title)));
     results.forEach((r, i) => {
       if (r.status !== "fulfilled") return;
@@ -233,7 +221,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
       adState.set(placeKey(toCheck[i]!), { runs: mine.length > 0, count: mine.length });
     });
     const checked = adState.size - (adState.has(placeKey(shop)) ? 1 : 0);
-    notes.push(`Meta ads were checked for the shop and its ${checked} nearest rivals, by name, in India's Ad Library.`);
+    notes.push(`Meta Ad Library name searches succeeded for ${checked} of ${rivalsRaw.length} sampled peers; ambiguous or failed checks are unknown. A matching page does not prove outlet targeting or local ad cost.`);
   } else {
     notes.push("Meta ads were not checked in this run.");
   }
@@ -243,7 +231,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   };
   const shopOut = withAds(shop, shopRank);
   const rivals = rivalsRaw.map(({ p, rank }) => withAds(p, rank));
-  notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees.`);
+  notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
   const phrases = customerPhrases(reviews);
   const findings: StreetFinding[] = [];
@@ -254,55 +242,46 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   if (shopRank) {
     findings.push({
       kind: "rank",
-      text: `${shop.title} is #${shopRank} of ${street.length} on Google Maps for "${search}".`,
+      text: `${shop.title} is #${shopRank} of ${streetR.value.places.length} returned Google Maps results for "${search}".`,
       spoken: shopRank <= 3
         ? `Google Maps pe "${search}" search karo toh aap ${shopRank} number pe aate ho. Achhi jagah hai, isko bachana hai.`
         : `Google Maps pe "${search}" search karo toh aap ${shopRank} number pe aate ho. Upar ${shopRank - 1} dukaanein hain.`,
       evidence: [searchLink],
     });
-  } else {
+  } else if ((shop.placeId || shop.cid) && streetR.value.places.length) {
     findings.push({
       kind: "rank",
-      text: `${shop.title} is not in the first ${street.length} Google Maps results for "${search}".`,
-      spoken: `Google Maps pe "${search}" search karo toh pehli ${street.length} dukaanon mein aapka naam nahi aata.`,
+      text: `No exact listing ID match for ${shop.title} in the ${streetR.value.places.length} returned Google Maps results for "${search}".`,
+      spoken: `Is search mein aapki dukaan ka exact listing ID nahi mila.`,
       evidence: [searchLink],
     });
   }
 
-  // 2. Reviews: the street's leader by count, against the shop.
-  const shopCount = shop.rating?.count ?? 0;
-  const leader = rivalsRaw.map(({ p }) => p).filter((p) => p.rating).sort((a, b) => b.rating!.count - a.rating!.count)[0];
-  if (leader?.rating && leader.rating.count > shopCount) {
-    const times = shopCount > 0 ? leader.rating.count / shopCount : undefined;
+  // Comparable sample, not the most famous outlier or unknown values treated as zero.
+  const benchmark = peerBenchmark(rivals);
+  const count = shop.rating && Number.isSafeInteger(shop.rating.count) && shop.rating.count >= 0 ? shop.rating.count : undefined;
+  const countMedian = benchmark.reviewMedian;
+  const ratingMedian = benchmark.ratingMedian;
+  const peerEvidence = [searchLink, ...rivals.filter(p => p.rating).flatMap(p => p.mapsUrl ? [{ label: p.title, url: p.mapsUrl }] : [])];
+  notes.push(`Review count available for ${benchmark.countCoverage}/${rivals.length} peers; star ratings with reviews for ${benchmark.ratingCoverage}/${rivals.length}. At least 3 valid peers per metric; missing is not zero. This measures listing visibility and reputation, not sales.`);
+  if (count !== undefined && countMedian !== undefined) {
+    const position = count > countMedian ? "above" : count < countMedian ? "below" : "equal to";
+    const st = standing(count, rivals.flatMap(p => p.rating && Number.isSafeInteger(p.rating.count) && p.rating.count >= 0 ? [p.rating.count] : []));
+    const where = st ? ` More than ${st.beats} of ${st.of} peers${st.toMedian ? `; ${fmtInt(st.toMedian)} more reviews would reach the median` : ""}.` : "";
+    const index = countMedian > 0 ? ` (index ${(count / countMedian * 100).toFixed(0)}; peer median = 100)` : "";
     findings.push({
       kind: "reviews",
-      text: times && times >= 1.5
-        ? `${leader.title} has ${fmtInt(leader.rating.count)} Google reviews, ${times.toFixed(1)} times the shop's ${fmtInt(shopCount)}.`
-        : `${leader.title} has ${fmtInt(leader.rating.count)} Google reviews; the shop has ${fmtInt(shopCount)}.`,
-      spoken: `Sabse zyada reviews ${leader.title} ke paas hain: ${fmtInt(leader.rating.count)}. Aapke ${fmtInt(shopCount)} hain.`,
-      evidence: [{ label: `${leader.title} on Google Maps`, ...(mapsUrlOf(leader) ? { url: mapsUrlOf(leader) } : {}) }, ...shopLink],
-    });
-  } else if (shopCount > 0 && rivalsRaw.length) {
-    findings.push({
-      kind: "reviews",
-      text: `${shop.title} has more Google reviews (${fmtInt(shopCount)}) than any of its ${rivalsRaw.length} nearest rivals.`,
-      spoken: `Aas-paas ki ${rivalsRaw.length} dukaanon mein sabse zyada reviews aapke hain: ${fmtInt(shopCount)}.`,
-      evidence: [...shopLink, searchLink],
+      text: `${shop.title} has ${fmtInt(count)} Google reviews, ${position} the sample median of ${fmtInt(countMedian)} across ${benchmark.countCoverage} peers${index}.${where}`,
+      spoken: `Aapke ${fmtInt(count)} Google reviews hain. ${benchmark.countCoverage} milti-julti dukaanon ka beech ka aankda ${fmtInt(countMedian)} hai.`,
+      evidence: [...shopLink, ...peerEvidence],
     });
   }
-
-  // 3. Rating against the street's median.
-  const rivalRatings = rivalsRaw.map(({ p }) => p.rating?.value).filter((v): v is number => typeof v === "number");
-  const med = median(rivalRatings);
-  if (shop.rating && med !== undefined && Math.abs(shop.rating.value - med) >= 0.2) {
-    const above = shop.rating.value > med;
+  if (shop.rating && count !== undefined && count > 0 && shop.rating.value >= 1 && shop.rating.value <= 5 && ratingMedian !== undefined) {
     findings.push({
       kind: "rating",
-      text: `Rated ${shop.rating.value.toFixed(1)}, against a street median of ${med.toFixed(1)} over ${rivalRatings.length} rivals.`,
-      spoken: above
-        ? `Aapki rating ${shop.rating.value.toFixed(1)} hai, gali ki ${med.toFixed(1)} se upar. Yeh reel mein dikhana chahiye.`
-        : `Aapki rating ${shop.rating.value.toFixed(1)} hai, gali ki ${med.toFixed(1)} se neeche. Pehle wajah samajhni padegi.`,
-      evidence: [...shopLink, searchLink],
+      text: `Rated ${shop.rating.value.toFixed(1)}; sample median ${ratingMedian.toFixed(1)} across ${benchmark.ratingCoverage} peers with reviews.`,
+      spoken: `Aapki rating ${shop.rating.value.toFixed(1)} hai. Milti-julti dukaanon ka beech ka aankda ${ratingMedian.toFixed(1)} hai.`,
+      evidence: [...shopLink, ...peerEvidence],
     });
   }
 
@@ -313,12 +292,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     const shopAds = shopOut.runsMetaAds;
     findings.push({
       kind: "ads",
-      text: advertisers.length
-        ? `${advertisers.length} of the ${checkedRivals.length} nearest rivals run Meta ads (${advertisers.map((a) => a.title).join(", ")})${shopAds ? "; so does the shop" : "; the shop runs none"}.`
-        : `None of the ${checkedRivals.length} nearest rivals runs Meta ads${shopAds ? ", but the shop does" : ", and neither does the shop"}. Attention here is cheap.`,
-      spoken: advertisers.length
-        ? `Paas ki ${checkedRivals.length} mein se ${advertisers.length} dukaanein Instagram aur Facebook pe ads chala rahi hain${shopAds ? "." : ". Aap nahi chala rahe."}`
-        : `Paas ki ${checkedRivals.length} dukaanon mein se koi bhi Instagram pe ad nahi chala raha. Yahan aage nikalna sasta hai.`,
+      text: `${advertisers.length} of ${checkedRivals.length} checked peers had a name-matched Meta Ad Library result${advertisers.length ? ` (${advertisers.map(a => a.title).join(", ")})` : ""}. Shop: ${shopAds === undefined ? "not verified" : shopAds ? "name match found" : "no name match found"}. This does not establish local spend or reach cost.`,
+      spoken: `${checkedRivals.length} dukaanon ke naam check kiye. ${advertisers.length} ke naam se ads mile. Isse ad ka kharcha pata nahi chalta.`,
       evidence: (advertisers.length ? advertisers : checkedRivals).slice(0, 5).map((r) => ({ label: `${r.title} in the Meta Ad Library`, ...(r.adsUrl ? { url: r.adsUrl } : {}) })),
     });
   }
@@ -346,7 +321,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
   const order: StreetFinding["kind"][] = ["voice", "ads", "rank", "reviews", "complaint", "rating"];
   const firstThree = [...findings].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).slice(0, 3);
-  const nearby = rivalsRaw.length ? `Aapke aas-paas ${rivalsRaw.length} ${rivalsRaw.length === 1 ? "dukaan" : "dukaanein"} mili. ` : "";
+  const nearby = rivalsRaw.length ? `Search mein ${rivalsRaw.length} milti-julti ${rivalsRaw.length === 1 ? "dukaan" : "dukaanein"} mili. ` : "";
   const spoken = `${nearby}${firstThree.map((f) => f.spoken).join(" ")}`.trim();
 
   return StreetReport.parse({
