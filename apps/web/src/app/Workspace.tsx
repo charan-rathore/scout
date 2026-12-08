@@ -1307,11 +1307,9 @@ export function Workspace() {
               void submit();
             }}
           >
-            {listening && (
-              <p className="ask-live" role="status">
-                <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
-              </p>
-            )}
+            <p className="ask-live" role="status" aria-hidden={listening ? undefined : true}>
+              <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
+            </p>
             <div className="sr-only" aria-live="polite">
               {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
             </div>

@@ -579,6 +579,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · compose-smoke finds the round mic
+
+- **Changed:** the voice check looks for the round mic on an empty investigation, and the "Scout is listening" line no longer changes the field's height, so removing a capture is a click that lands.
+- **Verified:** `SCOUT_URL=http://127.0.0.1:5173 python3 scripts/e2e-voice.py` 22/22. taste-lint 0 new findings.
+
 ### 2026-12-08 · Grok · Sentence pass reverted
 
 - A larger-type pass (language as words, hairline field, no caption) was tried and put back. The screen that stays is the mic in the middle, the field at the bottom, evidence as type, and no search-budget control.
