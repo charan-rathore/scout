@@ -579,6 +579,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (04:30) · Claude (Sonnet 5.5) · Business search: keep the way back through onboarding
+- **Changed:** `/app/outreach` now survives the profile-setup redirect. `businessSetupHref()` adds `next=outreach` and `setupDestination()` returns `/app/outreach` for it (before, the user finished onboarding on `/app`). `Outreach.tsx` no longer shows "signal is aborted without reason" when the dev-mode double effect cancels its first profile request.
+- **Why:** AccountGate sends a signed-in user whose profile is not confirmed to onboarding from any `/app` page. That gate is intended; losing the destination was the bug.
+- **Verified:** new `apps/web/test/workflow.test.ts` (4 cases, two failed before the change); `pnpm check` green (724 tests); phone-size run of the local replay flow through business search with no alerts and no console errors; the red banner is gone on the dev server.
+- **Not verified:** the signed-in hosted flow (accounts are off in the keyless local run). Calls on this page are simulated by design; the page says so, but the headline "Scout calls them for you" overstates it.
+- **Next:** decide whether `/outreach` (without `/app`) should redirect, and whether business search needs a nav link (today the only link is on the profile page after choosing B2B).
+
 ### 2026-12-08 · ChatGPT · PERF-01 provider deadline
 
 - Propagated lookup deadline to Maps short links and Treg fetch; 504 on timeout; no failed cache. Cancellation test and `pnpm check` verified after merging `main` (#160, #166, #167). No live performance claims.
