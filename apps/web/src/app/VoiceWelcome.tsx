@@ -107,7 +107,7 @@ export function VoiceWelcome({ controls, onCreate }: {
         {voice.supported && <button type="button" className="btn btn-quiet" disabled={busy} aria-pressed={voice.listening} onClick={activate}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
         {draft && <p role="status">{draft}</p>}
       </div> : <>
-        <button type="button" className="btn btn-primary welcome-mic" disabled={busy} aria-pressed={voice.listening} onClick={activate} onKeyDown={e => { if (e.key === " " && e.repeat) e.preventDefault(); }}>
+        <button type="button" className="btn btn-primary welcome-mic" lang={lang} disabled={busy} aria-pressed={voice.listening} onClick={activate} onKeyDown={e => { if (e.key === " " && e.repeat) e.preventDefault(); }}>
           {voice.listening ? "Stop listening" : voice.supported ? p.mic : "Type or use Wispr Flow"}
         </button>
         <p className="welcome-hint">{voice.supported ? "Tap or press Enter to speak. Scout searches after a final transcript; confirm the match." : "Use your keyboard or Wispr Flow’s dictation shortcut."}</p>
