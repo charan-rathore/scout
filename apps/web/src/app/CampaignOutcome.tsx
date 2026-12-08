@@ -28,6 +28,7 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
   const m = summarize(c, rows, model);
   const share = approved && !!snapshot && snapshot.message === c.message && snapshot.price === c.price && snapshot.contribution === c.contribution && snapshot.stock === c.stock && snapshot.expires === c.expires && snapshot.shareUntil === c.shareUntil && now < c.shareUntil;
   function add() {
+    if (Date.now() >= c.expires) { setNotice("Offer expired."); return; }
     try { setRows(recordInquiry(c, rows, ref, code, earlier || undefined, Date.now())); setRef(""); setCode(""); setEarlier(""); setNotice(""); }
     catch (e) { setNotice(e instanceof Error ? e.message : "Could not record inquiry."); }
   }

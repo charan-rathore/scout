@@ -582,7 +582,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-08 · ChatGPT · MEAS-01 local campaign measurement
 
-- Added optional campaign snapshot, source codes, tagged copy, manual inquiry/fulfillment and transparent first/last/linear allocation to existing offer page. No extra provider calls, storage, identity stitching or external writes. Tests authored for unknown, duplicate, expiry, capacity and exact revenue conservation; CI pending. See docs/measurement.md. Durable events and live pilot are separate gates.
+- Added optional campaign snapshot, source codes, tagged copy, manual inquiry/fulfillment and transparent first/last/linear allocation to existing offer page. No extra provider calls, storage, identity stitching or external writes. Tests authored for unknown, duplicate, expiry, capacity and exact revenue conservation; CI pending. See docs/measurement.md. Durable events and live pilot are separate gates. Added synthetic desktop/mobile browser coverage for approval, source code, inquiry vs order, linear credit, and paused sharing after edit.
 
 
 ### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
