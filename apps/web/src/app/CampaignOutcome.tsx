@@ -1,14 +1,29 @@
-import { useEffect, useState } from "react";
-import { channelCode, channels, fulfill, makeCampaign, recordInquiry, restoreCampaign, serializeCampaign, storageKey, sourceLabels, summarize, taggedMessage, type Campaign, type Channel, type Inquiry, type Model } from "../lib/campaign-outcomes";
+import { useEffect, useRef, useState } from "react";
+import { campaignStorageKey, channelCode, channels, clearCampaignInStore, fulfill, fulfillInStore, makeCampaign, readCampaign, recordInquiry, recordInquiryInStore, restoreCampaign, startCampaignInStore, sourceLabels, summarize, taggedMessage, type Campaign, type CampaignStore, type Channel, type Inquiry, type Model } from "../lib/campaign-outcomes";
 import { offerShareLink } from "../lib/price-offer";
 import { copyLink } from "../lib/share";
 
 const money = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** Owner-typed records kept on this device only (localStorage): no customer identifiers, webhooks or analytics SDK. */
-export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean; snapshot?: Omit<Campaign, "code">; now: number }) {
-  const saved = () => { try { return restoreCampaign(localStorage.getItem(storageKey), Date.now()); } catch { return undefined; } };
-  const [campaign, setCampaign] = useState<Campaign | undefined>(() => saved()?.campaign);
-  const [rows, setRows] = useState<Inquiry[]>(() => saved()?.rows ?? []);
+function resolveStore(scope: string): CampaignStore | undefined {
+  try {
+    const key = campaignStorageKey(scope);
+    localStorage.getItem(key);
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+}
+/** Owner-typed records kept on this device only (localStorage, scoped by workspace): no customer identifiers, webhooks or analytics SDK. */
+export function CampaignOutcome({ approved, snapshot, now, scope }: { approved: boolean; snapshot?: Omit<Campaign, "code">; now: number; scope: string }) {
+  const storeRef = useRef<CampaignStore | undefined>(undefined);
+  if (storeRef.current === undefined) storeRef.current = resolveStore(scope);
+  const initial = (() => {
+    const store = storeRef.current;
+    if (!store) return undefined;
+    try { return readCampaign(store, scope, Date.now()); } catch { return undefined; }
+  })();
+  const [campaign, setCampaign] = useState<Campaign | undefined>(() => initial?.campaign);
+  const [rows, setRows] = useState<Inquiry[]>(() => initial?.rows ?? []);
   const [ref, setRef] = useState("");
   const [code, setCode] = useState("");
   const [earlier, setEarlier] = useState<Channel | "">("");
@@ -16,15 +31,32 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
   const [model, setModel] = useState<Model>("last");
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    try { if (campaign) localStorage.setItem(storageKey, serializeCampaign(campaign, rows)); } catch { /* storage can be disabled; records then live for this tab only */ }
-  }, [campaign, rows]);
+    const key = campaignStorageKey(scope);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== key) return;
+      const next = e.key === null ? undefined : restoreCampaign(e.newValue, Date.now(), scope);
+      setCampaign(next?.campaign);
+      setRows(next?.rows ?? []);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [scope]);
   function clearAll() {
-    try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
+    try { if (storeRef.current) clearCampaignInStore(storeRef.current, scope); } catch { /* ignore */ }
     setCampaign(undefined); setRows([]); setNotice("");
   }
   function start() {
     if (!approved || !snapshot || Date.now() >= snapshot.shareUntil || campaign) return;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const store = storeRef.current;
+    if (store) {
+      try {
+        const res = startCampaignInStore(store, scope, snapshot, id, Date.now());
+        setCampaign(res.state.campaign); setRows(res.state.rows);
+        setNotice(res.existed ? "Loaded the active campaign already started in another tab." : "");
+        return;
+      } catch { /* fall back to tab-local state when storage writes fail */ }
+    }
     setCampaign(makeCampaign(snapshot, id)); setNotice("");
   }
   if (!campaign) return <section className="offer-campaign" aria-label="Campaign measurement">
@@ -36,12 +68,40 @@ export function CampaignOutcome({ approved, snapshot, now }: { approved: boolean
   const m = summarize(c, rows, model);
   const share = approved && !!snapshot && snapshot.message === c.message && snapshot.price === c.price && snapshot.contribution === c.contribution && snapshot.stock === c.stock && snapshot.expires === c.expires && snapshot.shareUntil === c.shareUntil && now < c.shareUntil;
   function add() {
-    if (Date.now() >= c.expires) { setNotice("Offer expired."); return; }
-    try { setRows(recordInquiry(c, rows, ref, code, earlier || undefined, Date.now())); setRef(""); setCode(""); setEarlier(""); setNotice(""); }
+    const ts = Date.now();
+    const store = storeRef.current;
+    if (store) {
+      try {
+        const next = recordInquiryInStore(store, scope, ref, code, earlier || undefined, ts);
+        setCampaign(next.campaign); setRows(next.rows); setRef(""); setCode(""); setEarlier(""); setNotice("");
+        return;
+      } catch (e) {
+        if (!readCampaign(store, scope, ts)) { setCampaign(undefined); setRows([]); }
+        setNotice(e instanceof Error ? e.message : "Could not record inquiry.");
+        return;
+      }
+    }
+    if (ts >= c.expires) { setNotice("Offer expired."); return; }
+    try { setRows(recordInquiry(c, rows, ref, code, earlier || undefined, ts)); setRef(""); setCode(""); setEarlier(""); setNotice(""); }
     catch (e) { setNotice(e instanceof Error ? e.message : "Could not record inquiry."); }
   }
   function sold(row: Inquiry) {
-    try { setRows(fulfill(c, rows, row.ref, Number(quantities[row.ref] ?? "1"), Date.now())); setNotice(""); }
+    const ts = Date.now();
+    const qty = Number(quantities[row.ref] ?? "1");
+    const store = storeRef.current;
+    if (store) {
+      try {
+        const next = fulfillInStore(store, scope, row.ref, qty, ts);
+        setCampaign(next.campaign); setRows(next.rows); setNotice("");
+        return;
+      } catch (e) {
+        if (!readCampaign(store, scope, ts)) { setCampaign(undefined); setRows([]); }
+        else { const latest = readCampaign(store, scope, ts); if (latest) { setCampaign(latest.campaign); setRows(latest.rows); } }
+        setNotice(e instanceof Error ? e.message : "Could not record order.");
+        return;
+      }
+    }
+    try { setRows(fulfill(c, rows, row.ref, qty, ts)); setNotice(""); }
     catch (e) { setNotice(e instanceof Error ? e.message : "Could not record order."); }
   }
   return <section className="offer-campaign" aria-label="Campaign measurement">

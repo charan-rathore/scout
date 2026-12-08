@@ -585,7 +585,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
 - **Verified:** 3 new tests in `apps/web/test/campaign-outcomes.test.ts` fail before and pass after; web and onboarding vitest pass; `pnpm typecheck` clean.
 
-- Follow-up: campaign + records persist in localStorage (validated on restore, dropped 7 days after expiry, delete button), so week-long offers survive reloads. 3 new tests.
+- Follow-up: campaign + records persist in localStorage scoped by workspace (validated on restore, dropped 7 days after expiry, delete button, coordinated across open tabs, and `mostlyUnattributed` calculated from uncoded fulfilled revenue regardless of attribution model), so week-long offers survive reloads safely. 6 new tests.
 
 ### 2026-12-08 · ChatGPT · MEAS-01 local campaign measurement
 

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { AppBrand, inDemo } from "./AccountGate";
 import { currentWorkspace } from "../lib/accounts";
+import { project } from "../lib/api";
 import { CampaignOutcome } from "./CampaignOutcome";
 import { buildOffer, emptyOffer, offerShareLink, paise, type OfferInput } from "../lib/price-offer";
 import { useVoiceInput } from "../lib/voice";
 import "../styles/offer.css";
 
 export function OfferPage() {
+  const scope = currentWorkspace()?.projectId ?? project();
   const [input, setInput] = useState<OfferInput>(emptyOffer);
   const [lang, setLang] = useState<"hi-IN" | "en-IN">(currentWorkspace()?.language ?? "hi-IN");
   const [approved, setApproved] = useState("");
@@ -69,7 +71,7 @@ export function OfferPage() {
           <p>Draft only. WhatsApp opens its chat picker; you choose the recipient and tap send. Scout does not send or reserve stock. This draft is not saved; optional manual campaign records below also last only in this tab.</p>
         </section>
       </div>
-      {!inDemo() && <CampaignOutcome approved={!!share} now={now} snapshot={ready ? { message: ready.message, price: paise(input.price)!, contribution: ready.contribution, stock: Number(input.stock), expires: ready.until, shareUntil: Math.min(ready.until, ready.checkedUntil ?? ready.until) } : undefined} />}
+      {!inDemo() && <CampaignOutcome key={scope} scope={scope} approved={!!share} now={now} snapshot={ready ? { message: ready.message, price: paise(input.price)!, contribution: ready.contribution, stock: Number(input.stock), expires: ready.until, shareUntil: Math.min(ready.until, ready.checkedUntil ?? ready.until) } : undefined} />}
     </main>
   </div>;
 }
