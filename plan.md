@@ -579,6 +579,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+
+### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
+
+- **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
+- **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
+- **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
+
 ### 2026-12-08 · Grok · A same-named shop in another city emptied the call list
 
 - **Why:** A live search for cafés in Bareilly returned 189 places and kept none: every one was further than 10 km from a pin titled Ajanta Sweets & Bakes. The radius is measured from that pin. With no street address on the profile, Scout searches the name and takes the first listing that roughly matches, so a same-named shop outside Bareilly makes the whole city look too far. The filter is the one that was already there when a call was placed; the pin it measures from is what moved.
