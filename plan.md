@@ -581,6 +581,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Scout · Readable text colours
+
+- Measured the colour tokens against WCAG AA (4.5:1). Failing: ink-3 (3.28 on paper, 2.89 on mist), ochre (3.92 on mist), forest (4.45 on mist). Darkened those three slightly; added apps/web/test/contrast.test.ts so a new token cannot regress.
+- Not changed, reported only: --t-nano (9.6px) and --t-micro (11px) are below a comfortable floor; fixing them moves layouts and needs eyes on screenshots.
+
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
 - **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.
