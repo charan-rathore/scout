@@ -10,3 +10,16 @@
 .offer-check { display: flex; align-items: start; gap: 8px; font-size: var(--t-sm); }
 .offer-message { white-space: pre-wrap; overflow-wrap: anywhere; padding: 18px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); }
 @media (max-width: 700px) { .offer-grid { grid-template-columns: 1fr; } }
+
+.offer-campaign { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; gap: 16px; }
+.offer-campaign p { color: var(--ink-2); }
+.offer-codes, .offer-outcomes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.offer-codes > div, .offer-outcomes > div { display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-card); min-width: 0; }
+.offer-codes code { overflow-wrap: anywhere; }
+.offer-outcomes strong { font-size: 1.4rem; }
+.offer-outcomes span { font-size: var(--t-sm); }
+.offer-record, .offer-record-row { display: grid; gap: 8px; align-items: end; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.offer-record-row { border-top: 1px solid var(--rule); padding-top: 10px; }
+.offer-record-row > span { overflow-wrap: anywhere; }
+.offer-credit > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+@media (max-width: 550px) { .offer-record, .offer-record-row, .offer-codes { grid-template-columns: minmax(0,1fr); } }

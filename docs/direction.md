@@ -65,6 +65,8 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 | 2026-12-08 | Charan + Harsh (meeting) | **Voice-first entry, centered public shop lookup, WhatsApp price/stock loop**; computer use is optional, not the demo dependency. Reopen PRICE-01 as owner-approved manual share first; WA-02 remains conditional on actual credentials and consent. | No role dashboard or pasted link as the default; a real owner must be able to speak and get one useful action. See [voice-first finale slice](voice-first-finale.md). |
 
+| 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](measurement.md). |
+
 ## 2. The problem, sharpened
 
 ### What the evidence says
@@ -280,7 +282,8 @@ Full write-up: [research/2026-12-07-codebase-competition-direction.md](research/
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
 
-0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; both in draft review):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
+0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; merged):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
+0a. **MEAS-01:** one approved offer → channel-specific response code → manual inquiry → actual fulfilled order → transparent revenue allocation. No auto-send, persistence or causal attribution yet. See [measurement](measurement.md).
 1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → share. MOVE-02 (app wired, in review), STREET-03, WA-01.
 2. **Run it live on one real, consenting shop** (bug 2) and write down every timing and cost by hand. This is our "real user" proof.
 3. **Share menu** on a finished reel (SHARE-01): WhatsApp, X, Telegram, Facebook, LinkedIn, email, copy link, the phone's own share sheet.

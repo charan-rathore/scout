@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { channelCode, fulfill, makeCampaign, recordInquiry, summarize, taggedMessage } from "../src/lib/campaign-outcomes";
+const c = makeCampaign({ message: "Paneer ₹190", price: 19001, contribution: 1501, stock: 3, expires: 1000, shareUntil: 900 }, "ABCDEF123456");
+describe("manual campaign attribution", () => {
+  it("does not count a code or inquiry as an order; preserves unknown source", () => {
+    const rows = recordInquiry(c, [], "R1", "", undefined, 100);
+    expect(summarize(c, rows, "last")).toMatchObject({ inquiries: 1, orders: 0, revenue: 0 });
+    expect(summarize(c, fulfill(c, rows, "R1", 1, 200), "last").credit.unknown).toBe(19001);
+  });
+  it("allocates one actual sale across recorded touches without double counting or rounding loss", () => {
+    const rows = fulfill(c, recordInquiry(c, [], "R1", channelCode(c, "whatsapp"), "reel", 100), "R1", 1, 200);
+    expect(summarize(c, rows, "first").credit.reel).toBe(19001);
+    expect(summarize(c, rows, "last").credit.whatsapp).toBe(19001);
+    const m = summarize(c, rows, "linear");
+    expect(m.credit.reel).toBe(9500); expect(m.credit.whatsapp).toBe(9501);
+    expect(Object.values(m.credit).reduce((a,b) => a+b,0)).toBe(m.revenue);
+    expect(m).toMatchObject({ orders: 1, revenue: 19001, contribution: 1501 });
+  });
+  it("rejects duplicate references, unrelated codes, expired offers and invalid fulfillment", () => {
+    const rows = recordInquiry(c, [], "r1", channelCode(c, "status"), undefined, 100);
+    expect(() => recordInquiry(c, rows, "R1", "", undefined, 200)).toThrow();
+    expect(() => recordInquiry(c, rows, "R2", "WRONG", undefined, 200)).toThrow();
+    expect(() => recordInquiry(c, rows, "R2", "", undefined, 1000)).toThrow();
+    expect(() => fulfill(c, rows, "R1", 4, 200)).toThrow();
+    expect(() => fulfill(c, rows, "R1", 1.5, 200)).toThrow();
+    const sold = fulfill(c, rows, "R1", 3, 200);
+    expect(() => fulfill(c, sold, "R1", 1, 300)).toThrow();
+    expect(() => fulfill(c, recordInquiry(c, sold, "R2", "", undefined, 300), "R2", 1, 400)).toThrow();
+  });
+  it("keeps unique channel codes and does not count a repeated source twice", () => {
+    expect(taggedMessage(c, "reel")).toContain("ABCDEF123456-IG");
+    const rows = recordInquiry(c, [], "R1", channelCode(c, "reel"), "reel", 100);
+    expect(rows[0]?.earlier).toBeUndefined();
+  });
+});

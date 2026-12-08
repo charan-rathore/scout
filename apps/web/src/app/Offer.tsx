@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppBrand, inDemo } from "./AccountGate";
 import { currentWorkspace } from "../lib/accounts";
-import { buildOffer, emptyOffer, offerShareLink, type OfferInput } from "../lib/price-offer";
+import { CampaignOutcome } from "./CampaignOutcome";
+import { buildOffer, emptyOffer, offerShareLink, paise, type OfferInput } from "../lib/price-offer";
 import { useVoiceInput } from "../lib/voice";
 import "../styles/offer.css";
 
@@ -55,9 +56,10 @@ export function OfferPage() {
             <label className="offer-check"><input type="checkbox" checked={approved === approvalKey} disabled={inDemo() || voice.listening} onChange={e => setApproved(e.target.checked ? approvalKey : "")} /> I confirm the stock, price and terms, and will share only with customers who opted in.</label>
             {share ? <a className="btn btn-primary" href={offerShareLink(ready.message)} target="_blank" rel="noreferrer">Open WhatsApp</a> : <button className="btn btn-primary" disabled>Open WhatsApp</button>}
           </> : <p role="status">{result.error}</p>}
-          <p>Draft only. WhatsApp opens its chat picker; you choose the recipient and tap send. Scout does not send, reserve stock, or record an order. This draft is not saved.</p>
+          <p>Draft only. WhatsApp opens its chat picker; you choose the recipient and tap send. Scout does not send or reserve stock. This draft is not saved; optional manual campaign records below also last only in this tab.</p>
         </section>
       </div>
+      {!inDemo() && <CampaignOutcome approved={!!share} now={now} snapshot={ready ? { message: ready.message, price: paise(input.price)!, contribution: ready.contribution, stock: Number(input.stock), expires: ready.until, shareUntil: Math.min(ready.until, ready.checkedUntil ?? ready.until) } : undefined} />}
     </main>
   </div>;
 }

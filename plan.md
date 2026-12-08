@@ -235,6 +235,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | done | Merged #162; CI passed; needs mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
 | PRICE-01 | P0 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | done (merged #163; manual WhatsApp handoff, no live send; CI passed) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
+| MEAS-01 | P0 | Optional source-coded campaign on existing offer; anonymous inquiry and fulfilled-order record, first/last/linear revenue credit | ChatGPT | PRICE-01 | review | Session-only manual evidence; no automated WA dependency; deterministic tests and CI; live pilot pending. See docs/measurement.md. |
 | ORD-01 | P0 (needs owner OK) | Orders with attribution: a customer's reply to a Scout message becomes an order card the owner confirms; evening total; 20% holdout | | WA-02 | todo | Reply "do kilo bhej dena" → order card in under 3 s on the test number; totals labelled demo until a real shop runs it |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
@@ -578,6 +579,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-08 · ChatGPT · MEAS-01 local campaign measurement
+
+- Added optional campaign snapshot, source codes, tagged copy, manual inquiry/fulfillment and transparent first/last/linear allocation to existing offer page. No extra provider calls, storage, identity stitching or external writes. Tests authored for unknown, duplicate, expiry, capacity and exact revenue conservation; CI pending. See docs/measurement.md. Durable events and live pilot are separate gates.
+
 
 ### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
 - **Changed:** a new landing section, `BusinessCalls`, explains business search (who to reach, pick, approve what Scout says, Scout calls) with an invented call sheet and a plain note that calls are a rehearsal today. A slow "Built with" strip (`Stack`) under the hero names the services Scout really uses, instead of a "trusted by" row. New `landing-v5.css`; footer link "Business calls". Also carries commit 7da1ed7 (one hero, steady phone demo box), which PR #167 merged without.
