@@ -12,3 +12,6 @@ Keep original provider rank and exclude duplicate stable IDs and duplicate name/
 - Demo: one real consenting shop; show eligible vs returned listings, review index, actual owner-confirmed product, source-coded offer and actual fulfillment (or clearly labelled replay). Benchmark is context; business outcome is the goal.
 
 No new provider requests, dependencies or contract changes. Tests and CI required; synthetic fixture is not a live pilot.
+
+## Related categories and spaced PINs
+Google labels one kind of shop many ways. The exact primary category is used whenever it gives at least 3 peers. Only when it gives fewer, a small explicit India-first alias table (sweets/mithai/confectionery, grocery/kirana/provision, cafe, bakery, salon, pharmacy, tailor, restaurant) plus the listing's additional categories widens the sample, and the report says the sample is "related categories". Unrelated types never count. A spaced PIN (`411 001`) reads as `411001`.
