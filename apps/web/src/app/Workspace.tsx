@@ -2,6 +2,7 @@ import { moveAnswer } from "../lib/move-answer";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
+import { createDoubleSpaceShortcut } from "../lib/double-space";
 import {
   TASK_LABEL,
   type EvidenceView,
@@ -524,22 +525,13 @@ export function Workspace() {
     convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
-  const lastSpace = useRef<number | null>(null);
+  const doubleSpace = useRef(createDoubleSpaceShortcut());
   const onInteractionKey = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.key !== " " || event.repeat || event.nativeEvent.isComposing ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || document.hidden ||
-        document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')) return;
-    const target = event.target as HTMLElement;
-    if (target.closest("input, textarea, select, button, a, [contenteditable], [role=button]")) return;
-    const now = performance.now();
-    if (lastSpace.current !== null && now - lastSpace.current <= 350) {
-      lastSpace.current = null;
-      if (micOk && !busy && !(useServer && recorder.transcribing)) {
-        event.preventDefault();
-        toggleMic();
-      }
-    } else {
-      lastSpace.current = now;
+    const blocked = document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
+    if (doubleSpace.current(event.nativeEvent, performance.now(), blocked) &&
+        micOk && !busy && !(useServer && recorder.transcribing)) {
+      event.preventDefault();
+      toggleMic();
     }
   };
 
