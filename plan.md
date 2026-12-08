@@ -578,6 +578,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (03:20) · Claude (Sonnet 5.5) · Landing revamp 1: nav, headline, demo panel, footer
+
+- **Why:** the owner shared eleven reference sites (YC-style product pages and illustrated footers) and asked for the landing page to follow their patterns instead of components that read as AI-made. This is the first slice; the app workspace and the other sections are later PRs.
+- **Changed:** a new `styles/landing-v4.css` (loaded after `landing.css` and `voice-first.css`, so nothing old was edited): plain nav links with Sign in as the one pill; headline second half muted instead of italic rani; the second hero centred, with the demo window on a rani panel under the call to action; a footer of Product, Company and Resources columns, a hairline, the copyright line with the made-for badge, and a block-print flower band (`BlockPrint.tsx`, drawn in SVG, no asset). `DESIGN.md` changed on purpose: headline rule, rani use, and new Nav, Demo stage and Footer entries. Stacked on #166.
+- **Left out on purpose:** "Backed by" lines, customer-logo rows and stat numbers from the references. None of it is true for Scout. The real "Built for Bharat, Scaler × Wispr Flow" badge stands where they put theirs, and the footer has no invented social links.
+- **Verified:** production builds at 1440 and 390 px (plus 1024 and 820 for the nav); layout shift while the hero plays 0.0019 at 1440 and 0.0001 at 390 (budget 0.01); `pnpm check` 719 tests; taste-lint 0 findings; css-audit budgets unchanged (13 font sizes is `main`'s count). Before and after shots are in the session artifacts.
+- **Not verified:** Safari and Firefox, a physical phone, and a fresh-context design review (not run). The muted headline is large text at about 4:1, which meets the 3:1 rule for display size; small muted text elsewhere is the separate grey-token issue.
+- **Next, if kept:** the story and receipts sections, the app workspace, and a phone menu (links are still hidden below 1080 px). Open question for the owner: the page opens with two stacked heroes (the voice-first lookup, then "Just talk."), which none of the references do.
+
 ### 2026-12-08 (02:10) · Claude (Sonnet 5.5) · Five objective medium visual bugs
 
 - **Changed:** (1) the new-research column may shrink (`minmax(0, 1fr)`), so a long unbroken word in the capture title no longer widens the whole page; (2) the closing "Try the research demo" link is cream on the rani stage; (3) the sound button is cream on the dark story bar; (4) the "Made for" badge wraps inside the screen; (5) an empty column says nothing matched and suggests a wider search. Stacked on PR #160.
