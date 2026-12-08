@@ -6,6 +6,7 @@ import { play } from "../lib/sound";
 import { MarketChoice } from "./MarketChoice";
 import { ScoutLoader } from "./ScoutLoader";
 import { WorkflowShell } from "./WorkflowShell";
+import "../styles/outreach.css";
 
 type Step = "find" | "pick" | "pitch" | "calls";
 
@@ -138,9 +139,10 @@ export function OutreachPage() {
 
   return (
     <WorkflowShell page="outreach">
+      <div className="ox-page">
       <div className="creative-intro">
         <div>
-          <h1>Find business <em>customers</em></h1>
+          <h1>Find business customers</h1>
           <p>Scout finds businesses near you, you pick who to call and approve what Scout says, and Scout calls them for you.</p>
         </div>
         {search && <span className="creative-tag">{search.mode === "replay" ? "Replay sample" : "Live search"}</span>}
@@ -149,7 +151,8 @@ export function OutreachPage() {
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
       {profile === null && <div className="creative-empty"><p>Set up your business profile first.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
-      {profile && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
+      {/* Until the owner says they sell to businesses there is nothing to search, so the question leads; after that it is a setting, below the work. */}
+      {profile && !sellsToBusinesses && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
       {profile && !sellsToBusinesses && <p className="ox-note">Pick other businesses or both, and the search opens here. You can change this later.</p>}
 
       {profile && sellsToBusinesses && (
@@ -298,6 +301,8 @@ export function OutreachPage() {
           <TryOnPhone pitch={pitch} prospect={chosen[0]} />
         </div>
       )}
+      {profile && sellsToBusinesses && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
+      </div>
     </WorkflowShell>
   );
 }
