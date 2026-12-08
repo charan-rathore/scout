@@ -73,12 +73,17 @@ describe("castingProblems", () => {
     expect(castingProblems("Fair-skinned owner", "skin whitening cream")).toEqual(["fair-skinned", "skin whitening"]);
     expect(castingProblems("Pale skin, porcelain complexion")).toEqual(["pale skin", "porcelain complexion"]);
     expect(castingProblems("gori ladki ka gorapan")).toEqual(["gori", "gorapan"]);
+    expect(castingProblems("A woman with lighter skin holds the cream")).toEqual(["lighter skin"]);
+    expect(castingProblems("Get lighter skin in seven days")).toEqual(["lighter skin"]);
+    expect(castingProblems("fairer skin", "whiter skin and paler skin", "lighter-skinned owner")).toEqual(["fairer skin", "whiter skin", "paler skin", "lighter-skinned"]);
+    expect(castingProblems("make her skin look lighter", "this cream lightens the skin", "skin to get fairer")).toEqual(["skin look lighter", "lightens the skin", "skin to get fairer"]);
     expect(castingProblems("गोरापन और गोरी त्वचा")).toEqual(["गोरापन", "गोरी"]);
   });
 
   it("leaves ordinary words alone", () => {
     expect(castingProblems("a fair price", "pale yellow walls", "teeth whitening", "Gorai beach", "गोराई", undefined)).toEqual([]);
     expect(castingProblems("wheatish and deep brown skin in warm light")).toEqual([]);
+    expect(castingProblems("fairer prices", "a lighter lunch", "lighter fabric on warm skin")).toEqual([]);
   });
 
   it("is a check on the storyboard, naming the shots", () => {

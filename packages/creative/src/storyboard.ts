@@ -293,6 +293,13 @@ function castingHits(draft: Draft): Array<{ shot: number; claim: string }> {
 }
 
 /**
+ * The owner's idea as a safe phrase for a replacement picture. The idea is free text ("skin whitening cream"), so it is used only when it
+ * passes the same casting check as everything else; otherwise the picture is described without it. A fallback must never put back the
+ * wording it was written to remove.
+ */
+const safeIdea = (idea: string, otherwise: string) => (castingProblems(idea).length ? otherwise : idea);
+
+/**
  * The last guard on casting, after the repair. A flagged on-screen text is dropped and a flagged visual is replaced with a neutral one;
  * a flagged voice-over cannot be edited here, so its shot is dropped. The move's hook is never dropped (the reel promised to open with
  * it), so a hook that itself asks for lighter skin refuses the reel instead.
@@ -312,7 +319,7 @@ function withoutColourism(draft: Draft, idea: string): Draft {
     kept.push({
       ...rest,
       ...(onScreenText && !castingProblems(onScreenText).length ? { onScreenText } : {}),
-      visual: castingProblems(s.visual).length ? clip(`People of different Indian skin tones, natural light, in the shop: ${idea}`, 400) : s.visual,
+      visual: castingProblems(s.visual).length ? clip(`People of different Indian skin tones, natural light, in the shop: ${safeIdea(idea, "the offering in use")}`, 400) : s.visual,
     });
   });
   if (kept.length < 3) throw new StoryboardError("Scout could not write this reel without asking for lighter skin. Try again.");
@@ -368,7 +375,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   }
   // A neutral picture for the hook shot if its own visual names a rival: the product, in the shop, no names.
   draft = withoutColourism(draft, input.idea);
-  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${input.idea}, served in the shop, warm natural light`, 400) : undefined);
+  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${safeIdea(input.idea, "the offering")}, served in the shop, warm natural light`, 400) : undefined);
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,

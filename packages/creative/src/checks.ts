@@ -44,7 +44,7 @@ export interface StoryReport {
 }
 
 /**
- * Words that ask for lighter skin or sell fairness ("fair skin", "glowing fair", "whitening cream", गोरापन). Skin-colour wording only:
+ * Words that ask for lighter skin or sell fairness ("fair skin", "lighter skin", "skin lighter", "glowing fair", "whitening cream", गोरापन). Skin-colour wording only:
  * "fair price", "pale yellow walls" and "teeth whitening" are fine. Scout's reels are for Indian customers of every skin tone, so a
  * script that treats lighter skin as the goal or the default is sent back, not shipped.
  */
@@ -52,9 +52,10 @@ const FAIRNESS = new RegExp(
   [
     String.raw`\bfair(?:ness|[- ]skin(?:ned)?|[- ]complexion|[- ]toned?|[- ]faced?)\b`,
     String.raw`\b(?:glowing|radiant|bright)[- ]fair\b`,
-    String.raw`\b(?:light|pale|porcelain|milky|snow[- ]white)[- ](?:skin(?:ned)?|complexion|toned?|faced?)\b`,
+    String.raw`\b(?:light(?:er)?|pale(?:r)?|fair(?:er)?|whiter|porcelain|milky|snow[- ]white)[- ](?:skin(?:ned)?|complexion|toned?|faced?)\b`,
+    String.raw`\bskin\b[^.]{0,20}\b(?:lighter|fairer|whiter|paler)\b`,
     String.raw`\bskin[- ]?(?:whiten|lighten|bleach)\w*`,
-    String.raw`\b(?:whiten|lighten|bleach)(?:ing|ed)?\b[^.]{0,20}\b(?:skin|face|complexion)\b`,
+    String.raw`\b(?:whiten|lighten|bleach)(?:s|es|ing|ed)?\b[^.]{0,20}\b(?:skin|face|complexion)\b`,
     String.raw`\bgor(?:a|i|apan)\b`,
     String.raw`(?<![\p{L}\p{M}])गोर(?:ा|ी|े|ापन)(?![\p{L}\p{M}])`,
   ].join("|"),
