@@ -578,6 +578,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 (00:50) · Claude (Opus 5.5) · Fix the five high-priority visual issues
+
+- **Changed:** (1) storyboard stills keep their ratio (`height: auto`, `workflow.css`); (2) the FAQ intro stops being sticky once it stacks, at 860 px and below (`landing.css`); (3) the phone prompt box grows with its text (`field-sizing: content`, a two-line floor) and drops the keyboard hint on small and touch screens, so the budget and the button share one row (`app.css`); (4) the desktop details panel is sticky under the top bar, scrolls inside, and returns to its heading on each new card, using the bar's measured height because it wraps between 981 and 1280 px (`app.css`, `Workspace.tsx`); (5) "Go back to the original" (and "restore/revert to the original") restores revision 1, and when Scout does have to ask which version, it offers up to four "Restore revision N" buttons that restore on one tap (`rules.ts`, `lib/clarify-option.ts`). The "Go back to the original" chip is hidden on revision 1.
+- **Correction to the QA entry below:** issue 5 is not only offline. A restore must be heard by the rules even when a model proposes one, so the hosted AI path asked too. The new model-stub test fails on the old rules.
+- **Verified:** six new compiler tests plus one intent case fail on `75e6197` and pass now; `pnpm check` (704 tests) and `pnpm demo:replay` pass; taste-lint 0 findings; css-audit budgets unchanged (119 colour literals, 12 font sizes, 18 radii). Before and after at 1440 and 390 px on production builds: stills 240 × 1280 → 240 × 427 (page 9,200 → 5,359 px); FAQ gap −211 → +32 px at 390; prompt row 129 → 42 px at 390 with the text fitting; panel heading y −603 → 85 at 1440. The restore flow ran in a browser on the local replay API (chip, then a vague phrase, then a button). The screenshots are in the session artifacts, not the repo.
+- **Not verified:** Safari and Firefox (`field-sizing` falls back to the two-line floor), a physical phone, the hosted site (still on contracts 0.12.0), and the phone-call channel reading the new options aloud (covered by the existing `phone.ts` path, no call placed).
+- **Next:** the nine medium and nine low issues from the QA entry.
+
 ### 2026-12-08 · ChatGPT · PRICE-01 manual offer draft
 
 - Added /app/offer and workspace entry, product dictation, integer-paise checks, stock/expiry and owner-checked comparison freshness, approval invalidation and WhatsApp chat-picker handoff. No inventory persistence or automatic sends. Unit tests authored; CI and phone checks pending.
@@ -612,6 +620,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - **Changed:** `slug()` in `packages/exports` now keeps letters, numbers and combining marks in any script. Before, a Hindi title became `untitled`, so two investigations wrote to the same vault note.
 - **Verified:** new test in `packages/exports/test/exports.test.ts` fails before and passes after; `pnpm typecheck` clean; full vitest 694 pass in 3 shards.
+
+### 2026-12-07 (night, 23:45) · Claude (Opus 5.5) · Visual QA of the live site and main
+
+- **Checked:** every public page and the app screens at 1440 and 390 px, on https://scout-cloud.vercel.app (public pages and read-only demo) and on a production build of `75e6197` in keyless replay with AI off. 23 issues: 5 high, 9 medium, 9 low. The report with screenshots is in the session artifacts, not the repo.
+- **High:** storyboard stills render 240 × 1280 (`workflow.css:412` needs `height: auto`); the sticky FAQ intro covers the first answer on phones (`landing.css:2873`); the phone prompt box crops its text and squeezes the "Scout is listening" pill; desktop source details open above the visible area (`app.css:703`); the suggested "Go back to the original" asks which version instead of restoring (`rules.ts:223`, offline rules).
+- **Not changed:** no code. CSS fixes for the stills, the FAQ, the new-research right margin, the hero margin and the "Confirmed" badge were tried by injecting them in Chrome and worked.
+- **Not checked:** signed-in Google accounts, real mic, real calls, Safari, physical phones. Feed and business pages were viewed with stand-in reels.
 
 ### 2026-12-07 (night) · Antigravity (Gemini 4 Hydrogen) · Skills: add repo-local code-style skill
 

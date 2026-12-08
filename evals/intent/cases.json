@@ -108,6 +108,16 @@
    "currentRevision": 2
   },
   {
+   "id": "restore-original-short",
+   "text": "Go back to the original",
+   "withCurrent": true,
+   "expect": {
+    "operation": "restore_revision",
+    "targetRevision": 1
+   },
+   "currentRevision": 2
+  },
+  {
    "id": "conflict",
    "text": "show sunscreens above ₹800 and under ₹500",
    "withCurrent": false,

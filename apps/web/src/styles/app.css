@@ -3,6 +3,8 @@
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto auto 1fr;
+  /* the sticky bar's height on one line; Workspace.tsx keeps it true when the bar wraps */
+  --ws-top-h: 67px;
 }
 .ws-top {
   position: sticky;
@@ -283,6 +285,9 @@
 .ask textarea {
   width: 100%;
   min-height: 64px;
+  /* grow with the sentence (or the placeholder) instead of clipping it */
+  field-sizing: content;
+  max-height: 40vh;
   resize: vertical;
   border: 0;
   background: transparent;
@@ -351,6 +356,7 @@
   gap: 8px;
   font-size: var(--t-xs);
   color: var(--ink-3);
+  white-space: nowrap;
 }
 .budget select {
   padding: 6px 8px;
@@ -709,6 +715,16 @@
 .inspector.is-open {
   width: min(400px, 100vw);
   border-left-color: var(--rule);
+}
+/* keep the panel beside whatever card was clicked, however far down the board it is */
+@media (min-width: 981px) {
+  .inspector {
+    position: sticky;
+    top: var(--ws-top-h);
+    align-self: start;
+    height: calc(100dvh - var(--ws-top-h));
+  }
+  .inspector.is-open { overflow: hidden auto; }
 }
 @media (max-width: 980px) {
   .inspector.is-open {
@@ -1145,6 +1161,12 @@
 .ask.is-compact .ask-hint { display: none; }
 .ask.is-compact textarea { min-height: 34px; }
 .ask.is-compact .suggest { margin-top: 6px; }
+/* phones have no "/", ⌘ or Wispr Flow key, and need that row for the budget and the button */
+@media (max-width: 640px), (pointer: coarse) {
+  .ask-hints { display: none; }
+  /* two full lines where field-sizing isn't supported */
+  .ask.is-compact textarea { min-height: calc(2.8em + 4px); }
+}
 
 /* ---------- board: denser, counted, capped ---------- */
 .board { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }

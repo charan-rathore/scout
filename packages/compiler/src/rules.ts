@@ -221,7 +221,7 @@ export function extract(text: string): Extracted {
     if (numbered) out.restore = Number(numbered[1]);
     else if (first) out.restore = "original";
     else if (/^(?:undo|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
-    else if (/^(?:(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
+    else if (/^(?:(?:go back to|restore|revert to) (?:the )?original|(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
     else out.restore = "ambiguous";
   }
   if (/\bexport\b|\bbrief\b.*(make|create|banao|bana do)|(make|create|banao)[^.]*\bbrief\b|\b(send|push|put|save|share)\b[^.]{0,30}\b(google docs?|docs|obsidian)\b|\b(google docs?|obsidian)\b[^.]{0,30}\b(send|push|save|share)\b|\bobsidian\b/i.test(t)) {
@@ -258,6 +258,12 @@ function patchFrom(x: Extracted, current: Scope): ScopePatch {
   return p;
 }
 
+/** The first revision and the latest earlier ones (a clarification holds four), each a sentence that restores it as is. */
+function restoreOptions(current: number): string[] {
+  const earlier = Array.from({ length: current - 1 }, (_, i) => i + 1);
+  return (earlier.length > 4 ? [1, ...earlier.slice(-3)] : earlier).map((n) => `Restore revision ${n}`);
+}
+
 /**
  * Deterministic compiler. Handles the demo grammar fully and refuses, with a
  * clarification, rather than guessing. A model can propose richer parses, but
@@ -287,7 +293,7 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
   if (x.restore !== undefined && cur) {
     const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
     if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target > cur.revision) {
-      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: [] });
+      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: restoreOptions(cur.revision) });
     }
     return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
   }

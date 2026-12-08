@@ -407,6 +407,31 @@ describe("spoken restore targets", () => {
     expect((await compile("only show things under ₹500", rev2, guessed)).op.operation).toBe("revise_investigation");
   });
 
+  it.each(["Go back to the original", "go back to the original.", "restore the original", "revert to original"])(
+    "brings back revision 1 for the sentence the app itself suggests: %s",
+    async (text) => {
+      const rev3 = { current: { ...current, revision: 3, parentRevision: 2 } };
+      expect(compileRules(text, rev3)).toMatchObject({ operation: "restore_revision", baseRevision: 3, targetRevision: 1 });
+      const wrong: IntentModel = { name: "stub", propose: async () => ({ operation: "restore_revision", baseRevision: 3, targetRevision: 2 }) };
+      expect((await compile(text, rev3, wrong)).op).toMatchObject({ operation: "restore_revision", targetRevision: 1 });
+    },
+  );
+
+  it("offers earlier revisions, each a sentence that restores it, when it has to ask which one", () => {
+    const asked = (revision: number) => compileRules("go back to the version with the higher price", { current: { ...current, revision, parentRevision: revision - 1 } });
+    expect(asked(3)).toMatchObject({ operation: "clarify", options: ["Restore revision 1", "Restore revision 2"] });
+    const many = asked(9);
+    expect(many).toMatchObject({ options: ["Restore revision 1", "Restore revision 6", "Restore revision 7", "Restore revision 8"] });
+    for (const option of many.operation === "clarify" ? many.options : []) {
+      expect(compileRules(option, { current: { ...current, revision: 9, parentRevision: 8 } }).operation).toBe("restore_revision");
+    }
+  });
+
+  it.each(["go back to the original price", "don't go back to the original", "go back to the original but under ₹500"])(
+    "still asks when the sentence says more than that: %s",
+    (text) => expect(compileRules(text, rev2).operation).not.toBe("restore_revision"),
+  );
+
   it.each(["restore revision 1", "undo", "go back to the original investigation", "go back to the first version", "पहले वाले पर वापस जाओ"])(
     "keeps deterministic targets: %s",
     (text) => expect(compileRules(text, rev2)).toMatchObject({ operation: "restore_revision", targetRevision: 1 }),
