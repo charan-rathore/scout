@@ -205,7 +205,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const cohort = localPeers(shop, street, maxRivals);
   const rivalsRaw = cohort.peers;
   notes.push(cohort.scope && shop.category
-    ? `Peer sample: ${rivalsRaw.length} of ${cohort.eligible} eligible returned listings, matching primary category "${shop.category}" and ${cohort.scope}. Not a census, market share or customer catchment.`
+    ? `Peer sample: ${rivalsRaw.length} of ${cohort.eligible} eligible returned listings, ${cohort.categoryMatch === "related" ? `in categories related to "${shop.category}" (the exact label had too few peers)` : `matching primary category "${shop.category}"`} and ${cohort.scope}. Not a census, market share or customer catchment.`
     : "Peer benchmark unavailable: listing needs a stable ID, primary category, and PIN or city with valid coordinates.");
   // A name match is not proof of outlet-level ad targeting. Skip ambiguous names.
   const nameCounts = new Map<string, number>();

@@ -42,4 +42,30 @@ describe("local peer cohort", () => {
     expect(stats).toEqual({ countCoverage: 4, ratingCoverage: 3, reviewMedian: 25, ratingMedian: 4.5 });
     expect(peerBenchmark([row("a"), row("b"), row("c")]).reviewMedian).toBe(20);
   });
+  it("accepts a spaced PIN (411 001) as the same PIN", () => {
+    expect(pinOf("Camp, Pune 411 001, India")).toBe("411001");
+    expect(pinOf("Camp, Pune 411001")).toBe("411001");
+    expect(pinOf("Camp 41 1001 Road")).toBeUndefined();
+  });
+  it("widens to related category labels only when the exact label gives fewer than 3 peers, and says so", () => {
+    const sweets = { ...shop, category: "Sweet shop" };
+    const labels = ["Sweet shop", "Sweets shop", "Mithai shop", "Confectionery", "Sweet shop", "Dessert shop", "Restaurant"];
+    const rows = labels.map((c, i) => row("s" + i, { category: c, address: "x" + i + ", Bengaluru 560102" }));
+    const r = select(sweets, rows);
+    expect(r.categoryMatch).toBe("related");
+    expect(r.peers.map(p => p.p.category)).toEqual(["Sweet shop", "Sweets shop", "Mithai shop", "Confectionery", "Sweet shop"]);
+    // enough exact peers: stay exact, do not mix in related labels
+    const exact = select(sweets, [...rows, row("e1", { category: "Sweet shop", address: "e1, 560102" }), row("e2", { category: "Sweet shop", address: "e2, 560102" })]);
+    expect(exact.categoryMatch).toBe("exact");
+    expect(exact.peers.every(p => p.p.category === "Sweet shop")).toBe(true);
+    // unrelated types never count as related
+    expect(select({ ...sweets, category: "Sweet shop" }, [row("r1", { category: "Restaurant" }), row("r2", { category: "Pharmacy" })]).peers).toEqual([]);
+  });
+  it("uses additional categories to relate listings, and dedupes related peers by name and address", () => {
+    const k = { ...shop, category: "Kirana store" };
+    const rows = [row("g1", { category: "Grocery store", address: "a, 560102" }), row("g2", { category: "Provision store", address: "b, 560102" }), row("g3", { category: "Shop", additionalCategories: ["General store"], address: "c, 560102" }), row("g3", { category: "Grocery store", placeId: "g3b", address: "c, 560102" })];
+    const r = select(k, rows);
+    expect(r.categoryMatch).toBe("related");
+    expect(r.peers.map(p => p.p.title)).toEqual(["g1", "g2", "g3"]);
+  });
 });

@@ -4,10 +4,26 @@ import { distanceKm } from "./outreach.js";
 
 /** India-only evidence policy, not a customer catchment or universal taxonomy. */
 export const INDIA_PEER_POLICY = { minRatedPeers: 3, fallbackDistanceKm: 2 } as const;
+/**
+ * Google labels one kind of shop many ways ("Sweet shop", "Sweets shop", "Mithai shop", "Confectionery"). Only when the exact
+ * primary category gives too few peers do we compare canonical categories. Small, explicit, India-first; not a taxonomy.
+ */
+const CANON: Array<[RegExp, string]> = [
+  [/\b(?:sweets?|mithai|confectioner(?:y|s)|halwai|sweet meats?)\b/, "sweets"],
+  [/\b(?:kirana|grocery|groceries|provision|general store|convenience)\b/, "grocery"],
+  [/\b(?:cafe|coffee shop|coffee house|tea house|chai)\b/, "cafe"],
+  [/\b(?:bakery|bakeries|cake shop|patisserie)\b/, "bakery"],
+  [/\b(?:salon|beauty parlou?r|hair salon|barber(?: shop)?|unisex salon)\b/, "salon"],
+  [/\b(?:pharmacy|chemist|medical store|drug store)\b/, "pharmacy"],
+  [/\b(?:tailor|tailors|boutique|ladies tailor|fashion designer)\b/, "tailor"],
+  [/\b(?:restaurant|dhaba|eatery|family restaurant)\b/, "restaurant"],
+];
+const canon = (c?: string) => { const l = label(c); return l ? CANON.find(([re]) => re.test(l))?.[1] : undefined; };
+const canonSet = (p: PlaceRow) => new Set([p.category, ...(p.additionalCategories ?? [])].flatMap(c => canon(c) ?? []));
 type Listed = { p: PlaceRow; rank: number; ids: string[] };
 // Fold Latin accents (café/cafe) without stripping Indic vowel marks.
 const label = (s?: string) => norm((s ?? "").normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1"));
-export const pinOf = (address?: string) => /(?:^|[\s,])([1-9]\d{5})(?:\s*,?\s*India)?\s*$/i.exec(address ?? "")?.[1];
+export const pinOf = (address?: string) => /(?:^|[\s,])([1-9]\d{2}\s?\d{3})(?:\s*,?\s*India)?\s*$/i.exec(address ?? "")?.[1]?.replace(/\s/g, "");
 const stable = (p: PlaceRow) => [p.placeId ? "place:" + p.placeId : "", p.cid ? "cid:" + p.cid : ""].filter(Boolean);
 export const matchesListing = (a: Listed, b: PlaceRow) => a.ids.some(id => stable(b).includes(id));
 function coords(p: PlaceRow): { lat: number; lng: number } | undefined {
@@ -49,27 +65,35 @@ export function localPeers(shop: PlaceRow, rows: readonly Listed[], limit: numbe
   const city = label(shop.city);
   const origin = coords(shop);
   const scope = !stable(shop).length ? undefined : pin ? "PIN " + pin : city && origin ? "same city, within 2 km straight-line" : undefined;
-  const seenAddress = new Set<string>();
   const addressKey = (p: PlaceRow) => p.address && label(p.title) ? label(p.title) + "|" + label(p.address) : undefined;
   const ownAddress = addressKey(shop);
-  if (ownAddress) seenAddress.add(ownAddress);
-  const candidates = rows.filter(row => {
-    const { p } = row;
-    if (!category || !scope || !row.ids.length || matchesListing(row, shop) || label(p.category) !== category) return false;
-    const otherCity = label(p.city);
-    if (city && otherCity && city !== otherCity) return false;
-    if (pin) {
-      if (pinOf(p.address) !== pin) return false;
-    } else {
-      const other = coords(p);
-      if (!origin || !other || !city || otherCity !== city || !(distanceKm(origin, other) <= INDIA_PEER_POLICY.fallbackDistanceKm)) return false;
-    }
-    const key = addressKey(p);
-    if (key && seenAddress.has(key)) return false;
-    if (key) seenAddress.add(key);
-    return true;
-  });
-  return { scope, eligible: candidates.length, peers: candidates.slice(0, Math.max(0, limit)) };
+  const shopCanon = canonSet(shop);
+  const pick = (sameCategory: (p: PlaceRow) => boolean) => {
+    const seen = new Set(ownAddress ? [ownAddress] : []);
+    return rows.filter(row => {
+      const { p } = row;
+      if (!category || !scope || !row.ids.length || matchesListing(row, shop) || !sameCategory(p)) return false;
+      const otherCity = label(p.city);
+      if (city && otherCity && city !== otherCity) return false;
+      if (pin) {
+        if (pinOf(p.address) !== pin) return false;
+      } else {
+        const other = coords(p);
+        if (!origin || !other || !city || otherCity !== city || !(distanceKm(origin, other) <= INDIA_PEER_POLICY.fallbackDistanceKm)) return false;
+      }
+      const key = addressKey(p);
+      if (key && seen.has(key)) return false;
+      if (key) seen.add(key);
+      return true;
+    });
+  };
+  let candidates = pick(p => label(p.category) === category);
+  let categoryMatch: "exact" | "related" = "exact";
+  if (candidates.length < INDIA_PEER_POLICY.minRatedPeers && shopCanon.size) {
+    const related = pick(p => label(p.category) === category || [...canonSet(p)].some(c => shopCanon.has(c)));
+    if (related.length > candidates.length) { candidates = related; categoryMatch = "related"; }
+  }
+  return { scope, categoryMatch, eligible: candidates.length, peers: candidates.slice(0, Math.max(0, limit)) };
 }
 const median = (xs: number[]) => {
   const s = [...xs].sort((a,b) => a-b);
