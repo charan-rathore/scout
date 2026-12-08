@@ -53,7 +53,11 @@ const FAIRNESS = new RegExp(
     String.raw`\bfair(?:ness|[- ]skin(?:ned)?|[- ]complexion|[- ]toned?|[- ]faced?)\b`,
     String.raw`\b(?:glowing|radiant|bright)[- ]fair\b`,
     String.raw`\b(?:light(?:er)?|pale(?:r)?|fair(?:er)?|whiter|porcelain|milky|snow[- ]white)[- ](?:skin(?:ned)?|complexion|toned?|faced?)\b`,
-    String.raw`\bskin\b[^.]{0,20}\b(?:lighter|fairer|whiter|paler)\b`,
+    // Skin changing colour, by construction only: "make her skin look lighter", "skin to get fairer", "skin lighter". A bare gap would
+    // also catch "deep brown skin wears a lighter kurta".
+    String.raw`\b(?:make|makes|making|get|gets|getting|want|wants|turn|turns|turning)\b\W+(?:\w+\W+){0,2}skin\W+(?:(?:to|will|can|that|which|look|looks|looking|appear|appears|become|becomes|get|gets|go|goes)\W+){0,3}(?:lighter|fairer|whiter|paler)\b`,
+    String.raw`\bskin\W+(?:(?:to|will|can|that|which)\W+)*(?:look|looks|looking|appear|appears|become|becomes|get|gets|getting|turn|turns|go|goes|grow|grows)\W+(?:(?:a|lot|much|visibly|noticeably|even|so|way|bit|little|shade|shades|tone|tones)\W+){0,3}(?:lighter|fairer|whiter|paler)\b`,
+    String.raw`\bskin\s+(?:lighter|fairer|whiter|paler)\b`,
     String.raw`\bskin[- ]?(?:whiten|lighten|bleach)\w*`,
     String.raw`\b(?:whiten|lighten|bleach)(?:s|es|ing|ed)?\b[^.]{0,20}\b(?:skin|face|complexion)\b`,
     String.raw`\bgor(?:a|i|apan)\b`,

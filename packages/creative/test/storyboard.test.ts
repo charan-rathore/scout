@@ -327,6 +327,15 @@ describe("buildStoryboard: Indian casting", () => {
     expect(sb.shots[0]!.visual).toBe("A close-up of the offering, served in the shop, warm natural light");
   });
 
+  it("does not mistake clothing or décor lighter than the skin for a skin-lightening request", async () => {
+    const ok = { title: "ok", shots: [shot("hook"), shot("problem", { visual: "An Indian owner with deep brown skin wears a lighter kurta" }), shot("product"), shot("cta")] };
+    const m = seq(ok);
+    const sb = await reel(m);
+    expect(m.seen).toHaveLength(1); // no repair pass
+    expect(sb.shots[1]!.visual).toBe("An Indian owner with deep brown skin wears a lighter kurta");
+    await expect(reel(seq(clean), { hook: "Her skin wears a lighter kurta" })).resolves.toBeTruthy();
+  });
+
   it("refuses a comparative hook too", async () => {
     await expect(reel(seq(clean), { hook: "Get lighter skin in seven days" })).rejects.toThrow(/won't put it in a reel/);
   });
