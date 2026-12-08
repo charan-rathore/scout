@@ -44,6 +44,37 @@ export interface Origin {
   lng: number;
 }
 
+const AREA_STOP = new Set("in near the and of up india city town area".split(" "));
+
+/** Words that name the place, minus fillers like "UP" and "in". */
+function areaWords(area: string): string[] {
+  return [...new Set(norm(area).split(" ").filter((w) => w.length >= 3 && !AREA_STOP.has(w)))];
+}
+
+function mentionsPlace(place: Pick<PlaceRow, "address" | "city">, words: string[]): boolean {
+  if (!words.length) return false;
+  const hay = norm(`${place.address ?? ""} ${place.city ?? ""}`);
+  return words.some((w) => hay.includes(w));
+}
+
+function medianPoint(points: Array<{ lat: number; lng: number }>): { lat: number; lng: number } | undefined {
+  if (!points.length) return;
+  const mid = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)]!;
+  return { lat: mid(points.map((p) => p.lat)), lng: mid(points.map((p) => p.lng)) };
+}
+
+/**
+ * The pin the radius is measured from. A same-named shop in another city is not used: when it sits more than 25 km from
+ * the listings that name the area the owner typed, those listings are the centre.
+ */
+function measuringFrom(origin: Origin | undefined, area: string, places: PlaceRow[]): Origin | undefined {
+  if (!origin) return;
+  const local = places.filter((p) => p.lat !== undefined && p.lng !== undefined && mentionsPlace(p, areaWords(area)));
+  const center = medianPoint(local.map((p) => ({ lat: p.lat!, lng: p.lng! })));
+  if (!center || distanceKm(origin, center) <= 25) return origin;
+  return { label: area, lat: center.lat, lng: center.lng };
+}
+
 /** Where the owner's business is, from its own Google listing. One Maps search; undefined when it cannot be pinned down. */
 export async function locateBusiness(
   tools: OnboardingTools,
@@ -53,7 +84,12 @@ export async function locateBusiness(
   const where = profile.location?.address ?? profile.location?.city;
   const found = await tools.mapsSearch(where ? `${profile.name}, ${where}` : profile.name);
   spend?.(found);
-  const hit = found.places.find((p) => nameMatches(profile.name, p.title) && p.lat !== undefined && p.lng !== undefined);
+  const named = found.places.filter((p) => nameMatches(profile.name, p.title) && p.lat !== undefined && p.lng !== undefined);
+  const words = where ? areaWords(where) : [];
+  // A known city must not pin a same-named shop somewhere else. With no city, the first name match is all we have.
+  const inPlace = words.length ? named.filter((p) => mentionsPlace(p, words)) : named;
+  const exact = inPlace.filter((p) => norm(p.title) === norm(profile.name));
+  const hit = exact[0] ?? inPlace[0];
   return hit ? { label: hit.title, lat: hit.lat!, lng: hit.lng! } : undefined;
 }
 
@@ -88,11 +124,11 @@ export async function findProspects(o: FindProspectsOptions): Promise<ProspectSe
   const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
   if (failures.length === results.length) throw failures[0]!.reason;
 
-  const origin = o.self?.origin;
   const seen = new Set<string>();
   const skipped = { tooFar: 0, duplicate: 0, self: 0 };
   // Interleave the searches so "cafés and bakeries" gives both, not twenty cafés first.
   const columns = results.map((r, i) => (r.status === "fulfilled" ? r.value.places.map((place) => ({ place, matched: words[i]! })) : []));
+  const origin = measuringFrom(o.self?.origin, input.area, columns.flatMap((col) => col.map((c) => c.place)));
   for (const r of results) if (r.status === "fulfilled") (cost.microUsd += r.value.costMicro), (cost.calls += 1);
   const longest = Math.max(0, ...columns.map((c) => c.length));
   const rows: Prospect[] = [];
