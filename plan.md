@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
+
+- **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.
+- **Verified:** 9 new tests in `apps/api/test/agnost.test.ts` on the real routes; tsc clean. One real local run (replay mode, API started with `tsx src/server.ts`, workspace `agnost-test-1209`, input "Find similar Indian bakery ads and check what customers complain about.") appeared in the Agnost project Logs as `scout-instruction`, output "Bakery ads (revision 1)", Success, Dec 9 12:34 AM.
+- **Not verified:** a deployed environment, the voice/phone route, token or cost fields (Scout's own cost is not passed). Setup-progress reports to Agnost were switched off (`AGNOST_TELEMETRY=0`).
+- **Needs a decision:** redaction and retention before any non-test workspace is exported.
+
 ### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
 
 - **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
