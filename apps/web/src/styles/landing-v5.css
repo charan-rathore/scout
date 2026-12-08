@@ -45,6 +45,13 @@
   gap: 8px;
   white-space: nowrap;
 }
+.landing .stack-row img {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
 .landing .stack-row b {
   font: 600 var(--t-md) / 1 var(--sans);
   color: var(--ink);
