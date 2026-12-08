@@ -56,13 +56,7 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.storyboard-next { margin-block: 4px 18px; }
-.storyboard-next .text-link {
-  color: var(--ink);
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.storyboard-next { margin-block: 12px; }
 @media (max-width: 760px) {
   .ws-top {
     flex-wrap: wrap;
@@ -887,29 +881,25 @@
 }
 .seg {
   display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  padding: 2px;
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 .seg button {
-  min-height: 44px;
-  padding: 0;
+  min-height: 32px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-3);
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--ink-2);
   font: 500 var(--t-sm) var(--sans), "Mukta";
   cursor: pointer;
 }
 .seg button.is-on {
-  background: none;
-  color: var(--ink);
-  box-shadow: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: var(--white);
+  color: var(--forest);
+  box-shadow: 0 0 0 1px var(--forest);
 }
 .chk {
   display: inline-flex;
@@ -1010,14 +1000,15 @@
   margin: 4px 0 2px;
 }
 .heard-said {
-  margin: 2px 0 0;
-  max-width: 28ch;
-  color: var(--ink);
-  font: 500 clamp(1.35rem, 1rem + 0.8vw, 1.85rem) / 1.25 var(--serif);
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
 }
-.heard-said[lang="hi"] { font-family: var(--deva); }
+.heard-said span {
+  margin-right: 6px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
 .scope-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1419,10 +1410,10 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 18px;
-  width: min(100%, 720px);
+  gap: 14px;
+  width: min(100%, 640px);
   margin-inline: auto;
-  padding: 8px 0 24px;
+  padding: 8px 0;
   text-align: center;
 }
 .voice-stage.is-drop {
@@ -1441,7 +1432,7 @@
   background: var(--ink);
   color: var(--paper);
   cursor: pointer;
-  box-shadow: none;
+  box-shadow: var(--shadow-lift);
   transition: transform var(--fast) var(--out), background var(--base) var(--out);
 }
 .voice-orb:hover:not([disabled]) { transform: scale(1.03); }
@@ -1482,12 +1473,12 @@
   transform: scaleX(var(--level, 0));
 }
 .voice-orb.is-live .meter { opacity: 0.55; }
-.voice-status { margin: 0; color: var(--ink-2); font-weight: 500; }
+.voice-status { margin: 0; color: var(--ink-2); font-weight: 600; }
 .voice-stage h2 {
-  margin: 4px 0 0;
-  max-width: 14ch;
-  font: 500 clamp(2.5rem, 1.4rem + 2.6vw, 4.25rem) / 1.02 var(--serif);
-  letter-spacing: -0.035em;
+  margin: 0;
+  max-width: 16ch;
+  font: 500 clamp(2rem, 1.2rem + 2vw, 3.1rem) / 1.08 var(--serif);
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .voice-stage h2.is-said {
@@ -1496,6 +1487,7 @@
   text-wrap: pretty;
 }
 .voice-stage h2[lang="hi"] { font-family: var(--deva); }
+.voice-lede { margin: 0; max-width: 38ch; color: var(--ink-2); }
 .voice-tries {
   display: flex;
   flex-wrap: wrap;
@@ -1532,9 +1524,10 @@
 .ask.is-dock {
   flex: none;
   margin: 0;
-  padding: 0 0 14px;
-  background: var(--paper);
+  padding: 8px 0 14px;
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
   box-shadow: none !important;
+  backdrop-filter: blur(16px);
 }
 .ask.is-dock:focus-within { box-shadow: none !important; }
 .ask-shell {
@@ -1542,13 +1535,12 @@
   gap: 2px;
   width: min(100%, 720px);
   margin-inline: auto;
-  padding: 12px 0 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  border-top: 1px solid var(--rule);
+  padding: 6px 10px 8px 16px;
+  border-radius: var(--r-control);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.ask-shell:focus-within { box-shadow: none; border-top-color: var(--ink); }
+.ask-shell:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .ask.is-dock textarea { min-height: 44px; padding: 8px 0; }
 .ask.is-dock .ask-row { margin-top: 0; flex-wrap: wrap; }
 .ask.is-dock .ask-live { width: max-content; margin: 0 auto 8px; }
