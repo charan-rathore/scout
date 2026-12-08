@@ -72,14 +72,26 @@
   .landing .stack-track {
     mask-image: none;
   }
+  .landing .stack-track {
+    overflow: visible;
+  }
   .landing .stack-row {
     animation: none;
+    /* fit the track (the drifting row is flex: none and as wide as its content), so the names wrap */
+    flex: 1 1 auto;
+    min-width: 0;
     flex-wrap: wrap;
     row-gap: 10px;
     padding-right: 0;
   }
   .landing .stack-row[aria-hidden="true"] {
     display: none;
+  }
+  .landing .stack-row li {
+    flex: 0 1 auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
   }
 }
 
