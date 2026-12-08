@@ -48,7 +48,7 @@ export function OfferPage() {
         </section>
         <section aria-label="Message preview">
           <h2>WhatsApp message</h2>
-          <label className="offer-field">Language<select value={lang} onChange={e => { setLang(e.target.value === "hi-IN" ? "hi-IN" : "en-IN"); setApproved(""); }}><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select></label>
+          <label className="offer-field">Language<select aria-label="Language" value={lang} onChange={e => { setLang(e.target.value === "hi-IN" ? "hi-IN" : "en-IN"); setApproved(""); }}><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select></label>
           {ready ? <>
             <p>Contribution per unit: ₹{(ready.contribution / 100).toFixed(2)} (before fixed costs)</p>
             {ready.savings !== null ? <p>Owner-checked item price gap: ₹{(ready.savings / 100).toFixed(2)}</p> : <p>No verified-by-owner lower-price comparison included.</p>}

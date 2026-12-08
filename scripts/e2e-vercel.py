@@ -1,5 +1,6 @@
 """Smoke test Scout's deployed build output with Chromium."""
 import os
+import re
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -93,7 +94,7 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Start measurable campaign").click()
         scope = page.get_by_role("region", name="Campaign measurement")
         code = scope.locator(".offer-codes code").first.inner_text()
-        expect(scope.get_by_role("link", name="Open tagged WhatsApp")).to_have_attribute("href", __import__("re").compile(code))
+        expect(scope.get_by_role("link", name="Open tagged WhatsApp")).to_have_attribute("href", re.compile(code))
         scope.get_by_label("Anonymous reference").fill("TEST-R1")
         scope.get_by_label("Code from customer (optional)").fill(code)
         scope.get_by_label("Earlier source (customer-reported)").select_option("reel")
