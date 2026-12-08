@@ -33,6 +33,9 @@ describe("local peer cohort", () => {
     expect(select({ ...origin, city: undefined }, rows).peers).toEqual([]);
     expect(select({ ...shop, category: undefined }, rows).peers).toEqual([]);
   });
+  it("does not conflate Indic category labels when normalizing accents", () => {
+    expect(select({ ...shop, category: "मिठाई" }, [row("different", { category: "मठाई" }), row("same", { category: "मिठाई" })]).peers.map(r => r.p.title)).toEqual(["same"]);
+  });
   it("requires a minimum measured sample; distinguishes zero and unknown; uses median, not outlier", () => {
     expect(peerBenchmark([row("a"), row("b")]).reviewMedian).toBeUndefined();
     const stats = peerBenchmark([row("a", { rating: { count: 0, value: 0 } }), row("b", { rating: { count: 20, value: 4 } }), row("c", { rating: { count: 30, value: 4.5 } }), row("d", { rating: { count: 10000, value: 5 } }), row("missing", { rating: undefined })]);

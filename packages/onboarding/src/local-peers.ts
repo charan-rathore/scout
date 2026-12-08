@@ -5,7 +5,8 @@ import { distanceKm } from "./outreach.js";
 /** India-only evidence policy, not a customer catchment or universal taxonomy. */
 export const INDIA_PEER_POLICY = { minRatedPeers: 3, fallbackDistanceKm: 2 } as const;
 type Listed = { p: PlaceRow; rank: number; ids: string[] };
-const label = (s?: string) => norm((s ?? "").normalize("NFKD").replace(/\p{M}/gu, ""));
+// Fold Latin accents (café/cafe) without stripping Indic vowel marks.
+const label = (s?: string) => norm((s ?? "").normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1"));
 export const pinOf = (address?: string) => /(?:^|[\s,])([1-9]\d{5})(?:\s*,?\s*India)?\s*$/i.exec(address ?? "")?.[1];
 const stable = (p: PlaceRow) => [p.placeId ? "place:" + p.placeId : "", p.cid ? "cid:" + p.cid : ""].filter(Boolean);
 export const matchesListing = (a: Listed, b: PlaceRow) => a.ids.some(id => stable(b).includes(id));

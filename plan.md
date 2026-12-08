@@ -582,7 +582,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ### 2026-12-08 · ChatGPT · GEO-01 peer benchmark
 
-- Added India PIN/category cohort and explicit city/distance fallback, stable IDs, duplicate handling, coverage and median/index, removed cheap-reach inference and misleading nearest-rival language. Weekly move consumes scoped facts and uses purchase CTA. Edge tests authored; CI pending. Follow-up covers transitive stable-ID aliases, unknown owner identity, API-level filtered sample/coverage, failed ad check and sparse sample, and recommendation/CTA behavior. No proprietary data or extra provider calls. Behavioral catchment and international adapters deferred until observed evidence.
+- Added India PIN/category cohort and explicit city/distance fallback, stable IDs, duplicate handling, coverage and median/index, removed cheap-reach inference and misleading nearest-rival language. Weekly move consumes scoped facts and uses purchase CTA. Edge tests authored; CI pending. Follow-up covers transitive stable-ID aliases, unknown owner identity, API-level filtered sample/coverage, failed ad check and sparse sample, and recommendation/CTA behavior. No proprietary data or extra provider calls. Behavioral catchment and international adapters deferred until observed evidence. Provider parser audit: missing/invalid review counts are no longer coerced to zero; regression test covers absent, negative, fractional and explicit zero counts. Accent folding preserves Indic category marks.
 
 
 ### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
