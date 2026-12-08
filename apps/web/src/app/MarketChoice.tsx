@@ -11,9 +11,9 @@ const OPTIONS: Array<{ kind: MarketKind; label: string; hint: string }> = [
 
 /**
  * Who does the business sell to? Scout pre-selects its guess and says why; the owner's tap is the answer (saved as theirs).
- * B2B and both open the way to finding business customers.
+ * Either answer can be changed later. Business calls stay one link away, including after onboarding.
  */
-export function MarketChoice({ profile, onSaved }: { profile: BusinessProfile; onSaved: (next: BusinessProfile) => void }) {
+export function MarketChoice({ profile, onSaved, callsLink = true }: { profile: BusinessProfile; onSaved: (next: BusinessProfile) => void; callsLink?: boolean }) {
   const [suggestion, setSuggestion] = useState<MarketSuggestion | undefined>(profile.marketSuggestion);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,9 +60,7 @@ export function MarketChoice({ profile, onSaved }: { profile: BusinessProfile; o
         </div>
       )}
       {confirmed && <p className="market-why">Saved as your answer.</p>}
-      {(confirmed === "b2b" || confirmed === "both") && (
-        <a className="text-link" href="/app/outreach">Find business customers</a>
-      )}
+      {callsLink && <a className="text-link" href="/app/outreach">Find business customers</a>}
       {error && <p className="creative-error" role="alert">{error}</p>}
     </section>
   );

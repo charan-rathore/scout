@@ -1,3 +1,17 @@
+.offer-say { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.offer-say p { margin: 0; color: var(--ink-2); }
+.offer-mic {
+  width: 84px; height: 84px; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--paper); cursor: pointer;
+  box-shadow: var(--shadow-lift);
+  transition: transform var(--fast) var(--out), background var(--base) var(--out);
+}
+.offer-mic:hover { transform: scale(1.03); }
+.offer-mic:active { transform: scale(0.97); }
+.offer-mic.is-on { background: var(--haldi); color: var(--ink); }
+.offer-mic:focus-visible { outline: 2px solid var(--haldi); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .offer-mic { transition: none; } }
 .offer-main { width: min(100% - 36px, 900px); margin: 48px auto; }
 .offer-main h1 { font: 500 clamp(2rem, 4vw, 3rem)/1.1 var(--serif); }
 .offer-main > p { color: var(--ink-2); margin: 12px 0 28px; }

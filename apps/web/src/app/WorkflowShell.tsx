@@ -16,6 +16,7 @@ export function WorkflowShell({ page, research, children }: {
         <AppBrand />
         {page !== "onboarding" && <nav aria-label="Workspace">
           <a href={workflowHref("/app", research)}>Research</a>
+          <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>
           {research && <a href={workflowHref("/app/storyboard", research)} aria-current={page === "storyboard" ? "page" : undefined}>Storyboard</a>}
         </nav>}
         <div className="header-end"><SoundToggle />{account}</div>

@@ -12,12 +12,18 @@ const GIVE_UP_MS = 8 * 60_000;
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: InterviewCall; started: number } | { kind: "ended"; call: InterviewCall };
 
 /** A 3-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
-export function Interview({ onApplied, onAvailability }: { onApplied: () => void; onAvailability?: (available: boolean) => void }) {
+export function Interview({ onApplied, onAvailability, onSkip }: {
+  onApplied: () => void;
+  onAvailability?: (available: boolean) => void;
+  /** During setup the owner can continue without the call. The profile from the website stays as it is. */
+  onSkip?: () => Promise<void> | void;
+}) {
   const [info, setInfo] = useState<InterviewInfo>();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // A pop when the call connects; a chime only when it ends with notes, a soft thud when it fails.
   useCue(phase.kind === "ended" ? `ended-${phase.call.status}` : phase.kind, { live: "pop", "ended-done": "done", "ended-failed": "land" });
   const [consent, setConsent] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [error, setError] = useState("");
   const web = useRef<{ stop(): void } | undefined>(undefined);
 
@@ -105,6 +111,17 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
     }
   }
 
+  async function skip() {
+    if (!onSkip || skipping) return;
+    setSkipping(true);
+    setError("");
+    try {
+      await onSkip();
+    } catch {
+      setSkipping(false);
+    }
+  }
+
   return (
     <section className="interview" aria-labelledby="interview-title">
       <div className="interview-bird"><Bird size={104} tile={false} look={live ? "scan" : undefined} title="Scout" /></div>
@@ -151,6 +168,9 @@ export function Interview({ onApplied, onAvailability }: { onApplied: () => void
             </details>}
           </fieldset>
         </div>
+      )}
+      {onSkip && idle && (
+        <p><button type="button" className="text-link" disabled={skipping} onClick={() => void skip()}>{skipping ? "Skipping…" : "Skip the call"}</button></p>
       )}
     </section>
   );

@@ -5,7 +5,7 @@ import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
 import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
-import { businessSetupHref, setupDestination } from "../lib/workflow";
+import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
 import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
 import { MapsHelp, RolePicker, ScoutStage, type Gaze } from "./Onboarding";
 import { ScoutLoader } from "./ScoutLoader";
@@ -288,11 +288,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
         if (selected && !managing && !setup && !role && !knownConfirmed(selected.projectId)) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
-          if (!profile?.confirmed) {
+          if (blocksUntilProfileConfirmed(path, profile)) {
             location.replace(businessSetupHref());
             return;
           }
-          rememberConfirmed(selected.projectId);
+          if (profile?.confirmed) rememberConfirmed(selected.projectId);
         }
         setWorkspace(selected);
         setSession(result);

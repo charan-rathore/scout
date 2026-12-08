@@ -29,9 +29,19 @@ export function OfferPage() {
       <p>Make one pickup offer for customers who asked for it. Scout checks the numbers before you share.</p>
       <div className="offer-grid">
         <section aria-label="Offer details">
+          <div className="offer-say">
+            {voice.supported && (
+              <button type="button" className={voice.listening ? "offer-mic is-on" : "offer-mic"} aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Say the product name"} onClick={() => voice.listening ? voice.stop() : voice.start()}>
+                <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden>
+                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+            <p role="status">{voice.listening ? "Listening…" : voice.supported ? "Tap and say what arrived" : "Type what arrived"}</p>
+            {voice.error && <p role="alert">{voice.error}</p>}
+          </div>
           {field("product", "Product, brand and pack size")}
-          {voice.supported && <button type="button" className="btn btn-quiet" aria-pressed={voice.listening} onClick={() => voice.listening ? voice.stop() : voice.start()}>{voice.listening ? "Stop listening" : "Say the product name"}</button>}
-          {voice.error && <p role="alert">{voice.error}</p>}
           {field("price", "Selling price (₹)")}
           {field("cost", "Your total variable cost per unit (₹)")}
           {field("stock", "Available units")}

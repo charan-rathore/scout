@@ -13,7 +13,7 @@ back to the owner to approve. The owner never has to learn marketing software.
 
 ### 1. Onboarding knows what kind of business you are
 
-The owner pastes a website or Google Maps link (or talks to Scout). Scout reads the listing and the site and builds the business
+The owner pastes a website or Google Maps link (or talks to Scout, or skips that call). Scout reads the listing and the site and builds the business
 profile it already builds today. New: Scout also works out **who the business sells to**:
 
 - **B2C**: sells to people (a café, a salon, a boutique).
@@ -25,7 +25,7 @@ happens on Scout's guess alone.
 
 ### 2. B2B businesses can find their customers
 
-If the owner said B2B or both, the profile offers **Find business customers**. The owner says or types who they want to reach, for
+The profile offers **Find business customers** whichever answer they picked, and they can change that answer later, including after setup. The search opens once they say other businesses or both. The owner says or types who they want to reach, for
 example *"cafés and bakeries near my warehouse in HSR Layout"*, and how far (5 km by default).
 
 Scout searches Google Maps through Treg (the same search the Gali Report uses) and brings back a shortlist: name, type of business,

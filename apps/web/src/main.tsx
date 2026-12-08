@@ -26,27 +26,31 @@ const Outreach = lazy(() => import("./app/Outreach").then((m) => ({ default: m.O
 const FeedScreen = lazy(() => import("./feed/Feed").then((m) => ({ default: m.FeedScreen })));
 const BusinessScreen = lazy(() => import("./feed/BusinessPage").then((m) => ({ default: m.BusinessScreen })));
 const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ default: m.AccountGate })));
-const isApp = location.pathname.startsWith("/app");
-const path = location.pathname.replace(/\/$/, "");
+const path = location.pathname.replace(/\/$/, "") || "/";
+const isApp = path.startsWith("/app");
 installFeel({ ticks: isApp });
+// The calling screen lives at /app/outreach. /outreach is the short address people type.
+if (path === "/outreach") location.replace(`/app/outreach${location.search}${location.hash}`);
 const AppPage = path === "/app/offer" ? Offer : path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : path === "/app/outreach" ? Outreach : Workspace;
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    {isApp ? (
-      <Suspense fallback={null}>
-        <AccountGate><AppPage /></AccountGate>
-      </Suspense>
-    ) : path === "/how" ? (
-      <How />
-    ) : path === "/doubts" ? (
-      <Doubts />
-    ) : path === "/feed" ? (
-      <Suspense fallback={null}><FeedScreen /></Suspense>
-    ) : path.startsWith("/b/") ? (
-      <Suspense fallback={null}><BusinessScreen /></Suspense>
-    ) : (
-      <Landing />
-    )}
-  </StrictMode>,
-);
+if (path !== "/outreach") {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      {isApp ? (
+        <Suspense fallback={null}>
+          <AccountGate><AppPage /></AccountGate>
+        </Suspense>
+      ) : path === "/how" ? (
+        <How />
+      ) : path === "/doubts" ? (
+        <Doubts />
+      ) : path === "/feed" ? (
+        <Suspense fallback={null}><FeedScreen /></Suspense>
+      ) : path.startsWith("/b/") ? (
+        <Suspense fallback={null}><BusinessScreen /></Suspense>
+      ) : (
+        <Landing />
+      )}
+    </StrictMode>,
+  );
+}
