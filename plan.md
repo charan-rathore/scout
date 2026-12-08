@@ -588,12 +588,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** a deployed environment, the voice/phone route, token or cost fields (Scout's own cost is not passed). Setup-progress reports to Agnost were switched off (`AGNOST_TELEMETRY=0`).
 - **Needs a decision:** redaction and retention before any non-test workspace is exported.
 
+
 ### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
 
 - **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
 - **Not changed:** no sending, no WhatsApp wiring, no UI (WA-02 and the finale cut from 6 Dec stand). This is the tested rule layer for when the ask is wired in.
 - **Verified:** 25 new tests in `packages/onboarding/test/review-ask.test.ts` (sweet shop, bakery, kirana examples); onboarding vitest 162 pass; `tsc --noEmit` clean.
 - **Not verified:** a real Google review page, a real WhatsApp send.
+
+
 
 ### 2026-12-09 · Claude · Storyboard craft: prompt, checks, interactive preview
 
@@ -603,12 +606,19 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** the new prompt against a live model (replay storyboard is scripted); the preview with generated stills (images were off). Hook variations with a picker need a contract field and are left for their own PR.
 - **Follow-up (same PR): project skill and Indian casting.** The craft rules moved into `packages/creative/src/craft.ts`, the one source the model prompt, the Gemini still prompt, the video prompt (`shotPrompt`) and the project skill `.claude/skills/scout-storyboards/SKILL.md` all read (a test keeps the skill's rules block equal to the code). Every request now carries a deterministic `direction` (Indian cast for the shop's city, natural range of skin tones, pace). A new `casting` check flags fair/lighter-skin wording in English, Hinglish and Devanagari; `buildStoryboard` sends such a draft back once and then neutralises it. Tests: casting and direction in `storyboard.test.ts`, `casting-prompts.test.ts`, `skill.test.ts`, regex cases in `checks.test.ts`. **Not verified:** that live generated stills show a range of Indian skin tones (needs a person looking at real output).
 
-
 ### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
 
 - **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
 - **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
 - **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
+
+### 2026-12-08 (08:10) · Claude (Sonnet 5.5) · This week's move, with its receipts, in the signed-in app
+- **Why:** the home page showed the full street report (reasons with receipts, what not to lead with, the shops nearby) for a Maps link, but in the app the same question ("Iss hafte kya promote karu?") produced only one spoken line and a link, though the report was already kept on the move's revision (STREET-03).
+- **Changed:** `MoveCard` is now one shared component (extracted from `WeeklyMove`) used by the home page and the workspace, so both show the same answer for the same shop. The workspace shows it when the move comes back with its street report (`moveStreet()` reads `revision.street`), with Make this reel going to the storyboard and a Close link; moves recorded before 0.15.0 keep the old spoken-line banner. New suggestion "What to promote this week" in the workspace's Try saying row, since typing the exact phrase was the only way to ask. No API change.
+- **Verified:** `moveStreet` unit tests; driven in the replay app (shop built from a website link): suggestion fills the box, Ctrl+Enter shows the card, focus moves to it, Make this reel points at the storyboard, Close removes it, no console errors, no overflow at 1440 px and 390 px. `taste-lint` 0 findings; `css-audit` equal to `main`.
+- **Not verified:** the signed-in hosted flow and live Treg research (replay only). In replay, a profile built from a Maps link carries a synthetic Maps URL the street lookup cannot read ("Could not read the place's name"), so replay needs a profile from a website link to ask the move; live Maps URLs are not affected.
+- **Next:** decide whether the move should also open the workspace by default after onboarding, and whether the card should sit in a side panel instead of above the prompt.
+
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.

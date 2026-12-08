@@ -1,4 +1,5 @@
-import { moveAnswer } from "../lib/move-answer";
+import { moveAnswer, moveStreet } from "../lib/move-answer";
+import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
@@ -6,7 +7,9 @@ import {
   TASK_LABEL,
   type EvidenceView,
   type InvestigationView,
+  type StreetReport,
   type TaskKind,
+  type WeeklyMove,
 } from "@scout/contracts";
 import {
   aiApi,
@@ -124,6 +127,7 @@ const SEARCH_CALLS = 4;
 
 const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   { label: "The sample sunscreen ad", text: DEMO.first, sample: true },
+  { label: "What to promote this week", text: MOVE_QUESTION },
   {
     label: "Block-print kurtas under ₹1,500",
     text: "What do buyers complain about in block-print kurtas under ₹1,500?",
@@ -156,6 +160,12 @@ export function Workspace() {
     options?: string[];
     storyboardHref?: string;
   } | null>(null);
+  /** This week's move with its street report, shown as the same card as the home page (kept on the move's revision). */
+  const [moveCard, setMoveCard] = useState<{ move: WeeklyMove; report: StreetReport; reelHref?: string } | null>(null);
+  const moveCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (moveCard) moveCardRef.current?.focus({ preventScroll: false });
+  }, [moveCard]);
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
@@ -352,6 +362,20 @@ export function Workspace() {
     if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
   };
 
+  /** A weekly-move answer: the full card when its street report was kept, otherwise the spoken line with a link to the storyboard. */
+  const showMove = (reply: InvestigationView, move: WeeklyMove, viaVoice: boolean) => {
+    const report = moveStreet(reply);
+    const reelHref = weeklyMoveStoryboardHref(reply);
+    if (report) {
+      setNotice(null);
+      setMoveCard({ move, report, reelHref });
+    } else {
+      setMoveCard(null);
+      setNotice({ tone: "info", text: move.spoken, storyboardHref: reelHref });
+    }
+    if (viaVoice) tell(move.spoken);
+  };
+
   const submit = async (said = text, viaVoice = false) => {
     const words = said.trim();
     if (!words || busy || opening) return;
@@ -366,8 +390,7 @@ export function Workspace() {
         const v = await api.create(words, captureId, SEARCH_CALLS);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
-          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(v) });
-          if (viaVoice) tell(spokenMove.spoken);
+          showMove(v, spokenMove, viaVoice);
           setText("");
           return;
         }
@@ -401,8 +424,7 @@ export function Workspace() {
         );
         const spokenMove = moveAnswer(r);
         if (spokenMove && "investigation" in r) {
-          setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(r) });
-          if (viaVoice) tell(spokenMove.spoken);
+          showMove(r, spokenMove, viaVoice);
         } else if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
@@ -945,6 +967,8 @@ export function Workspace() {
               ) : null}
             </div>
           )}
+
+          {moveCard && <MoveCard report={moveCard.report} move={moveCard.move} reelHref={moveCard.reelHref} onClose={() => setMoveCard(null)} cardRef={moveCardRef} />}
 
           {viewing && view && (
             <div className="banner banner-info" role="status">
