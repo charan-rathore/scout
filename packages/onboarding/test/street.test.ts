@@ -70,17 +70,51 @@ describe("buildStreetReport (replay sample)", () => {
     const kinds = report.findings.map((f) => f.kind);
     expect(kinds).toEqual(expect.arrayContaining(["rank", "reviews", "ads", "voice", "complaint"]));
     const reviews = report.findings.find((f) => f.kind === "reviews")!;
-    expect(reviews.text).toContain("Filter House Indiranagar has 3,020 Google reviews, 2.4 times the shop's 1,280");
+    expect(reviews.text).toContain("1,280 Google reviews, above the sample median of 1,217.5 across 8 peers (index 105");
     const ads = report.findings.find((f) => f.kind === "ads")!;
-    expect(ads.text).toContain("2 of the 5 nearest rivals run Meta ads");
+    expect(ads.text).toContain("2 of 5 checked peers had a name-matched Meta Ad Library result");
     const voice = report.findings.find((f) => f.kind === "voice")!;
     expect(voice.spoken).toContain('"filter coffee"');
 
     // The spoken summary is built only from findings: every number in it appears in a finding or the rival count.
     const allowed = new Set(report.findings.flatMap((f) => f.spoken.match(/[\d.,]+\d/g) ?? []).concat(String(report.rivals.length)));
     for (const n of report.spoken.match(/[\d.,]+\d/g) ?? []) expect(allowed.has(n)).toBe(true);
-    expect(report.spoken.startsWith("Aapke aas-paas 8 dukaanein mili.")).toBe(true);
+    expect(report.spoken.startsWith("Search mein 8 milti-julti dukaanein mili.")).toBe(true);
     expect(report.cost).toEqual({ microUsd: 0, calls: 9 });
+  });
+
+  it("scopes the report without changing raw search rank or spending on unrelated peers", async () => {
+    const base = createReplayTools(fx);
+    const outside = { ...fx.place, title: "Other PIN", placeId: "outside", address: "Other road, 560099", rating: { value: 5, count: 99999 } };
+    const wrongCategory = { ...fx.place, title: "Restaurant", placeId: "wrong", category: "Restaurant" };
+    const unknown = { ...fx.street![0]!, title: "No rating", placeId: "no-rating", rating: undefined };
+    const rows = [outside, wrongCategory, fx.place, unknown, ...fx.street!.filter(x => x.placeId !== fx.place.placeId)];
+    const checked: string[] = [];
+    const tools: OnboardingTools = { ...base, async mapsSearch(q) {
+      const found = await base.mapsSearch(q);
+      return q === "Cafe in Indiranagar, Bengaluru" ? { ...found, places: rows } : found;
+    }, async adsSearch(name) { checked.push(name); if (name === fx.place.title) throw new Error("unavailable"); return { ads: [], costMicro: 0 }; } };
+    const report = await buildStreetReport({ query: fx.place.title, tools, now: at });
+    expect(report.shop.rank).toBe(3);
+    expect(report.rivals.map(r => r.title)).not.toContain("Other PIN");
+    expect(report.rivals.map(r => r.title)).not.toContain("Restaurant");
+    expect(checked).not.toContain("Other PIN"); expect(checked).not.toContain("Restaurant");
+    expect(report.notes.join(" ")).toContain("8/9 peers");
+    expect(report.findings.find(x => x.kind === "ads")?.text).toContain("Shop: not verified");
+    expect(report.findings.find(x => x.kind === "ads")?.text).not.toMatch(/cheap|runs none/i);
+  });
+
+  it("does not invent a benchmark when the cohort is sparse or the shop has no rating", async () => {
+    const base = createReplayTools(fx);
+    const own = { ...fx.place, rating: undefined };
+    const tools: OnboardingTools = { ...base, async mapsSearch(q) {
+      const found = await base.mapsSearch(q);
+      return { ...found, places: q === "Cafe in Indiranagar, Bengaluru" ? [own, ...fx.street!.slice(0,2)] : [own] };
+    } };
+    const report = await buildStreetReport({ query: fx.place.title, tools, now: at, adsChecks: 0 });
+    expect(report.findings.map(x => x.kind)).not.toContain("reviews");
+    expect(report.findings.map(x => x.kind)).not.toContain("rating");
+    expect(report.notes.join(" ")).toContain("2/2 peers");
   });
 
   it("round trips the lookup's Maps URL into the exact listing used by profile setup", async () => {
