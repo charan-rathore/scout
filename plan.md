@@ -579,6 +579,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · Sentence pass reverted
+
+- A larger-type pass (language as words, hairline field, no caption) was tried and put back. The screen that stays is the mic in the middle, the field at the bottom, evidence as type, and no search-budget control.
+
 ### 2026-12-08 · Grok · Search budget control leaves the composer
 
 - **Changed:** the "Search budget / up to 4" select is gone from the investigation composer. A new instruction still asks for four searches, the previous default. The server cap is unchanged. The receipt still says how many of those searches ran.
