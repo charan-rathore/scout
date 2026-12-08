@@ -579,6 +579,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · Business calls stay open, and the setup call can be skipped
+
+- **Why:** On the hosted site, Find business customers opened `/app/outreach` and the account gate sent a draft profile straight back to `/app/onboarding?next=outreach`. The interview was the only way to confirm, and it had no skip. After setup there was also no workspace link to the calling screen.
+- **Changed:** A profile that exists can open business calls before it is confirmed. Research and the other pages still wait. The setup interview has **Skip the call**, which confirms the website profile and continues (to calls when that was the destination). Who buys from you stays on the calling screen, so the owner can switch to other businesses or both later, and the search opens then. Research, the profile header, and the profile itself link to Business calls. `/outreach` is served and sent to `/app/outreach`.
+- **Verified:** `pnpm check` (725 tests, typecheck, web build). taste-lint 0 new findings. Chrome at 1440 and 390: a People profile shows the switch, Both opens the search, a signed-in draft stays on calls and is still sent back from research, Skip the call confirms the profile and lands on calls. No console errors.
+- **Not verified:** the hosted site, a real Bolna interview, a real microphone.
+
 ### 2026-12-08 · Grok · compose-smoke finds the round mic
 
 - **Changed:** the voice check looks for the round mic on an empty investigation, and the "Scout is listening" line no longer changes the field's height, so removing a capture is a click that lands.

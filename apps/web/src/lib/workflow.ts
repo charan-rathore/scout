@@ -43,6 +43,16 @@ export function setupDestination() {
   return params.size ? `${path}?${params}` : path;
 }
 
+/**
+ * Research and the other workspace pages wait until the profile is confirmed.
+ * Business calls stay open once a profile exists, including a draft and after onboarding, so the owner can switch to them.
+ */
+export function blocksUntilProfileConfirmed(path: string, profile: { confirmed: boolean } | null): boolean {
+  const page = path.replace(/\/$/, "") || "/";
+  if (page === "/app/outreach" && profile) return false;
+  return !profile?.confirmed;
+}
+
 export function publicSource(url?: string): string | undefined {
   if (!url) return undefined;
   try {

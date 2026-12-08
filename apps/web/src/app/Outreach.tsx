@@ -3,6 +3,7 @@ import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type Outr
 import { api } from "../lib/api";
 import { cleanAnswers, cleanPitch } from "../lib/outreach-pitch";
 import { play } from "../lib/sound";
+import { MarketChoice } from "./MarketChoice";
 import { ScoutLoader } from "./ScoutLoader";
 import { WorkflowShell } from "./WorkflowShell";
 
@@ -148,12 +149,8 @@ export function OutreachPage() {
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
       {profile === null && <div className="creative-empty"><p>Set up your business profile first.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
-      {profile && !sellsToBusinesses && (
-        <div className="creative-empty">
-          <p>Business search is for businesses that sell to other businesses. Tell Scout who buys from you on your profile.</p>
-          <a className="btn btn-primary" href="/app/profile">Open your profile</a>
-        </div>
-      )}
+      {profile && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
+      {profile && !sellsToBusinesses && <p className="ox-note">Pick other businesses or both, and the search opens here. You can change this later.</p>}
 
       {profile && sellsToBusinesses && (
         <div className="ox-layout">

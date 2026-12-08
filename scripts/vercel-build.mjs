@@ -64,6 +64,7 @@ writeFileSync(
         { src: "^/v1/(.*)$", dest: "/v1?__p=$1" },
         { handle: "filesystem" },
         { src: "^/app(/.*)?$", dest: "/index.html" },
+        { src: "^/outreach/?$", dest: "/index.html" },
         { src: "^/how/?$", dest: "/index.html" },
         { src: "^/doubts/?$", dest: "/index.html" },
         { src: "^/feed/?$", dest: "/index.html" },
