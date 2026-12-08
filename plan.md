@@ -581,6 +581,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+
+### 2026-12-08 · Charan · VOICE-03: safe mic lifecycle, continuous turns, opt-in activation
+
+- **Changed:** (1) Mic sessions are owned by one guard: a double tap or a reopen cannot stack two streams, and a session still waiting for browser permission when the page unmounts or the owner cancels releases the mic instead of leaving it on and reports nothing. Browser recognition ignores callbacks after unmount. (2) New "Keep talking" option (off by default, only the owner's own mic tap starts it): after Scout's spoken reply has finished and been quiet for 300 ms the mic reopens by itself; it stops on two silent turns, 8 turns, any mic error, the owner's stop tap, a language switch, or the tab being hidden. Needs "Send when I stop". (3) `whenSpeechIdle` tracks our own voice so the mic never listens to it. UI is otherwise unchanged (one checkbox in Voice options).
+- **Files:** `apps/web/src/lib/voice.ts`, `voice-session.ts` (new, pure rules), `apps/web/src/app/Workspace.tsx`.
+- **Verified:** 12 new tests in `apps/web/test/voice-session.test.ts` (turn rules, guard, speech-idle gate with fake timers); voice.test.ts unchanged and passing; `tsc --noEmit` clean. Browser: existing `scripts/e2e-voice.py` 22/22 and new `scripts/e2e-voice-continuous.py` 7/7 against a replay build with a scripted SpeechRecognition; 390 and 1440 px screenshots of the option row checked, no horizontal overflow.
+- **Not verified:** a human voice on a real mic (VOICE-02 still open); Chrome's real mic-permission prompt timing; the hook's cancel-during-permission path is covered by the guard test, not by a real browser prompt.
+
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.

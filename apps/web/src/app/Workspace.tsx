@@ -33,6 +33,7 @@ import "../styles/app.css";
 import {
   recorderSupported,
   speakSmart,
+  whenSpeechIdle,
   stopSpeaking,
   synthesisSupported,
   useRecorderInput,
@@ -45,6 +46,7 @@ import {
   VOICE_LANGS,
   type VoiceLang,
 } from "../lib/voice-text";
+import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
   try {
@@ -191,6 +193,10 @@ export function Workspace() {
   // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
   // so a re-render with the previous (already finished) view can never read out the wrong result.
   const speakNext = useRef<{ id: string; rev: number } | null>(null);
+  // Continuous turns: opt-in, started only by the owner's own mic tap. `convRef` holds the live conversation (null = mic closed).
+  const [keepTalking, setKeepTalking] = useState(false);
+  const convRef = useRef<Conversation | null>(null);
+  const [reopenWanted, setReopenWanted] = useState(false);
   const [heard, setHeard] = useState<{
     id: string;
     rev: number;
@@ -464,6 +470,21 @@ export function Workspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [health]);
 
+  const endConversation = (reason?: Parameters<typeof endNotice>[0]) => {
+    convRef.current = null;
+    setReopenWanted(false);
+    if (reason && reason !== "error") setNotice({ tone: "info", text: endNotice(reason) });
+  };
+  const handleTurnEnd = (outcome: TurnOutcome) => {
+    const c = convRef.current;
+    if (!c) return;
+    // Without send-on-stop the owner edits each turn by hand, so there is nothing to continue into.
+    if (outcome === "said" && !autoSend) return endConversation();
+    const step = afterTurn(c, outcome);
+    convRef.current = step.conversation;
+    if (!step.conversation) return endConversation(step.reason);
+    setReopenWanted(true);
+  };
   const onSaid = (said: string) => {
     setText(said);
     if (autoSend) void submit(said, true);
@@ -472,10 +493,12 @@ export function Workspace() {
     lang: voiceLang,
     onInterim: setText,
     onFinal: onSaid,
+    onTurnEnd: handleTurnEnd,
   });
   const recorder = useRecorderInput({
     lang: voiceLang,
     onFinal: onSaid,
+    onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
       setServerFailed(true);
       setNotice({
@@ -491,16 +514,23 @@ export function Workspace() {
   const micOk = useServer || browserVoice.supported;
   const busyListening = voice.listening || (useServer && recorder.transcribing);
   const toggleMic = () => {
-    if (voice.listening) return voice.stop();
+    if (voice.listening) {
+      endConversation(); // the owner stopped it: no automatic reopening
+      return voice.stop();
+    }
     setNotice(null);
     setText("");
     play("pop", 0.5);
+    convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
-    if (voice.listening) voice.stop();
+    if (voice.listening) {
+      endConversation();
+      voice.stop();
+    }
   };
 
   const openRevision = async (n: number) => {
@@ -597,6 +627,42 @@ export function Workspace() {
   }, [view, voiceLang, replay, serverVoiceOut]);
   useEffect(() => stopSpeaking, []);
 
+  // Reopen the mic for the next turn: only after Scout's reply has finished and been quiet for a moment, only while the tab is
+  // visible and nothing else is using the mic, and only inside the conversation the owner started.
+  useEffect(() => {
+    if (!reopenWanted) return;
+    if (!convRef.current) return setReopenWanted(false);
+    if (busy || opening || voice.listening || recorder.transcribing || speakNext.current) return;
+    return whenSpeechIdle(() => {
+      if (!convRef.current) return setReopenWanted(false);
+      if (!mayReopen({ visible: document.visibilityState === "visible", busy: false, listening: false, transcribing: false, replyPending: !!speakNext.current })) return;
+      setReopenWanted(false);
+      voice.start();
+    });
+    // voice.start is stable per hook instance; the listed values are what decide whether it is safe to reopen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing]);
+  // Leaving the tab or the screen closes the mic and ends the conversation.
+  const micStops = useRef<() => void>(() => {});
+  micStops.current = () => {
+    browserVoice.stop();
+    recorder.stop();
+  };
+  useEffect(() => {
+    const hide = () => {
+      if (document.visibilityState === "hidden" && convRef.current) {
+        convRef.current = null;
+        setReopenWanted(false);
+        micStops.current();
+      }
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      convRef.current = null;
+    };
+  }, []);
+
   const micStatus = voice.listening
     ? "Listening. Tap when done"
     : useServer && recorder.transcribing
@@ -677,6 +743,19 @@ export function Workspace() {
         />
         Send when I stop
       </label>
+      {micOk && (
+        <label className="chk" title="After Scout answers, the mic opens again by itself. Stops when you go quiet or tap the mic.">
+          <input
+            type="checkbox"
+            checked={keepTalking}
+            onChange={(e) => {
+              setKeepTalking(e.target.checked);
+              if (!e.target.checked) endConversation();
+            }}
+          />
+          Keep talking
+        </label>
+      )}
       {synthesisSupported() && (
         <label className="chk">
           <input
