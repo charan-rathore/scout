@@ -587,6 +587,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** 9 new tests in `apps/api/test/agnost.test.ts` on the real routes; tsc clean. One real local run (replay mode, API started with `tsx src/server.ts`, workspace `agnost-test-1209`, input "Find similar Indian bakery ads and check what customers complain about.") appeared in the Agnost project Logs as `scout-instruction`, output "Bakery ads (revision 1)", Success, Dec 9 12:34 AM.
 - **Not verified:** a deployed environment, the voice/phone route, token or cost fields (Scout's own cost is not passed). Setup-progress reports to Agnost were switched off (`AGNOST_TELEMETRY=0`).
 - **Needs a decision:** redaction and retention before any non-test workspace is exported.
+### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
+
+- **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
+- **Not changed:** no sending, no WhatsApp wiring, no UI (WA-02 and the finale cut from 6 Dec stand). This is the tested rule layer for when the ask is wired in.
+- **Verified:** 25 new tests in `packages/onboarding/test/review-ask.test.ts` (sweet shop, bakery, kirana examples); onboarding vitest 162 pass; `tsc --noEmit` clean.
+- **Not verified:** a real Google review page, a real WhatsApp send.
 
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
