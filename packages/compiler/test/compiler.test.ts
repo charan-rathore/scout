@@ -466,3 +466,23 @@ describe("Indian amount words", () => {
     expect(extract(text)).toMatchObject(want);
   });
 });
+
+describe("Hinglish subjects (grocery, sweet shop, bakery)", () => {
+  it("reads the shop kind before 'ke ads' and ignores 'liye' and other glue", () => {
+    expect(subjectFrom("Kirana store ke ads dhundo aur dekho customers kya shikayat karte hain.")).toBe("kirana store");
+    expect(subjectFrom("Bakery ke liye cake ads dikhao, price ki shikayat check karo.")).toBe("cake");
+    expect(subjectFrom("sweet shop ke liye ads dhundo")).toBe("sweet shop");
+    expect(subjectFrom("General store ke ads batao")).toBe("general store");
+  });
+  it("still gives up when there is no subject", () => {
+    expect(subjectFrom("ke ads dikhao")).toBeUndefined();
+    expect(subjectFrom("liye ads")).toBeUndefined();
+  });
+  it("compiles the Hinglish kirana and bakery asks into investigations with a readable subject", () => {
+    for (const [text, subject] of [["Kirana store ke ads dhundo aur dekho customers kya shikayat karte hain.", "kirana store"], ["Bakery ke liye cake ads dikhao, price ki shikayat check karo.", "cake"]] as const) {
+      const op = compileRules(text, {} as CompileContext) as { operation: string; scope?: { category: string } };
+      expect(op.operation, text).toBe("create_investigation");
+      expect(op.scope?.category.toLowerCase(), text).toContain(subject);
+    }
+  });
+});

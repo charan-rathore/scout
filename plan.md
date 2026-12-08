@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Charan · Hinglish subject fixes (found by Agnost test runs)
+
+- **Changed:** `packages/compiler/src/rules.ts` `subjectFrom`: Hinglish glue after the shop kind ("ke", "ki", "ka") no longer erases the subject, and common Hinglish filler (liye, dikhao, dhundo, batao, dekho, karo, kya, kuch, mein, se, par, bhi) is not a subject word. "Kirana store ke ads dhundo aur dekho customers kya shikayat karte hain" was rejected with "What is this about?"; it now compiles to a "kirana store" investigation. "Bakery ke liye cake ads dikhao" was titled "Liye cake ads"; it now says "cake".
+- **Verified:** 3 new tests (grocery, sweet shop, bakery, general store); compiler vitest 118 pass; API api/move-intent/phone/ai tests and evals pass (51); `tsc --noEmit` clean.
+- **Not verified:** model-assisted compile (rules path only); "Mithai ki dukaan ke ads" still reads as "dukaan" (known limit, not changed).
+
 
 ### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
 
