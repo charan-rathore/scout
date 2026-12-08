@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Codex · Workspace double-Space activation
+
+- Added a scoped keyboard handler to the research workspace that invokes its existing microphone control after two Space presses within 350 ms.
+- Input fields, buttons, IME composition, modifier shortcuts, hidden tabs and modal dialogs are excluded.
+- The continuous voice lifecycle is supplied by the parent voice-session PR. Real microphone and simultaneous native Instinct activation remain unverified.
+
+
 
 ### 2026-12-08 · Charan · VOICE-03: safe mic lifecycle, continuous turns, opt-in activation
 

@@ -524,6 +524,25 @@ export function Workspace() {
     convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
+  const lastSpace = useRef<number | null>(null);
+  const onInteractionKey = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== " " || event.repeat || event.nativeEvent.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || document.hidden ||
+        document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, select, button, a, [contenteditable], [role=button]")) return;
+    const now = performance.now();
+    if (lastSpace.current !== null && now - lastSpace.current <= 350) {
+      lastSpace.current = null;
+      if (micOk && !busy && !(useServer && recorder.transcribing)) {
+        event.preventDefault();
+        toggleMic();
+      }
+    } else {
+      lastSpace.current = now;
+    }
+  };
+
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
@@ -902,7 +921,7 @@ export function Workspace() {
           )}
         </aside>
 
-        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main">
+        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1} onKeyDown={onInteractionKey}>
           <div className="desk-scroll">
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
