@@ -1,0 +1,157 @@
+/* Landing revamp 1. Patterns the reference sites share: a plain nav with one pill, a centred headline whose second half
+   is muted, the product sitting in a colour panel right under the call to action, and a footer of link columns over an
+   artwork band. Loaded after landing.css and voice-first.css, so it wins on equal specificity. */
+
+/* ---- nav: plain links, one pill */
+.landing .nav-links {
+  padding: 0;
+  gap: 2px;
+  background: none;
+  box-shadow: none;
+}
+.landing .nav-links a {
+  opacity: 0.7;
+}
+.landing .nav-links a.is-on {
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+}
+.landing .nav-end .btn-quiet {
+  background: none;
+  box-shadow: none;
+}
+.landing .nav-end .btn-primary {
+  border-radius: var(--r-chip);
+}
+
+/* ---- headline: the second half is the same face, muted (large text, so 3:1 is enough) */
+.move-primary h1 em,
+.hero-secondary h2 em {
+  font-style: normal;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 56%, var(--paper));
+}
+
+/* ---- hero 2: centred copy, then the demo on a colour panel (the Set register: paper props on rani) */
+.landing .hero-secondary {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: clamp(28px, 4vw, 48px);
+}
+.hero-secondary::before {
+  display: none;
+}
+.hero-secondary .hero-copy {
+  justify-items: center;
+  max-width: 44rem;
+}
+.hero-secondary .hero-proof {
+  justify-content: center;
+  text-align: center;
+}
+.hero-secondary .hero-stage {
+  width: 100%;
+  padding: clamp(16px, 4vw, 56px);
+  border-radius: var(--r-surface);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
+}
+.hero-secondary .hero-stage > :first-child {
+  width: min(100%, 920px);
+  margin-inline: auto;
+  text-align: left;
+}
+.hero-secondary .hero-hint {
+  color: var(--cream);
+}
+@media (max-width: 760px) {
+  .hero-secondary .hero-copy > * {
+    justify-self: center;
+  }
+}
+
+/* ---- footer: link columns, a hairline, then the artwork band */
+.landing .foot {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(48px, 6vw, 80px) var(--gutter) 0;
+}
+.landing .foot-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.landing .foot-l {
+  gap: 14px;
+  justify-items: start;
+}
+.landing .foot-l .brand {
+  font-size: var(--t-lg);
+}
+.landing .foot-l p {
+  max-width: 26ch;
+  color: var(--ink-2);
+}
+.landing .foot-col {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.landing .foot-col h2 {
+  font: 500 var(--t-md) / 1.2 var(--sans);
+  color: var(--ink);
+}
+.landing .foot-col a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--fast) var(--out);
+}
+.landing .foot-col a:hover {
+  color: var(--ink);
+}
+.landing .foot-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: clamp(32px, 4vw, 48px);
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+/* the badge's logo is smaller down here, so the whole badge fits a 390 px screen on one line */
+.landing .foot-base .madefor-marks img {
+  height: 16px;
+}
+.landing .blockprint {
+  display: block;
+  width: 100%;
+  height: clamp(110px, 14vw, 168px);
+  margin-top: 24px;
+  color: var(--ink-2);
+  /* fades into the page, so it reads as artwork and not as a pattern fill */
+  -webkit-mask-image: linear-gradient(to top, var(--black) 15%, transparent);
+  mask-image: linear-gradient(to top, var(--black) 15%, transparent);
+}
+@media (max-width: 860px) {
+  .landing .foot-top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .landing .foot-l {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .landing .foot-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

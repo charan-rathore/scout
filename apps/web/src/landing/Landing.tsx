@@ -8,6 +8,8 @@ import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
 import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
+import "../styles/landing-v4.css";
+import { BlockPrint } from "./BlockPrint";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
@@ -210,23 +212,42 @@ export function Landing() {
       </main>
 
       <footer className="foot">
-        <div className="foot-l">
-          <a href="/" className="brand" aria-label="Scout home">
-            <Mark size={22} />
-            <span>Scout</span>
-          </a>
-          <p>Turn what you notice into what you know.</p>
+        <div className="foot-top">
+          <div className="foot-l">
+            <a href="/" className="brand" aria-label="Scout home">
+              <Mark size={26} />
+              <span>Scout</span>
+            </a>
+            <p>Turn what you notice into what you know.</p>
+          </div>
+          <nav className="foot-col" aria-labelledby="foot-product">
+            <h2 id="foot-product">Product</h2>
+            <a href="#story">How it works</a>
+            <a href="#impact">Who it's for</a>
+            <a href="#under-the-hood">Under the hood</a>
+            <a href="#roadmap">Roadmap</a>
+          </nav>
+          <nav className="foot-col" aria-labelledby="foot-company">
+            <h2 id="foot-company">Company</h2>
+            <a href="#team">Team</a>
+            <a href="#faq">Questions</a>
+            <a href="https://github.com/charan-rathore/scout">
+              <GitHubMark /> Source
+            </a>
+          </nav>
+          <nav className="foot-col" aria-labelledby="foot-resources">
+            <h2 id="foot-resources">Resources</h2>
+            <a href="/feed">Scout feed</a>
+            <a href="/doubts">Free buyer-doubts prompt</a>
+            <a href="/app/sign-in?demo=1">See the demo</a>
+            <a href="/app/sign-in">Sign in</a>
+          </nav>
         </div>
-        <MadeFor />
-        <div className="foot-r">
-          <a href="/feed">Scout feed</a>
-          <a href="/doubts">Free buyer-doubts prompt</a>
-          <a href="#under-the-hood">Under the hood</a>
-          <a href="https://github.com/charan-rathore/scout">
-            <GitHubMark /> Source
-          </a>
-          <a href="/app/sign-in">Sign in</a>
+        <div className="foot-base">
+          <span>© 2026 Scout</span>
+          <MadeFor compact />
         </div>
+        <BlockPrint />
       </footer>
     </div>
   );
