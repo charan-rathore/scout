@@ -580,10 +580,52 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Charan · GEO-01: related categories and spaced PINs
+
+- **Changed:** the peer sample uses the exact primary category when it gives 3 or more peers; otherwise a small India-first alias table and additional categories widen it, and the report says "related categories". A spaced PIN (`411 001`) reads as `411001`.
+- **Verified:** 3 new tests in `packages/onboarding/test/local-peers.test.ts` fail before and pass after; onboarding and web vitest pass; `pnpm typecheck` clean.
+
 ### 2026-12-08 · ChatGPT · GEO-01 peer benchmark
 
 - Added India PIN/category cohort and explicit city/distance fallback, stable IDs, duplicate handling, coverage and median/index, removed cheap-reach inference and misleading nearest-rival language. Weekly move consumes scoped facts and uses purchase CTA. Edge tests authored; CI pending. Follow-up covers transitive stable-ID aliases, unknown owner identity, API-level filtered sample/coverage, failed ad check and sparse sample, and recommendation/CTA behavior. No proprietary data or extra provider calls. Behavioral catchment and international adapters deferred until observed evidence. Provider parser audit: missing/invalid review counts are no longer coerced to zero; regression test covers absent, negative, fractional and explicit zero counts. Accent folding preserves Indic category marks.
 
+### 2026-12-08 · Grok · A same-named shop in another city emptied the call list
+
+- **Why:** A live search for cafés in Bareilly returned 189 places and kept none: every one was further than 10 km from a pin titled Ajanta Sweets & Bakes. The radius is measured from that pin. With no street address on the profile, Scout searches the name and takes the first listing that roughly matches, so a same-named shop outside Bareilly makes the whole city look too far. The filter is the one that was already there when a call was placed; the pin it measures from is what moved.
+- **Changed:** If that pin sits more than 25 km from the listings that name the area in the search, the radius is measured from those listings instead. A profile that names its city is no longer pinned to a same-named shop in another city.
+- **Verified:** `packages/onboarding/test/outreach.test.ts` 23/23, including a Delhi pin against Bareilly cafés and the old nearby-street case. No Treg token here, so this was not re-run as a live Maps search.
+
+### 2026-12-08 · Grok · Mic button label sits in the middle
+
+- **Changed:** the welcome button (“स्काउट से बात करें” / “Talk to Scout”) centres its label on both axes. The line box no longer inherits the page’s 1.55 leading, which had left the words sitting in the upper part of the black button.
+- **Verified:** Chrome at 1440 and 390. The ink is centred horizontally and 0.7 px above the button’s middle in both languages.
+
+### 2026-12-08 · Grok · Business calls stay open, and the setup call can be skipped
+
+- **Why:** On the hosted site, Find business customers opened `/app/outreach` and the account gate sent a draft profile straight back to `/app/onboarding?next=outreach`. The interview was the only way to confirm, and it had no skip. After setup there was also no workspace link to the calling screen.
+- **Changed:** A profile that exists can open business calls before it is confirmed. Research and the other pages still wait. The setup interview has **Skip the call**, which confirms the website profile and continues (to calls when that was the destination). Who buys from you stays on the calling screen, so the owner can switch to other businesses or both later, and the search opens then. Research, the profile header, and the profile itself link to Business calls. `/outreach` is served and sent to `/app/outreach`.
+- **Verified:** `pnpm check` (725 tests, typecheck, web build). taste-lint 0 new findings. Chrome at 1440 and 390: a People profile shows the switch, Both opens the search, a signed-in draft stays on calls and is still sent back from research, Skip the call confirms the profile and lands on calls. No console errors.
+- **Not verified:** the hosted site, a real Bolna interview, a real microphone.
+
+### 2026-12-08 · Grok · compose-smoke finds the round mic
+
+- **Changed:** the voice check looks for the round mic on an empty investigation, and the "Scout is listening" line no longer changes the field's height, so removing a capture is a click that lands.
+- **Verified:** `SCOUT_URL=http://127.0.0.1:5173 python3 scripts/e2e-voice.py` 22/22. taste-lint 0 new findings.
+
+### 2026-12-08 · Grok · Sentence pass reverted
+
+- A larger-type pass (language as words, hairline field, no caption) was tried and put back. The screen that stays is the mic in the middle, the field at the bottom, evidence as type, and no search-budget control.
+
+### 2026-12-08 · Grok · Search budget control leaves the composer
+
+- **Changed:** the "Search budget / up to 4" select is gone from the investigation composer. A new instruction still asks for four searches, the previous default. The server cap is unchanged. The receipt still says how many of those searches ran.
+- **Verified:** Chrome at 1440 and 390, empty and after a replay run. The posted body is `budget: { maxCalls: 4 }`. taste-lint 0 new findings.
+
+### 2026-12-08 · Grok · Voice-first investigation, then type instead of cards
+
+- **Changed:** a new investigation is a mic in the middle and one field at the bottom. Paste-a-link, the screenshot tray, and the three step cards are behind quiet disclosures. After a search, findings and evidence are a column of type with hairlines. The green pills, coloured card strips, and note-shadows are gone. "Customer said" stays indigo; inferred lines stay ochre.
+- **Verified:** Chrome at 1440 and 390 on the local replay API. A sample sentence fills the field, Investigate returns receipts, and the composer stays at the bottom. No console errors. taste-lint 0 new findings. css-audit colour literals 114 (was 119), font sizes 13, radii 18.
+- **Not verified:** a real microphone, the hosted site, Safari.
 
 ### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
 - **Changed:** a new landing section, `BusinessCalls`, explains business search (who to reach, pick, approve what Scout says, Scout calls) with an invented call sheet and a plain note that calls are a rehearsal today. A slow "Built with" strip (`Stack`) under the hero names the services Scout really uses, instead of a "trusted by" row. New `landing-v5.css`; footer link "Business calls". Also carries commit 7da1ed7 (one hero, steady phone demo box), which PR #167 merged without.

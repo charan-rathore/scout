@@ -64,6 +64,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 | 2026-12-08 | Charan + Harsh (meeting) | **Voice-first entry, centered public shop lookup, WhatsApp price/stock loop**; computer use is optional, not the demo dependency. Reopen PRICE-01 as owner-approved manual share first; WA-02 remains conditional on actual credentials and consent. | No role dashboard or pasted link as the default; a real owner must be able to speak and get one useful action. See [voice-first finale slice](voice-first-finale.md). |
+| 2026-12-08 | Charan | **Business calls stay available after setup, and the setup call can be skipped.** The owner can switch who they sell to later. A draft profile can open calls; the other workspace pages still wait for a confirmed profile. | The calls link sent a draft profile back to the interview, and the interview had no way past the call. |
 
 | 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](local-benchmark.md). |
 

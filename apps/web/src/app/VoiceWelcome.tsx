@@ -92,6 +92,7 @@ export function VoiceWelcome({ controls, onCreate }: {
   return <div className="account-screen voice-welcome">
     <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home"><Bird size={32} /></a>{controls}</header>
     <main className="welcome-main" aria-labelledby="welcome-title">
+      <div className="welcome-stage">
       <div className="welcome-lang" role="group" aria-label="Conversation language">
         {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} className="btn btn-quiet" aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
       </div>
@@ -106,19 +107,22 @@ export function VoiceWelcome({ controls, onCreate }: {
         {voice.supported && <button type="button" className="btn btn-quiet" disabled={busy} aria-pressed={voice.listening} onClick={activate}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
         {draft && <p role="status">{draft}</p>}
       </div> : <>
-        <button type="button" className="btn btn-primary welcome-mic" disabled={busy} aria-pressed={voice.listening} onClick={activate} onKeyDown={e => { if (e.key === " " && e.repeat) e.preventDefault(); }}>
+        <button type="button" className="btn btn-primary welcome-mic" lang={lang} disabled={busy} aria-pressed={voice.listening} onClick={activate} onKeyDown={e => { if (e.key === " " && e.repeat) e.preventDefault(); }}>
           {voice.listening ? "Stop listening" : voice.supported ? p.mic : "Type or use Wispr Flow"}
         </button>
         <p className="welcome-hint">{voice.supported ? "Tap or press Enter to speak. Scout searches after a final transcript; confirm the match." : "Use your keyboard or Wispr Flow’s dictation shortcut."}</p>
-        <form className="welcome-form" onSubmit={e => { e.preventDefault(); void submit(); }}>
-          <label htmlFor="welcome-answer" className="sr-only">Your answer</label>
-          <input id="welcome-answer" value={draft} maxLength={500} disabled={busy} onChange={e => setDraft(e.target.value)} placeholder="Shop name, area, city" />
-          <button className="btn btn-quiet" disabled={busy || voice.listening || !draft.trim()}>{p.next}</button>
-        </form>
         <button className="btn btn-quiet" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
       </>}
       {(error || voice.error) && <p className="creative-error" role="alert">{error || voice.error}</p>}
       <a className="welcome-manual" href={"/app/account" + location.search}>Other business, agency or manual setup</a>
+      </div>
+      {step !== "confirm" && (
+        <form className="welcome-form" onSubmit={e => { e.preventDefault(); void submit(); }}>
+          <label htmlFor="welcome-answer" className="sr-only">Your answer</label>
+          <input id="welcome-answer" value={draft} maxLength={500} disabled={busy} onChange={e => setDraft(e.target.value)} placeholder="Or type the shop name and area" />
+          <button className="btn btn-quiet" disabled={busy || voice.listening || !draft.trim()}>{p.next}</button>
+        </form>
+      )}
     </main>
   </div>;
 }
