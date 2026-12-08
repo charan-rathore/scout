@@ -199,6 +199,8 @@
   padding: 22px clamp(16px, 3vw, 36px) 60px;
   display: grid;
   align-content: start;
+  /* a single column that may shrink: without this the cards size to their longest word and run past the right margin */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -564,6 +566,11 @@
 .state-out {
   background: var(--plum-soft);
   color: var(--plum);
+}
+.col-empty {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  margin-bottom: 8px;
 }
 .col-fail {
   font-size: var(--t-xs);
