@@ -581,6 +581,20 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
+
+- **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.
+- **Verified:** 9 new tests in `apps/api/test/agnost.test.ts` on the real routes; tsc clean. One real local run (replay mode, API started with `tsx src/server.ts`, workspace `agnost-test-1209`, input "Find similar Indian bakery ads and check what customers complain about.") appeared in the Agnost project Logs as `scout-instruction`, output "Bakery ads (revision 1)", Success, Dec 9 12:34 AM.
+- **Not verified:** a deployed environment, the voice/phone route, token or cost fields (Scout's own cost is not passed). Setup-progress reports to Agnost were switched off (`AGNOST_TELEMETRY=0`).
+- **Needs a decision:** redaction and retention before any non-test workspace is exported.
+
+### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
+
+- **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
+- **Not changed:** no sending, no WhatsApp wiring, no UI (WA-02 and the finale cut from 6 Dec stand). This is the tested rule layer for when the ask is wired in.
+- **Verified:** 25 new tests in `packages/onboarding/test/review-ask.test.ts` (sweet shop, bakery, kirana examples); onboarding vitest 162 pass; `tsc --noEmit` clean.
+- **Not verified:** a real Google review page, a real WhatsApp send.
+
 ### 2026-12-09 · Claude · Storyboard craft: prompt, checks, interactive preview
 
 - **Why:** the storyboard prompt was generic and the page was a static list. The team's Hinglish ad-script skill has craft Scout can use (hook levers, one line per shot, a pace budget, a self-check), minus its product-specific prices and claims.
@@ -588,7 +602,6 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** 8 new checker tests and 3 prompt-consistency tests; full vitest 770 pass; `pnpm typecheck`, `pnpm lint`, taste-lint 0 new findings. Replay API + web in Chrome at 1440 and 390 px: play, pause, jump to shot 3, the hook warning on the scripted 4 s hook, no console errors, no horizontal overflow at 390.
 - **Not verified:** the new prompt against a live model (replay storyboard is scripted); the preview with generated stills (images were off). Hook variations with a picker need a contract field and are left for their own PR.
 - **Follow-up (same PR): project skill and Indian casting.** The craft rules moved into `packages/creative/src/craft.ts`, the one source the model prompt, the Gemini still prompt, the video prompt (`shotPrompt`) and the project skill `.claude/skills/scout-storyboards/SKILL.md` all read (a test keeps the skill's rules block equal to the code). Every request now carries a deterministic `direction` (Indian cast for the shop's city, natural range of skin tones, pace). A new `casting` check flags fair/lighter-skin wording in English, Hinglish and Devanagari; `buildStoryboard` sends such a draft back once and then neutralises it. Tests: casting and direction in `storyboard.test.ts`, `casting-prompts.test.ts`, `skill.test.ts`, regex cases in `checks.test.ts`. **Not verified:** that live generated stills show a range of Indian skin tones (needs a person looking at real output).
-
 
 
 ### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
