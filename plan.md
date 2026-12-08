@@ -581,6 +581,15 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude · Storyboard craft: prompt, checks, interactive preview
+
+- **Why:** the storyboard prompt was generic and the page was a static list. The team's Hinglish ad-script skill has craft Scout can use (hook levers, one line per shot, a pace budget, a self-check), minus its product-specific prices and claims.
+- **Changed:** `STORYBOARD.system` now carries story shape, hook levers, line-equals-shot, 2.6 words/s pacing, spoken Hindi and visual rules, with the grounding rules untouched. New `checkStoryboard` (`@scout/creative/checks`, browser-safe subpath) reports hook, length, pace, call to action and unsourced numbers. The storyboard page has a preview: play at planned length, jump from a timeline, checks beside the frame. No contract change. See [storyboard-craft.md](docs/storyboard-craft.md).
+- **Verified:** 8 new checker tests and 3 prompt-consistency tests; full vitest 770 pass; `pnpm typecheck`, `pnpm lint`, taste-lint 0 new findings. Replay API + web in Chrome at 1440 and 390 px: play, pause, jump to shot 3, the hook warning on the scripted 4 s hook, no console errors, no horizontal overflow at 390.
+- **Not verified:** the new prompt against a live model (replay storyboard is scripted); the preview with generated stills (images were off). Hook variations with a picker need a contract field and are left for their own PR.
+- **Follow-up (same PR): project skill and Indian casting.** The craft rules moved into `packages/creative/src/craft.ts`, the one source the model prompt, the Gemini still prompt, the video prompt (`shotPrompt`) and the project skill `.claude/skills/scout-storyboards/SKILL.md` all read (a test keeps the skill's rules block equal to the code). Every request now carries a deterministic `direction` (Indian cast for the shop's city, natural range of skin tones, pace). A new `casting` check flags fair/lighter-skin wording in English, Hinglish and Devanagari; `buildStoryboard` sends such a draft back once and then neutralises it. Tests: casting and direction in `storyboard.test.ts`, `casting-prompts.test.ts`, `skill.test.ts`, regex cases in `checks.test.ts`. **Not verified:** that live generated stills show a range of Indian skin tones (needs a person looking at real output).
+
+
 
 ### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
 

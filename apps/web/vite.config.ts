@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       "@scout/contracts": p("../../packages/contracts/src/index.ts"),
       "@scout/compiler": p("../../packages/compiler/src/index.ts"),
+      "@scout/creative/checks": p("../../packages/creative/src/checks.ts"),
       "@scout/exports": p("../../packages/exports/src/index.ts"),
     },
   },
