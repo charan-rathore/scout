@@ -20,6 +20,7 @@ MOCK = """
     start(){ window.__starts++; window.__log.push('start'); this.onstart && this.onstart(); }
     stop(){ window.__log.push('stop'); this.onend && this.onend(); }
     abort(){ this.onend && this.onend(); }
+    _fail(code){ this.onerror && this.onerror({error:code}); this.onend && this.onend(); }
     _emit(text, fin){ this.onresult && this.onresult({resultIndex:0, results:[{isFinal:fin, 0:{transcript:text}}]}); }
   }
   window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
@@ -99,6 +100,71 @@ with sync_playwright() as p:
     s = starts(page)
     page.wait_for_timeout(2000)
     check("the owner's stop tap is final", starts(page) == s, f"{s}->{starts(page)}")
+
+    # Chrome's real silence signal is an error event ("no-speech"), then end. It is a quiet turn: one retry, then stop with a notice.
+    page.reload(); page.wait_for_selector(".voice-orb, .mic")
+    open_opts(page).check()
+    page.get_by_role("button", name="Start speaking").click()
+    page.evaluate("() => { window.__rec._emit('sweet shop diwali box', true); window.__rec.stop(); }")
+    page.wait_for_function("() => window.__said.length >= 1", timeout=20000)
+    page.wait_for_function("() => window.__starts >= 2", timeout=15000)
+    page.evaluate("() => window.__rec._fail('no-speech')")           # silent turn 1
+    page.wait_for_function("() => window.__starts >= 3", timeout=5000)
+    check("no-speech error is a quiet turn: the mic reopens once", True)
+    page.evaluate("() => window.__rec._fail('no-speech')")           # silent turn 2
+    page.wait_for_timeout(1500)
+    n = starts(page)
+    check("second no-speech ends it with a notice", page.get_by_text("Tap the mic to keep going").count() > 0 and n == 3, str(n))
+
+    # A real failure (blocked mic) ends at once and never reopens.
+    page.reload(); page.wait_for_selector(".voice-orb, .mic")
+    open_opts(page).check()
+    page.get_by_role("button", name="Start speaking").click()
+    page.evaluate("() => window.__rec._fail('not-allowed')")
+    page.wait_for_timeout(1500)
+    check("not-allowed ends the conversation, no reopening", starts(page) == 1, str(starts(page)))
+    page.get_by_role("button", name="Start speaking").click()
+    page.evaluate("() => window.__rec._fail('aborted')")
+    page.wait_for_timeout(500)
+    check("aborted is silent, not an error banner", page.locator(".voice-note-error").count() == 0 or "blocked" not in page.locator(".voice-note-error").inner_text().lower())
+
+    # --- server speech path with a scripted mic: cancel during the permission prompt, and a recorder that throws.
+    ctx2 = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx2.add_init_script(MOCK + """
+    (() => {
+      window.__gum = 0; window.__stopped = 0; window.__recThrow = false; window.__gumResolvers = [];
+      const track = { stop(){ window.__stopped++; } };
+      Object.defineProperty(navigator, 'mediaDevices', { configurable:true, value:{ getUserMedia(){ window.__gum++; return new Promise(r => window.__gumResolvers.push(() => r({ getTracks(){ return [track]; } }))); } } });
+      window.MediaRecorder = class { constructor(){ if (window.__recThrow) throw new DOMException('mime', 'NotSupportedError'); this.state='inactive'; }
+        static isTypeSupported(){ return true; } start(){ this.state='recording'; } stop(){ this.state='inactive'; this.onstop && this.onstop(); } };
+      window.AudioContext = class { createAnalyser(){ return { fftSize:1024, getByteTimeDomainData(b){ b.fill(128); } }; }
+        createMediaStreamSource(){ return { connect(){} }; } close(){ return Promise.resolve(); } };
+    })();
+    """)
+    p2 = ctx2.new_page()
+    p2.route("**/v1/ai/capabilities", lambda r: r.fulfill(json={"transcribe": "direct", "speak": "off", "understand": "off", "label": "test"}))
+    p2.goto(f"{BASE}/app"); p2.wait_for_selector(".voice-orb, .mic")
+    p2.wait_for_function("() => true")
+    p2.get_by_role("button", name="Start speaking").click()
+    p2.wait_for_function("() => window.__gum === 1")
+    check("pending: the button turns into Stop while the permission prompt is open", p2.get_by_role("button", name="Stop listening").count() == 1)
+    p2.get_by_role("button", name="Stop listening").click()
+    p2.evaluate("() => window.__gumResolvers[0]()")                    # the user grants it after cancelling
+    p2.wait_for_function("() => window.__stopped === 1", timeout=3000)
+    check("cancelled during permission: the granted stream is released", p2.evaluate("() => window.__stopped") == 1)
+    check("cancelled during permission: not recording", p2.get_by_role("button", name="Start speaking").count() == 1)
+    p2.evaluate("() => { window.__recThrow = true; }")
+    p2.get_by_role("button", name="Start speaking").click()
+    p2.wait_for_function("() => window.__gum === 2")
+    p2.evaluate("() => window.__gumResolvers[1]()")
+    p2.wait_for_function("() => window.__stopped === 2", timeout=3000)
+    p2.wait_for_selector(".voice-note-error", timeout=3000)
+    check("recorder that throws: stream released and an error is shown", p2.evaluate("() => window.__stopped") == 2 and p2.locator(".voice-note-error").count() == 1)
+    p2.evaluate("() => { window.__recThrow = false; }")
+    p2.get_by_role("button", name="Start speaking").click()
+    p2.wait_for_function("() => window.__gum === 3", timeout=3000)
+    check("recorder that throws: the next tap still works (guard released)", p2.evaluate("() => window.__gum") == 3)
+    ctx2.close()
     check("no page errors", not errors, "; ".join(errors)[:300])
     ctx.close(); b.close()
 

@@ -70,3 +70,6 @@ export function createSessionGuard() {
     },
   };
 }
+
+/** Recognition errors that only mean "nobody spoke" (Chrome sends "no-speech") or "we stopped it": a quiet turn, not a failure. */
+export const isQuietError = (code: string) => code === "no-speech" || code === "aborted";

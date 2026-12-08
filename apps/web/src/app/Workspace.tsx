@@ -514,8 +514,8 @@ export function Workspace() {
   const micOk = useServer || browserVoice.supported;
   const busyListening = voice.listening || (useServer && recorder.transcribing);
   const toggleMic = () => {
-    if (voice.listening) {
-      endConversation(); // the owner stopped it: no automatic reopening
+    if (voice.listening || voice.pending) {
+      endConversation(); // the owner stopped it (or cancelled while the browser asks for the mic): no automatic reopening
       return voice.stop();
     }
     setNotice(null);
@@ -678,7 +678,7 @@ export function Workspace() {
       onClick={toggleMic}
       disabled={!micOk || busy || (useServer && recorder.transcribing)}
       aria-pressed={voice.listening}
-      aria-label={voice.listening ? "Stop listening" : "Start speaking"}
+      aria-label={voice.listening || voice.pending ? "Stop listening" : "Start speaking"}
     >
       <svg viewBox="0 0 24 24" width={orb ? 34 : 20} height={orb ? 34 : 20} aria-hidden>
         <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />

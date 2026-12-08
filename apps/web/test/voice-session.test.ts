@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_QUIET_TURNS, MAX_TURNS, afterTurn, createSessionGuard, endNotice, mayReopen, startConversation } from "../src/lib/voice-session";
+import { MAX_QUIET_TURNS, MAX_TURNS, afterTurn, createSessionGuard, endNotice, isQuietError, mayReopen, startConversation } from "../src/lib/voice-session";
 
 describe("continuous turns", () => {
   it("keeps going after a spoken turn and resets the quiet count", () => {
@@ -127,6 +127,59 @@ describe("speech idle gate (mic reopens only after our own voice stops)", () => 
     v.whenSpeechIdle(cb);
     v.stopSpeaking();
     vi.advanceTimersByTime(400);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("recognition errors", () => {
+  it("treats plain silence and our own abort as quiet turns, everything else as a failure", () => {
+    expect(isQuietError("no-speech")).toBe(true);
+    expect(isQuietError("aborted")).toBe(true);
+    for (const c of ["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"]) expect(isQuietError(c)).toBe(false);
+  });
+});
+
+describe("speech watchdog (a reply whose end event never arrives must not stall the mic)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    const utterances: any[] = [];
+    (globalThis as any).window = { speechSynthesis: { speak: (u: any) => utterances.push(u), cancel: () => {}, getVoices: () => [] } };
+    (globalThis as any).SpeechSynthesisUtterance = class { onend: any; onerror: any; constructor(public text: string) {} };
+    (globalThis as any).__utterances = utterances;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (globalThis as any).window;
+    delete (globalThis as any).SpeechSynthesisUtterance;
+  });
+  it("deadline grows with the text and is capped at 30 s", async () => {
+    const v = await import("../src/lib/voice");
+    expect(v.speechDeadlineMs("hi")).toBeLessThan(v.speechDeadlineMs("x".repeat(100)));
+    expect(v.speechDeadlineMs("x".repeat(5000))).toBe(30_000);
+  });
+  it("opens the idle gate at the deadline when onend never fires", async () => {
+    const v = await import("../src/lib/voice");
+    v.speak("namaste", "hi-IN");
+    const cb = vi.fn();
+    v.whenSpeechIdle(cb);
+    vi.advanceTimersByTime(v.speechDeadlineMs("namaste") - 100);
+    expect(cb).not.toHaveBeenCalled();
+    expect(v.isSpeaking()).toBe(true);
+    vi.advanceTimersByTime(100 + 400);
+    expect(v.isSpeaking()).toBe(false);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+  it("a replaced reply gets its own deadline; the old one cannot end it early", async () => {
+    const v = await import("../src/lib/voice");
+    const longText = "y".repeat(120);
+    v.speak("one", "hi-IN");
+    v.speak(longText, "hi-IN");
+    const cb = vi.fn();
+    v.whenSpeechIdle(cb);
+    vi.advanceTimersByTime(v.speechDeadlineMs("one") + 500);
+    expect(cb).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(v.speechDeadlineMs(longText));
     expect(cb).toHaveBeenCalledTimes(1);
   });
 });
