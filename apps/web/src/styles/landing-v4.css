@@ -38,42 +38,46 @@
   color: color-mix(in srgb, var(--ink) 56%, var(--paper));
 }
 
-/* ---- hero 2: centred copy, then the demo on a colour panel (the Set register: paper props on rani) */
-.landing .hero-secondary {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  text-align: center;
-  gap: clamp(28px, 4vw, 48px);
-}
-.hero-secondary::before {
-  display: none;
-}
-.hero-secondary .hero-copy {
-  justify-items: center;
-  max-width: 44rem;
-}
-.hero-secondary .hero-proof {
+/* ---- one hero: the lookup is the headline and the action; the demo sits right under it on a colour panel
+   (the Set register: paper props on rani) and the proof points close the block */
+.landing .hero-badge {
+  display: flex;
   justify-content: center;
-  text-align: center;
+  padding: clamp(88px, 9vw, 104px) var(--gutter) 0;
 }
-.hero-secondary .hero-stage {
+.landing .move-primary {
+  padding-top: clamp(28px, 4vw, 48px);
+}
+/* the badge is 426 px wide at full size: smaller marks keep it on one line on a 390 px screen */
+.landing .hero-badge .madefor-marks img {
+  height: 16px;
+}
+.landing .demo-stage {
+  display: grid;
+  gap: clamp(24px, 3vw, 40px);
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter) clamp(48px, 6vw, 88px);
+}
+.demo-stage .hero-stage {
+  /* landing.css orders .hero-stage last on phones, for the old two-column hero; here it comes first */
+  order: 0;
   width: 100%;
   padding: clamp(16px, 4vw, 56px);
   border-radius: var(--r-surface);
   background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
 }
-.hero-secondary .hero-stage > :first-child {
+.demo-stage .hero-stage > :first-child {
   width: min(100%, 920px);
   margin-inline: auto;
   text-align: left;
 }
-.hero-secondary .hero-hint {
+.demo-stage .hero-hint {
   color: var(--cream);
 }
-@media (max-width: 760px) {
-  .hero-secondary .hero-copy > * {
-    justify-self: center;
-  }
+.demo-stage .hero-proof {
+  justify-content: center;
+  text-align: center;
 }
 
 /* ---- footer: link columns, a hairline, then the artwork band */
@@ -158,5 +162,13 @@
 @media (max-width: 520px) {
   .landing .foot-top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the demo's receipt strip wraps to a third line at "Scout searches" on a phone (51 to 68 px), pushing everything below it.
+   Reserve the three lines from the start so every step keeps the same box (DESIGN.md: layout shift stays under 0.01) */
+@media (max-width: 760px) {
+  .landing .hd-receipt {
+    min-height: calc(3lh + 18px);
   }
 }
