@@ -9,6 +9,9 @@
   background: none;
   box-shadow: none;
 }
+.landing .nav.is-dark .nav-links {
+  background: none;
+}
 .landing .nav-links a {
   opacity: 0.7;
 }
@@ -16,6 +19,8 @@
   background: none;
   box-shadow: none;
   opacity: 1;
+  /* landing.css sets ink here because it drew a white pill behind the link; without the pill, take the nav's colour (cream on the dark Set) */
+  color: inherit;
 }
 .landing .nav-end .btn-quiet {
   background: none;
