@@ -352,25 +352,7 @@
 }
 @keyframes ask-live { 70% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--haldi) 0%, transparent); } }
 .ask-row .btn {
-  margin-left: 0;
-}
-.budget {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-.budget select {
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--rule);
-  font-size: var(--t-xs);
-  color: var(--ink);
 }
 .receipt-line {
   display: flex;
@@ -1130,7 +1112,6 @@
 
 /* ---------- compact composer once results are on screen ---------- */
 .opts-toggle {
-  margin-left: auto;
   padding: 4px 10px;
   border: 0;
   border-radius: var(--r-chip);
@@ -1144,7 +1125,7 @@
 .ask.is-compact .ask-hint { display: none; }
 .ask.is-compact textarea { min-height: 34px; }
 .ask.is-compact .suggest { margin-top: 6px; }
-/* phones have no "/", ⌘ or Wispr Flow key, and need that row for the budget and the button */
+/* phones have no "/", ⌘ or Wispr Flow key */
 @media (max-width: 640px), (pointer: coarse) {
   .ask-hints { display: none; }
   /* two full lines where field-sizing isn't supported */
@@ -1604,14 +1585,6 @@
   }
   .desk-scroll,
   .rail { padding-bottom: 220px; }
-  .ask.is-dock .budget span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-  .ask.is-dock .budget { position: relative; }
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-orb,

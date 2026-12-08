@@ -579,6 +579,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · Search budget control leaves the composer
+
+- **Changed:** the "Search budget / up to 4" select is gone from the investigation composer. A new instruction still asks for four searches, the previous default. The server cap is unchanged. The receipt still says how many of those searches ran.
+- **Verified:** Chrome at 1440 and 390, empty and after a replay run. The posted body is `budget: { maxCalls: 4 }`. taste-lint 0 new findings.
+
 ### 2026-12-08 · Grok · Voice-first investigation, then type instead of cards
 
 - **Changed:** a new investigation is a mic in the middle and one field at the bottom. Paste-a-link, the screenshot tray, and the three step cards are behind quiet disclosures. After a search, findings and evidence are a column of type with hairlines. The green pills, coloured card strips, and note-shadows are gone. "Customer said" stays indigo; inferred lines stay ochre.

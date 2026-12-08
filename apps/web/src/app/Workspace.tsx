@@ -119,6 +119,9 @@ const fmtTime = (s?: number) =>
     ? ""
     : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+// One instruction still asks for four searches. The server cap still applies.
+const SEARCH_CALLS = 4;
+
 const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   { label: "The sample sunscreen ad", text: DEMO.first, sample: true },
   {
@@ -147,7 +150,6 @@ export function Workspace() {
   const [capture, setCapture] = useState<Capt | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
-  const [maxCalls, setMaxCalls] = useState(4);
   const [notice, setNotice] = useState<{
     tone: "ask" | "error" | "info";
     text: string;
@@ -361,7 +363,7 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
-        const v = await api.create(words, captureId, maxCalls);
+        const v = await api.create(words, captureId, SEARCH_CALLS);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
           setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(v) });
@@ -395,7 +397,7 @@ export function Workspace() {
           words,
           view.investigation.activeRevision,
           captureId,
-          maxCalls,
+          SEARCH_CALLS,
         );
         const spokenMove = moveAnswer(r);
         if (spokenMove && "investigation" in r) {
@@ -1361,19 +1363,6 @@ export function Workspace() {
                       : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
                   </button>
                 )}
-                <label
-                  className="budget"
-                  title="The most provider searches this instruction may make. The server's own cap still applies."
-                >
-                  <span>Search budget</span>
-                  <select value={maxCalls} onChange={(e) => setMaxCalls(Number(e.target.value))}>
-                    {[2, 4, 8].map((n) => (
-                      <option key={n} value={n}>
-                        up to {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
                   {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
                 </button>
