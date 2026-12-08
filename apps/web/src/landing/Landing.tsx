@@ -9,10 +9,13 @@ import { StoryMobile } from "./StoryMobile";
 import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
+import "../styles/landing-v5.css";
 import { BlockPrint } from "./BlockPrint";
+import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
+import { Stack } from "./Stack";
 
 export function Mark({ size = 34 }: { size?: number }) {
   return <Bird size={size} />;
@@ -123,6 +126,8 @@ export function Landing() {
           </ul>
         </section>
 
+        <Stack />
+
         <Sayings />
 
         <Contrast />
@@ -173,6 +178,8 @@ export function Landing() {
           </div>
         </section>
 
+        <BusinessCalls />
+
         <WhoFor />
         <Roadmap />
         <Team />
@@ -208,6 +215,7 @@ export function Landing() {
           <nav className="foot-col" aria-labelledby="foot-product">
             <h2 id="foot-product">Product</h2>
             <a href="#story">How it works</a>
+            <a href="#business-calls">Business calls</a>
             <a href="#impact">Who it's for</a>
             <a href="#under-the-hood">Under the hood</a>
             <a href="#roadmap">Roadmap</a>

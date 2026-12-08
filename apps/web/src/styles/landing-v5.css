@@ -1,0 +1,243 @@
+/* Landing revamp 2: the "Built with" strip and the business-calls section.
+   Scoped under .landing so these win over landing.css at equal specificity. */
+
+/* ---------------------------------------------------------------- built with */
+.landing .stack {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px clamp(18px, 4vw, 48px);
+  border-block: 1px solid var(--rule);
+}
+.landing .stack-k {
+  flex: none;
+  font: 600 var(--t-sm) / 1 var(--sans);
+  color: var(--ink-2);
+}
+.landing .stack-track {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  /* the names fade in and out at the edges instead of being cut */
+  mask-image: linear-gradient(90deg, transparent, var(--ink) 6%, var(--ink) 94%, transparent);
+}
+.landing .stack-row {
+  display: flex;
+  flex: none;
+  gap: clamp(28px, 3vw, 44px);
+  padding-right: clamp(28px, 3vw, 44px);
+  margin: 0;
+  list-style: none;
+  /* A slow, steady drift. Linear on purpose: easing a loop makes it pulse. It pauses under the pointer. */
+  animation: stack-drift 70s linear infinite;
+}
+.landing .stack-track:hover .stack-row,
+.landing .stack-track:focus-within .stack-row {
+  animation-play-state: paused;
+}
+.landing .stack-row li {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+.landing .stack-row b {
+  font: 600 var(--t-md) / 1 var(--sans);
+  color: var(--ink);
+}
+.landing .stack-row span {
+  font: 400 var(--t-sm) / 1 var(--sans);
+  color: var(--ink-2);
+}
+@keyframes stack-drift {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (max-width: 760px) {
+  .landing .stack {
+    gap: 12px;
+    padding-block: 14px;
+  }
+}
+/* Reduced motion: no drift. The names wrap into a plain list and the repeat copy goes away. */
+@media (prefers-reduced-motion: reduce) {
+  .landing .stack {
+    align-items: flex-start;
+  }
+  .landing .stack-track {
+    mask-image: none;
+  }
+  .landing .stack-row {
+    animation: none;
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding-right: 0;
+  }
+  .landing .stack-row[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- business calls */
+.landing .calls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: start;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(56px, 8vw, 112px) clamp(18px, 4vw, 48px);
+}
+.landing .calls-copy {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.landing .calls-copy h2 {
+  font: 500 clamp(2rem, 1.2rem + 2.6vw, 3.4rem) / 1.04 var(--serif);
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.landing .calls-steps {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: call;
+}
+.landing .calls-steps li {
+  position: relative;
+  padding: 16px 0 16px 44px;
+  border-top: 1px solid var(--rule);
+  counter-increment: call;
+}
+.landing .calls-steps li::before {
+  content: counter(call);
+  position: absolute;
+  left: 0;
+  top: 16px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 var(--t-sm) / 1 var(--sans);
+}
+.landing .calls-steps b {
+  font: 600 var(--t-md) / 1.3 var(--sans);
+}
+.landing .calls-steps p {
+  margin-top: 4px;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.landing .calls-note {
+  max-width: 40em;
+  padding: 14px 16px;
+  background: var(--haldi-soft);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* The call sheet: a paper prop, labelled as a sample. */
+.landing .calls-sheet {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: clamp(18px, 2.4vw, 28px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.landing .calls-sheet figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font: 600 var(--t-md) / 1.2 var(--sans);
+}
+.landing .calls-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing .calls-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.landing .calls-rows li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.landing .calls-rows small {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.landing .calls-out {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: var(--r-chip);
+  font: 600 var(--t-xs) / 1 var(--sans);
+  font-style: normal;
+}
+.landing .calls-out.is-yes {
+  background: var(--forest-soft);
+  color: var(--forest);
+}
+.landing .calls-out.is-later {
+  background: var(--haldi-soft);
+  color: var(--ochre);
+}
+.landing .calls-out.is-no {
+  background: var(--mist);
+  color: var(--ink-2);
+}
+.landing .calls-say {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--paper-2);
+}
+.landing .calls-say p {
+  font: 400 var(--t-sm) / 1.5 var(--sans);
+}
+.landing .calls-say .calls-who {
+  margin-top: 8px;
+  font: 600 var(--t-xs) / 1 var(--sans);
+  color: var(--ink-2);
+}
+.landing .calls-say .calls-who:first-child {
+  margin-top: 0;
+}
+.landing .calls-foot {
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+@media (max-width: 900px) {
+  .landing .calls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
