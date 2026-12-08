@@ -579,6 +579,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-08 · Grok · Voice-first investigation, then type instead of cards
+
+- **Changed:** a new investigation is a mic in the middle and one field at the bottom. Paste-a-link, the screenshot tray, and the three step cards are behind quiet disclosures. After a search, findings and evidence are a column of type with hairlines. The green pills, coloured card strips, and note-shadows are gone. "Customer said" stays indigo; inferred lines stay ochre.
+- **Verified:** Chrome at 1440 and 390 on the local replay API. A sample sentence fills the field, Investigate returns receipts, and the composer stays at the bottom. No console errors. taste-lint 0 new findings. css-audit colour literals 114 (was 119), font sizes 13, radii 18.
+- **Not verified:** a real microphone, the hosted site, Safari.
+
 ### 2026-12-08 (05:40) · Claude (Sonnet 5.5) · Landing revamp 2: business calls and a "Built with" strip
 - **Changed:** a new landing section, `BusinessCalls`, explains business search (who to reach, pick, approve what Scout says, Scout calls) with an invented call sheet and a plain note that calls are a rehearsal today. A slow "Built with" strip (`Stack`) under the hero names the services Scout really uses, instead of a "trusted by" row. New `landing-v5.css`; footer link "Business calls". Also carries commit 7da1ed7 (one hero, steady phone demo box), which PR #167 merged without.
 - **Verified:** screenshots at 1440 px and 390 px; layout shift 0 on the production build at both sizes (the dev server shows 0.008 and 0.018 from font loading in the hero, not from these sections); reduced motion turns the strip into a wrapped static list; `css-audit` unchanged from `main`; `taste-lint` 0 findings.
