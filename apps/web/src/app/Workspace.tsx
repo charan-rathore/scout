@@ -1352,6 +1352,12 @@ export function Workspace() {
                           {st.why}. Other research is unaffected.
                         </p>
                       )}
+                      {all.length === 0 && st?.tone === "new" && !running && (
+                        <p className="col-empty">
+                          Nothing matched this search. Try a wider one, such
+                          as a looser price or fewer topics.
+                        </p>
+                      )}
                       <ul className="cards" data-open={open}>
                         {items.map((e, idx) => {
                           const a = APPLICABILITY[e.applicability];

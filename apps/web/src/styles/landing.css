@@ -155,6 +155,11 @@
   color: var(--rani);
   opacity: 1;
 }
+/* rani on the dark rani bar disappears; cream matches the rest of the bar */
+.nav.is-dark .sound-toggle,
+.nav.is-dark .sound-toggle[aria-pressed="true"] {
+  color: var(--cream);
+}
 @media (max-width: 1080px) {
   .nav-links {
     display: none;
@@ -300,6 +305,14 @@
   color: var(--ink);
   letter-spacing: -0.01em;
   white-space: nowrap;
+}
+/* the badge is wider than a 390 px screen (426 px): let it wrap inside the screen instead of being clipped */
+.madefor {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.madefor-marks {
+  flex-wrap: wrap;
 }
 @media (max-width: 420px) {
   .madefor-marks img {
@@ -4097,6 +4110,10 @@
 }
 .closing-cta {
   justify-content: center;
+}
+/* ink on the rani stage is 3.65:1; cream is 4.71:1 */
+.closing .text-link {
+  color: var(--cream);
 }
 .closing .btn-primary {
   background: var(--cream);
