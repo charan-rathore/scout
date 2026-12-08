@@ -39,7 +39,7 @@ export interface OnboardingTools {
   readonly name: string;
   readonly mode: ExecutionMode;
   webExtract(url: string): Promise<Billed & { markdown: string; finalUrl?: string }>;
-  mapsSearch(q: string): Promise<Billed & { places: PlaceRow[] }>;
+  mapsSearch(q: string, signal?: AbortSignal): Promise<Billed & { places: PlaceRow[] }>;
   mapsReviews(place: string, limit: number): Promise<Billed & { reviews: Review[] }>;
   /** Live Meta ads whose advertiser or text matches `q` in India. Optional: without it the Gali Report skips the ads check. */
   adsSearch?(q: string): Promise<Billed & { ads: AdRow[] }>;
@@ -111,14 +111,15 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
   const f = opts.fetchImpl ?? fetch;
   const timeoutMs = opts.timeoutMs ?? 25_000;
 
-  async function call(endpoint: string, body: unknown, estimate: number, headers: Record<string, string> = {}) {
+  async function call(endpoint: string, body: unknown, estimate: number, headers: Record<string, string> = {}, signal?: AbortSignal) {
+    signal?.throwIfAborted();
     const ticket = opts.reserve ? await opts.reserve(estimate) : { settle: async () => {} };
     if (!ticket) throw new ToolError("Today's live research budget for this site is used up. Try again tomorrow, or run Scout with your own Treg key.", 429);
     const res = await f(`${base}/call/${endpoint}`, {
       method: "POST",
       headers: { "X-Treg-Token": opts.token, accept: "application/json", "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
     const costMicro = Number(res.headers.get("x-treg-cost-micro") ?? 0) || 0;
     const callId = res.headers.get("x-treg-call-id") ?? undefined;
@@ -138,8 +139,8 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
       if (!markdown) throw new ToolError("The page had no readable text.");
       return { markdown, finalUrl: str(page.final_url), costMicro, callId };
     },
-    async mapsSearch(q) {
-      const { root, costMicro, callId } = await call("treg.google.serp.maps", { q, country: "in", language: "en" }, ONBOARDING_ESTIMATE_MICRO_USD.mapsSearch, { "X-Treg-Route-Max-Cost": "0.005" });
+    async mapsSearch(q, signal) {
+      const { root, costMicro, callId } = await call("treg.google.serp.maps", { q, country: "in", language: "en" }, ONBOARDING_ESTIMATE_MICRO_USD.mapsSearch, { "X-Treg-Route-Max-Cost": "0.005" }, signal);
       const places = asArray((root.output as Record<string, unknown> | undefined)?.places).flatMap((p): PlaceRow[] => {
         const title = str(p.title);
         if (!title) return [];

@@ -136,9 +136,10 @@ function readWebsiteContacts(markdown: string, sourceUrl: string): WebsiteContac
 export async function findListing(
   tools: Pick<OnboardingTools, "mapsSearch">,
   m: Extract<ProfileLink, { kind: "maps" }>,
+  signal?: AbortSignal,
 ): Promise<{ place: PlaceRow; found: { places: PlaceRow[]; callId?: string; costMicro: number } }> {
   if (!m.name && !m.placeId && !m.cid) throw new LinkError("Could not read the place's name from that Google Maps link. Open the listing in Google Maps, tap Share, and paste that link.");
-  const found = await tools.mapsSearch(m.name ?? m.placeId ?? m.cid!);
+  const found = await tools.mapsSearch(m.name ?? m.placeId ?? m.cid!, signal);
   const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
   const hasId = Boolean(m.placeId || m.cid);
   const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;

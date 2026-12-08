@@ -56,13 +56,13 @@ export function parseLink(raw: string): ProfileLink {
 }
 
 /** Follow a Maps short link to its long form. Every hop must stay on Google; at most 4 hops. */
-export async function resolveMapsShortLink(url: string, fetchImpl: typeof fetch = fetch, timeoutMs = 8000): Promise<string> {
+export async function resolveMapsShortLink(url: string, fetchImpl: typeof fetch = fetch, timeoutMs = 8000, signal?: AbortSignal): Promise<string> {
   let current = url;
   for (let hop = 0; hop < 4; hop++) {
     const host = new URL(current).hostname;
     if (!SHORT_HOSTS.has(host) && !isGoogleMapsHost(host)) throw new LinkError("That short link leads somewhere other than Google Maps.");
     if (!SHORT_HOSTS.has(host)) return current;
-    const res = await fetchImpl(current, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetchImpl(current, { method: "GET", redirect: "manual", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs) });
     const next = res.headers.get("location");
     if (res.status < 300 || res.status >= 400 || !next) throw new LinkError("Could not open that short link.");
     current = new URL(next, current).toString();
