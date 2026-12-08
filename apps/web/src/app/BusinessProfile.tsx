@@ -10,6 +10,7 @@ import { Interview } from "./Interview";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
 import { isMapsLink } from "../lib/onboarding-intent";
+import "../styles/profile.css";
 
 const SAMPLE_LINK = "https://masalaandco.example/";
 const BUILD_LINES = {
@@ -86,9 +87,8 @@ export function BusinessProfilePage() {
     ? "Scout couldn’t read the business website. Check the link and try again." : "");
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
-  const [interviewAvailable, setInterviewAvailable] = useState<boolean>();
+  const [, setInterviewAvailable] = useState<boolean>();
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
-  const [skipping, setSkipping] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,7 +126,6 @@ export function BusinessProfilePage() {
   const contactSource = publicSource(contacts?.sourceUrl);
   const interviewed = profile?.sources.some(({ kind }) => kind === "interview") ||
     Object.values(profile?.fieldSources ?? {}).includes("interview");
-  const canConfirm = !guided || interviewed || interviewAvailable === false || profile?.confirmed;
 
   async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
     const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
@@ -160,24 +159,9 @@ export function BusinessProfilePage() {
     }
   }
 
-  async function skipCall() {
-    if (!profile || skipping) return;
-    setSkipping(true);
-    setError("");
-    try {
-      setProfile(await api.editProfile({ confirmed: true }));
-      play("done");
-      location.assign(setupDestination());
-    } catch (e) {
-      setError((e as Error).message);
-      setSkipping(false);
-      throw e;
-    }
-  }
-
   async function confirmProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!profile || !canConfirm) return;
+    if (!profile) return;
     const form = new FormData(event.currentTarget);
     const changed = FIELDS.flatMap(({ key, list }) => {
       const entered = form.get(key);
@@ -213,13 +197,19 @@ export function BusinessProfilePage() {
 
   return (
     <WorkflowShell page={guided ? "onboarding" : "profile"} research={research}>
+      <div className={profile ? "bp-page" : undefined}>
       <div className="creative-intro">
         <div>
           <h1>{profile?.name ?? (guided ? <>Set up your <em>business profile</em></> : <>Business <em>profile</em></>)}</h1>
           {profile ? <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p> :
             <p>Start with a business website or Google Maps link.</p>}
         </div>
-        {profile && <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>}
+        {profile && <div className="bp-head-end">
+          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>
+          {!editing && !building && (profile.confirmed ?
+            <a className="btn btn-primary" href={guided ? setupDestination() : workflowHref("/app", research)}>Continue to research</a> :
+            <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? "Confirm and continue to research" : "Confirm profile"}</button></form>)}
+        </div>}
       </div>
 
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
@@ -292,9 +282,6 @@ export function BusinessProfilePage() {
 
       {profile && !building && (
         <>
-        {guided && !profile.confirmed && (interviewed
-          ? <p className="creative-feedback" role="status">Interview saved. Review the business profile and continue to research.</p>
-          : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} onSkip={skipCall} />)}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             <h2 id="profile-details">Business details</h2>
@@ -332,12 +319,9 @@ export function BusinessProfilePage() {
                   {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
                 </dl>
                 <MarketChoice profile={profile} onSaved={setProfile} />
-                {canConfirm && <div className="creative-actions">
-                  {profile.confirmed ?
-                    <a className="btn btn-primary" href={guided ? setupDestination() : workflowHref("/app", research)}>Continue to research</a> :
-                    <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? "Confirm and continue to research" : "Confirm profile"}</button></form>}
+                <div className="creative-actions">
                   <button className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>
-                </div>}
+                </div>
                 {(website || maps) && <div className="creative-links">
                   {website && <a href={website} target="_blank" rel="noreferrer">Business website</a>}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">Google Maps listing</a>}
@@ -347,7 +331,6 @@ export function BusinessProfilePage() {
                   <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>
                   {contactSource && <a href={contactSource} target="_blank" rel="noreferrer">View source</a>}
                 </section>}
-                {!guided && <Interview onApplied={refreshProfile} />}
                 {!replay && !guided && <details className="creative-replace">
                   <summary>Use a different business</summary>
                   <LinkForm busy={busy} replay={false} create={(link, mapsLink) => void createProfile(link, mapsLink)} />
@@ -370,7 +353,7 @@ export function BusinessProfilePage() {
                   <input name="maps" inputMode="url" placeholder="maps.app.goo.gl/…" maxLength={500} required />
                 </label>
                 <MapsHelp />
-                <button className="btn btn-primary" disabled={busy}>Bring in reviews</button>
+                <button className="btn btn-quiet" disabled={busy}>Bring in reviews</button>
               </form>)}
             {profile.customerVoice.map((theme, i) => (
               <section key={i}>
@@ -383,10 +366,17 @@ export function BusinessProfilePage() {
                 ))}
               </section>
             ))}
+            {/* The call is a side panel: it adds to the details on the left, it never stands in front of them. In setup it goes away once confirmed. */}
+            {!guided || !profile.confirmed
+              ? (guided && interviewed
+                ? <p className="creative-feedback" role="status">Interview saved. Check the details, then continue to research.</p>
+                : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />)
+              : null}
           </aside>
         </div>
         </>
       )}
+      </div>
     </WorkflowShell>
   );
 }

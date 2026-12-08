@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · Business profile: the details lead, the call is a side panel
+- **Why:** in setup the call card (mascot, consent, a grey disabled button) sat above the profile and the details could not be confirmed until the call was done or skipped. The page read as a poster, then a card, then the content, with three primary buttons on it.
+- **Changed:** `BusinessProfile` + `Interview` + new `profile.css` (scoped under `.bp-page`). The name is a normal title; the status tag and the one primary action ("Confirm and continue to research" / "Continue to research") share the top right, so the action is on the first screen. Business details and Who buys from you lead on the left; Customer voice and the call sit in a right column (below on phones), as plain sections divided by hairlines: no cards, shadows, pink box, mascot, entrance animation or dotted background. "Talk to Scout" and "Bring in reviews" are quiet buttons. **Skip the call is gone**: confirming no longer waits on the call, so Confirm does what Skip did (confirm the website profile and continue to the destination). The Replay notes are one plain line instead of a yellow pill.
+- **Verified:** replay app with a mocked signed-in session at 1440 px and 390 px (before/after screenshots): details first, one primary per view, no overflow, no console errors; header Confirm confirms the profile and continues; the sample call still adds interview sources and shows "Interview saved"; edit mode swaps the header action for Save and confirm. `taste-lint` 0 findings; `css-audit` equal to `main`.
+- **Not verified:** the live Maps-listing form ("Add your Google Maps listing") restyled as a plain form (needs a live profile without reviews); signed-in hosted flow; a real Bolna call.
+- **Next:** the same flat treatment for Business calls and Storyboard (they still use `.creative-layout` cards).
+
 ### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
 
 - **Changed:** `packages/onboarding/src/review-ask.ts`: one neutral invitation (EN, Hinglish, Hindi) with the shop's Google review link; the link comes only from the owner's own Business Profile link or an ID-verified Place ID, never a guess; eligibility asks every customer who opted in and is fulfilled, recent and not yet asked (no rating or mood input, so no review gating); a wording check that rejects stars, "good review", rewards and pressure; the customer's own words kept as said, an optional translation that is blocked if it adds praise, rewards or numbers, and nothing ready to paste until the customer confirms. Scout never posts.
@@ -594,6 +601,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
 - **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
 - **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
+
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
