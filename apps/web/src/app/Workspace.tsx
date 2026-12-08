@@ -119,10 +119,19 @@ const fmtTime = (s?: number) =>
     ? ""
     : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-const FLOW: Array<[string, string]> = [
-  ["Say it", "Mic, Wispr Flow or typing. English, Hindi or Hinglish."],
-  ["Scout searches", "Ad libraries, Reddit and Amazon.in, inside your search budget."],
-  ["Check the receipts", "Every card links to its source. Change your mind and only what changed runs again."],
+// One instruction still asks for four searches. The server cap still applies.
+const SEARCH_CALLS = 4;
+
+const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
+  { label: "The sample sunscreen ad", text: DEMO.first, sample: true },
+  {
+    label: "Block-print kurtas under ₹1,500",
+    text: "What do buyers complain about in block-print kurtas under ₹1,500?",
+  },
+  {
+    label: "Kesar kaju katli ke ads",
+    text: "Kesar kaju katli ke ads dikhao, aur log kya shikayat karte hain",
+  },
 ];
 
 export function Workspace() {
@@ -141,7 +150,6 @@ export function Workspace() {
   const [capture, setCapture] = useState<Capt | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
-  const [maxCalls, setMaxCalls] = useState(4);
   const [notice, setNotice] = useState<{
     tone: "ask" | "error" | "info";
     text: string;
@@ -355,7 +363,7 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
-        const v = await api.create(words, captureId, maxCalls);
+        const v = await api.create(words, captureId, SEARCH_CALLS);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
           setNotice({ tone: "info", text: spokenMove.spoken, storyboardHref: weeklyMoveStoryboardHref(v) });
@@ -389,7 +397,7 @@ export function Workspace() {
           words,
           view.investigation.activeRevision,
           captureId,
-          maxCalls,
+          SEARCH_CALLS,
         );
         const spokenMove = moveAnswer(r);
         if (spokenMove && "investigation" in r) {
@@ -589,6 +597,103 @@ export function Workspace() {
   }, [view, voiceLang, replay, serverVoiceOut]);
   useEffect(() => stopSpeaking, []);
 
+  const micStatus = voice.listening
+    ? "Listening. Tap when done"
+    : useServer && recorder.transcribing
+      ? "Understanding…"
+      : busy
+        ? "Working"
+        : "Tap and speak";
+  const micControl = (orb: boolean) => (
+    <button
+      type="button"
+      ref={micRef}
+      className={`${orb ? "voice-orb" : "mic mic-icon"}${voice.listening ? " is-live" : ""}`}
+      onClick={toggleMic}
+      disabled={!micOk || busy || (useServer && recorder.transcribing)}
+      aria-pressed={voice.listening}
+      aria-label={voice.listening ? "Stop listening" : "Start speaking"}
+    >
+      <svg viewBox="0 0 24 24" width={orb ? 34 : 20} height={orb ? 34 : 20} aria-hidden>
+        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+        <path
+          d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </svg>
+      {orb && (
+        <span className="voice-rings" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+      {useServer && <i className="meter" aria-hidden />}
+    </button>
+  );
+  const voiceOptions = (
+    <>
+      <span
+        className={`ai-badge ai-${serverFailed || !caps ? "off" : caps.transcribe === "off" && caps.speak === "off" ? "off" : "on"}`}
+        title={
+          serverFailed
+            ? "Cloud speech failed; using browser speech and rules"
+            : caps
+              ? `Speech and understanding: ${caps.label}`
+              : "Checking AI…"
+        }
+      >
+        {serverFailed || !caps
+          ? "Offline mode"
+          : caps.transcribe === "off" && caps.speak === "off"
+            ? "Offline mode"
+            : `AI · ${caps.label}`}
+      </span>
+      <div className="seg" role="group" aria-label="Speech language">
+        {VOICE_LANGS.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            className={voiceLang === l.code ? "is-on" : ""}
+            aria-pressed={voiceLang === l.code}
+            title={l.hint}
+            onClick={() => pickLang(l.code)}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <label className="chk">
+        <input
+          type="checkbox"
+          checked={autoSend}
+          onChange={(e) => {
+            setAutoSend(e.target.checked);
+            savePref("scout.autoSend", e.target.checked);
+          }}
+        />
+        Send when I stop
+      </label>
+      {synthesisSupported() && (
+        <label className="chk">
+          <input
+            type="checkbox"
+            checked={readAloud}
+            onChange={(e) => {
+              setReadAloud(e.target.checked);
+              savePref("scout.readAloud", e.target.checked);
+              if (!e.target.checked) stopSpeaking();
+            }}
+          />
+          Read results aloud
+        </label>
+      )}
+    </>
+  );
+
   return (
     <div className="ws">
       <header ref={topRef} className="ws-top">
@@ -630,13 +735,12 @@ export function Workspace() {
         </div>
       </header>
 
-      {healthErr && (
-        <div className="banner banner-error" role="alert">
-          {healthErr}
-        </div>
-      )}
-
       <div className="ws-body">
+        {healthErr && (
+          <div className="banner banner-error" role="alert">
+            {healthErr}
+          </div>
+        )}
         <aside className="rail" aria-label="Investigations and history">
           <nav className="rail-nav" aria-label="Workspace">
             <span className="rail-nav-on" aria-current="page">
@@ -716,7 +820,8 @@ export function Workspace() {
           )}
         </aside>
 
-        <main className="desk" id="main">
+        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main">
+          <div className="desk-scroll">
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
             <section className="context" aria-label="What you were looking at">
@@ -812,216 +917,6 @@ export function Workspace() {
             </section>
           )}
 
-          <form
-            className={`ask ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <div className="voice">
-              <button
-                type="button"
-                ref={micRef}
-                className={`mic ${voice.listening ? "is-live" : ""}`}
-                onClick={toggleMic}
-                disabled={
-                  !micOk || busy || (useServer && recorder.transcribing)
-                }
-                aria-pressed={voice.listening}
-                aria-label={
-                  voice.listening ? "Stop listening" : "Start speaking"
-                }
-              >
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-                  <rect
-                    x="9"
-                    y="3"
-                    width="6"
-                    height="11"
-                    rx="3"
-                    fill="currentColor"
-                  />
-                  <path
-                    d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span>
-                  {voice.listening
-                    ? "Listening. Tap when done"
-                    : useServer && recorder.transcribing
-                      ? "Understanding…"
-                      : busy
-                        ? "Working"
-                        : view && !viewing
-                          ? "Tap and change your mind"
-                          : "Tap and speak"}
-                </span>
-                {useServer && <i className="meter" aria-hidden />}
-              </button>
-              {view && (
-                <button
-                  type="button"
-                  className="opts-toggle"
-                  aria-expanded={optsOpen}
-                  onClick={() => setOptsOpen((o) => !o)}
-                >
-                  {optsOpen
-                    ? "Fewer options"
-                    : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
-                </button>
-              )}
-              <div className="voice-opts">
-                <span
-                  className={`ai-badge ai-${serverFailed || !caps ? "off" : caps.transcribe === "off" && caps.speak === "off" ? "off" : "on"}`}
-                  title={
-                    serverFailed
-                      ? "Cloud speech failed; using browser speech and rules"
-                      : caps
-                        ? `Speech and understanding: ${caps.label}`
-                        : "Checking AI…"
-                  }
-                >
-                  {serverFailed || !caps
-                    ? "Offline mode"
-                    : caps.transcribe === "off" && caps.speak === "off"
-                      ? "Offline mode"
-                      : `AI · ${caps.label}`}
-                </span>
-                <div className="seg" role="group" aria-label="Speech language">
-                  {VOICE_LANGS.map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      className={voiceLang === l.code ? "is-on" : ""}
-                      aria-pressed={voiceLang === l.code}
-                      title={l.hint}
-                      onClick={() => pickLang(l.code)}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-                <label className="chk">
-                  <input
-                    type="checkbox"
-                    checked={autoSend}
-                    onChange={(e) => {
-                      setAutoSend(e.target.checked);
-                      savePref("scout.autoSend", e.target.checked);
-                    }}
-                  />
-                  Send when I stop
-                </label>
-                {synthesisSupported() && (
-                  <label className="chk">
-                    <input
-                      type="checkbox"
-                      checked={readAloud}
-                      onChange={(e) => {
-                        setReadAloud(e.target.checked);
-                        savePref("scout.readAloud", e.target.checked);
-                        if (!e.target.checked) stopSpeaking();
-                      }}
-                    />
-                    Read results aloud
-                  </label>
-                )}
-              </div>
-            </div>
-            <div className="sr-only" aria-live="polite">
-              {voice.listening
-                ? "Listening"
-                : useServer && recorder.transcribing
-                  ? "Understanding"
-                  : ""}
-            </div>
-            {!micOk && (
-              <p className="voice-note" role="status">
-                Voice input needs Chrome or Edge. You can still type here, or
-                dictate with Wispr Flow.
-              </p>
-            )}
-            {voice.error && (
-              <p className="voice-note voice-note-error" role="alert">
-                {voice.error}
-              </p>
-            )}
-            <label htmlFor="ask" className="sr-only">
-              {view && !viewing
-                ? "Change this investigation"
-                : "What caught your attention?"}
-            </label>
-            <textarea
-              id="ask"
-              ref={askRef}
-              rows={view ? 1 : 2}
-              value={text}
-              placeholder={
-                voice.listening
-                  ? "Listening…"
-                  : view && !viewing
-                    ? "Change your mind out loud: “only under ₹500, keep the customer research”"
-                    : "What caught your attention? Tap the mic and say it, or type."
-              }
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  void submit();
-                }
-              }}
-            />
-            <div className="ask-row">
-              <div className="ask-hints" data-listening={listening}>
-                <span className="ask-live" role="status">
-                  <i aria-hidden /> Scout is listening. Hold your Wispr Flow key
-                  and speak.
-                </span>
-                <span className="ask-hint">
-                  Press <kbd>/</kbd> from anywhere, then hold your Wispr Flow
-                  key and speak. <kbd>⌘</kbd> <kbd>Enter</kbd> sends.
-                </span>
-              </div>
-              <label
-                className="budget"
-                title="The most provider searches this instruction may make. The server's own cap still applies."
-              >
-                <span>Search budget</span>
-                <select
-                  value={maxCalls}
-                  onChange={(e) => setMaxCalls(Number(e.target.value))}
-                >
-                  {[2, 4, 8].map((n) => (
-                    <option key={n} value={n}>
-                      up to {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="btn btn-primary"
-                disabled={busy || opening || !text.trim()}
-              >
-                {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
-              </button>
-            </div>
-            {view && !viewing && !running && (
-              <ul className="suggest" aria-label="Try saying">
-                {(view.investigation.activeRevision > 1 ? [...DEMO.next, DEMO.undo] : DEMO.next).map((s) => (
-                  <li key={s}>
-                    <button type="button" onClick={() => setText(s)}>
-                      {s}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </form>
 
           {notice && (
             <div
@@ -1076,7 +971,8 @@ export function Workspace() {
 
           {!view && !busy && !opening && (
             <section
-              className={`empty ${dropping ? "is-drop" : ""}`}
+              className={`voice-stage ${dropping ? "is-drop" : ""}`}
+              aria-label="Speak to Scout"
               onDragOver={(e) => {
                 e.preventDefault();
                 setDropping(true);
@@ -1095,100 +991,60 @@ export function Workspace() {
                 }
               }}
             >
-              <p className="empty-kicker">New investigation</p>
-              <h2>{workspace ? <>What would you like to <em>research?</em></> : <>Start from something <em>you noticed.</em></>}</h2>
-              {workspace ? <p>Tell Scout what you want to explore for this business. Ask for ad ideas, competitor campaigns, or what customers are saying.</p> : <p>
-                Show Scout what you saw, then say what caught your eye, in
-                Hindi, English or both. It finds comparable ads and what buyers
-                say, and links every finding to its source.
-              </p>}
-              {!capture && (
-                <div className="tray" aria-label="Show Scout what you saw">
-                  <form
-                    className="tray-link"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      addLink();
-                    }}
-                  >
-                    <label htmlFor="link">Paste a link</label>
-                    <div>
-                      <input
-                        id="link"
-                        inputMode="url"
-                        placeholder="instagram.com/reel/… or an Amazon page"
-                        value={linkDraft}
-                        onChange={(e) => setLinkDraft(e.target.value)}
-                      />
-                      <button
-                        className="btn btn-quiet"
-                        disabled={!linkDraft.trim()}
-                      >
-                        Add
-                      </button>
-                    </div>
-                  </form>
-                  <div className="tray-shot">
-                    <span>Or a screenshot</span>
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-quiet"
-                        onClick={() => void shootScreen()}
-                      >
-                        Snap a screen
-                      </button>
-                      <label className="btn btn-quiet">
-                        Choose image
-                        <input
-                          type="file"
-                          accept="image/*"
-                          hidden
-                          onChange={(e) => {
-                            const f = imageFrom(e.target.files);
-                            if (f) setShot(f, "Uploaded screenshot");
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                    </div>
-                    <small>
-                      Paste with ⌘V or drop it here. It stays in this browser.
-                    </small>
-                  </div>
-                </div>
-              )}
-              <div className="empty-try">
-                <span>Or try</span>
-                {!capture && (
+              <div className="seg" role="group" aria-label="Speech language">
+                {VOICE_LANGS.map((l) => (
                   <button
-                    className="chip"
-                    onClick={() => {
-                      setCapture(DEMO.capture);
-                      setText(DEMO.first);
-                    }}
+                    key={l.code}
+                    type="button"
+                    className={voiceLang === l.code ? "is-on" : ""}
+                    aria-pressed={voiceLang === l.code}
+                    title={l.hint}
+                    onClick={() => pickLang(l.code)}
                   >
-                    The sample sunscreen ad
-                  </button>
-                )}
-                {[
-                  "What do buyers complain about in block-print kurtas under ₹1,500?",
-                  "Kesar kaju katli ke ads dikhao, aur log kya shikayat karte hain",
-                ].map((q) => (
-                  <button key={q} className="chip" onClick={() => setText(q)}>
-                    {q}
+                    {l.label}
                   </button>
                 ))}
               </div>
-              <ol className="flow" aria-label="What happens next">
-                {FLOW.map(([h, d], i) => (
-                  <li key={h}>
-                    <span className="flow-n">{i + 1}</span>
-                    <b>{h}</b>
-                    <p>{d}</p>
-                  </li>
-                ))}
-              </ol>
+              {micControl(true)}
+              <p className="voice-status" role="status">
+                {micStatus}
+              </p>
+              <h2 className={text.trim() ? "is-said" : ""} lang={/[\u0900-\u097F]/.test(text) ? "hi" : undefined}>
+                {text.trim() || "What caught your attention?"}
+              </h2>
+              {!text.trim() && (
+                <p className="voice-lede">
+                  Tap the mic and say it, in Hindi, English or Hinglish. Type it below if you would rather.
+                </p>
+              )}
+              {!micOk && (
+                <p className="voice-note" role="status">
+                  Voice input needs Chrome or Edge. You can still type below, or dictate with Wispr Flow.
+                </p>
+              )}
+              {voice.error && (
+                <p className="voice-note voice-note-error" role="alert">
+                  {voice.error}
+                </p>
+              )}
+              {!text.trim() && !voice.listening && (
+                <div className="voice-tries">
+                  <span>Try saying</span>
+                  {SPOKEN_TRIES.map((q) => (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={() => {
+                        if (q.sample) setCapture(DEMO.capture);
+                        setText(q.text);
+                        askRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
@@ -1294,11 +1150,6 @@ export function Workspace() {
                       key={i.text}
                       className={`insight insight-${i.claimType}`}
                     >
-                      <span>
-                        {i.claimType === "hypothesis"
-                          ? "Hypothesis to test"
-                          : "Inferred from the sources below"}
-                      </span>
                       <p>{i.text}</p>
                       <button
                         className="insight-basis"
@@ -1308,6 +1159,8 @@ export function Workspace() {
                         }}
                         aria-label={`Show the ${i.basis.length} sources behind this`}
                       >
+                        {i.claimType === "hypothesis" ? "Hypothesis" : "Inferred"}
+                        {" · "}
                         {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
                       </button>
                     </article>
@@ -1446,6 +1299,151 @@ export function Workspace() {
               )}
             </>
           )}
+          </div>
+          <form
+            className={`ask is-dock ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <p className="ask-live" role="status" aria-hidden={listening ? undefined : true}>
+              <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
+            </p>
+            <div className="sr-only" aria-live="polite">
+              {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
+            </div>
+            {view && !micOk && (
+              <p className="voice-note" role="status">
+                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+              </p>
+            )}
+            {view && voice.error && (
+              <p className="voice-note voice-note-error" role="alert">
+                {voice.error}
+              </p>
+            )}
+            <div className="ask-shell">
+              <label htmlFor="ask" className="sr-only">
+                {view && !viewing ? "Change this investigation" : "What caught your attention?"}
+              </label>
+              <textarea
+                id="ask"
+                ref={askRef}
+                rows={1}
+                value={text}
+                placeholder={
+                  voice.listening
+                    ? "Listening…"
+                    : view && !viewing
+                      ? "Change your mind out loud, or type it"
+                      : "Or type it here"
+                }
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void submit();
+                  }
+                }}
+              />
+              <div className="ask-row">
+                {view && micControl(false)}
+                {view && (
+                  <button
+                    type="button"
+                    className="opts-toggle"
+                    aria-expanded={optsOpen}
+                    onClick={() => setOptsOpen((o) => !o)}
+                  >
+                    {optsOpen
+                      ? "Fewer options"
+                      : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
+                  </button>
+                )}
+                <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
+                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+                </button>
+              </div>
+              {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
+            </div>
+            {!view && (
+              <details className="ask-more">
+                <summary>Voice options</summary>
+                <div className="voice-opts">{voiceOptions}</div>
+                <p className="ask-hint">
+                  Press <kbd>/</kbd> to focus this box, then hold your Wispr Flow key and speak. <kbd>⌘</kbd>{" "}
+                  <kbd>Enter</kbd> sends.
+                </p>
+              </details>
+            )}
+            {!view && !capture && (
+              <details className="ask-more">
+                <summary>Add a link or a picture</summary>
+                <div className="tray" aria-label="Show Scout what you saw">
+                  <div className="tray-link">
+                    <label htmlFor="link">Paste a link</label>
+                    <div>
+                      <input
+                        id="link"
+                        inputMode="url"
+                        placeholder="instagram.com/reel/… or an Amazon page"
+                        value={linkDraft}
+                        onChange={(e) => setLinkDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addLink();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-quiet"
+                        disabled={!linkDraft.trim()}
+                        onClick={() => addLink()}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                  <div className="tray-shot">
+                    <span>Or a screenshot</span>
+                    <div>
+                      <button type="button" className="btn btn-quiet" onClick={() => void shootScreen()}>
+                        Snap a screen
+                      </button>
+                      <label className="text-link">
+                        Choose image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = imageFrom(e.target.files);
+                            if (f) setShot(f, "Uploaded screenshot");
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <small>Paste with ⌘V or drop it on the mic. It stays in this browser.</small>
+                  </div>
+                </div>
+              </details>
+            )}
+            {view && !viewing && !running && (
+              <ul className="suggest" aria-label="Try saying">
+                {(view.investigation.activeRevision > 1 ? [...DEMO.next, DEMO.undo] : DEMO.next).map((s) => (
+                  <li key={s}>
+                    <button type="button" onClick={() => setText(s)}>
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form>
         </main>
 
         <aside

@@ -36,6 +36,9 @@ MOCK = """
 })();
 """
 
+# The empty screen's button is .voice-orb. After a result, the same control is .mic in the field.
+MIC = ".voice-orb, .mic"
+
 results = []
 def check(name, ok, detail=""):
     results.append((name, bool(ok), detail))
@@ -59,9 +62,9 @@ with sync_playwright() as p:
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{BASE}/app")
-    page.wait_for_selector(".mic")
-    check("mic button is enabled when SpeechRecognition exists", not page.locator(".mic").evaluate("e => e.disabled"))
-    check("default language is Hindi", page.locator(".seg .is-on").inner_text().strip() == "हिन्दी")
+    page.wait_for_selector(MIC)
+    check("mic button is enabled when SpeechRecognition exists", not page.locator(MIC).evaluate("e => e.disabled"))
+    check("default language is Hindi", page.locator(".voice-stage .seg .is-on").inner_text().strip() == "हिन्दी")
 
     # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
     page.get_by_role("button", name="The sample sunscreen ad").click()
@@ -124,7 +127,7 @@ with sync_playwright() as p:
     # listening state screenshot (desktop)
     page.get_by_role("button", name="Start speaking").click()
     page.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग', false)")
-    check("listening state is announced (aria-pressed)", page.locator(".mic").get_attribute("aria-pressed") == "true")
+    check("listening state is announced (aria-pressed)", page.locator(MIC).get_attribute("aria-pressed") == "true")
     try:
         page.wait_for_function("() => document.querySelector('#ask').value.includes('इंटरेस्टिंग')", timeout=3000)
         ok_interim = True
@@ -141,7 +144,7 @@ with sync_playwright() as p:
     mctx.add_init_script(MOCK)
     m = mctx.new_page()
     m.goto(f"{BASE}/app")
-    m.wait_for_selector(".mic")
+    m.wait_for_selector(MIC)
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग है', false)")
     m.screenshot(path=f"{T}/mobile-listening.png")
@@ -154,8 +157,8 @@ with sync_playwright() as p:
     u = uctx.new_page()
     u.add_init_script("delete window.SpeechRecognition; delete window.webkitSpeechRecognition;")
     u.goto(f"{BASE}/app")
-    u.wait_for_selector(".mic")
-    check("unsupported browser: mic disabled with explanation", u.locator(".mic").evaluate("e => e.disabled") and "Chrome or Edge" in u.locator(".voice-note").inner_text())
+    u.wait_for_selector(MIC)
+    check("unsupported browser: mic disabled with explanation", u.locator(MIC).evaluate("e => e.disabled") and "Chrome or Edge" in u.locator(".voice-note").inner_text())
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
     b.close()
