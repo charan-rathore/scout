@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Scout · Single-Space voice key
+
+- Stacked on #182: Space now starts and stops the mic with one press, with the same field/button/link/dialog/modifier/repeat/IME guard. Double-Space stays as a setting ("Double-Space to talk").
+- Listener moved to the window so it works when nothing is focused; page scroll is only taken when the key actually fires.
+- Wispr Flow dictates on its own hold key (fn), not Space, so they do not collide; its typed text lands in a field, which the guard ignores.
+
 ### 2026-12-08 · Codex · Workspace double-Space activation
 
 - Added a scoped keyboard handler to the research workspace that invokes its existing microphone control after two Space presses within 350 ms.
