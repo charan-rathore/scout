@@ -88,6 +88,7 @@ export function BusinessProfilePage() {
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
   const [interviewAvailable, setInterviewAvailable] = useState<boolean>();
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
+  const [skipping, setSkipping] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -156,6 +157,21 @@ export function BusinessProfilePage() {
     } finally {
       setBusy(false);
       setBuilding(undefined);
+    }
+  }
+
+  async function skipCall() {
+    if (!profile || skipping) return;
+    setSkipping(true);
+    setError("");
+    try {
+      setProfile(await api.editProfile({ confirmed: true }));
+      play("done");
+      location.assign(setupDestination());
+    } catch (e) {
+      setError((e as Error).message);
+      setSkipping(false);
+      throw e;
     }
   }
 
@@ -278,7 +294,7 @@ export function BusinessProfilePage() {
         <>
         {guided && !profile.confirmed && (interviewed
           ? <p className="creative-feedback" role="status">Interview saved. Review the business profile and continue to research.</p>
-          : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />)}
+          : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} onSkip={skipCall} />)}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             <h2 id="profile-details">Business details</h2>
