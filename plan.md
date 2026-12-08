@@ -584,8 +584,9 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ### 2026-12-09 · Charan · Agnost evals: starter datasets and deterministic checks
 
 - **Changed:** `agnost-evals/` with 15 review-ask wording rows and 7 peer-benchmark honesty rows (grocery, sweet shop, bakery; Hinglish, Hindi; no medical), run by `packages/onboarding/test/agnost-evals.test.ts` in the normal test run. The rows found two real gaps in the REV-01 wording check, now fixed in `review-ask.ts`: "only happy customers" style gating and "otherwise tell us privately" were not flagged, and "delete your bad review" slipped past because of the extra word. The peer benchmark passed every honesty row.
-- **Verified:** onboarding vitest 184 pass; `tsc --noEmit` clean.
-- **Not verified:** Agnost-hosted offline experiments, LLM judges, online evals. Claim-sourcing rows are not written yet.
+- **Also:** 10 claim-sourcing rows run against `verifyClaim`. They found a real bug: a claim could state a price or count its own quote did not carry ("plum cake for Rs 50" backed by a quote about Rs 250 still passed, as did "500 customers, 5 stars" backed by "great store"). `verifyClaim` now drops a claim whose text has a number the quote lacks.
+- **Verified:** onboarding vitest 184 pass, creative and API storyboard/render/demo tests pass (60); `tsc --noEmit` clean.
+- **Not verified:** Agnost-hosted offline experiments, LLM judges, online evals.
 
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
