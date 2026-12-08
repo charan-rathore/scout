@@ -4,7 +4,7 @@ import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
-import { distinctListings, localPeers, peerBenchmark, sameListing } from "./local-peers.js";
+import { distinctListings, localPeers, peerBenchmark, matchesListing } from "./local-peers.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
@@ -201,12 +201,12 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   }
 
   const street = distinctListings(streetR.value.places);
-  const shopRank = street.find(({ p }) => sameListing(p, shop))?.rank;
+  const shopRank = street.find(row => matchesListing(row, shop))?.rank;
   const cohort = localPeers(shop, street, maxRivals);
   const rivalsRaw = cohort.peers;
   notes.push(cohort.scope && shop.category
     ? `Peer sample: ${rivalsRaw.length} of ${cohort.eligible} eligible returned listings, matching primary category "${shop.category}" and ${cohort.scope}. Not a census, market share or customer catchment.`
-    : "Peer benchmark unavailable: listing needs a primary category and PIN, or city and valid coordinates.");
+    : "Peer benchmark unavailable: listing needs a stable ID, primary category, and PIN or city with valid coordinates.");
   // A name match is not proof of outlet-level ad targeting. Skip ambiguous names.
   const nameCounts = new Map<string, number>();
   for (const { p } of street) nameCounts.set(norm(p.title), (nameCounts.get(norm(p.title)) ?? 0) + 1);
@@ -259,7 +259,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
   // Comparable sample, not the most famous outlier or unknown values treated as zero.
   const benchmark = peerBenchmark(rivals);
-  const count = shop.rating?.count;
+  const count = shop.rating && Number.isSafeInteger(shop.rating.count) && shop.rating.count >= 0 ? shop.rating.count : undefined;
   const countMedian = benchmark.reviewMedian;
   const ratingMedian = benchmark.ratingMedian;
   const peerEvidence = [searchLink, ...rivals.filter(p => p.rating).flatMap(p => p.mapsUrl ? [{ label: p.title, url: p.mapsUrl }] : [])];
@@ -274,7 +274,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
       evidence: [...shopLink, ...peerEvidence],
     });
   }
-  if (shop.rating && shop.rating.count > 0 && ratingMedian !== undefined) {
+  if (shop.rating && count !== undefined && count > 0 && shop.rating.value >= 1 && shop.rating.value <= 5 && ratingMedian !== undefined) {
     findings.push({
       kind: "rating",
       text: `Rated ${shop.rating.value.toFixed(1)}; sample median ${ratingMedian.toFixed(1)} across ${benchmark.ratingCoverage} peers with reviews.`,

@@ -4,39 +4,57 @@ import { distanceKm } from "./outreach.js";
 
 /** India-only evidence policy, not a customer catchment or universal taxonomy. */
 export const INDIA_PEER_POLICY = { minRatedPeers: 3, fallbackDistanceKm: 2 } as const;
-type Listed = { p: PlaceRow; rank: number };
+type Listed = { p: PlaceRow; rank: number; ids: string[] };
 const label = (s?: string) => norm((s ?? "").normalize("NFKD").replace(/\p{M}/gu, ""));
 export const pinOf = (address?: string) => /(?:^|[\s,])([1-9]\d{5})(?:\s*,?\s*India)?\s*$/i.exec(address ?? "")?.[1];
 const stable = (p: PlaceRow) => [p.placeId ? "place:" + p.placeId : "", p.cid ? "cid:" + p.cid : ""].filter(Boolean);
-export const sameListing = (a: PlaceRow, b: PlaceRow) => stable(a).some(id => stable(b).includes(id));
+export const matchesListing = (a: Listed, b: PlaceRow) => a.ids.some(id => stable(b).includes(id));
 function coords(p: PlaceRow): { lat: number; lng: number } | undefined {
   return typeof p.lat === "number" && typeof p.lng === "number" && Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
     Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && (p.lat !== 0 || p.lng !== 0) ? { lat: p.lat, lng: p.lng } : undefined;
 }
 /** Keep first provider position; duplicates may share either stable identifier. */
 export function distinctListings(rows: readonly PlaceRow[]): Listed[] {
-  const seen = new Set<string>();
-  const result: Listed[] = [];
+  // Union duplicate aliases even if a bridging row arrives later than both original rows.
+  const parents = rows.map((_, i) => i);
+  const root = (i: number): number => {
+    while (parents[i] !== i) { parents[i] = parents[parents[i]!]!; i = parents[i]!; }
+    return i;
+  };
+  const owners = new Map<string, number>();
   rows.forEach((p, i) => {
-    const ids = stable(p);
-    const duplicate = ids.some(id => seen.has(id));
-    ids.forEach(id => seen.add(id));
-    if (!duplicate) result.push({ p, rank: i + 1 });
+    for (const id of stable(p)) {
+      const prior = owners.get(id);
+      if (prior === undefined) owners.set(id, i);
+      else {
+        const a = root(i), b = root(prior);
+        parents[Math.max(a,b)] = Math.min(a,b);
+      }
+    }
   });
-  return result;
+  const groups = new Map<number, Listed>();
+  rows.forEach((p,i) => {
+    const k = root(i);
+    const have = groups.get(k);
+    if (have) have.ids = [...new Set([...have.ids, ...stable(p)])];
+    else groups.set(k, { p, rank: i + 1, ids: stable(p) });
+  });
+  return [...groups.values()];
 }
+
 export function localPeers(shop: PlaceRow, rows: readonly Listed[], limit: number) {
   const pin = pinOf(shop.address);
   const category = label(shop.category);
   const city = label(shop.city);
   const origin = coords(shop);
-  const scope = pin ? "PIN " + pin : city && origin ? "same city, within 2 km straight-line" : undefined;
+  const scope = !stable(shop).length ? undefined : pin ? "PIN " + pin : city && origin ? "same city, within 2 km straight-line" : undefined;
   const seenAddress = new Set<string>();
   const addressKey = (p: PlaceRow) => p.address && label(p.title) ? label(p.title) + "|" + label(p.address) : undefined;
   const ownAddress = addressKey(shop);
   if (ownAddress) seenAddress.add(ownAddress);
-  const candidates = rows.filter(({p}) => {
-    if (!category || !scope || !stable(p).length || sameListing(p, shop) || label(p.category) !== category) return false;
+  const candidates = rows.filter(row => {
+    const { p } = row;
+    if (!category || !scope || !row.ids.length || matchesListing(row, shop) || label(p.category) !== category) return false;
     const otherCity = label(p.city);
     if (city && otherCity && city !== otherCity) return false;
     if (pin) {

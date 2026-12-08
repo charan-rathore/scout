@@ -19,6 +19,12 @@ describe("local peer cohort", () => {
     expect(result.peers.map(p => [p.p.title, p.rank])).toEqual([["p",4],["q",8]]);
     expect(select(shop, rows, 1)).toMatchObject({ eligible: 2, peers: [{ rank: 4 }] });
   });
+  it("merges transitive aliases and never counts an owner alias as a peer", () => {
+    const rows = [row("a", { cid: "2" }), row("b", { cid: "3" }), row("a", { cid: "3" }), row("owner", { cid: "2" }), row("c")];
+    expect(distinctListings(rows).map(r => r.rank)).toEqual([1,5]);
+    expect(select(shop, rows).peers.map(r => r.p.title)).toEqual(["c"]);
+    expect(select({ ...shop, placeId: undefined, cid: undefined }, rows).peers).toEqual([]);
+  });
   it("uses city and straight-line distance only when PIN absent; refuses missing or invalid coordinates", () => {
     const origin = { ...shop, address: "HSR" };
     const rows = [row("near", { lat: 12.915 }), row("far", { lat: 13.0 }), row("missing", { lat: undefined }), row("invalid", { lng: Infinity }), row("wrong-city", { city: "Delhi" }), row("unknown-city", { city: undefined })];

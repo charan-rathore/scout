@@ -74,6 +74,14 @@ describe("buildWeeklyMove", () => {
     for (const r of move.reasons) expect(r.evidence.length).toBeGreaterThan(0);
   });
 
+  it("does not infer cheap reach or add a review CTA when no ads are found", async () => {
+    const tools = { ...createReplayTools(fx), async adsSearch() { return { ads: [], costMicro: 0 }; } };
+    const report = await buildStreetReport({ query: fx.place.title, tools, now: at });
+    const move = buildWeeklyMove({ report, today: "2026-12-05" });
+    expect(move.reasons.find(r => r.kind === "street")?.text).toContain("0 of 5 checked peers");
+    expect(move.reasons.find(r => r.kind === "street")?.text).not.toMatch(/cheap|little paid competition/i);
+    expect(move.format.cta).toBe("Order on WhatsApp or visit today");
+  });
   it("ties a phrase to the occasion it fits, and calls it strong", async () => {
     const base = await sampleReport();
     const report = withPhrases(base, [
