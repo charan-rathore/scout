@@ -67,6 +67,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-08 | Charan | **Business calls stay available after setup, and the setup call can be skipped.** The owner can switch who they sell to later. A draft profile can open calls; the other workspace pages still wait for a confirmed profile. | The calls link sent a draft profile back to the interview, and the interview had no way past the call. |
 
 | 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](local-benchmark.md). |
+| 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](measurement.md). |
 
 ## 2. The problem, sharpened
 
@@ -283,7 +284,8 @@ Full write-up: [research/2026-12-07-codebase-competition-direction.md](research/
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
 
-0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; both in draft review):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
+0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; merged):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
+0a. **MEAS-01:** one approved offer → channel-specific response code → manual inquiry → actual fulfilled order → transparent revenue allocation. No auto-send, server persistence or causal attribution yet. See [measurement](measurement.md).
 0b. **GEO-01:** exact category and local peer sample, transparent review median/index, avoid inferred ad costs. Dynamic customer catchment waits for observed demand. See [local benchmark](local-benchmark.md).
 1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → share. MOVE-02 (app wired, in review), STREET-03, WA-01.
 2. **Run it live on one real, consenting shop** (bug 2) and write down every timing and cost by hand. This is our "real user" proof.
