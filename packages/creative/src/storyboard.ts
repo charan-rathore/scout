@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
+import { castingProblems } from "./checks.js";
+import { direction, type Direction } from "./craft.js";
 
 export class StoryboardError extends Error {}
 
@@ -10,6 +12,8 @@ export interface StoryboardInput {
   idea: string;
   /** The reel's first line, fixed by this week's move: write the rest to follow it. */
   hook?: string;
+  /** Fixed before the model writes (craft.ts `direction`): who is in the frame, where, and how fast they speak. Every request carries it. */
+  direction: Direction;
   /** Other businesses the script must never name (the shop's rivals on its street). Context only, never content. */
   avoid?: string[];
   business: {
@@ -25,7 +29,7 @@ export interface StoryboardInput {
     customerVoice: Array<{ theme: string; sentiment: string; quotes: string[] }>;
   };
   /** Present only on the second try: the first draft's factual claims that could not be verified, and the draft itself, so the model edits instead of starting over. */
-  repair?: { dropped: Array<{ shot: number; claim: string }>; previous: Array<{ n: number; beat: string; voiceover: string; onScreenText?: string }> };
+  repair?: { dropped: Array<{ shot: number; claim: string }>; previous: Array<{ n: number; beat: string; visual: string; voiceover: string; onScreenText?: string }> };
   research: {
     subject: string;
     angles: string[];
@@ -77,6 +81,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
     .map((e) => ({ id: e.id, kind: e.taskKind, title: clip(e.title, 140), snippet: clip(e.snippet, 260), brand: e.attributes.brand, platform: e.attributes.platform }));
   return {
     language: opts.language,
+    direction: direction({ city: profile.location?.city, category: profile.category, audience: profile.audience }),
     idea: clip(opts.idea?.trim() || view.revision.scope.objective, 400),
     business: {
       name: profile.name,
@@ -279,6 +284,41 @@ function rivalHits(draft: Draft, names: readonly string[]): Array<{ shot: number
   });
 }
 
+/** Shots that ask for fair or lighter skin, sent back with the repair like an unverified claim. */
+function castingHits(draft: Draft): Array<{ shot: number; claim: string }> {
+  return draft.shots.flatMap((s) => {
+    const found = castingProblems(s.visual, s.voiceover, s.onScreenText);
+    return found.length ? [{ shot: s.n, claim: `asks for fair or lighter skin ("${found[0]}"): rewrite it so every Indian skin tone is shown as it is, with no wish for lighter skin` }] : [];
+  });
+}
+
+/**
+ * The last guard on casting, after the repair. A flagged on-screen text is dropped and a flagged visual is replaced with a neutral one;
+ * a flagged voice-over cannot be edited here, so its shot is dropped. The move's hook is never dropped (the reel promised to open with
+ * it), so a hook that itself asks for lighter skin refuses the reel instead.
+ */
+function withoutColourism(draft: Draft, idea: string): Draft {
+  let { verified, dropped } = draft;
+  const kept: StoryShot[] = [];
+  draft.shots.forEach((s, k) => {
+    if (!castingProblems(s.visual, s.voiceover, s.onScreenText).length) return void kept.push(s);
+    if (castingProblems(s.voiceover).length) {
+      if (k === 0) throw new StoryboardError("This week's hook asks for fair skin, so Scout won't put it in a reel.");
+      verified -= s.claims.length;
+      dropped += s.claims.length;
+      return;
+    }
+    const { onScreenText, ...rest } = s;
+    kept.push({
+      ...rest,
+      ...(onScreenText && !castingProblems(onScreenText).length ? { onScreenText } : {}),
+      visual: castingProblems(s.visual).length ? clip(`People of different Indian skin tones, natural light, in the shop: ${idea}`, 400) : s.visual,
+    });
+  });
+  if (kept.length < 3) throw new StoryboardError("Scout could not write this reel without asking for lighter skin. Try again.");
+  return { ...draft, verified, dropped, shots: kept.map((s, k) => ({ ...s, n: k + 1 })) };
+}
+
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
   const language = o.language ?? "en-IN";
   const hook = o.hook?.trim().slice(0, 300) || undefined;
@@ -297,7 +337,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   };
 
   let draft = toDraft(await ask(input), o.view, o.profile);
-  let named = rivalHits(draft, rivals);
+  let named = [...rivalHits(draft, rivals), ...castingHits(draft)];
 
   // A dropped claim leaves the line that asserted it in the script ("customers say the food is why they come back"). Ask the model once to
   // either quote the source exactly or stop asserting it; keep the better of the two drafts, and always report the counts of the one kept.
@@ -307,12 +347,12 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
       const retry = toDraft(
         await ask({
           ...input,
-          repair: { dropped: [...named, ...draft.droppedClaims].slice(0, 8), previous: draft.shots.map((s) => ({ n: s.n, beat: s.beat, voiceover: s.voiceover, ...(s.onScreenText ? { onScreenText: s.onScreenText } : {}) })) },
+          repair: { dropped: [...named, ...draft.droppedClaims].slice(0, 8), previous: draft.shots.map((s) => ({ n: s.n, beat: s.beat, visual: s.visual, voiceover: s.voiceover, ...(s.onScreenText ? { onScreenText: s.onScreenText } : {}) })) },
         }),
         o.view,
         o.profile,
       );
-      const retryNamed = rivalHits(retry, rivals);
+      const retryNamed = [...rivalHits(retry, rivals), ...castingHits(retry)];
       if (retryNamed.length < named.length || (retryNamed.length === named.length && retry.dropped < draft.dropped)) (draft = retry), (named = retryNamed);
       else if (!rivals.length) o.onWarn?.(`storyboard repair did not reduce unverified claims (${draft.dropped} -> ${retry.dropped}); kept the first draft`);
       else o.onWarn?.(`storyboard repair did not improve the draft (unverified ${draft.dropped} -> ${retry.dropped}, rivals named ${named.length} -> ${retryNamed.length}); kept the first draft`);
@@ -327,6 +367,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     draft = withHook(draft, hook, quote);
   }
   // A neutral picture for the hook shot if its own visual names a rival: the product, in the shop, no names.
+  draft = withoutColourism(draft, input.idea);
   draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${input.idea}, served in the shop, warm natural light`, 400) : undefined);
 
   return Storyboard.parse({

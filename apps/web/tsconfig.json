@@ -8,6 +8,7 @@
     "paths": {
       "@scout/contracts": ["../../packages/contracts/src/index.ts"],
       "@scout/compiler": ["../../packages/compiler/src/index.ts"],
+      "@scout/creative/checks": ["../../packages/creative/src/checks.ts"],
       "@scout/exports": ["../../packages/exports/src/index.ts"]
     }
   },

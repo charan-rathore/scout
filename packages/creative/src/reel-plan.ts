@@ -1,4 +1,5 @@
 import type { Storyboard, StoryShot } from "@scout/contracts";
+import { CASTING_LINE } from "./craft.js";
 
 /**
  * Reel planning: the part of a reel that decides whether anyone watches past the first second.
@@ -296,7 +297,8 @@ export function shotPrompt(shot: Pick<StoryShot, "n" | "beat" | "visual" | "seco
     shot.n === 1 && hook ? `First frame: ${hook.spec.firstFrame}` : "",
     camera[shot.beat],
     `Scene: ${shot.visual}`,
-    "Real Indian setting and people where people appear, natural skin tones, believable hands.",
+    CASTING_LINE,
+    "Believable hands.",
     "No on-screen text, no logos, no brand names, no watermarks; captions are added later. Ambient sound only, no music, no speech.",
   ]
     .filter(Boolean)

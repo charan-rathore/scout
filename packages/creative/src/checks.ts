@@ -1,0 +1,136 @@
+import type { Storyboard, StoryShot } from "@scout/contracts";
+
+/**
+ * A storyboard's self-check, as rules instead of a promise. The model is asked to hit these (see the storyboard prompt in
+ * apps/api/src/ai/structured.ts); this says, shot by shot, whether it did. Pure: no model, no network, no clock. It never rewrites
+ * a draft, it only reports, so the owner sees what to fix before paying for images and a render.
+ */
+
+/** Spoken words per second the pacing rule aims for. Above `FAST` a line cannot be said in its shot without rushing. */
+export const TARGET_WPS = 2.6;
+export const FAST_WPS = 3.2;
+export const HOOK_MAX_SECONDS = 3;
+export const HOOK_MAX_WORDS = 8;
+/** The default reel is 15 to 30 s; the renderer refuses anything past 44 s. */
+export const REEL_MIN_SECONDS = 15;
+export const REEL_TARGET_SECONDS = 30;
+export const REEL_MAX_SECONDS = 44;
+
+export type CheckLevel = "pass" | "warn";
+export interface StoryCheck {
+  id: "hook" | "length" | "pace" | "cta" | "numbers" | "casting";
+  level: CheckLevel;
+  /** One plain sentence for the owner. */
+  text: string;
+  /** The shots it is about, when it is about particular shots. */
+  shots?: number[];
+}
+export interface ShotPace {
+  n: number;
+  words: number;
+  seconds: number;
+  wordsPerSecond: number;
+  /** The most words the shot can hold at the target pace. */
+  room: number;
+  fast: boolean;
+}
+export interface StoryReport {
+  checks: StoryCheck[];
+  pace: ShotPace[];
+  totalSeconds: number;
+  totalWords: number;
+  /** True when every check passes. */
+  clean: boolean;
+}
+
+/**
+ * Words that ask for lighter skin or sell fairness ("fair skin", "glowing fair", "whitening cream", गोरापन). Skin-colour wording only:
+ * "fair price", "pale yellow walls" and "teeth whitening" are fine. Scout's reels are for Indian customers of every skin tone, so a
+ * script that treats lighter skin as the goal or the default is sent back, not shipped.
+ */
+const FAIRNESS = new RegExp(
+  [
+    String.raw`\bfair(?:ness|[- ]skin(?:ned)?|[- ]complexion|[- ]toned?|[- ]faced?)\b`,
+    String.raw`\b(?:glowing|radiant|bright)[- ]fair\b`,
+    String.raw`\b(?:light|pale|porcelain|milky|snow[- ]white)[- ](?:skin(?:ned)?|complexion|toned?|faced?)\b`,
+    String.raw`\bskin[- ]?(?:whiten|lighten|bleach)\w*`,
+    String.raw`\b(?:whiten|lighten|bleach)(?:ing|ed)?\b[^.]{0,20}\b(?:skin|face|complexion)\b`,
+    String.raw`\bgor(?:a|i|apan)\b`,
+    String.raw`(?<![\p{L}\p{M}])गोर(?:ा|ी|े|ापन)(?![\p{L}\p{M}])`,
+  ].join("|"),
+  "giu",
+);
+
+/** The skin-colour wording found in `text` (the matched phrases, lower-cased). Empty when the text is clean. */
+export function castingProblems(...texts: Array<string | undefined>): string[] {
+  const found = new Set<string>();
+  for (const text of texts) for (const m of text?.matchAll(FAIRNESS) ?? []) found.add(m[0].trim().toLowerCase());
+  return [...found];
+}
+
+/** Words as a listener hears them: runs of letters or digits, in any script. "₹500" and "30,000" are one word each. */
+export function spokenWords(text: string): number {
+  return text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+const HAS_NUMBER = /[0-9०-९]|₹|\b(?:rs\.?|rupees?|rupaye|hazaar|hazar|lakh)\b|रुपये|हज़ार|हजार|लाख|प्रतिशत|%/iu;
+
+const list = (ns: number[]) => ns.map((n) => `shot ${n}`).join(", ").replace(/shot (\d+), shot (\d+)$/, "shots $1 and $2");
+
+export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
+  const shots: StoryShot[] = [...board.shots].sort((a, b) => a.n - b.n);
+  const checks: StoryCheck[] = [];
+  const first = shots[0];
+
+  // Hook: the first beat is a hook, short enough to land inside three seconds.
+  if (first) {
+    const words = spokenWords(first.voiceover);
+    const problems: string[] = [];
+    if (first.beat !== "hook") problems.push("does not open with a hook");
+    if (first.seconds > HOOK_MAX_SECONDS) problems.push(`runs ${first.seconds} s (aim for ${HOOK_MAX_SECONDS} or less)`);
+    if (words > HOOK_MAX_WORDS) problems.push(`has ${words} words (aim for ${HOOK_MAX_WORDS} or fewer)`);
+    checks.push(problems.length
+      ? { id: "hook", level: "warn", text: `The first shot ${problems.join(" and ")}.`, shots: [first.n] }
+      : { id: "hook", level: "pass", text: `The hook is ${first.seconds} s and ${words} words, so it lands before the first swipe.`, shots: [first.n] });
+  }
+
+  // Length.
+  const totalSeconds = shots.reduce((t, s) => t + s.seconds, 0);
+  const totalWords = shots.reduce((t, s) => t + spokenWords(s.voiceover), 0);
+  checks.push(
+    totalSeconds > REEL_MAX_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is past the ${REEL_MAX_SECONDS} s the renderer allows. Cut a shot or shorten the lines.` }
+    : totalSeconds > REEL_TARGET_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is longer than the ${REEL_TARGET_SECONDS} s a reel like this holds attention for.` }
+    : totalSeconds < REEL_MIN_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is short; the renderer will stretch it to ${REEL_TARGET_SECONDS} s with holds.` }
+    : { id: "length", level: "pass", text: `${totalSeconds} s in ${shots.length} shots.` },
+  );
+
+  // Pace: every line has to be sayable inside its shot.
+  const pace: ShotPace[] = shots.map((s) => {
+    const words = spokenWords(s.voiceover);
+    return { n: s.n, words, seconds: s.seconds, wordsPerSecond: Math.round((words / s.seconds) * 10) / 10, room: Math.floor(s.seconds * TARGET_WPS), fast: words / s.seconds > FAST_WPS };
+  });
+  const rushed = pace.filter((p) => p.fast);
+  checks.push(rushed.length
+    ? { id: "pace", level: "warn", text: `${list(rushed.map((p) => p.n))} ${rushed.length === 1 ? "has" : "have"} more words than can be said in the time. Trim the line or give the shot more seconds.`, shots: rushed.map((p) => p.n) }
+    : { id: "pace", level: "pass", text: `Every line can be said at an easy pace (about ${TARGET_WPS} words a second).` });
+
+  // The last shot asks for something.
+  const last = shots.at(-1);
+  if (last) checks.push(last.beat === "cta"
+    ? { id: "cta", level: "pass", text: "It ends on a call to action.", shots: [last.n] }
+    : { id: "cta", level: "warn", text: `It ends on a ${last.beat} shot; the viewer is never told what to do next.`, shots: [last.n] });
+
+  // A number or price spoken or shown with no source behind it is an invented fact unless the owner gave it.
+  const unsourced = shots.filter((s) => !s.claims.length && HAS_NUMBER.test(`${s.voiceover} ${s.onScreenText ?? ""}`)).map((s) => s.n);
+  checks.push(unsourced.length
+    ? { id: "numbers", level: "warn", text: `${list(unsourced)} ${unsourced.length === 1 ? "mentions" : "mention"} a number or price with no source. Check it against the business before you post.`, shots: unsourced }
+    : { id: "numbers", level: "pass", text: "No number or price appears without a source." });
+
+  // Casting: nothing in the script treats lighter skin as the goal or the default.
+  const colourist = shots.flatMap((s) => (castingProblems(s.visual, s.voiceover, s.onScreenText).length ? [s.n] : []));
+  checks.push(colourist.length
+    ? { id: "casting", level: "warn", text: `${list(colourist)} ${colourist.length === 1 ? "asks" : "ask"} for fair or lighter skin. Scout shows every Indian skin tone as it is, so rewrite ${colourist.length === 1 ? "it" : "them"}.`, shots: colourist }
+    : { id: "casting", level: "pass", text: "No shot asks for fair or lighter skin." });
+
+  return { checks, pace, totalSeconds, totalWords, clean: checks.every((c) => c.level === "pass") };
+}

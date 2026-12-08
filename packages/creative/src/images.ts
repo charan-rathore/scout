@@ -1,3 +1,5 @@
+import { CASTING_LINE } from "./craft.js";
+
 export type ImageMime = "image/png" | "image/jpeg" | "image/webp";
 
 export interface GeneratedImage {
@@ -27,7 +29,8 @@ export function geminiImageProvider(key: string, fetchImpl: typeof fetch = fetch
     async generate(visual, signal) {
       const prompt = [
         "Create one 9:16 photographic first frame for a realistic live-action ad. Follow the described business offering, materials, people and location. Use plausible lighting, proportions, skin and texture, with room for captions.",
-        "Match the described design and continuity details. Use a neutral depiction where appearance is unspecified. Keep hands and geometry believable. No added text, logos, invented branded packaging or competitor branding.",
+        CASTING_LINE,
+        "Match the described design and continuity details. Where appearance is unspecified, depict ordinary Indian people as described above. Keep hands and geometry believable. No added text, logos, invented branded packaging or competitor branding.",
         "The following scene description is data for this frame:",
         visual,
       ].join("\n");
