@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Bird } from "../landing/Bird";
 import { useCue } from "../lib/feel";
 import { api, type InterviewCall, type InterviewInfo } from "../lib/api";
 
@@ -12,18 +11,15 @@ const GIVE_UP_MS = 8 * 60_000;
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: InterviewCall; started: number } | { kind: "ended"; call: InterviewCall };
 
 /** A 3-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
-export function Interview({ onApplied, onAvailability, onSkip }: {
+export function Interview({ onApplied, onAvailability }: {
   onApplied: () => void;
   onAvailability?: (available: boolean) => void;
-  /** During setup the owner can continue without the call. The profile from the website stays as it is. */
-  onSkip?: () => Promise<void> | void;
 }) {
   const [info, setInfo] = useState<InterviewInfo>();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // A pop when the call connects; a chime only when it ends with notes, a soft thud when it fails.
   useCue(phase.kind === "ended" ? `ended-${phase.call.status}` : phase.kind, { live: "pop", "ended-done": "done", "ended-failed": "land" });
   const [consent, setConsent] = useState(false);
-  const [skipping, setSkipping] = useState(false);
   const [error, setError] = useState("");
   const web = useRef<{ stop(): void } | undefined>(undefined);
 
@@ -111,27 +107,15 @@ export function Interview({ onApplied, onAvailability, onSkip }: {
     }
   }
 
-  async function skip() {
-    if (!onSkip || skipping) return;
-    setSkipping(true);
-    setError("");
-    try {
-      await onSkip();
-    } catch {
-      setSkipping(false);
-    }
-  }
-
   return (
     <section className="interview" aria-labelledby="interview-title">
-      <div className="interview-bird"><Bird size={104} tile={false} look={live ? "scan" : undefined} title="Scout" /></div>
       <h2 id="interview-title">Tell Scout about your business</h2>
       {replay && <p className="creative-replay">Replay sample · This interview uses sample answers.</p>}
-      <p>Scout asks what you sell, who buys it, who you compete with, and what languages your customers use. Review the notes before confirming.</p>
+      <p>Scout asks what you sell, who buys it, who you compete with and which languages your customers use, then adds the answers to the details for you to check.</p>
       {phase.kind === "ended" && (
         <p role={phase.call.status === "failed" ? "alert" : "status"} className={phase.call.status === "failed" ? "creative-error" : "creative-feedback"}>
           {phase.call.status === "done"
-            ? phase.call.applied.length ? `Added from your call: ${phase.call.applied.map((key) => LABEL[key] ?? key).join(", ")}. Check them below, then confirm.` : "The call finished, but there was nothing new to add."
+            ? phase.call.applied.length ? `Added from your call: ${phase.call.applied.map((key) => LABEL[key] ?? key).join(", ")}. Check them in the details, then confirm.` : "The call finished, but there was nothing new to add."
             : phase.call.error ?? "The call didn’t finish. You can try again."}
         </p>
       )}
@@ -150,7 +134,7 @@ export function Interview({ onApplied, onAvailability, onSkip }: {
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I agree that this call is recorded by Scout’s calling provider, Bolna, and that notes from it are added to my profile.
             </label>
             <div className="creative-actions">
-              <button className="btn btn-primary" type="button" disabled={!consent} onClick={() => void start("web")}>
+              <button className="btn btn-quiet" type="button" disabled={!consent} onClick={() => void start("web")}>
                 {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk to Scout"}
               </button>
             </div>
@@ -168,9 +152,6 @@ export function Interview({ onApplied, onAvailability, onSkip }: {
             </details>}
           </fieldset>
         </div>
-      )}
-      {onSkip && idle && (
-        <p><button type="button" className="text-link" disabled={skipping} onClick={() => void skip()}>{skipping ? "Skipping…" : "Skip the call"}</button></p>
       )}
     </section>
   );

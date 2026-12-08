@@ -581,12 +581,20 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · Business profile: the details lead, the call is a side panel
+- **Why:** in setup the call card (mascot, consent, a grey disabled button) sat above the profile and the details could not be confirmed until the call was done or skipped. The page read as a poster, then a card, then the content, with three primary buttons on it.
+- **Changed:** `BusinessProfile` + `Interview` + new `profile.css` (scoped under `.bp-page`). The name is a normal title; the status tag and the one primary action ("Confirm and continue to research" / "Continue to research") share the top right, so the action is on the first screen. Business details and Who buys from you lead on the left; Customer voice and the call sit in a right column (below on phones), as plain sections divided by hairlines: no cards, shadows, pink box, mascot, entrance animation or dotted background. "Talk to Scout" and "Bring in reviews" are quiet buttons. **Skip the call is gone**: confirming no longer waits on the call, so Confirm does what Skip did (confirm the website profile and continue to the destination). The Replay notes are one plain line instead of a yellow pill.
+- **Verified:** replay app with a mocked signed-in session at 1440 px and 390 px (before/after screenshots): details first, one primary per view, no overflow, no console errors; header Confirm confirms the profile and continues; the sample call still adds interview sources and shows "Interview saved"; edit mode swaps the header action for Save and confirm. `taste-lint` 0 findings; `css-audit` equal to `main`.
+- **Not verified:** the live Maps-listing form ("Add your Google Maps listing") restyled as a plain form (needs a live profile without reviews); signed-in hosted flow; a real Bolna call.
+- **Next:** the same flat treatment for Business calls and Storyboard (they still use `.creative-layout` cards).
+
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
 - **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.
 - **Verified:** 9 new tests in `apps/api/test/agnost.test.ts` on the real routes; tsc clean. One real local run (replay mode, API started with `tsx src/server.ts`, workspace `agnost-test-1209`, input "Find similar Indian bakery ads and check what customers complain about.") appeared in the Agnost project Logs as `scout-instruction`, output "Bakery ads (revision 1)", Success, Dec 9 12:34 AM.
 - **Not verified:** a deployed environment, the voice/phone route, token or cost fields (Scout's own cost is not passed). Setup-progress reports to Agnost were switched off (`AGNOST_TELEMETRY=0`).
 - **Needs a decision:** redaction and retention before any non-test workspace is exported.
+
 
 ### 2026-12-09 · Charan · REV-01: neutral review invitation (pure rules, nothing sent)
 
@@ -601,6 +609,7 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
 - **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
 - **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
+
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.

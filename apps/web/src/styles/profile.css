@@ -1,0 +1,138 @@
+/* Business profile (/app/profile and /app/onboarding): the details lead, and the call is a side panel next to them.
+   Flat on paper, with hairlines instead of cards, no shadows and no entrance animation. Scoped under .bp-page so the other workflow
+   pages keep their look. What it undoes lives in workflow.css (v3, v4) and feel.css, which use !important; so does this. */
+
+.creative-workspace:has(.bp-page) {
+  background: var(--paper);
+}
+.creative-main:has(.bp-page) {
+  padding-top: clamp(20px, 3vw, 40px);
+}
+
+/* ---- the name: a title, not a poster */
+.bp-page .creative-intro {
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: 20px;
+}
+.bp-page .creative-intro h1 {
+  margin-bottom: 4px;
+  font: 500 clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem) / 1.1 var(--serif) !important;
+  letter-spacing: -0.02em !important;
+}
+.bp-page .creative-intro > div > p:last-child {
+  font-size: var(--t-md);
+  color: var(--ink-2);
+}
+.bp-page .creative-tag {
+  padding: 3px 10px;
+  font-size: var(--t-xs);
+}
+/* the status and the one primary action share the top right, so the action is on the first screen */
+.bp-page .bp-head-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bp-page .creative-intro h1,
+.bp-page .creative-intro > *,
+.bp-page .creative-layout > *,
+.bp-page .creative-tag,
+.bp-page .creative-feedback,
+.bp-page .creative-error {
+  animation: none;
+}
+
+/* ---- notes: one quiet line, not a pill */
+.bp-page .creative-replay {
+  display: block;
+  width: auto;
+  margin: 0 0 16px;
+  padding: 0 !important;
+  border-radius: var(--r-card) !important;
+  background: none;
+  box-shadow: none;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.bp-page .creative-replay::before {
+  content: none;
+}
+.bp-page .creative-error,
+.bp-page .creative-feedback {
+  border-radius: var(--r-control);
+  box-shadow: none;
+  margin-bottom: 16px;
+}
+
+/* ---- two columns on paper: details (wide), customer voice and the call (narrow) */
+.bp-page .creative-layout {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.bp-page .creative-layout > section,
+.bp-page .creative-notes {
+  padding: 0 !important;
+  border: 0;
+  border-radius: var(--r-card) !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.bp-page .creative-layout h2,
+.bp-page .creative-notes h2 {
+  font: 500 var(--t-xl) / 1.2 var(--serif) !important;
+  letter-spacing: -0.01em;
+}
+.bp-page .creative-notes {
+  align-content: start;
+  gap: 12px;
+}
+.bp-page .creative-fields {
+  margin-top: 8px;
+}
+.bp-page .creative-actions {
+  margin-top: 24px;
+}
+
+/* the Maps listing form: a plain form, not a pink box */
+.bp-page .bp-add-maps {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* the call: below customer voice, divided by a hairline, no mascot and no card */
+.bp-page .interview {
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: none;
+}
+.bp-page .interview p {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+.bp-page .interview .account-bring {
+  align-items: flex-start;
+  color: var(--ink-2);
+}
+.bp-page .interview .account-bring input {
+  margin-top: 4px;
+}
+.bp-page .interview .creative-actions {
+  margin-top: 4px;
+}
+
+@media (max-width: 740px) {
+  .bp-page .creative-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
