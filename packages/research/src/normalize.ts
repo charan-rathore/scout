@@ -60,6 +60,23 @@ export interface EvidenceDraft {
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+/**
+ * A topic counts only as a whole word or phrase: "tea" is not in "steam", "oil" is not in "boil", "spf" is not in "spfx".
+ * A plain plural (s, es) still matches. Whitespace is collapsed and case ignored; letters and digits in any script (Hindi, Tamil) bound a word.
+ */
+export function mentionsTopic(text: string, topic: string): boolean {
+  const t = topic.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  const hay = text.toLowerCase().replace(/\s+/g, " ");
+  for (let i = hay.indexOf(t); i !== -1; i = hay.indexOf(t, i + 1)) {
+    const before = hay.slice(0, i).match(/[\p{L}\p{N}\p{M}]$/u);
+    const rest = hay.slice(i + t.length).replace(/^(?:e?s)(?![\p{L}\p{N}\p{M}])/u, "");
+    const after = rest.match(/^[\p{L}\p{N}\p{M}]/u);
+    if (!before && !after) return true;
+  }
+  return false;
+}
+
 export function makeEvidence(d: EvidenceDraft, topics: string[] = []): Evidence | null {
   let url: URL;
   try {
@@ -68,7 +85,7 @@ export function makeEvidence(d: EvidenceDraft, topics: string[] = []): Evidence 
     return null; // no verifiable source, no evidence
   }
   const text = `${d.title} ${d.snippet ?? ""}`.toLowerCase();
-  const matched = topics.filter((t) => text.includes(t.toLowerCase()));
+  const matched = topics.filter((t) => mentionsTopic(text, t));
   const hash = contentHash(d.provider, url.toString(), d.title);
   return Evidence.parse({
     id: `ev_${hash.slice(0, 20)}`,
