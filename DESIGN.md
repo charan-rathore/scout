@@ -99,7 +99,7 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 - **Buttons:** one primary per view (ink fill on paper, cream fill on The Set). Press feedback `scale(0.97)`. `btn-lg` only for the hero and the closing.
 - **Receipt card:** front shows the claim; click flips to source, via, and when. Labelled *Illustration* or *Replay* whenever it is not live.
 - **Nav:** the logo, plain section links with no box around them, and one pill (Sign in). "See the demo" is a plain link. The nav's Sign in + demo pair stays the one two-action exception.
-- **Demo stage:** below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
+- **Demo stage:** one hero per page. The demo is the headline's product shot, not a second introduction with its own headline and button. Below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
 - **Footer:** the tagline and three link columns (Product, Company, Resources), a hairline, then the copyright line with the made-for badge, over a band of block-print flowers drawn in code. Only real links; no invented social accounts.
 - **Hero demo:** four steps (Say it, Scout searches, Change your mind, Get the reel), auto-advancing, paused by any touch. Empty columns say what will land in them.
 
