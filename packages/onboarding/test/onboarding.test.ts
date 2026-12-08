@@ -230,6 +230,18 @@ describe("createTregTools: parses Treg's answers, reserves before spending, sett
     expect(places[1]!.website).toBeUndefined();
   });
 
+  it("maps search does not turn missing or invalid vote counts into zero", async () => {
+    const { tools } = harness(() => reply({ output: { places: [
+      { title: "Missing", rating: { value: 4.2 } },
+      { title: "Zero", rating: { value: 0, votes_count: 0 } },
+      { title: "Negative", rating: { value: 4.2, votes_count: -1 } },
+      { title: "Fraction", rating: { value: 4.2, votes_count: 1.5 } },
+      { title: "Invalid stars", rating: { value: 6, votes_count: 10 } },
+    ] } }));
+    const { places } = await tools.mapsSearch("test");
+    expect(places.map(p => p.rating)).toEqual([undefined, { value: 0, count: 0 }, undefined, undefined, undefined]);
+  });
+
   it("reviews: keeps only those with text, drops the reviewer's identity", async () => {
     const { tools } = harness(() => reply({ rows: [
       { text: null, rating: 5, date: "2026-11-29T22:42:19Z", author: { name: "Sona", url: "https://maps/contrib/1" } },

@@ -66,7 +66,7 @@ describe("buildWeeklyMove", () => {
     expect(move.reasons.map((r) => r.kind)).toEqual(["customers", "occasion", "street", "reviews"]);
     expect(move.reasons[0]!.text).toContain('2 of 8 recent reviews mention "filter coffee"');
     expect(move.avoid?.text).toContain('"service slow"');
-    expect(move.format.cta).toContain("Google review"); // the shop trails Filter House on reviews
+    expect(move.format.cta).toBe("Order on WhatsApp or visit today"); // keep the purchase action separate from reviews
     expect(move.confidence).toBe("fair");
     expect(move.spoken).toContain('Reel ka pehla line hoga: "filter coffee"');
     expect(move.spoken).not.toMatch(/service slow"\./); // the complaint is named only as something to avoid
@@ -74,6 +74,14 @@ describe("buildWeeklyMove", () => {
     for (const r of move.reasons) expect(r.evidence.length).toBeGreaterThan(0);
   });
 
+  it("does not infer cheap reach or add a review CTA when no ads are found", async () => {
+    const tools = { ...createReplayTools(fx), async adsSearch() { return { ads: [], costMicro: 0 }; } };
+    const report = await buildStreetReport({ query: fx.place.title, tools, now: at });
+    const move = buildWeeklyMove({ report, today: "2026-12-05" });
+    expect(move.reasons.find(r => r.kind === "street")?.text).toContain("0 of 5 checked peers");
+    expect(move.reasons.find(r => r.kind === "street")?.text).not.toMatch(/cheap|little paid competition/i);
+    expect(move.format.cta).toBe("Order on WhatsApp or visit today");
+  });
   it("ties a phrase to the occasion it fits, and calls it strong", async () => {
     const base = await sampleReport();
     const report = withPhrases(base, [

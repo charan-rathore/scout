@@ -235,6 +235,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | done | Merged #162; CI passed; needs mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
 | PRICE-01 | P0 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | done (merged #163; manual WhatsApp handoff, no live send; CI passed) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
+| GEO-01 | P0 | Scoped local peer sample, median/index and honest coverage; keep customer catchment distinct | ChatGPT | STREET-01 | review | Deterministic edge tests; no new provider calls or contracts; live sample pending. See docs/local-benchmark.md. |
 | ORD-01 | P0 (needs owner OK) | Orders with attribution: a customer's reply to a Scout message becomes an order card the owner confirms; evening total; 20% holdout | | WA-02 | todo | Reply "do kilo bhej dena" → order card in under 3 s on the test number; totals labelled demo until a real shop runs it |
 | DIR-01 | P0 | Shared direction doc for all agents (`docs/direction.md`): decisions, problem evidence, differentiation, WhatsApp entry, demo rules, backend plan, bugs, pick-up list | Claude | | review | Linked from plan.md and AGENTS.md; every claim tagged fact / inference / open with a source |
 | STREET-03 | **P0** | "Iska reel banao" from a Gali Report: the storyboard's hook is the top praise phrase, rivals' ads are context only | Claude | STREET-01 | review | The hook's words are in a real review (quoteIndex); no rival named in the script; Rewind reuses the street research on a revision. Contracts 0.15.0 (#136). Builds on MOVE-02's `fromMove` reel: the hook shot carries the review it came from, rivals are named to the model only as names to avoid, a shot naming one is rewritten once then dropped, and a move asked again within 24 h reuses the kept street report. Spoken "iska reel banao" in the app waits on MOVE-02's app wiring. |
@@ -578,6 +579,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-08 · Charan · GEO-01: related categories and spaced PINs
+
+- **Changed:** the peer sample uses the exact primary category when it gives 3 or more peers; otherwise a small India-first alias table and additional categories widen it, and the report says "related categories". A spaced PIN (`411 001`) reads as `411001`.
+- **Verified:** 3 new tests in `packages/onboarding/test/local-peers.test.ts` fail before and pass after; onboarding and web vitest pass; `pnpm typecheck` clean.
+- **Follow-up:** the reviews finding adds "more than N of M peers" and the reviews needed to reach the peer median (`standing()`, valid counts only, 3+ peers). 2 new tests; onboarding vitest 137 pass.
+
+### 2026-12-08 · ChatGPT · GEO-01 peer benchmark
+
+- Added India PIN/category cohort and explicit city/distance fallback, stable IDs, duplicate handling, coverage and median/index, removed cheap-reach inference and misleading nearest-rival language. Weekly move consumes scoped facts and uses purchase CTA. Edge tests authored; CI pending. Follow-up covers transitive stable-ID aliases, unknown owner identity, API-level filtered sample/coverage, failed ad check and sparse sample, and recommendation/CTA behavior. No proprietary data or extra provider calls. Behavioral catchment and international adapters deferred until observed evidence. Provider parser audit: missing/invalid review counts are no longer coerced to zero; regression test covers absent, negative, fractional and explicit zero counts. Accent folding preserves Indic category marks.
 
 ### 2026-12-08 · Grok · A same-named shop in another city emptied the call list
 

@@ -155,7 +155,7 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
             additionalCategories: Array.isArray(p.additional_categories) ? p.additional_categories.filter((c): c is string => typeof c === "string") : undefined,
             address: str(p.address),
             city: str(info?.city),
-            rating: typeof rating?.value === "number" ? { value: rating.value, count: Math.max(0, Math.round(rating.votes_count ?? 0)) } : undefined,
+            rating: typeof rating?.value === "number" && Number.isFinite(rating.value) && rating.value >= 0 && rating.value <= 5 && typeof rating.votes_count === "number" && Number.isSafeInteger(rating.votes_count) && rating.votes_count >= 0 ? { value: rating.value, count: rating.votes_count } : undefined,
             placeId: str(p.place_id),
             cid: str(p.cid),
             domain,
