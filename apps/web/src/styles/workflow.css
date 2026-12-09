@@ -940,3 +940,19 @@
 @media (prefers-reduced-motion: reduce) {
   .sb-timeline button { transition: none; }
 }
+
+/* a step that has not opened yet: still on the map, plainly not a link, with the reason in its title and for screen readers */
+.creative-header nav .is-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  cursor: not-allowed;
+}
+.creative-header nav .is-locked .lock-icon { flex: none; opacity: 0.8; }
+.rail-nav .rail-nav-locked { cursor: not-allowed; }
+.rail-nav .rail-nav-locked i { display: inline-grid; place-items: center; }

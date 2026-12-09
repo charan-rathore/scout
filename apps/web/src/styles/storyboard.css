@@ -102,14 +102,127 @@
   gap: 24px;
 }
 
-/* the video controls: a hairline under the brief, no extra box */
-.sb-page .render-panel {
+/* the path to a video: Images, Approve, Video, always all three on the map. Only the step to do now has a button; the others say
+   what they wait for. */
+.sb-page .sb-path-title {
   margin-top: 8px;
   padding-top: 20px;
   border-top: 1px solid var(--rule);
 }
-.sb-page .render-panel h2 {
-  font: 500 var(--t-lg) / 1.2 var(--serif) !important;
+.sb-page .sb-steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-page .sb-step {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.sb-page .sb-step:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.sb-page .sb-step h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 var(--t-md) / 1.2 var(--sans);
+  color: var(--ink);
+}
+.sb-page .sb-step p {
+  margin: 0;
+  padding-inline-start: 28px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sb-page .sb-step .btn,
+.sb-page .sb-step .creative-actions {
+  margin-inline-start: 28px;
+}
+.sb-page .sb-step .render-video {
+  width: calc(100% - 28px);
+  margin-inline-start: 28px;
+}
+.sb-page .sb-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: var(--t-sm);
+  line-height: 1;
+  color: var(--ink-2);
+}
+.sb-page .sb-step.is-done .sb-mark {
+  color: var(--forest);
+  font-weight: 700;
+}
+.sb-page .sb-mark i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.sb-page .sb-step.is-locked h3 {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.sb-page .sb-download {
+  margin-top: 4px;
+}
+.sb-page .sb-download .text-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.sb-page .sb-download .text-link:disabled {
+  cursor: not-allowed;
+  color: var(--ink-2);
+}
+
+/* ---- the preview: the shots' own frame and script notes, on the page itself rather than in a box */
+.sb-page .sb-player {
+  padding: 0 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* with no still yet, the frame is paper with the direction in ink, never a solid colour block */
+.sb-page .sb-stage:not(:has(img)) {
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.sb-page .sb-notes h3 {
+  margin-bottom: 8px;
+  font: 600 var(--t-sm) / 1.2 var(--sans);
+}
+.sb-page .sb-note {
+  color: var(--ink-2);
+}
+.sb-page .sb-passed {
+  border: 0;
+  font-size: var(--t-sm);
+}
+.sb-page .sb-passed summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.sb-page .sb-passed .sb-checks {
+  padding-bottom: 8px;
 }
 
 /* ---- the shots: a numbered run separated by hairlines */

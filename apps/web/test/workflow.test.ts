@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../src/lib/workflow";
+import { blocksUntilProfileConfirmed, businessSetupHref, lastResearch, rememberResearch, setupDestination } from "../src/lib/workflow";
+import { openWorkspace, type WorkspaceSummary } from "../src/lib/accounts";
 
 /** The helpers read the page address, so each case stands in for the page it is on. */
 function at(pathname: string, search = "") {
@@ -43,5 +44,34 @@ describe("sending someone through onboarding and back", () => {
     expect(businessSetupHref()).toBe("/app/onboarding");
     at("/app/onboarding", "?next=https://elsewhere.example");
     expect(setupDestination()).toBe("/app");
+  });
+});
+
+describe("the Storyboard step remembers research only for the workspace it was opened in", () => {
+  const workspace = (projectId: string): WorkspaceSummary => ({ projectId, name: projectId, sourceLink: null, language: "en-IN", goal: "" });
+  const store = new Map<string, string>();
+  const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  afterEach(() => {
+    store.clear();
+    openWorkspace(undefined);
+  });
+
+  it("keeps it across pages in the same workspace", () => {
+    vi.stubGlobal("sessionStorage", storage);
+    openWorkspace(workspace("project-a"));
+    rememberResearch({ id: "inv_1", revision: 2 });
+    expect(lastResearch()).toEqual({ id: "inv_1", revision: 2 });
+  });
+
+  it("does not offer workspace A's investigation in workspace B", () => {
+    vi.stubGlobal("sessionStorage", storage);
+    openWorkspace(workspace("project-a"));
+    rememberResearch({ id: "inv_1", revision: 2 });
+    openWorkspace(workspace("project-b"));
+    expect(lastResearch()).toBeUndefined();
+    rememberResearch(undefined); // opening a page with no research does not bring the old one back
+    expect(lastResearch()).toBeUndefined();
+    openWorkspace(workspace("project-a"));
+    expect(lastResearch()).toEqual({ id: "inv_1", revision: 2 });
   });
 });

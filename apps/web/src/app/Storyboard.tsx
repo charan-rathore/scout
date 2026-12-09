@@ -6,7 +6,7 @@ import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
-import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
+import { DownloadStoryboard, ImagesStep, ShotImage, useStoryboardImages } from "./StoryboardImages";
 import { RenderPanel } from "./RenderPanel";
 import { StoryboardPlayer } from "./StoryboardPlayer";
 import "../styles/storyboard.css";
@@ -181,15 +181,14 @@ export function StoryboardPage() {
               <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
             )}
             {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
-            {current && images.status?.available && images.status.ready.length < current.shots.length && <>
-              <button className="btn btn-primary" type="button" disabled={images.batch?.busy} onClick={() => void images.generateMissing()}>
-                {images.batch?.busy ? "Generating images…" : images.status.ready.length ? "Generate remaining images" : "Generate storyboard images"}
-              </button>
-              <p role="status">{images.status.ready.length} of {current.shots.length} images ready</p>
-              {images.batch?.error && <p className="creative-error" role="alert">{images.batch.error}</p>}
+            {current && <>
+              <h2 className="sb-path-title" id="sb-path-title">Make the video</h2>
+              <ol className="sb-steps" aria-labelledby="sb-path-title">
+                <ImagesStep board={current} images={images} />
+                <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />
+              </ol>
+              <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />
             </>}
-            {current && <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />}
-            {current && <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />}
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 

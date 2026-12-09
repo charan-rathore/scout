@@ -1,4 +1,5 @@
 import type { InvestigationView } from "@scout/contracts";
+import { project } from "./api";
 
 export interface ResearchLocation {
   id: string;
@@ -9,6 +10,34 @@ export function readResearchLocation(params = new URLSearchParams(location.searc
   const id = params.get("investigation");
   const revision = Number(params.get("revision"));
   if (id && id.length <= 80) return { id, revision: Number.isSafeInteger(revision) && revision > 0 ? revision : undefined };
+}
+
+const LAST_RESEARCH = "scout:last-research";
+
+/**
+ * Keep the research the owner last had open for this tab, so the Storyboard step stays reachable from Business calls and the profile.
+ * It is kept with the workspace it was opened in: an investigation belongs to one project, so after the workspace is switched the
+ * old one would only lead to "not found".
+ */
+export function rememberResearch(research: ResearchLocation | undefined) {
+  if (!research) return;
+  try {
+    sessionStorage.setItem(LAST_RESEARCH, JSON.stringify({ ...research, project: project() }));
+  } catch {
+    /* private mode: the step just stays locked until they open research again */
+  }
+}
+
+/** The research last opened in this tab, if it was opened in the workspace that is selected now. */
+export function lastResearch(): ResearchLocation | undefined {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(LAST_RESEARCH) ?? "null") as (Partial<ResearchLocation> & { project?: string }) | null;
+    if (raw && raw.project === project() && typeof raw.id === "string" && raw.id.length > 0 && raw.id.length <= 80) {
+      return { id: raw.id, revision: Number.isSafeInteger(raw.revision) && raw.revision! > 0 ? raw.revision : undefined };
+    }
+  } catch {
+    /* unreadable: treat as none */
+  }
 }
 
 export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", research?: ResearchLocation) {
