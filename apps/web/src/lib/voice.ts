@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
 import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
+import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 
 interface RecognitionResultLike {
   isFinal: boolean;
@@ -44,13 +45,55 @@ export const synthesisSupported = () => typeof window !== "undefined" && "speech
 
 let speechGeneration = 0;
 let releaseAudio: (() => void) | undefined;
+let playing = false;
+const idleWaiters = new Set<() => void>();
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+const IDLE_SETTLE_MS = 300; // a beat after our voice stops, so the mic does not catch its tail
+// Chrome's speechSynthesis sometimes never fires onend. Without a deadline the idle gate would stay closed for good and a
+// "keep talking" conversation would stall silently, so every reply gets one, sized to its length and capped.
+let watchdog: ReturnType<typeof setTimeout> | undefined;
+export const speechDeadlineMs = (text: string) => Math.min(30_000, 8_000 + text.length * 90);
+function armWatchdog(generation: number, text: string) {
+  if (watchdog) clearTimeout(watchdog);
+  watchdog = setTimeout(() => {
+    watchdog = undefined;
+    speechEnded(generation);
+  }, speechDeadlineMs(text));
+}
+
+function speechEnded(generation: number) {
+  if (generation !== speechGeneration) return;
+  if (watchdog) { clearTimeout(watchdog); watchdog = undefined; }
+  playing = false;
+  scheduleIdle();
+}
+function scheduleIdle() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    idleTimer = undefined;
+    if (playing) return;
+    const waiters = [...idleWaiters];
+    idleWaiters.clear();
+    for (const w of waiters) w();
+  }, IDLE_SETTLE_MS);
+}
+/** Run `cb` once, after our own voice has been quiet for a moment. Returns a cancel function. */
+export function whenSpeechIdle(cb: () => void): () => void {
+  idleWaiters.add(cb);
+  if (!playing) scheduleIdle();
+  return () => void idleWaiters.delete(cb);
+}
+export const isSpeaking = () => playing;
 
 export function stopSpeaking() {
   // Invalidate pending cloud requests before stopping audio. A late resolve or
   // rejection must not start playback (including the device fallback).
   speechGeneration++;
+  playing = false;
+  if (watchdog) { clearTimeout(watchdog); watchdog = undefined; }
   releaseAudio?.();
   if (synthesisSupported()) window.speechSynthesis.cancel();
+  if (idleWaiters.size) scheduleIdle();
 }
 
 /**
@@ -60,6 +103,8 @@ export function stopSpeaking() {
 export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: () => void) {
   stopSpeaking();
   const generation = speechGeneration;
+  playing = true;
+  armWatchdog(generation, text);
   if (server) {
     let url: string | undefined;
     let release: (() => void) | undefined;
@@ -85,11 +130,15 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
         if (released) return;
         completed = true;
         release?.();
-        if (generation === speechGeneration) onEnd?.();
+        if (generation === speechGeneration) {
+          speechEnded(generation);
+          onEnd?.();
+        }
       };
       audio.onended = done;
       audio.onerror = done;
       await audio.play();
+      armWatchdog(generation, text); // playback really started: the clock runs from here
       return;
     } catch {
       if (release) release();
@@ -102,12 +151,17 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
 
 export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
   stopSpeaking();
+  playing = true;
+  armWatchdog(speechGeneration, text);
   speakDevice(text, lang, speechGeneration, onEnd);
 }
 
 function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: () => void) {
   if (generation !== speechGeneration) return;
-  if (!synthesisSupported() || !text.trim()) return onEnd?.();
+  if (!synthesisSupported() || !text.trim()) {
+    speechEnded(generation);
+    return onEnd?.();
+  }
   const synth = window.speechSynthesis;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
@@ -119,6 +173,7 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   const done = () => {
     if (completed || generation !== speechGeneration) return;
     completed = true;
+    speechEnded(generation);
     onEnd?.();
   };
   u.onend = done;
@@ -129,26 +184,34 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
 export interface VoiceInput {
   supported: boolean;
   listening: boolean;
+  /** Asked for the mic but not recording yet (the browser permission prompt). `stop()` cancels it. */
+  pending: boolean;
   error: string | null;
   start: () => void;
   stop: () => void;
 }
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
-export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void }): VoiceInput {
+export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void }): VoiceInput {
   const [listening, setListening] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recRef = useRef<RecognitionLike | null>(null);
   const handlers = useRef(opts);
   handlers.current = opts;
 
-  useEffect(() => () => recRef.current?.abort(), []);
+  // After unmount nothing may fire: the old session is dropped before it can call back into a dead component.
+  useEffect(() => () => {
+    const old = recRef.current;
+    recRef.current = null;
+    old?.abort();
+  }, []);
 
   const start = useCallback(() => {
     const Ctor = ctor();
     if (!Ctor) return;
+    if (recRef.current) return; // one session at a time: a second tap or a reopen must not stack mics
     stopSpeaking(); // never transcribe our own voice
-    recRef.current?.abort();
     const rec = new Ctor();
     recRef.current = rec;
     rec.lang = handlers.current.lang;
@@ -162,6 +225,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
 
     rec.onstart = () => {
       setError(null);
+      setPending(false);
       setListening(true);
     };
     rec.onresult = (e) => {
@@ -177,27 +241,36 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       handlers.current.onInterim(interimText);
     };
     rec.onerror = (e) => {
-      failed = true;
+      failed = !isQuietError(e.error); // Chrome reports plain silence as "no-speech": a quiet turn, not a failure
       const msg = voiceErrorMessage(e.error);
       if (msg) setError(msg);
     };
     rec.onend = () => {
+      if (recRef.current !== rec) return; // superseded or unmounted: stay silent
+      recRef.current = null;
+      setPending(false);
       setListening(false);
-      if (recRef.current === rec) recRef.current = null;
       // Some engines end without a final result; a clear interim transcript is still what the user said.
       const said = (finalText || interimText).trim();
-      if (said && !failed) handlers.current.onFinal(said, !!finalText && finalText === said);
+      if (said && !failed) {
+        handlers.current.onFinal(said, !!finalText && finalText === said);
+        handlers.current.onTurnEnd?.("said");
+      } else handlers.current.onTurnEnd?.(failed ? "error" : "quiet");
     };
     try {
+      setPending(true);
       rec.start();
     } catch {
+      recRef.current = null;
+      setPending(false);
       setError("The microphone is already in use. Wait a moment and tap the mic again.");
+      handlers.current.onTurnEnd?.("error");
     }
   }, []);
 
   const stop = useCallback(() => recRef.current?.stop(), []);
 
-  return { supported: recognitionSupported(), listening, error, start, stop };
+  return { supported: recognitionSupported(), listening, pending, error, start, stop };
 }
 
 /* ---------------------------------------------------------------- recorded speech (server STT) */
@@ -221,37 +294,84 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void }): RecorderInput {
+export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const handlers = useRef(opts);
   handlers.current = opts;
+  // Session lifecycle: `busy` covers asking for the mic through to the end of transcription, so a second start cannot stack a
+  // second stream. `epoch` changes on unmount or cancel; a session from an older epoch releases the mic and says nothing.
+  const guard = useRef(createSessionGuard());
+  const cancelled = useRef(false);
 
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => {
+    cancelled.current = false;
+    const g = guard.current;
+    return () => {
+      cancelled.current = true;
+      g.cancel();
+      stopRef.current?.();
+    };
+  }, []);
 
   const start = useCallback(async () => {
     if (!recorderSupported()) return;
+    const g = guard.current;
+    const mine = g.begin();
+    if (mine === null) return;
+    const stale = () => cancelled.current || g.isStale(mine);
+    const turnEnd = (o: TurnOutcome) => { if (!stale()) handlers.current.onTurnEnd?.(o); };
     stopSpeaking(); // never record our own voice
     setError(null);
+    setPending(true);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     } catch (e) {
+      guard.current.end();
+      if (stale()) return;
+      setPending(false);
       const name = (e as DOMException).name;
       setError(voiceErrorMessage(name === "NotFoundError" ? "audio-capture" : "not-allowed"));
+      turnEnd("error");
       return;
     }
-    const mime = pickMime();
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    if (stale()) {
+      setPending(false);
+      // The component went away (or the owner cancelled) while the browser was asking. Never leave the mic light on.
+      stream.getTracks().forEach((tr) => tr.stop());
+      guard.current.end();
+      return;
+    }
+    // Everything between getting the stream and starting the recorder can throw (unsupported mime, AudioContext limit).
+    // The stream must then be released and the session guard freed, or the mic light stays on and every later tap is ignored.
+    let rec: MediaRecorder;
+    let ac: AudioContext | undefined;
+    let analyser: AnalyserNode;
     const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-
-    const ac = new AudioContext();
-    const analyser = ac.createAnalyser();
-    analyser.fftSize = 1024;
-    ac.createMediaStreamSource(stream).connect(analyser);
+    try {
+      const mime = pickMime();
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      ac = new AudioContext();
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 1024;
+      ac.createMediaStreamSource(stream).connect(analyser);
+    } catch {
+      stream.getTracks().forEach((tr) => tr.stop());
+      void ac?.close().catch(() => {});
+      guard.current.end();
+      setPending(false);
+      if (!stale()) {
+        setError(voiceErrorMessage("audio-capture"));
+        turnEnd("error");
+      }
+      return;
+    }
+    const audioCtx = ac;
     const buf = new Uint8Array(analyser.fftSize);
     const t0 = performance.now();
     let heard = false;
@@ -285,29 +405,57 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
 
     rec.onstop = async () => {
       stream.getTracks().forEach((tr) => tr.stop());
-      void ac.close();
+      void audioCtx.close();
       stopRef.current = null;
+      if (stale()) { guard.current.end(); return; }
       setListening(false);
-      if (!heard) return setError(voiceErrorMessage("no-speech"));
+      if (!heard) {
+        guard.current.end();
+        setError(voiceErrorMessage("no-speech"));
+        return turnEnd("quiet");
+      }
       setTranscribing(true);
+      let outcome: TurnOutcome = "error";
       try {
         const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang);
-        if (!r.text) setError("I couldn't make that out. Tap the mic and try again.");
-        else handlers.current.onFinal(r.text);
+        if (stale()) return;
+        if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
+        else { handlers.current.onFinal(r.text); outcome = "said"; }
       } catch (e) {
+        if (stale()) return;
         const err = e as ScoutApiError;
         // no key, gateway down, or budget used up: the caller switches to browser speech
         if (err.status === 503 || err.status === 429 || err.status === 0) handlers.current.onUnavailable(err.message);
         else setError(err.message);
       } finally {
-        setTranscribing(false);
+        guard.current.end();
+        if (!stale()) setTranscribing(false);
       }
+      turnEnd(outcome);
     };
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      stream.getTracks().forEach((tr) => tr.stop());
+      void audioCtx.close();
+      guard.current.end();
+      setPending(false);
+      setError(voiceErrorMessage("audio-capture"));
+      turnEnd("error");
+      return;
+    }
+    setPending(false);
     setListening(true);
     raf = requestAnimationFrame(tick);
   }, []);
 
-  const stop = useCallback(() => stopRef.current?.(), []);
-  return { supported: recorderSupported(), listening, transcribing, error, start: () => void start(), stop };
+  // While the browser is still asking for the mic there is no recording to stop: cancel the pending session instead.
+  const stop = useCallback(() => {
+    if (stopRef.current) stopRef.current();
+    else if (guard.current.busy) {
+      guard.current.cancel();
+      setPending(false);
+    }
+  }, []);
+  return { supported: recorderSupported(), listening, pending, transcribing, error, start: () => void start(), stop };
 }
