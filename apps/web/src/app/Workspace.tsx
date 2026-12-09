@@ -3,6 +3,7 @@ import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
+import { createDoubleSpaceShortcut } from "../lib/double-space";
 import {
   TASK_LABEL,
   type EvidenceView,
@@ -546,6 +547,16 @@ export function Workspace() {
     convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
+  const doubleSpace = useRef(createDoubleSpaceShortcut());
+  const onInteractionKey = (event: React.KeyboardEvent<HTMLElement>) => {
+    const blocked = document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
+    if (doubleSpace.current(event.nativeEvent, performance.now(), blocked) &&
+        micOk && !busy && !(useServer && recorder.transcribing)) {
+      event.preventDefault();
+      toggleMic();
+    }
+  };
+
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
@@ -924,7 +935,7 @@ export function Workspace() {
           )}
         </aside>
 
-        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main">
+        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1} onKeyDown={onInteractionKey}>
           <div className="desk-scroll">
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
