@@ -195,9 +195,17 @@ export function BusinessProfilePage() {
     }
   }
 
+  const nextPage = guided ? setupDestination() : workflowHref("/app", research);
+  const nextLabel = nextPage.startsWith("/app/outreach") ? "business calls" : nextPage.startsWith("/app/storyboard") ? "storyboard" : "research";
+  const interview = profile && (!guided || !profile.confirmed)
+    ? guided && interviewed
+      ? <p className="creative-feedback" role="status">Interview saved. Check the details, then continue to {nextLabel}.</p>
+      : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />
+    : null;
+
   return (
     <WorkflowShell page={guided ? "onboarding" : "profile"} research={research}>
-      <div className={profile ? "bp-page" : undefined}>
+      <div className="bp-page">
       <div className="creative-intro">
         <div>
           <h1>{profile?.name ?? (guided ? <>Set up your <em>business profile</em></> : <>Business <em>profile</em></>)}</h1>
@@ -207,8 +215,8 @@ export function BusinessProfilePage() {
         {profile && <div className="bp-head-end">
           <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>
           {!editing && !building && (profile.confirmed ?
-            <a className="btn btn-primary" href={guided ? setupDestination() : workflowHref("/app", research)}>Continue to research</a> :
-            <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? "Confirm and continue to research" : "Confirm profile"}</button></form>)}
+            <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel}</a> :
+            <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? `Confirm and continue to ${nextLabel}` : "Confirm profile"}</button></form>)}
         </div>}
       </div>
 
@@ -340,7 +348,9 @@ export function BusinessProfilePage() {
               </>
             )}
           </section>
-          <aside className="creative-notes" aria-labelledby="customer-voice">
+          <aside className="creative-notes" aria-label="Interview and customer voice">
+            {guided && interview}
+            <section className="profile-receipts" aria-labelledby="customer-voice">
             <h2 id="customer-voice">Customer voice</h2>
             {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p>No verified customer quotes yet.</p> :
               <form className="bp-add-maps" onSubmit={(event) => {
@@ -368,12 +378,8 @@ export function BusinessProfilePage() {
                 ))}
               </section>
             ))}
-            {/* The call is a side panel: it adds to the details on the left, it never stands in front of them. In setup it goes away once confirmed. */}
-            {!guided || !profile.confirmed
-              ? (guided && interviewed
-                ? <p className="creative-feedback" role="status">Interview saved. Check the details, then continue to research.</p>
-                : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />)
-              : null}
+            </section>
+            {!guided && interview}
           </aside>
         </div>
         </>

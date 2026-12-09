@@ -149,7 +149,7 @@ export function StoryboardPage() {
           <h1>{current?.title.replace(/^Replay sample\s*·\s*/, "") ?? "Storyboard"}</h1>
           {context && <p>{context.view.investigation.title} · Revision {context.view.revision.number}</p>}
         </div>
-        {current && <span className="creative-tag num">{current.shots.length} shots · {seconds} s</span>}
+        {current && <a className="storyboard-shot-link" href="#storyboard-shots">{current.shots.length} shots · {seconds} s <span aria-hidden="true">↓</span></a>}
       </div>
       {replay && <p className="creative-replay">{context.health.creativeReplay ?
         "Replay sample · Scripted storyboard and replay sources." : "Replay research · The evidence comes from a saved dataset."}</p>}
@@ -158,7 +158,7 @@ export function StoryboardPage() {
       {!id && <a className="btn btn-primary" href="/app">Choose an investigation</a>}
 
       {context && (
-        <div className={`creative-layout creative-story-layout${current ? " sb-has-board" : ""}`}>
+        <div className="creative-layout creative-story-layout">
           <section className="creative-notes creative-brief" aria-labelledby="creative-idea">
             <h2 id="creative-idea">Creative brief</h2>
             {profile && <p>{profile.name}</p>}
@@ -192,7 +192,7 @@ export function StoryboardPage() {
             {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
           </section>
 
-          <section aria-label="Shot sequence">
+          <section id="storyboard-shots" aria-label="Shot sequence">
             <p className="sr-only" role="status">{busy ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
             {current ? (
               <>
@@ -244,7 +244,13 @@ export function StoryboardPage() {
                   ))}
                 </ol>
               </>
-            ) : <div className="creative-empty"><h2>Shots appear here</h2><p>The storyboard includes visual direction, voice-over, on-screen copy and sources for verified claims.</p></div>}
+            ) : <div className="storyboard-preview-empty">
+              <div className="storyboard-preview-frame" aria-hidden="true" />
+              <div>
+                <h2>Reel preview</h2>
+                <p>Write a storyboard to see your shots, voice-over, on-screen copy and claim sources here.</p>
+              </div>
+            </div>}
           </section>
         </div>
       )}

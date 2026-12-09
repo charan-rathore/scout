@@ -18,16 +18,21 @@
 }
 .sb-page .creative-intro h1 {
   margin-bottom: 4px;
-  font: 500 clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem) / 1.1 var(--serif) !important;
-  letter-spacing: -0.02em !important;
+  font: 500 var(--workspace-title) / 1.05 var(--serif) !important;
+  letter-spacing: -0.035em !important;
 }
 .sb-page .creative-intro > div > p:last-child {
   font-size: var(--t-md);
   color: var(--ink-2);
 }
-.sb-page .creative-tag {
-  padding: 3px 10px;
-  font-size: var(--t-xs);
+.storyboard-shot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  text-underline-offset: 4px;
 }
 .sb-page .creative-intro h1,
 .sb-page .creative-intro > *,
@@ -62,7 +67,8 @@
 
 /* ---- two columns: the shots (wide) and the brief and video controls (narrow) */
 .sb-page .creative-layout {
-  gap: clamp(28px, 5vw, 72px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 48px);
   padding-top: 24px;
   border-top: 1px solid var(--rule);
 }
@@ -83,23 +89,41 @@
   align-content: start;
   gap: 12px;
 }
-/* with a storyboard, the shots come first; the controls follow (beside them on a wide screen, after them on a phone) */
-.sb-page .sb-has-board {
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+.sb-page .creative-layout > .creative-brief {
+  align-self: start;
+  padding: clamp(16px, 2vw, 24px) !important;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface) !important;
+  background: var(--white) !important;
 }
-.sb-page .sb-has-board > .creative-brief {
-  order: 2;
+#storyboard-shots { scroll-margin-top: 112px; }
+.storyboard-preview-empty {
+  display: grid;
+  grid-template-columns: minmax(70px, 110px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 4vw, 28px);
+  padding: clamp(16px, 4vw, 36px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--rani) 9%, transparent), transparent 70%), var(--paper-2);
 }
-@media (min-width: 741px) {
-  .sb-page .sb-has-board > .creative-brief {
-    position: sticky;
-    top: 96px;
+.storyboard-preview-empty p { margin: 8px 0 0; color: var(--ink-2); }
+.storyboard-preview-frame {
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+@media (min-width: 821px) {
+  .sb-page .creative-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
   }
-}
-/* before one is written the form is all there is to do, so it takes the page and the empty note follows it */
-.sb-page .creative-layout:not(.sb-has-board) {
-  grid-template-columns: minmax(0, 560px);
-  gap: 24px;
+  .sb-page .creative-layout > .creative-brief {
+    order: 2;
+    position: sticky;
+    top: 116px;
+  }
 }
 
 /* the path to a video: Images, Approve, Video, always all three on the map. Only the step to do now has a button; the others say
@@ -292,11 +316,4 @@
   background: none;
   box-shadow: none;
   border-radius: var(--r-control);
-}
-
-@media (max-width: 740px) {
-  .sb-page .creative-layout,
-  .sb-page .sb-has-board {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

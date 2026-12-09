@@ -295,6 +295,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | VIDEO-01 | **P0** | AI motion: each shot animated by a Gemini Omni clip (image to video, 9:16), cached in R2, capped, opt-in | Claude | RENDER-01 | done locally; hosted run not verified | Off unless `SCOUT_VIDEO_CLIPS=on`; setup in `docs/render.md`. One real 3 s clip verified; composition verified with that real clip |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
 | UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | done | PR #52 deployed. Desktop and mobile replay passed, including old storyboard revisions. The owner created a live storyboard. |
+| UI-02 | **P0** | Unify workspace design and streamline actions across research, profile, business calls, storyboard and offers | Codex | UI-01 | done locally | Chromium replay finished the workspace journey at 1440 and 390 px. All 23 scripted voice checks passed. |
 | IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` | Codex | UI-01 | done (paid smoke test not logged) | On main (`SCOUT_STORYBOARD_IMAGES`). Implemented and verified locally with a stub. Opt-in Gemini vertical stills, per-shot persistence, bounded spend and ZIP export. The owner runs the paid smoke test. |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
@@ -583,6 +584,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-10 · Codex · Workspace design and action flow (UI-02)
+
+- Reviewed all 11 supplied screen captures against the landing page. Shared navigation now stays in the same order throughout the workspace. Research groups voice and typing, Business Calls puts script review with the shortlist, and Storyboard pairs its brief and video actions with the reel preview. Profile setup identifies its destination and places the optional interview before customer receipts.
+- Reviewed 1440 px and 390 px screenshots. Chromium replay covered research entry and results, profile creation and confirmation, calls from search through simulated rehearsal, Storyboard before and after writing, and offers. A simulated account confirmed that guided setup returns to Business Calls. The Vercel browser smoke, 23 scripted voice checks, full `pnpm check` (926 tests), and design lint with zero floor findings passed. Live microphone accuracy, phone calls and media generation were outside the replay verification.
 
 ### 2026-12-10 · Codex · Distinguish sign-in from account creation (AUTH-03)
 
