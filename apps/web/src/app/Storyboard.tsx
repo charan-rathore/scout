@@ -9,6 +9,7 @@ import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
 import { RenderPanel } from "./RenderPanel";
 import { StoryboardPlayer } from "./StoryboardPlayer";
+import "../styles/storyboard.css";
 
 const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -141,10 +142,11 @@ export function StoryboardPage() {
 
   return (
     <WorkflowShell page="storyboard" research={research}>
+      <div className="sb-page">
       <div className="creative-intro">
         <div>
-          {current && <p className="creative-kicker">Storyboard</p>}
-          <h1>{current?.title ?? "Storyboard"}</h1>
+          {/* the replay note below already says it is a sample, so the title does not repeat it */}
+          <h1>{current?.title.replace(/^Replay sample\s*·\s*/, "") ?? "Storyboard"}</h1>
           {context && <p>{context.view.investigation.title} · Revision {context.view.revision.number}</p>}
         </div>
         {current && <span className="creative-tag num">{current.shots.length} shots · {seconds} s</span>}
@@ -156,7 +158,7 @@ export function StoryboardPage() {
       {!id && <a className="btn btn-primary" href="/app">Choose an investigation</a>}
 
       {context && (
-        <div className="creative-layout creative-story-layout">
+        <div className={`creative-layout creative-story-layout${current ? " sb-has-board" : ""}`}>
           <section className="creative-notes creative-brief" aria-labelledby="creative-idea">
             <h2 id="creative-idea">Creative brief</h2>
             {profile && <p>{profile.name}</p>}
@@ -247,6 +249,7 @@ export function StoryboardPage() {
           </section>
         </div>
       )}
+      </div>
     </WorkflowShell>
   );
 }

@@ -1,0 +1,189 @@
+/* Storyboard (/app/storyboard): the shots lead, and the brief and the video controls sit beside them. Flat on paper, with hairlines
+   instead of cards, no shadows and no entrance animation; the direction for a shot is plain text, not a coloured block. Scoped under
+   .sb-page so the other workflow pages keep their look. What it undoes lives in workflow.css and feel.css, which use !important;
+   so does this. */
+
+.creative-workspace:has(.sb-page) {
+  background: var(--paper);
+}
+.creative-main:has(.sb-page) {
+  padding-top: clamp(20px, 3vw, 40px);
+}
+
+/* ---- the title: a title, not a poster */
+.sb-page .creative-intro {
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: 20px;
+}
+.sb-page .creative-intro h1 {
+  margin-bottom: 4px;
+  font: 500 clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem) / 1.1 var(--serif) !important;
+  letter-spacing: -0.02em !important;
+}
+.sb-page .creative-intro > div > p:last-child {
+  font-size: var(--t-md);
+  color: var(--ink-2);
+}
+.sb-page .creative-tag {
+  padding: 3px 10px;
+  font-size: var(--t-xs);
+}
+.sb-page .creative-intro h1,
+.sb-page .creative-intro > *,
+.sb-page .creative-layout > *,
+.sb-page .creative-shot,
+.sb-page .creative-empty,
+.sb-page .creative-tag,
+.sb-page .creative-error {
+  animation: none;
+}
+
+/* ---- notes: one quiet line, not a pill */
+.sb-page .creative-replay {
+  display: block;
+  width: auto;
+  margin: 0 0 16px;
+  padding: 0 !important;
+  border-radius: var(--r-card) !important;
+  background: none;
+  box-shadow: none;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sb-page .creative-replay::before {
+  content: none;
+}
+.sb-page .creative-error {
+  border-radius: var(--r-control);
+  box-shadow: none;
+  margin-bottom: 16px;
+}
+
+/* ---- two columns: the shots (wide) and the brief and video controls (narrow) */
+.sb-page .creative-layout {
+  gap: clamp(28px, 5vw, 72px);
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.sb-page .creative-layout > section,
+.sb-page .creative-notes {
+  padding: 0 !important;
+  border: 0;
+  border-radius: var(--r-card) !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.sb-page .creative-layout h2,
+.sb-page .creative-notes h2 {
+  font: 500 var(--t-xl) / 1.2 var(--serif) !important;
+  letter-spacing: -0.01em;
+}
+.sb-page .creative-notes {
+  align-content: start;
+  gap: 12px;
+}
+/* with a storyboard, the shots come first; the controls follow (beside them on a wide screen, after them on a phone) */
+.sb-page .sb-has-board {
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+}
+.sb-page .sb-has-board > .creative-brief {
+  order: 2;
+}
+@media (min-width: 741px) {
+  .sb-page .sb-has-board > .creative-brief {
+    position: sticky;
+    top: 96px;
+  }
+}
+/* before one is written the form is all there is to do, so it takes the page and the empty note follows it */
+.sb-page .creative-layout:not(.sb-has-board) {
+  grid-template-columns: minmax(0, 560px);
+  gap: 24px;
+}
+
+/* the video controls: a hairline under the brief, no extra box */
+.sb-page .render-panel {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.sb-page .render-panel h2 {
+  font: 500 var(--t-lg) / 1.2 var(--serif) !important;
+}
+
+/* ---- the shots: a numbered run separated by hairlines */
+.sb-page .creative-shots {
+  gap: 0;
+}
+.sb-page .creative-shot {
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  translate: none;
+}
+.sb-page .creative-shot:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.sb-page .creative-shot header {
+  padding-bottom: 10px;
+}
+.sb-page .creative-shot h2 {
+  font: 500 var(--t-xl) / 1.2 var(--serif) !important;
+}
+/* the direction is plain text with a hairline, and the on-screen line sits under it in the serif */
+.sb-page .creative-frame {
+  padding: 0 0 0 14px;
+  border-inline-start: 2px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+.sb-page .creative-frame h3 {
+  color: var(--ink-2);
+}
+.sb-page .creative-frame .creative-overlay {
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+/* claims: quiet disclosure lines, not tinted boxes */
+.sb-page .creative-grounding {
+  margin-bottom: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+.sb-page .creative-grounding summary {
+  padding-inline: 0;
+  color: var(--ink-2);
+}
+.sb-page .creative-claims {
+  border: 0;
+  border-radius: 0;
+}
+.sb-page .creative-claims summary {
+  padding-inline: 0;
+}
+.sb-page .creative-claims li {
+  padding-inline: 0;
+}
+.sb-page .creative-empty {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: var(--r-control);
+}
+
+@media (max-width: 740px) {
+  .sb-page .creative-layout,
+  .sb-page .sb-has-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
