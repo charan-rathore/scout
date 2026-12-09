@@ -130,6 +130,9 @@ importers:
       '@scout/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@scout/creative':
+        specifier: workspace:*
+        version: link:../../packages/creative
       '@scout/exports':
         specifier: workspace:*
         version: link:../../packages/exports

@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import type { StoryShot } from "@scout/contracts";
+import { castingProblems, checkStoryboard, spokenWords } from "@scout/creative";
+
+const shot = (n: number, beat: StoryShot["beat"], seconds: number, voiceover: string, over: Partial<StoryShot> = {}): StoryShot =>
+  ({ n, beat, seconds, visual: "a frame", voiceover, claims: [], ...over });
+const claim = { text: "t", source: "customer_voice" as const, quote: "q" };
+
+const GOOD = [
+  shot(1, "hook", 3, "Busy Sunday? We saw you waiting."),
+  shot(2, "problem", 5, "Two chairs, one queue, and the coffee goes cold."),
+  shot(3, "product", 6, "Filter coffee, made fresh while you stand there."),
+  shot(4, "proof", 6, "Customers say it is the best in the city.", { claims: [claim] }),
+  shot(5, "cta", 5, "Order ahead on WhatsApp, skip the line."),
+];
+const level = (r: ReturnType<typeof checkStoryboard>, id: string) => r.checks.find((c) => c.id === id)!.level;
+
+describe("spokenWords", () => {
+  it("counts Latin and Devanagari words and ignores bare punctuation", () => {
+    expect(spokenWords("Busy Sunday? We saw you waiting.")).toBe(6);
+    expect(spokenWords("आज की भीड़ देखी — ₹500 में")).toBe(6);
+    expect(spokenWords("  … ")).toBe(0);
+  });
+});
+
+describe("checkStoryboard", () => {
+  it("passes a tight reel", () => {
+    const r = checkStoryboard({ shots: GOOD });
+    expect(r.clean).toBe(true);
+    expect(r.totalSeconds).toBe(25);
+  });
+
+  it("flags a hook that is too long, too wordy or not a hook", () => {
+    const r = checkStoryboard({ shots: [shot(1, "problem", 5, "one two three four five six seven eight nine ten"), ...GOOD.slice(1)] });
+    expect(level(r, "hook")).toBe("warn");
+    expect(r.checks.find((c) => c.id === "hook")!.text).toMatch(/does not open with a hook.*runs 5 s.*10 words/);
+  });
+
+  it("flags lines that cannot be said in their shot, and reports the room", () => {
+    const wordy = "this line has far too many words to be spoken inside a shot this short";
+    const r = checkStoryboard({ shots: [GOOD[0]!, shot(2, "problem", 2, wordy), ...GOOD.slice(2)] });
+    expect(level(r, "pace")).toBe("warn");
+    expect(r.pace[1]).toMatchObject({ n: 2, words: 15, room: 5, fast: true });
+    expect(r.checks.find((c) => c.id === "pace")!.shots).toEqual([2]);
+  });
+
+  it("flags reels that are too long or too short", () => {
+    expect(level(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 8 })) }), "length")).toBe("warn");
+    expect(level(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 2 })) }), "length")).toBe("warn");
+    expect(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 10 })) }).checks.find((c) => c.id === "length")!.text).toMatch(/past the 44 s/);
+  });
+
+  it("flags a reel that does not end on a call to action", () => {
+    expect(level(checkStoryboard({ shots: [...GOOD.slice(0, 4)] }), "cta")).toBe("warn");
+  });
+
+  it("flags a number with no claim behind it, in either script", () => {
+    const r = checkStoryboard({ shots: [GOOD[0]!, shot(2, "offer", 5, "Sirf ₹150 mein"), shot(3, "product", 5, "सिर्फ़ पचास रुपये में"), shot(4, "proof", 5, "Rated 4.5 stars", { claims: [claim] }), GOOD[4]!] });
+    const numbers = r.checks.find((c) => c.id === "numbers")!;
+    expect(numbers.level).toBe("warn");
+    expect(numbers.shots).toEqual([2, 3]);
+    expect(numbers.text).toMatch(/shots 2 and 3 mention/);
+  });
+
+  it("reads shots in order even when they arrive shuffled", () => {
+    expect(checkStoryboard({ shots: [...GOOD].reverse() }).clean).toBe(true);
+  });
+});
+
+describe("castingProblems", () => {
+  it("catches skin-colour wording in English, Hinglish and Devanagari", () => {
+    expect(castingProblems("a glowing fair face")).toEqual(["glowing fair"]);
+    expect(castingProblems("Fair-skinned owner", "skin whitening cream")).toEqual(["fair-skinned", "skin whitening"]);
+    expect(castingProblems("Pale skin, porcelain complexion")).toEqual(["pale skin", "porcelain complexion"]);
+    expect(castingProblems("gori ladki ka gorapan")).toEqual(["gori", "gorapan"]);
+    expect(castingProblems("A woman with lighter skin holds the cream")).toEqual(["lighter skin"]);
+    expect(castingProblems("Get lighter skin in seven days")).toEqual(["lighter skin"]);
+    expect(castingProblems("fairer skin", "whiter skin and paler skin", "lighter-skinned owner")).toEqual(["fairer skin", "whiter skin", "paler skin", "lighter-skinned"]);
+    expect(castingProblems("make her skin look lighter", "this cream lightens the skin", "skin to get fairer", "skin becomes a shade lighter")).toEqual(["make her skin look lighter", "lightens the skin", "skin to get fairer", "skin becomes a shade lighter"]);
+    expect(castingProblems("गोरापन और गोरी त्वचा")).toEqual(["गोरापन", "गोरी"]);
+  });
+
+  it("leaves ordinary words alone", () => {
+    expect(castingProblems("a fair price", "pale yellow walls", "teeth whitening", "Gorai beach", "गोराई", undefined)).toEqual([]);
+    expect(castingProblems("wheatish and deep brown skin in warm light")).toEqual([]);
+    expect(castingProblems("An Indian owner with deep brown skin wears a lighter kurta")).toEqual([]);
+    expect(castingProblems("Wheatish skin, and a paler shirt", "warm brown skin next to a lighter wall", "skin tone suits a lighter shade")).toEqual([]);
+    expect(castingProblems("fairer prices", "a lighter lunch", "lighter fabric on warm skin")).toEqual([]);
+  });
+
+  it("is a check on the storyboard, naming the shots", () => {
+    const r = checkStoryboard({ shots: [GOOD[0]!, { ...GOOD[1]!, visual: "A fair-skinned woman smiles" }, ...GOOD.slice(2)] });
+    const c = r.checks.find((x) => x.id === "casting")!;
+    expect(c).toMatchObject({ level: "warn", shots: [2] });
+    expect(c.text).toMatch(/shot 2 asks for fair or lighter skin/);
+    expect(r.clean).toBe(false);
+    expect(checkStoryboard({ shots: GOOD }).checks.find((x) => x.id === "casting")!.level).toBe("pass");
+  });
+});

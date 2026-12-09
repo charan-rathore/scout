@@ -588,6 +588,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** the live Maps-listing form ("Add your Google Maps listing") restyled as a plain form (needs a live profile without reviews); signed-in hosted flow; a real Bolna call.
 - **Next:** the same flat treatment for Business calls and Storyboard (they still use `.creative-layout` cards).
 
+### 2026-12-09 · Claude · Casting guard: review fixes for #190
+
+- **Bugs (found by automated review of #190):** (1) the neutral fallback copied the owner's idea into the replacement picture, so an idea like "skin whitening cream" could put the blocked wording back in front of the image and video providers; (2) the matcher caught "light skin" but not "lighter skin", so "Get lighter skin in seven days" passed the check, the repair pass and the hook refusal.
+- **Changed:** `castingProblems` also catches comparatives (lighter, fairer, whiter, paler + skin, complexion, tone, face), "make skin lighter" phrasing and "lightens skin". Replacement pictures (casting guard and the rival-hook picture) use the owner's idea only if it passes the same check, otherwise a plain description.
+- **Verified:** 4 new tests fail on the old code and pass now (comparatives, idea not copied, clean idea kept, comparative hook refused); creative vitest 60 pass; `pnpm check` green.
+- **Follow-up (review of #191):** the first version of the "skin ... lighter" pattern allowed any 20 characters in between, so "deep brown skin wears a lighter kurta" was flagged as a skin-lightening request (an unneeded repair, then a replaced picture, or a refused hook). The reverse-order match now requires a skin-changing construction ("make her skin look lighter", "skin gets lighter", "skin becomes a shade lighter", "skin lighter"); clothing and décor comparisons pass. Regression cases in `checks.test.ts` and `storyboard.test.ts`.
+- **Not verified:** the matcher is a word list, so unusual phrasings can still pass; it complements, and does not replace, a person looking at the stills.
+
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
 - **Changed:** `apps/api/src/agnost.ts` wraps the real spoken-instruction turns (`POST /v1/investigations` and `/:id/revise`) with the Agnost conversation SDK (`agnostai` 0.2.3; Scout calls providers over plain fetch, so there is no supported OTel route). Off unless `AGNOST_PROJECT_ID` is set, and exports only workspaces whose `x-scout-project` starts with `agnost-test-`, so no customer, judge, MiQ or phone-call data is sent while redaction and retention are undecided. One conversation per investigation; user is the test workspace id; agent is `scout-instruction` or `scout-revise`; input, one-line output and success are captured. Never throws into a request. Env documented in `.env.example`.
@@ -604,12 +612,27 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** a real Google review page, a real WhatsApp send.
 
 
+
+### 2026-12-09 · Claude · Storyboard craft: prompt, checks, interactive preview
+
+- **Why:** the storyboard prompt was generic and the page was a static list. The team's Hinglish ad-script skill has craft Scout can use (hook levers, one line per shot, a pace budget, a self-check), minus its product-specific prices and claims.
+- **Changed:** `STORYBOARD.system` now carries story shape, hook levers, line-equals-shot, 2.6 words/s pacing, spoken Hindi and visual rules, with the grounding rules untouched. New `checkStoryboard` (`@scout/creative/checks`, browser-safe subpath) reports hook, length, pace, call to action and unsourced numbers. The storyboard page has a preview: play at planned length, jump from a timeline, checks beside the frame. No contract change. See [storyboard-craft.md](docs/storyboard-craft.md).
+- **Verified:** 8 new checker tests and 3 prompt-consistency tests; full vitest 770 pass; `pnpm typecheck`, `pnpm lint`, taste-lint 0 new findings. Replay API + web in Chrome at 1440 and 390 px: play, pause, jump to shot 3, the hook warning on the scripted 4 s hook, no console errors, no horizontal overflow at 390.
+- **Not verified:** the new prompt against a live model (replay storyboard is scripted); the preview with generated stills (images were off). Hook variations with a picker need a contract field and are left for their own PR.
+- **Follow-up (same PR): project skill and Indian casting.** The craft rules moved into `packages/creative/src/craft.ts`, the one source the model prompt, the Gemini still prompt, the video prompt (`shotPrompt`) and the project skill `.claude/skills/scout-storyboards/SKILL.md` all read (a test keeps the skill's rules block equal to the code). Every request now carries a deterministic `direction` (Indian cast for the shop's city, natural range of skin tones, pace). A new `casting` check flags fair/lighter-skin wording in English, Hinglish and Devanagari; `buildStoryboard` sends such a draft back once and then neutralises it. Tests: casting and direction in `storyboard.test.ts`, `casting-prompts.test.ts`, `skill.test.ts`, regex cases in `checks.test.ts`. **Not verified:** that live generated stills show a range of Indian skin tones (needs a person looking at real output).
+
 ### 2026-12-08 · Charan · RESEARCH-REL: topic match by whole word
 
 - **Bug:** `makeEvidence` matched scope topics by substring, so "tea" matched "steam"/"team" and "oil" matched "boil". That inflated `matchedTopics` and the "N of M posts mention X" insights.
 - **Changed:** `mentionsTopic` in `packages/research/src/normalize.ts` matches whole words or phrases only (any script, plural s/es allowed, case and spacing ignored).
 - **Verified:** 5 new tests in `packages/research/test/topic-match.test.ts` fail before, pass after; research package vitest 38 pass; `tsc --noEmit` clean. Full-suite run left to CI.
 
+### 2026-12-08 (08:10) · Claude (Sonnet 5.5) · This week's move, with its receipts, in the signed-in app
+- **Why:** the home page showed the full street report (reasons with receipts, what not to lead with, the shops nearby) for a Maps link, but in the app the same question ("Iss hafte kya promote karu?") produced only one spoken line and a link, though the report was already kept on the move's revision (STREET-03).
+- **Changed:** `MoveCard` is now one shared component (extracted from `WeeklyMove`) used by the home page and the workspace, so both show the same answer for the same shop. The workspace shows it when the move comes back with its street report (`moveStreet()` reads `revision.street`), with Make this reel going to the storyboard and a Close link; moves recorded before 0.15.0 keep the old spoken-line banner. New suggestion "What to promote this week" in the workspace's Try saying row, since typing the exact phrase was the only way to ask. No API change.
+- **Verified:** `moveStreet` unit tests; driven in the replay app (shop built from a website link): suggestion fills the box, Ctrl+Enter shows the card, focus moves to it, Make this reel points at the storyboard, Close removes it, no console errors, no overflow at 1440 px and 390 px. `taste-lint` 0 findings; `css-audit` equal to `main`.
+- **Not verified:** the signed-in hosted flow and live Treg research (replay only). In replay, a profile built from a Maps link carries a synthetic Maps URL the street lookup cannot read ("Could not read the place's name"), so replay needs a profile from a website link to ask the move; live Maps URLs are not affected.
+- **Next:** decide whether the move should also open the workspace by default after onboarding, and whether the card should sit in a side panel instead of above the prompt.
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.

@@ -9,6 +9,7 @@
       "@scout/research": ["./packages/research/src/index.ts"],
       "@scout/exports": ["./packages/exports/src/index.ts"],
       "@scout/onboarding": ["./packages/onboarding/src/index.ts"],
+      "@scout/creative/checks": ["./packages/creative/src/checks.ts"],
       "@scout/creative": ["./packages/creative/src/index.ts"]
     }
   },
