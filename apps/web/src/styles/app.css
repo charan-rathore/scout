@@ -1602,3 +1602,16 @@
   .voice-orb.is-live .voice-rings i { animation: none; transition: none; }
   .voice-orb.is-live .voice-rings i { opacity: 0.35; transform: none; }
 }
+
+/* This week's move in the workspace: the same card as the home page, full width of the column, with a quiet Close. */
+.ws-body > .move-card {
+  max-width: none;
+  margin: 0 0 18px;
+}
+.move-card .move-close {
+  margin-left: auto;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
