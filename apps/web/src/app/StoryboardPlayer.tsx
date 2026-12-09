@@ -117,8 +117,8 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
                 {shots.map((s, i) => {
                   const pace = report.pace[i]!;
                   const on = i === index;
-                  const redo = images?.status?.available && !video;
-                  const ready = images?.status?.ready.includes(s.n);
+                  // Saved stills are kept as they are (the image route returns the saved one), so only a shot without a picture offers to make one.
+                  const makeOne = !!images?.status?.available && !images.status.ready.includes(s.n) && !video;
                   return (
                     <li key={s.n} id={`shot-${s.n}`} className={`sbx-shot${on ? " is-on" : ""}`} aria-current={on ? "step" : undefined}>
                       <button type="button" className="sbx-jump" onClick={() => jump(i)}
@@ -128,7 +128,7 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
                         <span className="sbx-vo" lang={board.language}>{s.voiceover}</span>
                         {on && playing && <i className="sbx-fill" style={{ transform: `scaleX(${into})` }} aria-hidden="true" />}
                       </button>
-                      {((on && (stills[s.n] || images?.status?.available)) || s.onScreenText || s.claims.length > 0 || pace.fast) && (
+                      {((on && (stills[s.n] || makeOne)) || s.onScreenText || s.claims.length > 0 || pace.fast) && (
                         <div className="sbx-shot-more">
                           {on && stills[s.n] && <p className="sbx-visual">{s.visual}</p>}
                           <div className="sbx-chips">
@@ -141,9 +141,9 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
                               <ul>{claims(s)}</ul>
                             </details>
                           )}
-                          {on && redo && (
+                          {on && makeOne && (
                             <button type="button" className="text-link sbx-redo" disabled={images?.batch?.busy} onClick={() => void images?.generateOne(s.n)}>
-                              {images?.batch?.painting === s.n ? "Making this picture…" : ready ? "Redo this picture" : "Make this picture only"}
+                              {images?.batch?.painting === s.n ? "Making this picture…" : "Make this picture only"}
                             </button>
                           )}
                         </div>
