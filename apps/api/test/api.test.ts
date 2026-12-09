@@ -18,6 +18,23 @@ async function settle(app: FastifyInstance, id: string, rev?: number): Promise<I
   throw new Error("run never finished");
 }
 
+describe("API: a follow-up that names something to model the work on", () => {
+  it("'Make it similar to Cadbury Diwali gifting.' becomes a revision with that angle, not a question", async () => {
+    const app = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(fixture), captures: new MemoryCaptures(), storeKind: "memory" });
+    const create = await app.inject({ method: "POST", url: "/v1/investigations", headers: H, payload: { text: "Find Indian sunscreen ads and check whether customers complain", idempotencyKey: "similar-create-1" } });
+    expect(create.statusCode).toBe(201);
+    const id = create.json().investigation.id as string;
+    await settle(app, id);
+
+    const rev = await app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: H, payload: { text: "Make it similar to Cadbury Diwali gifting.", baseRevision: 1, idempotencyKey: "similar-revise-1" } });
+    expect(rev.statusCode).toBe(201);
+    const v2 = await settle(app, id, 2);
+    expect(v2.revision.scope.topics[0]).toBe("cadbury diwali gifting"); // the engine stores topics lower-cased
+    expect(JSON.stringify(v2.revision.summary).toLowerCase()).toContain("cadbury diwali gifting");
+    expect(v2.revisions.at(-1)?.said?.text).toBe("Make it similar to Cadbury Diwali gifting.");
+  });
+});
+
 describe("API: the full demo journey (replay mode)", () => {
   let app: FastifyInstance;
   beforeEach(async () => {

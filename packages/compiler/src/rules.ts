@@ -28,6 +28,8 @@ export interface Extracted {
   refersToCapture: boolean;
   /** What the user is asking about, in their own words, when it is not one of the common categories below. Never enforced on a model. */
   subject?: string;
+  /** "Make it similar to Cadbury Diwali gifting": something named to model the work on. Only a revision reads it. */
+  reference?: string;
   revisionCue: boolean;
   /** The user said to keep something ("keep", "rehne do", "mat badlo"). Gates any model-proposed `preserve`. */
   keepCue: boolean;
@@ -98,6 +100,36 @@ export function subjectFrom(t: string): string | undefined {
     if (run.length) return run.slice(-3).join(" ").slice(0, 80);
   }
   return undefined;
+}
+
+
+/** Words that begin a pointer ("this", "yeh", "it"), not a name: "similar to this ad" points at the capture, it does not name a reference. */
+const POINTER = new Set("this that these those it its yeh ye iss isi is yahi wahi woh".split(" "));
+const REFERENCE_CUE =
+  /\b(?:similar\s+(?:to|like)|more\s+like|just\s+like|(?:make|keep|build|do|want)(?:\s+it)?\s+like|inspired\s+by|in\s+the\s+style\s+of|on\s+the\s+lines\s+of|along\s+the\s+lines\s+of|same\s+(?:idea\s+)?as|modell?ed\s+on)\s+([^.,?!;]+)/i;
+const REFERENCE_HINDI = /((?:[\p{L}\p{N}&'’-]+\s+){1,4})(?:jaisa|jaise|jaisi)\b/iu;
+
+/**
+ * "Make it similar to Cadbury Diwali gifting" / "Cadbury Diwali gifting jaisa banao": the thing the user wants the work modelled on.
+ * It becomes the angle of the revision, so the ads and customer posts are searched with it. Deliberately conservative: a pointer
+ * ("like this") is the attached capture, not a name, and a phrase that is only filler gives nothing.
+ */
+export function referenceFrom(t: string): string | undefined {
+  const text = t.replace(/\s+/g, " ").trim();
+  let raw = REFERENCE_CUE.exec(text)?.[1];
+  if (raw === undefined) {
+    const before = REFERENCE_HINDI.exec(text)?.[1];
+    if (before) raw = before.split(/\b(?:aur|and|but|keep|while)\b/i).pop() ?? "";
+  } else {
+    raw = raw.split(/\b(?:and|aur|but|while|keep|with|under|below|above|only|so)\b/i)[0] ?? "";
+  }
+  if (!raw) return undefined;
+  const w = raw.trim().split(/\s+/).filter(Boolean);
+  while (w.length > 1 && /^(?:the|a|an|make|keep|want|do|build|it|my|our|your|banao|bana|karo|kar)$/i.test(w[0]!)) w.shift();
+  while (w.length && /^(?:ads?|advertisements?|campaigns?|videos?|reels?|style|one|ones|wala|wali|banao|bana|do|karo|kar|please)$/i.test(w[w.length - 1]!)) w.pop();
+  if (!w.length || POINTER.has(w[0]!.toLowerCase())) return undefined;
+  const ref = w.slice(0, 6).join(" ").slice(0, 80).trim();
+  return ref || undefined;
 }
 
 const MULTIPLIER: Record<string, number> = { k: 1_000, lakh: 100_000, lakhs: 100_000, lac: 100_000, lacs: 100_000, crore: 10_000_000, crores: 10_000_000 };
@@ -237,6 +269,7 @@ export function extract(text: string): Extracted {
     /\b(?:this|that|yeh|ye|isi|iss)\s+(?:one|wala|vala|vali|jaisa|jaise|tarah)\b/i.test(t) ||
     /\b(?:this|that|yeh|ye|isi|iss)\s*[.?!]*\s*$/i.test(t);
   if (!out.category) out.subject = subjectFrom(t);
+  out.reference = referenceFrom(t);
   out.revisionCue = /\b(actually|instead|focus|only|now|also|change|switch|narrow|but|balki|sirf|ab)\b/i.test(t);
   // "Iss hafte kya promote karu?" asks for this week's move (MOVE-02), not an investigation. It needs a promote cue
   // and a week cue together: either alone stays an ordinary instruction ("promote the reel" has no week, "is hafte ke
@@ -253,8 +286,11 @@ function patchFrom(x: Extracted, current: Scope): ScopePatch {
   if (x.priceMin !== undefined) p.priceMin = x.priceMin;
   if (x.brandOrigin && x.brandOrigin !== current.brandOrigin) p.brandOrigin = x.brandOrigin;
   if (x.category && x.category !== current.category) p.category = x.category;
-  const topics = [...new Set([...current.topics, ...x.topics])];
-  if (topics.length !== current.topics.length) p.topics = topics;
+  // A named reference leads the angle: the searches read the first topic, so it must be first to shape them.
+  const named = [...(x.reference ? [x.reference] : []), ...current.topics, ...x.topics];
+  const seen = new Set<string>();
+  const topics = named.filter((t) => !seen.has(t.toLowerCase()) && !!seen.add(t.toLowerCase())).slice(0, 8);
+  if (topics.join("\u0000") !== current.topics.join("\u0000")) p.topics = topics;
   const exclude = [...new Set([...current.exclude, ...x.exclude])];
   if (exclude.length !== current.exclude.length) p.exclude = exclude;
   return p;
