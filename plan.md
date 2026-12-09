@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · Business profile: the details lead, the call is a side panel
+- **Why:** in setup the call card (mascot, consent, a grey disabled button) sat above the profile and the details could not be confirmed until the call was done or skipped. The page read as a poster, then a card, then the content, with three primary buttons on it.
+- **Changed:** `BusinessProfile` + `Interview` + new `profile.css` (scoped under `.bp-page`). The name is a normal title; the status tag and the one primary action ("Confirm and continue to research" / "Continue to research") share the top right, so the action is on the first screen. Business details and Who buys from you lead on the left; Customer voice and the call sit in a right column (below on phones), as plain sections divided by hairlines: no cards, shadows, pink box, mascot, entrance animation or dotted background. "Talk to Scout" and "Bring in reviews" are quiet buttons. **Skip the call is gone**: confirming no longer waits on the call, so Confirm does what Skip did (confirm the website profile and continue to the destination). The Replay notes are one plain line instead of a yellow pill.
+- **Verified:** replay app with a mocked signed-in session at 1440 px and 390 px (before/after screenshots): details first, one primary per view, no overflow, no console errors; header Confirm confirms the profile and continues; the sample call still adds interview sources and shows "Interview saved"; edit mode swaps the header action for Save and confirm. `taste-lint` 0 findings; `css-audit` equal to `main`.
+- **Not verified:** the live Maps-listing form ("Add your Google Maps listing") restyled as a plain form (needs a live profile without reviews); signed-in hosted flow; a real Bolna call.
+- **Next:** the same flat treatment for Business calls and Storyboard (they still use `.creative-layout` cards).
+
 ### 2026-12-09 · Claude · Casting guard: review fixes for #190
 
 - **Bugs (found by automated review of #190):** (1) the neutral fallback copied the owner's idea into the replacement picture, so an idea like "skin whitening cream" could put the blocked wording back in front of the image and video providers; (2) the matcher caught "light skin" but not "lighter skin", so "Get lighter skin in seven days" passed the check, the repair pass and the hook refusal.
@@ -626,7 +633,6 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `moveStreet` unit tests; driven in the replay app (shop built from a website link): suggestion fills the box, Ctrl+Enter shows the card, focus moves to it, Make this reel points at the storyboard, Close removes it, no console errors, no overflow at 1440 px and 390 px. `taste-lint` 0 findings; `css-audit` equal to `main`.
 - **Not verified:** the signed-in hosted flow and live Treg research (replay only). In replay, a profile built from a Maps link carries a synthetic Maps URL the street lookup cannot read ("Could not read the place's name"), so replay needs a profile from a website link to ask the move; live Maps URLs are not affected.
 - **Next:** decide whether the move should also open the workspace by default after onboarding, and whether the card should sit in a side panel instead of above the prompt.
-
 ### 2026-12-08 · Charan · MEAS-01: retyped codes, channel funnel
 
 - **Changed:** campaign codes match after case, spaces, hyphen and dash differences; fulfilling a reference is case-insensitive; each channel shows inquiries and fulfilled orders by the code quoted; the page warns when half or more of recorded revenue has no code.
