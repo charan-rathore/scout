@@ -70,7 +70,7 @@ const SUBJECT_STOP = new Set(
   very please also just only actually now again indian indians desi ad ads advertisement advertisements tell jaise jaisa aise tarah yeh ye iss isi ke ki ka ko hai
   hain wale wala vale aur for of about from by on in with if whether and or to so do does did make say said love liked interesting nice great cool free paid
   video videos creative creatives campaign campaigns hook opening one ones there here what which who how why many much up down out into over under below above
-  at as not no yes`.split(/\s+/),
+  at as not no yes liye lie dikhao dikhaiye dikha dhundo dhundho dhoondo dhoondh khojo batao bataiye bata dekho dekhiye karo kijiye kya kuch mein me se par bhi ab`.split(/\s+/),
 );
 const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}&'-]+/gu, " ").split(/\s+/).filter(Boolean);
 
@@ -91,6 +91,8 @@ export function subjectFrom(t: string): string | undefined {
   }
   for (const m of text.matchAll(/((?:[\p{L}\p{N}&'-]+\s+){1,4})(?:ads?|advertisements?|creatives?|vigyapan)\b/giu)) {
     const w = words(m[1] ?? "");
+    // "kirana store ke ads": the Hinglish glue between the subject and "ads" is not part of the subject
+    while (w.length && SUBJECT_STOP.has(w[w.length - 1]!)) w.pop();
     const run: string[] = [];
     for (let i = w.length - 1; i >= 0 && !SUBJECT_STOP.has(w[i]!); i--) run.unshift(w[i]!);
     if (run.length) return run.slice(-3).join(" ").slice(0, 80);
