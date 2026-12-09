@@ -20,9 +20,11 @@ function mockSupabase({ confirmation = false } = {}) {
   const tokens = new Map<string, string>();
   const calls: string[] = [];
   let down = false;
+  let outage: { path: string; status: number } | undefined;
   const send: typeof fetch = async (url, options) => {
     if (down) throw new Error("network down");
     const target = new URL(String(url));
+    if (outage && target.pathname === outage.path) return new Response("upstream error", { status: outage.status });
     expect(target.origin).toBe(config.supabaseUrl);
     expect(new Headers(options?.headers).get("apikey")).toBe(config.publishableKey);
     calls.push(target.pathname);
@@ -51,7 +53,9 @@ function mockSupabase({ confirmation = false } = {}) {
     const id = tokens.get(new Headers(options?.headers).get("authorization")?.slice(7) ?? "");
     return id ? Response.json({ id, is_anonymous: false }) : new Response(null, { status: 401 });
   };
-  return { accounts, calls, send, confirm: (email: string) => { accounts.get(email)!.confirmed = true; }, setDown: (value: boolean) => { down = value; } };
+  return { accounts, calls, send, confirm: (email: string) => { accounts.get(email)!.confirmed = true; }, setDown: (value: boolean) => { down = value; },
+    /** Supabase answers this path with an HTTP error (not a thrown network error), as it does during an outage. */
+    failWith: (path: string, status: number) => { outage = { path, status }; } };
 }
 
 async function withApp(run: (app: Awaited<ReturnType<typeof buildApp>>, supabase: ReturnType<typeof mockSupabase>) => Promise<void>, options?: { confirmation?: boolean }) {
@@ -143,6 +147,30 @@ describe("email and password sign-in", () => {
       expect((await post(app, { ...body, password: "x".repeat(73) })).statusCode).toBe(400);
       expect((await post(app, { ...body, mode: "reset" })).statusCode).toBe(400);
       expect(supabase.calls).toEqual([]);
+    });
+  });
+
+  it("reports a Supabase 5xx as an outage, never as a wrong password or a bad email", async () => {
+    await withApp(async (app, supabase) => {
+      await post(app, { mode: "signup", email: "valid@example.com", password: "correct-horse-1" });
+      for (const [path, mode] of [["/auth/v1/token", "signin"], ["/auth/v1/signup", "signup"]] as const) {
+        for (const status of [500, 503]) {
+          supabase.failWith(path, status);
+          const result = await post(app, { mode, email: "valid@example.com", password: "correct-horse-1" });
+          expect(result.statusCode).toBe(502);
+          expect(result.json().error).toMatchObject({ code: "upstream_unavailable" });
+          expect(result.json().error.message).toMatch(/try again/i);
+          expect(result.headers["set-cookie"]).toBeUndefined();
+        }
+      }
+      // the password was right and the token was issued, but the identity lookup is down
+      supabase.failWith("/auth/v1/user", 503);
+      const identity = await post(app, { mode: "signin", email: "valid@example.com", password: "correct-horse-1" });
+      expect(identity.statusCode).toBe(502);
+      expect(identity.headers["set-cookie"]).toBeUndefined();
+      // a 4xx is still a credentials answer
+      supabase.failWith("/auth/v1/token", 400);
+      expect((await post(app, { mode: "signin", email: "valid@example.com", password: "correct-horse-1" })).statusCode).toBe(401);
     });
   });
 

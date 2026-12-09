@@ -43,6 +43,7 @@ async function identityOf(config: GoogleAuthConfig, accessToken: string, send: t
   const identity = await send(new URL("/auth/v1/user", config.supabaseUrl), {
     ...requestOptions(), headers: { apikey: config.publishableKey, Authorization: `Bearer ${accessToken}` },
   });
+  if (identity.status >= 500) throw new Error("Supabase Auth is unavailable"); // an outage is not a bad token
   if (!identity.ok) return undefined;
   const user = SupabaseUser.parse(await identity.json());
   return user.is_anonymous ? undefined : user.id;
@@ -61,6 +62,9 @@ async function withPassword(config: GoogleAuthConfig, input: z.infer<typeof Pass
     ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
     body: JSON.stringify({ email: input.email, password: input.password }),
   });
+  // A Supabase outage (5xx) says nothing about the person's email or password, so it must not read as "wrong password".
+  // The route turns this into its 502 "try again in a moment".
+  if (response.status >= 500) throw new Error("Supabase Auth is unavailable");
   if (!response.ok) {
     const body = SupabaseError.safeParse(await response.json().catch(() => undefined));
     const code = body.success ? body.data.error_code : undefined;
