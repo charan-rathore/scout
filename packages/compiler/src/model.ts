@@ -46,6 +46,12 @@ export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileCon
     const missingTopics = x.topics.filter((t) => !have.some((m) => m.toLowerCase().includes(t.toLowerCase())));
     if (missingTopics.length) (p.topics = [...(p.topics ?? []), ...missingTopics]), repairs.push(`topic+${missingTopics.join(",")}`);
 
+    // a reference the user named ("similar to Cadbury Diwali gifting") leads the angle, as the rules read it
+    if (x.reference) {
+      const angle = p.topics ?? ctx.current?.scope.topics ?? [];
+      if (!angle.some((t) => t.toLowerCase().includes(x.reference!.toLowerCase()))) (p.topics = [x.reference, ...angle].slice(0, 8)), repairs.push(`reference=${x.reference}`);
+    }
+
     // exclusions only ever grow: a patch replaces the list, so merge with what is already excluded and what the rules heard
     if (p.exclude || x.exclude.length) {
       const merged = [...new Set([...(ctx.current?.scope.exclude ?? []), ...(p.exclude ?? []), ...x.exclude])];

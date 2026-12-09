@@ -466,3 +466,49 @@ describe("Indian amount words", () => {
     expect(extract(text)).toMatchObject(want);
   });
 });
+
+describe("a revision that names something to model the work on", () => {
+  const rev1 = { current: { ...current, revision: 1, parentRevision: null } };
+  const angleOf = (op: ResearchOp) => (op.operation === "revise_investigation" ? op.scopePatch.topics : undefined);
+
+  it("reads 'Make it similar to X' as a revision whose angle is X, instead of asking what should change", () => {
+    const op = compileRules("Make it similar to Cadbury Diwali gifting.", rev1);
+    expect(op.operation).toBe("revise_investigation");
+    expect(angleOf(op)).toEqual(["Cadbury Diwali gifting", "white cast"]);
+  });
+
+  it.each([
+    ["Make it like Cadbury Diwali gifting", "Cadbury Diwali gifting"],
+    ["something similar to the Cadbury Diwali gifting ads, but keep the customer research", "Cadbury Diwali gifting"],
+    ["inspired by Tanishq wedding films", "Tanishq wedding films"],
+    ["Cadbury Diwali gifting jaisa banao", "Cadbury Diwali gifting"],
+  ])("%s -> %s", (text, ref) => {
+    expect(extract(text).reference).toBe(ref);
+    expect(angleOf(compileRules(text, rev1))?.[0]).toBe(ref);
+  });
+
+  it("does not take a pointer or a plain 'similar ads' for a name", () => {
+    for (const text of ["similar to this ad", "make it like this", "yeh jaisa banao", "show similar ads under ₹500", "I like it"]) expect(extract(text).reference).toBeUndefined();
+    expect(compileRules("similar to this", rev1).operation).toBe("clarify");
+  });
+
+  it("leaves a new investigation alone: there the words name the subject, not a reference to add", () => {
+    const op = compileRules("find sunscreen ads similar to Cadbury Diwali gifting", {});
+    expect(op.operation).toBe("create_investigation");
+    if (op.operation === "create_investigation") expect(op.scope.topics).toEqual([]);
+  });
+
+  it("puts the reference back when a model proposes a revision without it", async () => {
+    const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: {}, preserve: [], requestedTasks: [] }) };
+    const r = await compile("Make it similar to Cadbury Diwali gifting.", rev1, m);
+    expect(r.source).toBe("model+guard");
+    expect(r.repairs).toContain("reference=Cadbury Diwali gifting");
+    expect(r.op.operation === "revise_investigation" && r.op.scopePatch.topics).toEqual(["Cadbury Diwali gifting", "white cast"]);
+  });
+
+  it("keeps a model's own wording of the reference", async () => {
+    const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["Cadbury Diwali gifting campaign"] }, preserve: [], requestedTasks: [] }) };
+    const r = await compile("Make it similar to Cadbury Diwali gifting.", rev1, m);
+    expect(r.source).toBe("model");
+  });
+});
