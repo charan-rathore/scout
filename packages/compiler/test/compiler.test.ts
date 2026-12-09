@@ -506,6 +506,13 @@ describe("a revision that names something to model the work on", () => {
     expect(r.op.operation === "revise_investigation" && r.op.scopePatch.topics).toEqual(["Cadbury Diwali gifting", "white cast"]);
   });
 
+  it("moves a model's own wording of the reference to the front when it left an older angle first", async () => {
+    const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["white cast", "Cadbury Diwali gifting campaign"] }, preserve: [], requestedTasks: [] }) };
+    const r = await compile("Make it similar to Cadbury Diwali gifting.", rev1, m);
+    expect(r.source).toBe("model+guard");
+    expect(r.op.operation === "revise_investigation" && r.op.scopePatch.topics).toEqual(["Cadbury Diwali gifting campaign", "white cast"]);
+  });
+
   it("keeps a model's own wording of the reference", async () => {
     const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["Cadbury Diwali gifting campaign"] }, preserve: [], requestedTasks: [] }) };
     const r = await compile("Make it similar to Cadbury Diwali gifting.", rev1, m);

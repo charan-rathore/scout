@@ -46,10 +46,14 @@ export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileCon
     const missingTopics = x.topics.filter((t) => !have.some((m) => m.toLowerCase().includes(t.toLowerCase())));
     if (missingTopics.length) (p.topics = [...(p.topics ?? []), ...missingTopics]), repairs.push(`topic+${missingTopics.join(",")}`);
 
-    // a reference the user named ("similar to Cadbury Diwali gifting") leads the angle, as the rules read it
+    // a reference the user named ("similar to Cadbury Diwali gifting") leads the angle, as the rules read it. The searches read only the
+    // first topic, so a model's own wording of it ("... campaign") counts, but only at the front: it is moved there, never left behind
+    // an older angle.
     if (x.reference) {
       const angle = p.topics ?? ctx.current?.scope.topics ?? [];
-      if (!angle.some((t) => t.toLowerCase().includes(x.reference!.toLowerCase()))) (p.topics = [x.reference, ...angle].slice(0, 8)), repairs.push(`reference=${x.reference}`);
+      const at = angle.findIndex((t) => t.toLowerCase().includes(x.reference!.toLowerCase()));
+      if (at === -1) (p.topics = [x.reference, ...angle].slice(0, 8)), repairs.push(`reference=${x.reference}`);
+      else if (at > 0) (p.topics = [angle[at]!, ...angle.slice(0, at), ...angle.slice(at + 1)]), repairs.push(`reference first=${angle[at]}`);
     }
 
     // exclusions only ever grow: a patch replaces the list, so merge with what is already excluded and what the rules heard
