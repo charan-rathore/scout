@@ -93,6 +93,53 @@
 .bp-page .creative-fields {
   margin-top: 8px;
 }
+
+/* the way to edit sits on the heading row of what it edits; where the details were read from is one quiet line under them */
+.bp-page .bp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+/* the link keeps a comfortable tap area without making the row taller than the heading, so both columns start on one line */
+.bp-page .bp-section-head .text-link {
+  min-height: 0;
+  margin-block: -10px;
+  padding-block: 10px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.bp-page .bp-sources {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+/* Who buys from you, then what Scout can do with the answer: two related blocks, one hairline apart */
+.bp-page .market-calls {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.bp-page .market-calls h3 {
+  font: 500 var(--t-lg) / 1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+.bp-page .market-calls p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--ink-2);
+}
+.bp-page .market-calls .text-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
 .bp-page .creative-actions {
   margin-top: 24px;
 }
@@ -112,7 +159,7 @@
   padding: 24px 0 0;
   border: 0;
   border-top: 1px solid var(--rule);
-  border-radius: var(--r-control);
+  border-radius: 0;
   background: none;
 }
 .bp-page .interview p {
