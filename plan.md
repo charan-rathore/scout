@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · Share sheet: one action, quiet rows
+- **Why:** "Share this reel" was a stack of nine identical bordered buttons with no order or emphasis, and a long intro.
+- **Changed:** `ShareMenu.tsx`, `workflow.css`. WhatsApp leads as the one filled action ("Send on WhatsApp"); the other apps and Copy link are flat hairline rows in two columns (an odd last row spans both); posting to Scout's own feed is its own "On Scout" group, marked Public, so it is not mistaken for sending; the intro is one short sentence (still says Scout posts only if you pick its feed, or nothing, and that the link works 7 days). Copy link's note is "Copied" / "Not copied", with the press-and-hold link below. No behaviour or link change.
+- **Verified:** the dialog mounted in a scratch page (not committed) with and without the feed option at 1440 px and 390 px (centred dialog, bottom sheet on phones): one primary button, no overflow, no contrast findings. `taste-lint` 0 findings.
+- **Not verified:** inside a real finished reel (no render provider in replay), and the system share sheet ("More apps") on a phone.
+
 ### 2026-12-09 · Claude (Sonnet 5.5) · Business calls and Storyboard: flat, details first
 - **Why:** both pages still used the old poster title, shadowed cards, a yellow replay pill and (Storyboard) solid crimson direction blocks; on Business calls the "Who buys from you?" cards sat above the search the page is for.
 - **Changed:** `Outreach` + new `outreach.css` (scoped `.ox-page`), `Storyboard` + new `storyboard.css` (scoped `.sb-page`). Business calls: normal title; the search steps lead as a hairline-separated list, "Hear it on your phone" is a quiet column beside it, and "Who buys from you?" moves below the work once the owner sells to businesses (it still leads until they do). Storyboard: the title drops the "Replay sample ·" prefix and the "Storyboard" kicker; shots lead as a hairline-separated run with the direction as plain text next to a hairline (no crimson block); the brief, download and video controls are a sticky column beside them (after them on phones); before a storyboard exists the form takes the page. Claims disclosures lose the green tint. No behaviour changed.
