@@ -581,6 +581,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · After login, a new account gets "How will you use Scout?" first
+- **Why:** a brand-new account landed on the voice screen ("Tell me your shop's name and area") and could reach the role chooser only through a small "Other business, agency or manual setup" link. `docs/accounts.md` says a first-time user chooses agency, marketer or business first, and the owner expected that screen.
+- **Changed:** `AccountGate` (`apps/web/src/app/AccountGate.tsx`): the voice shop screen now shows only for an account that already chose "business" and has no workspace yet; an account with no role goes to the chooser. This changes the front door set by ENTRY-01 (voice-first entry, `docs/direction.md` 2026-12-08) for signed-in new accounts only: the landing page's "Talk to Scout" and the voice lookup itself are untouched, and "My own business" opens the website / Maps link setup.
+- **Verified:** replay app with the session mocked, at 1440 px and 390 px: no role → chooser; picking "My own business" → `/app/account/business` setup; role "business" with no workspace → the voice screen; no overflow, no console errors.
+- **Not verified:** a real sign-in through Google or email on a hosted deploy.
+- **Next:** decide whether "My own business" should open the voice shop screen instead of the link form, so the business owner still gets the voice-first path after saying who they are.
+
 ### 2026-12-09 · Claude (Sonnet 5.5) · Business calls and Storyboard: flat, details first
 - **Why:** both pages still used the old poster title, shadowed cards, a yellow replay pill and (Storyboard) solid crimson direction blocks; on Business calls the "Who buys from you?" cards sat above the search the page is for.
 - **Changed:** `Outreach` + new `outreach.css` (scoped `.ox-page`), `Storyboard` + new `storyboard.css` (scoped `.sb-page`). Business calls: normal title; the search steps lead as a hairline-separated list, "Hear it on your phone" is a quiet column beside it, and "Who buys from you?" moves below the work once the owner sells to businesses (it still leads until they do). Storyboard: the title drops the "Replay sample ·" prefix and the "Storyboard" kicker; shots lead as a hairline-separated run with the direction as plain text next to a hairline (no crimson block); the brief, download and video controls are a sticky column beside them (after them on phones); before a storyboard exists the form takes the page. Claims disclosures lose the green tint. No behaviour changed.
