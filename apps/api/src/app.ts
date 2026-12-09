@@ -1,3 +1,4 @@
+import { registerAgnost } from "./agnost.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -82,6 +83,8 @@ export class SqlCaptures implements CaptureRepo {
 const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
+  /** Test seam for the Agnost export; production passes nothing and the environment decides. */
+  agnost?: import("./agnost.js").AgnostOptions;
   rewind: Rewind;
   provider: ResearchProvider;
   captures: CaptureRepo;
@@ -165,6 +168,7 @@ const ProjectHeader = z.string().regex(/^[a-z0-9_-]{2,60}$/i);
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 256 * 1024, trustProxy: deps.trustProxy ?? false });
   await app.register(cors, { origin: deps.allowedOrigins ?? true });
+  registerAgnost(app, deps.agnost); // off unless AGNOST_PROJECT_ID is set; test workspaces only
   const bus = new EventBus();
   const memoryCache = new MemoryResponseCache();
   const cacheFor = deps.cacheFor ?? (() => memoryCache);

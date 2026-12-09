@@ -18,6 +18,7 @@
     "@fontsource/tiro-devanagari-hindi": "^5.3.0",
     "@scout/compiler": "workspace:*",
     "@scout/contracts": "workspace:*",
+    "@scout/creative": "workspace:*",
     "@scout/exports": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

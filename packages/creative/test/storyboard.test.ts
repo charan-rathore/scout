@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
-import { StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
 const profile = BusinessProfile.parse({
   id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
@@ -172,7 +172,7 @@ describe("repair pass: a dropped claim must not leave the line that asserted it"
     expect(m.seen[0]!.repair).toBeUndefined();
     expect(m.seen[1]!.repair).toEqual({
       dropped: [{ shot: 1, claim: "Customers come back for the food" }],
-      previous: [{ n: 1, beat: "hook", voiceover: "Line for hook" }, { n: 2, beat: "problem", voiceover: "Line for problem" }, { n: 3, beat: "cta", voiceover: "Line for cta" }],
+      previous: [{ n: 1, beat: "hook", visual: "A hook frame", voiceover: "Line for hook" }, { n: 2, beat: "problem", visual: "A problem frame", voiceover: "Line for problem" }, { n: 3, beat: "cta", visual: "A cta frame", voiceover: "Line for cta" }],
     });
     expect(sb.title).toBe("v2");
     expect(sb.grounding).toEqual({ verified: 1, dropped: 0 });
@@ -273,3 +273,82 @@ describe("the reel from the Gali Report (STREET-03)", () => {
     await expect(reel(sequence(all, all), { avoidNames: rivals })).rejects.toThrow(/naming another shop/);
   });
 });
+
+describe("buildStoryboard: Indian casting", () => {
+  const reel = (m: StoryboardModel, over: Record<string, unknown> = {}) => buildStoryboard({ projectId: "p", profile, view, model: m, ...over });
+  const seq = (...proposals: unknown[]): StoryboardModel & { seen: StoryboardInput[] } => {
+    const seen: StoryboardInput[] = [];
+    let i = 0;
+    return { name: "seq", seen, async write(input) { seen.push(input); return proposals[Math.min(i++, proposals.length - 1)]; } };
+  };
+  const clean = { title: "ok", shots: [shot("hook"), shot("problem"), shot("product"), shot("cta")] };
+
+  it("sends every request the direction: Indian cast, the shop's city, the pace", async () => {
+    const m = seq(clean);
+    await reel(m);
+    expect(m.seen[0]!.direction.cast).toMatch(/Indian people .* wheatish to deep brown, never lightened/);
+    expect(m.seen[0]!.direction.pace).toMatch(/2\.6 spoken words a second/);
+    const withCity = storyboardInput({ ...profile, location: { city: "Jaipur" } } as typeof profile, view, { language: "en-IN" });
+    expect(withCity.direction.place).toBe("Jaipur, India");
+    expect(storyboardInput(profile, view, { language: "en-IN" }).direction.place).toBe("an Indian city");
+  });
+
+  it("sends a draft that asks for fair skin back for a rewrite, with its visual, and keeps the rewrite", async () => {
+    const fair = { title: "fair", shots: [shot("hook"), shot("problem", { visual: "A woman with glowing fair skin holds the cream" }), shot("product"), shot("cta")] };
+    const fixed = { title: "fixed", shots: [shot("hook"), shot("problem", { visual: "A woman with wheatish skin holds the cream" }), shot("product"), shot("cta")] };
+    const m = seq(fair, fixed);
+    const sb = await reel(m);
+    expect(m.seen).toHaveLength(2);
+    expect(m.seen[1]!.repair!.dropped[0]).toMatchObject({ shot: 2 });
+    expect(m.seen[1]!.repair!.dropped[0]!.claim).toMatch(/fair or lighter skin \("glowing fair"\)/);
+    expect(m.seen[1]!.repair!.previous[1]!.visual).toMatch(/glowing fair skin/);
+    expect(sb.title).toBe("fixed");
+  });
+
+  it("neutralises a visual and drops an on-screen text that still ask for lighter skin after the rewrite", async () => {
+    const stubborn = { title: "s", shots: [shot("hook"), shot("problem", { visual: "Close-up of fair-skinned hands", onScreenText: "Skin whitening in 7 days" }), shot("product"), shot("cta")] };
+    const sb = await reel(seq(stubborn, stubborn), { idea: "a face cream" });
+    expect(sb.shots[1]!.visual).toBe("People of different Indian skin tones, natural light, in the shop: a face cream");
+    expect(sb.shots[1]!.onScreenText).toBeUndefined();
+  });
+
+  it("never copies casting-failing wording from the owner's idea into the replacement picture", async () => {
+    const stubborn = { title: "s", shots: [shot("hook"), shot("problem", { visual: "A woman with lighter skin holds the cream" }), shot("product"), shot("cta")] };
+    const sb = await reel(seq(stubborn, stubborn), { idea: "skin whitening cream for summer" });
+    expect(sb.shots[1]!.visual).toBe("People of different Indian skin tones, natural light, in the shop: the offering in use");
+    expect(castingProblems(...sb.shots.flatMap((s) => [s.visual, s.voiceover, s.onScreenText]))).toEqual([]);
+  });
+
+  it("keeps a clean idea in the replacement picture, and keeps the hook's neutral picture clean too", async () => {
+    const stubborn = { title: "s", shots: [shot("hook"), shot("problem", { visual: "Fair-skinned hands" }), shot("product"), shot("cta")] };
+    expect((await reel(seq(stubborn, stubborn), { idea: "filter coffee" })).shots[1]!.visual).toBe("People of different Indian skin tones, natural light, in the shop: filter coffee");
+    const outside = { title: "o", shots: [shot("hook", { visual: "Outside Kaapi Katte Café" }), shot("problem"), shot("product"), shot("cta")] };
+    const sb = await reel(seq(outside, outside), { idea: "whitening cream for the face", hook: "Busy Sunday?", avoidNames: ["Kaapi Katte Café"] });
+    expect(sb.shots[0]!.visual).toBe("A close-up of the offering, served in the shop, warm natural light");
+  });
+
+  it("does not mistake clothing or décor lighter than the skin for a skin-lightening request", async () => {
+    const ok = { title: "ok", shots: [shot("hook"), shot("problem", { visual: "An Indian owner with deep brown skin wears a lighter kurta" }), shot("product"), shot("cta")] };
+    const m = seq(ok);
+    const sb = await reel(m);
+    expect(m.seen).toHaveLength(1); // no repair pass
+    expect(sb.shots[1]!.visual).toBe("An Indian owner with deep brown skin wears a lighter kurta");
+    await expect(reel(seq(clean), { hook: "Her skin wears a lighter kurta" })).resolves.toBeTruthy();
+  });
+
+  it("refuses a comparative hook too", async () => {
+    await expect(reel(seq(clean), { hook: "Get lighter skin in seven days" })).rejects.toThrow(/won't put it in a reel/);
+  });
+
+  it("drops a shot whose voice-over asks for fairness, renumbering the rest", async () => {
+    const stubborn = { title: "s", shots: [shot("hook"), shot("problem", { voiceover: "गोरापन पाइए" }), shot("product"), shot("proof"), shot("cta")] };
+    const sb = await reel(seq(stubborn, stubborn));
+    expect(sb.shots.map((s) => s.n)).toEqual([1, 2, 3, 4]);
+    expect(sb.shots.map((s) => s.beat)).toEqual(["hook", "product", "proof", "cta"]);
+  });
+
+  it("refuses a hook that itself asks for fair skin", async () => {
+    await expect(reel(seq(clean), { hook: "Get fair skin in seven days" })).rejects.toThrow(/won't put it in a reel/);
+  });
+});
+

@@ -8,6 +8,7 @@ import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
 import { DownloadStoryboard, ShotImage, useStoryboardImages } from "./StoryboardImages";
 import { RenderPanel } from "./RenderPanel";
+import { StoryboardPlayer } from "./StoryboardPlayer";
 import "../styles/storyboard.css";
 
 const BEAT: Record<StoryShot["beat"], string> = {
@@ -211,9 +212,11 @@ export function StoryboardPage() {
                     </ol>
                   ) : <p>No source-backed claims in this storyboard.</p>}
                 </details>
+                <StoryboardPlayer key={`player:${current.id}`} board={current} ready={images.status?.ready}
+                  onSelect={(n) => document.getElementById(`shot-${n}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
                 <ol className="creative-shots">
                   {[...current.shots].sort((a, b) => a.n - b.n).map((shot) => (
-                    <li key={shot.n} className="creative-shot">
+                    <li key={shot.n} id={`shot-${shot.n}`} className="creative-shot">
                       <header><h2>Shot {shot.n} <span>{BEAT[shot.beat]}</span></h2><span className="num">{shot.seconds} s</span></header>
                       <div className="creative-shot-copy">
                         <div className="creative-frame">
