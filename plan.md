@@ -606,6 +606,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Also:** 10 claim-sourcing rows run against `verifyClaim`. They found a real bug: a claim could state a price or count its own quote did not carry ("plum cake for Rs 50" backed by a quote about Rs 250 still passed, as did "500 customers, 5 stars" backed by "great store"). `verifyClaim` now drops a claim whose text has a number the quote lacks.
 - **Verified:** onboarding vitest 184 pass, creative and API storyboard/render/demo tests pass (60); `tsc --noEmit` clean.
 - **Not verified:** Agnost-hosted offline experiments, LLM judges, online evals.
+### 2026-12-09 · Scout · Readable text colours
+
+- Measured the colour tokens against WCAG AA (4.5:1). Failing: ink-3 (3.28 on paper, 2.89 on mist), ochre (3.92 on mist), forest (4.45 on mist). Darkened those three slightly; added apps/web/test/contrast.test.ts so a new token cannot regress.
+- Not changed, reported only: --t-nano (9.6px) and --t-micro (11px) are below a comfortable floor; fixing them moves layouts and needs eyes on screenshots.
 
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
