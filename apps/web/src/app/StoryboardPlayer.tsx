@@ -46,13 +46,27 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
-  useEffect(() => { setT(0); setPlaying(false); }, [board?.id]);
+  useEffect(() => { setT(0); setPlaying(false); }, [board?.id, video?.reel]);
+  // The preview's own clock runs only while there is no finished video; once there is, the video's events set `t` and `playing`.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || video) return;
     const timer = setInterval(() => setT((now) => Math.min(total, now + TICK_MS / 1000)), TICK_MS);
     return () => clearInterval(timer);
-  }, [playing, total]);
-  useEffect(() => { if (playing && t >= total) setPlaying(false); }, [playing, t, total]);
+  }, [playing, total, video]);
+  useEffect(() => { if (playing && !video && t >= total) setPlaying(false); }, [playing, t, total, video]);
+
+  /**
+   * The finished video stretches a shot to fit its voice-over, so its length differs from the plan. Without the renderer's per-shot
+   * timeline, map video time onto the script in proportion, which keeps the highlighted row on the shot being played.
+   */
+  const scale = () => {
+    const d = player.current?.duration;
+    return d && Number.isFinite(d) && total > 0 ? d / total : 1;
+  };
+  const follow = () => {
+    const v = player.current;
+    if (v) setT(Math.min(total, v.currentTime / scale()));
+  };
 
   const index = shots.length ? Math.max(0, starts.findLastIndex((start) => start <= Math.min(t, total - 0.001))) : 0;
   const shot = shots[index];
@@ -62,7 +76,7 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
 
   function jump(i: number) {
     setT(starts[i]!);
-    if (player.current) player.current.currentTime = starts[i]!;
+    if (player.current) player.current.currentTime = starts[i]! * scale();
   }
   function toggle() {
     if (!playing && t >= total) setT(0);
@@ -82,7 +96,8 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
             <div className="sbx-phone" lang={board?.language}>
               {video ? (
                 <video ref={player} className="sbx-video" controls playsInline preload="metadata" poster={video.poster} src={video.reel}
-                  aria-label="Your finished reel" />
+                  aria-label="Your finished reel" onTimeUpdate={follow} onSeeked={follow} onLoadedMetadata={follow}
+                  onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
               ) : shot ? (
                 <>
                   {stills[shot.n]

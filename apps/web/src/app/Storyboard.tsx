@@ -142,7 +142,8 @@ export function StoryboardPage() {
   );
 
   // The path from research to a video. Research is done by the time this page has a view; each later step opens when the one before it is done.
-  const imagesReady = !!images.status?.available && images.missing.length === 0;
+  // Saved pictures count even if this server can no longer make new ones (`available` is about generating, not about what is saved).
+  const imagesReady = !!images.status && images.missing.length === 0;
   const job = render.job;
   const steps: PathStep[] = [
     { key: "research", label: "Research", state: "done", href: workflowHref("/app", research) },
@@ -156,8 +157,28 @@ export function StoryboardPage() {
   function nextStep(): { title: string; body?: ReactNode; action?: ReactNode } | null {
     if (!current) return null;
     const total = current.shots.length;
+    // A video that is made, or being made, comes first: sharing and progress need neither picture nor render tools to be set up now.
+    if (job?.status === "done") {
+      if (!render.finished) return { title: "Loading your video…" };
+      const length = job.durationSeconds ? `${job.durationSeconds.toFixed(0)} s, vertical 9:16.` : "Vertical 9:16.";
+      return render.shareUrl ? {
+        title: "Your reel is ready",
+        body: `${length} The share link works for 7 days on WhatsApp, Instagram, X and Telegram.`,
+        action: (
+          <>
+            <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} />
+            <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
+          </>
+        ),
+      } : {
+        title: "Your reel is ready",
+        body: length,
+        action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4">Download video</a>,
+      };
+    }
+    if (job && render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state?.motion)} /> };
     if (!images.status) return { title: "Checking your pictures…" };
-    if (!images.status.available) return {
+    if (!imagesReady && !images.status.available) return {
       title: "Pictures aren’t set up here",
       body: "This server can’t make stills yet, so the video stays closed. Download the storyboard to shoot it yourself.",
     };
@@ -188,27 +209,10 @@ export function StoryboardPage() {
         : "Each picture holds while the voice-over plays, with captions. It takes about a minute.",
       action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Make the video"}</button>,
     };
-    if (render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state.motion)} /> };
-    if (job.status === "failed") return {
+    return {
       title: "The video didn’t finish",
       body: <span className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</span>,
       action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Try again"}</button>,
-    };
-    if (!render.finished) return { title: "Loading your video…" };
-    const length = job.durationSeconds ? `${job.durationSeconds.toFixed(0)} s, vertical 9:16.` : "Vertical 9:16.";
-    return render.shareUrl ? {
-      title: "Your reel is ready",
-      body: `${length} The share link works for 7 days on WhatsApp, Instagram, X and Telegram.`,
-      action: (
-        <>
-          <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} />
-          <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
-        </>
-      ),
-    } : {
-      title: "Your reel is ready",
-      body: length,
-      action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4">Download video</a>,
     };
   }
   const next = nextStep();
