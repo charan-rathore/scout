@@ -47,7 +47,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return value as T;
 }
 
+export type PasswordResult = { status: "signed-in"; returnTo: string } | { status: "confirm" };
+
 export const accountsApi = {
+  /** Email and password: signs in or creates the account. The server sets the session cookie; "confirm" means check your email first. */
+  password: (input: { mode: "signin" | "signup"; email: string; password: string; returnTo: string }) => request<PasswordResult>("password", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }),
   session: (signal: AbortSignal) => request<AccountSession>("session", { signal }),
   logout: () => request<void>("logout", { method: "POST" }),
   create: (input: {

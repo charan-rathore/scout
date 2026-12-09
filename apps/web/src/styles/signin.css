@@ -1,0 +1,31 @@
+/* Email and password under the Google button on the sign-in screen. Google is the one primary action; this is the quiet way in. */
+.signin-email {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+.signin-email .creative-field,
+.signin-email .creative-error {
+  width: 100%;
+  text-align: start;
+}
+.signin-email .signin-or {
+  margin: 0 0 4px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.signin-email .signin-note {
+  font-size: var(--t-sm);
+}
+.signin-email .signin-switch {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  cursor: pointer;
+}

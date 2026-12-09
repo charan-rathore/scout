@@ -225,7 +225,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
+    "/v1/auth/google", "/v1/auth/password", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
     // the Scout feed (FEED-02): read-only, and only what an owner posted. Every route here is GET; the owner's own are under /v1/business/.
     "/v1/feed", "/v1/feed/:postId/video", "/v1/feed/:postId/poster", "/v1/businesses/:handle", "/v1/businesses/:handle/logo"]);
   app.addHook("onRequest", async (req, reply) => {
