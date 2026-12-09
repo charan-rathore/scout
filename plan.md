@@ -233,6 +233,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | FLOW-01 | P1 | Owner dictation through the Wispr Flow API: warm up when the app opens, client token, `dictionary_context` = shop items + customer names, `conversation` = the open thread; falls back to Sarvam STT, then the browser | | DIR-01 | todo | Only with a Flow API key by 9 Dec; "Kamla ji ko wahi bhej do" transcribed and resolved in 5 of 5 tries (deep research §7.1) |
 | PERF-01 | P0 | Enforce shared 10-second provider deadline for shop lookup; retryable timeout, no failed cache | ChatGPT | ENTRY-01 | done (PR #165) | Cancellation test and full CI; live p95 target under 3 seconds, unmeasured. See docs/lookup-latency.md. |
 | ENTRY-01 | P0 | Center public shop search; voice-first signed-in owner entry, confirm Maps match, reuse consented Bolna interview | ChatGPT | STREET-01 | done | Merged #162; CI passed; needs mobile/desktop screenshots, real mic and live Maps/Bolna test. See docs/voice-first-finale.md. |
+| ENTRY-02 | P1 | Remove the signed-out lookup form, trial sentence and voice sign-in link from the landing hero | Codex | ENTRY-01 | review | Replay browser smoke confirms the hero copy and removal of the controls at 1440 and 390 px. |
 | PRICE-01 | P0 | Price card: owner speaks 3 prices → WhatsApp card for opted-in regulars with "price checked today", credit and exchange lines; never compares against an app price the owner didn't check | | WA-02 | done (merged #163; manual WhatsApp handoff, no live send; CI passed) | Card renders in Hindi and English; refuses a comparison with no owner-checked price (deep research §6 B) |
 | KIRANA-01 | P0 (needs owner OK) | `kirana` vertical + "aaj kya aaya" voice list (what came in, price, until when) feeding the weekly move; picks people + message (asked for it, overdue regulars), not only a reel hook | | MOVE-02 | todo | "Paneer aa gaya, 420 kilo" becomes a list item and a pick of everyone who asked for paneer in the last 14 days (codebase-competition doc §6) |
 | MEAS-01 | P0 | Optional source-coded campaign on existing offer; anonymous inquiry and fulfilled-order record, first/last/linear revenue credit | ChatGPT | PRICE-01 | done (PR #174) | Session-only manual evidence; no automated WA dependency; deterministic tests and CI; live pilot pending. See docs/measurement.md. |
@@ -580,6 +581,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-09 · Codex · Landing hero cleanup (ENTRY-02)
+
+- Removed the trial sentence, the public lookup field and its Ask Scout button, and the “Prefer to talk?” link from the landing page. The hero leads into the illustrated demo.
+- Verified the production build with the Chromium replay smoke at 1440 and 390 px with reduced motion. Reviewed both landing screenshots. Type checking and all 166 web tests passed.
 
 ### 2026-12-09 · Claude (Sonnet 5.5) · Sign in with an email and password, next to Google
 - **Why:** Google was the only way in. People without a Google account, or who prefer not to use it, could not create a Scout account.

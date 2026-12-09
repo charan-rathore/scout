@@ -68,6 +68,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 | 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](local-benchmark.md). |
 | 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](measurement.md). |
+| 2026-12-09 | Owner | **Remove the signed-out shop lookup form from the landing hero**, along with the trial sentence and voice sign-in link. Updates the public lookup portion of the 8 Dec entry decision. | The landing hero introduces Scout and leads into the illustrated demo. |
 
 ## 2. The problem, sharpened
 

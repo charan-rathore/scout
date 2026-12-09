@@ -38,7 +38,7 @@
   color: color-mix(in srgb, var(--ink) 56%, var(--paper));
 }
 
-/* ---- one hero: the lookup is the headline and the action; the demo sits right under it on a colour panel
+/* ---- one hero: the demo sits under the headline on a colour panel
    (the Set register: paper props on rani) and the proof points close the block */
 .landing .hero-badge {
   display: flex;
