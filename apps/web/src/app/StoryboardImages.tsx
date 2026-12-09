@@ -3,6 +3,7 @@ import { play } from "../lib/sound";
 import type { Storyboard, StoryShot } from "@scout/contracts";
 import { api } from "../lib/api";
 import { download, zip } from "../lib/zip";
+import { StepMark } from "./RenderPanel";
 
 export function useStoryboardImages(board: Storyboard | null) {
   const id = board?.investigationId;
@@ -130,9 +131,31 @@ export function DownloadStoryboard({ board, ready }: { board: Storyboard; ready?
     }
   }
   return (
-    <div>
-      <button className="btn btn-quiet" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Packing storyboard…" : "Download storyboard"}</button>
+    <div className="sb-download">
+      <button className="text-link" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Packing storyboard…" : "Download storyboard"}</button>
       {!!error && <p className="creative-error" role="alert">{error}</p>}
     </div>
+  );
+}
+
+/** The first step of the path to a video: a still for every shot. The button is here only while this is the step to do. */
+export function ImagesStep({ board, images }: { board: Storyboard; images: ReturnType<typeof useStoryboardImages> }) {
+  const { status, batch } = images;
+  const total = board.shots.length;
+  const done = !!status?.available && status.ready.length >= total;
+  const now = !!status?.available && !done;
+  return (
+    <li className={`sb-step ${done ? "is-done" : now ? "is-now" : "is-locked"}`}>
+      <h3><StepMark state={done ? "done" : now ? "now" : "locked"} />Images</h3>
+      {!status && <p role="status">Checking which images are ready…</p>}
+      {status && !status.available && <p>Image generation isn’t set up on this server yet.</p>}
+      {status?.available && <p role="status">{done ? `All ${total} images are ready.` : `${status.ready.length} of ${total} images ready.`}</p>}
+      {now && (
+        <button className="btn btn-primary" type="button" disabled={batch?.busy} onClick={() => void images.generateMissing()}>
+          {batch?.busy ? "Generating images…" : status.ready.length ? "Generate remaining images" : "Generate storyboard images"}
+        </button>
+      )}
+      {batch?.error && <p className="creative-error" role="alert">{batch.error}</p>}
+    </li>
   );
 }

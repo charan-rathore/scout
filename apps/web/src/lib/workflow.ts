@@ -11,6 +11,29 @@ export function readResearchLocation(params = new URLSearchParams(location.searc
   if (id && id.length <= 80) return { id, revision: Number.isSafeInteger(revision) && revision > 0 ? revision : undefined };
 }
 
+const LAST_RESEARCH = "scout:last-research";
+
+/** Keep the research the owner last had open for this tab, so the Storyboard step stays reachable from Business calls and the profile. */
+export function rememberResearch(research: ResearchLocation | undefined) {
+  if (!research) return;
+  try {
+    sessionStorage.setItem(LAST_RESEARCH, JSON.stringify(research));
+  } catch {
+    /* private mode: the step just stays locked until they open research again */
+  }
+}
+
+export function lastResearch(): ResearchLocation | undefined {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(LAST_RESEARCH) ?? "null") as Partial<ResearchLocation> | null;
+    if (raw && typeof raw.id === "string" && raw.id.length > 0 && raw.id.length <= 80) {
+      return { id: raw.id, revision: Number.isSafeInteger(raw.revision) && raw.revision! > 0 ? raw.revision : undefined };
+    }
+  } catch {
+    /* unreadable: treat as none */
+  }
+}
+
 export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", research?: ResearchLocation) {
   if (!research) return path;
   const query = new URLSearchParams({ investigation: research.id });

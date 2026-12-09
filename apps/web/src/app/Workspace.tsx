@@ -26,7 +26,8 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
-import { readResearchLocation, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { readResearchLocation, rememberResearch, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { LockIcon } from "./LockIcon";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -260,6 +261,8 @@ export function Workspace() {
   const research = view
     ? { id: view.investigation.id, revision: view.revision.number }
     : undefined;
+  // the Storyboard step stays reachable from the other pages
+  useEffect(() => rememberResearch(research), [research?.id, research?.revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = view?.run?.status === "running";
   // Results landing is the moment the landing page celebrates: a chime and the receipt printer, once per run.
   useCue(view?.run?.status, { completed: ["done", "print"], partial: ["done", "print"], failed: "land" }, view?.run?.id);
@@ -775,10 +778,14 @@ export function Workspace() {
               <i aria-hidden>☎</i> Business calls
             </a>
             {!inDemo() && <a href="/app/offer"><i aria-hidden>₹</i> Price & stock offer</a>}
-            {(research ?? entry) && (
+            {(research ?? entry) ? (
               <a href={workflowHref("/app/storyboard", (research ?? entry)!)}>
                 <i aria-hidden>▦</i> Storyboard
               </a>
+            ) : (
+              <span className="rail-nav-locked" aria-disabled="true" title="Opens after you run research">
+                <i aria-hidden><LockIcon /></i> Storyboard<span className="sr-only"> (locked: run research first)</span>
+              </span>
             )}
           </nav>
           <button

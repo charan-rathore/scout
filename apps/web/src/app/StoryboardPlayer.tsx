@@ -63,6 +63,21 @@ export function StoryboardPlayer({ board, ready, onSelect }: { board: Storyboard
   const into = Math.min(1, Math.max(0, (t - starts[index]!) / shot.seconds));
   const flagged = (n: number) => report.checks.some((c) => c.level === "warn" && c.shots?.includes(n));
 
+  const notes = report.checks.filter((c) => c.level === "warn");
+  const passed = report.checks.filter((c) => c.level === "pass");
+  const checkRow = (c: (typeof report.checks)[number]) => (
+    <li key={c.id} className={c.level === "pass" ? "is-pass" : "is-warn"}>
+      <span aria-hidden>{c.level === "pass" ? "✓" : "!"}</span>
+      <span className="sr-only">{c.level === "pass" ? "Passes: " : "Check: "}</span>
+      <span>{c.text}</span>
+      {c.level === "warn" && c.shots?.[0] !== undefined && (
+        <button className="text-link" type="button" onClick={() => jump(Math.max(0, shots.findIndex((s) => s.n === c.shots![0])))}>
+          Show shot {c.shots[0]}
+        </button>
+      )}
+    </li>
+  );
+
   function jump(i: number) {
     setT(starts[i]!);
     onSelect?.(shots[i]!.n);
@@ -111,20 +126,18 @@ export function StoryboardPlayer({ board, ready, onSelect }: { board: Storyboard
           ))}
         </ol>
 
-        <ul className="sb-checks" aria-label="Script checks">
-          {report.checks.map((c) => (
-            <li key={c.id} className={c.level === "pass" ? "is-pass" : "is-warn"}>
-              <span aria-hidden>{c.level === "pass" ? "✓" : "!"}</span>
-              <span className="sr-only">{c.level === "pass" ? "Passes: " : "Check: "}</span>
-              <span>{c.text}</span>
-              {c.level === "warn" && c.shots?.[0] !== undefined && (
-                <button className="text-link" type="button" onClick={() => jump(Math.max(0, shots.findIndex((s) => s.n === c.shots![0])))}>
-                  Show shot {c.shots[0]}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        {notes.length > 0 && (
+          <div className="sb-notes">
+            <h3>{notes.length} {notes.length === 1 ? "note" : "notes"} on the script</h3>
+            <ul className="sb-checks" aria-label="Script notes">{notes.map(checkRow)}</ul>
+          </div>
+        )}
+        {passed.length > 0 && (
+          <details className="sb-passed">
+            <summary>{passed.length} {passed.length === 1 ? "check" : "checks"} passed</summary>
+            <ul className="sb-checks" aria-label="Script checks that passed">{passed.map(checkRow)}</ul>
+          </details>
+        )}
         <p className="sb-note">Preview with captions only. Pace is checked at about {TARGET_WPS} words a second.</p>
       </div>
     </section>
