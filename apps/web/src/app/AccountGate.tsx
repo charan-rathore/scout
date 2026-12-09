@@ -372,7 +372,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
     </details>
     : <div className="account-header-action">{error && <p role="alert">{error}</p>}{signOut}</div>;
 
-  if (!workspace && !managing && !role && (!session.accountType || session.accountType === "business")) {
+  // A new account has not said how it will use Scout, so that is the first question. The voice shop lookup is for an
+  // account that already chose "business" and has no workspace yet; it never replaces the role question.
+  if (!workspace && !managing && !role && session.accountType === "business") {
     return <VoiceWelcome controls={controls} onCreate={async (input, requestId) => {
       const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
       remember(projectId);

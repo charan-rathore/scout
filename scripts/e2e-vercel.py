@@ -52,12 +52,26 @@ with sync_playwright() as playwright:
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")
         page.close()
-    # Signed-in first-time owner, synthetic live lookup: no real account or provider.
+    # Signed-in first-time account that has not said how it will use Scout: the role question comes first, and
+    # "My own business" opens the setup for its own shop.
+    for width, height in [(1440, 900), (390, 844)]:
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+        page.route("**/v1/auth/session", lambda route: route.fulfill(json={
+            "enabled": True, "signedIn": True, "accountType": None, "agencyName": None, "workspaces": []
+        }))
+        page.goto(f"{base_url}/app")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("How will you use Scout?")
+        page.screenshot(path=screenshots / f"role-choice-{width}.png")
+        page.get_by_role("listitem").filter(has_text="My own business").click()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Set up your business")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.close()
+    # Signed-in owner who chose "business" and has no workspace yet, synthetic live lookup: no real account or provider.
     for width, height in [(1440, 900), (390, 844)]:
         page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
         calls = []
         page.route("**/v1/auth/session", lambda route: route.fulfill(json={
-            "enabled": True, "signedIn": True, "accountType": None, "agencyName": None, "workspaces": []
+            "enabled": True, "signedIn": True, "accountType": "business", "agencyName": None, "workspaces": []
         }))
         def lookup(route):
             calls.append(route.request.post_data_json["query"])
