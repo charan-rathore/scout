@@ -284,7 +284,11 @@ export function BusinessProfilePage() {
         <>
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
-            <h2 id="profile-details">Business details</h2>
+            {/* the way to change the details sits with the details, not at the bottom of the page */}
+            <div className="bp-section-head">
+              <h2 id="profile-details">Business details</h2>
+              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
+            </div>
             {editing ? (
               <form onSubmit={confirmProfile}>
                 <fieldset className="creative-edit" disabled={busy}>
@@ -318,14 +322,12 @@ export function BusinessProfilePage() {
                   {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
                   {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
                 </dl>
+                {(website || maps) && <p className="bp-sources">
+                  Read from {website && <a href={website} target="_blank" rel="noreferrer">the business website</a>}
+                  {website && maps && " and "}
+                  {maps && <a href={maps} target="_blank" rel="noreferrer">the Google Maps listing</a>}
+                </p>}
                 <MarketChoice profile={profile} onSaved={setProfile} />
-                <div className="creative-actions">
-                  <button className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>
-                </div>
-                {(website || maps) && <div className="creative-links">
-                  {website && <a href={website} target="_blank" rel="noreferrer">Business website</a>}
-                  {maps && <a href={maps} target="_blank" rel="noreferrer">Google Maps listing</a>}
-                </div>}
                 {contacts && <section aria-labelledby="website-contacts-heading">
                   <h3 id="website-contacts-heading">Public website contacts</h3>
                   <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>

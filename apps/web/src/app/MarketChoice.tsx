@@ -41,6 +41,7 @@ export function MarketChoice({ profile, onSaved, callsLink = true }: { profile: 
   }
 
   return (
+    <>
     <section className="market" aria-labelledby="market-heading">
       <h3 id="market-heading">Who buys from you?</h3>
       <fieldset className="market-options" disabled={busy}>
@@ -60,8 +61,14 @@ export function MarketChoice({ profile, onSaved, callsLink = true }: { profile: 
         </div>
       )}
       {confirmed && <p className="market-why">Saved as your answer.</p>}
-      {callsLink && <a className="text-link" href="/app/outreach">Find business customers</a>}
       {error && <p className="creative-error" role="alert">{error}</p>}
     </section>
+    {/* Business calls are offered whichever answer was picked; the search itself opens once the answer is other businesses or both. */}
+    {callsLink && <section className="market-calls" aria-labelledby="market-calls-heading">
+      <h3 id="market-calls-heading">Business calls</h3>
+      <p>Scout finds cafés, shops and offices near you, writes what to say in English or Hinglish, and phones them once you approve it.</p>
+      <a className="text-link" href="/app/outreach">Find businesses to call <span aria-hidden="true">→</span></a>
+    </section>}
+    </>
   );
 }
