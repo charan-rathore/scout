@@ -648,6 +648,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** `moveStreet` unit tests; driven in the replay app (shop built from a website link): suggestion fills the box, Ctrl+Enter shows the card, focus moves to it, Make this reel points at the storyboard, Close removes it, no console errors, no overflow at 1440 px and 390 px. `taste-lint` 0 findings; `css-audit` equal to `main`.
 - **Not verified:** the signed-in hosted flow and live Treg research (replay only). In replay, a profile built from a Maps link carries a synthetic Maps URL the street lookup cannot read ("Could not read the place's name"), so replay needs a profile from a website link to ask the move; live Maps URLs are not affected.
 - **Next:** decide whether the move should also open the workspace by default after onboarding, and whether the card should sit in a side panel instead of above the prompt.
+### 2026-12-09 · Scout · Single-Space voice key
+
+- Stacked on #182: Space now starts and stops the mic with one press, with the same field/button/link/dialog/modifier/repeat/IME guard. Double-Space stays as a setting ("Double-Space to talk").
+- Listener moved to the window so it works when nothing is focused; page scroll is only taken when the key actually fires.
+- Wispr Flow dictates on its own hold key (fn), not Space, so they do not collide; its typed text lands in a field, which the guard ignores.
+
 ### 2026-12-08 · Codex · Workspace double-Space activation
 
 - Added a scoped keyboard handler to the research workspace that invokes its existing microphone control after two Space presses within 350 ms.

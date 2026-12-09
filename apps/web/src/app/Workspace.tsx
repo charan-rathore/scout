@@ -3,7 +3,7 @@ import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
-import { createDoubleSpaceShortcut } from "../lib/double-space";
+import { createSpaceShortcut, type SpaceMode } from "../lib/space-shortcut";
 import {
   TASK_LABEL,
   type EvidenceView,
@@ -547,15 +547,24 @@ export function Workspace() {
     convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
-  const doubleSpace = useRef(createDoubleSpaceShortcut());
-  const onInteractionKey = (event: React.KeyboardEvent<HTMLElement>) => {
+  const [spaceMode, setSpaceMode] = useState<SpaceMode>(() => pref<SpaceMode>("scout.spaceKey", "single", (v): v is SpaceMode => v === "single" || v === "double"));
+  const spaceModeRef = useRef(spaceMode);
+  spaceModeRef.current = spaceMode;
+  const spaceKey = useRef(createSpaceShortcut(() => spaceModeRef.current));
+  const onSpace = (event: KeyboardEvent) => {
     const blocked = document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
-    if (doubleSpace.current(event.nativeEvent, performance.now(), blocked) &&
-        micOk && !busy && !(useServer && recorder.transcribing)) {
+    if (spaceKey.current(event, performance.now(), blocked) && micOk && !busy && !(useServer && recorder.transcribing)) {
       event.preventDefault();
       toggleMic();
     }
   };
+  const onSpaceRef = useRef(onSpace);
+  onSpaceRef.current = onSpace;
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onSpaceRef.current(e);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
 
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
@@ -765,6 +774,18 @@ export function Workspace() {
           </button>
         ))}
       </div>
+      <label className="chk" title="Space starts and stops the mic when you are not typing in a field. Turn this on to need two quick presses instead.">
+        <input
+          type="checkbox"
+          checked={spaceMode === "double"}
+          onChange={(e) => {
+            const m: SpaceMode = e.target.checked ? "double" : "single";
+            setSpaceMode(m);
+            savePref("scout.spaceKey", m);
+          }}
+        />
+        Double-Space to talk
+      </label>
       <label className="chk">
         <input
           type="checkbox"
@@ -935,7 +956,7 @@ export function Workspace() {
           )}
         </aside>
 
-        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1} onKeyDown={onInteractionKey}>
+        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main">
           <div className="desk-scroll">
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
