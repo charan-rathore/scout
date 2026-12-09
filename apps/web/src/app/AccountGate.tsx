@@ -3,7 +3,7 @@ import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
-import { PasswordSignIn } from "./PasswordSignIn";
+import { PasswordSignIn, type PasswordMode } from "./PasswordSignIn";
 import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
@@ -44,7 +44,7 @@ function AccountScreen({ title, lede, controls, back, variant, aside, children }
 }) {
   const panel = <section className="account-panel" aria-labelledby="account-heading">
     {back && <a className="account-back" href={back}><span aria-hidden="true">←</span> Choose a different role</a>}
-    <h1 id="account-heading">{title}</h1>
+    <h1 id="account-heading" aria-live={variant === "signin" ? "polite" : undefined}>{title}</h1>
     {lede && <p className="account-lede">{lede}</p>}
     {children}
   </section>;
@@ -244,6 +244,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
 }
 
 export function AccountGate({ children }: { children: ReactNode }) {
+  const [passwordMode, setPasswordMode] = useState<PasswordMode>("signin");
   const [session, setSession] = useState<AccountSession>();
   const [workspace, setWorkspace] = useState<WorkspaceSummary>();
   const [error, setError] = useState("");
@@ -328,8 +329,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
     </div></AccountScreen>;
   }
   if (!session.signedIn) {
+    const signUp = passwordMode === "signup";
     const returnTo = new URL(location.href);
-    const failed = returnTo.searchParams.get("signin") === "failed";
+    const signInStatus = returnTo.searchParams.get("signin");
     returnTo.searchParams.delete("signin");
     const login = `/v1/auth/google?${new URLSearchParams({ returnTo: returnTo.pathname + returnTo.search })}`;
     if (session.demo && workspace && inDemo() && !signIn) {
@@ -339,11 +341,15 @@ export function AccountGate({ children }: { children: ReactNode }) {
       </div>;
       return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
     }
-    return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
-      <p>Continue with Google, or use your email, to create an account or open your workspace.</p>
-      {failed && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
+    return <AccountScreen title={signUp ? "Create your Scout account" : "Sign in to Scout"} variant="signin"><div className="account-signin">
+      <p>{signUp ? "Get started with Google or your email." : "Open your workspace with Google or your email."}</p>
+      {signInStatus === "failed" && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
+      {!signUp && signInStatus === "email-confirmation" && (
+        <p className="signin-note" role="status">If you confirmed your email, sign in with your password. Otherwise, open the confirmation link in the browser you used to sign up.</p>
+      )}
       <a className="btn btn-primary" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
-      <PasswordSignIn returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
+      <PasswordSignIn mode={passwordMode} onModeChange={setPasswordMode}
+        returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
       {session.demo && <>
         <p className="demo-or">or look around first</p>
         <a className="btn btn-quiet" href="/app" onClick={() => setDemo(true)}>See a demo workspace</a>

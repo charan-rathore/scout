@@ -29,11 +29,16 @@ const AccountGate = lazy(() => import("./app/AccountGate").then((m) => ({ defaul
 const path = location.pathname.replace(/\/$/, "") || "/";
 const isApp = path.startsWith("/app");
 installFeel({ ticks: isApp });
-// The calling screen lives at /app/outreach. /outreach is the short address people type.
-if (path === "/outreach") location.replace(`/app/outreach${location.search}${location.hash}`);
+const authFragment = new URLSearchParams(location.hash.slice(1));
+const legacyEmailReturn = (path === "/" || path === "/app" || path === "/app/sign-in") &&
+  (authFragment.has("access_token") || authFragment.get("error_code") === "otp_expired");
 const AppPage = path === "/app/offer" ? Offer : path === "/app/profile" || path === "/app/onboarding" ? Profile : path === "/app/storyboard" ? Storyboard : path === "/app/outreach" ? Outreach : Workspace;
 
-if (path !== "/outreach") {
+if (legacyEmailReturn) {
+  location.replace("/app/sign-in?signin=email-confirmation");
+} else if (path === "/outreach") {
+  location.replace(`/app/outreach${location.search}${location.hash}`);
+} else {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {isApp ? (

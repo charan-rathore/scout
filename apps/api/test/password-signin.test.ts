@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { Rewind, SqlStore, pgliteClient } from "@scout/rewind";
@@ -14,9 +14,11 @@ const fixture = (path: string) => JSON.parse(readFileSync(new URL(`../../../pack
 const origin = "https://scout.local.test";
 const config = { origin, supabaseUrl: "https://example.supabase.co", publishableKey: "test-key" };
 
-/** The parts of Supabase Auth that email and password use: sign-up, password grant, and "who is this token". */
+/** Supabase stand-in for password sign-in and the one-time confirmation code exchange. */
 function mockSupabase({ confirmation = false } = {}) {
   const accounts = new Map<string, { id: string; password: string; confirmed: boolean }>();
+  const confirmationLinks = new Map<string, { redirectTo: string | null; challenge: string }>();
+  const codes = new Map<string, { userId: string; challenge: string }>();
   const tokens = new Map<string, string>();
   const calls: string[] = [];
   let down = false;
@@ -29,17 +31,31 @@ function mockSupabase({ confirmation = false } = {}) {
     expect(new Headers(options?.headers).get("apikey")).toBe(config.publishableKey);
     calls.push(target.pathname);
     if (target.pathname === "/auth/v1/signup") {
-      const { email, password } = JSON.parse(String(options?.body));
+      const { email, password, code_challenge } = JSON.parse(String(options?.body));
       if (password === "password") return Response.json({ error_code: "weak_password", msg: "Password is known to be weak" }, { status: 422 });
       const known = accounts.get(email);
       if (!known) accounts.set(email, { id: randomUUID(), password, confirmed: !confirmation });
       const account = accounts.get(email)!;
-      if (!account.confirmed) return Response.json({ id: account.id, email });
+      if (!account.confirmed) {
+        confirmationLinks.set(email, { redirectTo: target.searchParams.get("redirect_to"), challenge: code_challenge });
+        return Response.json({ id: account.id, email });
+      }
       const token = randomUUID();
       tokens.set(token, account.id);
       return Response.json({ access_token: token, user: { id: account.id } });
     }
     if (target.pathname === "/auth/v1/token") {
+      if (target.searchParams.get("grant_type") === "pkce") {
+        const { auth_code, code_verifier } = JSON.parse(String(options?.body));
+        const code = codes.get(auth_code);
+        if (!code || createHash("sha256").update(code_verifier).digest("base64url") !== code.challenge) {
+          return new Response(null, { status: 400 });
+        }
+        codes.delete(auth_code);
+        const token = randomUUID();
+        tokens.set(token, code.userId);
+        return Response.json({ access_token: token });
+      }
       expect(target.searchParams.get("grant_type")).toBe("password");
       const { email, password } = JSON.parse(String(options?.body));
       const account = accounts.get(email);
@@ -53,7 +69,16 @@ function mockSupabase({ confirmation = false } = {}) {
     const id = tokens.get(new Headers(options?.headers).get("authorization")?.slice(7) ?? "");
     return id ? Response.json({ id, is_anonymous: false }) : new Response(null, { status: 401 });
   };
-  return { accounts, calls, send, confirm: (email: string) => { accounts.get(email)!.confirmed = true; }, setDown: (value: boolean) => { down = value; },
+  return { accounts, calls, send, confirm: (email: string) => {
+    const account = accounts.get(email)!;
+    const { redirectTo, challenge } = confirmationLinks.get(email)!;
+    account.confirmed = true;
+    const code = randomUUID();
+    codes.set(code, { userId: account.id, challenge });
+    const callback = new URL(redirectTo ?? origin);
+    callback.searchParams.set("code", code);
+    return callback;
+  }, setDown: (value: boolean) => { down = value; },
     /** Supabase answers this path with an HTTP error (not a thrown network error), as it does during an outage. */
     failWith: (path: string, status: number) => { outage = { path, status }; } };
 }
@@ -119,18 +144,37 @@ describe("email and password sign-in", () => {
     });
   });
 
-  it("asks for email confirmation when Supabase requires it, and signs in only after it", async () => {
+  it("turns a confirmation link into a Scout session in the browser that signed up", async () => {
     await withApp(async (app, supabase) => {
-      const created = await post(app, { mode: "signup", email: "new@example.com", password: "needs-confirming-1" });
+      const returnTo = "/app/storyboard?x=1";
+      const created = await post(app, { mode: "signup", email: "new@example.com", password: "needs-confirming-1", returnTo });
       expect(created.statusCode).toBe(202);
       expect(created.json()).toEqual({ status: "confirm" });
-      expect(created.headers["set-cookie"]).toBeUndefined();
+      const verifierCookie = cookieOf(created);
+      expect(verifierCookie).toMatch(/^__Host-scout-email-pkce=/);
+      expect(created.headers["set-cookie"]).toContain("HttpOnly");
+      expect(await signedIn(app, verifierCookie)).toBe(false);
 
       const early = await post(app, { mode: "signin", email: "new@example.com", password: "needs-confirming-1" });
       expect(early.statusCode).toBe(401);
       expect(early.json().error.message).toMatch(/confirm your email/i);
 
-      supabase.confirm("new@example.com");
+      const callback = supabase.confirm("new@example.com");
+      expect(callback.pathname).toBe("/v1/auth/callback");
+      const url = callback.pathname + callback.search;
+      const unbound = await app.inject({ url });
+      expect(unbound.headers.location).toBe(`${origin}/app/sign-in?signin=email-confirmation`);
+      expect(String(unbound.headers["set-cookie"])).not.toContain("scout-session");
+
+      const finished = await app.inject({ url, headers: { cookie: verifierCookie } });
+      expect(finished.headers.location).toBe(origin + returnTo);
+      const cookies = finished.headers["set-cookie"] as string[];
+      expect(cookies.find((value) => value.startsWith("__Host-scout-email-pkce="))).toContain("Max-Age=0");
+      const sessionCookie = cookies.find((value) => value.startsWith("__Host-scout-session="))!.split(";")[0]!;
+      expect(await signedIn(app, sessionCookie)).toBe(true);
+      const repeated = await app.inject({ url, headers: { cookie: verifierCookie } });
+      expect(repeated.headers["set-cookie"]).not.toContainEqual(expect.stringContaining("scout-session"));
+
       const later = await post(app, { mode: "signin", email: "new@example.com", password: "needs-confirming-1" });
       expect(later.statusCode).toBe(200);
       expect(await signedIn(app, cookieOf(later))).toBe(true);

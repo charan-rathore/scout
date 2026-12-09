@@ -300,6 +300,8 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
 | STORE-01 | P1 | Private media storage (Cloudflare R2, bucket `scout-media`) for images, audio, reels, thumbnails | Claude | JOBS-01 (stills slice needs no job runner) | doing | **Stills done** (merged in #58, #59): new stills go to R2, older Postgres stills move on first read, `/v1/health` reports `media`. Audio, reels and thumbnails follow. AC: generated media outlives the provider's expiring URLs |
 | AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | done | Merged in #57. Verified with mocked OAuth and replay. Google provider setup and cutover are in [the accounts runbook](docs/accounts.md). |
+| AUTH-02 | P0 | Complete Scout sign-in after Supabase email confirmation and route older links to password sign-in | Codex | AUTH-01 | review | API tests cover browser-bound confirmation, session creation and code replay. Chromium replay verifies the older-link redirect. |
+| AUTH-03 | P1 | Distinguish the email sign-in and account creation screens | Codex | AUTH-01 | review | Chromium replay verifies the headings, email form, and switch at 1440 and 390 px. |
 | ONB-04 | **P0** | Two-path onboarding after Google sign-in: a marketer starts with nothing to fill in and goes straight to ad inspiration (the brand is asked for when they write a storyboard); a business gives a website or Google Maps link first | Claude | AUTH-01 | done | Verified with simulated Google sign-in, desktop and mobile. See `docs/accounts.md`. Phone interview is PHONE-02 |
 | ONB-05 | **P0** | Connect Google sign-in, role-specific setup, website and Bolna profile, voice research, and business-grounded video | Codex | ONB-04, PHONE-02, STORY-01, VIDEO-01 | done | Merged in #73. Simulated Google sign-in, role pages, business setup, saved interview, research revision and storyboard image/approval path checked in the browser. Production OAuth and live provider validation pending. |
 | CAP-01 | **P0** | Capture by dropping a screenshot or pasting an ad link, read with a vision model | | | todo | AC: a real ad, not the pinned sample |
@@ -581,6 +583,16 @@ Check each host's current free tier before choosing; record the choice in docs/d
 ---
 
 ## 16. Run log
+
+### 2026-12-10 · Codex · Distinguish sign-in from account creation (AUTH-03)
+
+- Sign-in and account creation now have their own page titles and form labels. The mode switch appears before the email fields. Switching modes keeps the email and clears the password.
+- Reviewed both modes in Chromium at 1440 and 390 px with reduced motion. The replay browser smoke, type checking, production build, design lint, and 173 web and password-auth tests passed.
+
+### 2026-12-10 · Codex · Finish sign-in after confirming email (AUTH-02)
+
+- Scout's sign-up requests send Supabase a browser-bound PKCE challenge and Scout's callback URL. The callback exchanges the one-time code, verifies the Supabase identity, starts a Scout session, and restores the intended app page. Older links with a token fragment lead to password sign-in with a clean URL.
+- The confirmation test first failed on the missing verifier cookie, then passed with the fix. All 926 tests passed in `pnpm check`. The Chromium replay smoke and sign-in screenshots passed at 1440 and 390 px. The code exchange used a Supabase stand-in. Live email delivery and redemption remain unverified.
 
 ### 2026-12-09 · Codex · Landing hero cleanup (ENTRY-02)
 
