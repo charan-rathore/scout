@@ -1,0 +1,7 @@
+{"id":"pb-01","shop":"Annapurna Bakery","peers":[],"expect":{"reviewMedian":null,"ratingMedian":null},"why":"no peers: say no data"}
+{"id":"pb-02","shop":"Sharma Sweets","peers":[{"value":4.5,"count":120},{"value":4.2,"count":80}],"expect":{"reviewMedian":null,"ratingMedian":null},"why":"two peers is below the floor of 3"}
+{"id":"pb-03","shop":"Gupta General Store","peers":[{"value":4.0,"count":50},{"value":4.4,"count":70},{"value":3.8,"count":30}],"expect":{"reviewMedian":50,"ratingMedian":4.0},"why":"three peers is enough"}
+{"id":"pb-04","shop":"Raju Kirana","peers":[{"value":0,"count":0},{"value":0,"count":0},{"value":0,"count":0}],"expect":{"reviewMedian":0,"ratingMedian":null},"why":"unrated peers count as zero reviews but give no rating"}
+{"id":"pb-05","shop":"Annapurna Bakery","peers":[{"value":9,"count":40},{"value":4.1,"count":60},{"value":4.3,"count":90}],"expect":{"reviewMedian":60,"ratingMedian":null},"why":"an out-of-range rating (9) is ignored, leaving 2 valid ratings"}
+{"id":"pb-06","shop":"Sharma Sweets","peers":[{"value":4.6,"count":-5},{"value":4.1,"count":60},{"value":4.3,"count":90}],"expect":{"reviewMedian":null,"ratingMedian":null},"why":"a negative review count is invalid and ignored"}
+{"id":"pb-07","shop":"Gupta General Store","peers":[{"value":4.6,"count":12.5},{"value":4.1,"count":60},{"value":4.3,"count":90}],"expect":{"reviewMedian":null,"ratingMedian":null},"why":"a fractional review count is invalid and ignored"}

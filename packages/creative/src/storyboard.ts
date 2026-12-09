@@ -99,12 +99,17 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
   };
 }
 
-/** Keep a claim only if its words are really in what it cites. Returns the claim, or undefined when it cannot be backed. */
+/** The numbers a line states ("Rs 1,250" and "4.5" count as 1250 and 4.5). A claim may not state a number its own quote does not carry. */
+const numbersIn = (t: string) => new Set((t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => String(Number(n.replace(/,/g, "")))));
+const numbersBacked = (text: string, quote: string) => { const q = numbersIn(quote); return [...numbersIn(text)].every((n) => q.has(n)); };
+
+/** Keep a claim only if its words are really in what it cites, and it states no number the quote does not carry. Returns the claim, or undefined when it cannot be backed. */
 export function verifyClaim(
   c: { text: string; source: string; evidenceId?: string; quote: string },
   evidence: ReadonlyMap<string, Pick<EvidenceView, "title" | "snippet">>,
   profile: Pick<BusinessProfile, "customerVoice">,
 ): StoryClaim | undefined {
+  if (!numbersBacked(c.text, c.quote)) return undefined;
   if (c.source === "evidence") {
     const ev = c.evidenceId ? evidence.get(c.evidenceId) : undefined;
     if (!ev || quoteIndex(c.quote, [`${ev.title}\n${ev.snippet}`]) < 0) return undefined;

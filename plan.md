@@ -600,6 +600,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Verified:** 4 new tests fail on the old code and pass now (comparatives, idea not copied, clean idea kept, comparative hook refused); creative vitest 60 pass; `pnpm check` green.
 - **Follow-up (review of #191):** the first version of the "skin ... lighter" pattern allowed any 20 characters in between, so "deep brown skin wears a lighter kurta" was flagged as a skin-lightening request (an unneeded repair, then a replaced picture, or a refused hook). The reverse-order match now requires a skin-changing construction ("make her skin look lighter", "skin gets lighter", "skin becomes a shade lighter", "skin lighter"); clothing and décor comparisons pass. Regression cases in `checks.test.ts` and `storyboard.test.ts`.
 - **Not verified:** the matcher is a word list, so unusual phrasings can still pass; it complements, and does not replace, a person looking at the stills.
+### 2026-12-09 · Charan · Agnost evals: starter datasets and deterministic checks
+
+- **Changed:** `agnost-evals/` with 15 review-ask wording rows and 7 peer-benchmark honesty rows (grocery, sweet shop, bakery; Hinglish, Hindi; no medical), run by `packages/onboarding/test/agnost-evals.test.ts` in the normal test run. The rows found two real gaps in the REV-01 wording check, now fixed in `review-ask.ts`: "only happy customers" style gating and "otherwise tell us privately" were not flagged, and "delete your bad review" slipped past because of the extra word. The peer benchmark passed every honesty row.
+- **Also:** 10 claim-sourcing rows run against `verifyClaim`. They found a real bug: a claim could state a price or count its own quote did not carry ("plum cake for Rs 50" backed by a quote about Rs 250 still passed, as did "500 customers, 5 stars" backed by "great store"). `verifyClaim` now drops a claim whose text has a number the quote lacks.
+- **Verified:** onboarding vitest 184 pass, creative and API storyboard/render/demo tests pass (60); `tsc --noEmit` clean.
+- **Not verified:** Agnost-hosted offline experiments, LLM judges, online evals.
 
 ### 2026-12-09 · Charan · Agnost AI analytics (local/test only)
 
