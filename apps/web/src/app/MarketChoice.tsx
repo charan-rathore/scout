@@ -66,7 +66,7 @@ export function MarketChoice({ profile, onSaved, callsLink = true }: { profile: 
     {/* Business calls are offered whichever answer was picked; the search itself opens once the answer is other businesses or both. */}
     {callsLink && <section className="market-calls" aria-labelledby="market-calls-heading">
       <h3 id="market-calls-heading">Business calls</h3>
-      <p>Scout finds cafés, shops and offices near you, writes what to say in English or Hinglish, and phones them once you approve it.</p>
+      <p>Scout finds cafés, shops and offices near you, writes what to say in English or Hinglish, and rehearses the calls. For now they are simulated, and you can hear one on your own phone.</p>
       <a className="text-link" href="/app/outreach">Find businesses to call <span aria-hidden="true">→</span></a>
     </section>}
     </>

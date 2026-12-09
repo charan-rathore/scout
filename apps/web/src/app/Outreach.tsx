@@ -143,7 +143,7 @@ export function OutreachPage() {
       <div className="creative-intro">
         <div>
           <h1>Business calls</h1>
-          <p>Scout finds businesses near you, you pick who to call and approve what Scout says, and Scout calls them for you.</p>
+          <p>Scout finds businesses near you, you pick who to call and approve what Scout says, and Scout rehearses the calls. They are simulated for now, and you can hear one on your own phone.</p>
         </div>
         {search && <span className="creative-tag">{search.mode === "replay" ? "Replay sample" : "Live search"}</span>}
       </div>
