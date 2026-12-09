@@ -10,8 +10,9 @@ export interface GoogleAuthConfig {
 }
 
 const callbackPath = "/v1/auth/callback";
+const emailVerifierMaxAge = 24 * 60 * 60;
 const opaqueToken = /^[\w-]{43}$/;
-const OAuthCookie = z.object({ verifier: z.string().regex(opaqueToken), returnTo: z.string() });
+const PkceCookie = z.object({ verifier: z.string().regex(opaqueToken), returnTo: z.string() });
 const AuthCode = z.uuid();
 const SupabaseUser = z.object({ id: z.uuid(), is_anonymous: z.boolean().optional() });
 const SupabaseToken = z.object({ access_token: z.string().min(1) });
@@ -37,6 +38,7 @@ function destination(value: unknown, origin: string) {
 }
 
 const requestOptions = () => ({ signal: AbortSignal.timeout(8000), redirect: "error" as const });
+const challengeFor = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 
 /** Who this access token belongs to: the signed-in account's id, never an anonymous one. */
 async function identityOf(config: GoogleAuthConfig, accessToken: string, send: typeof fetch) {
@@ -49,18 +51,24 @@ async function identityOf(config: GoogleAuthConfig, accessToken: string, send: t
   return user.is_anonymous ? undefined : user.id;
 }
 
-type PasswordResult = { kind: "session"; userId: string } | { kind: "confirm" } | { kind: "refused"; status: number; message: string };
+type PasswordResult = { kind: "session"; userId: string } | { kind: "confirm"; verifier: string } | { kind: "refused"; status: number; message: string };
 
 /**
  * Email and password through the same Supabase project as Google, so one email is one account either way.
  * Sign-up either returns a session (confirmation switched off in Supabase) or asks the person to confirm their email first.
  * Supabase's own wording is never passed on: it can say more than we want about who has an account.
  */
-async function withPassword(config: GoogleAuthConfig, input: z.infer<typeof PasswordInput>, send: typeof fetch): Promise<PasswordResult> {
+async function withPassword(config: GoogleAuthConfig, input: z.infer<typeof PasswordInput>, confirmationUrl: string, send: typeof fetch): Promise<PasswordResult> {
   const signUp = input.mode === "signup";
-  const response = await send(new URL(signUp ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", config.supabaseUrl), {
+  const verifier = signUp ? randomBytes(32).toString("base64url") : undefined;
+  const url = new URL(signUp ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", config.supabaseUrl);
+  if (verifier) url.searchParams.set("redirect_to", confirmationUrl);
+  const response = await send(url, {
     ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: input.email, password: input.password }),
+    body: JSON.stringify({
+      email: input.email, password: input.password,
+      ...(verifier && { code_challenge: challengeFor(verifier), code_challenge_method: "s256" }),
+    }),
   });
   // A Supabase outage (5xx) says nothing about the person's email or password, so it must not read as "wrong password".
   // The route turns this into its 502 "try again in a moment".
@@ -78,7 +86,7 @@ async function withPassword(config: GoogleAuthConfig, input: z.infer<typeof Pass
       : { kind: "refused", status: 401, message: "That email and password don’t match." };
   }
   const token = SupabaseToken.safeParse(await response.json().catch(() => undefined));
-  if (!token.success) return signUp ? { kind: "confirm" } : { kind: "refused", status: 401, message: "That email and password don’t match." };
+  if (!token.success) return verifier ? { kind: "confirm", verifier } : { kind: "refused", status: 401, message: "That email and password don’t match." };
   const userId = await identityOf(config, token.data.access_token, send);
   return userId ? { kind: "session", userId } : { kind: "refused", status: 401, message: "That email and password don’t match." };
 }
@@ -100,6 +108,7 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
   const prefix = secure ? "__Host-" : "";
   const sessionName = `${prefix}scout-session`;
   const pkceName = `${prefix}scout-pkce`;
+  const emailPkceName = `${prefix}scout-email-pkce`;
   const set = (name: string, value: string, maxAge: number) =>
     `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
   const getSession = (req: FastifyRequest) => cookie(req, sessionName);
@@ -116,14 +125,20 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
   });
   if (!config || !accounts) return undefined;
 
+  const emailCallback = new URL(callbackPath, origin);
+  emailCallback.searchParams.set("flow", "email");
+  const setVerifier = (name: string, verifier: string, returnTo: URL, maxAge: number) => {
+    const value = Buffer.from(JSON.stringify({ verifier, returnTo: returnTo.pathname + returnTo.search })).toString("base64url");
+    return set(name, value, maxAge);
+  };
+
   app.get<{ Querystring: { returnTo?: string } }>("/v1/auth/google", async (req, reply) => {
     const verifier = randomBytes(32).toString("base64url");
     const returnTo = destination(req.query.returnTo, origin);
     const url = new URL("/auth/v1/authorize", config.supabaseUrl);
     url.search = new URLSearchParams({ provider: "google", redirect_to: new URL(callbackPath, origin).href,
-      code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "s256" }).toString();
-    const value = Buffer.from(JSON.stringify({ verifier, returnTo: returnTo.pathname + returnTo.search })).toString("base64url");
-    return privateReply(reply).header("Set-Cookie", set(pkceName, value, 600)).redirect(url.href);
+      code_challenge: challengeFor(verifier), code_challenge_method: "s256" }).toString();
+    return privateReply(reply).header("Set-Cookie", setVerifier(pkceName, verifier, returnTo, 600)).redirect(url.href);
   });
 
   app.post("/v1/auth/password", async (req, reply) => {
@@ -136,23 +151,28 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     }
     let result: PasswordResult;
     try {
-      result = await withPassword(config, input.data, send);
+      result = await withPassword(config, input.data, emailCallback.href, send);
     } catch {
       return reply.code(502).send({ error: { code: "upstream_unavailable", message: "Sign-in is unavailable right now. Try again in a moment." } });
     }
     if (result.kind === "refused") return reply.code(result.status).send({ error: { code: "unauthorized", message: result.message } });
-    if (result.kind === "confirm") return reply.code(202).send({ status: "confirm" });
+    const returnTo = destination(input.data.returnTo, origin);
+    if (result.kind === "confirm") {
+      return reply.header("Set-Cookie", setVerifier(emailPkceName, result.verifier, returnTo, emailVerifierMaxAge))
+        .code(202).send({ status: "confirm" });
+    }
     const session = await accounts.startSession(result.userId);
     await accounts.endSession(getSession(req));
-    const returnTo = destination(input.data.returnTo, origin);
     return reply.header("Set-Cookie", set(sessionName, session.token, session.maxAge)).send({ status: "signed-in", returnTo: returnTo.pathname + returnTo.search });
   });
 
-  app.get<{ Querystring: { code?: string } }>(callbackPath, { logLevel: "silent" }, async (req, reply) => {
-    const headers = [set(pkceName, "", 0)];
-    let returnTo = destination(null, origin);
+  app.get<{ Querystring: { code?: string; flow?: string } }>(callbackPath, { logLevel: "silent" }, async (req, reply) => {
+    const email = req.query.flow === "email";
+    const verifierName = email ? emailPkceName : pkceName;
+    const headers = [set(verifierName, "", 0)];
+    let returnTo = destination(email ? "/app/sign-in" : null, origin);
     try {
-      const flow = OAuthCookie.parse(JSON.parse(Buffer.from(cookie(req, pkceName) ?? "", "base64url").toString()));
+      const flow = PkceCookie.parse(JSON.parse(Buffer.from(cookie(req, verifierName) ?? "", "base64url").toString()));
       returnTo = destination(flow.returnTo, origin);
       const userId = await exchange(config, AuthCode.parse(req.query.code), flow.verifier, send);
       if (!userId) throw new Error("No authenticated identity");
@@ -160,7 +180,7 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
       await accounts.endSession(getSession(req));
       headers.push(set(sessionName, session.token, session.maxAge));
     } catch {
-      returnTo.searchParams.set("signin", "failed");
+      returnTo.searchParams.set("signin", email ? "email-confirmation" : "failed");
     }
     return privateReply(reply).header("Set-Cookie", headers).redirect(returnTo.href);
   });

@@ -69,6 +69,8 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](local-benchmark.md). |
 | 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](measurement.md). |
 | 2026-12-09 | Owner | **Remove the signed-out shop lookup form from the landing hero**, along with the trial sentence and voice sign-in link. Updates the public lookup portion of the 8 Dec entry decision. | The landing hero introduces Scout and leads into the illustrated demo. |
+| 2026-12-10 | Codex | **Exchange email confirmation codes through Scout's existing auth callback**. Send older links to password sign-in after clearing the token fragment. | Supabase's previous default redirect put the token in a URL fragment that Scout's server could not read. See the [accounts runbook](accounts.md#sign-in-with-an-email-and-a-password). |
+| 2026-12-10 | Owner | **Give sign-in and account creation distinct headings**. Put the switch above the email fields. | The sign-up form still said “Sign in to Scout”, so people had to read the submit button to tell which form they were on. |
 
 ## 2. The problem, sharpened
 
