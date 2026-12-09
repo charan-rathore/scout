@@ -581,6 +581,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-09 · Claude (Sonnet 5.5) · Business calls: the phone number and Next live in "Hear it on your phone"
+- **Why:** the owner could not find where to type their number: the field and "Call my phone" appeared only on the third step, and the step-two "Next" button sat under a 15-row list with the right column empty beside it.
+- **Changed:** `Outreach.tsx`, `outreach.css`. The panel shows "Your phone" from the first step (when the server can dial) and keeps the number as the steps advance. The pick step's one button, "Next: what Scout says to N", moved from under the list into the panel, which stays in view beside the list on wide screens (sticky below the header; it scrolls with the page once a call is on show) and sits after the list on phones. "Call my phone" still appears once the pitch is on screen. No API change.
+- **Verified:** replay app at 1440 px and 390 px, test-call status mocked as ready: field on the find step, Next stays at the same screen position after scrolling the list, number survives into the pitch step, Call my phone appears there; no overflow, no console errors. `taste-lint` 0 findings.
+- **Not verified:** a real test call from the panel (no Bolna agent here).
+
 ### 2026-12-09 · Claude (Sonnet 5.5) · Business calls and Storyboard: flat, details first
 - **Why:** both pages still used the old poster title, shadowed cards, a yellow replay pill and (Storyboard) solid crimson direction blocks; on Business calls the "Who buys from you?" cards sat above the search the page is for.
 - **Changed:** `Outreach` + new `outreach.css` (scoped `.ox-page`), `Storyboard` + new `storyboard.css` (scoped `.sb-page`). Business calls: normal title; the search steps lead as a hairline-separated list, "Hear it on your phone" is a quiet column beside it, and "Who buys from you?" moves below the work once the owner sells to businesses (it still leads until they do). Storyboard: the title drops the "Replay sample ·" prefix and the "Storyboard" kicker; shots lead as a hairline-separated run with the direction as plain text next to a hairline (no crimson block); the brief, download and video controls are a sticky column beside them (after them on phones); before a storyboard exists the form takes the page. Claims disclosures lose the green tint. No behaviour changed.
