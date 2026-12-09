@@ -211,9 +211,6 @@ export function OutreachPage() {
                         </li>
                       ))}
                     </ul>
-                    <button className="btn btn-primary" disabled={!chosen.length || busy} onClick={() => void toPitch()}>
-                      {chosen.length ? `Next: what Scout says to ${chosen.length}` : "Tick at least one business"}
-                    </button>
                   </>
                 ) : (
                   <p className="ox-done">{chosen.length} {chosen.length === 1 ? "business" : "businesses"} picked. {step === "pitch" && <button type="button" className="text-link" onClick={() => setStep("pick")}>Change</button>}</p>
@@ -298,7 +295,7 @@ export function OutreachPage() {
               </li>
             )}
           </ol>
-          <TryOnPhone pitch={pitch} prospect={chosen[0]} />
+          <TryOnPhone step={step} pitch={pitch} prospect={chosen[0]} picked={chosen.length} busy={busy} onNext={() => void toPitch()} />
         </div>
       )}
       {profile && sellsToBusinesses && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
@@ -313,11 +310,11 @@ type TestCallStatus = Awaited<ReturnType<typeof api.testCallStatus>>;
  * "Hear it on your phone": Scout really rings a team phone with the pitch as it stands, playing the call it would make to the
  * first business picked, so the owner hears the agent before approving. The server only dials its own test list.
  */
-function TryOnPhone({ pitch, prospect }: { pitch?: Pitch; prospect?: Prospect }) {
+function TryOnPhone({ step, pitch, prospect, picked, busy: working, onNext }: { step: Step; pitch?: Pitch; prospect?: Prospect; picked: number; busy: boolean; onNext: () => void }) {
   const [status, setStatus] = useState<TestCallStatus>();
   const [phone, setPhone] = useState("");
   const [call, setCall] = useState<OutreachCall>();
-  const [busy, setBusy] = useState(false);
+  const [busyCall, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const inFlight = useRef(false); // one real call at a time: each press rings a phone and uses the day's allowance
@@ -337,15 +334,15 @@ function TryOnPhone({ pitch, prospect }: { pitch?: Pitch; prospect?: Prospect })
 
   // A clock while the call is live, so a quiet line still reads as a call in progress.
   useEffect(() => {
-    if (!busy) return;
+    if (!busyCall) return;
     const started = Date.now();
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
-  }, [busy]);
+  }, [busyCall]);
 
   async function ring(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!pitch || !prospect || inFlight.current) return;
+    if (!canCall || !pitch || !prospect || inFlight.current) return; // Enter in the field before the pitch is approved does nothing
     const said = cleanPitch(pitch);
     if (!said) return setError("Fill in who is calling, the offer and what happens next first.");
     inFlight.current = true;
@@ -375,26 +372,32 @@ function TryOnPhone({ pitch, prospect }: { pitch?: Pitch; prospect?: Prospect })
   }
 
   const blocked = status?.quietHours || status?.callsLeftToday === 0;
+  // The number can go in from the first screen; the call itself needs the pitch, so it is offered once the pitch is on screen.
+  const canCall = !!pitch && !!prospect && (step === "pitch" || step === "calls");
   return (
-    <aside className="ox-try" aria-labelledby="ox-try-title">
+    <aside className={`ox-try${call ? "" : " is-sticky"}`} aria-labelledby="ox-try-title">
       <h2 id="ox-try-title">Hear it on your phone</h2>
-      {!pitch || !prospect ? (
-        <p className="ox-note">Pick who to call and Scout drafts what to say. Then it can ring your phone with that call, so you hear it before any business does.</p>
-      ) : status && !status.ready ? (
+      {status && !status.ready ? (
         <p className="ox-note">Real test calls are off on this server. They need the Bolna outreach agent, Google sign-in, and your number on the team list (<code>OUTREACH_TEST_NUMBERS</code>).</p>
       ) : (
         <>
           <p className="ox-note">
-            Scout rings you and makes the call it would make to <b>{prospect.name}</b>, in {pitch.language === "en-IN" ? "English" : "Hinglish"}, with the pitch as it reads now. Pick up and answer as they would.
+            {canCall && pitch && prospect ? (
+              <>Scout rings you and makes the call it would make to <b>{prospect.name}</b>, in {pitch.language === "en-IN" ? "English" : "Hinglish"}, with the pitch as it reads now. Pick up and answer as they would.</>
+            ) : (
+              "Pick who to call and Scout drafts what to say. Then it rings this number with that call, so you hear it before any business does."
+            )}
           </p>
-          <form className="ox-try-form" onSubmit={(e) => void ring(e)}>
-            <label className="creative-field">
-              <span>Your phone</span>
-              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busy} />
-            </label>
-            <button className="btn btn-quiet" disabled={busy || blocked} aria-busy={busy}>{busy ? "Calling…" : call ? "Call again" : "Call my phone"}</button>
-          </form>
-          {status && (
+          {status?.ready && (
+            <form className="ox-try-form" onSubmit={(e) => void ring(e)}>
+              <label className="creative-field">
+                <span>Your phone</span>
+                <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required={canCall} value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busyCall} />
+              </label>
+              {canCall && <button className="btn btn-quiet" disabled={busyCall || blocked} aria-busy={busyCall}>{busyCall ? "Calling…" : call ? "Call again" : "Call my phone"}</button>}
+            </form>
+          )}
+          {canCall && status && (
             <p className="ox-note">
               {status.quietHours
                 ? "No calls between 10 pm and 8 am India time."
@@ -424,6 +427,11 @@ function TryOnPhone({ pitch, prospect }: { pitch?: Pitch; prospect?: Prospect })
             </div>
           )}
         </>
+      )}
+      {step === "pick" && (
+        <button className="btn btn-primary ox-next" disabled={!picked || working} onClick={onNext}>
+          {picked ? `Next: what Scout says to ${picked}` : "Tick at least one business"}
+        </button>
       )}
     </aside>
   );

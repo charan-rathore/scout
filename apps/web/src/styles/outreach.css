@@ -115,6 +115,15 @@
     border-top: 0;
     border-inline-start: 1px solid var(--rule);
   }
+  /* the next action lives here, so it stays in view while the list beside it scrolls; once a call is on show the panel is long and scrolls with the page */
+  .ox-page .ox-try.is-sticky {
+    position: sticky;
+    top: 96px;
+    align-self: start;
+  }
+}
+.ox-page .ox-try .ox-next {
+  margin-top: 20px;
 }
 
 /* who buys from you: a setting now, below the work; the three choices are plain hairline rows */

@@ -601,6 +601,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** a live profile built from a real website and Maps link on a hosted deploy.
 - **Review fix:** the Business calls entry on the profile page (and the Business calls subtitle) said Scout "phones them once you approve it" / "calls them for you", but approving only simulates the calls (real dialling is limited to the team's test phones, `Outreach.tsx` always sends `mode: "simulated"`). Both now say the calls are rehearsed and simulated for now, and that you can hear one on your own phone, as DESIGN.md requires.
 - **Next:** the right column (Bring in reviews, Talk to Scout, Call my phone) still has three quiet buttons; the call section could be one action with the phone number as a text link.
+### 2026-12-09 · Claude (Sonnet 5.5) · Business calls: the phone number and Next live in "Hear it on your phone"
+- **Why:** the owner could not find where to type their number: the field and "Call my phone" appeared only on the third step, and the step-two "Next" button sat under a 15-row list with the right column empty beside it.
+- **Changed:** `Outreach.tsx`, `outreach.css`. The panel shows "Your phone" from the first step (when the server can dial) and keeps the number as the steps advance. The pick step's one button, "Next: what Scout says to N", moved from under the list into the panel, which stays in view beside the list on wide screens (sticky below the header; it scrolls with the page once a call is on show) and sits after the list on phones. "Call my phone" still appears once the pitch is on screen. No API change.
+- **Verified:** replay app at 1440 px and 390 px, test-call status mocked as ready: field on the find step, Next stays at the same screen position after scrolling the list, number survives into the pitch step, Call my phone appears there; no overflow, no console errors. `taste-lint` 0 findings.
+- **Not verified:** a real test call from the panel (no Bolna agent here).
 
 ### 2026-12-09 · Claude (Sonnet 5.5) · Business calls and Storyboard: flat, details first
 - **Why:** both pages still used the old poster title, shadowed cards, a yellow replay pill and (Storyboard) solid crimson direction blocks; on Business calls the "Who buys from you?" cards sat above the search the page is for.
