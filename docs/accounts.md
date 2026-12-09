@@ -2,7 +2,7 @@
 
 ## What a new user sees
 
-After Google sign-in, a first-time user chooses **Marketing agency**, **Marketer**, or **Business**. Each role opens a separate setup page for the user's own business or the brand they work with. Scout builds a draft profile from its website or Google Maps link, including public email and telephone links found on the fetched website.
+After signing in with Google or with an email and password, a first-time user chooses **Marketing agency**, **Marketer**, or **Business**. Each role opens a separate setup page for the user's own business or the brand they work with. Scout builds a draft profile from its website or Google Maps link, including public email and telephone links found on the fetched website.
 
 The user consents to a three-minute Bolna interview, reviews the resulting profile, then opens voice research. When Bolna is unavailable, Scout says so and lets the user review and confirm the website profile. The storyboard uses that saved profile and the selected research revision. Users can generate all missing storyboard images together, then approve the storyboard and generate video.
 
@@ -16,6 +16,17 @@ Returning users resume setup or open research, depending on whether their profil
 4. In Vercel Production set `SCOUT_AUTH_ORIGIN=https://scout-cloud.vercel.app`, `SUPABASE_AUTH_URL` to the bare Supabase project URL, and `SUPABASE_AUTH_PUBLISHABLE_KEY` to that project's publishable key. Redeploy and check that `/v1/auth/session` reports `enabled: true`. Serve Scout and `/v1` on the same origin. Vite's default API proxy supports this with `VITE_SCOUT_API` unset. The database connection and Google client secret remain server-side.
 
 Leave the paid providers off when checking login. With `SCOUT_MODE=replay` and the model keys and gateway URL unset, profile and storyboard actions use replay data. Signed-in mode uses a server-side Scout session, with a seven-day expiry and revocation on sign-out. The shared Google Docs connection stays off in signed-in mode. Markdown and Obsidian export are available.
+
+## Sign in with an email and a password
+
+The sign-in screen also has a quiet email and password form under **Continue with Google**. The same form creates the account ("New to Scout? Create an account"). It uses the same Supabase project and the same `SUPABASE_AUTH_URL` and `SUPABASE_AUTH_PUBLISHABLE_KEY` as Google, so nothing new is configured in Vercel. The browser sends the email and password only to Scout's own `POST /v1/auth/password`, which checks the origin, forwards them to Supabase Auth and, on success, starts the same seven-day Scout session as Google. Passwords are never stored or logged by Scout.
+
+1. In Supabase, under **Authentication → Providers → Email**, leave the Email provider on.
+2. Decide on **Confirm email**. With it on (Supabase's default) a new person gets a link by email, and Scout tells them to open it and then sign in. With it off they are signed in straight away. Supabase's built-in mailer is limited to a few messages an hour, so use a custom SMTP sender before inviting real users with confirmation on.
+3. Passwords are 8 to 72 characters (72 is the longest the hash behind Supabase reads). Raise the minimum under **Authentication → Providers → Email** if you want a stricter rule; Scout shows "Choose a longer password that is harder to guess." when Supabase refuses one.
+4. A person who first signed up with Google and later uses the same email with a password gets a separate Supabase user unless **Authentication → Settings → Link accounts** is on. Turn it on if you want one email to be one account.
+
+Scout never repeats Supabase's own error text: a wrong password and an unknown email give the same answer. There is no password reset or "change password" yet; for now use Supabase's dashboard, or sign in with Google.
 
 ## Verify a previous storyboard
 

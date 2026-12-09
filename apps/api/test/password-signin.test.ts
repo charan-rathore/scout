@@ -1,0 +1,161 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { Rewind, SqlStore, pgliteClient } from "@scout/rewind";
+import { ReplayProvider, type ReplayFixture } from "@scout/research";
+import { describe, expect, it } from "vitest";
+import { Accounts } from "../src/accounts.js";
+import { buildApp, SqlCaptures } from "../src/app.js";
+import { applyMigrations } from "../src/migrations.js";
+import { SqlProfiles } from "../src/profiles.js";
+import { SqlStoryboards } from "../src/storyboards.js";
+
+const fixture = (path: string) => JSON.parse(readFileSync(new URL(`../../../packages/${path}`, import.meta.url), "utf8"));
+const origin = "https://scout.local.test";
+const config = { origin, supabaseUrl: "https://example.supabase.co", publishableKey: "test-key" };
+
+/** The parts of Supabase Auth that email and password use: sign-up, password grant, and "who is this token". */
+function mockSupabase({ confirmation = false } = {}) {
+  const accounts = new Map<string, { id: string; password: string; confirmed: boolean }>();
+  const tokens = new Map<string, string>();
+  const calls: string[] = [];
+  let down = false;
+  const send: typeof fetch = async (url, options) => {
+    if (down) throw new Error("network down");
+    const target = new URL(String(url));
+    expect(target.origin).toBe(config.supabaseUrl);
+    expect(new Headers(options?.headers).get("apikey")).toBe(config.publishableKey);
+    calls.push(target.pathname);
+    if (target.pathname === "/auth/v1/signup") {
+      const { email, password } = JSON.parse(String(options?.body));
+      if (password === "password") return Response.json({ error_code: "weak_password", msg: "Password is known to be weak" }, { status: 422 });
+      const known = accounts.get(email);
+      if (!known) accounts.set(email, { id: randomUUID(), password, confirmed: !confirmation });
+      const account = accounts.get(email)!;
+      if (!account.confirmed) return Response.json({ id: account.id, email });
+      const token = randomUUID();
+      tokens.set(token, account.id);
+      return Response.json({ access_token: token, user: { id: account.id } });
+    }
+    if (target.pathname === "/auth/v1/token") {
+      expect(target.searchParams.get("grant_type")).toBe("password");
+      const { email, password } = JSON.parse(String(options?.body));
+      const account = accounts.get(email);
+      if (!account || account.password !== password) return Response.json({ error_code: "invalid_credentials" }, { status: 400 });
+      if (!account.confirmed) return Response.json({ error_code: "email_not_confirmed" }, { status: 400 });
+      const token = randomUUID();
+      tokens.set(token, account.id);
+      return Response.json({ access_token: token });
+    }
+    expect(target.pathname).toBe("/auth/v1/user");
+    const id = tokens.get(new Headers(options?.headers).get("authorization")?.slice(7) ?? "");
+    return id ? Response.json({ id, is_anonymous: false }) : new Response(null, { status: 401 });
+  };
+  return { accounts, calls, send, confirm: (email: string) => { accounts.get(email)!.confirmed = true; }, setDown: (value: boolean) => { down = value; } };
+}
+
+async function withApp(run: (app: Awaited<ReturnType<typeof buildApp>>, supabase: ReturnType<typeof mockSupabase>) => Promise<void>, options?: { confirmation?: boolean }) {
+  const lite = new PGlite();
+  let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+  try {
+    await applyMigrations(lite);
+    const db = pgliteClient(lite);
+    const supabase = mockSupabase(options);
+    app = await buildApp({ auth: config, accounts: new Accounts(db), authFetch: supabase.send, rewind: new Rewind(new SqlStore(db)),
+      provider: new ReplayProvider(fixture("research/fixtures/synthetic-sunscreen.json") as ReplayFixture),
+      storeKind: "pglite", captures: new SqlCaptures(db), profiles: new SqlProfiles(db), storyboards: new SqlStoryboards(db) });
+    await run(app, supabase);
+  } finally {
+    await app?.close();
+    await lite.close();
+  }
+}
+
+type App = Awaited<ReturnType<typeof buildApp>>;
+const post = (app: App, payload: Record<string, unknown>, headers: Record<string, string> = { origin }) =>
+  app.inject({ method: "POST", url: "/v1/auth/password", headers, payload });
+const cookieOf = (response: { headers: Record<string, unknown> }) => String(response.headers["set-cookie"]).split(";")[0]!;
+const signedIn = async (app: App, cookie: string) => (await app.inject({ url: "/v1/auth/session", headers: { cookie } })).json().signedIn;
+
+describe("email and password sign-in", () => {
+  it("creates an account, signs in with the same password, and keeps the return page inside the app", async () => {
+    await withApp(async (app, supabase) => {
+      const created = await post(app, { mode: "signup", email: "  Meera@Example.com ", password: "block-print-2026", returnTo: "/app/storyboard?x=1" });
+      expect(created.statusCode).toBe(200);
+      expect(created.json()).toEqual({ status: "signed-in", returnTo: "/app/storyboard?x=1" });
+      expect(created.headers["cache-control"]).toBe("private, no-store");
+      expect(await signedIn(app, cookieOf(created))).toBe(true);
+      expect([...supabase.accounts.keys()]).toEqual(["meera@example.com"]); // one account per address, whatever the capitals
+
+      const again = await post(app, { mode: "signin", email: "meera@example.com", password: "block-print-2026", returnTo: "https://evil.example/app" });
+      expect(again.statusCode).toBe(200);
+      expect(again.json().returnTo).toBe("/app");
+      expect(await signedIn(app, cookieOf(again))).toBe(true);
+    });
+  });
+
+  it("says the same thing for a wrong password and an unknown email, and sets no session", async () => {
+    await withApp(async (app) => {
+      await post(app, { mode: "signup", email: "owner@example.com", password: "correct-horse-1" });
+      const wrong = await post(app, { mode: "signin", email: "owner@example.com", password: "not-the-password" });
+      const unknown = await post(app, { mode: "signin", email: "nobody@example.com", password: "not-the-password" });
+      expect([wrong.statusCode, unknown.statusCode]).toEqual([401, 401]);
+      expect(wrong.json()).toEqual(unknown.json());
+      expect(wrong.headers["set-cookie"]).toBeUndefined();
+    });
+  });
+
+  it("ends the session the browser already had when a different account signs in", async () => {
+    await withApp(async (app) => {
+      const first = await post(app, { mode: "signup", email: "a@example.com", password: "first-account-1" });
+      const old = cookieOf(first);
+      const second = await post(app, { mode: "signup", email: "b@example.com", password: "second-account-1" }, { origin, cookie: old });
+      expect(await signedIn(app, old)).toBe(false);
+      expect(await signedIn(app, cookieOf(second))).toBe(true);
+    });
+  });
+
+  it("asks for email confirmation when Supabase requires it, and signs in only after it", async () => {
+    await withApp(async (app, supabase) => {
+      const created = await post(app, { mode: "signup", email: "new@example.com", password: "needs-confirming-1" });
+      expect(created.statusCode).toBe(202);
+      expect(created.json()).toEqual({ status: "confirm" });
+      expect(created.headers["set-cookie"]).toBeUndefined();
+
+      const early = await post(app, { mode: "signin", email: "new@example.com", password: "needs-confirming-1" });
+      expect(early.statusCode).toBe(401);
+      expect(early.json().error.message).toMatch(/confirm your email/i);
+
+      supabase.confirm("new@example.com");
+      const later = await post(app, { mode: "signin", email: "new@example.com", password: "needs-confirming-1" });
+      expect(later.statusCode).toBe(200);
+      expect(await signedIn(app, cookieOf(later))).toBe(true);
+    }, { confirmation: true });
+  });
+
+  it("refuses anything that did not come from Scout's own page, and bad input before calling Supabase", async () => {
+    await withApp(async (app, supabase) => {
+      const body = { mode: "signup", email: "ok@example.com", password: "long-enough-1" };
+      expect((await post(app, body, {})).statusCode).toBe(403);
+      expect((await post(app, body, { origin: "https://evil.example" })).statusCode).toBe(403);
+      expect((await post(app, { ...body, email: "not an email" })).statusCode).toBe(400);
+      expect((await post(app, { ...body, password: "short" })).statusCode).toBe(400);
+      expect((await post(app, { ...body, password: "x".repeat(73) })).statusCode).toBe(400);
+      expect((await post(app, { ...body, mode: "reset" })).statusCode).toBe(400);
+      expect(supabase.calls).toEqual([]);
+    });
+  });
+
+  it("turns Supabase's weak-password and outage answers into plain messages", async () => {
+    await withApp(async (app, supabase) => {
+      const weak = await post(app, { mode: "signup", email: "weak@example.com", password: "password" });
+      expect(weak.statusCode).toBe(400);
+      expect(weak.json().error.message).toMatch(/harder to guess/i);
+      supabase.setDown(true);
+      const down = await post(app, { mode: "signin", email: "weak@example.com", password: "whatever-123" });
+      expect(down.statusCode).toBe(502);
+      expect(down.json().error.message).toMatch(/try again/i);
+    });
+  });
+
+});

@@ -3,6 +3,7 @@ import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
+import { PasswordSignIn } from "./PasswordSignIn";
 import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
@@ -339,9 +340,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
       return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
     }
     return <AccountScreen title="Sign in to Scout" variant="signin"><div className="account-signin">
-      <p>Continue with Google to create an account or open your workspace.</p>
+      <p>Continue with Google, or use your email, to create an account or open your workspace.</p>
       {failed && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
       <a className="btn btn-primary" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      <PasswordSignIn returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
       {session.demo && <>
         <p className="demo-or">or look around first</p>
         <a className="btn btn-quiet" href="/app" onClick={() => setDemo(true)}>See a demo workspace</a>
