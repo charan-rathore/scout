@@ -31,6 +31,10 @@ const Env = z.object({
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
   /** AI ladder: our own Sarvam key -> the hosted Scout cloud -> off (browser speech + rules). */
   SARVAM_API_KEY: z.string().optional(),
+  /** Scout's brain: understanding and the JSON tasks go through OpenRouter first when set. Keep it in Vercel's encrypted env vars. */
+  OPENROUTER_API_KEY: z.string().optional(),
+  /** Pin a model (an OpenRouter model id); default openrouter/auto picks one per request. */
+  OPENROUTER_MODEL: z.string().optional(),
   SARVAM_STT_MODE: z.enum(["transcribe", "codemix", "translit", "verbatim"]).default("codemix"),
   SCOUT_AI_GATEWAY_URL: z.string().url().optional(),
   /** Turn on only for the hosted gateway: per-IP and daily caps on the /v1/ai routes. */

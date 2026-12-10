@@ -187,11 +187,16 @@ async function postgres(url: string, max: number, onPool?: (pool: import("pg").P
 
 async function ai(cfg: Config, db?: SqlClient) {
   const { SarvamAIClient } = await import("sarvamai");
-  const { createAi, createLimits, createSqlLimits } = await import("./ai/index.js");
+  const { createAi, createLimits, createSqlLimits, openrouterProviders } = await import("./ai/index.js");
   const limitCfg = { perIpPerMinute: cfg.AI_PER_IP_PER_MINUTE, dailyCalls: cfg.AI_DAILY_CALLS };
   const sarvam = cfg.SARVAM_API_KEY ? (new SarvamAIClient({ apiSubscriptionKey: cfg.SARVAM_API_KEY }) as unknown as import("./ai/index.js").SarvamLike) : undefined;
   return {
-    ai: createAi({ sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL }),
+    ai: createAi({ sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL,
+      brain: cfg.OPENROUTER_API_KEY ? openrouterProviders({
+        apiKey: cfg.OPENROUTER_API_KEY, model: cfg.OPENROUTER_MODEL, appUrl: cfg.SCOUT_AUTH_ORIGIN,
+        // One line per call in the server log; the full trace (prompt, output, cost) is in OpenRouter's activity log.
+        onTrace: (t) => console.info(JSON.stringify({ brain: t })),
+      }) : undefined }),
     // Shared across instances when there is a database (serverless hosts); per-process otherwise.
     limits: cfg.AI_GATEWAY_LIMITS === "on" ? (db ? createSqlLimits(db, limitCfg) : createLimits(limitCfg)) : undefined,
     tier: sarvam ? "own key" : cfg.SCOUT_AI_GATEWAY_URL ? "scout cloud" : "off",
