@@ -1,0 +1,158 @@
+/* The street lookup while it runs (Scout's steps beside the live map) and once it lands (the map beside the charts).
+   Uses the full width: on a laptop the steps and the map sit side by side; on a phone they stack. */
+
+.move-live { scroll-margin-top: 96px; }
+.move-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(16px, 2vw, 28px);
+  width: min(1240px, calc(100vw - 48px));
+  margin: 28px auto 0;
+  text-align: left;
+  align-items: start;
+}
+.move-stage .live-map { margin: 0; position: sticky; top: 96px; width: 100%; }
+.move-stage .live-map-frame { height: clamp(320px, 62vh, 560px); }
+.move-stage.is-done { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+.move-stage > .sc-says { grid-column: 1 / -1; }
+@media (max-width: 860px) {
+  .move-stage, .move-stage.is-done { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  /* relative, not static: the map's card is positioned inside it */
+  .move-stage .live-map { position: relative; top: auto; order: -1; }
+  .move-stage .live-map-frame { height: 240px; }
+}
+
+/* ---------------------------------------------------------------- Scout's steps */
+.think {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  box-shadow: var(--shadow-card);
+  padding: clamp(18px, 2vw, 26px);
+}
+.think-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.think-title { margin: 0; font-weight: 650; font-size: var(--t-lg); line-height: 1.25; }
+.think-sub { margin: 2px 0 0; color: var(--ink-2); font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.think-sub [lang="hi"] { font-family: var(--deva), var(--sans); }
+.think-q { color: var(--ink-3); }
+.think-clock { font-family: var(--mono); font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.think-ellipsis::after { content: "…"; animation: think-blink 1.2s steps(3, end) infinite; }
+@keyframes think-blink { 50% { opacity: 0.35; } }
+
+.think-bar { height: 3px; margin: 16px 0 6px; border-radius: var(--r-chip); background: var(--paper-2); overflow: hidden; }
+.think-bar i { display: block; height: 100%; background: var(--haldi); transform-origin: left; transition: transform 600ms var(--out); }
+
+.think-steps { list-style: none; margin: 0; padding: 0; }
+.think-step { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 12px 0; position: relative; }
+.think-step + .think-step { border-top: 1px dashed var(--rule); }
+.think-mark { width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 1.5px solid var(--rule); position: relative; }
+.think-step.is-running .think-mark { border-color: var(--haldi); border-top-color: transparent; animation: think-spin 800ms linear infinite; }
+.think-step.is-done .think-mark { border-color: var(--forest); background: var(--forest); }
+.think-step.is-done .think-mark::after {
+  content: ""; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px;
+  border: solid var(--white); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.think-step.is-skip .think-mark { border-style: dashed; }
+@keyframes think-spin { to { transform: rotate(360deg); } }
+.think-step.is-waiting .think-line b { color: var(--ink-3); font-weight: 500; }
+.think-line { margin: 0; display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+.think-line b { font-weight: 600; }
+.think-at { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+.think-detail { margin: 3px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
+
+.think-shop {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--r-control); background: var(--paper-2);
+  display: grid; gap: 2px; animation: think-in 360ms var(--out) both;
+}
+.think-shop span { color: var(--ink-2); font-size: var(--t-sm); }
+
+.think-chips, .think-quotes, .think-checking { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.think-chips li, .think-checking li {
+  font-size: var(--t-xs); padding: 4px 9px; border-radius: var(--r-chip); border: 1px solid var(--rule); background: var(--white);
+  animation: think-in 320ms var(--out) both;
+}
+.think-chips small { margin-left: 6px; color: var(--ink-3); font-family: var(--mono); }
+.think-quotes li {
+  font-size: var(--t-sm); color: var(--indigo); background: var(--indigo-soft); padding: 4px 10px; border-radius: var(--r-chip);
+  animation: think-in 320ms var(--out) both;
+}
+.think-checking li { position: relative; padding-left: 20px; }
+.think-checking li::before {
+  content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+  background: var(--haldi); animation: think-blink 900ms ease-in-out infinite;
+}
+@keyframes think-in { from { opacity: 0; transform: translateY(4px); } }
+.think-foot { margin: 10px 0 0; color: var(--ink-3); font-size: var(--t-xs); }
+
+/* ---------------------------------------------------------------- charts */
+.sc { display: grid; gap: clamp(14px, 1.6vw, 20px); }
+.sc-says {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+  background: var(--ink); color: var(--paper); border-radius: var(--r-surface); padding: 14px 18px;
+}
+.sc-says-text { margin: 0; font-family: var(--deva), var(--sans); font-size: var(--t-md); line-height: 1.5; }
+.sc-says-btn { background: var(--haldi); color: var(--ink); white-space: nowrap; }
+.sc-says-btn kbd {
+  margin-left: 8px; font-family: var(--mono); font-size: var(--t-xs); padding: 1px 6px; border-radius: var(--r-tiny);
+  border: 1px solid currentColor; opacity: 0.7;
+}
+.sc-says.is-nudge .sc-says-btn { animation: sc-nudge 1.6s var(--out) 3; }
+@keyframes sc-nudge { 0%, 100% { transform: none; } 30% { transform: scale(1.06); } }
+.sc-says.is-speaking .sc-says-btn { background: var(--paper); }
+@media (max-width: 560px) { .sc-says { grid-template-columns: auto 1fr; } .sc-says-btn { grid-column: 1 / -1; } }
+
+.sc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 18px); }
+@media (max-width: 1080px) { .sc-grid { grid-template-columns: 1fr; } }
+.sc-card {
+  margin: 0; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  padding: 16px 18px; display: grid; gap: 10px; align-content: start; animation: think-in 420ms var(--out) both;
+}
+.sc-card figcaption { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.sc-card figcaption span { color: var(--ink-2); font-size: var(--t-sm); }
+.sc-note { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
+
+.sc-plot svg { width: 100%; max-height: 360px; overflow: visible; }
+.sc-ring { fill: none; stroke: var(--rule); stroke-dasharray: 3 4; }
+.sc-ring-label { fill: var(--ink-3); font-family: var(--mono); font-size: 9px; text-anchor: middle; } /* taste-allow font-size-literal: SVG user units inside a scaled viewBox, not CSS type */
+.sc-dot { animation: sc-pop 420ms var(--out) both; }
+.sc-dot circle:last-child { fill: var(--ink-2); stroke: var(--white); stroke-width: 2; }
+.sc-dot.is-ads circle:last-child { stroke: var(--rani); stroke-width: 2.5; }
+.sc-dot .sc-hit { fill: transparent; }
+.sc-dot:hover circle:last-child { fill: var(--ink); }
+.sc-self circle { fill: var(--haldi); stroke: var(--ink); stroke-width: 2; }
+.sc-self text { /* taste-allow font-size-literal: SVG user units inside a scaled viewBox */ font-size: 11px; font-weight: 650; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 4px; }
+@keyframes sc-pop { from { opacity: 0; transform: scale(0.4); } }
+
+.sc-bars ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sc-bars li { display: grid; grid-template-columns: minmax(0, 9rem) 1fr 3.2rem; gap: 10px; align-items: center; font-size: var(--t-sm); }
+.sc-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.sc-bar-track { height: 10px; }
+.sc-bar-track i {
+  display: block; height: 100%; border-radius: 0 var(--r-tiny) var(--r-tiny) 0; background: var(--ink-3);
+  transform-origin: left; animation: sc-grow 700ms var(--out) both;
+}
+.sc-bars li.is-self .sc-bar-name { color: var(--ink); font-weight: 650; }
+.sc-bars li.is-self .sc-bar-track i { background: var(--haldi); }
+.sc-bar-val { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); text-align: right; }
+@keyframes sc-grow { from { transform: scaleX(0); } }
+
+.sc-strip { position: relative; height: 70px; margin: 4px 8px 18px; border-bottom: 1px solid var(--rule); }
+.sc-tick { position: absolute; bottom: -18px; transform: translateX(-50%); font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+.sc-mid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--ink-3); }
+.sc-star {
+  position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink-3);
+  border: 2px solid var(--white); animation: sc-pop 420ms var(--out) both;
+}
+.sc-star.is-self { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--haldi); border-color: var(--ink); z-index: 1; }
+
+.sc-words ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: baseline; }
+.sc-words li { color: var(--indigo); line-height: 1.2; }
+.sc-words li small { margin-left: 4px; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+.sc-words li.is-complaint { color: var(--ink-2); border-bottom: 1.5px dashed var(--ochre); }
+.sc-words li.is-neutral { color: var(--ink-2); }
+.sc-empty { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  .think-step.is-running .think-mark, .think-ellipsis::after, .think-checking li::before, .sc-says.is-nudge .sc-says-btn { animation: none; }
+  .think-shop, .think-chips li, .think-quotes li, .think-checking li, .sc-card, .sc-dot, .sc-star, .sc-bar-track i { animation: none; }
+}

@@ -1,6 +1,6 @@
 import type {
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
-  ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetReport, WeeklyMove,
+  ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
 import { currentWorkspace } from "./accounts";
 
@@ -60,6 +60,55 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
     throw new ScoutApiError(res.status, err.code, err.message, err.details);
   }
   return json as T;
+}
+
+/** Read an NDJSON stream line by line. Pure over a ReadableStream, so tested. */
+export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (value: unknown) => void) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += dec.decode(value ?? new Uint8Array(), { stream: !done });
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (line) onLine(JSON.parse(line));
+    }
+    if (done) break;
+  }
+  if (buf.trim()) onLine(JSON.parse(buf));
+}
+
+/**
+ * The weekly move with live progress: `onStep` fires as each real step starts and ends; resolves with the answer.
+ * Falls back to the plain endpoint when the stream route is missing (an older API).
+ */
+export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetProgress, { type: "step" }>) => void, signal?: AbortSignal): Promise<{ report: StreetReport; move: WeeklyMove }> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
+  }
+  if (res.status === 404) return call("POST", "/v1/weekly-move", { query }, signal);
+  if (!res.ok || !res.body) {
+    const err = ((await res.json().catch(() => ({}))) as ApiError).error ?? { code: "internal" as const, message: `HTTP ${res.status}` };
+    throw new ScoutApiError(res.status, err.code, err.message);
+  }
+  let out: { report: StreetReport; move: WeeklyMove } | undefined;
+  let failure: ScoutApiError | undefined;
+  await readNdjson(res.body, (raw) => {
+    const e = raw as StreetProgress;
+    if (e.type === "step") onStep(e);
+    else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
+    else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
+  });
+  if (failure) throw failure;
+  if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
+  return out;
 }
 
 export const key = () => `k_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;

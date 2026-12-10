@@ -4408,8 +4408,8 @@
 .move-head h2 em,
 .move-answer em {
   display: block;
-  font-style: italic;
-  color: var(--rani);
+  font-style: normal;
+  color: var(--ink-3); /* DESIGN.md: the second line is the same face, muted; never one italic rani phrase */
 }
 .move-head .sec-lede {
   margin-top: 16px;

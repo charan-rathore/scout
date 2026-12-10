@@ -1717,7 +1717,10 @@
 }
 
 /* The shop lookup inside the workspace: the home page's field, quieter, under Scout. */
-.move-in-app { margin: 28px auto 0; padding: 0; max-width: 720px; text-align: left; }
+.move-in-app { margin: 28px auto 0; padding: 0; max-width: 880px; text-align: left; }
+.move-in-app .move-form { grid-template-columns: minmax(0, 1fr) auto; }
+.move-in-app .move-input { height: 60px; font-size: var(--t-lg); padding-inline: 18px; }
+.move-in-app .move-form .btn { height: 60px; padding-inline: 26px; font-size: var(--t-md); }
 .move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
 .move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
 .move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }

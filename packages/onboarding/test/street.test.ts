@@ -233,3 +233,25 @@ describe("Treg ads search", () => {
     expect(readAdRows({ rows: [{ id: 1 }, { pageName: "A", id: 2 }] })).toEqual([{ pageName: "A", adUrl: "https://www.facebook.com/ads/library/?id=2" }]);
   });
 });
+
+describe("customer phrases are about the shop, quoted fairly", () => {
+  it("drops the shop's own name and generic words, and quotes a low-star review for a complaint", async () => {
+    const { customerPhrases } = await import("../src/street.js");
+    const reviews = [
+      { rating: 5, text: "Good food with good quality. Ajanta is the best." },
+      { rating: 1, text: "Quality has gone down, customer service at Ajanta is rude." },
+      { rating: 1, text: "Poor quality milk badam this time. Ajanta customer care never answered." },
+      { rating: 1, text: "Quality bad." },
+      { rating: 5, text: "Kaju katli is fresh. Loved it." },
+      { rating: 5, text: "Their kaju katli is the best in town." },
+    ];
+    const out = customerPhrases(reviews, 6, "Ajanta Sweets");
+    const names = out.map((p) => p.phrase);
+    expect(names.some((n) => n.includes("ajanta"))).toBe(false);
+    expect(names).not.toContain("customer");
+    const q = out.find((p) => p.phrase === "quality")!;
+    expect(q.tone).toBe("complaint");
+    expect(q.example).toBe("Quality bad.");
+    expect(names).toContain("kaju katli");
+  });
+});

@@ -66,7 +66,7 @@ const STOP = new Set(
    shall may might must do does did done have has had get got go went come came one two three time times day days visit visited place shop store
    good nice great best awesome excellent amazing superb wonderful fantastic perfect lovely love loved like liked ok okay fine well
    hai hain ka ki ke ko se me mein bhi aur ya par pe tha thi the toh to bahut bohot accha acha achha bhot ek kuch nahi nhi na jo yeh ye woh wo
-   staff people guys sir mam`
+   staff people guys sir mam customer customers owner food items item thing things`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -79,7 +79,9 @@ const tokens = (text: string) => norm(text).split(" ").filter((t) => t.length > 
  * Phrases the shop's customers keep using, counted once per review. Two-word phrases first (they say what, "filter coffee"),
  * then single words not already inside a chosen pair. A phrase whose reviews average 2.5 stars or less is a complaint.
  */
-export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPhrase[] {
+export function customerPhrases(reviews: readonly Review[], limit = 6, shopName?: string): StreetPhrase[] {
+  // The shop's own name is not something customers "say about" it: "Ajanta" in Ajanta Sweets' reviews is noise.
+  const own = new Set(shopName ? tokens(shopName) : []);
   type Tally = { reviews: number[] };
   const pairs = new Map<string, Tally>();
   const words = new Map<string, Tally>();
@@ -88,7 +90,7 @@ export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPh
     const seenWords = new Set<string>();
     // Within a sentence, filler words are dropped and the words that carry meaning are paired: "the service was very slow" -> "service slow".
     for (const sentence of r.text.split(/[.!?\n]+/)) {
-      const t = tokens(sentence).filter((w) => !STOP.has(w));
+      const t = tokens(sentence).filter((w) => !STOP.has(w) && !own.has(w));
       t.forEach((a, k) => {
         if (a.length >= 4) seenWords.add(a);
         const b = t[k + 1];
@@ -118,8 +120,11 @@ export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPh
       const rated = idx.map((i) => reviews[i]!.rating).filter((x): x is number => typeof x === "number");
       const meanRating = rated.length ? Math.round((rated.reduce((s, x) => s + x, 0) / rated.length) * 10) / 10 : undefined;
       const tone = meanRating === undefined ? "neutral" : meanRating <= 2.5 ? "complaint" : meanRating >= 4 ? "praise" : "neutral";
-      // The shortest review that uses it reads best out loud.
-      const example = idx.map((i) => reviews[i]!.text).sort((a, b) => a.length - b.length)[0]!;
+      // The example must agree with the tone: a complaint quotes a low-star review, praise a high-star one. The shortest
+      // such review reads best out loud.
+      const fits = (i: number) => { const r = reviews[i]!.rating; return r === undefined || tone === "neutral" || (tone === "complaint" ? r <= 2 : r >= 4); };
+      const pool = idx.filter(fits).length ? idx.filter(fits) : idx;
+      const example = pool.map((i) => reviews[i]!.text).sort((a, b) => a.length - b.length)[0]!;
       return { phrase, reviews: idx.length, ...(meanRating !== undefined ? { meanRating } : {}), tone, example: clip(example, 160) };
     })
     // More reviews first; at a tie a pair beats a single word, because it says what ("filter coffee", not "coffee").
@@ -215,7 +220,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     return r;
   });
   const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).then((r) => {
-    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: customerPhrases(r.reviews, 4).map((p) => p.phrase) });
+    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: customerPhrases(r.reviews, 4, shop.title).map((p) => p.phrase) });
     return r;
   }, (e: unknown) => {
     emit({ step: "reviews", state: "skip", detail: "Reviews could not be read this time" });
@@ -268,7 +273,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const rivals = rivalsRaw.map(({ p, rank }) => withAds(p, rank));
   notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
-  const phrases = customerPhrases(reviews);
+  const phrases = customerPhrases(reviews, 6, shop.title);
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };
