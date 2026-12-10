@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Where Scout is heading
+    url: https://github.com/charan-rathore/scout/blob/main/docs/direction.md
+    about: Read the direction doc before proposing a large change.
+  - name: Security issue
+    url: https://github.com/charan-rathore/scout/blob/main/SECURITY.md
+    about: Report privately, not in an issue.

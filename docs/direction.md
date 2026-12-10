@@ -2,7 +2,7 @@
 
 **What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](../plan.md#8-backlog)**; verification stays in the [run log](../plan.md#16-run-log).
 
-**Started:** 6 Dec 2026, from the owner's notes, a mentor's feedback on our launch film, Harsh's finale audit ([PR #141](https://github.com/charan-rathore/scout/pull/141)) and a research pass (web, X, Reddit via search, papers). Sources are at the end. **Detailed evidence, WhatsApp/review rules and the edge-case table:** [docs/research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md).
+**Started:** 6 Dec 2026, from the owner's notes, a mentor's feedback on our launch scripts/film, Harsh's finale audit ([PR #141](https://github.com/charan-rathore/scout/pull/141)) and a research pass (web, X, Reddit via search, papers). Sources are at the end. **Detailed evidence, WhatsApp/review rules and the edge-case table:** [docs/research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md).
 
 ---
 
@@ -24,11 +24,11 @@ This file is the **only** place to start. Everything else is an appendix. If two
 |---|---|---|
 | Always, first | **this file** → [plan.md](../plan.md) §1, §8, §16 | live |
 | You need the evidence behind a decision | [research/2026-12-07-codebase-competition-direction.md](research/2026-12-07-codebase-competition-direction.md) (what Scout's code is today, the ~1,000-team field, Meta's free WhatsApp agent, why Dukaan and JioMart didn't stick, the proposed direction and demo) · [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
-| You are building the finale | [finale-plan.md](finale-plan.md), [backend-plan.md](backend-plan.md), [phone.md](phone.md), [voice-calls-v2.md](voice-calls-v2.md), [render.md](render.md), [storyboard-media.md](storyboard-media.md), [hosted-cloud.md](hosted-cloud.md) | reference; this file's §8 decides the order |
+| You are building the finale | [finale-plan.md](product/finale-plan.md), [backend-plan.md](architecture/backend-plan.md), [phone.md](voice/phone.md), [voice-calls-v2.md](voice/voice-calls-v2.md), [render.md](architecture/render.md), [storyboard-media.md](architecture/storyboard-media.md), [hosted-cloud.md](operations/hosted-cloud.md) | reference; this file's §8 decides the order |
 | You want the owner's latest asks or the open problems | [roadmap/2026-12-10-owner-brief.md](roadmap/2026-12-10-owner-brief.md) (10 Dec brief as workstreams) · [reviews/2026-12-10-adversarial-review.md](reviews/2026-12-10-adversarial-review.md) (what is broken or messy, with a fix order) | live |
-| You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design-system.md) | live |
-| Running or deploying | [run-locally.md](run-locally.md), [hosted-cloud.md](hosted-cloud.md), [accounts.md](accounts.md), [verification.md](verification.md) | live runbooks |
-| History only | [brief.md](brief.md), [handoff.md](handoff.md), [scout-v2-plan.md](scout-v2-plan.md), [scout-v2-visuals.md](scout-v2-visuals.md), [next-tracks.md](next-tracks.md), [research.md](research.md), [voice-research.md](voice-research.md), [demo.md](demo.md) (the old film script; superseded by §5) | superseded where this file disagrees |
+| You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design/design-system.md) | live |
+| Running or deploying | [run-locally.md](operations/run-locally.md), [hosted-cloud.md](operations/hosted-cloud.md), [accounts.md](operations/accounts.md), [verification.md](operations/verification.md) | live runbooks |
+| History only | [brief.md](archive/brief.md), [handoff.md](archive/handoff.md), [scout-v2-plan.md](archive/scout-v2-plan.md), [scout-v2-visuals.md](archive/scout-v2-visuals.md), [next-tracks.md](archive/next-tracks.md), [research.md](archive/research.md), [voice-research.md](archive/voice-research.md), [demo.md](archive/demo.md) (the old scripts/film script; superseded by §5) | superseded where this file disagrees |
 
 ---
 
@@ -39,7 +39,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-05 | Harsh (audit, #141) | Finish **Gali Report → weekly move → cited reel → WhatsApp** before starting the website draft, lead CRM or more calling | The weekly-move reel works on the API but not as a click path in the app |
 | 2026-12-10 | Charan | **The free shop lookup stays in the landing hero, always.** Name and area, an address or a Maps link; the answer is real research with sources | It is the free taste that brings owners to sign up; removing it (#199) was never asked for |
 | 2026-12-06 | Charan + mentor feedback | **Agents do not make the slides or edit the demo video.** The team makes them by hand; agents only gather references (§5) | Judges can spot AI editing and everyone will use it; hand-made stands out |
-| 2026-12-06 | Charan + mentor feedback | **Live demo of the working product, about 3 minutes**, rough slides are fine; most of the time on the solution, not the problem | The launch film spent its length on the problem and showed no working product |
+| 2026-12-06 | Charan + mentor feedback | **Live demo of the working product, about 3 minutes**, rough slides are fine; most of the time on the solution, not the problem | The launch scripts/film spent its length on the problem and showed no working product |
 | 2026-12-06 | Charan + mentor feedback | **No background music** in any recording; a clear mic | Music clashed with an unclear voice |
 | 2026-12-06 | Charan + mentor feedback | **If we can't demo it by 11 Dec, we don't build it.** Core idea first | Features that can't be shown cost time and blur the story |
 | 2026-12-06 | Charan + mentor feedback | **Show production readiness**: live, real users, measured latency, analytics, failure handling | That is what separates a product from a concept video |
@@ -65,13 +65,13 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 ---
 
-| 2026-12-08 | Charan + Harsh (meeting) | **Voice-first entry, centered public shop lookup, WhatsApp price/stock loop**; computer use is optional, not the demo dependency. Reopen PRICE-01 as owner-approved manual share first; WA-02 remains conditional on actual credentials and consent. | No role dashboard or pasted link as the default; a real owner must be able to speak and get one useful action. See [voice-first finale slice](voice-first-finale.md). |
+| 2026-12-08 | Charan + Harsh (meeting) | **Voice-first entry, centered public shop lookup, WhatsApp price/stock loop**; computer use is optional, not the demo dependency. Reopen PRICE-01 as owner-approved manual share first; WA-02 remains conditional on actual credentials and consent. | No role dashboard or pasted link as the default; a real owner must be able to speak and get one useful action. See [voice-first finale slice](product/voice-first-finale.md). |
 | 2026-12-08 | Charan | **Business calls stay available after setup, and the setup call can be skipped.** The owner can switch who they sell to later. A draft profile can open calls; the other workspace pages still wait for a confirmed profile. | The calls link sent a draft profile back to the interview, and the interview had no way past the call. |
 
-| 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](local-benchmark.md). |
-| 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](measurement.md). |
+| 2026-12-08 | Charan + ChatGPT | **GEO-01: scoped local peers, median/index, explicit coverage; behavioral catchment only from observed consented outcomes.** | Public listings are supply, not visitation; no extra provider calls. See [local benchmark](architecture/local-benchmark.md). |
+| 2026-12-08 | Charan + ChatGPT | **MEAS-01: measurement after the offer**; first-party source codes and manual fulfilled-order evidence, not enterprise identity or inferred lift. Supersedes the reel-share-only ending for the price-offer demo. | Close the loop without requiring WA-02; see [measurement](architecture/measurement.md). |
 | 2026-12-09 | Owner | **Remove the signed-out shop lookup form from the landing hero**, along with the trial sentence and voice sign-in link. Updates the public lookup portion of the 8 Dec entry decision. | The landing hero introduces Scout and leads into the illustrated demo. |
-| 2026-12-10 | Codex | **Exchange email confirmation codes through Scout's existing auth callback**. Send older links to password sign-in after clearing the token fragment. | Supabase's previous default redirect put the token in a URL fragment that Scout's server could not read. See the [accounts runbook](accounts.md#sign-in-with-an-email-and-a-password). |
+| 2026-12-10 | Codex | **Exchange email confirmation codes through Scout's existing auth callback**. Send older links to password sign-in after clearing the token fragment. | Supabase's previous default redirect put the token in a URL fragment that Scout's server could not read. See the [accounts runbook](operations/accounts.md#sign-in-with-an-email-and-a-password). |
 | 2026-12-10 | Owner | **Give sign-in and account creation distinct headings**. Put the switch above the email fields. | The sign-up form still said “Sign in to Scout”, so people had to read the submit button to tell which form they were on. |
 | 2026-12-10 | Owner | **Carry the landing page’s Paper & Ink treatment into workspace navigation and the core workflows.** Put the text field beside the voice prompt, the shortlist action with the shortlist, and video actions beside the storyboard. | The workspace screens used different navigation and sent owners looking for the next action. |
 | 2026-12-10 | Owner + Codex | **Put reel research and business calls together on the profile.** Keep Profile → Research → Storyboard in the bottom bar and put calls and offers in Tools. | Confirming the profile used to drop the owner into a separate voice screen that still needed an instruction. The editable brief can now start research directly. |
@@ -209,7 +209,7 @@ Interview kit: [§9](#9-interviews).
 
 ## 6. Backend plan: latency and quality without compromise
 
-**Where time goes today [fact, from `docs/render.md`]:** the render runs inside a Vercel function capped at 300 s; optional media may use only the first 200 s; clips are made three at a time, and one 3-second 360p clip took about 22 s in a real test; anything that runs out of time stays a still.
+**Where time goes today [fact, from `docs/architecture/render.md`]:** the render runs inside a Vercel function capped at 300 s; optional media may use only the first 200 s; clips are made three at a time, and one 3-second 360p clip took about 22 s in a real test; anything that runs out of time stays a still.
 
 Ordered by impact on what the owner feels:
 
@@ -217,7 +217,7 @@ Ordered by impact on what the owner feels:
 2. **Pick the hook before paying for video.** Generate 2–3 hook stills, let a multimodal model judge them pairwise against the shop and the review quote, and render video only for the winner. This mirrors CTR-driven ad generation, where a multimodal LLM is both judge and generator (WWW 2025). *Measure:* human preference on 10 shops, cost per reel.
 3. **Start research before the owner asks.** Run the Gali Report as soon as the Maps link arrives during onboarding, so "iss hafte kya promote karu?" answers from cache. Rewind and the response cache already support reuse.
 4. **Parallel voice-over per shot, cached by text + voice.** Re-renders and retries then cost nothing.
-5. **Move long renders off the 300 s function** only after measuring how often we hit the limit; record the reason in `docs/decisions.md` (AGENTS.md rule). Options: a job worker, or a sandbox host such as Agent 37.
+5. **Move long renders off the 300 s function** only after measuring how often we hit the limit; record the reason in `docs/architecture/decisions.md` (AGENTS.md rule). Options: a job worker, or a sandbox host such as Agent 37.
 6. **Analytics (content-free):** per-step timings, cost per reel, failures by type, a funnel from link pasted to reel forwarded. No customer content in events.
 7. **Quality A/B:** Gemini vs Voyager on the same 10 storyboards, rated blind by three people on a fixed rubric (hook in 3 s, matches the shop, no AI tells, captions legible).
 
@@ -239,7 +239,7 @@ Ordered by impact on what the owner feels:
 | 1 | The workspace hands a saved weekly move to the storyboard with `fromMove`. The landing action still prefills the research box | MOVE-02, PR #141 | Rehearse the workspace path and finish the landing hand-off |
 | 2 | Gali Report has only run on replay; never live on Treg for a real shop | STREET-01 | The live demo depends on it |
 | 3 | Voice never tested with a human on a real mic (word-error rate unknown) | VOICE-02 | The opening voice note could misfire on stage |
-| 4 | Renders past 200 s of optional media fall back to stills | `docs/render.md` | A long reel can come out half stills |
+| 4 | Renders past 200 s of optional media fall back to stills | `docs/architecture/render.md` | A long reel can come out half stills |
 | 5 | WhatsApp is only click-to-chat; no inbound voice notes | WA-01 | §4's entry point isn't real yet |
 | 6 | Voyager adapter untested with a real key | PR #140 | Don't switch providers without the smoke test |
 | 7 | Supabase Auth and the "user A can't read user B" test are not done | DB-02 | Matters once real shops sign in |
@@ -303,9 +303,9 @@ Full write-up: [research/2026-12-07-codebase-competition-direction.md](research/
 
 Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md` §8.
 
-0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; merged):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](voice-first-finale.md). Do not claim live delivery or savings until verified.
-0a. **MEAS-01:** one approved offer → channel-specific response code → manual inquiry → actual fulfilled order → transparent revenue allocation. No auto-send, server persistence or causal attribution yet. See [measurement](measurement.md).
-0b. **GEO-01:** exact category and local peer sample, transparent review median/index, avoid inferred ad costs. Dynamic customer catchment waits for observed demand. See [local benchmark](local-benchmark.md).
+0. **Voice-first entry and price proof (ENTRY-01, PRICE-01; merged):** one conversational question at a time, confirm the resolved shop, use the existing consented Bolna interview, then show one owner-verified offer with WhatsApp hand-off. See [voice-first finale slice](product/voice-first-finale.md). Do not claim live delivery or savings until verified.
+0a. **MEAS-01:** one approved offer → channel-specific response code → manual inquiry → actual fulfilled order → transparent revenue allocation. No auto-send, server persistence or causal attribution yet. See [measurement](architecture/measurement.md).
+0b. **GEO-01:** exact category and local peer sample, transparent review median/index, avoid inferred ad costs. Dynamic customer catchment waits for observed demand. See [local benchmark](architecture/local-benchmark.md).
 1. **Close the loop** (bug 1): Gali Report → weekly move → reel (with `fromMove`) → share. MOVE-02 (app wired, in review), STREET-03, WA-01.
 2. **Run it live on one real, consenting shop** (bug 2) and write down every timing and cost by hand. This is our "real user" proof.
 3. **Share menu** on a finished reel (SHARE-01): WhatsApp, X, Telegram, Facebook, LinkedIn, email, copy link, the phone's own share sheet.

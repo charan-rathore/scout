@@ -4,7 +4,7 @@ import { Evidence, type ClaimType, type ExecutionMode, type TaskKind } from "@sc
 /**
  * Brand origin lookup. Deliberately a small, reviewable table: an unknown brand
  * stays "unknown" (→ needs_check), it is never guessed by a model.
- * Sources for each entry should be added to docs/decisions.md when it grows.
+ * Sources for each entry should be added to docs/architecture/decisions.md when it grows.
  */
 const INDIAN = [
   "minimalist", "dot & key", "dot and key", "re'equil", "reequil", "foxtale", "deconstruct", "lakmé", "lakme",

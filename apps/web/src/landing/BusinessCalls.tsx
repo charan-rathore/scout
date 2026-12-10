@@ -1,7 +1,7 @@
 /**
  * Business search (/app/outreach) on the landing page: who Scout would call, what it says, what came back.
  * Everything in the sheet is an invented example and says so. Calls to real businesses are simulated today
- * (docs/phone.md: India's promotional-call registration is not done), and the section says that out loud.
+ * (docs/voice/phone.md: India's promotional-call registration is not done), and the section says that out loud.
  */
 const STEPS: Array<[title: string, body: string]> = [
   ["Say who to reach", "“Cafés and bakeries near HSR Layout.” Scout searches Google Maps for them."],

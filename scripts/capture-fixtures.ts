@@ -2,7 +2,7 @@
  * Record real Treg responses for the demo scope into a replay fixture.
  *   TREG_TOKEN=trg_live_… pnpm tsx scripts/capture-fixtures.ts [out.json]
  * Spends real credits (a few cents). The output keeps only the fields Scout reads (no usernames or avatars), but it still
- * holds public posts and ads: review it and check provider terms before committing (docs/providers-and-licensing.md).
+ * holds public posts and ads: review it and check provider terms before committing (docs/operations/providers-and-licensing.md).
  */
 import { writeFileSync } from "node:fs";
 import { TregProvider, trimForFixture, type ReplayFixture } from "@scout/research";

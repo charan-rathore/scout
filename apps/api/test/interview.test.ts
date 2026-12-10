@@ -38,7 +38,7 @@ describe("the Bolna onboarding agent and helpers", () => {
     const task = config.agent_config.tasks[0]!;
     expect(task.task_config.call_terminate).toBe(180);
     expect(task.tools_config).not.toHaveProperty("api_tools");
-    // Turn-taking from real calls (docs/voice-calls-v2.md): longer pause before replying, two words to interrupt, shorter replies.
+    // Turn-taking from real calls (docs/voice/voice-calls-v2.md): longer pause before replying, two words to interrupt, shorter replies.
     expect(task.tools_config.transcriber.endpointing).toBe(1100);
     expect(task.task_config).toMatchObject({ number_of_words_for_interruption: 2, noise_cancellation_level: 70, incremental_delay: 900 });
     expect(task.tools_config.llm_agent.llm_config.max_tokens).toBe(100);

@@ -5,7 +5,7 @@ import { neutralityIssues } from "../src/review-ask.js";
 import { peerBenchmark } from "../src/local-peers.js";
 
 const rows = <T>(name: string): T[] =>
-  readFileSync(new URL(`../../../agnost-evals/${name}.jsonl`, import.meta.url), "utf8").trim().split("\n").map((l) => JSON.parse(l) as T);
+  readFileSync(new URL(`../../../evals/agnost/${name}.jsonl`, import.meta.url), "utf8").trim().split("\n").map((l) => JSON.parse(l) as T);
 
 describe("review-ask wording is neutral", () => {
   for (const r of rows<{ id: string; input: string; expect: "ok" | "flag"; why: string }>("review-ask-wording"))

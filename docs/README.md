@@ -1,17 +1,30 @@
 # Scout documentation
 
-**Start with [direction.md](direction.md)**: the single entry point, with a doc map of everything below. Then the [product README](../README.md), [agent instructions](../AGENTS.md) and [living plan](../plan.md). The plan is the source of truth for task ownership and verification; the original brief is retained for context, not current implementation authority.
+**Start with [direction.md](direction.md)**: decisions, the problem as we understand it, and what to pick up next. Then [plan.md](../plan.md) §1, §8 and the latest run-log entries for status and verification. If two docs disagree, those two win.
 
-| Area | Read |
-| --- | --- |
-| Product context | [Original brief](brief.md), [demo script](demo.md), [handoff](handoff.md) |
-| Architecture | [Architecture](architecture.md), [backend plan](backend-plan.md), [decisions](decisions.md), [future tracks](next-tracks.md), [Scout 2.0 proposed roadmap](scout-v2-plan.md), [finale plan](finale-plan.md) |
-| Experience | [Design system](design-system.md), [voice and integrations](voice-and-integrations.md), [voice research](voice-research.md), [voice memory and Scout acting on its own app](voice-memory-and-agency.md), [GitHub for what you said](voice-git.md) |
-| Research and correctness | [Research foundations](research.md), [verification](verification.md), [intent cases](../evals/intent/cases.json) |
-| Deployment and accounts | [Run locally](run-locally.md), [Hosted cloud](hosted-cloud.md), [shared deployment](shared-deployment.md), [accounts](accounts.md), [environment settings](../.env.example) |
-| Optional integrations | [Providers and licensing](providers-and-licensing.md), [phone](phone.md), [voice calls v2](voice-calls-v2.md), [storyboard media](storyboard-media.md), [render](render.md), [reel playbook](reel-playbook.md) |
-| Presentation | [Round 2 deck](deck/Scout-Round2-Deck.pdf) · [Submission compatibility link](../Scout-Pitch-Deck.pdf) |
-| Deployment files | [Container recipe](../deploy/Dockerfile) · [Compose entry point](../docker-compose.yml) · [Vercel config](../vercel.json) |
-| Design assets | [Skater art](art/skater/README.md) |
+## Layout
 
-Do not move existing runbooks or the root plan while contributors rely on their paths. New subsystem documentation belongs in docs; update this index and the living plan rather than creating a competing status ledger.
+| Folder | What's in it | Start with |
+| --- | --- | --- |
+| [product/](product/) | What we're building for the finale and how the features map together | [finale-plan.md](product/finale-plan.md), [feature-map.md](product/feature-map.md) |
+| [architecture/](architecture/) | How Scout works inside, and why: decisions, backend, rendering, reels, Rewind and voice memory | [architecture.md](architecture/architecture.md), [decisions.md](architecture/decisions.md) |
+| [voice/](voice/) | Voice in the browser, phone calls through Bolna, call turn-taking | [voice-and-integrations.md](voice/voice-and-integrations.md), [phone.md](voice/phone.md) |
+| [operations/](operations/) | Running, deploying and verifying Scout; accounts and sign-in; providers and licences | [run-locally.md](operations/run-locally.md), [hosted-cloud.md](operations/hosted-cloud.md) |
+| [design/](design/) | The design system and the running design-taste log. The rules themselves are in [DESIGN.md](../DESIGN.md) | [design-system.md](design/design-system.md) |
+| [research/](research/) | Dated evidence: shop owners, WhatsApp, competition, deep research | [2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) |
+| [deck/](deck/) | Pitch decks (PDF, PPTX) and their HTML sources | [Scout-Round2-Deck.pdf](deck/Scout-Round2-Deck.pdf) |
+| [assets/](assets/) | Diagrams, screenshots, art and media used by the README and docs | — |
+| [archive/](archive/) | Superseded plans and the original brief, kept for history | [brief.md](archive/brief.md) |
+
+Dated owner briefs go in `roadmap/` and reviews in `reviews/` (`YYYY-MM-DD-topic.md`).
+
+## Elsewhere in the repo
+
+- [README](../README.md): the product story · [AGENTS.md](../AGENTS.md): rules for every agent · [CONTRIBUTING.md](../CONTRIBUTING.md): PR checks · [CHANGELOG.md](../CHANGELOG.md)
+- Settings: [.env.example](../.env.example) · Containers: [deploy/Dockerfile](../deploy/Dockerfile), [docker-compose.yml](../docker-compose.yml) · Vercel: [vercel.json](../vercel.json)
+- Evaluations: [evals/](../evals/) (intent benchmark, voice, agent context, [agnost](../evals/agnost/)) · Film tools: [scripts/film](../scripts/film/)
+- The [Round 2 submission](../Scout-Pitch-Deck.pdf) stays at the repo root until judging ends, because the submission links to it.
+
+## Adding a doc
+
+Put it in the folder for its purpose, add a line to this index if it's a starting point, and link it from [direction.md](direction.md) if agents should read it. Don't start a new status ledger: status lives in plan.md.

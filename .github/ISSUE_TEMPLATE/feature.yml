@@ -1,0 +1,21 @@
+name: Feature or change
+description: Propose something Scout should do for a shop owner
+labels: [feature]
+body:
+  - type: textarea
+    id: owner
+    attributes: { label: Which owner, and what they're trying to do, placeholder: "A sweet shop owner in Bareilly wants to…" }
+    validations: { required: true }
+  - type: textarea
+    id: today
+    attributes: { label: What they do today without Scout }
+  - type: textarea
+    id: done
+    attributes: { label: Done when, description: "How we'll check it works, ideally something we can demo." }
+    validations: { required: true }
+  - type: checkboxes
+    id: direction
+    attributes:
+      label: Fit
+      options:
+        - label: I read docs/direction.md and this fits the current decisions (or says which one it changes)
