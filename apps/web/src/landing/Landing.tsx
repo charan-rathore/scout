@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
+import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
@@ -106,18 +107,8 @@ export function Landing() {
         <div className="hero-badge">
           <MadeFor compact />
         </div>
-        <section className="band move move-primary" id="this-week" aria-labelledby="move-h">
-          <header className="move-head">
-            <h1 id="move-h">
-              <span>Is hafte dukaan mein kya chalega?</span>
-              <em>Scout batayega, aapki dukaan ke liye.</em>
-            </h1>
-            <p className="sec-lede">
-              Scout reads your Google reviews, the shops on your street and the festivals ahead, then tells you in your language what to
-              put in front of customers this week, and makes the reel for it.
-            </p>
-          </header>
-        </section>
+        {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
+        <WeeklyMove primary />
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
           <div className="hero-stage">
             <HeroDemo />

@@ -126,6 +126,12 @@ export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPh
 
 /* ------------------------------------------------------------ locating the shop */
 
+/** A street address rather than a shop name: a PIN code, a house number first, or a road word with a comma. */
+export function looksLikeAddress(q: string): boolean {
+  return /\b\d{6}\b/.test(q) || /^\s*(?:no\.?\s*)?\d+[\w/-]*\s*,/i.test(q) ||
+    (q.includes(",") && /\b(road|rd|marg|nagar|street|st|gali|lane|sector|colony|bazaar|bazar|chowk|cross|main|layout|phase)\b/i.test(q));
+}
+
 async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number }) => void): Promise<{ shop: PlaceRow; viaText: boolean }> {
   const q = o.query.trim();
   const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|(maps\.)?google\.)/i.test(q);
@@ -141,12 +147,14 @@ async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number
   const found = await o.tools.mapsSearch(q, o.signal);
   spend(found);
   const name = q.split(",")[0]!.trim();
-  const hit = found.places.find((p) => nameMatches(name, p.title));
+  // A typed address ("12, MG Road, Indiranagar, Bengaluru 560038") names no shop: Google Maps' own first result for
+  // the address is the listing at it, exactly as if the owner had pasted that listing's link.
+  const hit = found.places.find((p) => nameMatches(name, p.title)) ?? (looksLikeAddress(q) ? found.places[0] : undefined);
   if (!hit) {
     throw new LinkError(
       found.places.length
         ? `Google Maps did not return a shop named "${clip(name, 60)}". Add its area, or paste its Google Maps link.`
-        : "Google Maps found nothing for that. Add the area and city, or paste the shop's Google Maps link.",
+        : "Google Maps found nothing for that. Add the area and city, type the full address, or paste the shop's Google Maps link.",
     );
   }
   return { shop: hit, viaText: true };

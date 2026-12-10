@@ -6,6 +6,10 @@
 .move-primary h1 span, .move-primary h1 em, .hero-secondary h2 em { display: block; }
 .move-primary h1 em, .hero-secondary h2 em { color: var(--rani-deep); font-weight: 400; }
 .move-primary .sec-lede { margin-inline: auto; }
+.move-primary .move-form, .move-primary .move-status, .move-primary .move-card { margin-inline: auto; }
+.move-primary .move-card { text-align: left; }
+.move-primary .move-loading { justify-content: center; }
+.move-entry { margin: 14px auto 0; font-size: var(--t-sm); color: var(--ink-2); }
 .move-address { color: var(--ink-2); margin: 0 0 12px; }
 .landing .hero-secondary { padding-top: clamp(32px, 5vw, 72px); }
 .landing #under-the-hood, .landing #story, .landing #impact, .landing #roadmap, .landing #team { scroll-margin-top: 96px; }

@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · The free shop lookup is back as the hero, and takes an address
+
+- Owner decision: the signed-out lookup ("type your shop or paste its Maps link, get this week's move with sources") is Scout's main way to win sign-ups and must never be removed. #199 had taken it out of the hero; restored `WeeklyMove` as the hero with the new headline, a lede that says what Scout actually researches (customers, who sells and advertises nearby, festivals), and the placeholder "Shop name and area, address, or Google Maps link".
+- A typed street address now works: it names no shop, so Google Maps' first result for the address is taken as the listing (`looksLikeAddress`: a PIN, a house number first, or a road word with a comma). Two new onboarding tests; the Vercel browser smoke again checks the field, the sample shop and the answer.
+
 ### 2026-12-10 · Claude · Listening ring redesigned: woven rings and outward ripples
 
 - The owner found the flowing bar ring busy. `VoiceHalo` now draws two soft woven rings around Scout whose shape swells evenly with the voice (three slow harmonics, near-circle in silence) and a ripple that leaves the ring at each syllable's onset and fades toward the edge in about a second; a faint green fill brightens with loudness. Reduced motion: one still ring whose width follows the loudness. Shape is tested (`ringRadius`: circle in silence, bounded swell). Screenshots with a fake mic at 1440 px.
