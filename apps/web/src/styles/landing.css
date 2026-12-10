@@ -1688,7 +1688,10 @@
   gap: 16px;
   text-align: center;
   border-radius: var(--r-surface);
-  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--cream) 22%, transparent) 1.6px, transparent 2.2px) 0 0 / 22px 22px,
+    radial-gradient(circle, color-mix(in srgb, var(--cream) 12%, transparent) 1.2px, transparent 1.8px) 11px 11px / 22px 22px,
+    var(--rani);
   color: var(--cream);
   width: min(var(--max), calc(100% - 2 * var(--gutter)));
 }
