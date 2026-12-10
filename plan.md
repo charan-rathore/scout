@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Clip cleaner, Maritime batch runner, voice/geo/WhatsApp research
+
+- `workers/media/scout_media/clean.py`: a deterministic cleaner for the owner's own clips. Fixed order (probe, look, listen, decide, cut, finish); cuts black, frozen (≥0.5 s), blurred (sharpness under 25% of the clip median), shaky (frame-to-frame jitter) and silent (≥0.6 s, -35 dB) spans; crossfades only jump cuts, not real scene changes; 9:16 at 1080x1920 and -14 LUFS; writes a plan with every cut and its reason. On a synthetic 12 s clip it kept exactly the three good spans (6.25 s); three pytest cases, including same-input-same-cut.
+- `scripts/maritime/clean_batch.py`: one small Maritime VM per clip (Python SDK, signatures checked against `maritime` on PyPI), dry run by default with a worst-case cost cap, ends each VM as soon as its job ends. The exact VM command was run locally in a clean venv installing the worker from this branch on GitHub. **Not yet run on Maritime:** this session's network allowlist blocks maritime.sh; the owner was asked to allow it.
+- `docs/research/2026-12-10-voice-apps-geo-whatsapp.md`: who does voice AI for Indian SMBs and the owner-side gap, why IP targeting doesn't fit a kirana and what a public-data "catchment card" would use, and seven WhatsApp ideas ranked for one shop.
 ### 2026-12-10 · Claude · First five minutes: Google names Scout, newest shop first, Space on onboarding, hero copy
 
 - **Google sign-in screen:** with the new optional `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, Scout sends people to Google from its own origin (state, PKCE, hashed nonce) and signs in to Supabase with Google's ID token, so Google's chooser names Scout instead of `pnwmhscsgorqpvpmqgfs.supabase.co`. Unset, the old Supabase-hosted flow runs. Owner steps are in `docs/accounts.md`. Verified with a new test against faked Google and Supabase endpoints (forged state, missing cookie and code replay all fail); **not yet verified against real Google**, which needs the redirect URI and the Vercel variables.
