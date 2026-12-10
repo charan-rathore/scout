@@ -59,6 +59,7 @@ Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and ver
 | **Hosted site on live Treg research (LIVE-01)** | **done** | `/v1/health`: `mode: live`; one real run cost 2,980 µ$; $0.50/day cap priced per call kind and settled to Treg's reported cost (about 30 full journeys a day) |
 | **Any subject, not just beauty (SUBJ-01, SUBJ-02) and a no-angle board (INS-01)** | **done** | the user's words name the subject (any product, service or topic); an attached capture only answers "this"; the subject drops the word "ad"; with no angle the board counts advertisers. Verified live on the Cred sentence (see run log) |
 | **Backend hardening (HARD-01)**: cancel scoped by project, orphaned runs closed, per-visitor limits on starting research, daily live-spend cap, event stream honours `ALLOWED_ORIGINS`, request/error logging on Vercel | **done** | 11 new tests (cancel on both stores, stale runs, 429 on the third start, SSE origin, spend guard incl. shared Postgres counter and fail-closed); the built Vercel bundle boots and logs to stdout |
+| Guided setup → spoken reel request → photo trail → reel on a phone, and redesigned business calls (UI-03) | **done on branch, not merged** | `pnpm check` (999 tests) and browser runs at 1440 and 390 px; picture and video generation and the setup call were faked |
 | Browser extension (side panel capture) | **todo** | EXT-01 |
 | Deployment | **done** (live Treg research on) except the timed rehearsal | DEP-01, DEP-02 done (Vercel, Postgres); DEP-03 todo |
 | Usability study | **todo** | EVAL-05 |
@@ -300,6 +301,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
 | UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | done | PR #52 deployed. Desktop and mobile replay passed, including old storyboard revisions. The owner created a live storyboard. |
 | UI-02 | **P0** | Unify workspace design and streamline profile, research, business calls, storyboard and offers | Codex, Claude | UI-01 | follow-up verified locally | The profile starts research from an editable brief and embeds the call workflow. A bottom bar shows the reel steps and gives calls and offers a Tools menu. The storyboard opens on the research-backed brief and places picture generation below its shot list. See the 10 Dec run log. |
+| UI-03 | **P0** | Guided setup (photos, call, details check), reel asked for by voice, storyboard as a photo trail, reel on a phone with a snake game while it renders, business calls invitation and redesign (owner request 2026-12-11) | Claude | UI-02, REEL-02 | done on branch, not merged | Replay and faked media verified at 1440 and 390 px; see the 2026-12-11 run log |
 | IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` | Codex | UI-01 | done (paid smoke test not logged) | On main (`SCOUT_STORYBOARD_IMAGES`). Implemented and verified locally with a stub. Opt-in Gemini vertical stills, per-shot persistence, bounded spend and ZIP export. The owner runs the paid smoke test. |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
@@ -589,6 +591,14 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+
+### 2026-12-11 · Claude (Sonnet 5.5) · Guided setup, spoken reel request, photo trail, phone reel, business calls (UI-03)
+
+- **Changed:** setup is three steps (`?step=`): pick up to three reel photos (`POST /v1/business/photos/references`; a pick by the owner is pinned and Scout stops re-picking; migration `0015_business_photo_pins.sql`), take the setup call, check and edit the details. The profile's typed research box is gone; the mic screen asks "Which reel do you want?", and the storyboard then writes itself and makes its pictures. Shots show as a photo trail, the reel renders behind a snake game and plays on a drawn phone with share and download. Business calls has a header invitation and a redesigned one-step-at-a-time page. A price of ₹0 no longer shows.
+- **Verified:** `pnpm check` (999 tests); `scripts/e2e-vercel.py` and `scripts/e2e-voice.py` (23/23) against the built app; setup against a local live API with a real website and Maps listing; the reel flow and the calls flow in Chrome at 1440 and 390 px with no sideways scrolling or page errors; a scripted spoken request through to a written storyboard.
+- **Not verified:** real picture and video generation in this flow (the browser runs faked those responses), a real setup call (call availability was faked for the screenshot), a real microphone, the migration on production Postgres, and the signed-in `/app/onboarding` screen.
+- **Seen, not changed:** `scripts/e2e-voice-continuous.py` (not in CI) fails on `main` as well: the mic stays on "Waiting for the microphone…" after End voice, and the script still looks for `.scout-voice-orb`, which no longer exists.
+- **Cost note:** a spoken request now starts picture generation without another tap, inside the existing daily cap. Video still needs "Create reel".
 
 ### 2026-12-10 · Claude (Sonnet 5.5) · Photos from Maps and Google Images, and a photo step in setup (REEL-02, in part)
 
