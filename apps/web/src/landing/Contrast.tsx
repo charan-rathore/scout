@@ -81,7 +81,7 @@ export function Contrast() {
             <ol className="cx-tabs">
               {TABS.map(([label, color], i) => (
                 <li key={label} className={i < closed ? "is-gone" : i === closed ? "is-active" : ""} style={{ ["--c" as string]: color, ["--i" as string]: i }}>
-                  <i aria-hidden />
+                  <i aria-hidden>{label.replace(/^r\//, "r")[0]!.toUpperCase()}</i>
                   <span>{label}</span>
                 </li>
               ))}
@@ -107,10 +107,20 @@ export function Contrast() {
             <i />
             <i />
           </span>
+          {closed < TABS.length && typed === 0 && <p className="cx-wait">Scout sun raha hai…</p>}
           <p className="cx-said" lang="hi-Latn">
             “{SAID.slice(0, typed)}
             {done ? "”" : <span className="caret" />}
           </p>
+          {done && (
+            <ul className="cx-found" aria-label="What Scout found">
+              <li style={{ animationDelay: "0ms" }}><b>12</b> similar ads</li>
+              <li style={{ animationDelay: "120ms" }}><b>8</b> buyer complaints</li>
+              <li style={{ animationDelay: "240ms" }}><b>4</b> prices checked</li>
+              <li style={{ animationDelay: "360ms" }}>1 brief, every line sourced</li>
+              <li className="cx-example" style={{ animationDelay: "480ms" }}>Example run, invented shop</li>
+            </ul>
+          )}
           <p className={`cx-then ${done ? "is-on" : ""}`}>Then, when the budget changes: “Only under ₹1,500. Keep the customer research.” Only the ads are searched again.</p>
           <button type="button" className="cx-replay" onClick={() => setRun((n) => n + 1)} disabled={!done}>
             Play it again

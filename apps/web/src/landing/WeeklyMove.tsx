@@ -1,12 +1,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
-import { api, ScoutApiError } from "../lib/api";
+import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
 import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
+import { ScoutThinking } from "./ScoutThinking";
+import { HeroAsk } from "./HeroAsk";
+import { AskScout } from "./AskScout";
+import { ScoutSays, StreetCharts } from "./StreetCharts";
+import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
+/** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
+const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
 
 type State =
   | { kind: "idle" }
@@ -14,7 +21,6 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "done"; report: StreetReport; move: Move };
 
-const STEPS = ["Finding your shop on Google Maps", "Reading your street", "Reading what your customers write", "Checking who runs ads nearby"];
 
 /**
  * "Is hafte dukaan mein kya chalega?" for anyone, signed out: one field (name and area, an address, or a Maps link), one
@@ -27,8 +33,11 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [replay, setReplay] = useState(false);
-  const [step, setStep] = useState(0);
+  const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const answerRoot = useRef<HTMLDivElement>(null);
+  const run = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -36,23 +45,25 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     return () => ctl.abort();
   }, []);
 
-  // While waiting, say what Scout is doing (honest order of the real calls), one line at a time.
-  useEffect(() => {
-    if (state.kind !== "loading") return;
-    setStep(0);
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1400);
-    return () => clearInterval(t);
-  }, [state.kind]);
+  useEffect(() => () => run.current?.abort(), []);
 
   const ask = async (q: string) => {
     const query = q.trim();
     if (query.length < 3) return;
+    run.current?.abort();
+    const ctl = new AbortController();
+    run.current = ctl;
+    setProgress(emptyProgress());
     setState({ kind: "loading", query });
+    requestAnimationFrame(() => live.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     try {
-      const { report, move } = await api.weeklyMove(query);
+      // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
+      const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
+      if (ctl.signal.aborted) return;
       setState({ kind: "done", report, move });
       requestAnimationFrame(() => result.current?.focus({ preventScroll: false }));
     } catch (e) {
+      if ((e as Error).name === "AbortError") return;
       setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
     }
   };
@@ -65,21 +76,18 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {inApp ? (
           // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
           <Heading id="move-h">
-            <span>Look up any shop</span>
-            <em>Name and area, address, or Google Maps link</em>
+            <span>Look up any shop, ask Scout</span>
+            <em>Scout reads its street, its reviews and who runs ads nearby, live</em>
           </Heading>
         ) : (
-          <Heading id="move-h">
-            <span>Is hafte dukaan mein kya chalega?</span>
-            <em>Scout batayega, aapki dukaan ke liye.</em>
-          </Heading>
+          <Heading id="move-h" className="move-one-line">{HERO_LINE}</Heading>
         )}
-        {!inApp && <p className="sec-lede">
-          Type your shop's name and area, or paste its Google Maps link. Scout reads what customers and nearby shops say,
-          and tells you what to promote this week. Free, no sign-in.
-        </p>}
+        {!inApp && <p className="sec-lede">Type your shop’s name, or paste its Google Maps link.</p>}
       </header>
 
+      {primary && !inApp ? (
+        <HeroAsk text={text} setText={setText} onAsk={(q) => void ask(q)} busy={state.kind === "loading"} />
+      ) : (
       <form
         className="move-form"
         onSubmit={(e) => {
@@ -95,7 +103,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           className="move-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Shop name and area, or Maps link"
+          placeholder={inApp ? "Shop name and area, address, or Google Maps link" : "Your shop’s name and area, or its Google Maps link"}
           autoComplete="off"
           enterKeyHint="go"
         />
@@ -119,20 +127,38 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </p>
         )}
       </form>
+      )}
 
-      {!inApp && <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>}
+
       <div className="move-status" aria-live="polite">
-        {state.kind === "loading" && (
-          <p className="move-loading">
-            <span className="move-dot" aria-hidden /> {STEPS[step]}…
-          </p>
-        )}
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
       </div>
 
-      {state.kind === "loading" && <LiveMap query={state.query} step={STEPS[step]} />}
-      {done && <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />}
-      {done && <MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} />}
+      <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
+        {state.kind === "loading" && (
+          <div className="move-stage">
+            <ScoutThinking progress={progress} query={state.query} />
+            <LiveMap
+              query={progress.shop ? progress.shop.title : state.query}
+              step={progress.steps.find((s) => s.state === "running")?.title}
+              found={progress.shop ? { title: progress.shop.title, address: progress.shop.address, mapsUrl: progress.shop.mapsUrl, rivals: progress.places.map((r) => r.title).filter((t) => t !== progress.shop?.title) } : undefined}
+            />
+          </div>
+        )}
+        {done && (
+          <div className="move-stage is-done">
+            <ScoutSays text={done.report.spoken} />
+            <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />
+            <StreetCharts report={done.report} />
+          </div>
+        )}
+      </div>
+      {done && (
+        <div className="move-answer-root">
+          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+        </div>
+      )}
     </section>
   );
 }

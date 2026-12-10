@@ -1,3 +1,4 @@
+import { looksLikeSite } from "../lib/site-link";
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
@@ -96,6 +97,7 @@ function nameFromLink(url: URL) {
 function readLink(raw: string): URL | null {
   const link = raw.trim();
   if (!link) return null;
+  if (!looksLikeSite(link)) throw new Error();
   const source = new URL(link.includes("://") ? link : `https://${link}`);
   if (source.protocol !== "https:" || source.username || source.password || source.href.length > 500) throw new Error();
   return source;
@@ -144,7 +146,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       site = readLink(String(data.get("source") ?? ""));
       maps = readLink(String(data.get("maps") ?? ""));
     } catch {
-      setError("Enter a public HTTPS link.");
+      setError("That doesn’t look like a website or a Google Maps link. Paste the full link, e.g. https://yourshop.com.");
       return;
     }
     if (site && isMapsLink(site.href) && !maps) { maps = site; site = null; }
@@ -372,6 +374,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
             {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
           </select>
         </label>
+        <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
         <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
           const reels = document.getElementById("generated-reels");
@@ -412,4 +415,37 @@ export function AccountGate({ children }: { children: ReactNode }) {
       footer={managing && workspace ? <a className="account-back" href="/app/profile">View workspace profile</a> : undefined} />;
   }
   return <AccountControls.Provider value={controls}>{children}</AccountControls.Provider>;
+}
+
+/** Rename the open workspace, or take it off the list (two steps, no browser dialog). */
+function WorkspaceEdit({ projectId, name }: { projectId: string; name: string }) {
+  const [value, setValue] = useState(name);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (work: () => Promise<void>, after: () => void) => {
+    setBusy(true);
+    setError("");
+    try { await work(); after(); } catch (e) { setError(e instanceof Error ? e.message : "That didn’t work. Try again."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="workspace-edit">
+      <form onSubmit={(e) => { e.preventDefault(); const next = value.trim(); if (next && next !== name) void run(() => accountsApi.rename(projectId, next), () => location.reload()); }}>
+        <label className="creative-field">Name
+          <input value={value} maxLength={100} onChange={(e) => setValue(e.target.value)} disabled={busy} />
+        </label>
+        <button type="submit" className="account-text-action" disabled={busy || !value.trim() || value.trim() === name}>Rename</button>
+      </form>
+      {confirming ? (
+        <p className="workspace-remove">
+          Remove “{name}” from your list?{" "}
+          <button type="button" className="account-text-action" disabled={busy} onClick={() => void run(() => accountsApi.remove(projectId), () => { try { sessionStorage.removeItem(selectionKey); } catch { /* storage off */ } location.assign("/app"); })}>Remove</button>{" "}
+          <button type="button" className="account-text-action" onClick={() => setConfirming(false)}>Keep</button>
+        </p>
+      ) : (
+        <button type="button" className="account-text-action" onClick={() => setConfirming(true)}>Remove from my list</button>
+      )}
+      {error && <p className="creative-error" role="alert">{error}</p>}
+    </div>
+  );
 }

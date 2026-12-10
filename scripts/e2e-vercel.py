@@ -21,7 +21,7 @@ with sync_playwright() as playwright:
         response = page.goto(base_url)
         assert response and response.ok
         expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
-        expect(page.get_by_placeholder("Shop name and area, or Maps link")).to_be_visible()
+        expect(page.locator(".move-primary .move-input")).to_be_visible()
         page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()

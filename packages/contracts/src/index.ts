@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.16.0";
+export const CONTRACTS_VERSION = "0.17.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -491,6 +491,9 @@ export const StreetPlace = z.object({
   runsMetaAds: z.boolean().optional(),
   adCount: z.number().int().nonnegative().optional(),
   adsUrl: z.string().url().optional(),
+  /** The listing's published map position, for plotting the street. */
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
 });
 export type StreetPlace = z.infer<typeof StreetPlace>;
 
@@ -534,8 +537,25 @@ export const StreetReport = z.object({
   cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
   /** Limits a reader should know (which rivals were checked for ads, what "rank" means). */
   notes: z.array(z.string()),
+  /** What the open web says about the shop (Firecrawl search and its own site), when that was read. */
+  web: z.object({
+    mentions: z.array(z.object({ title: z.string(), url: z.string().url(), snippet: z.string().optional(), site: z.string(), kind: z.enum(["listing", "social", "news", "own", "other"]), stat: z.string().optional() })),
+    site: z.object({ url: z.string().url(), title: z.string().optional(), description: z.string().optional(), excerpt: z.string().optional() }).optional(),
+    onListings: z.array(z.string()),
+    onSocial: z.array(z.string()),
+    source: z.literal("Firecrawl"),
+  }).optional(),
 });
 export type StreetReport = z.infer<typeof StreetReport>;
+
+/** One line of the street report's live progress, streamed while it is built (NDJSON from /v1/weekly-move/stream). */
+export const StreetProgress = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("step"), step: z.enum(["locate", "street", "reviews", "ads", "web"]), state: z.enum(["start", "done", "skip"]), detail: z.string().optional(),
+    shop: StreetPlace.optional(), places: z.array(StreetPlace).optional(), phrases: z.array(z.string()).optional(), checking: z.array(z.string()).optional(), sites: z.array(z.string()).optional(), at: z.number().optional() }),
+  z.object({ type: z.literal("result"), report: StreetReport, move: z.unknown() }),
+  z.object({ type: z.literal("error"), code: z.string(), message: z.string() }),
+]);
+export type StreetProgress = z.infer<typeof StreetProgress>;
 
 /* ------------------------------------------------------------------ B2B outreach (added in 0.9.0) */
 

@@ -128,21 +128,60 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, var(--black) 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 72% at 50% 50%, var(--black) 55%, transparent 100%);
 }
 .gali svg { width: 100%; height: 100%; }
-.gali-lanes path { fill: none; stroke: var(--rule); stroke-width: 20; stroke-linecap: round; opacity: 0.75; }
-.gali-lanes path.is-faint { stroke-width: 12; opacity: 0.6; }
-.gali-rings circle { fill: none; stroke: color-mix(in srgb, var(--forest) 18%, transparent); stroke-width: 1; stroke-dasharray: 3 7; }
+/* Depth: the street leans towards the pointer; near things (shops) move more than far things (lanes, rings). */
+.gali-layer { transition: transform 900ms var(--out); }
+.gali-far { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px)); }
+.gali-near { transform: translate(calc(var(--mx, 0) * -30px), calc(var(--my, 0) * -22px)); }
+/* A soft haldi light that follows the pointer, like a torch on a dark lane. */
+.gali-light {
+  position: fixed;
+  left: var(--lx, -999px);
+  top: var(--ly, -999px);
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--haldi) 16%, transparent), transparent);
+  pointer-events: none;
+}
+.gali-lanes path { fill: none; stroke: var(--paper-2); stroke-width: 24; stroke-linecap: round; }
+.gali-lanes path.is-faint { stroke-width: 14; opacity: 0.8; }
+.gali-rings circle { fill: none; stroke: color-mix(in srgb, var(--forest) 22%, transparent); stroke-width: 1; stroke-dasharray: 3 7; }
 .gali-rings text,
-.gali-shops text {
+.gali-shop text {
   fill: var(--ink-3);
   font: 500 var(--t-micro) var(--mono);
   text-anchor: middle;
 }
 .gali-rings text { opacity: 0.7; }
-.gali-shops rect { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1.2; transition: fill var(--base) var(--out), stroke var(--base) var(--out); }
-.gali-shops text { opacity: 0.55; font-size: var(--t-nano); }
+
+.gali-mover { color: var(--ink-3); }
+.gali-mover circle, .gali-mover rect { fill: currentColor; }
+.gali-mover.is-scooter { color: var(--ink-2); }
+.gali-mover.is-scooter rect { fill: color-mix(in srgb, var(--rani) 70%, var(--paper)); }
+
+.gali-shop { --tone: var(--haldi); transition: transform var(--base) var(--out); transform-box: fill-box; transform-origin: center bottom; }
+.gali-shop.is-rani { --tone: var(--rani); }
+.gali-shop.is-indigo { --tone: var(--indigo); }
+.gali-shop.is-forest { --tone: var(--forest); }
+.gali-front { fill: var(--white); stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1.2; transition: fill var(--base) var(--out); }
+.gali-door { fill: color-mix(in srgb, var(--ink) 10%, var(--paper)); }
+.gali-awning path { fill: var(--white); stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1; }
+.gali-awning .gali-stripe { fill: color-mix(in srgb, var(--tone) 75%, var(--paper)); stroke: none; }
+.gali-awning { transform-box: fill-box; transform-origin: center bottom; }
+.gali-shop .gali-hi { font: 500 var(--t-micro) var(--deva), var(--sans); fill: var(--ink-2); }
+.gali-shop .gali-en { font-size: var(--t-nano); opacity: 0.7; }
+/* The shopfront nearest the pointer lifts and its awning flutters. */
+.gali-shop.is-near { transform: translateY(-6px) scale(1.12); }
+.gali-shop.is-near .gali-awning { animation: gali-flutter 700ms var(--out); }
+.gali-shop.is-near .gali-front { fill: color-mix(in srgb, var(--tone) 10%, var(--white)); }
+@keyframes gali-flutter {
+  25% { transform: skewX(-6deg); }
+  60% { transform: skewX(4deg); }
+}
 .gali-ping { fill: var(--haldi); opacity: 0; }
 .gali-sweep { opacity: 0; transform-origin: 0 0; }
 .gali-sweep path { fill: color-mix(in srgb, var(--haldi) 10%, transparent); }
@@ -154,19 +193,21 @@
 .gali[data-phase="thinking"] .gali-sweep,
 .gali[data-phase="connecting"] .gali-sweep { opacity: 1; animation: gali-sweep 3.2s linear infinite; }
 @keyframes gali-sweep { to { transform: rotate(360deg); } }
-.gali[data-phase="thinking"] .gali-shops rect { animation: gali-shop 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.36s); }
+.gali[data-phase="thinking"] .gali-front { animation: gali-shop 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.36s); }
 .gali[data-phase="thinking"] .gali-ping { animation: gali-ping 3.2s var(--out) infinite; animation-delay: calc(var(--i) * 0.36s); transform-box: fill-box; transform-origin: center; }
 @keyframes gali-shop {
-  0%, 100% { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
-  12% { fill: var(--haldi); stroke: var(--ochre); }
+  0%, 100% { fill: var(--white); }
+  12% { fill: color-mix(in srgb, var(--haldi) 55%, var(--white)); }
 }
 @keyframes gali-ping {
-  0% { opacity: 0.55; transform: scale(1); }
-  30%, 100% { opacity: 0; transform: scale(4); }
+  0% { opacity: 0.45; transform: scale(1); }
+  30%, 100% { opacity: 0; transform: scale(3); }
 }
 
 @media (max-width: 640px) {
-  .gali-shops text, .gali-rings text { display: none; }
+  .gali-shop .gali-en, .gali-rings text { display: none; }
+  /* a phone is tall and narrow: fit the street to the stage instead of overhanging it, so its shops stay on screen */
+  .gali { inset: -8vh 0; mask-image: radial-gradient(ellipse 95% 70% at 50% 50%, var(--black) 60%, transparent 100%); }
   .scene-caption { font-size: var(--t-md); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -174,13 +215,15 @@
   .scene-think i,
   .listening-scene .scene-speak i,
   .gali[data-phase] * { animation: none; }
+  .gali-movers, .gali-light { display: none; }
+  .gali-layer { transform: none; }
 }
 
 .voice-stage { position: relative; isolation: isolate; }
 .voice-stage > :not(.gali) { position: relative; z-index: 1; }
 
 /* Waiting: the map is quieter and its ring labels stay out of the headline. */
-.gali[data-phase="idle"] { opacity: 0.7; }
+.gali[data-phase="idle"] { opacity: 0.9; }
 .gali[data-phase="idle"] .gali-rings text { display: none; }
 
 /* Wispr Flow beside Scout: a quiet switch, and an inbox that holds the cursor but is not seen. */
@@ -200,4 +243,33 @@
   opacity: 0;
   pointer-events: none;
   resize: none;
+}
+
+/* Waiting: Scout bobs and turns to the pointer; a keycap shows the Space press; phones get one big tap control. */
+.voice-orb:not(.is-live) svg { animation: scout-bob 3.2s ease-in-out infinite; }
+.voice-orb:not(.is-live):hover svg { animation: scout-hop 520ms var(--out); }
+@keyframes scout-bob { 50% { transform: translateY(-6px); } }
+@keyframes scout-hop { 40% { transform: translateY(-14px) rotate(-4deg); } }
+.voice-nudge { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; color: var(--ink-2); font-size: var(--t-md); }
+.voice-nudge kbd {
+  display: inline-block; min-width: 120px; text-align: center; margin-right: 8px; padding: 8px 16px;
+  font: 650 var(--t-sm) var(--mono); color: var(--ink); background: var(--white);
+  border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: var(--r-control);
+  animation: key-press 2.4s var(--out) 1s infinite;
+}
+@keyframes key-press { 0%, 70%, 100% { transform: none; border-bottom-width: 5px; } 78%, 90% { transform: translateY(3px); border-bottom-width: 2px; } }
+.voice-nudge-or { color: var(--ink-3); }
+.voice-phone-talk {
+  display: none; align-items: center; justify-content: center; gap: 10px; width: min(100%, 360px); height: 64px; margin-inline: auto;
+  border: 0; border-radius: var(--r-chip); background: var(--ink); color: var(--paper); font: 650 var(--t-lg) var(--sans); cursor: pointer;
+}
+.voice-phone-talk:active { transform: scale(0.97); }
+.voice-phone-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rani); animation: voice-blink 1.2s ease-in-out infinite; }
+@keyframes voice-blink { 50% { opacity: 0.3; } }
+@media (hover: none), (max-width: 640px) {
+  .voice-nudge { display: none; }
+  .voice-phone-talk { display: inline-flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb svg, .voice-nudge kbd, .voice-phone-dot { animation: none !important; }
 }

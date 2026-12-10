@@ -49,9 +49,9 @@ export default function ResearchVoiceStage({
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
         <div className="voice-stage-intro">
-          <h1 id="voice-stage-title">Tell Scout about your ad idea</h1>
+          <h1 id="voice-stage-title">Scout se baat kariye</h1>
           <p id="voice-stage-direction" className="voice-direction">
-            Describe an ad you liked or the kind of ad you want to create. Share the style, tone, or message you have in mind.
+            Is hafte kya bechna hai, ya koi ad jo pasand aaya, bas bata dijiye. Hindi, Hinglish ya English.
           </p>
         </div>
       )}
@@ -61,6 +61,18 @@ export default function ResearchVoiceStage({
       ) : (
         <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
+      )}
+      {!active && available && !busy && (
+        <div className="voice-nudge" aria-hidden="true">
+          <span className="voice-nudge-desk"><kbd>Space</kbd> dabaa ke rakhiye aur boliye</span>
+          <span className="voice-nudge-or">ya</span>
+          <span className="voice-nudge-tap">Scout pe tap kariye</span>
+        </div>
+      )}
+      {!active && available && !busy && (
+        <button type="button" className="voice-phone-talk" onClick={onStart}>
+          <span aria-hidden="true" className="voice-phone-dot" /> Bolne ke liye tap kariye
+        </button>
       )}
       <p className="voice-status" role="status">{status}</p>
       {active && phase === "listening" && !reply && !heard && (
@@ -86,7 +98,9 @@ export default function ResearchVoiceStage({
       )}
       {active && wispr?.on && (
         <textarea ref={inbox} className="wispr-inbox" data-space-ok aria-label="Wispr Flow types your words here"
-          onInput={(e) => wispr.onText(e.currentTarget.value)} />
+          onInput={(e) => wispr.onText(e.currentTarget.value)}
+          // A tap on Scout or a button moves focus; Wispr types into whatever is focused, so keep the cursor here.
+          onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { const a = document.activeElement; if (box.isConnected && !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement)) box.focus({ preventScroll: true }); }, 0); }} />
       )}
       {sourceMode}
     </section>

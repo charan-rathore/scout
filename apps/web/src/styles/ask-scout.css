@@ -1,0 +1,27 @@
+/* Point and ask: the bubble beside a selection, Scout's answer, and the marks he is talking about. */
+.ask-bubble {
+  position: fixed; z-index: 40; transform: translate(-50%, -100%);
+  display: inline-flex; gap: 6px; align-items: center; padding: 6px 14px 6px 8px; border-radius: var(--r-chip);
+  border: 0; background: var(--ink); color: var(--paper); font-weight: 650; font-size: var(--t-sm); cursor: pointer;
+  box-shadow: var(--shadow-lift); animation: ask-in 180ms var(--out) both;
+}
+.ask-bubble:active { transform: translate(-50%, -100%) scale(0.97); }
+.ask-answer {
+  position: fixed; z-index: 41; transform: translateX(-50%); width: min(420px, calc(100vw - 24px));
+  display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px 14px;
+  background: var(--white); border: 1.5px solid var(--ink); border-radius: var(--r-card); box-shadow: var(--shadow-lift);
+  animation: ask-in 220ms var(--out) both;
+}
+.ask-answer p { margin: 0; font-size: var(--t-md); line-height: 1.45; text-align: left; }
+.ask-answer button { border: 0; background: none; font-size: var(--t-lg); line-height: 1; cursor: pointer; color: var(--ink-3); }
+@keyframes ask-in { from { opacity: 0; translate: 0 6px; } }
+.ask-tip { margin: 12px auto 0; max-width: 60ch; text-align: center; color: var(--ink-3); font-size: var(--t-sm); }
+
+/* What Scout points at: a haldi ring that pulses twice, on HTML marks and SVG dots alike. */
+.is-pointed { outline: 3px solid var(--haldi); outline-offset: 3px; border-radius: var(--r-control); animation: ask-point 900ms var(--out) 2; }
+.sc-dot.is-pointed, .sc-self.is-pointed { outline-color: transparent; } /* SVG groups: the dot itself turns haldi instead */
+.sc-dot.is-pointed circle:last-child { fill: var(--haldi); stroke: var(--ink); stroke-width: 2; }
+.sc-bars li.is-pointed .sc-bar-track i { background: var(--haldi); }
+.sc-star.is-pointed { background: var(--haldi); outline-offset: 1px; border-radius: 50%; }
+@keyframes ask-point { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ask-bubble, .ask-answer, .is-pointed { animation: none; } }

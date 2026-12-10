@@ -607,7 +607,7 @@ export function Workspace() {
     if (wisprLive.current) openAppLink(WISPR_STOP);
   };
   // The turn ended: ask Wispr to stop (it then pastes into the inbox), wait briefly for its text, otherwise use Scout's own.
-  const onHeard = (said: string) => {
+  const onHeard = (said: string, ifNothing?: () => void) => {
     if (!wisprLive.current) return onSaid(said);
     stopWispr();
     setAwaitingWispr(true);
@@ -622,22 +622,36 @@ export function Workspace() {
         wisprLive.current = false;
         wisprInbox.current = "";
         setAwaitingWispr(false);
-        if (pick.text) onSaid(pick.text);
+        if (pick.text) {
+          onSaid(pick.text);
+          if (ifNothing) handleTurnEnd("said"); // a silent turn: the recorder did not report this one itself
+        } else ifNothing?.();
         return;
       }
       setTimeout(check, 100);
     };
     check();
   };
+  /** Scout's own mic heard silence. With Wispr Flow running, its text is the turn: wait for it before calling the turn quiet. */
+  const onSilent = () => {
+    if (!wisprLive.current) return false;
+    onHeard("", () => {
+      setNotice({ tone: "info", text: "Neither Scout nor Wispr Flow heard anything. Check that Wispr Flow is running and its mic is on, then tap Scout." });
+      handleTurnEnd("quiet");
+    });
+    return true;
+  };
   const browserVoice = useVoiceInput({
     lang: voiceLang,
     onInterim: setText,
-    onFinal: onHeard,
+    onFinal: (t) => onHeard(t),
     onTurnEnd: handleTurnEnd,
+    onSilent,
   });
   const recorder = useRecorderInput({
     lang: voiceLang,
-    onFinal: onHeard,
+    onFinal: (t) => onHeard(t),
+    onSilent,
     onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
     onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
@@ -1273,7 +1287,7 @@ export function Workspace() {
 
           {!view && !opening && !keyboard && !voiceMode && (
             <ResearchVoiceStage
-              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "Tap Scout, or hold Space and talk" : "Voice input is unavailable in this browser."}
+              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
               onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}

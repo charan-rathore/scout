@@ -233,3 +233,45 @@ describe("Treg ads search", () => {
     expect(readAdRows({ rows: [{ id: 1 }, { pageName: "A", id: 2 }] })).toEqual([{ pageName: "A", adUrl: "https://www.facebook.com/ads/library/?id=2" }]);
   });
 });
+
+describe("customer phrases are about the shop, quoted fairly", () => {
+  it("drops the shop's own name and generic words, and quotes a low-star review for a complaint", async () => {
+    const { customerPhrases } = await import("../src/street.js");
+    const reviews = [
+      { rating: 5, text: "Good food with good quality. Ajanta is the best." },
+      { rating: 1, text: "Quality has gone down, customer service at Ajanta is rude." },
+      { rating: 1, text: "Poor quality milk badam this time. Ajanta customer care never answered." },
+      { rating: 1, text: "Quality bad." },
+      { rating: 5, text: "Kaju katli is fresh. Loved it." },
+      { rating: 5, text: "Their kaju katli is the best in town." },
+    ];
+    const out = customerPhrases(reviews, 6, "Ajanta Sweets");
+    const names = out.map((p) => p.phrase);
+    expect(names.some((n) => n.includes("ajanta"))).toBe(false);
+    expect(names).not.toContain("customer");
+    const q = out.find((p) => p.phrase === "quality")!;
+    expect(q.tone).toBe("complaint");
+    expect(q.example).toBe("Quality bad.");
+    expect(names).toContain("kaju katli");
+  });
+});
+
+describe("the open-web step (Firecrawl)", () => {
+  it("streams a web step and adds the pages that name the shop to the report", async () => {
+    const events: string[] = [];
+    const f = (async (url: string) => {
+      if (String(url).startsWith("https://api.firecrawl.dev/v2/search")) {
+        return new Response(JSON.stringify({ success: true, data: { web: [
+          { url: "https://www.zomato.com/bengaluru/masala-co", title: `${fx.place.title} - Zomato`, description: "4.3 ratings 1,204 reviews" },
+          { url: "https://www.instagram.com/masalaco/", title: `${fx.place.title} (@masalaco)`, description: "2,100 followers" },
+        ] } }));
+      }
+      return new Response("{}", { status: 404 });
+    }) as unknown as typeof fetch;
+    const r = await buildStreetReport({ query: fx.place.title, tools: createReplayTools(fx), now: at, firecrawlKey: "fc-test", fetchImpl: f, onProgress: (e) => events.push(`${e.step}:${e.state}`) });
+    expect(events).toEqual(expect.arrayContaining(["web:start", "web:done"]));
+    expect(r.web?.onListings).toEqual(["zomato.com"]);
+    expect(r.web?.mentions.find((m) => m.site === "instagram.com")?.stat).toBe("2,100 followers");
+    expect(StreetReport.parse(r).web?.source).toBe("Firecrawl");
+  });
+});

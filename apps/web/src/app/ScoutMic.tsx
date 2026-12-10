@@ -2,8 +2,8 @@ import { forwardRef, useRef, type MouseEvent } from "react";
 import { Bird } from "../landing/Bird";
 import { VoiceHalo } from "./VoiceHalo";
 
-/** Scout's voice button: 208 px, the bird in the middle and the voice ring around it. */
-export const SCOUT_MIC_SIZE = 208;
+/** Scout's voice button: 264 px, the bird in the middle and the voice ring around it. */
+export const SCOUT_MIC_SIZE = 264;
 
 /**
  * Scout itself is the voice button, everywhere the owner can talk to it. Waiting, it sits with its legs tucked and keeps
@@ -31,8 +31,8 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
       aria-label={listening || pending ? "Stop listening" : label}
       aria-describedby={describedBy}
     >
-      <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={64} levelRef={level} />
-      <Bird size={150} tile={false} follow pose={listening || pending ? "stand" : "sit"} voice={level} />
+      <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={84} levelRef={level} />
+      <Bird size={200} tile={false} follow pose={listening || pending ? "stand" : "sit"} voice={level} />
     </button>
   );
 });
