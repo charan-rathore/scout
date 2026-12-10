@@ -3,7 +3,7 @@ import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
-import { bindSpaceHold, type SpaceMode } from "../lib/space-shortcut";
+import { bindSpaceHold } from "../lib/space-shortcut";
 import { WeeklyMove as ShopLookup } from "../landing/WeeklyMove";
 
 import {
@@ -649,22 +649,27 @@ export function Workspace() {
     voice.start({ hold: true });
   };
   const finishHeld = () => { if (voice.listening || voice.pending) voice.stop(); };
-  const [spaceMode, setSpaceMode] = useState<SpaceMode>(() => pref<SpaceMode>("scout.spaceKey", "single", (v): v is SpaceMode => v === "single" || v === "double"));
-  const spaceModeRef = useRef(spaceMode);
-  spaceModeRef.current = spaceMode;
-  // A quick press still toggles voice (one press, or two in "double" mode); holding Space is push-to-talk.
+  // A quick press toggles Scout's voice session or mic. Two quick presses also put the cursor in the composer,
+  // so Wispr Flow dictates into it while Scout listens. Holding Space is push-to-talk.
   const lastTap = useRef<number | undefined>(undefined);
   const spaceHandlers = useRef({ onHoldStart: startHeld, onHoldEnd: finishHeld, onTap: (_now: number) => {} });
   spaceHandlers.current = {
     onHoldStart: startHeld,
     onHoldEnd: finishHeld,
     onTap: (now: number) => {
-      if (spaceModeRef.current === "double" && (lastTap.current === undefined || now - lastTap.current > 350)) {
-        lastTap.current = now;
+      const canListen = micOk && !busy && !(useServer && recorder.transcribing);
+      if (lastTap.current !== undefined && now - lastTap.current <= 350) {
+        // Double Space: Scout listens (if it is not already) and the composer takes focus for Wispr Flow.
+        lastTap.current = undefined;
+        if (canListen && !voiceMode && !voice.listening && !voice.pending) {
+          if (!view && !keyboard) handleKeyboard();
+          toggleMic();
+        }
+        requestAnimationFrame(() => askRef.current?.focus());
         return;
       }
-      lastTap.current = undefined;
-      if (!micOk || busy || (useServer && recorder.transcribing)) return;
+      lastTap.current = now;
+      if (!canListen) return;
       if (voiceMode) leaveVoiceMode();
       else if (!view && !keyboard) startVoiceMode();
       else toggleMic();
@@ -833,7 +838,7 @@ export function Workspace() {
       ? "Understanding…"
       : busy
         ? "Working"
-        : "Tap and speak";
+        : "Tap Scout, press Space, or press Space twice to dictate with Wispr Flow too";
   const micDisabled = !micOk || busy || (useServer && recorder.transcribing);
   const micControl = (
     <button
@@ -884,18 +889,6 @@ export function Workspace() {
           </button>
         ))}
       </div>
-      <label className="chk" title="Space starts and stops the mic when you are not typing in a field. Turn this on to need two quick presses instead.">
-        <input
-          type="checkbox"
-          checked={spaceMode === "double"}
-          onChange={(e) => {
-            const m: SpaceMode = e.target.checked ? "double" : "single";
-            setSpaceMode(m);
-            savePref("scout.spaceKey", m);
-          }}
-        />
-        Double-Space to talk
-      </label>
       <label className="chk">
         <input
           type="checkbox"

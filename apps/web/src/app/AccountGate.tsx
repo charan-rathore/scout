@@ -391,13 +391,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
       const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
       remember(projectId);
       openWorkspace({ ...input, projectId }, "business");
-      const next = new URL(businessSetupHref(), location.origin);
+      // The owner goes straight to Scout (the bird), not to a form. The profile is drafted from the shop's listing in the
+      // background and stays one click away under "Business profile"; research does not wait for it (owner, 10 Dec).
       try {
         const profile = await api.profile();
         if (!profile) await api.createProfile(input.sourceLink);
-        if (profile?.confirmed) { location.assign(setupDestination()); return; }
-      } catch { next.searchParams.set("sourceError", "1"); }
-      location.assign(next.pathname + next.search);
+      } catch { /* the draft can be made later from the profile page */ }
+      location.assign(setupDestination());
     }} />;
   }
 

@@ -1,0 +1,54 @@
+/*
+ * Landing type and hero spacing, loaded last. YC-era product pages (Render, Linear, Vercel) set headlines in one sans at
+ * a semibold weight (~650) with tight tracking, not black; the lede is short and grey; the product proof sits right
+ * under the action. "Scout Display" mapped 500 to Figtree ExtraBold, which read shouty; here every landing heading uses
+ * the variable Figtree at 680.
+ */
+.landing h1, .landing h2, .landing h3 {
+  font-family: var(--sans);
+  font-weight: 680;
+  letter-spacing: -0.04em;
+}
+.landing h3 { letter-spacing: -0.02em; }
+.landing h1 em, .landing h2 em { font-weight: 680; }
+
+/* Hero: the badge, two-line headline, two-line lede, one field, then the demo with no dead band between. */
+.landing .hero-badge { padding-top: clamp(84px, 8vw, 96px); }
+.landing .move-primary { padding-top: clamp(20px, 2.6vw, 32px); padding-bottom: clamp(20px, 2.6vw, 32px); }
+.move-primary h1 {
+  font: 680 clamp(2.35rem, 1.2rem + 3.6vw, 4.25rem) / 1.02 var(--sans);
+  letter-spacing: -0.045em;
+  margin-bottom: 18px;
+}
+.move-primary h1 em { color: var(--ink-3); }
+.move-primary .move-head .sec-lede {
+  max-width: 560px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  margin-bottom: 26px;
+}
+.move-primary .move-form { max-width: 620px; }
+.move-primary .move-input { height: 54px; font-size: 1.0625rem; }
+.move-primary .move-form .btn { height: 54px; padding-inline: 22px; font-weight: 650; }
+.move-primary .move-form .btn-primary:disabled { background: var(--ink); color: var(--paper); opacity: 0.88; }
+.move-entry { margin-top: 12px; }
+.landing .demo-stage { padding-top: 8px; }
+
+@media (max-width: 640px) {
+  .move-primary h1 { font-size: clamp(2.1rem, 9.4vw, 2.6rem); }
+  .move-primary .move-head .sec-lede { font-size: 1.0625rem; }
+  .landing .hero-badge { padding-top: 76px; }
+}
+
+/* /how pipeline: real marks for the inputs and sources, and a credit for Treg, which runs every search. */
+.arch-ico .arch-wispr { width: 28px; height: 28px; border-radius: var(--r-tiny); display: block; }
+.arch-src .arch-mark { flex: none; background: var(--white); border-radius: var(--r-tiny); padding: 2px; width: 18px; height: 18px; }
+.arch-src .arch-word { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--r-tiny);
+  background: var(--white); color: var(--ink); font: 700 11px/1 var(--sans); font-style: normal; }
+.arch-treg { display: block; margin-top: 6px; font-size: 0.75rem; color: color-mix(in srgb, var(--white) 70%, transparent); text-decoration: none; text-align: center; }
+.arch-treg b { color: var(--white); font-weight: 650; }
+.arch-treg:hover { color: var(--white); }
+/* Each card blurred the animated board behind it, so five blurs were recomposited every frame (felt as lag on
+   laptops). The cards are solid now; the board looks the same. */
+.arch-node { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--ink) 92%, var(--cream)); }

@@ -10,6 +10,7 @@ import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
+import "../styles/landing-hero.css";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";

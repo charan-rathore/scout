@@ -588,6 +588,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 (evening) · Claude (Haiku 5.5) · bird-only screen after sign-in
+- **Changed:** after sign-in the first screen is the bird alone: the headline and lede are gone, one status line sits under it ("Tap Scout, press Space, or press Space twice to dictate with Wispr Flow too"). A click on the bird or one Space toggles Scout's listening; two quick Spaces also start Scout and move the cursor into the composer, so Wispr Flow dictates there. The old "Double-Space to talk" setting is removed. The bird's head lifts and tilts with the live voice level, read from a ref each frame (no re-render); the halo writes the level. The orb is scaled up on this screen. The free shop lookup stays under the composer (owner decision).
+- **Verified:** `tsc` clean; 175 web vitest tests pass; taste-lint 0 findings on the five edited files; a temporary harness at 1440 and 390 px rendered the rest and listening states with no console errors (screenshots reviewed, harness removed).
+- **Not verified:** the real signed-in screen (behind the account gate, not reachable from the sandbox); Wispr Flow itself (a web page cannot start Wispr's key, so the composer focus is the hand-off); the head's movement against a human voice on a real mic.
+- **Not done:** the How It Works page (empty right column, a "Can't reach the server" status line, and a suspected animation lag, not profiled); the landing gap between hero and card; the type scale; the Twitter and Google research pass.
+- **Next:** profile /how for the lag, then redesign it; screenshot the landing gap; log the ChatGPT answers.
+
 ### 2026-12-10 · Claude (Haiku 5.5) · research pass and Maritime check
 
 - **Changed:** `docs/research/2026-12-10-x-yc-competitors.md`: YC Winter 2027 RFS read from the primary page (none of the 11 asks is about marketing or small business; closest are "LLMs That Write Well" and "Own Your Intelligence"), X signals (Emergent's video agent pitch, the Andon Labs real-money test, Meta scam-ad enforcement), vendor-sourced India SMB ad data, competitors (Koro, c3ads.in, Zepto on Veo), and an explicit list of what was not reached.
@@ -1498,6 +1505,26 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - Architecture diagram box text and labels now use Nunito (OFL, `docs/diagram/fonts/`) for readability; Virgil stays for headings.
 - New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
 - Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
+
+### 2026-12-10 (evening, pass 5) · Claude (Opus 5.5) · X research on ads, kiranas and decks; deck outline
+- **Changed:** `docs/research/2026-12-10-x-pass-3-decks.md` (X reading 20:35–20:50); `docs/deck/finale-outline.md` (7 slides plus appendix).
+- **Not done:** the deck itself (needs the real demo shop and any pilot proof from Charan); opening individual hackathon-winner decks.
+
+### 2026-12-10 (evening, pass 4) · Claude (Opus 5.5) · /how: real marks, Treg credit, lag
+- **Changed:** the "You speak" step shows Wispr Flow's mark; sources show Meta's and Reddit's official marks (simple-icons) and an "a" wordmark tile for Amazon.in (its mark is not distributed there); "Fetched through Treg" links treg.to. The pipeline cards no longer blur the animated board behind them (five backdrop blurs per frame, the likely lag). The offline line reads "Counts appear when the live server answers".
+- **Verified:** tsc, 175 tests, taste-lint 0, screenshots at 1440 and 390 px. Headless frame timing showed no drops, but headless has no GPU, so the lag fix is not measured on a laptop.
+
+### 2026-12-10 (evening, pass 3) · Claude (Opus 5.5) · landing type like YC pages; owner goes to the bird, not the form
+- **Changed:** `landing-hero.css` (loaded last): landing headings in variable Figtree 680 with -0.04em tracking (was Figtree ExtraBold/Black via "Scout Display"); hero padding cut so the demo shows in the first desktop screen; the lede is two lines; the Ask button is ink, not grey, while empty. After the bird finds the shop, the owner lands on `/app` (the bird) instead of `/app/onboarding`; the profile is drafted in the background. "Talk to Scout" on /how and /doubts goes to sign-in, not the form.
+- **Reference:** tryrender.ai measured in the browser: Inter 650, -0.045em, line-height 1.02, white page, short grey lede, product card right under the button.
+- **Verified:** tsc clean; 175 tests; taste-lint 0; landing screenshots at 1440 and 390 px.
+- **Not verified:** the sign-in path end to end (Google sign-in is off in the sandbox).
+
+### 2026-12-10 (evening, pass 2) · Claude (Haiku 5.5) · X research pass
+- **Changed:** `docs/research/2026-12-10-x-pass-2.md`: X live search on Wispr Flow, AI ad agents and Treg. Treg's Reviews API (9 Dec) is the main finding; a People API post is excluded from Scout.
+- **Verified:** three X searches read as text; posts quoted, not verified.
+- **Not done:** the full 30 minutes; platform terms for Treg; the post-sign-in routing (AccountGate sends signed-out or keyless visitors to the business profile, not the bird screen).
+- **Next:** wire the bird screen into the sign-in path; the logos; Treg credit on the review cards.
 
 ### 2026-11-30 · Claude (Opus 5.5) · End-of-day handoff (HANDOFF-02)
 

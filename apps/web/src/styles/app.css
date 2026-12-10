@@ -1721,6 +1721,33 @@
 .move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
 .move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
 .move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }
+/* After sign-in the screen is Scout alone: the bird in the middle of the page, one line of status under it, and
+   nothing competing with it. Space, a click on the bird, or two quick Spaces start it. */
+.voice-stage.bird-only {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: min(64vh, 600px);
+  padding: 32px 16px 24px;
+  text-align: center;
+}
+.voice-stage.bird-only .voice-status {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.voice-stage.bird-only .research-meta {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+/* The bird is the page on this screen, so its orb is scaled up from the 208 px default (the art fills ~60% of its box). */
+.voice-stage.bird-only .voice-orb { transform: scale(1.6); margin: 64px 0 56px; }
+@media (max-width: 640px) {
+  .voice-stage.bird-only .voice-orb { transform: scale(1.35); margin: 40px 0 36px; }
+}
 .ws { padding-bottom: var(--workspace-dock-height); }
 .ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
 @media (max-width: 980px) {

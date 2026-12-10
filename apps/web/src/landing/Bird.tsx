@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef, type MutableRefObject } from "react";
 import { useGaze } from "../lib/gaze";
 
 /**
@@ -10,8 +10,10 @@ import { useGaze } from "../lib/gaze";
  * `tile` sets it on its icy painted square for app-icon use. Add the `is-chirp` class to the svg to
  * open the beak (Landing does this together with the synthesized chirp).
  */
-export function Bird({ size = 28, tile = true, blink = true, look, follow = false, pose = "stand", title, className }: {
+export function Bird({ size = 28, tile = true, blink = true, look, follow = false, pose = "stand", voice, title, className }: {
   size?: number; tile?: boolean; blink?: boolean;
+  /** Live voice level 0..1 read each frame (no re-render): the head lifts and tilts with the owner's voice. */
+  voice?: MutableRefObject<number>;
   /** "scan": Scout glances left and right while it works (loading screens). "left"/"right": looks that way and stays. */
   look?: "scan" | "left" | "right";
   /** Follow the pointer in real time: the face, eyes and beak turn towards it; the body keeps its shape. */
@@ -24,6 +26,23 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
   const id = useId().replace(/:/g, "");
   const ref = useRef<SVGSVGElement>(null);
   useGaze(ref, follow && !look);
+  const head = useRef<SVGGElement>(null);
+  useEffect(() => {
+    if (!voice) return;
+    let raf = 0;
+    let last = -1;
+    const loop = () => {
+      // Round to 0.01 so an idle bird writes the attribute once, not every frame.
+      const v = Math.round(Math.min(1, Math.max(0, voice.current)) * 100) / 100;
+      if (v !== last) {
+        last = v;
+        head.current?.setAttribute("transform", `translate(0 ${(-v * 1.6).toFixed(2)}) rotate(${(Math.sin(v * 9) * v * 4).toFixed(2)} 32 38)`);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [voice]);
   const f = (n: string) => `${n}-${id}`;
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} ref={ref} className={["bird", look && `bird-look-${look}`, pose === "sit" && "is-sitting", className].filter(Boolean).join(" ")}>
@@ -90,6 +109,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
           <ellipse cx="27" cy="22" rx="6.5" ry="3.2" fill="#fff" opacity=".12" />
         </g>
         {/* the face turns as one piece (bird-face); eyes sit a little deeper (bird-gaze), the beak a little nearer */}
+        <g ref={head} className="bird-head">
         <g className="bird-face">
         <g className="bird-gaze">
           <g className={blink ? "bird-eye" : undefined}>
@@ -107,6 +127,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
         {/* cheeks */}
         <ellipse cx="22.4" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
         <ellipse cx="41.6" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
+        </g>
         </g>
         </g>
         </g>
