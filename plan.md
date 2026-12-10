@@ -590,6 +590,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-10 (night, 2) · Claude (Opus 5.5) · voice turns, listening scene, render floor
+- **Changed:** double Space no longer ends the session it starts (focus moved onto End voice and the browser clicked it); instant spoken replies to small talk in Hindi and English (`lib/turn-taking.ts`); end of turn by meaning (750 ms after a finished sentence, 2.4 s after "aur"/"matlab"/"jo"); room-calibrated speech line, held turns always sent, live captions beside the server recorder; ListeningScene (words drift into Scout, live transcript, thinking dots, speaking arcs) replaces the orb; GaliBackdrop fills the research screen; renderer floor 30 s → 15 s to match storyboards.
+- **Verified:** tsc clean; web vitest 194 passing (new: turn-taking 10, space 2, newWords 3); render tests 16 passing with real ffmpeg; taste-lint 0; harness screenshots at 1440 and 390 px for listening, thinking, speaking and idle, no horizontal overflow.
+- **Not verified:** a human voice on a real mic (Chrome's live captions beside MediaRecorder on macOS, the calibrated line on Charan's MacBook mic); Wispr Flow running at the same time; barge-in (not built: interrupting Scout is still tap or Space).
+- **Next:** test on Charan's Mac: tap, Space, double Space, "namaste aap mere liye kya kar sakte ho", a long Hinglish sentence with "aur…" pauses.
+
 ### 2026-12-10 (night) · Claude (Opus 5.5) · Monid, Composio, WhatsApp agents, stale production
 - **Changed:** `docs/research/2026-12-10-social-api-composio-whatsapp-agents.md`: production drift (P0), Monid free social tools plus Kling/Vyra, Composio Google Business Profile as the measurement loop, WhatsApp third-party Agents (beta), ChatGPT's pricing, competitor and judge-question pass, a Reddit query pack and four Grok prompts. Proposed decisions added to direction.md.
 - **Verified:** live site (22:15 IST) serves `index-CUIJgigh.js` with no input in the hero, while `main` (`c81dd46`) has the lookup; production is built from `harshsinha-12/scout` (shared-deployment.md). Monid workspace created on Charan's Google login, with the $1 signup credit present.

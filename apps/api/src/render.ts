@@ -5,11 +5,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Storyboard } from "@scout/contracts";
-import { planCuts, type BeatGrid } from "@scout/creative";
+import { planCuts, REEL_MAX_SECONDS, REEL_MIN_SECONDS, type BeatGrid } from "@scout/creative";
 
 /**
  * Turns a storyboard, a still for every shot and a voice-over line for every shot into a captioned vertical reel (720x1280, 30 fps,
- * 30 to 44 seconds). It needs only the ffmpeg binary: durations are read from ffmpeg itself, so no ffprobe is bundled. Every shot lasts
+ * 15 to 44 seconds, the storyboard's own limits). It needs only the ffmpeg binary: durations are read from ffmpeg itself, so no ffprobe is bundled. Every shot lasts
  * as long as its voice-over needs, and the audio is padded to a known length (the `apad` plus `-shortest` idiom never ends on ffmpeg 7.0.2).
  */
 
@@ -17,8 +17,9 @@ const exec = promisify(execFile);
 export const FPS = 30;
 export const WIDTH = 720;
 export const HEIGHT = 1280;
-const MIN_FRAMES = 30 * FPS;
-const MAX_FRAMES = 44 * FPS;
+// The same limits the storyboard is written to: a tight 15-second reel stays 15 seconds instead of being padded to 30.
+const MIN_FRAMES = REEL_MIN_SECONDS * FPS;
+const MAX_FRAMES = REEL_MAX_SECONDS * FPS;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROTOCOLS = ["-protocol_whitelist", "file,pipe"];
 const QUIET = ["-hide_banner", "-loglevel", "error", "-nostdin"];

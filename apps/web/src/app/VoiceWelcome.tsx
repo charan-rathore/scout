@@ -7,6 +7,8 @@ import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
 import { chirp } from "../lib/feel";
 import { bindSpaceHold } from "../lib/space-shortcut";
 import { ScoutMic } from "./ScoutMic";
+import { quickReply } from "../lib/turn-taking";
+import { LiveMap } from "../landing/LiveMap";
 import "../styles/voice-first.css";
 
 type Language = "hi-IN" | "en-IN";
@@ -25,6 +27,7 @@ export function VoiceWelcome({ controls, onCreate }: {
   const [draft, setDraft] = useState("");
   const [report, setReport] = useState<Pick<StreetReport, "mode" | "shop">>();
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState("");
   const [error, setError] = useState("");
   const [talking, setTalking] = useState(false);
   const request = useRef<{ key: string; id: string }>(undefined);
@@ -35,6 +38,13 @@ export function VoiceWelcome({ controls, onCreate }: {
   const voice = useVoiceInput({ lang, onInterim: setDraft, onFinal: (text, isFinal) => {
     setDraft(text);
     if (!isFinal) return; // interim-only speech is editable, never an automatic action
+    const instant = quickReply(text, lang);
+    if (step === "shop" && instant) {
+      // "Namaste" or "aap kya kar sakte ho?" is not a shop name: answer it, then ask for the shop again.
+      setDraft("");
+      say(`${instant} ${p.shop}`);
+      return;
+    }
     if (step === "shop") void submit(text, true);
     else if (/^(yes|yes this is my shop|haan|han|हाँ|हां|जी|हाँ यही दुकान है|हां यही दुकान है)[.!।]?$/i.test(text.trim())) void confirm();
     else if (/^(no|not my shop|nahi|नहीं|नही)[.!।]?$/i.test(text.trim())) retryShop();
@@ -68,7 +78,7 @@ export function VoiceWelcome({ controls, onCreate }: {
     if (!answer) return;
     setError("");
     if (step !== "shop" || answer.length < 3) return;
-    pending.current = true; setBusy(true);
+    pending.current = true; setBusy(true); setSearching(answer);
     try {
       const controller = new AbortController();
       lookup.current = controller;
@@ -88,7 +98,7 @@ export function VoiceWelcome({ controls, onCreate }: {
       setReport(found); setStep("confirm"); setDraft("");
       say(found.shop.title + ". " + p.confirm);
     } catch (e) { setError(e instanceof Error && e.name === "AbortError" ? "The lookup took too long. Try again or use manual setup." : e instanceof Error ? e.message : "Scout couldn’t find your shop. Try again."); }
-    finally { pending.current = false; setBusy(false); }
+    finally { pending.current = false; setBusy(false); setSearching(""); }
   }
   function retryShop() { setStep("shop"); setReport(undefined); setDraft(""); setError(""); say(p.shop); }
   async function confirm() {
@@ -122,6 +132,8 @@ export function VoiceWelcome({ controls, onCreate }: {
         <p className="welcome-hint">{voice.supported ? (lang === "hi-IN" ? "स्काउट को टैप करें, या स्पेस दबाकर रखें और बोलें।" : "Tap Scout, or hold Space and talk.") : "Type below, or dictate with Wispr Flow."}</p>
         <button className="text-link welcome-hear" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
       </>}
+      {step === "shop" && searching && <LiveMap query={searching} step="Finding your shop on Google Maps" />}
+      {step === "confirm" && report && <LiveMap query={report.shop.title} found={{ title: report.shop.title, address: report.shop.address }} />}
       {(error || voice.error) && <p className="creative-error" role="alert">{error || voice.error}</p>}
       <a className="welcome-manual" href={"/app/account" + location.search}>Other business, agency or manual setup</a>
       </div>

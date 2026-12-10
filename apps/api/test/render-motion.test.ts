@@ -53,8 +53,8 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with AI clips (real ffmpeg)", 
         onProgress: (step, percent) => { steps.push([step, percent]); },
       };
       const out = await renderReel(input);
-      expect(out.durationSeconds).toBeCloseTo(30, 1);
-      expect(asked.sort()).toEqual([[1, 10], [2, 10], [3, 10]]);
+      expect(out.durationSeconds).toBeCloseTo(15, 1);
+      expect(asked.sort()).toEqual([[1, 5], [2, 5], [3, 5]]);
       const percents = steps.map(([, p]) => p);
       expect(percents).toEqual([...percents].sort((a, b) => a - b));
       expect(steps.map(([s]) => s)).toEqual(expect.arrayContaining(["Animating shot 1 of 3", "Building scene 3 of 3", "Finishing"]));
@@ -121,7 +121,7 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with AI clips (real ffmpeg)", 
         clip: async (shot) => { asked.push(shot.n); return null; },
       });
       expect(asked.sort()).toEqual([1, 3]);
-      expect(out.durationSeconds).toBeCloseTo(30, 1);
+      expect(out.durationSeconds).toBeCloseTo(15, 1);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

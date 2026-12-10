@@ -1,0 +1,203 @@
+/* Scout listening: the bird, the words flowing into it, and the gali map behind. Transforms and opacity only. */
+
+.listening-scene {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.scene-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-width: 86vw;
+  max-height: 86vw;
+}
+.scene-stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene-bird {
+  position: relative;
+  z-index: 2;
+  transition: transform var(--base) var(--out);
+}
+.listening-scene[data-phase="listening"] .scene-bird { transform: translateY(-2px) scale(calc(1 + var(--level, 0) * 0.05)); }
+.listening-scene[data-phase="thinking"] .scene-bird { transform: scale(0.96); }
+
+/* Words drift from the edge into Scout's beak, shrinking as they go. */
+.scene-flock {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.scene-word {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  padding: 3px 9px;
+  border-radius: var(--r-chip);
+  background: var(--white);
+  color: var(--ink);
+  font: 600 var(--t-sm) / 1.2 var(--sans);
+  box-shadow: var(--shadow-card);
+  white-space: nowrap;
+  opacity: 0;
+  animation: scene-word-in 1.15s var(--drawer) forwards;
+}
+@keyframes scene-word-in {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) rotate(var(--tilt)) scale(0.9); }
+  14% { opacity: 1; transform: translate(calc(var(--from-x) * 0.9), calc(var(--from-y) * 0.9)) rotate(var(--tilt)) scale(1); }
+  55% { opacity: 1; transform: translate(calc(var(--from-x) * 0.5), calc(var(--from-y) * 0.5)) rotate(calc(var(--tilt) / 2)) scale(0.88); }
+  80%, 100% { opacity: 0; transform: translate(calc(var(--from-x) * 0.3), calc(var(--from-y) * 0.3)) rotate(0deg) scale(0.6); }
+}
+
+/* Thinking: three haldi dots circle the bird. */
+.scene-think,
+.scene-speak {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity var(--base) var(--out);
+}
+.scene-think i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--haldi);
+  offset-path: circle(104px at 50% 50%);
+}
+.listening-scene[data-phase="thinking"] .scene-think,
+.listening-scene[data-phase="connecting"] .scene-think { opacity: 1; }
+.scene-think i { animation: scene-orbit 2.4s linear infinite; }
+.scene-think i:nth-child(2) { animation-delay: -0.8s; background: var(--rani); }
+.scene-think i:nth-child(3) { animation-delay: -1.6s; background: var(--forest-2); }
+@keyframes scene-orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+/* Speaking: arcs leave the bird. */
+.scene-speak i {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--rani) 45%, transparent);
+  opacity: 0;
+}
+.listening-scene[data-phase="speaking"] .scene-speak { opacity: 1; }
+.listening-scene[data-phase="speaking"] .scene-speak i { animation: scene-speak 1.8s var(--out) infinite; }
+.listening-scene[data-phase="speaking"] .scene-speak i:nth-child(2) { animation-delay: 0.6s; }
+.listening-scene[data-phase="speaking"] .scene-speak i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes scene-speak {
+  from { opacity: 0.7; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+/* The live transcript: the newest word underlined in rani. */
+.scene-caption {
+  max-width: min(36rem, 88vw);
+  min-height: 3.2em;
+  margin: 0;
+  text-align: center;
+  color: var(--ink);
+  font: 500 var(--t-lg) / 1.45 var(--sans);
+  text-wrap: balance;
+}
+.scene-caption .is-new {
+  text-decoration: underline;
+  text-decoration-color: var(--rani);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.scene-caption-hint { color: var(--ink-3); font-weight: 400; }
+
+/* The gali map behind the research screen. */
+.gali {
+  position: absolute;
+  /* Wider than the 720 px stage: the street fills the empty sides of the screen. */
+  inset: -28vh calc(50% - min(50vw, 760px) + 6px);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, var(--black) 35%, transparent 100%);
+}
+.gali svg { width: 100%; height: 100%; }
+.gali-lanes path { fill: none; stroke: var(--rule); stroke-width: 20; stroke-linecap: round; opacity: 0.75; }
+.gali-lanes path.is-faint { stroke-width: 12; opacity: 0.6; }
+.gali-rings circle { fill: none; stroke: color-mix(in srgb, var(--forest) 18%, transparent); stroke-width: 1; stroke-dasharray: 3 7; }
+.gali-rings text,
+.gali-shops text {
+  fill: var(--ink-3);
+  font: 500 var(--t-micro) var(--mono);
+  text-anchor: middle;
+}
+.gali-rings text { opacity: 0.7; }
+.gali-shops rect { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1.2; transition: fill var(--base) var(--out), stroke var(--base) var(--out); }
+.gali-shops text { opacity: 0.55; font-size: var(--t-nano); }
+.gali-ping { fill: var(--haldi); opacity: 0; }
+.gali-sweep { opacity: 0; transform-origin: 0 0; }
+.gali-sweep path { fill: color-mix(in srgb, var(--haldi) 10%, transparent); }
+
+.gali[data-phase="listening"] .gali-rings { animation: gali-breathe 2.8s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes gali-breathe { 50% { transform: scale(1.03); } }
+
+/* Researching: the sweep turns and neighbour shops light up one after another. */
+.gali[data-phase="thinking"] .gali-sweep,
+.gali[data-phase="connecting"] .gali-sweep { opacity: 1; animation: gali-sweep 3.2s linear infinite; }
+@keyframes gali-sweep { to { transform: rotate(360deg); } }
+.gali[data-phase="thinking"] .gali-shops rect { animation: gali-shop 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.36s); }
+.gali[data-phase="thinking"] .gali-ping { animation: gali-ping 3.2s var(--out) infinite; animation-delay: calc(var(--i) * 0.36s); transform-box: fill-box; transform-origin: center; }
+@keyframes gali-shop {
+  0%, 100% { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
+  12% { fill: var(--haldi); stroke: var(--ochre); }
+}
+@keyframes gali-ping {
+  0% { opacity: 0.55; transform: scale(1); }
+  30%, 100% { opacity: 0; transform: scale(4); }
+}
+
+@media (max-width: 640px) {
+  .gali-shops text, .gali-rings text { display: none; }
+  .scene-caption { font-size: var(--t-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-word,
+  .scene-think i,
+  .listening-scene .scene-speak i,
+  .gali[data-phase] * { animation: none; }
+}
+
+.voice-stage { position: relative; isolation: isolate; }
+.voice-stage > :not(.gali) { position: relative; z-index: 1; }
+
+/* Waiting: the map is quieter and its ring labels stay out of the headline. */
+.gali[data-phase="idle"] { opacity: 0.7; }
+.gali[data-phase="idle"] .gali-rings text { display: none; }
+
+/* Wispr Flow beside Scout: a quiet switch, and an inbox that holds the cursor but is not seen. */
+.wispr-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font: 500 var(--t-sm) / 1.3 var(--sans);
+  cursor: pointer;
+}
+.wispr-switch input { accent-color: var(--rani); width: 16px; height: 16px; }
+.voice-stage > .wispr-inbox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  resize: none;
+}

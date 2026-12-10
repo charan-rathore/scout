@@ -1978,9 +1978,16 @@
   background: radial-gradient(120% 90% at 50% 45%, transparent 55%, color-mix(in srgb, var(--stage-shade) 45%, transparent));
 }
 .story-grid {
+  /* a fixed dotted sheet moved by transform only, so the camera never repaints it */
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 300%; /* covers the screen down to the camera's widest shot (zoom 0.36) */
+  height: 300%;
+  transform-origin: 0 0;
+  will-change: transform;
   background-image: radial-gradient(circle, color-mix(in srgb, var(--cream) 16%, transparent) 1.1px, transparent 1.4px);
+  background-size: 28px 28px;
 }
 .story-world {
   position: absolute;
@@ -1993,7 +2000,7 @@
 .story-threads {
   position: absolute;
   overflow: visible;
-  filter: drop-shadow(0 6px 4px rgba(90, 0, 35, 0.35));
+  /* no drop-shadow: inside the zooming world it re-rasterised every frame (the How it works lag) */
 }
 .th {
   fill: none;
@@ -2025,12 +2032,12 @@
   stroke-linecap: round;
   stroke-dasharray: 0.035 0.965;
   opacity: 0;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cream) 90%, transparent));
   transition: opacity 0.6s var(--out) 1.1s;
-  animation: bead 3.4s linear infinite;
+  animation: bead 3.4s linear infinite paused; /* runs only when visible: a hidden bead still repainted the world */
 }
 .th-pulse.on {
   opacity: 0.9;
+  animation-play-state: running;
 }
 .th-pulse.is-out {
   opacity: 0;
@@ -2601,15 +2608,13 @@
   max-width: 470px;
   padding: 20px 22px 22px;
   border-radius: var(--r-surface);
-  background: color-mix(in srgb, var(--stage-shade) 82%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--stage-shade) 92%, transparent); /* solid enough to read; a backdrop blur over a moving scene cost a frame each time */
   animation: cap-in 520ms var(--out) both;
 }
 @keyframes cap-in {
   from {
     opacity: 0;
     transform: translateY(12px);
-    filter: blur(4px);
   }
 }
 .story-caption h3 {
@@ -2647,14 +2652,13 @@
   position: absolute;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 10px 8px color-mix(in srgb, var(--stage-shade) 35%, transparent));
+  will-change: transform; /* its own layer: the skater moves every frame without repainting the world */
 }
 
 .story-rider3 {
   position: absolute;
   display: none;
   pointer-events: none;
-  filter: drop-shadow(0 14px 10px color-mix(in srgb, var(--stage-shade) 30%, transparent));
 }
 
 .story-koi {
@@ -2691,7 +2695,6 @@
 .story-ribbon {
   position: absolute;
   overflow: visible;
-  filter: drop-shadow(0 14px 10px color-mix(in srgb, var(--stage-shade) 35%, transparent));
 }
 .story-ribbon path {
   fill: none;
