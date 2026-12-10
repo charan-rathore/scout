@@ -125,6 +125,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     let open = true;
     res.on("close", () => { if (!res.writableEnded) open = false; });
     const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
+    write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
       const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));

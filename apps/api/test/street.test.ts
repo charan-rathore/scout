@@ -114,6 +114,21 @@ describe("weekly move API (GROW-01)", () => {
     expect(last.move).toMatchObject({ reportId: last.report.id });
   });
 
+  it("streams over a real HTTP server: the first line arrives at once and the response ends", async () => {
+    // app.inject never fired the request's "close" early, so it missed the prod bug (200, then nothing, never ended).
+    const app = await make();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    try {
+      const { port } = app.server.address() as { port: number };
+      const res = await fetch(`http://127.0.0.1:${port}/v1/weekly-move/stream`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "Masala & Co. Café, Indiranagar" }), signal: AbortSignal.timeout(10_000) });
+      const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+      expect(lines[0]).toMatchObject({ type: "step", step: "locate", state: "start" });
+      expect(lines.at(-1).type).toBe("result");
+    } finally {
+      await app.close();
+    }
+  });
+
   it("streams an error line for a shop Maps cannot find", async () => {
     const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "zzqx no such shop anywhere" } });
     const last = JSON.parse(res.body.trim().split("\n").at(-1)!);

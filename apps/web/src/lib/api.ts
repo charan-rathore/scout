@@ -87,8 +87,10 @@ export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (valu
  */
 export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetProgress, { type: "step" }>) => void, signal?: AbortSignal): Promise<{ report: StreetReport; move: WeeklyMove }> {
   let res: Response;
+  const inner = new AbortController();
+  signal?.addEventListener("abort", () => inner.abort(signal.reason), { once: true });
   try {
-    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal });
+    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal: inner.signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
@@ -101,12 +103,23 @@ export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetPr
   }
   let out: { report: StreetReport; move: WeeklyMove } | undefined;
   let failure: ScoutApiError | undefined;
-  await readNdjson(res.body, (raw) => {
+  // A stream that says nothing for 12 s is stuck (a proxy buffering it, a dropped connection): fall back to the plain answer.
+  let heard = false;
+  const stall = new Promise<"stalled">((resolve) => setTimeout(() => resolve("stalled"), 12_000));
+  const reading = readNdjson(res.body, (raw) => {
+    heard = true;
     const e = raw as StreetProgress;
     if (e.type === "step") onStep(e);
     else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
     else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
   });
+  const first = await Promise.race([reading.then(() => "read" as const), stall]);
+  if (first === "stalled" && !heard) {
+    inner.abort();
+    void reading.catch(() => undefined);
+    return call("POST", "/v1/weekly-move", { query }, signal);
+  }
+  await reading;
   if (failure) throw failure;
   if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
   return out;
