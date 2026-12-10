@@ -32,6 +32,7 @@ import { answerWith } from "../lib/clarify-option";
 import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
+import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
 import { WorkspaceNav } from "./WorkspaceNav";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
@@ -221,6 +222,11 @@ export function Workspace() {
   const [keepTalking, setKeepTalking] = useState(false);
   const convRef = useRef<Conversation | null>(null);
   const [reopenWanted, setReopenWanted] = useState(false);
+  /** Wispr Flow runs beside Scout: started from the owner's tap or Space, its text wins when it arrives in time. */
+  const [wisprOn, setWisprOn] = useState(() => wisprPreferred());
+  const [awaitingWispr, setAwaitingWispr] = useState(false);
+  const wisprLive = useRef(false);
+  const wisprInbox = useRef("");
   /** Scout's instant answer to small talk, shown on the voice screen while it is spoken. */
   const [quickLine, setQuickLine] = useState("");
   const [heard, setHeard] = useState<{
@@ -591,15 +597,47 @@ export function Workspace() {
       void submit(previous ? answerWith(previous, said) : said, true);
     } else if (autoSend) void submit(said, true);
   };
+  const startWispr = () => {
+    if (!wisprOn || !wisprPossible()) return;
+    wisprInbox.current = "";
+    wisprLive.current = true;
+    openAppLink(WISPR_START);
+  };
+  const stopWispr = () => {
+    if (wisprLive.current) openAppLink(WISPR_STOP);
+  };
+  // The turn ended: ask Wispr to stop (it then pastes into the inbox), wait briefly for its text, otherwise use Scout's own.
+  const onHeard = (said: string) => {
+    if (!wisprLive.current) return onSaid(said);
+    stopWispr();
+    setAwaitingWispr(true);
+    const t0 = performance.now();
+    let seenAt = 0;
+    const check = () => {
+      const got = wisprInbox.current.trim();
+      if (got && !seenAt) seenAt = performance.now();
+      const settled = seenAt && performance.now() - seenAt > 200; // let a paste finish
+      if (settled || performance.now() - t0 > WISPR_WAIT_MS) {
+        const pick = pickTranscript(wisprInbox.current, said);
+        wisprLive.current = false;
+        wisprInbox.current = "";
+        setAwaitingWispr(false);
+        if (pick.text) onSaid(pick.text);
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  };
   const browserVoice = useVoiceInput({
     lang: voiceLang,
     onInterim: setText,
-    onFinal: onSaid,
+    onFinal: onHeard,
     onTurnEnd: handleTurnEnd,
   });
   const recorder = useRecorderInput({
     lang: voiceLang,
-    onFinal: onSaid,
+    onFinal: onHeard,
     onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
     onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
@@ -638,6 +676,7 @@ export function Workspace() {
     setText("");
     setVoiceMode(true);
     setQuickLine("");
+    startWispr(); // from the owner's own tap or Space, so the browser lets Scout open Wispr Flow
     if (!voice.start(o)) leaveVoiceMode();
   };
 
@@ -652,6 +691,9 @@ export function Workspace() {
     browserVoice.cancel();
     recorder.cancel();
     stopSpeaking();
+    stopWispr();
+    wisprLive.current = false;
+    setAwaitingWispr(false);
     setVoiceMode(false);
     setVoiceSpeaking(false);
   }
@@ -672,7 +714,7 @@ export function Workspace() {
     convRef.current = null; // a held turn is one deliberate sentence: no automatic follow-up turn
     voice.start({ hold: true });
   };
-  const finishHeld = () => { if (voice.listening || voice.pending) voice.stop(); };
+  const finishHeld = () => { stopWispr(); if (voice.listening || voice.pending) voice.stop(); }; // a key release may open the stop link
   // A quick press toggles Scout's voice session or mic. Two quick presses also put the cursor in the composer,
   // so Wispr Flow dictates into it while Scout listens. Holding Space is push-to-talk.
   const lastTap = useRef<number | undefined>(undefined);
@@ -822,7 +864,7 @@ export function Workspace() {
   useEffect(() => {
     if (!reopenWanted) return;
     if (!convRef.current) return setReopenWanted(false);
-    if (busy || opening || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
+    if (busy || opening || awaitingWispr || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
     return whenSpeechIdle(() => {
       if (!convRef.current) return setReopenWanted(false);
       if (!mayReopen({ visible: document.visibilityState === "visible", busy: false, listening: false, transcribing: false, replyPending: !!speakNext.current })) return;
@@ -831,7 +873,7 @@ export function Workspace() {
     });
     // voice.start is stable per hook instance; the listed values are what decide whether it is safe to reopen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing, voiceSpeaking]);
+  }, [reopenWanted, busy, opening, awaitingWispr, view, voice.listening, recorder.transcribing, voiceSpeaking]);
   // Leaving the tab or the screen closes the mic and ends the conversation.
   const micStops = useRef<() => void>(() => {});
   micStops.current = () => {
@@ -1061,8 +1103,9 @@ export function Workspace() {
         <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
           {voiceMode && <ResearchVoiceStage active
             phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
-            status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
+            status={voiceSpeaking ? "Scout is speaking" : awaitingWispr ? "Getting your words from Wispr Flow…" : voice.listening ? (wisprLive.current ? "Listening, with Wispr Flow" : "Listening") : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
             heard={voice.listening ? text : ""}
+            wispr={wisprPossible() ? { on: wisprOn, waiting: awaitingWispr, onToggle: (on) => { setWisprOn(on); setWisprPreferred(on); }, onText: (t) => { if (wisprLive.current) wisprInbox.current = t; } } : undefined}
             reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : quickLine || undefined}
             available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
             onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}

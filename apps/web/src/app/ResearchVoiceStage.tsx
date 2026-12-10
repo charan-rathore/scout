@@ -7,13 +7,15 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
+  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
   onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
   phase?: "connecting" | "listening" | "thinking" | "speaking";
   /** What the owner has said so far this turn, live. */
   heard?: string;
+  /** Wispr Flow beside Scout (desktop): the switch, and the inbox field Wispr types into. */
+  wispr?: { on: boolean; waiting: boolean; onToggle: (on: boolean) => void; onText: (text: string) => void };
   status: string;
   reply?: string;
   error?: string | null;
@@ -32,9 +34,15 @@ export default function ResearchVoiceStage({
   onDrop?: DragEventHandler<HTMLElement>;
 }) {
   const endButton = useRef<HTMLButtonElement>(null);
+  const inbox = useRef<HTMLTextAreaElement>(null);
+  // While Scout listens with Wispr Flow, the cursor waits in the inbox so Wispr's text lands there; otherwise on End voice.
   useEffect(() => {
-    if (active) endButton.current?.focus({ preventScroll: true });
-  }, [active]);
+    if (!active) return;
+    if (wispr?.on && inbox.current) {
+      inbox.current.value = "";
+      inbox.current.focus({ preventScroll: true });
+    } else endButton.current?.focus({ preventScroll: true });
+  }, [active, wispr?.on]);
 
   return (
     <section className={`voice-stage${dropping ? " is-drop" : ""}`} aria-labelledby="voice-stage-title"
@@ -70,6 +78,16 @@ export default function ResearchVoiceStage({
           </select>
         )}
       </div>
+      {wispr && (
+        <label className="wispr-switch">
+          <input type="checkbox" checked={wispr.on} disabled={active} onChange={(e) => wispr.onToggle(e.target.checked)} />
+          <span>Start Wispr Flow with Scout</span>
+        </label>
+      )}
+      {active && wispr?.on && (
+        <textarea ref={inbox} className="wispr-inbox" data-space-ok aria-label="Wispr Flow types your words here"
+          onInput={(e) => wispr.onText(e.currentTarget.value)} />
+      )}
       {sourceMode}
     </section>
   );
