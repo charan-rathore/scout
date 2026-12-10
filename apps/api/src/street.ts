@@ -120,9 +120,12 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       "x-accel-buffering": "no",
       ...(o.corsHeader?.(req.headers.origin) ?? {}),
     });
+    // Watch the response, not the request: Node emits the request's "close" as soon as its body has been read, which
+    // marked every visitor as gone before the first line (prod, 11 Dec: 200, then nothing, never ended).
     let open = true;
-    req.raw.on("close", () => { open = false; });
-    const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
+    res.on("close", () => { open = false; });
+    const write = (e: StreetProgress) => { if (open && !res.writableEnded) res.write(`${JSON.stringify(e)}\n`); };
+    write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
       const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
@@ -131,7 +134,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };
       write({ type: "error", code: err.error?.code ?? err.code ?? "provider_unavailable", message: err.error?.message ?? err.message ?? "Could not read that street right now." });
     } finally {
-      if (open) res.end();
+      if (!res.writableEnded) res.end();
     }
   });
 }
