@@ -51,7 +51,7 @@ export function photoFinders(profile: StoredBusinessProfile, { tools, fromWebsit
   if (tools?.placePhotos) {
     finders.push({
       source: "maps",
-      find: async (limit) => downloadPhotos((await tools.placePhotos!({ name, city, ...listingId(mapsUrl) })).images, limit, get),
+      find: async (limit) => downloadPhotos((await tools.placePhotos!({ name, city, website, ...listingId(mapsUrl) })).images, limit, get),
     });
   }
   if (tools?.imageSearch) {

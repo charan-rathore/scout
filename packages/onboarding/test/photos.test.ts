@@ -32,16 +32,30 @@ describe("a shop's photos online", () => {
     expect(send.mock.calls[0]![1]?.method).toBe("GET");
   });
 
-  it("without an id, finds the listing by name and ignores a different shop", async () => {
-    const send = vi.fn<typeof fetch>().mockImplementation(async () => reply({ local_results: [{ title: "Some Other Bakery", place_id: "x" }] }));
-    const tools = createTregTools({ token: "t", fetchImpl: send });
-    expect(await tools.placePhotos!({ name: "Ajanta Sweets", city: "Bareilly" })).toMatchObject({ images: [], costMicro: 150 });
-    expect(send).toHaveBeenCalledTimes(1);
-
-    send.mockImplementationOnce(async () => reply({ local_results: [{ title: "Ajanta Sweets - Civil Lines", place_id: "ChIJ2" }] }))
+  it("without an id, takes the listing with exactly that name, even when a longer one comes first", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockImplementationOnce(async () => reply({ local_results: [{ title: "New Ajanta Sweets", place_id: "new" }, { title: "Ajanta Sweets", place_id: "ChIJ2" }] }))
       .mockImplementationOnce(async () => reply(listing));
-    expect(await tools.placePhotos!({ name: "Ajanta Sweets", city: "Bareilly" })).toMatchObject({ costMicro: 300 });
-    expect(String(send.mock.calls.at(-1)![0])).toContain("place_id=ChIJ2");
+    const found = await createTregTools({ token: "t", fetchImpl: send }).placePhotos!({ name: "Ajanta Sweets", city: "Bareilly" });
+    expect(found).toMatchObject({ costMicro: 300 });
+    expect(String(send.mock.calls[1]![0])).toContain("place_id=ChIJ2");
+  });
+
+  it("accepts a partial name only when the listing has the same website", async () => {
+    const look = async (website: string | undefined, listed: string | undefined) => {
+      const send = vi.fn<typeof fetch>()
+        .mockImplementationOnce(async () => reply({ place_results: { title: "Ajanta Sweets - Civil Lines", place_id: "ChIJ3", website: listed } }))
+        .mockImplementation(async () => reply(listing));
+      const { images } = await createTregTools({ token: "t", fetchImpl: send }).placePhotos!({ name: "Ajanta Sweets", website });
+      return images.length > 0;
+    };
+    expect(await look("https://www.ajanta.example/", "http://ajanta.example/civil-lines")).toBe(true);
+    expect(await look("https://ajanta.example/", "https://newajanta.example/")).toBe(false);
+    expect(await look("https://ajanta.example/", undefined)).toBe(false);
+    expect(await look(undefined, undefined)).toBe(false);
+    // two shops on one platform do not share a website
+    expect(await look("https://instagram.com/ajantasweets", "https://www.instagram.com/newajanta/")).toBe(false);
+    expect(await look("https://instagram.com/ajantasweets", "https://www.instagram.com/ajantasweets/")).toBe(true);
   });
 
   it("returns image search results with their thumbnails", async () => {

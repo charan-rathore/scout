@@ -138,7 +138,7 @@ describe("business photos", () => {
       expect((await second).json<State>()).toEqual(state);
       expect(websitePhotos).toHaveBeenCalledTimes(1); // a second request joins the first
       expect(background).toHaveBeenCalledTimes(1);
-      expect(placePhotos).toHaveBeenCalledWith({ name: "Ajanta Sweets", city: "Bareilly", placeId: "ChIJ_abc-1", cid: undefined });
+      expect(placePhotos).toHaveBeenCalledWith({ name: "Ajanta Sweets", city: "Bareilly", website: "https://shop.example/", placeId: "ChIJ_abc-1", cid: undefined });
       expect(imageSearch).toHaveBeenCalledWith("Ajanta Sweets Bareilly");
       const count = (source: string) => state.photos.filter((p) => p.source === source).length;
       expect([count("maps"), count("website"), count("search")]).toEqual([10, 1, 1]);

@@ -39,10 +39,11 @@ export interface FoundImage {
   url: string;
   thumbnail?: string;
 }
-/** The shop whose listing photos are wanted. `placeId` or `cid` pins the exact listing; without them the name must match. */
+/** The shop whose listing photos are wanted. `placeId` or `cid` pins the exact listing; without them it is matched by name and website. */
 export interface PlaceRef {
   name: string;
   city?: string;
+  website?: string;
   placeId?: string;
   cid?: string;
 }
@@ -111,6 +112,37 @@ export function readPlacePhotos(place: unknown): FoundImage[] {
     return url && MAPS_PHOTO.test(url) ? [`${url.replace(/=[^=/]*$/, "")}=w1280-h1280-k-no`] : [];
   });
   return [...new Set(urls)].map((url) => ({ url }));
+}
+
+/** Sites many businesses share, where only the page, not the host, says whose it is. */
+const SHARED_SITE = /(^|\.)(facebook\.com|instagram\.com|google\.com|zomato\.com|swiggy\.com|justdial\.com|indiamart\.com|magicpin\.in|linktr\.ee|wa\.me)$/;
+
+function siteKey(url: string | undefined): string | undefined {
+  try {
+    const { hostname, pathname } = new URL(url ?? "");
+    const host = hostname.replace(/^www\./, "");
+    if (!SHARED_SITE.test(host)) return host;
+    const page = pathname.replace(/\/+$/, "").toLowerCase();
+    return page ? host + page : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The search result that is this shop: one with exactly its name, or with a longer or shorter form of it and the same
+ * website. "New Ajanta Sweets" is not "Ajanta Sweets", and another shop's photos would be worse than none.
+ */
+function matchListing(rows: Array<Record<string, unknown>>, place: PlaceRef) {
+  const name = norm(place.name);
+  const site = siteKey(place.website);
+  const sameSite = (row: Record<string, unknown>) => site !== undefined && siteKey(str(row.website)) === site;
+  const titled = rows.map((row) => ({ row, title: norm(str(row.title) ?? "") })).filter(({ title }) => name && title);
+  const exact = titled.filter(({ title }) => title === name);
+  const match = exact.find(({ row }) => sameSite(row))
+    ?? exact[0]
+    ?? titled.find(({ row, title }) => (title.includes(name) || name.includes(title)) && sameSite(row));
+  return match?.row;
 }
 
 export interface TregToolsOptions {
@@ -222,13 +254,9 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
       if (!id) {
         const search = await lookup({ q: [place.name, place.city].filter(Boolean).join(" "), type: "search" });
         costMicro += search.costMicro;
-        const rows = [search.root.place_results, ...asArray(search.root.local_results)] as Array<Record<string, unknown> | undefined>;
-        // Only the shop itself: a neighbour's photos would be worse than none.
-        const match = rows.find((row) => {
-          const title = norm(str(row?.title) ?? "");
-          return title && (title.includes(norm(place.name)) || norm(place.name).includes(title));
-        });
-        const placeId = str(match?.place_id);
+        // A search with one hit returns it as `place_results`; with several, as `local_results`.
+        const rows = [...asArray([search.root.place_results].filter(Boolean)), ...asArray(search.root.local_results)];
+        const placeId = str(matchListing(rows, place)?.place_id);
         if (!placeId) return { images: [], costMicro, callId: search.callId };
         id = { place_id: placeId };
       }
