@@ -109,11 +109,12 @@ export function Landing() {
         <section className="band move move-primary" id="this-week" aria-labelledby="move-h">
           <header className="move-head">
             <h1 id="move-h">
-              <span>Iss hafte kya promote karein?</span>
-              <em>Ask about your own shop.</em>
+              <span>Is hafte dukaan mein kya chalega?</span>
+              <em>Scout batayega, aapki dukaan ke liye.</em>
             </h1>
             <p className="sec-lede">
-              Scout reads your Google reviews, nearby shops and upcoming occasions to suggest what to promote and why.
+              Scout reads your Google reviews, the shops on your street and the festivals ahead, then tells you in your language what to
+              put in front of customers this week, and makes the reel for it.
             </p>
           </header>
         </section>

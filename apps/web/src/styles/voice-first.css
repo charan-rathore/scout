@@ -1,6 +1,7 @@
 /* Voice-first entry: use the existing Paper & Ink palette, not a new theme. */
 .landing .move-primary { padding-top: clamp(120px, 15vw, 190px); padding-bottom: clamp(44px, 7vw, 90px); text-align: center; }
-.move-primary .move-head { max-width: 850px; margin-inline: auto; }
+.move-primary .move-head { max-width: 1080px; margin-inline: auto; }
+.move-primary .move-head .sec-lede { max-width: 640px; }
 .move-primary h1, .hero-secondary h2 { font: 500 clamp(2.5rem, 1.2rem + 3.6vw, 4.3rem)/1.06 var(--serif); letter-spacing: -.035em; text-wrap: balance; }
 .move-primary h1 span, .move-primary h1 em, .hero-secondary h2 em { display: block; }
 .move-primary h1 em, .hero-secondary h2 em { color: var(--rani-deep); font-weight: 400; }

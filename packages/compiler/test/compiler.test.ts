@@ -65,6 +65,9 @@ describe("model guard", () => {
 describe("weekly move intent (MOVE-02)", () => {
   it("rules catch the spoken ask in Hinglish, English and Devanagari", () => {
     expect(compileRules("Iss hafte kya promote karu?").operation).toBe("weekly_move");
+    expect(compileRules("Is hafte dukaan mein kya chalega?").operation).toBe("weekly_move");
+    expect(compileRules("इस हफ्ते दुकान में क्या चलेगा?").operation).toBe("weekly_move");
+    expect(compileRules("kya chalega yeh ad?").operation).not.toBe("weekly_move");
     expect(compileRules("What should I promote this week for my salon?").operation).toBe("weekly_move");
     expect(compileRules("इस हफ़्ते क्या बढ़ाना चाहिए?").operation).toBe("weekly_move");
   });

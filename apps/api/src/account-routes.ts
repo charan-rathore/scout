@@ -7,12 +7,23 @@ export interface GoogleAuthConfig {
   origin: string;
   supabaseUrl: string;
   publishableKey: string;
+  /**
+   * Scout's own Google OAuth client. When set, Google sign-in runs from Scout's origin and hands Supabase the Google
+   * ID token, so Google's account chooser names Scout instead of the Supabase project host (`*.supabase.co`).
+   * Without it, sign-in goes through Supabase's hosted Google flow as before.
+   */
+  google?: { clientId: string; clientSecret: string };
 }
 
 const callbackPath = "/v1/auth/callback";
+const googleCallbackPath = "/v1/auth/google/callback";
+const googleAuthorize = "https://accounts.google.com/o/oauth2/v2/auth";
+const googleToken = "https://oauth2.googleapis.com/token";
 const emailVerifierMaxAge = 24 * 60 * 60;
 const opaqueToken = /^[\w-]{43}$/;
 const PkceCookie = z.object({ verifier: z.string().regex(opaqueToken), returnTo: z.string() });
+const GoogleCookie = PkceCookie.extend({ state: z.string().regex(opaqueToken), nonce: z.string().regex(opaqueToken) });
+const GoogleToken = z.object({ id_token: z.string().min(1) });
 const AuthCode = z.uuid();
 const SupabaseUser = z.object({ id: z.uuid(), is_anonymous: z.boolean().optional() });
 const SupabaseToken = z.object({ access_token: z.string().min(1) });
@@ -102,6 +113,30 @@ async function exchange(config: GoogleAuthConfig, code: string, verifier: string
   return identityOf(config, token.access_token, send);
 }
 
+/**
+ * Finish Scout's own Google flow: trade Google's code for an ID token, then sign in to Supabase with it.
+ * Supabase checks the token's audience against its Google client IDs and the nonce against the SHA-256 we sent Google.
+ */
+async function exchangeGoogle(config: GoogleAuthConfig, code: string, verifier: string, nonce: string, redirectUri: string, send: typeof fetch) {
+  const google = config.google!;
+  const response = await send(googleToken, {
+    ...requestOptions(), method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, code_verifier: verifier, client_id: google.clientId, client_secret: google.clientSecret,
+      redirect_uri: redirectUri, grant_type: "authorization_code" }).toString(),
+  });
+  if (response.status >= 500) throw new Error("Google sign-in is unavailable");
+  if (!response.ok) return undefined;
+  const { id_token } = GoogleToken.parse(await response.json());
+  const session = await send(new URL("/auth/v1/token?grant_type=id_token", config.supabaseUrl), {
+    ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: "google", id_token, nonce }),
+  });
+  if (session.status >= 500) throw new Error("Supabase Auth is unavailable");
+  if (!session.ok) return undefined;
+  const token = SupabaseToken.parse(await session.json());
+  return identityOf(config, token.access_token, send);
+}
+
 export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthConfig, accounts?: Accounts, send = fetch, demoProject?: string) {
   const origin = config ? new URL(config.origin).origin : "";
   const secure = origin.startsWith("https:");
@@ -132,9 +167,24 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     return set(name, value, maxAge);
   };
 
+  const googleRedirect = new URL(googleCallbackPath, origin).href;
+  const googleCookieName = `${prefix}scout-google`;
+
   app.get<{ Querystring: { returnTo?: string } }>("/v1/auth/google", async (req, reply) => {
     const verifier = randomBytes(32).toString("base64url");
     const returnTo = destination(req.query.returnTo, origin);
+    if (config.google) {
+      const state = randomBytes(32).toString("base64url");
+      const nonce = randomBytes(32).toString("base64url");
+      const url = new URL(googleAuthorize);
+      url.search = new URLSearchParams({
+        client_id: config.google.clientId, redirect_uri: googleRedirect, response_type: "code", scope: "openid email profile",
+        state, nonce: createHash("sha256").update(nonce).digest("hex"), code_challenge: challengeFor(verifier),
+        code_challenge_method: "S256", prompt: "select_account",
+      }).toString();
+      const value = Buffer.from(JSON.stringify({ verifier, state, nonce, returnTo: returnTo.pathname + returnTo.search })).toString("base64url");
+      return privateReply(reply).header("Set-Cookie", set(googleCookieName, value, 600)).redirect(url.href);
+    }
     const url = new URL("/auth/v1/authorize", config.supabaseUrl);
     url.search = new URLSearchParams({ provider: "google", redirect_to: new URL(callbackPath, origin).href,
       code_challenge: challengeFor(verifier), code_challenge_method: "s256" }).toString();
@@ -181,6 +231,25 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
       headers.push(set(sessionName, session.token, session.maxAge));
     } catch {
       returnTo.searchParams.set("signin", email ? "email-confirmation" : "failed");
+    }
+    return privateReply(reply).header("Set-Cookie", headers).redirect(returnTo.href);
+  });
+
+  app.get<{ Querystring: { code?: string; state?: string } }>(googleCallbackPath, { logLevel: "silent" }, async (req, reply) => {
+    const headers = [set(googleCookieName, "", 0)];
+    let returnTo = destination(null, origin);
+    try {
+      if (!config.google) throw new Error("Scout's own Google client is not configured");
+      const flow = GoogleCookie.parse(JSON.parse(Buffer.from(cookie(req, googleCookieName) ?? "", "base64url").toString()));
+      returnTo = destination(flow.returnTo, origin);
+      if (!req.query.code || req.query.state !== flow.state) throw new Error("State does not match this browser");
+      const userId = await exchangeGoogle(config, req.query.code, flow.verifier, flow.nonce, googleRedirect, send);
+      if (!userId) throw new Error("No authenticated identity");
+      const session = await accounts.startSession(userId);
+      await accounts.endSession(getSession(req));
+      headers.push(set(sessionName, session.token, session.maxAge));
+    } catch {
+      returnTo.searchParams.set("signin", "failed");
     }
     return privateReply(reply).header("Set-Cookie", headers).redirect(returnTo.href);
   });
