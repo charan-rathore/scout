@@ -588,6 +588,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · Model upgrades, Omni voice and sharper reel text
+
+- Owner asked for: OpenAI for understanding instructions (GPT-6.2 Sol, low reasoning, Sarvam as backup), `gemini-nano-banana-3` for stills, and Omni's own voice in AI-motion reels (`SCOUT_REEL_VOICE=omni`, default; Sarvam records any shot whose clip fails). Video stays at 720p; Omni's 1080p is an upscale at about 1.5x the price.
+- Reel text: Mukta ExtraBold, rani title card, captions above Instagram's controls, higher-quality encode. Fixed a bug in every Hindi reel: the `subtitles` filter drew the short-i vowel sign on the wrong letter; the `ass` filter with complex shaping fixes it.
+- Verified live: three OpenAI parses plus latency runs (1.6–2.3 s, one 8 s timeout that fell back to rules), one Nano Banana 3 still, two 4 s Omni clips whose Hindi lines transcribed word for word, and a rendered reel mixing Omni and Sarvam voices. Text checked on rendered frames.
+- Not verified: whether the narrator sounds the same across all shots of one reel (each clip is generated separately; needs a human ear), and Omni speech beyond Hindi (Google only vouches for English).
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · Weekly move keeps its flag in the voice handoff (VOICE-ORB-01)
 
 - Fixed a PR #202 review finding: after a spoken weekly move, the voice handoff rebuilt the storyboard link and dropped `fromMove=1`, so the owner got an empty brief form instead of the recommended reel.

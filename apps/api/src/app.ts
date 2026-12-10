@@ -126,7 +126,7 @@ export interface AppDeps {
   /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
   render?: {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
-    silentVoice?: boolean; motion?: { provider: ClipProvider; spend: SpendGuard }; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
+    silentVoice?: boolean; motion?: { provider: ClipProvider; spend: SpendGuard; nativeVoice?: boolean }; limits?: RenderLimits; tools?: RenderTools; renderer?: (input: RenderInput) => Promise<RenderResult>;
     media?: ReelMedia;
     /** Signs reel share links for WhatsApp (WA-01); stable across instances in production. Absent: a random key per process (local runs). */
     shareKey?: string;

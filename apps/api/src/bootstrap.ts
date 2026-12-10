@@ -152,6 +152,7 @@ export async function bootstrap(o: BootstrapOptions) {
           ? voyagerClipProvider({ apiKey: cfg.VOYAGER_API_KEY!, model: cfg.VOYAGER_VIDEO_MODEL, resolution: cfg.VOYAGER_VIDEO_RESOLUTION })
           : omniClipProvider({ apiKey: cfg.GEMINI_API_KEY!, model: cfg.GEMINI_VIDEO_MODEL, resolution: cfg.GEMINI_VIDEO_RESOLUTION }),
         spend: createSqlSpendGuard(sql.db, cfg.GEMINI_VIDEO_DAILY_CAP_MICRO_USD, Date.now, useVoyager ? "voyager-video-cost" : "gemini-video-cost"),
+        nativeVoice: !useVoyager && cfg.SCOUT_REEL_VOICE === "omni",
       } : undefined,
       limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
       media: cfg.GEMINI_API_KEY ? {

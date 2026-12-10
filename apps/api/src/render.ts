@@ -39,9 +39,11 @@ export interface RenderInput {
   ffmpeg: string;
   /**
    * Optionally turn a shot's still into a motion clip (an mp4) that will play for `seconds`. Null keeps the still for that shot.
-   * The clip's own audio is never used: the voice-over is.
+   * The clip's own audio is dropped for the voice-over, unless `clipSpeaks` is set.
    */
   clip?(shot: Storyboard["shots"][number], still: Still, seconds: number): Promise<Buffer | null>;
+  /** The clips from `clip` narrate their own line, so `voice` is only asked for shots that end up without a speaking clip. */
+  clipSpeaks?: boolean;
   /** A directory holding a font with Devanagari and Latin glyphs, used for captions. */
   fontsDir: string;
   onProgress(step: string, percent: number): Promise<void> | void;
@@ -108,9 +110,13 @@ export async function findFontsDir(): Promise<string | undefined> {
   return undefined;
 }
 
+const header = (ffmpeg: string, file: string) =>
+  exec(ffmpeg, ["-hide_banner", ...PROTOCOLS, "-i", file], { timeout: 15_000, maxBuffer: 256 * 1024 })
+    .then(({ stderr }) => stderr, (e: { stderr?: string }) => e.stderr ?? "");
+
 /** A clip's length in seconds, read from the header ffmpeg prints (`Duration: 00:00:03.45`). */
 async function duration(ffmpeg: string, file: string) {
-  const { stderr } = await exec(ffmpeg, ["-hide_banner", ...PROTOCOLS, "-i", file], { timeout: 15_000, maxBuffer: 256 * 1024 }).catch((e: { stderr?: string }) => ({ stderr: e.stderr ?? "" }));
+  const stderr = await header(ffmpeg, file);
   const match = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : NaN;
 }
@@ -130,6 +136,9 @@ async function narrationDuration(ffmpeg: string, file: string, shot: number) {
   }
   throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot}.`);
 }
+
+/** Roughly how long a narrator takes to say a line, used where the audio does not exist yet. */
+export const speechSeconds = (text: string) => text.trim().split(/\s+/).length / 2.3 + 0.6;
 
 /** About two lines at caption size. */
 const CAPTION_CHARS = 34;
@@ -194,23 +203,28 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     await writeFile(join(work, "fonts.conf"), `<?xml version="1.0"?><fontconfig><dir>${input.fontsDir}</dir><cachedir>${join(work, "fc")}</cachedir></fontconfig>`);
     const env = { ...process.env, FONTCONFIG_FILE: join(work, "fonts.conf") };
 
-    // 1. Voice-over for every shot, and how long each takes to say.
-    const timeline: Array<{ shot: (typeof shots)[number]; image: string; voiceFile?: string; voiceSeconds: number; frames: number; clipFile?: string; still: Still }> = [];
+    // 1. Voice-over for every shot, and how long each takes to say. Speaking clips come later, so their length is estimated.
+    const speaking = Boolean(input.clip && input.clipSpeaks);
+    const record = async (shot: (typeof shots)[number]) => {
+      const voice = await input.voice(shot.voiceover, board.language);
+      if (!voice) return { voiceFile: undefined, voiceSeconds: shot.seconds, frames: shot.seconds * FPS };
+      const voiceFile = join(work, `voice-${shot.n}.audio`);
+      await writeFile(voiceFile, voice.bytes);
+      const voiceSeconds = await narrationDuration(ffmpeg, voiceFile, shot.n);
+      return { voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + 0.35) * FPS) };
+    };
+    const timeline: Array<{ shot: (typeof shots)[number]; image: string; voiceFile?: string; voiceSeconds: number; frames: number; clipFile?: string; clipAudio?: boolean; still: Still }> = [];
     for (const [index, shot] of shots.entries()) {
-      await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, between(5, input.clip ? 20 : 40, index, shots.length));
+      if (!speaking) await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, between(5, input.clip ? 20 : 40, index, shots.length));
       const still = input.stills.get(shot.n);
       if (!still) throw new RenderError(`Shot ${shot.n} has no image.`);
       const image = join(work, `still-${shot.n}.${EXTENSION[still.mimeType]}`);
       await writeFile(image, still.bytes);
-      const voice = await input.voice(shot.voiceover, board.language);
-      let voiceFile: string | undefined;
-      let voiceSeconds = shot.seconds;
-      if (voice) {
-        voiceFile = join(work, `voice-${shot.n}.audio`);
-        await writeFile(voiceFile, voice.bytes);
-        voiceSeconds = await narrationDuration(ffmpeg, voiceFile, shot.n);
-      }
-      timeline.push({ shot, image, still, voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + (voice ? 0.35 : 0)) * FPS) });
+      const estimate = speechSeconds(shot.voiceover);
+      const sound = speaking
+        ? { voiceSeconds: estimate, frames: Math.ceil(Math.max(shot.seconds, estimate) * FPS) }
+        : await record(shot);
+      timeline.push({ shot, image, still, ...sound });
     }
     const measured = timeline.reduce((total, entry) => total + entry.frames, 0);
     if (measured > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(measured)} seconds. Shorten the storyboard to fit 44 seconds.`);
@@ -263,25 +277,49 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       }));
     }
 
-    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its voice-over padded to the scene's exact length.
+    // Keep every word of a speaking clip. A shot left without one gets the recorded voice-over instead.
+    if (speaking) {
+      for (const entry of timeline) {
+        if (entry.clipFile && /Audio:/.test(await header(ffmpeg, entry.clipFile))) {
+          entry.clipAudio = true;
+          const whole = Math.round((await duration(ffmpeg, entry.clipFile)) * FPS);
+          if (whole > entry.frames && totalFrames + whole - entry.frames <= MAX_FRAMES) {
+            totalFrames += whole - entry.frames;
+            entry.frames = whole;
+          }
+          entry.voiceSeconds = Math.min(entry.voiceSeconds, entry.frames / FPS);
+        } else {
+          const { frames, ...sound } = await record(entry.shot);
+          Object.assign(entry, sound);
+          if (frames > entry.frames) {
+            totalFrames += frames - entry.frames;
+            entry.frames = frames;
+          }
+        }
+      }
+      if (totalFrames > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(totalFrames)} seconds. Shorten the storyboard to fit 44 seconds.`);
+    }
+
+    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its sound padded to the scene's exact length.
     const captions: Cue[] = [];
     const titles: Cue[] = [];
     const concat = ["ffconcat version 1.0"];
     let firstFrame = 0;
     for (const [index, entry] of timeline.entries()) {
       await input.onProgress(`Building scene ${index + 1} of ${timeline.length}`, input.clip ? between(70, 85, index, timeline.length) : between(40, 80, index, timeline.length));
-      const { shot, image, voiceFile, voiceSeconds, frames, clipFile } = entry;
+      const { shot, image, voiceFile, voiceSeconds, frames, clipFile, clipAudio } = entry;
       const length = seconds(frames);
       const start = firstFrame / FPS;
       const name = `scene-${shot.n}.mkv`;
-      const audioIn = voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
+      const audioIn = clipAudio ? [] : voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
       const scale = `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1`;
       const videoIn = clipFile ? [...PROTOCOLS, "-i", clipFile] : [...PROTOCOLS, "-loop", "1", "-framerate", String(FPS), "-i", image];
-      // A clip is held on its last frame if the scene runs longer; its own audio track is never mapped.
+      // A clip is held on its last frame if the scene runs longer. Its own audio is only mapped when it carries the narration,
+      // and is levelled per scene because each generated clip comes back at its own loudness.
       await run(ffmpeg, [...QUIET, ...videoIn, ...audioIn,
-        "-map", "0:v:0", "-map", "1:a:0",
+        "-map", "0:v:0", "-map", clipAudio ? "0:a:0" : "1:a:0",
         "-vf", clipFile ? `fps=${FPS},${scale},tpad=stop_mode=clone:stop_duration=${length}` : scale,
-        "-af", `aresample=48000,apad=whole_dur=${length}`, "-t", length,
+        "-af", `${clipAudio ? "loudnorm=I=-16:TP=-1.5:LRA=11," : ""}aresample=48000,apad=whole_dur=${length}`, "-t", length,
         "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });
       concat.push(`file '${name}'`, `duration ${length}`);

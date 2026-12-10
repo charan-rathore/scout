@@ -75,6 +75,33 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with AI clips (real ffmpeg)", 
     }
   }, 180_000);
 
+  it("keeps a speaking clip's own sound, and records a voice-over only for a shot without one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "scout-motion-test-"));
+    try {
+      const make = async (name: string, args: string[]) => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", ...args, join(dir, name)]);
+        return readFile(join(dir, name));
+      };
+      const still = await make("still.png", ["-f", "lavfi", "-i", "color=c=0xcc5500:s=1080x1920", "-frames:v", "1"]);
+      const clip = await make("clip.mp4", ["-f", "lavfi", "-i", "testsrc2=s=360x640:r=24:d=4", "-f", "lavfi", "-i", "sine=frequency=1000:duration=4", "-shortest", "-pix_fmt", "yuv420p"]);
+      const silent = await make("silent.wav", ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2.4"]);
+      const voice = vi.fn(async () => ({ bytes: silent }));
+      const input: RenderInput = {
+        board, ffmpeg: ffmpeg!, fontsDir: fontsDir!, voice, clipSpeaks: true,
+        stills: new Map(board.shots.map((shot): [number, Still] => [shot.n, { bytes: still, mimeType: "image/png" }])),
+        clip: async (shot) => (shot.n === 3 ? null : clip),
+        onProgress: () => {},
+      };
+      const out = await renderReel(input);
+      expect(voice).toHaveBeenCalledTimes(1);
+      await writeFile(join(dir, "spoken.mp4"), out.reel);
+      const { stderr } = await exec(ffmpeg!, ["-hide_banner", "-t", "3", "-i", join(dir, "spoken.mp4"), "-vn", "-af", "volumedetect", "-f", "null", "-"]);
+      expect(Number(/max_volume:\s*(-?[\d.]+) dB/.exec(stderr)?.[1])).toBeGreaterThan(-30);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 180_000);
+
   it("uses clips the caller already made and only asks for the shots that have none", async () => {
     const dir = await mkdtemp(join(tmpdir(), "scout-motion-test-"));
     try {

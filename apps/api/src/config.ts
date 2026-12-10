@@ -85,6 +85,8 @@ const Env = z.object({
   /** AI motion for the video: each shot's still becomes a Gemini Omni clip (about $0.07 per second at 720p). Opt-in; needs GEMINI_API_KEY and a database. */
   SCOUT_VIDEO_CLIPS: z.enum(["on", "off"]).default("off"),
   GEMINI_VIDEO_MODEL: z.string().default("gemini-omni-1.2-flash"),
+  /** Who narrates an AI-motion reel: Omni speaks each line inside its clip, or Sarvam records it separately. */
+  SCOUT_REEL_VOICE: z.enum(["omni", "sarvam"]).default("omni"),
   GEMINI_VIDEO_RESOLUTION: z.enum(["360p", "720p", "1080p"]).default("720p"),
   /** All visitors together, per UTC day. A 30 second video at 720p is about $2.10. */
   GEMINI_VIDEO_DAILY_CAP_MICRO_USD: z.coerce.number().int().refine((v) => v === 0 || v >= 100_000, "Use 0 for no cap, or at least 100000.").default(3_000_000),
