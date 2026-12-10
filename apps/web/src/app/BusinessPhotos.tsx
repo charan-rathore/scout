@@ -19,6 +19,8 @@ const FROM: Record<PhotoSource, string> = {
 const FOUND: PhotoSource[] = ["website", "maps", "search"];
 /** Enough for a first look; the rest are one tap away, so thirty photos do not bury the business details. */
 const SHOWN = 8;
+/** The image and video models take at most this many reference photos. */
+const PICKS = 3;
 const TYPES = "image/jpeg,image/png,image/webp";
 
 function Thumb({ id, label }: { id: string; label: string }) {
@@ -47,7 +49,10 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   const [finding, setFinding] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const search = useRef(0);
+  const saving = useRef(0);
+  const order = useRef({ photos: "", picks: "", ids: [] as string[] });
 
   function find() {
     const mine = ++search.current;
@@ -132,26 +137,60 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   const full = own >= state.limit;
   const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: state.photos.find((photo) => photo.source === slot.kind) })) : [];
   const inSlot = new Set(slots.map((slot) => slot.photo?.id));
-  const rest = state.photos.filter((photo) => !inSlot.has(photo.id)).sort((a, b) => Number(b.reference) - Number(a.reference));
-  const visible = showAll ? rest : rest.slice(0, SHOWN);
-  const noneUsable = state.photos.length > 0 && !state.photos.some((photo) => photo.reference);
+  const unslotted = state.photos.filter((photo) => !inSlot.has(photo.id));
+  const picked = state.photos.filter((photo) => photo.reference).map((photo) => photo.id);
+  // Picked ones go first when photos arrive or leave, and when Scout picks. Never when the owner taps: a tile
+  // must not jump away from under their finger.
+  const photos = unslotted.map((photo) => photo.id).sort().join();
+  const picks = [...picked].sort().join();
+  if (order.current.photos !== photos || (!saving.current && order.current.picks !== picks)) {
+    order.current = { photos, picks, ids: [...unslotted].sort((a, b) => Number(b.reference) - Number(a.reference)).map((photo) => photo.id) };
+  }
+  const rest = order.current.ids.flatMap((id) => unslotted.filter((photo) => photo.id === id));
+  // a picked photo is never folded away
+  const visible = showAll ? rest : rest.filter((photo, i) => i < SHOWN || photo.reference);
+
+  function toggle(id: string) {
+    if (!state) return;
+    if (!picked.includes(id) && picked.length >= PICKS) {
+      setNote(`Your reel can use ${PICKS} photos. Tap a picked one to drop it first.`);
+      return;
+    }
+    const ids = picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id];
+    const mine = ++saving.current;
+    setNote("");
+    setError("");
+    setState({ ...state, photos: state.photos.map((photo) => ({ ...photo, reference: ids.includes(photo.id) })) });
+    api.choosePhotos(ids).then((next) => {
+      if (saving.current === mine) setState(next);
+    }, (e: Error) => {
+      setError(e.message);
+      void api.photos().then(setState, () => undefined);
+    });
+  }
 
   const remove = (id: string) => void run("Removing…", async () => setState(await api.removePhoto(id)));
   const card = (id: string, reference: boolean, label: string) => (
     <div className="bp-photo-tile" data-reference={reference || undefined}>
-      <Thumb id={id} label={label} />
-      {reference && <span className="bp-photo-tag">Used in reels</span>}
+      <button type="button" className="bp-photo-pick" aria-pressed={reference} aria-label={`Use in your reel: ${label}`} onClick={() => toggle(id)}>
+        <Thumb id={id} label={label} />
+      </button>
+      <span className="bp-photo-check" aria-hidden="true">✓</span>
+      {reference && <span className="bp-photo-tag">In your reel</span>}
       <button type="button" className="bp-photo-remove" aria-label={`Remove ${label.toLowerCase()}`} disabled={busy} onClick={() => remove(id)}>×</button>
     </div>
   );
 
   return (
     <section className="bp-photos" aria-labelledby="bp-photos-title">
-      <h2 id="bp-photos-title">{setup ? "Add photos of your shop (optional)" : "Business photos"}</h2>
+      <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>
       <p className="bp-photos-why">
-        Scout uses the best 2 or 3, so the pictures and video in your reel look like your business.
-        {state.canImport && " It also looks on your website, Google Maps and Google Images. Remove any that aren’t your shop."}
+        Tap up to {PICKS}. The pictures and video in your reel will look like these.
+        {state.canImport && " Scout also looks on your website, Google Maps and Google Images; remove any that aren’t your shop."}
       </p>
+      {state.photos.length > 0 && (
+        <p className="bp-photo-count" role="status"><b>{picked.length}</b> of {PICKS} picked</p>
+      )}
       {setup && (
         <ul className="bp-photo-slots">
           {slots.map(({ kind, label, photo }) => (
@@ -193,7 +232,7 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
           <button type="button" className="text-link" disabled={busy} onClick={find}>Find photos online</button>
         )}
         <span role="status">
-          {working || (finding ? "Looking for your photos online. You can carry on while this runs." : noneUsable ? "None of these is clear enough to use yet." : "")}
+          {working || note || (finding ? "Looking for your photos online. You can carry on while this runs." : "")}
         </span>
       </div>
       {error && <p className="creative-error" role="alert">{error}</p>}

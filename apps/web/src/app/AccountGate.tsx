@@ -264,8 +264,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
         if (signal.aborted) return;
         // No Google sign-in on this server (a keyless Docker run, local development): every "Sign in" and
         // "Research it" link on the landing page goes straight into the app, keeping the question it carried.
-        if (!result.enabled && (signIn || setup)) {
-          location.replace(`${signIn ? "/app" : "/app/profile"}${location.search}`);
+        if (!result.enabled && signIn) {
+          location.replace(`/app${location.search}`);
           return;
         }
         // "See the demo" on the landing page: straight into the read-only demo workspace
@@ -322,7 +322,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   if (!session) return error
     ? <AccountScreen title="Scout workspace" variant="signin"><p role="alert">{error}</p></AccountScreen>
     : <div className="gate-wait"><span><ScoutLoader lines={[]} size={72} compact /></span></div>;
-  if (!session.enabled && !signIn && !setup && !managing && !role) return children;
+  if (!session.enabled && !signIn && !managing && !role) return children;
   if (!session.enabled) {
     return <AccountScreen title="No accounts on this server" variant="signin"><div className="account-signin">
       <p>Accounts aren’t switched on for this Scout server, so there is nothing to manage here. Research, the business profile and storyboards work without one.</p>
@@ -391,13 +391,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
       const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
       remember(projectId);
       openWorkspace({ ...input, projectId }, "business");
-      // The owner goes straight to Scout (the bird), not to a form. The profile is drafted from the shop's listing in the
-      // background and stays one click away under "Business profile"; research does not wait for it (owner, 10 Dec).
+      // The profile is drafted from the shop's listing, then setup walks the owner through it: photos, a short call,
+      // and a check of the details (owner, 11 Dec).
       try {
         const profile = await api.profile();
         if (!profile) await api.createProfile(input.sourceLink);
-      } catch { /* the draft can be made later from the profile page */ }
-      location.assign(setupDestination());
+      } catch { /* setup offers to build it from a link */ }
+      location.assign(businessSetupHref());
     }} />;
   }
 

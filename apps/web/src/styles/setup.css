@@ -1,0 +1,171 @@
+/* Setup (/app/onboarding): photos, a call, a check of the details. One card at a time, one way forward.
+   Scoped under .bp-page .su; it is also a profile page, so it undoes what that page does to the call card. */
+
+.su {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: min(100%, 820px);
+  margin: 0 auto;
+}
+.bp-page .su-head h1 {
+  margin: 0 0 4px;
+  font: 500 var(--t-3xl) / 1.08 var(--serif);
+  letter-spacing: -0.03em;
+}
+.bp-page .su-head p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* the three steps, joined by a stitched line */
+.bp-page .su-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bp-page .su-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.bp-page .su-steps li + li::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: calc(50% + 28px);
+  width: calc(100% - 56px);
+  border-top: 2px dashed var(--rule);
+}
+.bp-page .su-steps li[data-done] + li::before {
+  border-color: var(--rani);
+}
+.bp-page .su-steps button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.bp-page .su-steps button span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--rule);
+  border-radius: 50%;
+  background: var(--white);
+  font-weight: 600;
+  transition: background-color var(--fast) var(--out), border-color var(--fast) var(--out);
+}
+.bp-page .su-steps li[data-done] button span {
+  border-color: var(--rani);
+  color: var(--rani-deep);
+}
+.bp-page .su-steps button[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.bp-page .su-steps button[aria-current] span {
+  border-color: var(--rani);
+  background: var(--rani);
+  color: var(--white);
+}
+.bp-page .su-steps button:focus-visible {
+  outline: 2px solid var(--haldi);
+  outline-offset: 3px;
+}
+
+.bp-page .su-card {
+  padding: clamp(18px, 3.5vw, 32px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  animation: su-in 0.28s var(--out) both;
+}
+@keyframes su-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.bp-page .su-card h2 {
+  margin: 0 0 4px;
+  font: 500 var(--t-2xl) / 1.15 var(--serif);
+}
+.bp-page .su-card .bp-photos {
+  padding: 0;
+  border: 0;
+}
+.bp-page .su-card .bp-photo-slots {
+  max-width: none;
+  grid-template-columns: repeat(3, minmax(0, 200px));
+}
+.bp-page .su-card .bp-photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.bp-page .su-why {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+/* the call */
+.bp-page .su-call {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 40px);
+}
+.bp-page .su-call .interview {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.bp-page .su-asks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* speech bubbles: what Scout will say */
+.bp-page .su-asks li {
+  justify-self: start;
+  padding: 10px 14px;
+  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
+  background: color-mix(in srgb, var(--rani) 8%, var(--white));
+  font-size: var(--t-sm);
+}
+.bp-page .su-asks li:nth-child(even) {
+  justify-self: end;
+}
+
+.bp-page .su-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 680px) {
+  .bp-page .su-call {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bp-page .su-card .bp-photo-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-page .su-card { animation: none; }
+}

@@ -174,12 +174,6 @@
   }
 }
 
-/* An unchecked draft can be someone else's shop (an old test, a shared browser): say how to leave it */
-.bp-page .bp-not-yours {
-  margin: -8px 0 24px;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
 .bp-page .interview .interview-key {
   align-self: center;
   color: var(--ink-3);
@@ -307,7 +301,7 @@
   .bp-reel-detail { padding-inline: 10px; }
 }
 
-/* ---- business photos: the owner's pictures in a plain grid, each saying where it came from; the ones Scout uses are outlined */
+/* ---- business photos: the owner's pictures in a plain grid, each saying where it came from. Tapping one puts it in the reel. */
 .bp-page .bp-photos {
   padding: 24px 0;
   border-bottom: 1px solid var(--rule);
@@ -363,8 +357,56 @@
   outline-offset: 2px;
 }
 .bp-page .bp-photo-tile[data-reference] {
-  outline: 2px solid var(--forest);
+  outline: 3px solid var(--forest);
   outline-offset: 2px;
+}
+.bp-page .bp-photo-pick {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bp-page .bp-photo-pick:focus-visible {
+  outline: 3px solid var(--haldi);
+  outline-offset: -3px;
+}
+.bp-page .bp-photo-pick img {
+  transition: transform var(--base) var(--out);
+}
+@media (hover: hover) {
+  .bp-page .bp-photo-pick:hover img {
+    transform: scale(1.05);
+  }
+}
+/* an empty ring says "you can pick me"; a green tick says picked */
+.bp-page .bp-photo-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  color: transparent;
+  font-size: var(--t-sm);
+  pointer-events: none;
+}
+.bp-page .bp-photo-tile[data-reference] .bp-photo-check {
+  background: var(--forest);
+  color: var(--white);
+}
+.bp-page .bp-photo-count {
+  margin: -6px 0 14px;
+  font-size: var(--t-sm);
+}
+.bp-page .bp-photo-count b {
+  color: var(--forest);
 }
 .bp-page .bp-photo-from {
   display: block;
@@ -387,6 +429,7 @@
   color: var(--paper);
   font-size: var(--t-xs);
   text-align: center;
+  pointer-events: none;
 }
 .bp-page .bp-photo-remove {
   position: absolute;

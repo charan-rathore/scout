@@ -41,6 +41,11 @@ describe("sending someone through onboarding and back", () => {
     expect(blocksUntilProfileConfirmed("/app/storyboard", null)).toBe(true);
   });
 
+  it("does not carry the setup step on to the next page", () => {
+    at("/app/onboarding", "?step=details");
+    expect(setupDestination()).toBe("/app");
+  });
+
   it("sends everyone else to the research workspace, and ignores a next it does not know", () => {
     at("/app", "");
     expect(businessSetupHref()).toBe("/app/onboarding");

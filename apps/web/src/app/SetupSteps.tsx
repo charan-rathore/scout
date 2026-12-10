@@ -1,0 +1,156 @@
+import { useCallback, useState, type FormEvent } from "react";
+import { ProfileEditInput, type BusinessProfile } from "@scout/contracts";
+import { currentWorkspace } from "../lib/accounts";
+import { api } from "../lib/api";
+import { play } from "../lib/sound";
+import BusinessPhotos from "./BusinessPhotos";
+import { Interview } from "./Interview";
+import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import "../styles/setup.css";
+
+const STEPS = [
+  { id: "photos", label: "Photos" },
+  { id: "call", label: "Quick call" },
+  { id: "details", label: "Your details" },
+] as const;
+type Step = (typeof STEPS)[number]["id"];
+
+/** The step is kept in the address, so a reload comes back to it. */
+const stepFromAddress = (): Step => STEPS.find(({ id }) => id === new URLSearchParams(location.search).get("step"))?.id ?? "photos";
+
+/** A new business, one thing at a time: its photos, a short call, then a check of what Scout has. */
+export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRefresh }: {
+  profile: BusinessProfile;
+  /** Look online for photos without being asked. */
+  lookNow: boolean;
+  /** Where confirming the details leads. */
+  nextPage: string;
+  onProfile: (profile: BusinessProfile) => void;
+  /** Reloads the profile after the call has added to it. Must be stable. */
+  onRefresh: () => void;
+}) {
+  const [step, setStep] = useState(stepFromAddress);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [callAvailable, setCallAvailable] = useState<boolean>();
+  const interviewed = profile.sources.some(({ kind }) => kind === "interview");
+  const at = STEPS.findIndex(({ id }) => id === step);
+
+  const go = useCallback((next: Step) => {
+    const url = new URL(location.href);
+    url.searchParams.set("step", next);
+    history.replaceState(null, "", url);
+    setStep(next);
+    setEditing(false);
+    setError("");
+    scrollTo({ top: 0 });
+  }, []);
+  const toDetails = useCallback(() => go("details"), [go]);
+
+  async function save(update: ProfileEditInput, then: (saved: BusinessProfile) => void) {
+    const result = ProfileEditInput.safeParse(update);
+    if (!result.success) {
+      const field = PROFILE_FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
+      setError(`Check ${field?.label.toLowerCase() ?? "the profile"}: ${result.error.issues[0]?.message}`);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      then(await api.editProfile(result.data));
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  function saveEdits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const changes = profileChanges(new FormData(event.currentTarget), profile);
+    if (!Object.keys(changes).length) { setEditing(false); return; }
+    void save(changes, (saved) => {
+      onProfile(saved);
+      setBusy(false);
+      setEditing(false);
+    });
+  }
+
+  const confirm = () => void save({ confirmed: true }, () => {
+    play("done");
+    location.assign(nextPage);
+  });
+
+  return (
+    <div className="su">
+      <header className="su-head">
+        <h1>{profile.name}</h1>
+        <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p>
+      </header>
+
+      <ol className="su-steps" aria-label="Setup steps">
+        {STEPS.map(({ id, label }, i) => (
+          <li key={id} data-done={i < at || undefined}>
+            <button type="button" aria-current={id === step ? "step" : undefined} onClick={() => go(id)}>
+              <span aria-hidden="true">{i < at ? "✓" : i + 1}</span>{label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {error && <p className="creative-error" role="alert">{error}</p>}
+
+      <div className="su-card" key={step}>
+        {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} />}
+
+        {step === "call" && (
+          <div className="su-call">
+            <Interview key={profile.id} primary onApplied={onRefresh} onAvailability={setCallAvailable} onFinished={toDetails} />
+            <ul className="su-asks" aria-label="What Scout asks on the call">
+              <li>What do you sell?</li>
+              <li>Who buys it?</li>
+              <li>Who do you compete with?</li>
+              <li>Which languages do your customers speak?</li>
+            </ul>
+          </div>
+        )}
+
+        {step === "details" && (
+          <section aria-labelledby="su-details-title">
+            <div className="bp-section-head">
+              <h2 id="su-details-title">Is this right?</h2>
+              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => setEditing(true)}>Edit details</button>}
+            </div>
+            <p className="su-why">{interviewed ? "Includes what you told Scout on the call. " : ""}Your reels are written from these, so fix anything that’s off.</p>
+            {editing ? (
+              <form onSubmit={saveEdits}>
+                <fieldset className="creative-edit" disabled={busy}>
+                  <ProfileInputs profile={profile} />
+                  <div className="creative-actions">
+                    <button className="btn btn-primary">{busy ? "Saving…" : "Save changes"}</button>
+                    <button className="text-link" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
+                  </div>
+                </fieldset>
+              </form>
+            ) : <ProfileFacts profile={profile} />}
+          </section>
+        )}
+      </div>
+
+      <footer className="su-foot">
+        {at > 0
+          ? <button type="button" className="text-link" onClick={() => go(STEPS[at - 1]!.id)}>← {STEPS[at - 1]!.label}</button>
+          : currentWorkspace() ? <a className="text-link" href="/app/account/business">Not your shop?</a> : <span />}
+        {step === "photos" && <button type="button" className="btn btn-primary btn-lg" onClick={() => go("call")}>Next <span aria-hidden="true">→</span></button>}
+        {step === "call" && (interviewed || callAvailable === false
+          ? <button type="button" className="btn btn-primary btn-lg" onClick={toDetails}>Check your details <span aria-hidden="true">→</span></button>
+          : <button type="button" className="text-link" onClick={toDetails}>Skip the call</button>)}
+        {step === "details" && !editing && (
+          <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={confirm}>
+            {busy ? "Saving…" : "Yes, continue"} <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </footer>
+    </div>
+  );
+}

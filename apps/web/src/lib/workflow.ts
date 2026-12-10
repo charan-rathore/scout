@@ -77,7 +77,7 @@ export function setupDestination() {
   const params = new URLSearchParams(location.search);
   const next = params.get("next");
   const path = next === "storyboard" && readResearchLocation(params) ? "/app/storyboard" : next === "outreach" ? "/app/outreach" : "/app";
-  for (const key of ["next", "signin", "sourceError"]) params.delete(key);
+  for (const key of ["next", "signin", "sourceError", "step"]) params.delete(key);
   return params.size ? `${path}?${params}` : path;
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { play } from "../lib/sound";
-import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
+import { ProfileEditInput, ProfileLinkInput, type BusinessProfile } from "@scout/contracts";
 import { api, ScoutApiError, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, RESEARCH_CALL_BUDGET, setupDestination, workflowHref } from "../lib/workflow";
@@ -16,6 +16,8 @@ import { useVoiceInput } from "../lib/voice";
 import { isVoiceLang, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
 import { inDemo } from "./AccountGate";
 import { Interview } from "./Interview";
+import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import SetupSteps from "./SetupSteps";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
 import { isMapsLink } from "../lib/onboarding-intent";
@@ -27,35 +29,6 @@ const BUILD_LINES = {
   maps: ["Opening the Google Maps listing…", "Reading the rating and reviews…", "Visiting the listing’s website…", "Quoting customers word for word…", "Drafting the profile…"],
   both: ["Opening the website…", "Pinning the Google Maps listing…", "Collecting customer reviews…", "Quoting customers word for word…", "Drafting the profile…"],
 } as const;
-const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
-  maps: "Google Maps", website: "Website", interview: "Interview", manual: "Manual edit",
-};
-const FIELDS: Array<{
-  key: "name" | "category" | "summary" | "offerings" | "audience" | "tone" | "languages" | "competitors";
-  label: string;
-  max: number;
-  list?: boolean;
-}> = [
-  { key: "name", label: "Business name", max: 120 },
-  { key: "category", label: "Category", max: 80 },
-  { key: "summary", label: "About the business", max: 600 },
-  { key: "offerings", label: "Offerings", max: 80, list: true },
-  { key: "tone", label: "Tone of voice", max: 120 },
-  { key: "languages", label: "Languages", max: 30, list: true },
-  { key: "audience", label: "Audience", max: 240 },
-  { key: "competitors", label: "Competitors", max: 80, list: true },
-];
-
-function priceText({ min, max }: { min?: number; max?: number }) {
-  const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-  return min !== undefined && max !== undefined ? `${rupees(min)} to ${rupees(max)}` : min !== undefined ? `from ${rupees(min)}` : `up to ${rupees(max ?? 0)}`;
-}
-
-function Source({ profile, field }: { profile: BusinessProfile; field: string }) {
-  const source = profile.fieldSources[field];
-  return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
-}
-
 function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; create: (link: string, mapsLink?: string) => void }) {
   const saved = replay ? undefined : currentWorkspace()?.sourceLink ?? undefined;
   return (
@@ -109,7 +82,6 @@ export function BusinessProfilePage() {
   const callPanelRef = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
-  const [, setInterviewAvailable] = useState<boolean>();
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
 
   useEffect(() => {
@@ -152,8 +124,6 @@ export function BusinessProfilePage() {
   const website = !sampleProfile && publicSource(profile?.website);
   const maps = !sampleProfile && publicSource(profile?.mapsUrl);
   const contactSource = publicSource(contacts?.sourceUrl);
-  const interviewed = profile?.sources.some(({ kind }) => kind === "interview") ||
-    Object.values(profile?.fieldSources ?? {}).includes("interview");
 
   async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
     const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
@@ -182,7 +152,6 @@ export function BusinessProfilePage() {
         setClarifications([]);
         setCallPanel("unopened");
       }
-      setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);
     } catch (e) {
@@ -196,17 +165,10 @@ export function BusinessProfilePage() {
   async function confirmProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile) return;
-    const form = new FormData(event.currentTarget);
-    const changed = FIELDS.flatMap(({ key, list }) => {
-      const entered = form.get(key);
-      if (typeof entered !== "string") return [];
-      const value = list ? entered.split("\n").map((part) => part.trim()).filter(Boolean) : entered.trim();
-      return JSON.stringify(value) === JSON.stringify(profile[key] ?? "") ? [] : [[key, value]];
-    });
-    const update = { ...Object.fromEntries(changed), confirmed: true };
+    const update = { ...profileChanges(new FormData(event.currentTarget), profile), confirmed: true };
     const result = ProfileEditInput.safeParse(update);
     if (!result.success) {
-      const field = FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
+      const field = PROFILE_FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
       setError(`Check ${field?.label.toLowerCase() ?? "the profile"}: ${result.error.issues[0]?.message}`);
       return;
     }
@@ -260,11 +222,19 @@ export function BusinessProfilePage() {
     }
   }
 
-  const interview = profile && (!guided || !profile.confirmed)
-    ? guided && interviewed
-      ? <p className="creative-feedback" role="status">Interview saved. Check the details, then choose your next step.</p>
-      : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />
-    : null;
+  // A new business is walked through setup one step at a time; the full profile page is for afterwards.
+  if (guided && profile && !profile.confirmed && !building && !inDemo()) {
+    return (
+      <WorkflowShell page="onboarding" research={research}>
+        <div className="bp-page">
+          {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
+          {!!error && <p className="creative-error" role="alert">{error}</p>}
+          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} nextPage={nextPage}
+            onProfile={setProfile} onRefresh={refreshProfile} />
+        </div>
+      </WorkflowShell>
+    );
+  }
 
   return (
     <WorkflowShell page={guided && !profile?.confirmed ? "onboarding" : "profile"} research={research}>
@@ -277,15 +247,10 @@ export function BusinessProfilePage() {
         </div>
         {profile && <div className="bp-head-end">
           <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Not checked yet"}</span>
-          {returnToJourney && !editing && !building && (profile.confirmed
-            ? <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>
-            : <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : `Confirm and continue to ${nextLabel}`}</button></form>)}
+          {returnToJourney && profile.confirmed && !editing && !building &&
+            <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>}
         </div>}
       </div>
-      {guided && profile && !profile.confirmed && !sampleProfile && (
-        <p className="bp-not-yours">Not your shop? <a className="text-link" href="/app/account/business">Start with yours</a></p>
-      )}
-
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
@@ -426,18 +391,7 @@ export function BusinessProfilePage() {
             {editing ? (
               <form onSubmit={confirmProfile}>
                 <fieldset className="creative-edit" disabled={busy}>
-                  {FIELDS.map(({ key, label, list, max }) => {
-                    const value = profile[key];
-                    return (
-                      <label className="creative-field" key={key}>
-                        <span>{label} <Source profile={profile} field={key} /></span>
-                        {list || key === "summary" ?
-                          <textarea name={key} rows={3} defaultValue={Array.isArray(value) ? value.join("\n") : value} maxLength={list ? undefined : max} /> :
-                          <input name={key} defaultValue={String(value ?? "")} maxLength={max} required={key === "name" || (key === "category" && Boolean(value))} />}
-                        {list && <small>One per line</small>}
-                      </label>
-                    );
-                  })}
+                  <ProfileInputs profile={profile} />
                   <div className="creative-actions">
                     <button className="btn btn-primary">{busy ? "Saving…" : "Save and confirm"}</button>
                     <button className="btn btn-quiet" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
@@ -446,16 +400,7 @@ export function BusinessProfilePage() {
               </form>
             ) : (
               <>
-                <dl className="creative-fields">
-                  {FIELDS.map(({ key, label }) => {
-                    const field = profile[key];
-                    const value = Array.isArray(field) ? field.join(", ") : field;
-                    return value ? <div key={key}><dt>{label}</dt><dd>{value} <Source profile={profile} field={key} /></dd></div> : null;
-                  })}
-                  {profile.priceRange && <div><dt>Price range</dt><dd>{priceText(profile.priceRange)} <Source profile={profile} field="priceRange" /></dd></div>}
-                  {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
-                  {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
-                </dl>
+                <ProfileFacts profile={profile} />
                 {(website || maps) && <p className="bp-sources">
                   Read from {website && <a href={website} target="_blank" rel="noreferrer">the business website</a>}
                   {website && maps && " and "}
@@ -475,7 +420,6 @@ export function BusinessProfilePage() {
             )}
           </section>
           <aside className="creative-notes" aria-label="Interview and customer voice">
-            {guided && interview}
             <section className="profile-receipts" aria-labelledby="customer-voice">
             <h2 id="customer-voice">Customer voice</h2>
             {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p>No verified customer quotes yet.</p> :
@@ -505,7 +449,7 @@ export function BusinessProfilePage() {
               </section>
             ))}
             </section>
-            {!guided && interview}
+            {!guided && <Interview key={profile.id} onApplied={refreshProfile} />}
           </aside>
         </div>
         </>

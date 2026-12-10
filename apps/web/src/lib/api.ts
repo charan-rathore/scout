@@ -225,6 +225,8 @@ export const api = {
   /** `more` says further photos follow, so the references are chosen once, after the last. */
   addPhoto: (data: string, more: boolean, kind?: PhotoSlot) => call<BusinessPhotoState>("POST", "/v1/business/photos", { data, more, kind }),
   importPhotos: () => call<BusinessPhotoState>("POST", "/v1/business/photos/import"),
+  /** The owner's pick of the photos that guide their reels (up to three). */
+  choosePhotos: (ids: string[]) => call<BusinessPhotoState>("POST", "/v1/business/photos/references", { ids }),
   removePhoto: (id: string) => call<BusinessPhotoState>("DELETE", `/v1/business/photos/${encodeURIComponent(id)}`),
   async photoImage(id: string, signal?: AbortSignal): Promise<Blob> {
     const response = await fetch(`${BASE}/v1/business/photos/${encodeURIComponent(id)}`, {
