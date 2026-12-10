@@ -588,6 +588,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Haiku 5.5) · research pass and Maritime check
+
+- **Changed:** `docs/research/2026-12-10-x-yc-competitors.md`: YC Winter 2027 RFS read from the primary page (none of the 11 asks is about marketing or small business; closest are "LLMs That Write Well" and "Own Your Intelligence"), X signals (Emergent's video agent pitch, the Andon Labs real-money test, Meta scam-ad enforcement), vendor-sourced India SMB ad data, competitors (Koro, c3ads.in, Zepto on Veo), and an explicit list of what was not reached.
+- **Verified:** the YC RFS page was read in full. Main is at `e6d61bf`, which includes #203–#210; the pending label fix and brainstorm doc are already in its tree. Maritime: the Large VM `sbx-vfxjfyqqzh5ewob2` was created at $0.088/h with a 4 h cap ($0.35 maximum); it had cost $0.02 at last check.
+- **Not verified:** Reddit (the browser pane refuses reddit.com and search returned vendor blogs); the 30-paper list (only two arXiv papers seen in snippets, neither read); the media worker tests on a Maritime Large VM (`sbx-vfxjfyqqzh5ewob2`) at commit `e6d61bf`: 11 passed, exit 0, no failure lines (file `RES-EXIT=0-11_passed-badlines-0.txt`). Cost at that point about $0.05 of a $0.35 cap.
+- **Blocked:** WebFetch quota until 15:40 IST; Harsh's fork is not readable from this session, so the live-site sync is still his to do.
+- **Next:** read AdProducer and three paper abstracts, run the same queries on X and Reddit for two days, test Emergent and Koro on one shop brief, and keep the VM for the edge-case run.
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · PR #202 rebased onto main (#203–#210)
 
 - Where the two sides overlapped: the bird is the voice button on the research home, and tapping it or holding Space opens the voice session with the orb. A tap on Space opens and closes the session. Business calls stay behind `VITE_SCOUT_BUSINESS_CALLS`, including the card this branch put on the profile. Understanding goes OpenRouter (when its key is set), then GPT-6.2 Sol, then Sarvam.
