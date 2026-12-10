@@ -37,6 +37,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | Date | Who | Decision | Why |
 |---|---|---|---|
 | 2026-12-05 | Harsh (audit, #141) | Finish **Gali Report → weekly move → cited reel → WhatsApp** before starting the website draft, lead CRM or more calling | The weekly-move reel works on the API but not as a click path in the app |
+| 2026-12-10 | Charan | **The free shop lookup stays in the landing hero, always.** Name and area, an address or a Maps link; the answer is real research with sources | It is the free taste that brings owners to sign up; removing it (#199) was never asked for |
 | 2026-12-06 | Charan + mentor feedback | **Agents do not make the slides or edit the demo video.** The team makes them by hand; agents only gather references (§5) | Judges can spot AI editing and everyone will use it; hand-made stands out |
 | 2026-12-06 | Charan + mentor feedback | **Live demo of the working product, about 3 minutes**, rough slides are fine; most of the time on the solution, not the problem | The launch film spent its length on the problem and showed no working product |
 | 2026-12-06 | Charan + mentor feedback | **No background music** in any recording; a clear mic | Music clashed with an unclear voice |

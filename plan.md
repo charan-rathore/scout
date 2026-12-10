@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · The free shop lookup is back as the hero, and takes an address
+
+- Owner decision: the signed-out lookup ("type your shop or paste its Maps link, get this week's move with sources") is Scout's main way to win sign-ups and must never be removed. #199 had taken it out of the hero; restored `WeeklyMove` as the hero with the new headline, a lede that says what Scout actually researches (customers, who sells and advertises nearby, festivals), and the placeholder "Shop name and area, address, or Google Maps link".
+- A typed street address now works: it names no shop, so Google Maps' first result for the address is taken as the listing (`looksLikeAddress`: a PIN, a house number first, or a road word with a comma). Two new onboarding tests; the Vercel browser smoke again checks the field, the sample shop and the answer.
+
 ### 2026-12-10 · Claude · Harness design: prompt caching, the owner's style card, On you / On others
 
 - `docs/research/2026-12-10-harness-caching-and-on-you.md`: four prompt layers (house, shop, conversation, now) with cache breakpoints and per-call cache keys; pin the model where prefixes are long (`openrouter/auto` can lose the cache); voice-specific caching (pre-synthesized stock lines, same-day move reuse); a daily, versioned style card so Scout learns the owner without breaking the cache; and the HelloSol- and Kiwi-style home screen ("On you" needs a "haan", "On others" is Scout waiting). Design only; no code yet.
