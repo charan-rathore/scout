@@ -26,7 +26,7 @@ import {
 } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
-import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
+import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
@@ -371,6 +371,24 @@ export function Workspace() {
     } catch (e) {
       setNotice({ tone: "error", text: (e as Error).message });
     }
+  };
+  /**
+   * Watching a reel? One tap: Scout captures the tab the owner picks (a frame and its title), takes the reel's link if
+   * one is copied, and starts listening, so "is reel jaisa banao" has the reel attached.
+   */
+  const captureAndTalk = async () => {
+    try {
+      const got = await grabWatching();
+      if (got) setShot(got.blob, got.title ? `Screen: ${got.title}` : "Screen snapshot");
+      try {
+        const copied = (await navigator.clipboard.readText()).trim();
+        if (copied && linkSnapshot(copied)) addLink(copied);
+      } catch { /* clipboard not allowed: the frame alone is enough */ }
+      if (got) setNotice({ tone: "info", text: "Scout has your screen. Now say what you want from it." });
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+    }
+    startVoiceMode();
   };
   // Paste a screenshot anywhere on the page.
   useEffect(() => {
@@ -1290,7 +1308,7 @@ export function Workspace() {
             <ResearchVoiceStage
               status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
-              onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+              onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
