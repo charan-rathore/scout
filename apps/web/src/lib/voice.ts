@@ -392,7 +392,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     const chunks: Blob[] = [];
     try {
       const mime = pickMime();
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      // 16 kbps Opus: speech stays clear and a 10 s turn is about 20 KB, so it uploads on a weak 2G/3G signal.
+      rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 16_000 });
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       ac = new AudioContext();
       analyser = ac.createAnalyser();

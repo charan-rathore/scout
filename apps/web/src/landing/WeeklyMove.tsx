@@ -14,6 +14,11 @@ import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
+/** The last answer, kept on this phone so a weak signal still shows something useful (it is public listing data). */
+const LAST_KEY = "scout.lastMove";
+type Saved = { query: string; at: number; report: StreetReport; move: Move };
+const saveLast = (v: Saved) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch { /* storage full or off */ } };
+const loadLast = (): Saved | null => { try { const v = localStorage.getItem(LAST_KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; } };
 /** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
 const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
 
@@ -21,7 +26,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move };
+  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number };
 
 
 /**
@@ -62,10 +67,16 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
       const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
       if (ctl.signal.aborted) return;
+      saveLast({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move });
       requestAnimationFrame(() => result.current?.focus({ preventScroll: false }));
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
+      // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
+      const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
+      const last = offline ? loadLast() : null;
+      if (offline) window.addEventListener("online", () => void ask(query), { once: true });
+      if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
       setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
     }
   };
@@ -134,6 +145,11 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
+        {done?.savedAt && (
+          <p className="move-offline" role="status">
+            Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
+          </p>
+        )}
         {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
         {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
