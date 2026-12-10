@@ -5,11 +5,14 @@ import { MoveCard } from "./MoveCard";
 import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
 import { ScoutThinking } from "./ScoutThinking";
+import { HeroAsk } from "./HeroAsk";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
+/** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
+const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
 
 type State =
   | { kind: "idle" }
@@ -75,17 +78,14 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <em>Scout reads its street, its reviews and who runs ads nearby, live</em>
           </Heading>
         ) : (
-          <Heading id="move-h">
-            <span>Is hafte dukaan mein kya chalega?</span>
-            <em>Scout batayega, aapki dukaan ke liye.</em>
-          </Heading>
+          <Heading id="move-h" className="move-one-line">{HERO_LINE}</Heading>
         )}
-        {!inApp && <p className="sec-lede">
-          Type your shop's name and area, or paste its Google Maps link. Scout reads what customers and nearby shops say,
-          and tells you what to promote this week. Free, no sign-in.
-        </p>}
+        {!inApp && <p className="sec-lede">Type your shop’s name, or paste its Google Maps link.</p>}
       </header>
 
+      {primary && !inApp ? (
+        <HeroAsk text={text} setText={setText} onAsk={(q) => void ask(q)} busy={state.kind === "loading"} />
+      ) : (
       <form
         className="move-form"
         onSubmit={(e) => {
@@ -125,8 +125,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </p>
         )}
       </form>
+      )}
 
-      {!inApp && <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>}
+
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
       </div>
