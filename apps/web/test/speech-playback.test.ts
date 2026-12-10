@@ -119,6 +119,14 @@ describe("speech playback ownership", () => {
     expect(revoke).toHaveBeenCalledTimes(1);
   });
 
+  it("reports when playback fails before reaching the end", async () => {
+    speech.mockResolvedValueOnce(clip);
+    const end = vi.fn();
+    await speakSmart("Reply", "en-IN", true, end);
+    instances[0]!.onerror?.();
+    expect(end).toHaveBeenCalledWith(false);
+  });
+
   it("still completes an ordinary server reply exactly once", async () => {
     speech.mockResolvedValueOnce(clip);
     const end = vi.fn();
@@ -128,6 +136,6 @@ describe("speech playback ownership", () => {
     ended?.();
     expect(play).toHaveBeenCalledTimes(1);
     expect(revoke).toHaveBeenCalledTimes(1);
-    expect(end).toHaveBeenCalledTimes(1);
+    expect(end).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

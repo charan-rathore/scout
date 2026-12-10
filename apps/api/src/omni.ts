@@ -18,6 +18,8 @@ export interface ClipRequest {
   prompt: string;
   seconds: number;
   signal: AbortSignal;
+  /** The owner's own photos of the business, for the clip to stay true to. `image` is still the opening frame. */
+  references?: Array<{ bytes: Buffer; mimeType: string }>;
 }
 export interface ClipProvider {
   readonly microUsdPerSecond: number;
@@ -73,14 +75,16 @@ export function omniClipProvider(o: { apiKey: string; model: string; resolution:
 
   return {
     microUsdPerSecond: OMNI_MICRO_USD_PER_SECOND[o.resolution],
-    async generate({ image, prompt, seconds, signal }) {
+    async generate({ image, prompt, seconds, signal, references = [] }) {
+      const picture = ({ bytes, mimeType }: { bytes: Buffer; mimeType: string }) => ({ type: "image", data: bytes.toString("base64"), mime_type: mimeType });
       const res = await send(`${BASE}/interactions`, {
         method: "POST", headers: { ...headers, "Content-Type": "application/json" }, signal,
         body: JSON.stringify({
           model: o.model,
-          input: [{ type: "image", data: image.bytes.toString("base64"), mime_type: image.mimeType }, { type: "text", text: prompt }],
+          input: [...[image, ...references].map(picture), { type: "text", text: prompt }],
           response_format: { type: "video", aspect_ratio: "9:16", resolution: o.resolution, duration: `${seconds}s`, delivery: "uri" },
-          generation_config: { video_config: { task: "image_to_video" } },
+          // The `image_to_video` task allows one picture only. With references the prompt says what each picture is for.
+          ...(references.length ? {} : { generation_config: { video_config: { task: "image_to_video" } } }),
         }),
       });
       const body: unknown = await res.json().catch(() => null);

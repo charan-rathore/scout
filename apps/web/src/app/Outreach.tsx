@@ -3,7 +3,6 @@ import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type Outr
 import { api } from "../lib/api";
 import { cleanAnswers, cleanPitch } from "../lib/outreach-pitch";
 import { play } from "../lib/sound";
-import { MarketChoice } from "./MarketChoice";
 import { ScoutLoader } from "./ScoutLoader";
 import { WorkflowShell } from "./WorkflowShell";
 import "../styles/outreach.css";
@@ -11,10 +10,10 @@ import "../styles/outreach.css";
 type Step = "find" | "pick" | "pitch" | "calls";
 
 const CALL_STEPS: Record<Step, string> = {
-  find: "Find businesses",
+  find: "Find",
   pick: "Shortlist",
-  pitch: "Review script",
-  calls: "Rehearsal",
+  pitch: "Script",
+  calls: "Rehearse",
 };
 
 const OUTCOME: Record<NonNullable<OutreachCall["outcome"]>, string> = {
@@ -45,28 +44,56 @@ function opening(pitch: Pitch, name: string): string[] {
 
 export function OutreachPage() {
   const [profile, setProfile] = useState<BusinessProfile | null>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.profile(controller.signal).then(
+      (next) => !controller.signal.aborted && setProfile(next),
+      (e: Error) => !controller.signal.aborted && setError(e.message),
+    );
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <WorkflowShell page="outreach">
+      <div className="ox-page">
+        <header className="creative-intro">
+          <div>
+            <h1>Business calls</h1>
+            <p>{profile ? `Find and rehearse calls to nearby businesses for ${profile.name}.` : "Find nearby businesses and rehearse your pitch."}</p>
+          </div>
+        </header>
+        {error && <p className="creative-error" role="alert">{error}</p>}
+        {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
+        {profile === null && <div className="creative-empty"><p>A business profile gives Scout a starting point for the search and script.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
+        {profile && <OutreachFlow key={profile.id} profile={profile} onProfileSaved={setProfile} />}
+      </div>
+    </WorkflowShell>
+  );
+}
+
+export function OutreachFlow({ profile, onProfileSaved }: {
+  profile: BusinessProfile;
+  onProfileSaved: (profile: BusinessProfile) => void;
+}) {
   const [step, setStep] = useState<Step>("find");
   const [busy, setBusy] = useState(false);
+  const [rehearsing, setRehearsing] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState<ProspectSearch>();
+  const [searchDraft, setSearchDraft] = useState<{ customers: string; area: string; radiusKm: number }>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pitch, setPitch] = useState<Pitch>();
   const [calls, setCalls] = useState<Record<string, OutreachCall | "ringing">>({});
   const activeHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   const stopped = useRef(false);
-  /** The approved answers as last saved on the profile (JSON), so approving saves only a change. */
   const savedAnswers = useRef("null");
 
   useEffect(() => {
-    stopped.current = false; // StrictMode mounts twice in development; the first clean-up must not stop the calls
-    const controller = new AbortController();
-    // A request cancelled by the clean-up below rejects too (React runs effects twice in development): that is not an error to show.
-    api.profile(controller.signal).then((p) => !controller.signal.aborted && setProfile(p), (e: Error) => !controller.signal.aborted && setError(e.message));
-    return () => {
-      controller.abort();
-      stopped.current = true;
-    };
+    stopped.current = false;
+    return () => { stopped.current = true; };
   }, []);
 
   useEffect(() => {
@@ -82,10 +109,15 @@ export function OutreachPage() {
     const form = new FormData(event.currentTarget);
     const input = ProspectSearchInput.safeParse({ customers: form.get("customers"), area: form.get("area"), radiusKm: Number(form.get("radius")) });
     if (!input.success) return setError("Say who to find (for example cafés and bakeries) and where.");
+    const audience = form.get("market");
+    const market = audience === "b2b" || audience === "both" ? audience : undefined;
+    if (busy || rehearsing || (!sellsToBusinesses && !market)) return;
+    setSearchDraft({ ...input.data, radiusKm: input.data.radiusKm ?? 5 });
     setBusy(true);
     setError("");
     play("whoosh", 0.6);
     try {
+      if (!sellsToBusinesses && market) onProfileSaved(await api.editProfile({ market }));
       const result = await api.findProspects(input.data);
       setSearch(result);
       setPicked(new Set(result.prospects.filter((p) => p.phone).slice(0, 5).map((p) => p.id)));
@@ -115,32 +147,40 @@ export function OutreachPage() {
 
   async function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!pitch) return;
+    if (!pitch || rehearsing) return;
     // The fields are bound to `pitch`, so what is approved is exactly what the opening preview shows.
     const approved = cleanPitch(pitch);
     if (!approved) return setError("Fill in who is calling, the offer and what happens next.");
     setPitch(approved);
+    setCalls({});
+    setRehearsing(true);
     setStep("calls");
     setError("");
-    // The owner chose to keep approved answers on the profile, so the next pitch starts with them.
-    const answers = JSON.stringify(cleanAnswers(approved.answers) ?? null);
-    if (answers !== savedAnswers.current) {
-      savedAnswers.current = answers;
-      void api.editProfile({ salesAnswers: cleanAnswers(approved.answers) ?? { faqs: [] } }).catch(() => setError("The calls went ahead, but your answers were not saved to your profile."));
-    }
-    for (const prospect of chosen) {
-      if (stopped.current) return;
-      setCalls((c) => ({ ...c, [prospect.id]: "ringing" }));
-      await pause(700); // a beat per call, so the owner can follow along
-      try {
-        const call = await api.startCall({ prospect, pitch: approved, mode: "simulated" });
-        setCalls((c) => ({ ...c, [prospect.id]: call }));
-        play("tick", 0.4);
-      } catch (e) {
-        setCalls((c) => ({ ...c, [prospect.id]: { id: "x", prospectId: prospect.id, mode: "simulated", status: "failed", transcript: [], error: (e as Error).message, at: new Date().toISOString() } }));
+    try {
+      const answers = JSON.stringify(cleanAnswers(approved.answers) ?? null);
+      if (answers !== savedAnswers.current) {
+        try {
+          onProfileSaved(await api.editProfile({ salesAnswers: cleanAnswers(approved.answers) ?? { faqs: [] } }));
+          savedAnswers.current = answers;
+        } catch {
+          setError("Scout couldn’t save these answers to your profile. The rehearsal still uses them.");
+        }
       }
+      for (const prospect of chosen) {
+        if (stopped.current) return;
+        setCalls((c) => ({ ...c, [prospect.id]: "ringing" }));
+        try {
+          const call = await api.startCall({ prospect, pitch: approved, mode: "simulated" });
+          setCalls((c) => ({ ...c, [prospect.id]: call }));
+          play("tick", 0.4);
+        } catch (e) {
+          setCalls((c) => ({ ...c, [prospect.id]: { id: "x", prospectId: prospect.id, mode: "simulated", status: "failed", transcript: [], error: (e as Error).message, at: new Date().toISOString() } }));
+        }
+      }
+      play("done");
+    } finally {
+      if (!stopped.current) setRehearsing(false);
     }
-    play("done");
   }
 
   const setLanguage = (language: OutreachLanguage) => pitch && setPitch({ ...pitch, language });
@@ -152,31 +192,17 @@ export function OutreachPage() {
     pitch && setPitch({ ...pitch, [field]: e.target.value });
 
   return (
-    <WorkflowShell page="outreach">
-      <div className="ox-page">
-      <div className="creative-intro">
-        <div>
-          <h1>Business calls</h1>
-          <p>Find nearby businesses, choose who to call, and approve the script. Calls to businesses are simulated.</p>
-        </div>
-        {search && <span className="creative-tag">{search.mode === "replay" ? "Replay sample" : "Live search"}</span>}
-      </div>
-
-      {!!error && <p className="creative-error" role="alert">{error}</p>}
-      {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
-      {profile === null && <div className="creative-empty"><p>Set up your business profile first.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
-      {/* Until the owner says they sell to businesses there is nothing to search, so the question leads; after that it is a setting, below the work. */}
-      {profile && !sellsToBusinesses && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
-      {profile && !sellsToBusinesses && <p className="ox-note">Pick other businesses or both, and the search opens here. You can change this later.</p>}
-
-      {profile && sellsToBusinesses && (
-        <>
+    <div className="ox-flow">
+      <header className="ox-flow-head">
         <ol className="ox-progress" aria-label="Business calls progress">
           {Object.entries(CALL_STEPS).map(([key, label]) => (
             <li key={key} aria-current={step === key ? "step" : undefined}>{label}</li>
           ))}
         </ol>
-        <div className="ox-layout">
+        <span className="creative-tag">{search?.mode === "replay" ? "Replay search · Simulated calls" : "Simulated calls"}</span>
+      </header>
+      {error && <p className="creative-error" role="alert">{error}</p>}
+      <div className={step === "pitch" || step === "calls" ? "ox-layout has-phone" : "ox-layout"}>
           <ol className="ox-steps">
             <li className={step === "find" ? "is-on" : ""} aria-current={step === "find" ? "step" : undefined}>
               <h2 ref={step === "find" ? activeHeading : undefined} tabIndex={-1}>Who should Scout call?</h2>
@@ -185,23 +211,34 @@ export function OutreachPage() {
                   <fieldset disabled={busy}>
                     <label className="creative-field">
                       <span>Kind of business</span>
-                      <input name="customers" required maxLength={200} placeholder="cafés and bakeries" defaultValue={search?.customers} />
+                      <input name="customers" required maxLength={200} placeholder="cafés and bakeries" defaultValue={searchDraft?.customers} />
                     </label>
                     <label className="creative-field">
                       <span>Where</span>
-                      <input name="area" required maxLength={160} defaultValue={search?.area ?? areaFromAddress(profile.location?.address, profile.location?.city)} placeholder="HSR Layout, Bengaluru" />
+                      <input name="area" required maxLength={160} defaultValue={searchDraft?.area ?? areaFromAddress(profile.location?.address, profile.location?.city)} placeholder="HSR Layout, Bengaluru" />
                     </label>
                     <label className="creative-field ox-radius">
-                      <span>Within</span>
-                      <select name="radius" defaultValue={String(search?.radiusKm ?? 5)}>
-                        {[2, 5, 10].map((km) => <option key={km} value={km}>{km} km of {profile.name}</option>)}
+                      <span>Distance</span>
+                      <select name="radius" defaultValue={String(searchDraft?.radiusKm ?? 5)}>
+                        {[2, 5, 10].map((km) => <option key={km} value={km}>{km} km</option>)}
                       </select>
                     </label>
+                    {!sellsToBusinesses && (
+                      <label className="creative-field ox-audience">
+                        <span>Who do you sell to?</span>
+                        <select name="market" defaultValue="" required>
+                          <option value="" disabled>Choose your audience</option>
+                          <option value="b2b">Businesses only</option>
+                          <option value="both">People and businesses</option>
+                        </select>
+                        <small>Saved to your business profile when you search.</small>
+                      </label>
+                    )}
                     <button className="btn btn-primary">{busy ? "Searching Google Maps…" : "Find businesses"}</button>
                   </fieldset>
                 </form>
               ) : search && (
-                <p className="ox-done">{search.customers} in {search.area}, within {search.radiusKm} km. <button type="button" className="text-link" onClick={() => setStep("find")}>Change</button></p>
+                <p className="ox-done">{search.customers} in {search.area}, within {search.radiusKm} km. <button type="button" className="text-link" disabled={busy || rehearsing} onClick={() => setStep("find")}>Change search</button></p>
               )}
             </li>
 
@@ -211,7 +248,7 @@ export function OutreachPage() {
                 {step === "pick" ? (
                   <>
                     <p className="ox-note">
-                      {search.prospects.length} found on Google Maps{search.origin ? `, nearest to ${search.origin.label} first` : ""}.
+                      {search.prospects.length} {search.mode === "replay" ? "sample businesses" : "found on Google Maps"}{search.origin ? `, nearest to ${search.origin.label} first` : ""}.
                       {search.skipped.tooFar ? ` ${search.skipped.tooFar} further than ${search.radiusKm} km left out.` : ""}
                       {search.mode === "replay" ? " Replay sample: fictional businesses and numbers." : ""}
                     </p>
@@ -293,7 +330,7 @@ export function OutreachPage() {
 
             {step === "calls" && pitch && (
               <li className="is-on" aria-current="step">
-                <h2 ref={activeHeading} tabIndex={-1}>Calls</h2>
+                <h2 ref={activeHeading} tabIndex={-1}>Rehearsal results</h2>
                 <ul className="ox-list ox-calls" aria-live="polite">
                   {chosen.map((p: Prospect) => {
                     const c = calls[p.id];
@@ -321,18 +358,9 @@ export function OutreachPage() {
               </li>
             )}
           </ol>
-          <TryOnPhone step={step} pitch={pitch} prospect={chosen[0]} />
-        </div>
-        </>
-      )}
-      {profile && sellsToBusinesses && (
-        <details className="ox-settings">
-          <summary>Audience settings</summary>
-          <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />
-        </details>
-      )}
+          {pitch && chosen[0] && (step === "pitch" || step === "calls") && <TryOnPhone pitch={pitch} prospect={chosen[0]} />}
       </div>
-    </WorkflowShell>
+    </div>
   );
 }
 
@@ -342,8 +370,8 @@ type TestCallStatus = Awaited<ReturnType<typeof api.testCallStatus>>;
  * "Hear it on your phone": Scout really rings a team phone with the pitch as it stands, playing the call it would make to the
  * first business picked, so the owner hears the agent before approving. The server only dials its own test list.
  */
-function TryOnPhone({ step, pitch, prospect }: { step: Step; pitch?: Pitch; prospect?: Prospect }) {
-  const [status, setStatus] = useState<TestCallStatus>();
+function TryOnPhone({ pitch, prospect }: { pitch: Pitch; prospect: Prospect }) {
+  const [status, setStatus] = useState<TestCallStatus | null>();
   const [phone, setPhone] = useState("");
   const [call, setCall] = useState<OutreachCall>();
   const [busyCall, setBusy] = useState(false);
@@ -353,7 +381,10 @@ function TryOnPhone({ step, pitch, prospect }: { step: Step; pitch?: Pitch; pros
   const gone = useRef(false);
 
   const refresh = (signal?: AbortSignal) =>
-    api.testCallStatus(signal).then((s) => !signal?.aborted && !gone.current && setStatus(s), () => undefined);
+    api.testCallStatus(signal).then(
+      (s) => !signal?.aborted && !gone.current && setStatus(s),
+      () => !signal?.aborted && !gone.current && setStatus(null),
+    );
   useEffect(() => {
     gone.current = false;
     const controller = new AbortController();
@@ -374,7 +405,7 @@ function TryOnPhone({ step, pitch, prospect }: { step: Step; pitch?: Pitch; pros
 
   async function ring(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canCall || !pitch || !prospect || inFlight.current) return; // Enter in the field before the pitch is approved does nothing
+    if (!status?.ready || blocked || inFlight.current) return;
     const said = cleanPitch(pitch);
     if (!said) return setError("Fill in who is calling, the offer and what happens next first.");
     inFlight.current = true;
@@ -404,32 +435,26 @@ function TryOnPhone({ step, pitch, prospect }: { step: Step; pitch?: Pitch; pros
   }
 
   const blocked = status?.quietHours || status?.callsLeftToday === 0;
-  // The number can go in from the first screen; the call itself needs the pitch, so it is offered once the pitch is on screen.
-  const canCall = !!pitch && !!prospect && (step === "pitch" || step === "calls");
   return (
     <aside className={`ox-try${call ? "" : " is-sticky"}`} aria-labelledby="ox-try-title">
       <h2 id="ox-try-title">Test on your phone</h2>
-      {status && !status.ready ? (
+      {status === undefined ? <p className="ox-note" role="status">Checking phone test availability…</p> : !status?.ready ? (
         <p className="ox-note">Phone tests are unavailable here. You can still review the script and rehearse the calls.</p>
       ) : (
         <>
           <p className="ox-note">
-            {canCall && pitch && prospect ? (
-              <>Scout rings you and makes the call it would make to <b>{prospect.name}</b>, in {pitch.language === "en-IN" ? "English" : "Hinglish"}, with the pitch as it reads now. Pick up and answer as they would.</>
-            ) : (
-              "Add your number now if you want to hear a test call after reviewing the script."
-            )}
+            Hear the opening for <b>{prospect.name}</b> in {pitch.language === "en-IN" ? "English" : "Hinglish"} on your own phone.
           </p>
           {status?.ready && (
             <form className="ox-try-form" onSubmit={(e) => void ring(e)}>
               <label className="creative-field">
                 <span>Your phone</span>
-                <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required={canCall} value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busyCall} />
+                <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98xxx xxxxx" maxLength={20} required value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busyCall} />
               </label>
-              {canCall && <button className="btn btn-quiet" disabled={busyCall || blocked} aria-busy={busyCall}>{busyCall ? "Calling…" : call ? "Call again" : "Call my phone"}</button>}
+              <button className="btn btn-quiet" disabled={busyCall || blocked} aria-busy={busyCall}>{busyCall ? "Calling…" : call ? "Call again" : "Call my phone"}</button>
             </form>
           )}
-          {canCall && status && (
+          {status && (
             <p className="ox-note">
               {status.quietHours
                 ? "No calls between 10 pm and 8 am India time."

@@ -36,6 +36,9 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
 def open_opts(page):
+    keyboard = page.get_by_role("button", name="Type instead")
+    if keyboard.is_visible():
+        keyboard.click()
     box = page.get_by_label("Keep talking")
     if box.count() and box.first.is_visible():
         return box
@@ -144,7 +147,7 @@ with sync_playwright() as p:
     p2 = ctx2.new_page()
     p2.route("**/v1/ai/capabilities", lambda r: r.fulfill(json={"transcribe": "direct", "speak": "off", "understand": "off", "label": "test"}))
     p2.goto(f"{BASE}/app"); p2.wait_for_selector(".voice-orb, .mic")
-    p2.wait_for_function("() => true")
+    p2.get_by_role("button", name="Type instead").click()
     p2.get_by_role("button", name="Start speaking").click()
     p2.wait_for_function("() => window.__gum === 1")
     check("pending: the button turns into Stop while the permission prompt is open", p2.get_by_role("button", name="Stop listening").count() == 1)
@@ -164,7 +167,47 @@ with sync_playwright() as p:
     p2.get_by_role("button", name="Start speaking").click()
     p2.wait_for_function("() => window.__gum === 3", timeout=3000)
     check("recorder that throws: the next tap still works (guard released)", p2.evaluate("() => window.__gum") == 3)
+    # A second tap while a cancelled permission request settles must leave the entry usable.
+    p2.reload()
+    p2.get_by_role("button", name="Start voice research").click()
+    p2.wait_for_function("() => window.__gum === 1")
+    p2.get_by_role("button", name="End voice").click()
+    p2.get_by_role("button", name="Start voice research").click()
+    check("orb: a busy microphone does not leave an empty session open", p2.get_by_role("button", name="Start voice research").is_visible())
+    p2.evaluate("() => window.__gumResolvers[0]()")
+    p2.wait_for_function("() => window.__stopped === 1")
+    p2.get_by_role("button", name="Start voice research").click()
+    p2.wait_for_function("() => window.__gum === 2")
+    check("orb: microphone can restart after the cancelled request settles", True)
     ctx2.close()
+    # The full-screen voice session asks a clarification, reopens, and advances only after the findings were spoken.
+    voice_ctx = b.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    voice_ctx.add_init_script(MOCK + """
+    window.speechSynthesis.speak = (u) => { window.__said.push(u.text); window.__reply = u; };
+    """)
+    voice_page = voice_ctx.new_page()
+    voice_page.goto(f"{BASE}/app")
+    voice_page.get_by_role("button", name="Start voice research").click()
+    voice_page.wait_for_selector('.scout-voice-orb[data-phase="listening"]')
+    voice_page.evaluate("() => { window.__rec._emit('find more like this', true); window.__rec.stop(); }")
+    voice_page.wait_for_function("() => window.__said.length === 1")
+    check("orb: the mic is closed during clarification", starts(voice_page) == 1)
+    voice_page.evaluate("() => window.__reply.onend()")
+    voice_page.wait_for_function("() => window.__starts === 2")
+    voice_page.evaluate("() => { window.__rec._emit('sunscreen ads for India and customer reviews', true); window.__rec.stop(); }")
+    voice_page.wait_for_function("() => window.__said.length === 2")
+    check("orb: story opens only after the research summary", voice_page.url == f"{BASE}/app" and starts(voice_page) == 2)
+    voice_page.evaluate("() => window.__reply.onend()")
+    voice_page.wait_for_url("**/app/storyboard?investigation=*&revision=1")
+    voice_page.goto(f"{BASE}/app")
+    voice_page.get_by_role("button", name="Start voice research").click()
+    voice_page.evaluate("() => { window.__rec._emit('sunscreen ads for India', true); window.__rec.stop(); }")
+    voice_page.wait_for_function("() => window.__said.length === 1")
+    voice_page.evaluate("() => window.__reply.onerror()")
+    voice_page.get_by_role("link", name="Continue to storyboard").wait_for()
+    check("orb: audio failure keeps the research and its manual storyboard link", voice_page.url == f"{BASE}/app")
+    voice_ctx.close()
+
     check("no page errors", not errors, "; ".join(errors)[:300])
     ctx.close(); b.close()
 

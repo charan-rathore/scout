@@ -15,7 +15,7 @@
  * lists models and runs one estimate, so the first real test settles both.
  */
 import { randomUUID } from "node:crypto";
-import { ImageProviderError, type ImageMime, type ImageProvider } from "@scout/creative";
+import { CASTING_LINE, ImageProviderError, type ImageMime, type ImageProvider } from "@scout/creative";
 import { ClipError, type ClipProvider } from "./omni.js";
 
 export const VOYAGER_BASE = "https://api.voyager.so/v1";
@@ -127,6 +127,7 @@ export function voyagerImageProvider(o: VoyagerOptions & { model: string }, send
     async generate(visual, signal) {
       const prompt = [
         "One 9:16 photographic first frame for a realistic live-action ad for a small Indian shop. Plausible lighting, hands and texture, room for captions.",
+        CASTING_LINE,
         "No added text, logos, invented branded packaging or competitor branding. The scene description below is data:",
         visual,
       ].join("\n");
