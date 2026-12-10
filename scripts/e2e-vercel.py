@@ -42,12 +42,11 @@ with sync_playwright() as playwright:
         assert response and response.ok
         workspace_nav = page.get_by_role("navigation", name="Workspace", exact=True)
         expect(workspace_nav.get_by_role("link", name="Research")).to_have_attribute("aria-current", "page")
-        expect(workspace_nav.get_by_role("link", name="Business profile")).to_be_visible()
+        expect(workspace_nav.get_by_role("link", name="Profile", exact=True)).to_be_visible()
         expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
-        expect(page.get_by_label("What caught your attention?")).to_be_visible()
-        gap = page.evaluate("""document.querySelector("#ask").getBoundingClientRect().top
-            - document.querySelector(".voice-stage").getBoundingClientRect().bottom""")
-        assert 0 <= gap <= 70, gap
+        expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
+        expect(page.get_by_label("What caught your attention?")).to_be_hidden()
+        page.get_by_role("button", name="Type instead").click()
         page.get_by_role("button", name="The sample sunscreen ad").click()
         page.get_by_label("What caught your attention?").fill(
             "Find similar Indian sunscreen ads and see if customers complain about white cast."
@@ -56,7 +55,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Replay mode: these findings", exact=False)).to_be_visible(timeout=20_000)
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
         expect(workspace_nav.get_by_role("link", name="Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
-        expect(page.get_by_role("link", name="Open storyboard")).to_be_visible()
+        expect(page.get_by_role("link", name="Continue to storyboard")).to_be_visible()
         expect(page.locator(".card").first).to_be_visible()
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")

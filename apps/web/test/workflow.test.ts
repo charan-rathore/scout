@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { blocksUntilProfileConfirmed, businessSetupHref, lastResearch, rememberResearch, setupDestination } from "../src/lib/workflow";
+import { blocksUntilProfileConfirmed, businessSetupHref, lastResearch, rememberResearch, setupDestination, voiceStoryboardHref } from "../src/lib/workflow";
 import { openWorkspace, type WorkspaceSummary } from "../src/lib/accounts";
 
 /** The helpers read the page address, so each case stands in for the page it is on. */
@@ -75,5 +75,28 @@ describe("the Storyboard step remembers research only for the workspace it was o
     expect(lastResearch()).toBeUndefined();
     openWorkspace(workspace("project-a"));
     expect(lastResearch()).toEqual({ id: "inv_1", revision: 2 });
+  });
+});
+
+describe("voice storyboard handoff", () => {
+  const result = (status = "completed", evidence = [{ applicability: "active" }], runRevision = 2) => ({
+    investigation: { id: "inv_1" },
+    revision: { number: 2 },
+    run: { revisionNumber: runRevision, status },
+    evidence,
+  }) as Parameters<typeof voiceStoryboardHref>[0];
+
+  it("opens the exact research revision after a completed or usable partial run", () => {
+    expect(voiceStoryboardHref(result())).toBe("/app/storyboard?investigation=inv_1&revision=2");
+    expect(voiceStoryboardHref(result("partial"))).toBe("/app/storyboard?investigation=inv_1&revision=2");
+  });
+
+  it("keeps the conversation open for unfinished, failed and empty results", () => {
+    for (const status of ["queued", "running", "failed", "cancelled"]) {
+      expect(voiceStoryboardHref(result(status))).toBeUndefined();
+    }
+    expect(voiceStoryboardHref(result("completed", []))).toBeUndefined();
+    expect(voiceStoryboardHref(result("completed", [{ applicability: "excluded" }]))).toBeUndefined();
+    expect(voiceStoryboardHref(result("completed", [{ applicability: "active" }], 1))).toBeUndefined();
   });
 });

@@ -36,8 +36,8 @@ MOCK = """
 })();
 """
 
-# The empty screen's button is .voice-orb. After a result, the same control is .mic in the field.
-MIC = ".voice-orb, .mic"
+# These checks use the inline mic in the keyboard and results views.
+MIC = ".ask .mic"
 
 results = []
 def check(name, ok, detail=""):
@@ -62,9 +62,10 @@ with sync_playwright() as p:
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{BASE}/app")
+    check("default language is Hindi", page.get_by_role("combobox", name="Speech language").input_value() == "hi-IN")
+    page.get_by_role("button", name="Type instead").click()
     page.wait_for_selector(MIC)
     check("mic button is enabled when SpeechRecognition exists", not page.locator(MIC).evaluate("e => e.disabled"))
-    check("default language is Hindi", page.locator(".voice-stage .seg .is-on").inner_text().strip() == "हिन्दी")
 
     # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
     page.get_by_role("button", name="The sample sunscreen ad").click()
@@ -109,8 +110,9 @@ with sync_playwright() as p:
 
     # 5) clarification is spoken, not only shown
     page.get_by_role("button", name="New investigation").click()
-    prompt = page.get_by_role("heading", name="What caught your attention?")
+    prompt = page.get_by_role("button", name="Start voice research")
     check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card").count() == 0)
+    page.get_by_role("button", name="Type instead").click()
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))
     say(page, "find more like this")
@@ -145,6 +147,7 @@ with sync_playwright() as p:
     mctx.add_init_script(MOCK)
     m = mctx.new_page()
     m.goto(f"{BASE}/app")
+    m.get_by_role("button", name="Type instead").click()
     m.wait_for_selector(MIC)
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग है', false)")
@@ -152,6 +155,7 @@ with sync_playwright() as p:
     w = m.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
     check("no horizontal overflow at 390px", w[0] <= w[1], str(w))
     m.reload()
+    m.get_by_role("button", name="Type instead").click()
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._fail('no-speech')")
     error = m.locator(".voice-note-error")
@@ -167,8 +171,9 @@ with sync_playwright() as p:
     u = uctx.new_page()
     u.add_init_script("delete window.SpeechRecognition; delete window.webkitSpeechRecognition;")
     u.goto(f"{BASE}/app")
-    u.wait_for_selector(MIC)
-    check("unsupported browser: mic disabled with explanation", u.locator(MIC).evaluate("e => e.disabled") and "Chrome or Edge" in u.locator(".voice-note").inner_text())
+    u.get_by_text("Voice input is unavailable in this browser.").wait_for()
+    check("unsupported browser: mic disabled with explanation", u.get_by_role("button", name="Start voice research").is_disabled())
+    u.get_by_role("button", name="Type instead").click()
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
     b.close()

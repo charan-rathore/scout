@@ -39,9 +39,11 @@ export interface RenderInput {
   ffmpeg: string;
   /**
    * Optionally turn a shot's still into a motion clip (an mp4) that will play for `seconds`. Null keeps the still for that shot.
-   * The clip's own audio is never used: the voice-over is.
+   * The clip's own audio is dropped for the voice-over, unless `clipSpeaks` is set.
    */
   clip?(shot: Storyboard["shots"][number], still: Still, seconds: number): Promise<Buffer | null>;
+  /** The clips from `clip` narrate their own line, so `voice` is only asked for shots that end up without a speaking clip. */
+  clipSpeaks?: boolean;
   /** A directory holding a font with Devanagari and Latin glyphs, used for captions. */
   fontsDir: string;
   onProgress(step: string, percent: number): Promise<void> | void;
@@ -108,9 +110,13 @@ export async function findFontsDir(): Promise<string | undefined> {
   return undefined;
 }
 
+const header = (ffmpeg: string, file: string) =>
+  exec(ffmpeg, ["-hide_banner", ...PROTOCOLS, "-i", file], { timeout: 15_000, maxBuffer: 256 * 1024 })
+    .then(({ stderr }) => stderr, (e: { stderr?: string }) => e.stderr ?? "");
+
 /** A clip's length in seconds, read from the header ffmpeg prints (`Duration: 00:00:03.45`). */
 async function duration(ffmpeg: string, file: string) {
-  const { stderr } = await exec(ffmpeg, ["-hide_banner", ...PROTOCOLS, "-i", file], { timeout: 15_000, maxBuffer: 256 * 1024 }).catch((e: { stderr?: string }) => ({ stderr: e.stderr ?? "" }));
+  const stderr = await header(ffmpeg, file);
   const match = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
   return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : NaN;
 }
@@ -131,11 +137,16 @@ async function narrationDuration(ffmpeg: string, file: string, shot: number) {
   throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot}.`);
 }
 
+/** Roughly how long a narrator takes to say a line, used where the audio does not exist yet. */
+export const speechSeconds = (text: string) => text.trim().split(/\s+/).length / 2.3 + 0.6;
+
+/** One line at caption size: short captions read cleaner than stacked ones. */
+const CAPTION_CHARS = 34;
 export function captionParts(text: string) {
   const lines: string[] = [];
   let line = "";
   for (const word of text.trim().split(/\s+/)) {
-    if (line && line.length + word.length > 42) {
+    if (line && line.length + word.length > CAPTION_CHARS) {
       lines.push(line);
       line = "";
     }
@@ -146,9 +157,41 @@ export function captionParts(text: string) {
 }
 
 type Cue = { from: number; to: number; text: string };
-const timecode = (seconds: number) => new Date(Math.round(seconds * 1000)).toISOString().slice(11, 23).replace(".", ",");
-export const srt = (cues: Cue[]) => cues.map(({ from, to, text }, i) =>
-  `${i + 1}\n${timecode(from)} --> ${timecode(to)}\n${text.replace(/[<>{}\\]/g, "").replace(/\s+/g, " ")}\n`).join("\n");
+const timecode = (seconds: number) => new Date(Math.round(seconds * 1000)).toISOString().slice(12, 22);
+const plain = (text: string) => text.replace(/[<>{}\\]/g, "").replace(/\s+/g, " ");
+
+/** A wide, blurred, mostly transparent edge: it keeps white type readable on bright footage without drawing a visible outline. */
+const SHADOW = "\\bord10\\blur14\\3c&H000000&\\3a&H90&\\1a&HFF&";
+
+/**
+ * Both text layers as one ASS script, sized in output pixels. White type with a soft shadow, no boxes or outlines: the title sits
+ * top-left under a short haldi rule, captions sit centred at the bottom. Both stay clear of the bands Instagram covers with its
+ * own controls. ASS colours are &HBBGGRR.
+ */
+export function ass(captions: Cue[], titles: Cue[]) {
+  const style = (name: string, size: number, place: string) =>
+    `Style: ${name},Mukta SemiBold,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,${place},1`;
+  const event = (layer: number, name: string, { from, to }: Cue, tags: string, body: string) =>
+    `Dialogue: ${layer},${timecode(from)},${timecode(to)},${name},,0,0,0,,{${tags}}${body}`;
+  const lettering = (name: string, fade: string) => (cue: Cue) => [
+    event(0, name, cue, `\\fad(${fade})${SHADOW}`, plain(cue.text)),
+    event(1, name, cue, `\\fad(${fade})`, plain(cue.text)),
+  ];
+  const rule = (cue: Cue) => event(1, "Title", cue, "\\fad(180,120)\\an7\\pos(58,128)\\1c&H33C2FF&\\p1", "m 0 0 l 64 0 64 7 0 7");
+  return [
+    "[Script Info]", "ScriptType: v4.00+", `PlayResX: ${WIDTH}`, `PlayResY: ${HEIGHT}`, "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+    "[V4+ Styles]",
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    style("Title", 66, "7,56,120,150"),
+    style("Caption", 50, "2,72,72,270"),
+    "",
+    "[Events]",
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ...titles.flatMap((cue) => [rule(cue), ...lettering("Title", "180,120")(cue)]),
+    ...captions.flatMap(lettering("Caption", "80,0")),
+    "",
+  ].join("\n");
+}
 const seconds = (frames: number) => (frames / FPS).toFixed(6);
 const EXTENSION = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 
@@ -163,28 +206,33 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
   const work = await mkdtemp(join(tmpdir(), "scout-reel-"));
   try {
     const filters = (await exec(ffmpeg, ["-hide_banner", "-filters"], { timeout: 10_000, maxBuffer: 1024 * 1024 })).stdout;
-    if (!/^\s*\S+\s+subtitles\s/m.test(filters)) throw new RenderError("This server’s ffmpeg can’t draw captions (it has no subtitles filter).");
+    if (!/^\s*\S+\s+ass\s/m.test(filters)) throw new RenderError("This server’s ffmpeg can’t draw captions (it has no ass filter).");
     // A minimal fontconfig file, so captions find the bundled font even where the machine has no fonts at all.
     await writeFile(join(work, "fonts.conf"), `<?xml version="1.0"?><fontconfig><dir>${input.fontsDir}</dir><cachedir>${join(work, "fc")}</cachedir></fontconfig>`);
     const env = { ...process.env, FONTCONFIG_FILE: join(work, "fonts.conf") };
 
-    // 1. Voice-over for every shot, and how long each takes to say.
-    const timeline: Array<{ shot: (typeof shots)[number]; image: string; voiceFile?: string; voiceSeconds: number; frames: number; clipFile?: string; still: Still }> = [];
+    // 1. Voice-over for every shot, and how long each takes to say. Speaking clips come later, so their length is estimated.
+    const speaking = Boolean(input.clip && input.clipSpeaks);
+    const record = async (shot: (typeof shots)[number]) => {
+      const voice = await input.voice(shot.voiceover, board.language);
+      if (!voice) return { voiceFile: undefined, voiceSeconds: shot.seconds, frames: shot.seconds * FPS };
+      const voiceFile = join(work, `voice-${shot.n}.audio`);
+      await writeFile(voiceFile, voice.bytes);
+      const voiceSeconds = await narrationDuration(ffmpeg, voiceFile, shot.n);
+      return { voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + 0.35) * FPS) };
+    };
+    const timeline: Array<{ shot: (typeof shots)[number]; image: string; voiceFile?: string; voiceSeconds: number; frames: number; clipFile?: string; clipAudio?: boolean; still: Still }> = [];
     for (const [index, shot] of shots.entries()) {
-      await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, between(5, input.clip ? 20 : 40, index, shots.length));
+      if (!speaking) await input.onProgress(`Recording voice-over ${index + 1} of ${shots.length}`, between(5, input.clip ? 20 : 40, index, shots.length));
       const still = input.stills.get(shot.n);
       if (!still) throw new RenderError(`Shot ${shot.n} has no image.`);
       const image = join(work, `still-${shot.n}.${EXTENSION[still.mimeType]}`);
       await writeFile(image, still.bytes);
-      const voice = await input.voice(shot.voiceover, board.language);
-      let voiceFile: string | undefined;
-      let voiceSeconds = shot.seconds;
-      if (voice) {
-        voiceFile = join(work, `voice-${shot.n}.audio`);
-        await writeFile(voiceFile, voice.bytes);
-        voiceSeconds = await narrationDuration(ffmpeg, voiceFile, shot.n);
-      }
-      timeline.push({ shot, image, still, voiceFile, voiceSeconds, frames: Math.ceil(Math.max(shot.seconds, voiceSeconds + (voice ? 0.35 : 0)) * FPS) });
+      const estimate = speechSeconds(shot.voiceover);
+      const sound = speaking
+        ? { voiceSeconds: estimate, frames: Math.ceil(Math.max(shot.seconds, estimate) * FPS) }
+        : await record(shot);
+      timeline.push({ shot, image, still, ...sound });
     }
     const measured = timeline.reduce((total, entry) => total + entry.frames, 0);
     if (measured > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(measured)} seconds. Shorten the storyboard to fit 44 seconds.`);
@@ -237,26 +285,50 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       }));
     }
 
-    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its voice-over padded to the scene's exact length.
+    // Keep every word of a speaking clip. A shot left without one gets the recorded voice-over instead.
+    if (speaking) {
+      for (const entry of timeline) {
+        if (entry.clipFile && /Audio:/.test(await header(ffmpeg, entry.clipFile))) {
+          entry.clipAudio = true;
+          const whole = Math.round((await duration(ffmpeg, entry.clipFile)) * FPS);
+          if (whole > entry.frames && totalFrames + whole - entry.frames <= MAX_FRAMES) {
+            totalFrames += whole - entry.frames;
+            entry.frames = whole;
+          }
+          entry.voiceSeconds = Math.min(entry.voiceSeconds, entry.frames / FPS);
+        } else {
+          const { frames, ...sound } = await record(entry.shot);
+          Object.assign(entry, sound);
+          if (frames > entry.frames) {
+            totalFrames += frames - entry.frames;
+            entry.frames = frames;
+          }
+        }
+      }
+      if (totalFrames > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(totalFrames)} seconds. Shorten the storyboard to fit 44 seconds.`);
+    }
+
+    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its sound padded to the scene's exact length.
     const captions: Cue[] = [];
     const titles: Cue[] = [];
     const concat = ["ffconcat version 1.0"];
     let firstFrame = 0;
     for (const [index, entry] of timeline.entries()) {
       await input.onProgress(`Building scene ${index + 1} of ${timeline.length}`, input.clip ? between(70, 85, index, timeline.length) : between(40, 80, index, timeline.length));
-      const { shot, image, voiceFile, voiceSeconds, frames, clipFile } = entry;
+      const { shot, image, voiceFile, voiceSeconds, frames, clipFile, clipAudio } = entry;
       const length = seconds(frames);
       const start = firstFrame / FPS;
       const name = `scene-${shot.n}.mkv`;
-      const audioIn = voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
+      const audioIn = clipAudio ? [] : voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
       const scale = `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1`;
       const videoIn = clipFile ? [...PROTOCOLS, "-i", clipFile] : [...PROTOCOLS, "-loop", "1", "-framerate", String(FPS), "-i", image];
-      // A clip is held on its last frame if the scene runs longer; its own audio track is never mapped.
+      // A clip is held on its last frame if the scene runs longer. Its own audio is only mapped when it carries the narration,
+      // and is levelled per scene because each generated clip comes back at its own loudness.
       await run(ffmpeg, [...QUIET, ...videoIn, ...audioIn,
-        "-map", "0:v:0", "-map", "1:a:0",
+        "-map", "0:v:0", "-map", clipAudio ? "0:a:0" : "1:a:0",
         "-vf", clipFile ? `fps=${FPS},${scale},tpad=stop_mode=clone:stop_duration=${length}` : scale,
-        "-af", `aresample=48000,apad=whole_dur=${length}`, "-t", length,
-        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+        "-af", `${clipAudio ? "loudnorm=I=-16:TP=-1.5:LRA=11," : ""}aresample=48000,apad=whole_dur=${length}`, "-t", length,
+        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });
       concat.push(`file '${name}'`, `duration ${length}`);
       const parts = captionParts(shot.voiceover);
@@ -268,12 +340,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     // 3. Join, caption, even out the loudness once, and end exactly on the last frame.
     await input.onProgress("Adding captions and sound", 85);
     await writeFile(join(work, "scenes.ffconcat"), concat.join("\n") + "\n");
-    await writeFile(join(work, "captions.srt"), srt(captions));
-    const font = `FontName=Mukta SemiBold,Outline=2`;
-    const dir = `fontsdir=${input.fontsDir}`;
-    const caption = `subtitles=captions.srt:${dir}:force_style='${font},Alignment=2,MarginV=26,MarginL=18,MarginR=18,FontSize=11'`;
-    const title = `subtitles=titles.srt:${dir}:force_style='${font},Alignment=6,MarginV=18,MarginL=18,MarginR=18,FontSize=14'`;
-    if (titles.length) await writeFile(join(work, "titles.srt"), srt(titles));
+    await writeFile(join(work, "text.ass"), ass(captions, titles));
     const end = totalFrames / FPS;
     let sound = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"];
     const musicIn: string[] = [];
@@ -288,9 +355,10 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
         "-map", "0:v:0", "-map", "[mix]"];
     }
     await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-f", "concat", "-safe", "1", "-i", "scenes.ffconcat", ...musicIn,
-      "-vf", titles.length ? `${title},${caption}` : caption,
+      // Complex shaping puts Hindi vowel signs where they belong; the `subtitles` filter cannot ask for it.
+      "-vf", `ass=text.ass:fontsdir=${input.fontsDir}:shaping=complex`,
       ...sound, "-t", seconds(totalFrames),
-      "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+      "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
       "-c:a", "aac", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", "reel.mp4"], { cwd: work, timeout: 90_000, env });
     await input.onProgress("Finishing", 95);
     await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-i", "reel.mp4", "-frames:v", "1", "-update", "1", "poster.jpg"], { cwd: work, timeout: 15_000, env });

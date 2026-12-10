@@ -15,6 +15,8 @@ export interface AiOptions {
   /** Our own Sarvam client (built from SARVAM_API_KEY). When present, AI runs `direct`. */
   sarvam?: SarvamLike;
   sttMode?: string;
+  /** Understands instructions ahead of Sarvam (OpenAI, from OPENAI_API_KEY), after the brain when there is one. Speech is unaffected. */
+  intent?: IntentModel;
   /** A hosted Scout API holding the keys. Used when there is no key of our own. */
   gatewayUrl?: string;
   /** Scout's brain (OpenRouter): tried first for understanding and the JSON tasks; speech never goes here. */
@@ -38,7 +40,7 @@ const CAPS_TTL_MS = 30_000;
 
 /**
  * The fallback ladder, decided per call:
- *   1. our own key (direct)  ->  2. the hosted Scout cloud (gateway)  ->  3. off (the app falls back to browser speech + rules).
+ *   1. our own keys (direct: OpenRouter, then OpenAI for understanding, then Sarvam)  ->  2. the hosted Scout cloud (gateway)  ->  3. off (the app falls back to browser speech + rules).
  * A failing tier is skipped for 30 s so a dead gateway does not slow every request.
  */
 export function createAi(opts: AiOptions): Ai {
@@ -55,19 +57,14 @@ export function createAi(opts: AiOptions): Ai {
   };
 
   const brain = opts.brain;
+  const openai: AiProviders | undefined = opts.intent ? { name: opts.intent.name, understand: opts.intent } : undefined;
   async function viaLadder<T>(pick: (p: AiProviders) => ((...a: never[]) => Promise<T>) | undefined, run: (p: AiProviders) => Promise<T>): Promise<{ value: T; tier: Tier } | null> {
-    if (brain && pick(brain)) {
+    for (const own of [brain, openai, direct]) {
+      if (!own || !pick(own)) continue;
       try {
-        return { value: await run(brain), tier: "direct" };
+        return { value: await run(own), tier: "direct" };
       } catch {
-        /* the brain is down or out of credit: Sarvam, then the gateway, take over */
-      }
-    }
-    if (direct && pick(direct)) {
-      try {
-        return { value: await run(direct), tier: "direct" };
-      } catch {
-        /* out of credits or a provider error: try the next tier */
+        /* down, out of credit or a provider error: try the next one */
       }
     }
     if (gw && gwUsable() && pick(gw)) {
@@ -83,7 +80,7 @@ export function createAi(opts: AiOptions): Ai {
   return {
     async capabilities() {
       if (direct) return { transcribe: "direct", speak: "direct", understand: "direct", label: brain ? "Sarvam + OpenRouter" : "Sarvam" };
-      const off: Capabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
+      const off: Capabilities = { transcribe: "off", speak: "off", understand: opts.intent ? "direct" : "off", label: "Offline (browser speech and rules)" };
       if (!gw || !gwUsable()) return off;
       if (capsCache && now() - capsCache.at < CAPS_TTL_MS) return capsCache.value;
       const remote = await gw.capabilities();
@@ -92,7 +89,7 @@ export function createAi(opts: AiOptions): Ai {
         return off;
       }
       const t = (x: Tier): Tier => (x === "off" ? "off" : "gateway");
-      const value: Capabilities = { transcribe: t(remote.transcribe), speak: t(remote.speak), understand: t(remote.understand), label: "Scout cloud" };
+      const value: Capabilities = { transcribe: t(remote.transcribe), speak: t(remote.speak), understand: opts.intent ? "direct" : t(remote.understand), label: "Scout cloud" };
       capsCache = { at: now(), value };
       return value;
     },
@@ -108,7 +105,7 @@ export function createAi(opts: AiOptions): Ai {
       return viaLadder((p) => p.structured?.run as never, (p) => p.structured!.run(task, input));
     },
     intentModel() {
-      if (!brain?.understand && !direct?.understand && !gw) return undefined;
+      if (!brain?.understand && !opts.intent && !direct?.understand && !gw) return undefined;
       return {
         name: "ladder:understand",
         async propose(text: string, ctx: CompileContext) {

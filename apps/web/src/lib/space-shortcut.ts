@@ -46,15 +46,21 @@ export function createSpaceHold(o: { holdMs?: number; onHoldStart: () => void; o
   let timer: ReturnType<typeof setTimeout> | undefined;
   return {
     down(event: KeyboardEvent, now: number, blocked: boolean) {
+      // A press stays ours until release, even if starting to listen moved focus onto a button it would click.
+      if (downAt !== undefined && event.key === " ") {
+        event.preventDefault();
+        return true;
+      }
       if (blocked || !spaceIsOurs(event)) return false;
       event.preventDefault(); // Space would otherwise scroll the page
-      if (event.repeat || downAt !== undefined) return true;
+      if (event.repeat) return true;
       downAt = now;
       timer = setTimeout(() => { holding = true; o.onHoldStart(); }, holdMs);
       return true;
     },
     up(event: KeyboardEvent, now: number) {
       if (event.key !== " " || downAt === undefined) return false;
+      event.preventDefault();
       clearTimeout(timer);
       const wasHolding = holding;
       holding = false;
