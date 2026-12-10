@@ -29,7 +29,7 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
-import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
 import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
@@ -409,7 +409,11 @@ export function Workspace() {
         return;
       }
       leaveVoiceMode();
-      if (playedToEnd && !document.hidden) location.assign(next);
+      if (playedToEnd && !document.hidden) {
+        const asked = readResearchLocation(new URL(next, location.origin).searchParams);
+        if (asked) askForReel(asked.id);
+        location.assign(next);
+      }
       else setNotice({ tone: "info", text: voiceLang === "hi-IN" ? "रिसर्च तैयार है।" : "Research is ready." });
     });
   };

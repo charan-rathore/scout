@@ -1,6 +1,5 @@
-/* Storyboard (/app/storyboard): the peak of the product, so it borrows the landing page's hero demo instead of inventing a third look.
-   A Paper & Ink title, then the reel on The Set: a rani panel holding a paper window, a phone that
-   plays the shots beside the script it plays, and the landing demo's numbered step bar along the bottom (Research to Video). */
+/* Storyboard (/app/storyboard). The pictures and the finished reel are in reel.css. This file holds the title, the brief, and the
+   fold-out script on The Set: a rani panel holding a paper window, a phone that plays the shots beside the script it plays. */
 
 .creative-workspace:has(.sbx) {
   background: var(--paper);
@@ -14,34 +13,26 @@
   gap: clamp(20px, 3vw, 32px);
 }
 
-/* ---- title and the one next action */
-.sbx-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px 48px;
-  align-items: end;
-}
-@media (min-width: 900px) {
-  .sbx-head:has(.sbx-next) {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  }
-}
+/* ---- title */
 .sbx-title {
   display: grid;
-  gap: 12px;
+  gap: 6px;
   min-width: 0;
 }
 .sbx h1 {
   margin: 0;
-  font: 500 var(--workspace-title) / 1.02 var(--serif);
+  font: 500 var(--t-3xl) / 1.08 var(--serif);
   font-variation-settings: "opsz" 72;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
-/* the second line of a headline: the same face, muted (display size only) */
+/* under the title: how long the reel is */
 .sbx h1 span {
   display: block;
-  color: color-mix(in srgb, var(--ink) 56%, var(--paper));
+  margin-top: 4px;
+  color: var(--ink-2);
+  font: 500 var(--t-md) / 1.4 var(--sans);
+  letter-spacing: 0;
 }
 .sbx-meta {
   margin: 0;
@@ -67,35 +58,6 @@
   color: var(--ink-2);
 }
 
-.sbx-next {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  padding: 18px 20px 20px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-card);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-}
-.sbx .sbx-next h2 {
-  margin: 0;
-  font: 500 var(--t-xl) / 1.15 var(--serif);
-  letter-spacing: -0.015em;
-}
-.sbx-next-body {
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
-.sbx-next-action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: 4px;
-}
-.sbx-next-action .text-link {
-  font-size: var(--t-sm);
-}
 .sbx-progress {
   display: grid;
   gap: 8px;
@@ -169,7 +131,7 @@
   background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 18px 18px, var(--paper);
 }
 
-/* ---- the phone: plays the shots, then the finished video */
+/* ---- the phone: plays the shots */
 .sbx-phone-col {
   position: sticky;
   top: 96px;
@@ -188,8 +150,7 @@
   overflow: hidden;
   isolation: isolate;
 }
-.sbx-phone img,
-.sbx-video {
+.sbx-phone img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -270,14 +231,6 @@
   line-height: 1.35;
   color: var(--cream);
 }
-.sbx-ghost-screen {
-  position: absolute;
-  inset: auto 16px 50%;
-  margin: 0;
-  text-align: center;
-  font: 500 var(--t-xs) / 1.4 var(--mono);
-  color: color-mix(in srgb, var(--cream) 70%, transparent);
-}
 .sbx-transport {
   display: flex;
   align-items: center;
@@ -311,15 +264,6 @@
 /* ---- the script beside it: a timecode and the line, like the reel card on the landing page */
 .sbx-script {
   min-width: 0;
-}
-.sbx-script .sbx-next {
-  margin-top: 12px;
-  padding: 16px 14px 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
 }
 .sbx-shots {
   display: grid;
@@ -489,11 +433,7 @@
   text-underline-offset: 3px;
 }
 
-/* ---- before the script exists: the brief sits where the shots will land, over the beats they will follow */
-.sbx-empty {
-  display: grid;
-  gap: 20px;
-}
+/* ---- before the script exists: the brief */
 .sbx-ask {
   display: grid;
   gap: 10px;
@@ -518,41 +458,6 @@
 .sbx-form .btn {
   justify-self: start;
 }
-.sbx-ghost {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px dashed var(--rule);
-}
-.sbx-ghost li {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 14px;
-  padding: 11px 14px;
-  border-bottom: 1px dashed var(--rule);
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
-.sbx-ghost .num {
-  font: 500 var(--t-xs) / 1.6 var(--mono);
-}
-/* While the script is written (a few seconds, once per reel): each beat lights in turn. Longer than a click response because it is a
-   wait, not a reaction; reduced motion keeps the rows still and the heading says what is happening. */
-.sbx-ghost.is-writing li {
-  animation: sbx-beat 1.6s var(--out) infinite;
-}
-.sbx-ghost.is-writing li:nth-child(2) { animation-delay: 0.4s; }
-.sbx-ghost.is-writing li:nth-child(3) { animation-delay: 0.8s; }
-.sbx-ghost.is-writing li:nth-child(4) { animation-delay: 1.2s; }
-@keyframes sbx-beat {
-  0%, 100% { background: transparent; }
-  25% { background: var(--haldi-soft); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sbx-ghost.is-writing li { animation: none; }
-}
-
 /* ---- the ledger under the script: revision, checked claims, and the notes worth fixing */
 .sbx-foot {
   display: grid;
@@ -626,72 +531,6 @@
   color: var(--forest);
 }
 
-/* ---- the path, as the landing demo's step bar: numbered, haldi when done, ink for the one to do now */
-.sbx-steps {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
-  background: var(--white);
-}
-.sbx-steps li {
-  position: relative;
-  min-width: 0;
-}
-.sbx-steps li + li {
-  box-shadow: inset 1px 0 0 var(--rule);
-}
-.sbx-steps :is(a, span:not(.sbx-num, .sr-only)) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 12px 14px;
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.sbx-steps a:hover {
-  background: var(--paper);
-  color: var(--ink);
-}
-.sbx-steps a:focus-visible {
-  outline: 2px solid var(--haldi);
-  outline-offset: -2px;
-}
-.sbx-steps .is-now > :is(a, span) {
-  color: var(--ink);
-}
-.sbx-steps .is-now::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--rani);
-}
-.sbx-num {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--r-control);
-  background: var(--paper-2);
-  font: 600 var(--t-xs) / 1 var(--sans);
-  color: var(--ink-2);
-}
-.is-done .sbx-num {
-  background: var(--haldi);
-  color: var(--ink);
-}
-.is-now .sbx-num {
-  background: var(--ink);
-  color: var(--paper);
-}
-
 /* ---- the brief, folded under the reel once the script exists */
 .sbx-brief {
   border: 1px solid var(--rule);
@@ -736,7 +575,7 @@
   padding: 0 18px 18px;
 }
 
-/* ---- phones: the action first, then the reel; the script under the phone, the step bar as five short columns */
+/* ---- phones: the script goes under the phone */
 @media (max-width: 760px) {
   .sbx-set {
     padding: 8px 8px 12px;
@@ -757,12 +596,7 @@
   .sbx-phone {
     width: min(64vw, 236px);
   }
-  /* before there is a script the phone has nothing to show, so the brief comes up to the first screen */
-  .sbx-body.is-empty .sbx-phone-col {
-    display: none;
-  }
-  .sbx-jump,
-  .sbx-ghost li {
+  .sbx-jump {
     grid-template-columns: 58px minmax(0, 1fr);
     gap: 2px 10px;
     padding-inline: 10px;
@@ -772,13 +606,6 @@
   }
   .sbx-shot-more {
     padding: 0 10px 12px;
-  }
-  .sbx-steps :is(a, span:not(.sbx-num, .sr-only)) {
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 2px;
-    font-size: var(--t-xs);
-    text-align: center;
   }
   .sbx-notes li {
     grid-template-columns: 14px minmax(0, 1fr);

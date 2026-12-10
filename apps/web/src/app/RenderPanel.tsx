@@ -7,9 +7,8 @@ import { pollRenderJob } from "../lib/render-poll";
 export type ReelMedia = { reel: string; poster: string; download: string };
 
 /**
- * The last two steps of the storyboard's path (Approve, Video) as state, so the page can show one action for whichever step is next
- * and play the finished video in the same phone frame as the preview. Approval needs a still for every shot, so the video is exactly
- * what was reviewed.
+ * The video for a storyboard: approval, the render job, and the finished files. Approval needs a still for every shot,
+ * so the video is exactly what was on screen.
  */
 export function useReelRender(board: Storyboard | null, ready: number[] | undefined) {
   const [state, setState] = useState<RenderState & { board: string }>();
@@ -98,10 +97,13 @@ export function useReelRender(board: Storyboard | null, ready: number[] | undefi
     approved: Boolean(current?.approvedAt),
     finished,
     shareUrl: finished && share && share.job === job?.id ? share.url : undefined,
-    approve: () => id && draft && void act(async () => setState({ ...(await api.approveStoryboard(id, draft)), board: draft })),
-    start: () => id && draft && current && void act(async () => {
+    /** Approves the pictures as they are on screen, then starts the video. Also the way to try again after a failure. */
+    create: () => id && draft && current && void act(async () => {
+      const approved = current.approvedAt ? current : { ...(await api.approveStoryboard(id, draft)), board: draft };
+      setState(approved);
+      if (!approved.available) return;
       const { job: started } = await api.startRender(id, draft);
-      setState({ ...current, job: started });
+      setState({ ...approved, job: started });
     }),
   };
 }
@@ -113,7 +115,7 @@ export const dollars = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(
 export function RenderProgress({ job, slow }: { job: RenderJobView; slow: boolean }) {
   return (
     <div className="sbx-progress" role="status">
-      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} {slow ? "This takes a few minutes. You can leave this page open." : "This takes about a minute."}</p>
+      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} {slow ? "This takes a few minutes. Keep this page open." : "This takes about a minute."}</p>
       <progress max={100} value={job.progress} aria-label="Video progress" />
     </div>
   );
