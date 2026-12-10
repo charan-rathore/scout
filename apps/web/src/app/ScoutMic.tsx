@@ -23,7 +23,7 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
       onClick={onToggle}
       disabled={disabled}
       aria-pressed={listening}
-      aria-label={listening || pending ? "Stop listening" : "Talk to Scout"}
+      aria-label={listening || pending ? "Stop listening" : "Start speaking"}
     >
       <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={64} />
       <Bird size={150} tile={false} follow pose={listening || pending ? "stand" : "sit"} />
