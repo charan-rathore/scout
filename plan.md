@@ -590,6 +590,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-10 (night, 2) · Claude (Opus 5.5) · voice turns, listening scene, render floor
+- **Changed:** double Space no longer ends the session it starts (focus moved onto End voice and the browser clicked it); instant spoken replies to small talk in Hindi and English (`lib/turn-taking.ts`); end of turn by meaning (750 ms after a finished sentence, 2.4 s after "aur"/"matlab"/"jo"); room-calibrated speech line, held turns always sent, live captions beside the server recorder; ListeningScene (words drift into Scout, live transcript, thinking dots, speaking arcs) replaces the orb; GaliBackdrop fills the research screen; renderer floor 30 s → 15 s to match storyboards.
+- **Verified:** tsc clean; web vitest 194 passing (new: turn-taking 10, space 2, newWords 3); render tests 16 passing with real ffmpeg; taste-lint 0; harness screenshots at 1440 and 390 px for listening, thinking, speaking and idle, no horizontal overflow.
+- **Not verified:** a human voice on a real mic (Chrome's live captions beside MediaRecorder on macOS, the calibrated line on Charan's MacBook mic); Wispr Flow running at the same time; barge-in (not built: interrupting Scout is still tap or Space).
+- **Next:** test on Charan's Mac: tap, Space, double Space, "namaste aap mere liye kya kar sakte ho", a long Hinglish sentence with "aur…" pauses.
+
 ### 2026-12-10 · Claude · Repository layout, configs and package READMEs
 
 - Grouped the 38 flat docs by purpose: `docs/product`, `architecture`, `voice`, `operations`, `design`, `archive` (what direction.md already called history) and `assets` (art, diagrams, media, screenshots). `docs/direction.md`, `docs/README.md`, `plan.md`, `AGENTS.md` and the root submission PDF keep their paths. `agnost-evals/` is now `evals/agnost/`, `film/` is `scripts/film/`. A script rewrote every relative Markdown and HTML link and every repo-root path in code comments, tests and eval files; a link check finds 0 broken relative links.
