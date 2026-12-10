@@ -97,3 +97,15 @@ export function quickReply(text: string, lang: VoiceLang): string | null {
 
 /** After these, Scout keeps the conversation open and listens again; after a goodbye it stops. */
 export const keepsListening = (intent: QuickIntent | null) => intent !== null && intent !== "bye";
+
+/**
+ * Scout's own words, which speech engines mishear in Hinglish: "kaun ads chala raha hai" comes back as "kaun Arts
+ * chala raha hai" (Sarvam, tested 11 Dec). Fixed only in contexts where the right word is certain, so "arts and
+ * crafts" stays as it is. Pure, so tested.
+ */
+export function fixScoutWords(text: string): string {
+  return text
+    .replace(/\b(arts?|adds|aids)\b(?=\s+(chala|chalate|chalata|chalti|chal|laga|lagate|run|running|chalaa|चला|चलाते|लगा))/gi, "ads")
+    .replace(/\b(arts?|adds)\b(?=\s+(library|spend|budget|ka kharcha|campaign))/gi, "ads")
+    .replace(/\b(rail|real)\b(?=\s+(bana|banao|banado|bana do|banaiye|chahiye|for|of|बना))/gi, "reel");
+}

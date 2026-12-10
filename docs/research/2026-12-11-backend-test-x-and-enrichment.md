@@ -76,3 +76,23 @@ scroll. Scout's hero already puts a working lookup first; the new live steps mak
 | Firecrawl in the app (needs `FIRECRAWL_API_KEY`) | the shop's own site, Instagram bio, JustDial/Zomato pages | not started; key needed |
 | Google Business Profile via Composio | owner's own reviews, search keywords, daily metrics | after the freeze |
 | Firecrawl Alexandria "new store local launch plan" skill | competitor review momentum, search interest by area | worth a look after the freeze |
+
+## 6. Onboarding research (11 Dec, 02:00) and what it changed
+
+Papers found through Firecrawl's paper index, and a ChatGPT pass ("Design Scout Voice UX"):
+- **BizChat** (Romero Lauro, Gautam, Kotturi, arXiv 2505.08493, 2025): small-business owners are held back less by
+  prompting than by "accessory skills" (keyboard shortcuts, editing, browser literacy). So the hero asks for no
+  shortcut and no prompt: tap the bird and talk, or paste with one button.
+- **FormBharo** (Dalmia, Midha, Doshi, arXiv 2608.06027, 2026): a voice agent for low-literacy users in rural India
+  works when the model is paired with deterministic validation and flow control. Scout's hero turn rules
+  (`hero-talk.ts`) and fixed-rule report follow that.
+- **Visualisation onboarding** (arXiv 2607.03023, 2026) compares static, scrollytelling and chatbot onboarding.
+- From ChatGPT, with its own UNVERIFIED flags: Avaaj Otalo (CHI 2010) users preferred keys to speech for menus, so
+  decisions are taps, conversation is voice; Medhi et al. (text-free UIs, 2007) found graphics plus voice feedback plus
+  persistent help worked, so the Maps-link help is drawn and spoken; Bolt's "Put-That-There" (1980) and Oviatt (1999):
+  pointing picks the object, speech says the intent, which is the select-and-ask design (stable ids, not screenshots);
+  Cole & Schoar (India, 2,391 micro-entrepreneurs): weekly voice advice alone did not lift sales, so the answer must
+  end in an action (the reel), not more information. Never require a Maps link to start.
+
+Shipped from this: one-line hero ("Is hafte kya bechein? Scout se poochho."), Scout as the button with live voice
+typing, rotating "Try" shops, Paste link, Maps-link help on request, select-and-ask, Firecrawl's open-web step.
