@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError } from "@scout/contracts";
 import { ImageProviderError, type ImageProvider } from "@scout/creative";
+import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { SpendGuard } from "./live-guard.js";
 import type { StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
@@ -21,6 +22,7 @@ interface Options {
   storyboards: StoryboardRepo;
   images: StoryboardImages;
   generation?: ImageGeneration;
+  writePrompt?: ShotPromptWriter;
 }
 
 type BoardParams = { id: string; storyboardId: string };
@@ -68,12 +70,22 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
     }
     try {
       await o.enterRun(req);
-      if (!(await o.generation.spend.reserve(IMAGE_RESERVATION_MICRO_USD))) {
+      const ticket = await o.generation.spend.reserve(IMAGE_RESERVATION_MICRO_USD);
+      if (!ticket) {
         return o.fail(429, "budget_exceeded", "The daily image-generation cap has been reached.");
+      }
+      let visual = shot.visual;
+      if (o.writePrompt) {
+        try {
+          visual = await o.writePrompt("image", shot);
+        } catch {
+          await ticket.settle(0);
+          return o.fail(502, "provider_unavailable", "Scout could not write the image prompt. Try again.");
+        }
       }
       let image;
       try {
-        image = await o.generation.provider.generate(shot.visual, AbortSignal.timeout(35_000));
+        image = await o.generation.provider.generate(visual, AbortSignal.timeout(35_000));
       } catch (error) {
         if (error instanceof ImageProviderError) return o.fail(error.status, "provider_unavailable", error.message);
         return o.fail(502, "provider_unavailable", "The image provider stopped before returning an image. Try again.");

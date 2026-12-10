@@ -78,10 +78,10 @@ export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", underst
 export const aiApi = {
   capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
 
-  async transcribe(audio: Blob, lang: string): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+  async transcribe(audio: Blob, lang: string, signal?: AbortSignal): Promise<{ text: string; language?: string; provider: string; tier: string }> {
     let res: Response;
     try {
-      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio });
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
     } catch {
       throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
     }
@@ -113,6 +113,25 @@ export interface ExportResult {
   fallbackFrom?: string;
   reason?: string;
   files: Array<{ path: string; content: string }>;
+}
+
+export type GeneratedReel = {
+  id: string;
+  projectId: string;
+  workspace: string;
+  title: string;
+  completedAt: string;
+  durationSeconds: number | null;
+  hasPoster: boolean;
+  replay: boolean;
+};
+
+export type GeneratedReelsPage = { reels: GeneratedReel[]; before?: string };
+
+const GENERATED_REELS_PATH = "/v1/account/reels";
+
+export function generatedReelFile(reel: GeneratedReel, name: "reel.mp4" | "poster.jpg" | "download.mp4"): string {
+  return apiUrl(`${GENERATED_REELS_PATH}/${encodeURIComponent(reel.projectId)}/${encodeURIComponent(reel.id)}/${name}`);
 }
 
 export interface RenderJobView {
@@ -155,6 +174,8 @@ export interface InterviewCall {
 const renderPath = (id: string, board: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}`;
 
 export const api = {
+  generatedReels: (before?: string, signal?: AbortSignal) =>
+    call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
   renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),
   approveStoryboard: (id: string, board: string) => call<RenderState>("POST", `${renderPath(id, board)}/approve`),
   startRender: (id: string, board: string) => call<{ job: RenderJobView }>("POST", `${renderPath(id, board)}/render`),

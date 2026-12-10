@@ -14,6 +14,7 @@ import {
   ReviseInput,
   WeeklyMove,
   type InvestigationView,
+  type Storyboard,
   type ResearchOp,
   type Said,
   type Revision,
@@ -42,6 +43,7 @@ import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderToo
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import { MemoryFeed, registerFeedRoutes, type FeedRepo } from "./feed.js";
 import { reelIsReplay } from "./reel-provenance.js";
+import { GENERATED_REEL_FILE, GENERATED_REELS, registerGeneratedReels } from "./generated-reels.js";
 import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
@@ -49,6 +51,7 @@ import type { SpendGuard } from "./live-guard.js";
 import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
+import type { CreativePrompting } from "./ai/openai-creative.js";
 
 export interface CaptureRepo {
   put(c: Capture): Promise<void>;
@@ -133,6 +136,7 @@ export interface AppDeps {
   /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
   mediaKind?: string;
   imageGeneration?: ImageGeneration;
+  creativePrompting?: CreativePrompting;
   onboardingTools?: OnboardingTools;
   /** B2B outreach: real calls only to the team's test numbers. Absent = calls are simulated only. */
   outreach?: { dialer?: OutreachDialer; testCallsPerDay?: number; now?: () => Date };
@@ -231,6 +235,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
+    if (path === GENERATED_REELS || path === GENERATED_REEL_FILE) return; // these routes authorize the account rather than an active workspace
     if (!browserAuth) {
       const header = req.headers["x-scout-project"];
       if (typeof header === "string" && await deps.accounts?.isManaged(header)) {
@@ -475,7 +480,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     project,
     enterRun,
     view,
-    model: replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai),
+    model: deps.creativePrompting?.storyboard ?? (replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai)),
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
     latestMove: async (projectId) => {
@@ -494,6 +499,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     storyboards,
     images: stills,
     generation: deps.imageGeneration,
+    writePrompt: deps.creativePrompting?.writeShot,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -509,12 +515,30 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     speak: deps.render?.speak,
     silentVoice: deps.render?.silentVoice ?? false,
     motion: deps.render?.motion,
+    writePrompt: deps.creativePrompting?.writeShot,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,
     renderer: deps.render?.renderer,
     media: deps.render?.media,
     shareKey: deps.render?.shareKey ?? randomBytes(32).toString("hex"),
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
+
+  const replayOfReel = (projectId: string, board: Storyboard) =>
+    reelIsReplay({
+      sources: (p, id, revision) => rewind.view(p, id, revision),
+      profileModes: async (p) => ((await (deps.profiles ?? defaultProfiles).latest(p))?.sources ?? []).map((s) => s.mode),
+    }, projectId, board);
+  registerGeneratedReels(app, {
+    identify: async (req) => browserAuth?.identify(req),
+    accounts: deps.accounts,
+    renders,
+    storyboards,
+    objects: deps.render?.objects,
+    replay: replayOfReel,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -527,15 +551,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     storyboards,
     renders,
     objects: deps.render?.objects,
-    replay: (projectId, board) =>
-      reelIsReplay(
-        {
-          sources: (p, id, revision) => rewind.view(p, id, revision),
-          profileModes: async (p) => ((await (deps.profiles ?? defaultProfiles).latest(p))?.sources ?? []).map((s) => s.mode),
-        },
-        projectId,
-        board,
-      ),
+    replay: replayOfReel,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -554,7 +570,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ok: true,
     contracts: CONTRACTS_VERSION,
     mode: deps.provider.mode,
-    creativeReplay: Boolean(replayCreative),
+    creativeReplay: Boolean(replayCreative && !deps.creativePrompting),
     provider: deps.provider.name,
     store: deps.storeKind,
     media: deps.mediaKind ?? "memory",

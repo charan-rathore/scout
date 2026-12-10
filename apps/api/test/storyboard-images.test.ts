@@ -23,6 +23,31 @@ const board = Storyboard.parse({
 });
 
 describe("storyboard stills", () => {
+  it("sends the written prompt to the image renderer and releases the allowance if writing fails", async () => {
+    const storyboards = new MemoryStoryboards();
+    await storyboards.put(board);
+    const generate = vi.fn(async () => image);
+    const writeShot = vi.fn().mockRejectedValueOnce(new Error("Prompt timed out")).mockResolvedValue("A close-up of the brass tray");
+    const app = await buildApp({
+      rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+      provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
+      storyboards, imageGeneration: { provider: { generate }, spend: createMemorySpendGuard(100_000) },
+      creativePrompting: { storyboard: { name: "test", write: vi.fn() }, writeShot },
+    });
+    try {
+      const start = () => app.inject({ method: "POST", url: `${path}/1`, headers: A });
+      expect((await start()).statusCode).toBe(502);
+      expect(generate).not.toHaveBeenCalled();
+      expect((await start()).statusCode).toBe(201);
+      expect(writeShot).toHaveBeenCalledWith("image", board.shots[0]);
+      expect(generate).toHaveBeenCalledWith("A close-up of the brass tray", expect.any(AbortSignal));
+      expect((await start()).statusCode).toBe(200);
+      expect(writeShot).toHaveBeenCalledTimes(2);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("claims, saves and serves only in-project shots and charges one reservation per generated still", async () => {
     const storyboards = new MemoryStoryboards();
     await storyboards.put(board);

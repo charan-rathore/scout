@@ -52,6 +52,8 @@ const Env = z.object({
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
   LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().min(0).optional(),
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
+  /** Use GPT-6.2 Sol to write storyboards and media prompts when set. */
+  OPENAI_API_KEY: z.string().optional(),
   /** Reels: a Lyria music bed with beat-synced cuts. Needs GEMINI_API_KEY. */
   SCOUT_REEL_MUSIC: z.enum(["on", "off"]).default("off"),
   /** Reels: animate up to this many shots (the hook first, then the proof) with Gemini Omni; 0 keeps stills. Needs GEMINI_API_KEY. */

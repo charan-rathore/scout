@@ -19,6 +19,7 @@ import { voyagerClipProvider, voyagerImageProvider } from "./voyager.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 import { bolnaDialer } from "./outreach.js";
+import { openAiCreative } from "./ai/openai-creative.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -120,6 +121,7 @@ export async function bootstrap(o: BootstrapOptions) {
     background: o.background,
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
+    creativePrompting: cfg.OPENAI_API_KEY ? openAiCreative(cfg.OPENAI_API_KEY) : undefined,
     publicAi: cfg.AI_GATEWAY_PUBLIC === "on",
     demoProject: cfg.SCOUT_DEMO_PROJECT,
     runLimits,

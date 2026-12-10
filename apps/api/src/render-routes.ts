@@ -1,8 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError, Storyboard } from "@scout/contracts";
-import { gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
+import { CASTING_LINE, gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
+import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
@@ -48,6 +49,7 @@ interface Options {
   background?: (work: Promise<unknown>) => void;
   /** AI motion: each shot's still becomes a short generated clip. Without it the video holds the stills. */
   motion?: { provider: ClipProvider; spend: SpendGuard };
+  writePrompt?: ShotPromptWriter;
   limits: RenderLimits;
   /** Test seams. */
   tools?: RenderTools;
@@ -74,11 +76,13 @@ const MIN_REEL_SECONDS = 30;
 const MEDIA_BUDGET_MS = 200_000;
 /** An optional call is not started with less than this left. */
 const MIN_ATTEMPT_MS = 20_000;
+const MAX_PROMPT_MS = 30_000;
 /** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
 const clipPrompt = (visual: string) => [
   "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
   "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
   "No text, captions, logos or speech. Keep the same products throughout.",
+  CASTING_LINE,
   `Scene description: ${visual}`,
 ].join("\n");
 
@@ -161,6 +165,15 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const length = clipSeconds(seconds);
       const ticket = await motion.spend.reserve(length * motion.provider.microUsdPerSecond);
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
+      let visual: string;
+      try {
+        visual = await motionVisual({ ...shot, seconds: length }, timeLeft);
+      } catch (error) {
+        app.log.warn({ shot: shot.n, error }, "AI clip prompt failed; keeping the still");
+        await ticket.settle(0);
+        counts.fallbacks += 1;
+        return null;
+      }
       // One clip can take longer than STALE_MS. Re-save the job's current step now and then so a poll does not call a live render dead.
       const heartbeat = setInterval(() => {
         void (async () => {
@@ -169,7 +182,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         })().catch(() => undefined);
       }, HEARTBEAT_MS);
       try {
-        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(shot.visual), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
+        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(visual), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
         await objects.put(key, clip, "video/mp4");
         return clip;
       } catch (error) {
@@ -181,6 +194,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         clearInterval(heartbeat);
       }
     };
+  }
+
+  async function motionVisual(shot: Storyboard["shots"][number], timeLeft: () => number): Promise<string> {
+    if (!o.writePrompt) return shot.visual;
+    const budget = Math.min(MAX_PROMPT_MS, timeLeft() - MIN_ATTEMPT_MS);
+    if (budget <= 0) throw new Error("The video prompt ran out of time.");
+    return o.writePrompt("video", shot, AbortSignal.timeout(budget));
   }
 
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
@@ -211,8 +231,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         for (const [i, shot] of order.entries()) {
           if (timeLeft() < MIN_ATTEMPT_MS) break;
           await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
-          const clip = await o.media.video.animate(shotPrompt(shot, hook), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft()))).catch((e: Error) => (app.log.warn(e, "Shot animation skipped"), undefined));
-          if (clip) clips.set(shot.n, { bytes: clip.bytes });
+          try {
+            const visual = await motionVisual(shot, timeLeft);
+            const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, hook), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
+            if (clip) clips.set(shot.n, { bytes: clip.bytes });
+          } catch (error) {
+            app.log.warn(error, "Shot animation skipped");
+          }
         }
       }
       let silentShots = 0;
@@ -342,18 +367,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (o.objects?.signedUrl) return reply.redirect(await o.objects.signedUrl(job.reelKey, LINK_SECONDS, { contentType: "video/mp4" }), 302);
     const bytes = await o.objects?.get(job.reelKey);
     if (!bytes) return o.fail(404, "not_found", "This reel link has expired or doesn’t exist. Ask for a new one.");
-    reply.header("X-Content-Type-Options", "nosniff").header("Accept-Ranges", "bytes").type("video/mp4");
-    // This response has no validator to match If-Range. Ignore it and requests for multiple ranges.
-    const range = req.method === "GET" && !req.headers["if-range"]
-      ? /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range ?? "") : null;
-    if (!range || (!range[1] && !range[2])) return reply.send(bytes);
-    const length = bytes.length;
-    const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
-    const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
-    if (start > end) return reply.code(416).header("Content-Range", `bytes */${length}`).send();
-    return reply.code(206)
-      .header("Content-Range", `bytes ${start}-${end}/${length}`)
-      .send(bytes.subarray(start, end + 1));
+    return sendReelVideo(req, reply, bytes);
   });
 
   app.get<{ Params: { id: string; storyboardId: string; jobId: string; name: string } }>(`${base}/render/:jobId/file/:name`, async (req, reply) => {
@@ -364,6 +378,21 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     if (!file || !bytes) return o.fail(404, "not_found", "That file could not be found.");
     return reply.header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").type(file.type).send(bytes);
   });
+}
+
+export function sendReelVideo(req: FastifyRequest, reply: FastifyReply, bytes: Buffer): FastifyReply {
+  reply.header("X-Content-Type-Options", "nosniff").header("Accept-Ranges", "bytes").type("video/mp4");
+  // This response has no validator to match If-Range. Ignore it and requests for multiple ranges.
+  const range = req.method === "GET" && !req.headers["if-range"]
+    ? /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range ?? "") : null;
+  if (!range || (!range[1] && !range[2])) return reply.send(bytes);
+  const length = bytes.length;
+  const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
+  if (start > end) return reply.code(416).header("Content-Range", `bytes */${length}`).send();
+  return reply.code(206)
+    .header("Content-Range", `bytes ${start}-${end}/${length}`)
+    .send(bytes.subarray(start, end + 1));
 }
 
 const rank = (beat: Storyboard["shots"][number]["beat"]) => ({ hook: 0, proof: 1, product: 2, offer: 3, problem: 4, cta: 5 })[beat];

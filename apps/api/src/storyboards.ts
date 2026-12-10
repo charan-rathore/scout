@@ -6,6 +6,7 @@ export interface StoryboardRepo {
   /** The newest storyboard for an investigation, optionally within a single revision. */
   latest(projectId: string, investigationId: string, revision?: number): Promise<Storyboard | null>;
   get(projectId: string, investigationId: string, id: string): Promise<Storyboard | null>;
+  getById(projectId: string, id: string): Promise<Storyboard | null>;
 }
 
 export class MemoryStoryboards implements StoryboardRepo {
@@ -20,8 +21,13 @@ export class MemoryStoryboards implements StoryboardRepo {
     return mine[0] ? structuredClone(mine[0]) : null;
   }
   async get(projectId: string, investigationId: string, id: string) {
+    const board = await this.getById(projectId, id);
+    return board?.investigationId === investigationId ? board : null;
+  }
+
+  async getById(projectId: string, id: string): Promise<Storyboard | null> {
     const board = this.m.get(id);
-    return board?.projectId === projectId && board.investigationId === investigationId ? structuredClone(board) : null;
+    return board?.projectId === projectId ? structuredClone(board) : null;
   }
 }
 
@@ -54,9 +60,14 @@ export class SqlStoryboards implements StoryboardRepo {
     const raw = rows[0]?.payload;
     return raw ? Storyboard.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
   }
-  async get(projectId: string, investigationId: string, id: string) {
+  async get(projectId: string, investigationId: string, id: string): Promise<Storyboard | null> {
+    const board = await this.getById(projectId, id);
+    return board?.investigationId === investigationId ? board : null;
+  }
+
+  async getById(projectId: string, id: string): Promise<Storyboard | null> {
     await this.ensure();
-    const { rows } = await this.db.query<{ payload: unknown }>("select payload from storyboards where project_id = $1 and investigation_id = $2 and id = $3", [projectId, investigationId, id]);
+    const { rows } = await this.db.query<{ payload: unknown }>("select payload from storyboards where project_id = $1 and id = $2", [projectId, id]);
     const raw = rows[0]?.payload;
     return raw ? Storyboard.parse(typeof raw === "string" ? JSON.parse(raw) : raw) : null;
   }

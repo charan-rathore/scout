@@ -1,0 +1,59 @@
+import { CASTING_LINE, direction, type StoryboardInput } from "@scout/creative";
+import { describe, expect, it, vi } from "vitest";
+import { openAiCreative } from "../src/ai/openai-creative.js";
+
+const shot = { beat: "hook", seconds: 3, visual: "Close on a steel tumbler of filter coffee." } as const;
+const input: StoryboardInput = {
+  idea: "Open on the coffee pour",
+  language: "hi-IN",
+  direction: direction({ city: "Bengaluru", category: "café" }),
+  business: { name: "Sample café", offerings: ["Filter coffee"], languages: ["Hindi"], customerVoice: [] },
+  research: { subject: "Coffee ads", angles: [], evidence: [], insights: [] },
+};
+const completed = (value: unknown) => Response.json({
+  status: "completed",
+  output: [{ type: "reasoning" }, { type: "message", content: [{ type: "output_text", text: JSON.stringify(value) }] }],
+});
+
+describe("OpenAI creative prompting", () => {
+  it("sends all three tasks to Sol with high reasoning, scoped directions and strict JSON", async () => {
+    const proposal = { title: "First pour", shots: [{ ...shot, voiceover: "कॉफ़ी तैयार?", onScreenText: null, claims: [] }] };
+    const prompt = { prompt: "Frame the steel tumbler as the coffee pours." };
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(completed(proposal))
+      .mockResolvedValueOnce(completed(prompt))
+      .mockResolvedValueOnce(completed(prompt));
+    const model = openAiCreative("test-key", send);
+    const signal = new AbortController().signal;
+    expect(await model.storyboard.write(input)).toEqual(proposal);
+    expect(await model.writeShot("image", shot)).toBe(prompt.prompt);
+    expect(await model.writeShot("video", shot, signal)).toBe(prompt.prompt);
+    expect(send.mock.calls[2]?.[1]?.signal).toBe(signal);
+    const requests = send.mock.calls.map(([url, request], i) => {
+      expect(url).toBe("https://api.openai.com/v1/responses");
+      const body = JSON.parse(String(request?.body));
+      expect(body).toMatchObject({
+        model: "gpt-6.2-sol", reasoning: { effort: "high" }, store: false,
+        input: [{ role: "developer" }, { role: "user" }],
+        text: { format: { type: "json_schema", strict: true, schema: { additionalProperties: false } } },
+      });
+      expect(JSON.parse(body.input[1].content)).toEqual(i === 0 ? input : shot);
+      expect(body.temperature).toBeUndefined();
+      expect(body.tools).toBeUndefined();
+      return body;
+    });
+    expect(requests.map((request) => request.text.format.name)).toEqual(["storyboard", "image_prompt", "video_prompt"]);
+    expect(requests[0].input[0].content).toContain("copied WORD FOR WORD");
+    expect(requests[1].input[0].content).toContain(CASTING_LINE);
+    expect(requests[2].input[0].content).toContain("one continuous take");
+  });
+
+  it("rejects partial responses and prompts that ask to lighten skin", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ status: "incomplete", output: [] }))
+      .mockResolvedValueOnce(completed({ prompt: "Make her skin look lighter." }));
+    const model = openAiCreative("test-key", send);
+    await expect(model.storyboard.write(input)).rejects.toThrow("did not complete");
+    await expect(model.writeShot("image", shot)).rejects.toThrow("unusable shot prompt");
+  });
+});

@@ -20,6 +20,21 @@ describe("hold Space to talk", () => {
     expect(calls).toEqual(["start", "end"]);
   });
 
+  it("keeps the press when listening moves focus onto a button", () => {
+    const end = vi.fn();
+    const space = createSpaceHold({ onHoldStart: vi.fn(), onHoldEnd: end, onTap: vi.fn() });
+    space.down(key("down"), 0, false);
+    vi.advanceTimersByTime(300);
+    const onButton = { closest: () => ({}) } as unknown as EventTarget;
+    const repeat = key("down", { repeat: true, target: onButton });
+    const release = key("up", { target: onButton });
+    space.down(repeat, 400, false);
+    space.up(release, 900);
+    expect(repeat.preventDefault).toHaveBeenCalled(); // so the button is not clicked on release
+    expect(release.preventDefault).toHaveBeenCalled();
+    expect(end).toHaveBeenCalledOnce();
+  });
+
   it("treats a quick press as a tap", () => {
     const calls: string[] = [];
     const space = createSpaceHold({ onHoldStart: () => calls.push("start"), onHoldEnd: () => calls.push("end"), onTap: () => calls.push("tap") });
