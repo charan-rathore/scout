@@ -590,6 +590,16 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 (02:00) · Instinct · the live street stream answers again
+- **Changed:** `POST /v1/weekly-move/stream` never responded. The route treated the request's own `close` as the visitor
+  leaving; on a POST that event fires as soon as the body has been read, so the stream was already closed before the first
+  step: it wrote nothing and never ended, and the landing hero sat on "Finding it on Google Maps" for every visitor. It now
+  waits on the response closing and ends the response when it has not ended. The smoke's landing expectations follow the
+  merged hero (`Is hafte kya bechein?`, the rotating `Try` sample); every other step and selector is unchanged.
+- **Verified:** built the Vercel output and ran both suites locally against it: `e2e-vercel` passes at 1440 and 390 px with
+  all screenshots produced, `e2e-voice` 23/23. The route answers in under 100 ms in replay (it hung for 45 s before).
+- **Not verified:** the Compose path on a real Docker host (not available here); CI covers it.
+- **Blocked:** nothing.
 ### 2026-12-11 (01:00-02:00) · Claude (Opus 5.5) · live thinking steps, street charts, Wispr silence fix, footer, living gali
 - Tested 12 real shops on production: all answer, 22-39 s each; the page showed a fake ticker. Added `/v1/weekly-move/stream`
   (NDJSON steps: locate, street, reviews, ads) and a thinking view beside the live map; the answer now comes as charts
