@@ -18,10 +18,10 @@ export function WorkflowShell({ page, research, children }: {
       <a className="skip" href="#main">Skip to content</a>
       <header className="creative-header workspace-header">
         <AppBrand />
-        {page !== "onboarding" && <WorkspaceNav page={page} research={reach} />}
         <div className="header-end"><SoundToggle />{account}</div>
       </header>
       <main className="creative-main" id="main" tabIndex={-1}>{children}</main>
+      {page !== "onboarding" && <WorkspaceNav page={page} research={reach} />}
     </div>
   );
 }

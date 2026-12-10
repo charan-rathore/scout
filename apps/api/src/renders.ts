@@ -40,6 +40,7 @@ export interface RenderRepo {
   create(key: BoardKey, limits: RenderLimits): Promise<RenderAdmission>;
   get(projectId: string, id: string): Promise<RenderJob | null>;
   latest(key: BoardKey): Promise<RenderJob | null>;
+  listFinished(projectIds: string[], before: string | undefined, limit: number): Promise<RenderJob[]>;
   /** queued -> running. False if the job was not queued. */
   start(id: string): Promise<boolean>;
   /** Record a step. Also the heartbeat: a running job that stops reporting is treated as interrupted. */
@@ -71,6 +72,15 @@ export class MemoryRenders implements RenderRepo {
     const mine = [...this.jobs.values()].filter((j) => j.projectId === key.projectId && j.storyboardId === key.storyboardId);
     const job = mine.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return job ? { ...job } : null;
+  }
+  async listFinished(projectIds: string[], before: string | undefined, limit: number): Promise<RenderJob[]> {
+    const projects = new Set(projectIds);
+    const jobs = [...this.jobs.values()]
+      .filter((job) => projects.has(job.projectId) && job.status === "done" && job.reelKey !== null)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id));
+    const index = before ? jobs.findIndex(({ id }) => id === before) : -1;
+    if (before && index === -1) return [];
+    return jobs.slice(index + 1, index + 1 + limit).map((job) => ({ ...job }));
   }
   async create(key: BoardKey, limits: RenderLimits): Promise<RenderAdmission> {
     const existing = [...this.jobs.values()].find((j) => j.projectId === key.projectId && j.storyboardId === key.storyboardId && j.status !== "failed");
@@ -175,6 +185,18 @@ export class SqlRenders implements RenderRepo {
   }
   get(projectId: string, id: string) {
     return this.one("project_id = $1 and id = $2", [projectId, id]);
+  }
+  async listFinished(projectIds: string[], before: string | undefined, limit: number): Promise<RenderJob[]> {
+    if (!projectIds.length) return [];
+    await this.ensure();
+    const { rows } = await this.db.query<Row>(`select ${COLUMNS} from render_jobs
+      where project_id = any($1::text[]) and status = 'done' and reel_key is not null
+        and ($2::text is null or (updated_at, id) < (
+          select updated_at, id from render_jobs
+          where id = $2 and project_id = any($1::text[]) and status = 'done' and reel_key is not null
+        ))
+      order by updated_at desc, id desc limit $3`, [projectIds, before ?? null, limit]);
+    return rows.map(toJob);
   }
   async create({ projectId, storyboardId }: BoardKey, limits: RenderLimits): Promise<RenderAdmission> {
     await this.ensure();

@@ -83,6 +83,20 @@ export function StoryboardPage() {
   const move = fromMove ? context?.view.revision.move : undefined;
   const replay = context?.health.mode === "replay";
   const runPending = context?.view.run?.status === "running" || context?.view.run?.status === "queued";
+  useEffect(() => {
+    if (!runPending || !id) return;
+    const controller = new AbortController();
+    const poll = setInterval(() => {
+      void api.get(id, revision, controller.signal).then((view) => {
+        if (!controller.signal.aborted) setContext((previous) => previous && { ...previous, view });
+      }, () => undefined);
+    }, 1200);
+    return () => {
+      clearInterval(poll);
+      controller.abort();
+    };
+  }, [id, revision, runPending]);
+
   const seconds = current?.shots.reduce((total, shot) => total + shot.seconds, 0);
 
   async function generate(input: Record<string, unknown>) {
@@ -125,12 +139,12 @@ export function StoryboardPage() {
   const form = (rewrite: boolean) => profile && !runPending && (
     <form className="sbx-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
-        {rewrite ? "What should the reel say?" : "The idea, in your words"}
-        <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
+        What should the reel say?
+        <textarea name="idea" rows={4} maxLength={400} disabled={busy} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language
-        <select name="language" defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
+        <select name="language" disabled={busy} defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
         </select>
@@ -154,7 +168,7 @@ export function StoryboardPage() {
   ];
 
   /** The one thing to do next, with its one button. Everything else on the page is a link. */
-  function nextStep(): { title: string; body?: ReactNode; action?: ReactNode } | null {
+  function nextStep(): { title: string; body?: ReactNode; action?: ReactNode; belowScript?: boolean } | null {
     if (!current) return null;
     const total = current.shots.length;
     // A video that is made, or being made, comes first: sharing and progress need neither picture nor render tools to be set up now.
@@ -177,9 +191,10 @@ export function StoryboardPage() {
       };
     }
     if (job && render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state?.motion)} /> };
-    if (!images.status) return { title: "Checking your pictures…" };
+    if (!images.status) return { title: "Checking your pictures…", belowScript: true };
     if (!imagesReady && !images.status.available) return {
       title: "Pictures aren’t set up here",
+      belowScript: true,
       body: "This server can’t make stills yet, so the video stays closed. Download the storyboard to shoot it yourself.",
     };
     if (!imagesReady) {
@@ -187,6 +202,7 @@ export function StoryboardPage() {
       const made = total - missing.length;
       return {
         title: "Make a picture for every shot",
+        belowScript: true,
         body: <>{made} of {total} shots have a picture. Scout makes one still per shot from its visual direction, so you can check the reel before it is made.</>,
         action: (
           <button className="btn btn-primary" type="button" disabled={batch?.busy} onClick={() => void images.generateMissing()}>
@@ -217,6 +233,14 @@ export function StoryboardPage() {
   }
   const next = nextStep();
   const nextError = render.error || images.batch?.error;
+  const nextPanel = next && (
+    <div className="sbx-next" aria-live="polite">
+      <h2>{next.title}</h2>
+      {next.body && <div className="sbx-next-body">{next.body}</div>}
+      {next.action && <div className="sbx-next-action">{next.action}</div>}
+      {nextError && <p className="creative-error" role="alert">{nextError}</p>}
+    </div>
+  );
 
   const accountType = currentAccountType();
   const empty: ReactNode = !profile ? (
@@ -234,8 +258,8 @@ export function StoryboardPage() {
     </div>
   ) : (
     <div className="sbx-ask">
-      <h2>{busy ? "Writing your script…" : "What should this reel say?"}</h2>
-      <p>Scout writes four to six shots for {profile.name} from your research, and checks every claim against a receipt.</p>
+      <h2>Creative brief</h2>
+      <p>Shape the script for {profile.name} before Scout writes the shots.</p>
       {form(false)}
     </div>
   );
@@ -249,24 +273,17 @@ export function StoryboardPage() {
         <header className="sbx-head">
           <div className="sbx-title">
             {/* the replay tag on the reel's window already says it is a sample, so the title does not repeat it */}
-            <h1>{title ?? "Your reel"}<span>{current ? `${current.shots.length} shots · ${seconds} s · ${languageName(current.language)}` : "from what Scout found."}</span></h1>
-            {context && (
+            <h1>{title ?? "Storyboard"}{current && <span>{current.shots.length} shots · {seconds} s · {languageName(current.language)}</span>}</h1>
+            {context && current && (
               <p className="sbx-meta">
                 From <a href={workflowHref("/app", research)}>{context.view.investigation.title}</a>
                 <span aria-hidden="true"> · </span>Revision {context.view.revision.number}
-                {current && <><span aria-hidden="true"> · </span><DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} /></>}
+                <span aria-hidden="true"> · </span><DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />
               </p>
             )}
             {replay && <p className="sr-only">{context?.health.creativeReplay ? "Replay sample: a scripted storyboard and replay sources." : "Replay research: the evidence comes from a saved dataset."}</p>}
           </div>
-          {next && (
-            <div className="sbx-next" aria-live="polite">
-              <h2>{next.title}</h2>
-              {next.body && <div className="sbx-next-body">{next.body}</div>}
-              {next.action && <div className="sbx-next-action">{next.action}</div>}
-              {nextError && <p className="creative-error" role="alert">{nextError}</p>}
-            </div>
-          )}
+          {!next?.belowScript && nextPanel}
         </header>
 
         {!!error && <p className="creative-error" role="alert">{error}</p>}
@@ -283,7 +300,21 @@ export function StoryboardPage() {
         {context && (
           <>
             <p className="sr-only" role="status">{busy ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
-            <ReelStage
+            {!current ? (
+              <section className="sbx-setup" aria-label="Prepare the storyboard">
+                {empty}
+                <aside className="sbx-research" aria-label="Research behind this reel">
+                  <h2>From your research</h2>
+                  <p><a href={workflowHref("/app", research)}>{context.view.investigation.title} <span aria-hidden="true">↗</span></a></p>
+                  <p className="sbx-meta">Revision {context.view.revision.number} · {context.view.evidence.length} sources
+                    {tag && <> · {tag}</>}
+                  </p>
+                  {context.view.insights.length > 0 && (
+                    <ul>{context.view.insights.slice(0, 2).map(({ text }) => <li key={text}>{text}</li>)}</ul>
+                  )}
+                </aside>
+              </section>
+            ) : <ReelStage
               board={current}
               label={`scout · reel · ${profile?.name ?? context.view.investigation.title}`}
               tag={tag}
@@ -293,10 +324,11 @@ export function StoryboardPage() {
               steps={steps}
               writing={busy}
               empty={empty}
+              afterScript={next?.belowScript ? nextPanel : undefined}
               claims={(shot) => shot.claims.map((claim, i) => (
                 <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current?.profileId ? profile ?? null : null} />
               ))}
-            />
+            />}
             {current && profile && !runPending && (
               <details className="sbx-brief" key={current.id}>
                 <summary>

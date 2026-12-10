@@ -74,6 +74,14 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-10 | Codex | **Exchange email confirmation codes through Scout's existing auth callback**. Send older links to password sign-in after clearing the token fragment. | Supabase's previous default redirect put the token in a URL fragment that Scout's server could not read. See the [accounts runbook](accounts.md#sign-in-with-an-email-and-a-password). |
 | 2026-12-10 | Owner | **Give sign-in and account creation distinct headings**. Put the switch above the email fields. | The sign-up form still said “Sign in to Scout”, so people had to read the submit button to tell which form they were on. |
 | 2026-12-10 | Owner | **Carry the landing page’s Paper & Ink treatment into workspace navigation and the core workflows.** Put the text field beside the voice prompt, the shortlist action with the shortlist, and video actions beside the storyboard. | The workspace screens used different navigation and sent owners looking for the next action. |
+| 2026-12-10 | Owner + Codex | **Put reel research and business calls together on the profile.** Keep Profile → Research → Storyboard in the bottom bar and put calls and offers in Tools. | Confirming the profile used to drop the owner into a separate voice screen that still needed an instruction. The editable brief can now start research directly. |
+| 2026-12-10 | Owner | **Put bulk picture generation directly below the storyboard’s shot scripts.** | The separate title-side card made the action feel detached from the shots it uses. |
+| 2026-12-10 | Codex (proposal) | **Use owner uploads and approved photos from the business website as references for reel shots.** | Reuse the private media store and the existing still-to-video path to make reels look like the actual shop. |
+| 2026-12-10 | Harsh | **Business photos are built: owners upload them or import them from their website, a small OpenAI model marks the best 2–3, and those guide both the stills and the video.** Google Maps photos stay out. | A real-model check kept the shop's own gift box in the picture and the clip; without references the model invented a different one. |
+| 2026-12-10 | Owner | **Add Generated reels to the signed-in profile, with a shortcut in Account.** | Owners can find, play and download finished reels from their workspaces even if they never posted them. |
+| 2026-12-10 | Owner | **Lead fresh research with a large mic and a single animated voice orb.** | Scout handles clarification in the same session and opens the matching storyboard after it finishes speaking the research summary. Typing remains available from the voice screen. |
+| 2026-12-10 | Owner | **Use Scout pink for the research mic and animate an orbit around it after the tap.** | Invite the owner to describe an ad they liked or the style, tone, or message of the ad they want to make. |
+| 2026-12-10 | Owner | **Use GPT-6.2 Sol at high reasoning effort for storyboard writing and still and motion prompts.** | Use Scout’s craft and grounding rules for the writing. Gemini or Voyager still produces the media, and FFmpeg assembles the reel. |
 
 ## 2. The problem, sharpened
 
@@ -211,6 +219,8 @@ Ordered by impact on what the owner feels:
 7. **Quality A/B:** Gemini vs Voyager on the same 10 storyboards, rated blind by three people on a fixed rubric (hook in 3 s, matches the shop, no AI tells, captions legible).
 
 8. **Owner's own clips first.** Cut the reel from the owner's clips and photos (sent on WhatsApp); generate AI video only for missing shots. No generation wait, no AI tells, lower cost. *Measure:* time to reel with 3 owner clips (target under 60 s).
+   - **[fact]** Google's Places API exposes photos for display under its policies. The Maps Platform terms restrict scraping, caching and creating content from Maps content. Use photos provided independently by the owner or approved from the business's own site as the reel's source. [Place Photos](https://developers.google.com/maps/documentation/places/web-service/place-photos) · [Maps Platform Terms](https://cloud.google.com/maps-platform/terms)
+   - **[inference]** Start with a Business photos section during profile review. Keep approved files in private R2 and record the workspace, source and approval in Postgres. Assign relevant photos to individual shots. Keep the original when the product or branding needs an exact match, or use it as a Gemini reference for a new still that feeds the existing video renderer. [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images) · [Scout's media storage](storyboard-media.md#where-stills-are-stored)
 9. **Voice-note replies:** stream Bulbul (first byte under 250 ms per Sarvam); try Bulbul v4 Flash for warmer, more expressive replies (same API, one-line change).
 
 **Latency budget for the recorded demo (targets, not measured yet):** voice note in → transcript under 2 s; weekly move from the cached Gali Report under 3 s; spoken reply starts under 1 s after that; stills under 30 s; reel from owner clips under 60 s; send after "haan" under 2 s. Measure each one and put it in the run log.
@@ -351,6 +361,9 @@ Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md`
 ---
 
 ## 11. Sources
+
+Business photos
+- [Google Places Photos](https://developers.google.com/maps/documentation/places/web-service/place-photos) · [Maps Platform Terms](https://cloud.google.com/maps-platform/terms) · [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images)
 
 Market and behaviour
 - [Clickpost, Kirana vs quick commerce 2026](https://www.clickpost.ai/blog/kirana-vs-quick-commerce-india) (Redseer 91%, NielsenIQ 82% and −4.2%, closure claims)

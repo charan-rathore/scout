@@ -1,5 +1,5 @@
 /* Storyboard (/app/storyboard): the peak of the product, so it borrows the landing page's hero demo instead of inventing a third look.
-   A Paper & Ink title with the one next action beside it, then the reel on The Set: a rani panel holding a paper window, a phone that
+   A Paper & Ink title, then the reel on The Set: a rani panel holding a paper window, a phone that
    plays the shots beside the script it plays, and the landing demo's numbered step bar along the bottom (Research to Video). */
 
 .creative-workspace:has(.sbx) {
@@ -311,6 +311,15 @@
 /* ---- the script beside it: a timecode and the line, like the reel card on the landing page */
 .sbx-script {
   min-width: 0;
+}
+.sbx-script .sbx-next {
+  margin-top: 12px;
+  padding: 16px 14px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 .sbx-shots {
   display: grid;
@@ -777,5 +786,44 @@
   .sbx-notes button.text-link {
     grid-column: 2;
     justify-self: start;
+  }
+}
+
+.sbx-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+}
+.sbx-setup .sbx-ask, .sbx-research {
+  max-width: none;
+  align-content: start;
+  padding: clamp(16px, 3vw, 32px);
+}
+.sbx-research {
+  border-inline-start: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 0 var(--r-surface) var(--r-surface) 0;
+}
+.sbx-research h2 {
+  margin: 0 0 12px;
+  font: 500 var(--t-xl) / 1.15 var(--serif);
+}
+.sbx-research p { margin: 0 0 8px; }
+.sbx-research a { text-underline-offset: 3px; }
+.sbx-research ul {
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 18px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+@media (max-width: 680px) {
+  .sbx-setup { grid-template-columns: 1fr; }
+  .sbx-research {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule);
+    border-radius: 0 0 var(--r-surface) var(--r-surface);
   }
 }

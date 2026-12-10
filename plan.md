@@ -281,6 +281,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ONB-02 | **P0** | Build a profile from a website or Google Maps link (Treg web + Maps + reviews, model for the soft fields, quotes verified) and `POST/GET/PUT /v1/business/profile` | Claude | ONB-01 | done (model step not yet run on the live gateway) | `packages/onboarding` (28 tests), `apps/api/test/business.test.ts` (9, incl. PGlite), migration 0003. Live Treg run on a real public business from both link types: Maps link 14 s before parallelising, website 5 s, about 2,400 µ$ each. **Not run:** the model step against the real Sarvam gateway (needs the deploy of `/v1/ai/structure`) |
 | ONB-03 | P1 | Voice interview in the browser (Sarvam STT/TTS) that fills and confirms the profile | | ONB-02 | todo (the Bolna browser call in PHONE-02 covers the need; a Scout-native one is not built) | AC: 6 spoken questions, answers extracted into profile fields marked `interview`, confirm screen |
 | STORY-01 | **P0** | Grounded storyboard: profile + liked ad + customer voice -> shot-by-shot script; a machine check that every factual claim quotes real evidence | Claude | ONB-02 | done | `packages/creative`, storyboard API and migration 0004. Source-backed claims link to a visible evidence card or verified review quote. The owner created a storyboard on the live site. Media is tracked under IMG-01 and REEL-01. |
+| STORY-02 | P1 | Use GPT-6.2 Sol with high reasoning for storyboard, still and motion writing | Codex | STORY-01, VIDEO-01 | verified locally | Existing OpenAI key selects the writer. All three live text requests passed through the local routes and media stubs received the written prompts. |
 | MCP-01 | P1 | [Scout MCP server for Claude and ChatGPT](docs/scout-v2-plan.md#64-scout-mcp-server-for-claude-and-chatgpt) (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: local stdio and authenticated remote HTTP; both clients can run the replay journey with workspace-scoped access |
 | OBS-01 | P1 | Langfuse tracing for every model call, plus Benchmark A as a tracked eval | | | todo (needs Langfuse keys from the owner) | AC: a trace per compile / understand / profile call with cost, latency and prompt version |
 | PHONE-02 | P2 | Bolna onboarding interview (3 minutes, `call_terminate: 180`), by phone or in the browser, that fills the profile | Claude | ONB-02, AUTH-01 | done | Agent config, call and browser-session routes, post-call extraction marked `interview`, webhook, consent, quiet hours, daily caps. See `docs/phone.md`. Real onboarding calls placed 30 Nov to 5 Dec (Bolna call records); turn-taking retuned in voice calls v2 part A (#130) |
@@ -290,12 +291,13 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | WEB-14 | **P0** | Landing, profile and workspace redesign for judges | Claude | | done | Merged in #67, #72 and #74. New type (Newsreader, Schibsted Grotesk, Plex Mono, Tiro Devanagari); interactive hero demo; line-art skater on a printing receipt tape; live architecture board; impact, roadmap, team; phone story |
 | RENDER-01 | **P0** | Approve a storyboard, then render it to a captioned vertical video: a background job with progress, voice-over, ffmpeg assembly and the reel stored in R2 | Codex | REEL-01, STORE-01 | in review (narration reliability) | `apps/api/src/render.ts`, `render-routes.ts`, `renders.ts`; owner setup in `docs/render.md`. A real 30 s reel renders in about 5 s locally from synthetic stills and voice. Not yet run on Vercel or with real Sarvam voice and real photos |
 | RENDER-02 | P0 | Admit renders atomically against the workspace and site-wide rolling quotas | Codex | RENDER-01 | done | Merged in #102. AC: simultaneous starts cannot overbook either cap, and a duplicate returns its render without consuming another slot. |
+| REEL-LIB-01 | P1 | Private Generated reels library under Profile | Codex | RENDER-01 | verified locally | All finished reels from the account’s accessible workspaces are listed newest first. Chromium verified playback, downloads, pagination and the empty state. Memory and PGlite tests assert account isolation and membership revocation. |
 | RENDER-07 | P0 | Serialize renderer polls and release media when leaving a reel | Codex | RENDER-01 | review | Slow requests never overlap; terminal state stops the loop; unmount aborts polling and releases downloaded media. |
 | RENDER-03 | P0 | Make render timeout and completion terminal transitions race-safe | Codex | RENDER-01 | done | Merged in #103. AC: a stale render cannot publish after a retry, and a new heartbeat wins over an older poll. |
 | VIDEO-01 | **P0** | AI motion: each shot animated by a Gemini Omni clip (image to video, 9:16), cached in R2, capped, opt-in | Claude | RENDER-01 | done locally; hosted run not verified | Off unless `SCOUT_VIDEO_CLIPS=on`; setup in `docs/render.md`. One real 3 s clip verified; composition verified with that real clip |
 | REDIS-01 | P1 | Redis (Upstash, provided and verified) for the job queue (BullMQ) and progress pub/sub; ONE worker container with ffmpeg (no lanes) for video clips and concurrency | | JOBS-01 | todo (Redis verified; needs a worker host, 2 vCPU / 4 GB is enough) | AC: a render survives a worker restart; progress events reach every web instance |
 | UI-01 | **P0** | Screens: onboarding (link, profile card, edit and confirm) and storyboard (shots, visual direction, voice-over text, claim sources) | Codex | ONB-02, STORY-01 | done | PR #52 deployed. Desktop and mobile replay passed, including old storyboard revisions. The owner created a live storyboard. |
-| UI-02 | **P0** | Unify workspace design and streamline actions across research, profile, business calls, storyboard and offers | Codex, Claude | UI-01 | done locally | Chromium replay finished the workspace journey at 1440 and 390 px. All 23 scripted voice checks passed. Storyboard redesigned as the landing demo's reel stage (second pass). |
+| UI-02 | **P0** | Unify workspace design and streamline profile, research, business calls, storyboard and offers | Codex, Claude | UI-01 | follow-up verified locally | The profile starts research from an editable brief and embeds the call workflow. A bottom bar shows the reel steps and gives calls and offers a Tools menu. The storyboard opens on the research-backed brief and places picture generation below its shot list. See the 10 Dec run log. |
 | IMG-01 | **P0** | Storyboard images through a provider-neutral `ImageProvider` | Codex | UI-01 | done (paid smoke test not logged) | On main (`SCOUT_STORYBOARD_IMAGES`). Implemented and verified locally with a stub. Opt-in Gemini vertical stills, per-shot persistence, bounded spend and ZIP export. The owner runs the paid smoke test. |
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
@@ -367,6 +369,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | CI-02 | P1 | Run scripted voice investigation, revision, restore and fallback against keyless Compose | ChatGPT | SUB-02 | done | Merged in #115; compose-smoke green on main since #121's fix. Draft gate reuses e2e-voice.py; not physical speech accuracy |
 | WEB-05 | P1 | Accessibility pass (axe), focus order in workspace | Harsh | | todo | AC: no serious axe violations |
 | VOICE-01 | **P0** | In-app voice: mic, hi-IN/en-IN, live transcript, send-on-silence, spoken replies and clarifications | Claude | | done | voice.test.ts; Chrome e2e with scripted speech |
+| VOICE-ORB-01 | **P0** | Voice-first research orb and spoken handoff to Storyboard | Codex | VOICE-01, UI-02 | verified locally | The pink mic opens an animated orb and asks for creative direction. Reopen after clarification, hand off after successful playback, and keep view or typing available when the user stops. |
 | VOICE-02 | **P0** | Real-microphone test in Chrome: 20 recorded Hinglish/Hindi utterances, measure word-error rate, add misparses to Benchmark A | Codex (harness); Charan / Harsh (consented samples and labels) | VOICE-01 | in review (harness); blocked (recordings) | AC: WER and misparse list recorded in docs/decisions.md |
 | VOICE-03 | P1 | Transliterate Devanagari brand names so "लैक्मे नहीं" excludes Lakmé | | VOICE-01 | todo | AC: Benchmark A case |
 | VOICE-04 | P2 | Server-side STT option for non-Chrome browsers (Wispr dev API if approved, else another provider; price it first) | | PROV-05 | todo | |
@@ -591,6 +594,83 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Not verified:** the real signed-in screen (behind the account gate, not reachable from the sandbox); Wispr Flow itself (a web page cannot start Wispr's key, so the composer focus is the hand-off); the head's movement against a human voice on a real mic.
 - **Not done:** the How It Works page (empty right column, a "Can't reach the server" status line, and a suspected animation lag, not profiled); the landing gap between hero and card; the type scale; the Twitter and Google research pass.
 - **Next:** profile /how for the lag, then redesign it; screenshot the landing gap; log the ChatGPT answers.
+
+### 2026-12-10 · Claude (Haiku 5.5) · research pass and Maritime check
+
+- **Changed:** `docs/research/2026-12-10-x-yc-competitors.md`: YC Winter 2027 RFS read from the primary page (none of the 11 asks is about marketing or small business; closest are "LLMs That Write Well" and "Own Your Intelligence"), X signals (Emergent's video agent pitch, the Andon Labs real-money test, Meta scam-ad enforcement), vendor-sourced India SMB ad data, competitors (Koro, c3ads.in, Zepto on Veo), and an explicit list of what was not reached.
+- **Verified:** the YC RFS page was read in full. Main is at `e6d61bf`, which includes #203–#210; the pending label fix and brainstorm doc are already in its tree. Maritime: the Large VM `sbx-vfxjfyqqzh5ewob2` was created at $0.088/h with a 4 h cap ($0.35 maximum); it had cost $0.02 at last check.
+- **Not verified:** Reddit (the browser pane refuses reddit.com and search returned vendor blogs); the 30-paper list (only two arXiv papers seen in snippets, neither read); the media worker tests on a Maritime Large VM (`sbx-vfxjfyqqzh5ewob2`) at commit `e6d61bf`: 11 passed, exit 0, no failure lines (file `RES-EXIT=0-11_passed-badlines-0.txt`). Cost at that point about $0.05 of a $0.35 cap.
+- **Blocked:** WebFetch quota until 15:40 IST; Harsh's fork is not readable from this session, so the live-site sync is still his to do.
+- **Next:** read AdProducer and three paper abstracts, run the same queries on X and Reddit for two days, test Emergent and Koro on one shop brief, and keep the VM for the edge-case run.
+
+### 2026-12-10 · Claude (Sonnet 5.5) · PR #202 rebased onto main (#203–#210)
+
+- Where the two sides overlapped: the bird is the voice button on the research home, and tapping it or holding Space opens the voice session with the orb. A tap on Space opens and closes the session. Business calls stay behind `VITE_SCOUT_BUSINESS_CALLS`, including the card this branch put on the profile. Understanding goes OpenRouter (when its key is set), then GPT-6.2 Sol, then Sarvam.
+- Fixed while merging: releasing a held Space could press the "End voice" button that had just taken focus.
+- Verified: build; both voice browser scripts and the Vercel smoke against the production build; hold and tap Space, and screenshots at 1440 and 390 px. The test suite passed apart from timeouts on an overloaded Mac, and those tests passed when rerun. Not tried with a real voice.
+
+### 2026-12-10 · Claude (Sonnet 5.5) · Business photos as reference images (REEL-02, in part)
+
+- Owner asked to save business images, have a small OpenAI model mark 2–3 as best, and use them for image and video generation.
+- Added a Business photos section to the profile (upload, or import from the business website), stored per workspace and business in R2 or Postgres (`0014_business_photos.sql`). `gpt-6-luna` receives them as base64 and marks up to three. Nano Banana 3 gets those with each shot; Omni gets them beside the opening frame (without the one-picture `image_to_video` task). Google Maps photos are not imported.
+- The website reader runs on our server, so it only follows https links and checks the address it connects to against private ranges.
+- Verified live: of five uploads the model picked the two real photos and skipped a blurry shot, a bare logo and a text banner; a still and a 4 s Omni clip kept the shop's own box; import read photos from two public sites. Browser checks at 1440 and 390 px covered upload, removal and a failed import.
+- Not verified: R2 and Supabase with real data; websites that build their images with JavaScript will yield nothing and the owner uploads instead.
+
+### 2026-12-10 · Claude (Sonnet 5.5) · Cleaner reel text
+
+- Owner wanted the on-screen text cleaner and more professional rather than just sharper. Replaced the rani box and black outlines with white Mukta SemiBold and a soft shadow: title top-left under a short haldi rule, one-line captions centred at the bottom.
+- Compared three treatments on a real still, checked the chosen one on washed-out and plain white frames with a two-line Hindi title, and viewed rendered frames at 390 px wide.
+
+### 2026-12-10 · Claude (Sonnet 5.5) · Model upgrades, Omni voice and sharper reel text
+
+- Owner asked for: OpenAI for understanding instructions (GPT-6.2 Sol, low reasoning, Sarvam as backup), `gemini-nano-banana-3` for stills, and Omni's own voice in AI-motion reels (`SCOUT_REEL_VOICE=omni`, default; Sarvam records any shot whose clip fails). Video stays at 720p; Omni's 1080p is an upscale at about 1.5x the price.
+- Reel text: Mukta ExtraBold, rani title card, captions above Instagram's controls, higher-quality encode. Fixed a bug in every Hindi reel: the `subtitles` filter drew the short-i vowel sign on the wrong letter; the `ass` filter with complex shaping fixes it.
+- Verified live: three OpenAI parses plus latency runs (1.6–2.3 s, one 8 s timeout that fell back to rules), one Nano Banana 3 still, two 4 s Omni clips whose Hindi lines transcribed word for word, and a rendered reel mixing Omni and Sarvam voices. Text checked on rendered frames.
+- Not verified: whether the narrator sounds the same across all shots of one reel (each clip is generated separately; needs a human ear), and Omni speech beyond Hindi (Google only vouches for English).
+
+### 2026-12-10 · Claude (Sonnet 5.5) · Weekly move keeps its flag in the voice handoff (VOICE-ORB-01)
+
+- Fixed a PR #202 review finding: after a spoken weekly move, the voice handoff rebuilt the storyboard link and dropped `fromMove=1`, so the owner got an empty brief form instead of the recommended reel.
+- Verified with scripted speech on the production build in replay: the page opens with `fromMove=1`, sends `fromMove: true` and writes the storyboard by itself. `pnpm check` passed all 935 tests and the build.
+- Noticed, not changed: on the dev server only, React strict mode runs `MoveCard`'s unmount cleanup on mount, which cuts the spoken reply and skips the automatic handoff.
+
+### 2026-12-10 · Codex · Pink voice orb and ad direction prompt (VOICE-ORB-01)
+
+- Added a pink mic, an expanding orb with rotating rings and a faster speaking pulse. The idle screen asks for an ad the owner liked or wants to make, with a cue about style, tone, and message. The reduced-motion setting keeps the pink treatment and the voice status visible.
+- Reviewed the rendered stages at 1440 and 390 px. Scripted Chromium verified the prompt, ring movement, static reduced-motion variant, blocked-mic recovery, keyboard fallback, clarification and storyboard handoff. All 21 continuous voice checks passed in local replay. The final `pnpm check` passed all 935 tests and the build. Design lint and `pnpm demo:replay` also passed. The browser used scripted speech.
+
+### 2026-12-10 · Codex · GPT-6.2 Sol for creative writing (STORY-02)
+
+- `OPENAI_API_KEY` selects GPT-6.2 Sol with high reasoning for the storyboard, still prompts and motion prompts. The writer uses Scout’s craft and casting rules, with the existing deterministic storyboard checks. Gemini and Voyager still generate media and FFmpeg assembles the reel. Keyless replay still loads the scripted storyboard.
+- The existing OpenAI key returned completed responses through the local routes for a six-shot Hindi storyboard and one prompt of each media type. The storyboard passed all six Scout checks. The still and clip stubs received the live prompts. Startup verified key-on and keyless replay configuration. No live media generation or hosted rollout was part of the run.
+- `pnpm check` passed 935 tests, lint, type checking and the production build. Regression tests covered prompt request shape, casting checks, cache reuse, both motion paths and image-prompt retries.
+
+### 2026-12-10 · Codex · Voice orb and storyboard handoff (VOICE-ORB-01)
+
+- Fresh research opens on a large mic with Type instead available. The voice session uses an animated Scout orb, listens again after clarification and opens the matching storyboard revision after the spoken findings finish. Ending the session cancels capture, transcription, playback and auto-navigation. Audio failure leaves the completed research and its manual storyboard link available.
+- Reviewed 1440 and 390 px Chromium screenshots, with reduced motion on mobile. The scripted orb journey verified clarification, playback timing, cancellation and the keyboard fallback. The voice and continuous voice browser suites passed 23 and 21 checks respectively, including delayed microphone permission and audio failure. `pnpm check` passed 931 tests and the build. Live microphone and paid speech-provider behavior remain unverified.
+
+### 2026-12-10 · Codex · Private Generated reels library (REEL-LIB-01)
+
+- Added Generated reels to the signed-in Profile and linked it from Account. The library paginates existing finished renders across the account's accessible workspaces, with private playback, downloads, dates and replay labels.
+- Memory and PGlite tests covered pagination, signed-out and cross-account denial, membership revocation, byte ranges and the object-store signing request. Signed-in Chromium replay covered both workspace names, playback, download, pagination and the empty state at 1440 and 390 px. Reviewed screens at both widths. `pnpm check` passed 928 tests and the build. Focused tests, build, typecheck and design lint passed on the final revision. Cloud signing used a stub.
+
+### 2026-12-10 · Codex · Business photos for storyboard shots (feasibility)
+
+- Checked profile ingestion, the still-image provider, private media storage and the video renderer. The profile reads website text and listing details. The still-image request sends text. The renderer can animate the saved shot image.
+- Checked Google's Place Photos restrictions and Gemini's reference-image support. Recorded the proposed owner upload and approved website photo path in [direction](docs/direction.md#1-decision-log). This was a source and code review.
+
+### 2026-12-10 · Codex · Picture generation beneath the shot scripts (UI-02)
+
+- Moved the bulk picture action, progress and errors below the last shot in the script column. The phone preview stays beside the script on desktop.
+- Chromium verified four- and six-shot boards at 1440 and 390 px with mocked pictures and reduced motion. A failed batch retried only the missing shots and advanced to approval after the final picture. Reviewed screenshots at both widths. Web typecheck, production build and design lint passed.
+
+### 2026-12-10 · Codex · Profile, research and calls redesign (UI-02 follow-up)
+
+- The profile puts an editable research brief and the inline Business calls workflow on one page. Browser dictation fills the brief for review. The primary action confirms the profile and starts research on the submitted brief. The result links to the matching storyboard revision, which opens on the brief and source summary before showing the written reel.
+- The workspace header holds the brand and account actions. Profile → Research → Storyboard runs along the bottom with Business calls and Price & stock offer in Tools. Outreach starts on the search form, saves either business audience choice if needed, and reveals the phone test with script review.
+- Reviewed Chromium screenshots at 1440 and 390 px with reduced motion. Keyless replay covered scripted dictation, both audience choices, inline shortlist and rehearsal, direct research, storyboard creation, and the Tools menu. A simulated signed-in session covered onboarding and returning to outreach. `pnpm check` passed 926 tests and the production build. Design lint reported zero findings. Live calls and physical microphone input remain unverified.
 
 ### 2026-12-10 · Claude · Scout first after sign-in: the bird, hold Space, and the shop lookup
 

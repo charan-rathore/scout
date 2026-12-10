@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * One key to make Scout the place your voice goes. Press "/" (or ⌘K / Ctrl+K) anywhere in the app:
@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
  * A web page cannot listen to Wispr Flow's key directly or add a macOS menu-bar item; this is the
  * honest version of "one key" that works today.
  */
-export function useScoutHotkey(target: React.RefObject<HTMLTextAreaElement | null>) {
+export function useScoutHotkey(target: React.RefObject<HTMLTextAreaElement | null>, reveal?: () => void) {
   const [active, setActive] = useState(false);
+  const revealRef = useRef(reveal);
+  revealRef.current = reveal;
   useEffect(() => {
     const el = target.current;
     const typing = (e: KeyboardEvent) => {
@@ -20,8 +22,11 @@ export function useScoutHotkey(target: React.RefObject<HTMLTextAreaElement | nul
       const combo = (e.metaKey || e.ctrlKey) && k === "k";
       if (combo || (k === "/" && !typing(e))) {
         e.preventDefault();
-        target.current?.focus();
-        target.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+        revealRef.current?.();
+        requestAnimationFrame(() => {
+          target.current?.focus({ preventScroll: true });
+          target.current?.scrollIntoView({ block: "nearest" });
+        });
       }
       if (k === "escape" && document.activeElement === target.current) target.current?.blur();
     };

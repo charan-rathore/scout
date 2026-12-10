@@ -291,7 +291,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            location.replace(businessSetupHref());
+            const section = path === "/app/profile" && location.hash === "#generated-reels" ? location.hash : "";
+            location.replace(businessSetupHref() + section);
             return;
           }
           if (profile?.confirmed) rememberConfirmed(selected.projectId);
@@ -371,6 +372,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
             {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
           </select>
         </label>
+        <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
+          event.currentTarget.closest("details")?.removeAttribute("open");
+          const reels = document.getElementById("generated-reels");
+          if (reels instanceof HTMLDetailsElement) reels.open = true;
+        }}>Generated reels</a>
         <a className="account-text-action" href={managing ? "/app" : accountPage}>{managing ? "Back to research" : "Manage workspaces"}</a>
         {signOut}
         {error && <p className="creative-error" role="alert">{error}</p>}

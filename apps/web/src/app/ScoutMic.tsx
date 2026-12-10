@@ -13,8 +13,11 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
   listening: boolean;
   pending?: boolean;
   disabled?: boolean;
+  /** The button's name while it waits. */
+  label?: string;
+  describedBy?: string;
   onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
-}>(function ScoutMic({ listening, pending = false, disabled, onToggle }, ref) {
+}>(function ScoutMic({ listening, pending = false, disabled, label = "Start speaking", describedBy, onToggle }, ref) {
   const level = useRef(0);
   return (
     <button
@@ -24,7 +27,8 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
       onClick={onToggle}
       disabled={disabled}
       aria-pressed={listening}
-      aria-label={listening || pending ? "Stop listening" : "Start speaking"}
+      aria-label={listening || pending ? "Stop listening" : label}
+      aria-describedby={describedBy}
     >
       <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={64} levelRef={level} />
       <Bird size={150} tile={false} follow pose={listening || pending ? "stand" : "sit"} voice={level} />

@@ -19,6 +19,10 @@ import { voyagerClipProvider, voyagerImageProvider } from "./voyager.js";
 import { SqlCalls } from "./interview-calls.js";
 import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 import { bolnaDialer } from "./outreach.js";
+import { openAiCreative } from "./ai/openai-creative.js";
+import { openAiIntentModel } from "./ai/openai-intent.js";
+import { openAiPhotoPicker } from "./ai/openai-photos.js";
+import { SqlBusinessPhotos } from "./business-photos.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -120,6 +124,7 @@ export async function bootstrap(o: BootstrapOptions) {
     background: o.background,
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
+    creativePrompting: cfg.OPENAI_API_KEY ? openAiCreative(cfg.OPENAI_API_KEY) : undefined,
     publicAi: cfg.AI_GATEWAY_PUBLIC === "on",
     demoProject: cfg.SCOUT_DEMO_PROJECT,
     runLimits,
@@ -149,6 +154,7 @@ export async function bootstrap(o: BootstrapOptions) {
           ? voyagerClipProvider({ apiKey: cfg.VOYAGER_API_KEY!, model: cfg.VOYAGER_VIDEO_MODEL, resolution: cfg.VOYAGER_VIDEO_RESOLUTION })
           : omniClipProvider({ apiKey: cfg.GEMINI_API_KEY!, model: cfg.GEMINI_VIDEO_MODEL, resolution: cfg.GEMINI_VIDEO_RESOLUTION }),
         spend: createSqlSpendGuard(sql.db, cfg.GEMINI_VIDEO_DAILY_CAP_MICRO_USD, Date.now, useVoyager ? "voyager-video-cost" : "gemini-video-cost"),
+        nativeVoice: !useVoyager && cfg.SCOUT_REEL_VOICE === "omni",
       } : undefined,
       limits: { perProjectPerDay: cfg.RENDER_PER_PROJECT_PER_DAY, perDay: cfg.RENDER_PER_DAY },
       media: cfg.GEMINI_API_KEY ? {
@@ -158,6 +164,8 @@ export async function bootstrap(o: BootstrapOptions) {
       } : undefined,
     },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
+    businessPhotos: sql ? new SqlBusinessPhotos(sql.db, objects) : undefined,
+    photoPicker: cfg.OPENAI_API_KEY ? openAiPhotoPicker(cfg.OPENAI_API_KEY) : undefined,
     feed: sql ? new SqlFeed(sql.db) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {
@@ -191,12 +199,15 @@ async function ai(cfg: Config, db?: SqlClient) {
   const limitCfg = { perIpPerMinute: cfg.AI_PER_IP_PER_MINUTE, dailyCalls: cfg.AI_DAILY_CALLS };
   const sarvam = cfg.SARVAM_API_KEY ? (new SarvamAIClient({ apiSubscriptionKey: cfg.SARVAM_API_KEY }) as unknown as import("./ai/index.js").SarvamLike) : undefined;
   return {
-    ai: createAi({ sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL,
+    ai: createAi({
+      sarvam, sttMode: cfg.SARVAM_STT_MODE, gatewayUrl: cfg.SCOUT_AI_GATEWAY_URL,
+      intent: cfg.OPENAI_API_KEY ? openAiIntentModel(cfg.OPENAI_API_KEY) : undefined,
       brain: cfg.OPENROUTER_API_KEY ? openrouterProviders({
         apiKey: cfg.OPENROUTER_API_KEY, model: cfg.OPENROUTER_MODEL, appUrl: cfg.SCOUT_AUTH_ORIGIN,
         // One line per call in the server log; the full trace (prompt, output, cost) is in OpenRouter's activity log.
         onTrace: (t) => console.info(JSON.stringify({ brain: t })),
-      }) : undefined }),
+      }) : undefined,
+    }),
     // Shared across instances when there is a database (serverless hosts); per-process otherwise.
     limits: cfg.AI_GATEWAY_LIMITS === "on" ? (db ? createSqlLimits(db, limitCfg) : createLimits(limitCfg)) : undefined,
     tier: sarvam ? "own key" : cfg.SCOUT_AI_GATEWAY_URL ? "scout cloud" : "off",
