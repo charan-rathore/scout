@@ -105,7 +105,7 @@ export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
   checks.push(
     totalSeconds > REEL_MAX_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is past the ${REEL_MAX_SECONDS} s the renderer allows. Cut a shot or shorten the lines.` }
     : totalSeconds > REEL_TARGET_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is longer than the ${REEL_TARGET_SECONDS} s a reel like this holds attention for.` }
-    : totalSeconds < REEL_MIN_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is short; the renderer will stretch it to ${REEL_TARGET_SECONDS} s with holds.` }
+    : totalSeconds < REEL_MIN_SECONDS ? { id: "length", level: "warn", text: `${totalSeconds} s is short; the renderer will stretch it to ${REEL_MIN_SECONDS} s with holds.` }
     : { id: "length", level: "pass", text: `${totalSeconds} s in ${shots.length} shots.` },
   );
 

@@ -50,12 +50,12 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
     voice: async () => wav && { bytes: wav }, onProgress: (step, percent) => { steps.push([step, percent]); },
   });
 
-  it("makes a 30 second vertical reel with sound and Hindi captions, reporting progress", async () => {
+  it("makes a 15 second vertical reel (the storyboard floor) with sound and Hindi captions, reporting progress", async () => {
     const { dir, png, wav } = await assets();
     try {
       const steps: Array<[string, number]> = [];
       const out = await renderReel(input(board("आपकी पसंदीदा चाय, अब हर सुबह ताज़ा"), png, wav, steps));
-      expect(out.durationSeconds).toBeCloseTo(30, 1);
+      expect(out.durationSeconds).toBeCloseTo(15, 1);
       expect(out.reel.subarray(4, 8).toString()).toBe("ftyp");
       expect(out.poster.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
       const percents = steps.map(([, p]) => p);
@@ -85,7 +85,7 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
       const grid = gridFromBpm(120, 40, { dropBar: 2 }); // 2 s bars, drop at 4 s
       const out = await renderReel({ ...input(sb, png, wav), music: { bytes: music, grid }, clips: new Map([[2, { bytes: clip }]]) });
       expect(out.durationSeconds % 2).toBeCloseTo(0, 1); // ends on a bar line
-      expect(out.durationSeconds).toBeGreaterThanOrEqual(30);
+      expect(out.durationSeconds).toBeGreaterThanOrEqual(15);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -105,7 +105,7 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
     const { dir, png, wav, long } = await assets();
     try {
       const silent = await renderReel(input(board("चाय"), png, null));
-      expect(silent.durationSeconds).toBeCloseTo(30, 1);
+      expect(silent.durationSeconds).toBeCloseTo(15, 1);
       await expect(renderReel(input(board("शब्द", 8), png, long))).rejects.toThrow(/Shorten the storyboard/);
       await expect(renderReel({ ...input(board("चाय"), png, wav), stills: new Map() })).rejects.toBeInstanceOf(RenderError);
     } finally {
