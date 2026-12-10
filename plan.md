@@ -590,6 +590,14 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · Photos from Maps and Google Images, and a photo step in setup (REEL-02, in part)
+
+- **Changed:** the photo import now looks at the website, the Google Maps listing (`litescrape.google.serp.maps` through Treg; cover and review photos, reviewer avatars dropped) and Google Images (`serper.google.serp.images`) in parallel, keeps up to 10 from each, and continues after the owner leaves the page. Setup has three optional slots (shopfront, best-seller, inside) and starts the search by itself. `gpt-6-luna` is told each photo's source, prefers the owner's own, and skips possible other shops and close-ups of faces. Decision and its copyright and terms risk: [direction](docs/direction.md#1-decision-log).
+- **Verified live** (MTR, Bengaluru, local server): 27 photos (7 website, 10 Maps, 10 Images) in 12 s for $0.0013 of Treg calls; the picker chose the shopfront and two dishes over menus and text-covered posts; an uploaded shopfront kept its slot after reload. Screenshots at 1440 and 390 px reviewed; no overflow or page errors.
+- **Seen, not changed:** a Maps link naming “Mavalli Tiffin Room” built a profile for a different restaurant (“Central Tiffin Room”), and its photos would follow that profile.
+- **Not verified:** the signed-in `/app/onboarding` screen, and the import on Vercel with Postgres and R2.
+- **CI:** `vercel-smoke` and `compose-smoke` had been failing on `main` since #213 shortened the landing search placeholder. Updated `scripts/e2e-vercel.py`; it and `scripts/e2e-voice.py` (23/23) pass locally against the built app. After #222 added the live map, the same script matched the shop address twice; scoped that check to the match card.
+
 ### 2026-12-10 (night, 3) · Antigravity · Remove Dependabot configuration
 - **Changed:** removed `.github/dependabot.yml`, removed Dependabot from the `Unreleased` list in `CHANGELOG.md`, and closed Dependabot PR #220 (TypeScript 7.0.2 update that broke `pnpm lint` in `scripts/check-workspace-imports.mjs`).
 - **Verified:** `check-pr-policy.test.mjs`, `check-pr-policy.mjs`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` (`pnpm check`).

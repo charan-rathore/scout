@@ -413,7 +413,9 @@ export function BusinessProfilePage() {
             </div>}
           </section>
         )}
-        {!editing && !inDemo() && <BusinessPhotos key={profile.id} />}
+        {!editing && !inDemo() && (
+          <BusinessPhotos key={profile.id} profileId={profile.id} setup={!profile.confirmed} lookNow={!profile.confirmed && !sampleProfile && !replay} />
+        )}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             {/* the way to change the details sits with the details, not at the bottom of the page */}

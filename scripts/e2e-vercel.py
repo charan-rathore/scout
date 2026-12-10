@@ -21,7 +21,7 @@ with sync_playwright() as playwright:
         response = page.goto(base_url)
         assert response and response.ok
         expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
-        expect(page.get_by_placeholder("Shop name and area, address, or Google Maps link")).to_be_visible()
+        expect(page.get_by_placeholder("Shop name and area, or Maps link")).to_be_visible()
         page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()
@@ -121,7 +121,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("heading", level=1)).to_contain_text("Tell me your shop")
         page.get_by_label("Your answer").fill("Test Kirana, Test Area")
         page.get_by_role("button", name="Continue").click()
-        expect(page.get_by_text("Test Area, Bengaluru", exact=True)).to_be_visible()
+        expect(page.get_by_role("paragraph").filter(has_text="Test Area, Bengaluru")).to_be_visible()
         assert calls == ["Test Kirana, Test Area"], calls
         expect(page.get_by_role("button", name="Yes, this is my shop")).to_be_visible()
         page.screenshot(path=screenshots / f"owner-match-{width}.png")

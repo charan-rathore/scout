@@ -5,9 +5,13 @@ import type { ObjectStore } from "./object-store.js";
 
 /** Photos belong to one business in one workspace, so replacing the business never mixes its pictures with the old one's. */
 export type BusinessKey = { projectId: string; profileId: string };
+/** The three photos setup asks the owner for, then any other upload, then the places Scout looks online. Most trusted first. */
+export const OWNER_SOURCES = ["shopfront", "product", "inside", "upload"] as const;
+export const PHOTO_SOURCES = [...OWNER_SOURCES, "maps", "website", "search"] as const;
+export type PhotoSource = (typeof PHOTO_SOURCES)[number];
 export interface BusinessPhoto {
   id: string;
-  source: "upload" | "website";
+  source: PhotoSource;
   /** One of the few chosen to guide generated images and video. */
   reference: boolean;
 }

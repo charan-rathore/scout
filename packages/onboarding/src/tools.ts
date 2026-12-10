@@ -34,6 +34,19 @@ export interface AdRow {
   pageName: string;
   adUrl?: string;
 }
+/** A picture found online: its address, and a smaller copy to fall back on. */
+export interface FoundImage {
+  url: string;
+  thumbnail?: string;
+}
+/** The shop whose listing photos are wanted. `placeId` or `cid` pins the exact listing; without them it is matched by name and website. */
+export interface PlaceRef {
+  name: string;
+  city?: string;
+  website?: string;
+  placeId?: string;
+  cid?: string;
+}
 /** The things onboarding fetches. Treg in production, a recorded sample in replay mode, a fake in tests. */
 export interface OnboardingTools {
   readonly name: string;
@@ -43,6 +56,10 @@ export interface OnboardingTools {
   mapsReviews(place: string, limit: number): Promise<Billed & { reviews: Review[] }>;
   /** Live Meta ads whose advertiser or text matches `q` in India. Optional: without it the Gali Report skips the ads check. */
   adsSearch?(q: string): Promise<Billed & { ads: AdRow[] }>;
+  /** Photos on the shop's Google Maps listing: its cover photo, then those attached to reviews. Reviewer details are dropped. */
+  placePhotos?(place: PlaceRef): Promise<Billed & { images: FoundImage[] }>;
+  /** Google Images results for `q`. */
+  imageSearch?(q: string): Promise<Billed & { images: FoundImage[] }>;
 }
 
 export class ToolError extends Error {
@@ -58,7 +75,7 @@ export class ToolError extends Error {
 export type Reserve = (estimateMicroUsd: number) => Promise<{ settle(actualMicroUsd: number): Promise<void> } | null>;
 
 /** Worst-case reservations per tool, in micro-USD (observed 2026-11-30: page 250, maps search 2,000, 20 reviews 140, ads search 1,100). */
-export const ONBOARDING_ESTIMATE_MICRO_USD = { webExtract: 10_000, mapsSearch: 5_000, mapsReviews: 1_000, adsSearch: 3_000 } as const;
+export const ONBOARDING_ESTIMATE_MICRO_USD = { webExtract: 10_000, mapsSearch: 5_000, mapsReviews: 1_000, adsSearch: 3_000, placeLookup: 500, imageSearch: 2_000 } as const;
 
 /** The Meta Ad Library search Scout's research already uses (verified live 2026-11-30); overridable because the catalog changes. */
 export const ADS_SEARCH_ENDPOINT = process.env.TREG_ADS_ENDPOINT || "anyapi.facebook.ads_search";
@@ -82,6 +99,50 @@ export function readAdRows(body: unknown): AdRow[] {
   };
   walk(body, 0);
   return out;
+}
+
+const MAPS_PHOTO = /^https:\/\/lh\d\.googleusercontent\.com\/(?!a\/|a-\/)/; // /a/ and /a-/ are reviewers' profile pictures
+
+/** The photos in a place lookup, each asked for at most 1280 px so it downloads quickly. */
+export function readPlacePhotos(place: unknown): FoundImage[] {
+  const p = (place ?? {}) as Record<string, unknown>;
+  const reviews = asArray((p.user_reviews as Record<string, unknown> | undefined)?.most_relevant);
+  const urls = [...asArray(p.images), ...reviews.flatMap((r) => asArray(r.images))].flatMap((image) => {
+    const url = str(image.thumbnail);
+    return url && MAPS_PHOTO.test(url) ? [`${url.replace(/=[^=/]*$/, "")}=w1280-h1280-k-no`] : [];
+  });
+  return [...new Set(urls)].map((url) => ({ url }));
+}
+
+/** Sites many businesses share, where only the page, not the host, says whose it is. */
+const SHARED_SITE = /(^|\.)(facebook\.com|instagram\.com|google\.com|zomato\.com|swiggy\.com|justdial\.com|indiamart\.com|magicpin\.in|linktr\.ee|wa\.me)$/;
+
+function siteKey(url: string | undefined): string | undefined {
+  try {
+    const { hostname, pathname } = new URL(url ?? "");
+    const host = hostname.replace(/^www\./, "");
+    if (!SHARED_SITE.test(host)) return host;
+    const page = pathname.replace(/\/+$/, "").toLowerCase();
+    return page ? host + page : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The search result that is this shop: one with exactly its name, or with a longer or shorter form of it and the same
+ * website. "New Ajanta Sweets" is not "Ajanta Sweets", and another shop's photos would be worse than none.
+ */
+function matchListing(rows: Array<Record<string, unknown>>, place: PlaceRef) {
+  const name = norm(place.name);
+  const site = siteKey(place.website);
+  const sameSite = (row: Record<string, unknown>) => site !== undefined && siteKey(str(row.website)) === site;
+  const titled = rows.map((row) => ({ row, title: norm(str(row.title) ?? "") })).filter(({ title }) => name && title);
+  const exact = titled.filter(({ title }) => title === name);
+  const match = exact.find(({ row }) => sameSite(row))
+    ?? exact[0]
+    ?? titled.find(({ row, title }) => (title.includes(name) || name.includes(title)) && sameSite(row));
+  return match?.row;
 }
 
 export interface TregToolsOptions {
@@ -111,14 +172,16 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
   const f = opts.fetchImpl ?? fetch;
   const timeoutMs = opts.timeoutMs ?? 25_000;
 
-  async function call(endpoint: string, body: unknown, estimate: number, headers: Record<string, string> = {}, signal?: AbortSignal) {
+  /** POSTs `body`, or GETs with it as the query when `method` says so. */
+  async function call(endpoint: string, body: unknown, estimate: number, headers: Record<string, string> = {}, signal?: AbortSignal, method: "GET" | "POST" = "POST") {
     signal?.throwIfAborted();
     const ticket = opts.reserve ? await opts.reserve(estimate) : { settle: async () => {} };
     if (!ticket) throw new ToolError("Today's live research budget for this site is used up. Try again tomorrow, or run Scout with your own Treg key.", 429);
-    const res = await f(`${base}/call/${endpoint}`, {
-      method: "POST",
+    const query = method === "GET" ? `?${new URLSearchParams(body as Record<string, string>)}` : "";
+    const res = await f(`${base}/call/${endpoint}${query}`, {
+      method,
       headers: { "X-Treg-Token": opts.token, accept: "application/json", "content-type": "application/json", ...headers },
-      body: JSON.stringify(body),
+      ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
     const costMicro = Number(res.headers.get("x-treg-cost-micro") ?? 0) || 0;
@@ -182,6 +245,31 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
     async adsSearch(q) {
       const { root, costMicro, callId } = await call(ADS_SEARCH_ENDPOINT, { query: q, country: "IN", adType: "all" }, ONBOARDING_ESTIMATE_MICRO_USD.adsSearch);
       return { ads: readAdRows(root), costMicro, callId };
+    },
+    async placePhotos(place) {
+      const lookup = (query: Record<string, string>) =>
+        call("litescrape.google.serp.maps", { ...query, gl: "in" }, ONBOARDING_ESTIMATE_MICRO_USD.placeLookup, {}, undefined, "GET");
+      let id: Record<string, string> | undefined = place.placeId ? { place_id: place.placeId } : place.cid ? { data_cid: place.cid } : undefined;
+      let costMicro = 0;
+      if (!id) {
+        const search = await lookup({ q: [place.name, place.city].filter(Boolean).join(" "), type: "search" });
+        costMicro += search.costMicro;
+        // A search with one hit returns it as `place_results`; with several, as `local_results`.
+        const rows = [...asArray([search.root.place_results].filter(Boolean)), ...asArray(search.root.local_results)];
+        const placeId = str(matchListing(rows, place)?.place_id);
+        if (!placeId) return { images: [], costMicro, callId: search.callId };
+        id = { place_id: placeId };
+      }
+      const found = await lookup({ ...id, type: "place" });
+      return { images: readPlacePhotos(found.root.place_results), costMicro: costMicro + found.costMicro, callId: found.callId };
+    },
+    async imageSearch(q) {
+      const { root, costMicro, callId } = await call("serper.google.serp.images", { q, gl: "in", hl: "en", num: 10 }, ONBOARDING_ESTIMATE_MICRO_USD.imageSearch);
+      const images = asArray(root.images).flatMap((i): FoundImage[] => {
+        const url = str(i.imageUrl);
+        return url ? [{ url, thumbnail: str(i.thumbnailUrl) }] : [];
+      });
+      return { images, costMicro, callId };
     },
   };
 }

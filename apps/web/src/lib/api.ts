@@ -173,10 +173,14 @@ export interface InterviewCall {
 
 const renderPath = (id: string, board: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}`;
 
+/** One of the three photos setup asks the owner for. */
+export type PhotoSlot = "shopfront" | "product" | "inside";
+export type PhotoSource = PhotoSlot | "upload" | "website" | "maps" | "search";
 export interface BusinessPhotoState {
-  photos: Array<{ id: string; source: "upload" | "website"; reference: boolean }>;
-  /** The profile has a website to import from. */
+  photos: Array<{ id: string; source: PhotoSource; reference: boolean }>;
+  /** There is somewhere online to look for photos of this business. */
   canImport: boolean;
+  /** The most kept from each source, including the owner's own. */
   limit: number;
 }
 
@@ -219,7 +223,7 @@ export const api = {
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
   photos: (signal?: AbortSignal) => call<BusinessPhotoState>("GET", "/v1/business/photos", undefined, signal),
   /** `more` says further photos follow, so the references are chosen once, after the last. */
-  addPhoto: (data: string, more: boolean) => call<BusinessPhotoState>("POST", "/v1/business/photos", { data, more }),
+  addPhoto: (data: string, more: boolean, kind?: PhotoSlot) => call<BusinessPhotoState>("POST", "/v1/business/photos", { data, more, kind }),
   importPhotos: () => call<BusinessPhotoState>("POST", "/v1/business/photos/import"),
   removePhoto: (id: string) => call<BusinessPhotoState>("DELETE", `/v1/business/photos/${encodeURIComponent(id)}`),
   async photoImage(id: string, signal?: AbortSignal): Promise<Blob> {
