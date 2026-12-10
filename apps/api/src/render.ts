@@ -105,7 +105,7 @@ export function findFfmpeg(): Promise<string | undefined> {
 /** The bundled caption font, whether running from source (`apps/api/assets/fonts`) or from the built function (`fonts/` next to it). */
 export async function findFontsDir(): Promise<string | undefined> {
   for (const dir of [process.env.SCOUT_FONTS_DIR, join(HERE, "fonts"), join(HERE, "..", "assets", "fonts")]) {
-    if (dir && (await exists(join(dir, "Mukta-ExtraBold.ttf")))) return dir;
+    if (dir && (await exists(join(dir, "Mukta-SemiBold.ttf")))) return dir;
   }
   return undefined;
 }
@@ -140,7 +140,7 @@ async function narrationDuration(ffmpeg: string, file: string, shot: number) {
 /** Roughly how long a narrator takes to say a line, used where the audio does not exist yet. */
 export const speechSeconds = (text: string) => text.trim().split(/\s+/).length / 2.3 + 0.6;
 
-/** About two lines at caption size. */
+/** One line at caption size: short captions read cleaner than stacked ones. */
 const CAPTION_CHARS = 34;
 export function captionParts(text: string) {
   const lines: string[] = [];
@@ -160,27 +160,35 @@ type Cue = { from: number; to: number; text: string };
 const timecode = (seconds: number) => new Date(Math.round(seconds * 1000)).toISOString().slice(12, 22);
 const plain = (text: string) => text.replace(/[<>{}\\]/g, "").replace(/\s+/g, " ");
 
+/** A wide, blurred, mostly transparent edge: it keeps white type readable on bright footage without drawing a visible outline. */
+const SHADOW = "\\bord10\\blur14\\3c&H000000&\\3a&H90&\\1a&HFF&";
+
 /**
- * Both text layers as one ASS script, sized in output pixels. The title is cream on a rani card (DESIGN.md "The Set"); captions are
- * white with an ink edge. Both stay clear of the top and bottom bands that Instagram covers with its own controls.
- * ASS colours are &HAABBGGRR.
+ * Both text layers as one ASS script, sized in output pixels. White type with a soft shadow, no boxes or outlines: the title sits
+ * top-left under a short haldi rule, captions sit centred at the bottom. Both stay clear of the bands Instagram covers with its
+ * own controls. ASS colours are &HBBGGRR.
  */
 export function ass(captions: Cue[], titles: Cue[]) {
-  const style = (name: string, size: number, colour: string, edge: string, border: string, place: string) =>
-    `Style: ${name},Mukta ExtraBold,${size},${colour},${colour},${edge},&H78000000,0,0,0,0,100,100,0,0,${border},${place},1`;
-  const line = (name: string, fade: string) => ({ from, to, text }: Cue) =>
-    `Dialogue: 0,${timecode(from)},${timecode(to)},${name},,0,0,0,,{\\fad(${fade})}${plain(text)}`;
+  const style = (name: string, size: number, place: string) =>
+    `Style: ${name},Mukta SemiBold,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,${place},1`;
+  const event = (layer: number, name: string, { from, to }: Cue, tags: string, body: string) =>
+    `Dialogue: ${layer},${timecode(from)},${timecode(to)},${name},,0,0,0,,{${tags}}${body}`;
+  const lettering = (name: string, fade: string) => (cue: Cue) => [
+    event(0, name, cue, `\\fad(${fade})${SHADOW}`, plain(cue.text)),
+    event(1, name, cue, `\\fad(${fade})`, plain(cue.text)),
+  ];
+  const rule = (cue: Cue) => event(1, "Title", cue, "\\fad(180,120)\\an7\\pos(58,128)\\1c&H33C2FF&\\p1", "m 0 0 l 64 0 64 7 0 7");
   return [
     "[Script Info]", "ScriptType: v4.00+", `PlayResX: ${WIDTH}`, `PlayResY: ${HEIGHT}`, "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
     "[V4+ Styles]",
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    style("Title", 70, "&H00EAF6FF", "&H005F19D6", "3,12,0", "8,64,64,150"),
-    style("Caption", 60, "&H00F9FEFF", "&H00141414", "1,4,2", "2,64,64,270"),
+    style("Title", 66, "7,56,120,150"),
+    style("Caption", 50, "2,72,72,270"),
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ...titles.map(line("Title", "180,120")),
-    ...captions.map(line("Caption", "80,0")),
+    ...titles.flatMap((cue) => [rule(cue), ...lettering("Title", "180,120")(cue)]),
+    ...captions.flatMap(lettering("Caption", "80,0")),
     "",
   ].join("\n");
 }

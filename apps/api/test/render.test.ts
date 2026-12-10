@@ -27,8 +27,8 @@ describe("caption helpers", () => {
   it("writes titles and captions as styled cues, with override characters removed", () => {
     const script = ass([{ from: 0, to: 1.5, text: "a <b> {c} \\N" }], [{ from: 61.25, to: 63, text: "ताज़ा चाय" }]);
     expect(script).toContain("PlayResX: 720\nPlayResY: 1280");
-    expect(script).toContain("Dialogue: 0,0:00:00.00,0:00:01.50,Caption,,0,0,0,,{\\fad(80,0)}a b c N");
-    expect(script).toContain("Dialogue: 0,0:01:01.25,0:01:03.00,Title,,0,0,0,,{\\fad(180,120)}ताज़ा चाय");
+    expect(script).toContain("Dialogue: 1,0:00:00.00,0:00:01.50,Caption,,0,0,0,,{\\fad(80,0)}a b c N");
+    expect(script).toContain("Dialogue: 1,0:01:01.25,0:01:03.00,Title,,0,0,0,,{\\fad(180,120)}ताज़ा चाय");
   });
 });
 

@@ -588,6 +588,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · Cleaner reel text
+
+- Owner wanted the on-screen text cleaner and more professional rather than just sharper. Replaced the rani box and black outlines with white Mukta SemiBold and a soft shadow: title top-left under a short haldi rule, one-line captions centred at the bottom.
+- Compared three treatments on a real still, checked the chosen one on washed-out and plain white frames with a two-line Hindi title, and viewed rendered frames at 390 px wide.
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · Model upgrades, Omni voice and sharper reel text
 
 - Owner asked for: OpenAI for understanding instructions (GPT-6.2 Sol, low reasoning, Sarvam as backup), `gemini-nano-banana-3` for stills, and Omni's own voice in AI-motion reels (`SCOUT_REEL_VOICE=omni`, default; Sarvam records any shot whose clip fails). Video stays at 720p; Omni's 1080p is an upscale at about 1.5x the price.
