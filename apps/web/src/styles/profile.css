@@ -192,57 +192,34 @@
   font-size: var(--t-sm);
 }
 
-.bp-actions {
-  margin-bottom: clamp(20px, 4vw, 40px);
+/* making a reel starts by talking: Scout is the button */
+.bp-talk {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+  margin-bottom: clamp(20px, 4vw, 32px);
+  padding: clamp(8px, 2vw, 16px) clamp(16px, 3vw, 32px);
   border: 1px solid var(--rule);
   border-radius: var(--r-surface);
-  background: var(--white);
+  background: color-mix(in srgb, var(--rani) 6%, var(--white));
 }
-.bp-action-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+.bp-talk > .voice-orb {
+  flex: none;
 }
-.bp-action-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-.bp-research, .bp-outreach {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 12px;
-  padding: clamp(16px, 3vw, 32px);
-}
-.bp-outreach {
-  border-inline-start: 1px solid var(--rule);
-}
-.bp-actions h2 {
-  margin: 0;
-  font: 500 var(--t-xl) / 1.1 var(--serif);
+.bp-page .bp-talk h2 {
+  margin: 0 0 6px;
+  font: 500 var(--t-2xl) / 1.15 var(--serif);
   letter-spacing: -0.02em;
 }
-.bp-actions p { margin: 0; color: var(--ink-2); }
-.bp-actions .creative-field { width: 100%; }
-.bp-actions .creative-actions { margin: 0; }
-.bp-voice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.bp-voice .text-link, .bp-voice select { min-height: 44px; font-size: var(--t-sm); }
-.bp-voice select {
-  max-width: 100%;
-  padding-inline: 8px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-control);
-  background: var(--paper);
-  color: var(--ink);
-}
-.bp-actions .creative-error { color: var(--plum); }
-#bp-calls:not([hidden]) {
-  padding: clamp(16px, 3vw, 32px);
-  border-top: 1px solid var(--rule);
-  background: var(--paper);
-  border-radius: 0 0 var(--r-surface) var(--r-surface);
+.bp-page .bp-talk p {
+  margin: 0;
+  color: var(--ink-2);
 }
 @media (max-width: 680px) {
-  .bp-action-grid { grid-template-columns: 1fr; }
-  .bp-outreach {
-    border-inline-start: 0;
-    border-top: 1px solid var(--rule);
+  .bp-talk {
+    flex-direction: column;
+    padding-bottom: 20px;
+    text-align: center;
   }
 }
 

@@ -49,9 +49,9 @@ export default function ResearchVoiceStage({
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
         <div className="voice-stage-intro">
-          <h1 id="voice-stage-title">Tell Scout about your ad idea</h1>
+          <h1 id="voice-stage-title">Which reel do you want?</h1>
           <p id="voice-stage-direction" className="voice-direction">
-            Describe an ad you liked or the kind of ad you want to create. Share the style, tone, or message you have in mind.
+            Tap Scout and just say it. Describe your own idea, or an ad you saw and liked.
           </p>
         </div>
       )}
@@ -63,6 +63,12 @@ export default function ResearchVoiceStage({
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
       <p className="voice-status" role="status">{status}</p>
+      {!active && (
+        <ul className="voice-examples" aria-label="Things you can say">
+          <li lang="hi-Latn">“Mujhe apni dukaan ki ek reel banani hai.”</li>
+          <li lang="hi-Latn">“Maine ye reel dekhi thi, mujhe pasand aayi. Aisi hi ek banani hai.”</li>
+        </ul>
+      )}
       {active && phase === "listening" && !reply && !heard && (
         <p className="voice-direction">Say hi, or tell Scout what you want to sell this week.</p>
       )}
