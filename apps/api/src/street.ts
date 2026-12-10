@@ -120,8 +120,10 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       "x-accel-buffering": "no",
       ...(o.corsHeader?.(req.headers.origin) ?? {}),
     });
+    // The screen closing is the *response* closing before it ended. The request's own "close" fires as soon as its body
+    // has been read, which is normal for a POST and must not stop the stream (it made this route send nothing at all).
     let open = true;
-    req.raw.on("close", () => { open = false; });
+    res.on("close", () => { if (!res.writableEnded) open = false; });
     const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
     try {
       const { report } = await getReport(req, query, write);
@@ -131,7 +133,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };
       write({ type: "error", code: err.error?.code ?? err.code ?? "provider_unavailable", message: err.error?.message ?? err.message ?? "Could not read that street right now." });
     } finally {
-      if (open) res.end();
+      if (!res.writableEnded) res.end();
     }
   });
 }
