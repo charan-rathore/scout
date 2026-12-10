@@ -60,7 +60,6 @@
 .account-path,
 .heard,
 .receipt-line,
-.storyboard-next,
 .insight,
 .col,
 .card,
@@ -103,8 +102,7 @@
     box-shadow: var(--shadow-lift);
   }
 }
-.creative-header nav a,
-.rail-nav a {
+.workspace-nav a {
   transition: color var(--fast) var(--out), background-color var(--fast) var(--out);
 }
 
@@ -121,15 +119,8 @@
 .ws-actions .sound-toggle,
 .header-end .sound-toggle {
   align-self: center;
-}
-/* Narrow screens: the workspace header wraps its actions to a second row; keep the toggle up in the brand row's
-   empty corner so "Download" and "Make the brief" still share one row. (.ws-top is sticky, so it anchors this.) */
-@media (max-width: 760px) {
-  .ws-actions .sound-toggle {
-    position: absolute;
-    top: 12px;
-    right: 14px;
-  }
+  width: 44px;
+  height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -150,7 +141,6 @@
   .account-path,
   .heard,
   .receipt-line,
-  .storyboard-next,
   .insight,
   .col,
   .card,

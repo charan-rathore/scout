@@ -109,7 +109,8 @@ with sync_playwright() as p:
 
     # 5) clarification is spoken, not only shown
     page.get_by_role("button", name="New investigation").click()
-    check("New investigation really starts fresh (not undone by a late refresh)", page.locator(".ws-title").inner_text() == "New investigation" and page.locator(".card").count() == 0, page.locator(".ws-title").inner_text())
+    prompt = page.get_by_role("heading", name="What caught your attention?")
+    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card").count() == 0)
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))
     say(page, "find more like this")
@@ -150,6 +151,15 @@ with sync_playwright() as p:
     m.screenshot(path=f"{T}/mobile-listening.png")
     w = m.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
     check("no horizontal overflow at 390px", w[0] <= w[1], str(w))
+    m.reload()
+    m.get_by_role("button", name="Start speaking").click()
+    m.evaluate("() => window.__rec._fail('no-speech')")
+    error = m.locator(".voice-note-error")
+    error.wait_for()
+    check("mic feedback fits and typing still works at 390px", error.evaluate(
+        "e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }"
+    ) and m.locator("#ask").is_enabled())
+    m.screenshot(path=f"{T}/mobile-mic-feedback.png")
     mctx.close()
 
     # ---------- unsupported browser ----------

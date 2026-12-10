@@ -10,6 +10,13 @@ import "../styles/outreach.css";
 
 type Step = "find" | "pick" | "pitch" | "calls";
 
+const CALL_STEPS: Record<Step, string> = {
+  find: "Find businesses",
+  pick: "Shortlist",
+  pitch: "Review script",
+  calls: "Rehearsal",
+};
+
 const OUTCOME: Record<NonNullable<OutreachCall["outcome"]>, string> = {
   interested: "Interested",
   callback: "Call back later",
@@ -45,6 +52,8 @@ export function OutreachPage() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pitch, setPitch] = useState<Pitch>();
   const [calls, setCalls] = useState<Record<string, OutreachCall | "ringing">>({});
+  const activeHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
   const stopped = useRef(false);
   /** The approved answers as last saved on the profile (JSON), so approving saves only a change. */
   const savedAnswers = useRef("null");
@@ -59,6 +68,11 @@ export function OutreachPage() {
       stopped.current = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (previousStep.current !== step) activeHeading.current?.focus();
+    previousStep.current = step;
+  }, [step]);
 
   const sellsToBusinesses = profile?.market === "b2b" || profile?.market === "both";
   const chosen = search?.prospects.filter((p) => picked.has(p.id)) ?? [];
@@ -143,7 +157,7 @@ export function OutreachPage() {
       <div className="creative-intro">
         <div>
           <h1>Business calls</h1>
-          <p>Scout finds businesses near you, you pick who to call and approve what Scout says, and Scout rehearses the calls. They are simulated for now, and you can hear one on your own phone.</p>
+          <p>Find nearby businesses, choose who to call, and approve the script. Calls to businesses are simulated.</p>
         </div>
         {search && <span className="creative-tag">{search.mode === "replay" ? "Replay sample" : "Live search"}</span>}
       </div>
@@ -156,10 +170,16 @@ export function OutreachPage() {
       {profile && !sellsToBusinesses && <p className="ox-note">Pick other businesses or both, and the search opens here. You can change this later.</p>}
 
       {profile && sellsToBusinesses && (
+        <>
+        <ol className="ox-progress" aria-label="Business calls progress">
+          {Object.entries(CALL_STEPS).map(([key, label]) => (
+            <li key={key} aria-current={step === key ? "step" : undefined}>{label}</li>
+          ))}
+        </ol>
         <div className="ox-layout">
           <ol className="ox-steps">
             <li className={step === "find" ? "is-on" : ""} aria-current={step === "find" ? "step" : undefined}>
-              <h2>Who should Scout call?</h2>
+              <h2 ref={step === "find" ? activeHeading : undefined} tabIndex={-1}>Who should Scout call?</h2>
               {step === "find" ? (
                 <form className="ox-find" onSubmit={find}>
                   <fieldset disabled={busy}>
@@ -187,7 +207,7 @@ export function OutreachPage() {
 
             {search && step !== "find" && (
               <li className={step === "pick" ? "is-on" : ""} aria-current={step === "pick" ? "step" : undefined}>
-                <h2>Pick who to call</h2>
+                <h2 ref={step === "pick" ? activeHeading : undefined} tabIndex={-1}>Pick who to call</h2>
                 {step === "pick" ? (
                   <>
                     <p className="ox-note">
@@ -195,6 +215,12 @@ export function OutreachPage() {
                       {search.skipped.tooFar ? ` ${search.skipped.tooFar} further than ${search.radiusKm} km left out.` : ""}
                       {search.mode === "replay" ? " Replay sample: fictional businesses and numbers." : ""}
                     </p>
+                    <div className="ox-selection">
+                      <p role="status">{chosen.length ? `${chosen.length} selected` : "Select businesses with a phone number."}</p>
+                      <button type="button" className="btn btn-primary" disabled={!chosen.length || busy} onClick={() => void toPitch()}>
+                        Review call script
+                      </button>
+                    </div>
                     <ul className="ox-list">
                       {search.prospects.map((p) => (
                         <li key={p.id}>
@@ -220,7 +246,7 @@ export function OutreachPage() {
 
             {pitch && (step === "pitch" || step === "calls") && (
               <li className={step === "pitch" ? "is-on" : ""} aria-current={step === "pitch" ? "step" : undefined}>
-                <h2>Approve what Scout says</h2>
+                <h2 ref={step === "pitch" ? activeHeading : undefined} tabIndex={-1}>Approve what Scout says</h2>
                 {step === "pitch" ? (
                   <form className="ox-pitch" onSubmit={(e) => void approve(e)}>
                     <div className="ox-lang" role="group" aria-label="Call language">
@@ -257,7 +283,7 @@ export function OutreachPage() {
                       {opening(pitch, chosen[0]?.name ?? "the business").map((line) => <p key={line}>{line}</p>)}
                     </figure>
                     <p className="ox-note">Scout says it is an AI, stops at the first no, and never calls between 10 pm and 8 am. For the demo, calls to these businesses are simulated.</p>
-                    <button className="btn btn-primary">Approve and call {chosen.length}</button>
+                    <button className="btn btn-primary">Approve and rehearse {chosen.length === 1 ? "call" : `${chosen.length} calls`}</button>
                   </form>
                 ) : (
                   <p className="ox-done">Approved: “{pitch.offer}”</p>
@@ -267,7 +293,7 @@ export function OutreachPage() {
 
             {step === "calls" && pitch && (
               <li className="is-on" aria-current="step">
-                <h2>Calls</h2>
+                <h2 ref={activeHeading} tabIndex={-1}>Calls</h2>
                 <ul className="ox-list ox-calls" aria-live="polite">
                   {chosen.map((p: Prospect) => {
                     const c = calls[p.id];
@@ -295,10 +321,16 @@ export function OutreachPage() {
               </li>
             )}
           </ol>
-          <TryOnPhone step={step} pitch={pitch} prospect={chosen[0]} picked={chosen.length} busy={busy} onNext={() => void toPitch()} />
+          <TryOnPhone step={step} pitch={pitch} prospect={chosen[0]} />
         </div>
+        </>
       )}
-      {profile && sellsToBusinesses && <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />}
+      {profile && sellsToBusinesses && (
+        <details className="ox-settings">
+          <summary>Audience settings</summary>
+          <MarketChoice profile={profile} onSaved={setProfile} callsLink={false} />
+        </details>
+      )}
       </div>
     </WorkflowShell>
   );
@@ -310,7 +342,7 @@ type TestCallStatus = Awaited<ReturnType<typeof api.testCallStatus>>;
  * "Hear it on your phone": Scout really rings a team phone with the pitch as it stands, playing the call it would make to the
  * first business picked, so the owner hears the agent before approving. The server only dials its own test list.
  */
-function TryOnPhone({ step, pitch, prospect, picked, busy: working, onNext }: { step: Step; pitch?: Pitch; prospect?: Prospect; picked: number; busy: boolean; onNext: () => void }) {
+function TryOnPhone({ step, pitch, prospect }: { step: Step; pitch?: Pitch; prospect?: Prospect }) {
   const [status, setStatus] = useState<TestCallStatus>();
   const [phone, setPhone] = useState("");
   const [call, setCall] = useState<OutreachCall>();
@@ -376,16 +408,16 @@ function TryOnPhone({ step, pitch, prospect, picked, busy: working, onNext }: { 
   const canCall = !!pitch && !!prospect && (step === "pitch" || step === "calls");
   return (
     <aside className={`ox-try${call ? "" : " is-sticky"}`} aria-labelledby="ox-try-title">
-      <h2 id="ox-try-title">Hear it on your phone</h2>
+      <h2 id="ox-try-title">Test on your phone</h2>
       {status && !status.ready ? (
-        <p className="ox-note">Real test calls are off on this server. They need the Bolna outreach agent, Google sign-in, and your number on the team list (<code>OUTREACH_TEST_NUMBERS</code>).</p>
+        <p className="ox-note">Phone tests are unavailable here. You can still review the script and rehearse the calls.</p>
       ) : (
         <>
           <p className="ox-note">
             {canCall && pitch && prospect ? (
               <>Scout rings you and makes the call it would make to <b>{prospect.name}</b>, in {pitch.language === "en-IN" ? "English" : "Hinglish"}, with the pitch as it reads now. Pick up and answer as they would.</>
             ) : (
-              "Pick who to call and Scout drafts what to say. Then it rings this number with that call, so you hear it before any business does."
+              "Add your number now if you want to hear a test call after reviewing the script."
             )}
           </p>
           {status?.ready && (
@@ -427,11 +459,6 @@ function TryOnPhone({ step, pitch, prospect, picked, busy: working, onNext }: { 
             </div>
           )}
         </>
-      )}
-      {step === "pick" && (
-        <button className="btn btn-primary ox-next" disabled={!picked || working} onClick={onNext}>
-          {picked ? `Next: what Scout says to ${picked}` : "Tick at least one business"}
-        </button>
       )}
     </aside>
   );

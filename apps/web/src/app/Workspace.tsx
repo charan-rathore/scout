@@ -28,7 +28,7 @@ import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { readResearchLocation, rememberResearch, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
-import { LockIcon } from "./LockIcon";
+import { WorkspaceNav } from "./WorkspaceNav";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -830,75 +830,44 @@ export function Workspace() {
     </>
   );
 
+  const researchMode = health && (
+    <span className={`mode mode-${health.mode}`} title={`${health.provider} · ${health.store}`}>
+      {health.mode === "live"
+        ? "Live research"
+        : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
+    </span>
+  );
+
   return (
     <div className="ws">
-      <header ref={topRef} className="ws-top">
+      <a className="skip" href="#main">Skip to content</a>
+      <header ref={topRef} className="ws-top workspace-header">
         <AppBrand className="ws-brand" />
-        <h1 className="ws-title">
-          {view?.investigation.title ?? "New investigation"}
-        </h1>
-        {health && (
-          <span
-            className={`mode mode-${health.mode}`}
-            title={`${health.provider} · ${health.store}`}
-          >
-            {health.mode === "live"
-              ? "Live research"
-              : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
-          </span>
-        )}
+        <WorkspaceNav page="research" research={research ?? entry} />
         <div className="ws-actions">
           <SoundToggle />
-          <button
-            className="btn btn-quiet"
-            disabled={!view || running}
-            onClick={() => void doExport("obsidian")}
-          >
-            Download Obsidian vault
-          </button>
-          <button
-            className="btn btn-primary"
-            disabled={!view || running}
-            onClick={() =>
-              void doExport(health?.googleDocs ? "google_docs" : "markdown")
-            }
-          >
-            {health?.googleDocs
-              ? "Send brief to Google Docs"
-              : "Make the brief"}
-          </button>
+          {view && <details className="research-export account-menu">
+            <summary>Export</summary>
+            <div className="account-menu-panel">
+              <button type="button" className="account-text-action" disabled={running} onClick={() => void doExport(health?.googleDocs ? "google_docs" : "markdown")}>
+                {health?.googleDocs ? "Send brief to Google Docs" : "Make the brief"}
+              </button>
+              <button type="button" className="account-text-action" disabled={running} onClick={() => void doExport("obsidian")}>
+                Download Obsidian vault
+              </button>
+            </div>
+          </details>}
           {account}
         </div>
       </header>
 
-      <div className="ws-body">
+      <div className={view || list.length ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (
           <div className="banner banner-error" role="alert">
             {healthErr}
           </div>
         )}
-        <aside className="rail" aria-label="Investigations and history">
-          <nav className="rail-nav" aria-label="Workspace">
-            <span className="rail-nav-on" aria-current="page">
-              <i aria-hidden>◎</i> Research
-            </span>
-            <a href={workflowHref("/app/profile", research ?? entry)}>
-              <i aria-hidden>▤</i> Business profile
-            </a>
-            <a href="/app/outreach">
-              <i aria-hidden>☎</i> Business calls
-            </a>
-            {!inDemo() && <a href="/app/offer"><i aria-hidden>₹</i> Price & stock offer</a>}
-            {(research ?? entry) ? (
-              <a href={workflowHref("/app/storyboard", (research ?? entry)!)}>
-                <i aria-hidden>▦</i> Storyboard
-              </a>
-            ) : (
-              <span className="rail-nav-locked" aria-disabled="true" title="Opens after you run research">
-                <i aria-hidden><LockIcon /></i> Storyboard<span className="sr-only"> (locked: run research first)</span>
-              </span>
-            )}
-          </nav>
+        {(view || list.length > 0) && <aside className="rail" aria-label="Investigations and history">
           <button
             className="rail-new"
             disabled={opening}
@@ -961,11 +930,22 @@ export function Workspace() {
               </ol>
             </section>
           )}
-        </aside>
+        </aside>}
 
-        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main">
+        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
           <div className="desk-scroll">
           {opening && <p role="status">Opening investigation…</p>}
+          {view && <header className="research-heading">
+            <div>
+              <h1>{view.investigation.title}</h1>
+              <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
+            </div>
+            {research && !running && view.run?.status !== "queued" && (
+              <a className={workspace ? "btn btn-primary" : "btn btn-quiet"} href={workflowHref("/app/storyboard", research)}>
+                Open storyboard
+              </a>
+            )}
+          </header>}
           {capture && (
             <section className="context" aria-label="What you were looking at">
               {capture.image ? (
@@ -1136,6 +1116,8 @@ export function Workspace() {
                 }
               }}
             >
+              <h1>What caught your attention?</h1>
+              <p className="voice-lede">Speak or type in Hindi, English or Hinglish.</p>
               <div className="seg" role="group" aria-label="Speech language">
                 {VOICE_LANGS.map((l) => (
                   <button
@@ -1151,17 +1133,10 @@ export function Workspace() {
                 ))}
               </div>
               {micControl(true)}
-              <p className="voice-status" role="status">
-                {micStatus}
-              </p>
-              <h2 className={text.trim() ? "is-said" : ""} lang={/[\u0900-\u097F]/.test(text) ? "hi" : undefined}>
-                {text.trim() || "What caught your attention?"}
-              </h2>
-              {!text.trim() && (
-                <p className="voice-lede">
-                  Tap the mic and say it, in Hindi, English or Hinglish. Type it below if you would rather.
-                </p>
-              )}
+              <div className="research-meta">
+                <p className="voice-status" role="status">{micStatus}</p>
+                {researchMode}
+              </div>
               {!micOk && (
                 <p className="voice-note" role="status">
                   Voice input needs Chrome or Edge. You can still type below, or dictate with Wispr Flow.
@@ -1171,24 +1146,6 @@ export function Workspace() {
                 <p className="voice-note voice-note-error" role="alert">
                   {voice.error}
                 </p>
-              )}
-              {!text.trim() && !voice.listening && (
-                <div className="voice-tries">
-                  <span>Try saying</span>
-                  {SPOKEN_TRIES.map((q) => (
-                    <button
-                      key={q.label}
-                      type="button"
-                      onClick={() => {
-                        if (q.sample) setCapture(DEMO.capture);
-                        setText(q.text);
-                        askRef.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      {q.label}
-                    </button>
-                  ))}
-                </div>
               )}
             </section>
           )}
@@ -1274,16 +1231,6 @@ export function Workspace() {
                 </p>
               )}
 
-              {research && !running && view.run?.status !== "queued" && (
-                <div className="storyboard-next">
-                  <a
-                    className={workspace ? "btn btn-primary" : "btn btn-quiet"}
-                    href={workflowHref("/app/storyboard", research)}
-                  >
-                    Open storyboard
-                  </a>
-                </div>
-              )}
 
               {view.insights.length > 0 && (
                 <section
@@ -1512,6 +1459,17 @@ export function Workspace() {
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
             </div>
+            {!view && !opening && (
+              <div className="voice-tries" role="group" aria-label="Example investigations">
+                {SPOKEN_TRIES.map((q) => (
+                  <button key={q.label} type="button" disabled={busy || voice.listening} onClick={() => {
+                    if (q.sample) setCapture(DEMO.capture);
+                    setText(q.text);
+                    askRef.current?.focus({ preventScroll: true });
+                  }}>{q.label}</button>
+                ))}
+              </div>
+            )}
             {!view && (
               <details className="ask-more">
                 <summary>Voice options</summary>

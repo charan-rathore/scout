@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppBrand, inDemo } from "./AccountGate";
+import { inDemo } from "./AccountGate";
+import { WorkflowShell } from "./WorkflowShell";
 import { currentWorkspace } from "../lib/accounts";
 import { project } from "../lib/api";
 import { CampaignOutcome } from "./CampaignOutcome";
@@ -24,9 +25,8 @@ export function OfferPage() {
   const share = ready && approved === approvalKey && !inDemo() && !voice.listening;
   const field = (key: Exclude<keyof OfferInput, "samePack">, label: string, type = "text", maxLength = 100) =>
     <label className="offer-field">{label}<input type={type} maxLength={maxLength} value={input[key]} onChange={e => update(key, e.target.value)} /></label>;
-  return <div className="account-screen">
-    <header className="creative-header"><AppBrand /><a className="btn btn-quiet" href="/app">Back to Scout</a></header>
-    <main className="offer-main">
+  return <WorkflowShell page="offer">
+    <div className="offer-main">
       <h1>What arrived at your shop?</h1>
       <p>Make one pickup offer for customers who asked for it. Scout checks the numbers before you share.</p>
       <div className="offer-grid">
@@ -72,6 +72,6 @@ export function OfferPage() {
         </section>
       </div>
       {!inDemo() && <CampaignOutcome key={scope} scope={scope} approved={!!share} now={now} snapshot={ready ? { message: ready.message, price: paise(input.price)!, contribution: ready.contribution, stock: Number(input.stock), expires: ready.until, shareUntil: Math.min(ready.until, ready.checkedUntil ?? ready.until) } : undefined} />}
-    </main>
-  </div>;
+    </div>
+  </WorkflowShell>;
 }

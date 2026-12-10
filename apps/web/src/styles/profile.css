@@ -17,8 +17,8 @@
 }
 .bp-page .creative-intro h1 {
   margin-bottom: 4px;
-  font: 500 clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem) / 1.1 var(--serif) !important;
-  letter-spacing: -0.02em !important;
+  font: 500 var(--workspace-title) / 1.05 var(--serif) !important;
+  letter-spacing: -0.035em !important;
 }
 .bp-page .creative-intro > div > p:last-child {
   font-size: var(--t-md);
@@ -69,7 +69,7 @@
 /* ---- two columns on paper: details (wide), customer voice and the call (narrow) */
 .bp-page .creative-layout {
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: clamp(28px, 5vw, 72px);
+  gap: clamp(24px, 4vw, 52px);
   padding-top: 24px;
   border-top: 1px solid var(--rule);
 }
@@ -88,8 +88,22 @@
 }
 .bp-page .creative-notes {
   align-content: start;
-  gap: 12px;
+  gap: 18px;
 }
+.profile-receipts {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+}
+.profile-receipts > section + section {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.bp-page .profile-receipts figure { margin-inline: 0; }
 .bp-page .creative-fields {
   margin-top: 8px;
 }
@@ -104,9 +118,8 @@
 }
 /* the link keeps a comfortable tap area without making the row taller than the heading, so both columns start on one line */
 .bp-page .bp-section-head .text-link {
-  min-height: 0;
-  margin-block: -10px;
-  padding-block: 10px;
+  min-height: 44px;
+  margin-block: -6px;
   font-size: var(--t-sm);
   font-weight: 600;
 }
@@ -155,12 +168,11 @@
 /* the call: below customer voice, divided by a hairline, no mascot and no card */
 .bp-page .interview {
   gap: 12px;
-  margin: 12px 0 0;
-  padding: 24px 0 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
+  margin: 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--paper-2);
 }
 .bp-page .interview p {
   color: var(--ink-2);

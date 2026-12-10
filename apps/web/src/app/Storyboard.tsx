@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { play } from "../lib/sound";
-import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim, type StoryShot } from "@scout/contracts";
+import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
-import { DownloadStoryboard, ImagesStep, ShotImage, useStoryboardImages } from "./StoryboardImages";
-import { RenderPanel } from "./RenderPanel";
-import { StoryboardPlayer } from "./StoryboardPlayer";
+import { ShareMenu } from "./ShareMenu";
+import { DownloadStoryboard, useStills, useStoryboardImages } from "./StoryboardImages";
+import { dollars, RenderProgress, useReelRender } from "./RenderPanel";
+import { ReelStage, type PathStep } from "./StoryboardPlayer";
 import "../styles/storyboard.css";
 
-const BEAT: Record<StoryShot["beat"], string> = {
-  hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
-};
 type Context = { health: Health; profile: BusinessProfile | null; view: InvestigationView };
 
 function ClaimSource({ claim, view, profile }: { claim: StoryClaim; view: InvestigationView; profile: BusinessProfile | null }) {
@@ -76,6 +74,8 @@ export function StoryboardPage() {
   const research = id ? { id, revision: context?.view.revision.number ?? revision } : undefined;
   const current = board?.revision === research?.revision ? board : null;
   const images = useStoryboardImages(current);
+  const stills = useStills(current, images.status?.ready);
+  const render = useReelRender(current, images.status?.ready);
   const previous = board && !current ? board : null;
   const profile = context?.profile;
   // Opened from "Make this reel" on a saved move (MOVE-02): the reel's first line is the move's hook, so a rewrite keeps `fromMove`.
@@ -121,10 +121,11 @@ export function StoryboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context, profile, runPending, research?.revision, busy]);
 
-  const form = profile && !runPending && (
-    <form className="creative-form" onSubmit={write} key={current?.id}>
+  const languageName = (language: string) => language === "hi-IN" ? "Hindi" : "English";
+  const form = (rewrite: boolean) => profile && !runPending && (
+    <form className="sbx-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
-        Creative idea
+        {rewrite ? "What should the reel say?" : "The idea, in your words"}
         <textarea name="idea" rows={4} maxLength={400} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
@@ -134,120 +135,180 @@ export function StoryboardPage() {
           <option value="hi-IN">Hindi</option>
         </select>
       </label>
-      <button className="btn btn-primary" disabled={busy}>
-        {busy ? "Writing storyboard…" : current ? "Replace storyboard" : "Write storyboard"}
+      <button className={rewrite ? "btn btn-quiet" : "btn btn-primary"} disabled={busy}>
+        {busy ? "Writing the script…" : rewrite ? "Rewrite the script" : "Write the script"}
       </button>
     </form>
   );
 
+  // The path from research to a video. Research is done by the time this page has a view; each later step opens when the one before it is done.
+  // Saved pictures count even if this server can no longer make new ones (`available` is about generating, not about what is saved).
+  const imagesReady = !!images.status && images.missing.length === 0;
+  const job = render.job;
+  const steps: PathStep[] = [
+    { key: "research", label: "Research", state: "done", href: workflowHref("/app", research) },
+    { key: "script", label: "Script", state: current ? "done" : "now" },
+    { key: "images", label: "Pictures", state: imagesReady ? "done" : current && images.status?.available ? "now" : "locked" },
+    { key: "approve", label: "Approve", state: render.approved ? "done" : render.allReady ? "now" : "locked" },
+    { key: "video", label: "Video", state: job?.status === "done" ? "done" : render.approved && render.state?.available ? "now" : "locked" },
+  ];
+
+  /** The one thing to do next, with its one button. Everything else on the page is a link. */
+  function nextStep(): { title: string; body?: ReactNode; action?: ReactNode } | null {
+    if (!current) return null;
+    const total = current.shots.length;
+    // A video that is made, or being made, comes first: sharing and progress need neither picture nor render tools to be set up now.
+    if (job?.status === "done") {
+      if (!render.finished) return { title: "Loading your video…" };
+      const length = job.durationSeconds ? `${job.durationSeconds.toFixed(0)} s, vertical 9:16.` : "Vertical 9:16.";
+      return render.shareUrl ? {
+        title: "Your reel is ready",
+        body: `${length} The share link works for 7 days on WhatsApp, Instagram, X and Telegram.`,
+        action: (
+          <>
+            <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} />
+            <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
+          </>
+        ),
+      } : {
+        title: "Your reel is ready",
+        body: length,
+        action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4">Download video</a>,
+      };
+    }
+    if (job && render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state?.motion)} /> };
+    if (!images.status) return { title: "Checking your pictures…" };
+    if (!imagesReady && !images.status.available) return {
+      title: "Pictures aren’t set up here",
+      body: "This server can’t make stills yet, so the video stays closed. Download the storyboard to shoot it yourself.",
+    };
+    if (!imagesReady) {
+      const { batch, missing } = images;
+      const made = total - missing.length;
+      return {
+        title: "Make a picture for every shot",
+        body: <>{made} of {total} shots have a picture. Scout makes one still per shot from its visual direction, so you can check the reel before it is made.</>,
+        action: (
+          <button className="btn btn-primary" type="button" disabled={batch?.busy} onClick={() => void images.generateMissing()}>
+            {batch?.busy ? `Making shot ${batch.painting ?? ""}…` : made ? `Make the other ${missing.length}` : `Make ${total} pictures`}
+          </button>
+        ),
+      };
+    }
+    if (!render.state) return { title: "Checking the video…" };
+    if (!render.approved) return {
+      title: "Approve the storyboard",
+      body: "Every shot has a picture. Play it through once; the video is made from exactly what you see here.",
+      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.approve}>{render.busy ? "Approving…" : "Approve storyboard"}</button>,
+    };
+    if (!render.state.available) return { title: "Approved", body: "Video rendering isn’t set up on this server yet." };
+    if (!job) return {
+      title: "Make the video",
+      body: render.state.motion
+        ? `Each shot is animated by AI into a short clip, then joined with your voice-over and captions. It takes a few minutes and costs about ${dollars(render.state.motion.estimateMicroUsd)}.`
+        : "Each picture holds while the voice-over plays, with captions. It takes about a minute.",
+      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Make the video"}</button>,
+    };
+    return {
+      title: "The video didn’t finish",
+      body: <span className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</span>,
+      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Try again"}</button>,
+    };
+  }
+  const next = nextStep();
+  const nextError = render.error || images.batch?.error;
+
+  const accountType = currentAccountType();
+  const empty: ReactNode = !profile ? (
+    <div className="sbx-ask">
+      <h2>{accountType && accountType !== "business" ? "Which brand is this reel for?" : "First, tell Scout about your business"}</h2>
+      <p>{accountType && accountType !== "business"
+        ? "Paste its website or Google Maps link and Scout will learn it."
+        : "Scout writes the reel in your shop’s own voice, from your reviews and what you sell."}</p>
+      <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>{accountType && accountType !== "business" ? "Choose the brand" : "Build business profile"}</a>
+    </div>
+  ) : runPending ? (
+    <div className="sbx-ask">
+      <h2>Research is still running</h2>
+      <p>Scout writes the script from what the research finds. <a className="text-link" href={workflowHref("/app", research)}>Return to research</a></p>
+    </div>
+  ) : (
+    <div className="sbx-ask">
+      <h2>{busy ? "Writing your script…" : "What should this reel say?"}</h2>
+      <p>Scout writes four to six shots for {profile.name} from your research, and checks every claim against a receipt.</p>
+      {form(false)}
+    </div>
+  );
+
+  const title = current?.title.replace(/^Replay sample\s*·\s*/, "");
+  const tag = replay ? (context?.health.creativeReplay ? "Replay sample" : "Replay research") : undefined;
+
   return (
     <WorkflowShell page="storyboard" research={research}>
-      <div className="sb-page">
-      <div className="creative-intro">
-        <div>
-          {/* the replay note below already says it is a sample, so the title does not repeat it */}
-          <h1>{current?.title.replace(/^Replay sample\s*·\s*/, "") ?? "Storyboard"}</h1>
-          {context && <p>{context.view.investigation.title} · Revision {context.view.revision.number}</p>}
-        </div>
-        {current && <span className="creative-tag num">{current.shots.length} shots · {seconds} s</span>}
-      </div>
-      {replay && <p className="creative-replay">{context.health.creativeReplay ?
-        "Replay sample · Scripted storyboard and replay sources." : "Replay research · The evidence comes from a saved dataset."}</p>}
-      {!!error && <p className="creative-error" role="alert">{error}</p>}
-      {id && !context && !error && <p role="status">Loading your storyboard…</p>}
-      {!id && <a className="btn btn-primary" href="/app">Choose an investigation</a>}
-
-      {context && (
-        <div className={`creative-layout creative-story-layout${current ? " sb-has-board" : ""}`}>
-          <section className="creative-notes creative-brief" aria-labelledby="creative-idea">
-            <h2 id="creative-idea">Creative brief</h2>
-            {profile && <p>{profile.name}</p>}
-            {!profile && (
-              <>
-                {currentAccountType() && currentAccountType() !== "business" ? (
-                  <>
-                    <p>Which brand is this storyboard for? Paste its website or Google Maps link and Scout will learn it.</p>
-                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Choose the brand</a>
-                  </>
-                ) : (
-                  <>
-                    <p>Set up a business profile to write a storyboard.</p>
-                    <a className="btn btn-primary" href={workflowHref("/app/profile", research)}>Build business profile</a>
-                  </>
-                )}
-              </>
+      <div className="sbx">
+        <header className="sbx-head">
+          <div className="sbx-title">
+            {/* the replay tag on the reel's window already says it is a sample, so the title does not repeat it */}
+            <h1>{title ?? "Your reel"}<span>{current ? `${current.shots.length} shots · ${seconds} s · ${languageName(current.language)}` : "from what Scout found."}</span></h1>
+            {context && (
+              <p className="sbx-meta">
+                From <a href={workflowHref("/app", research)}>{context.view.investigation.title}</a>
+                <span aria-hidden="true"> · </span>Revision {context.view.revision.number}
+                {current && <><span aria-hidden="true"> · </span><DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} /></>}
+              </p>
             )}
-            {profile && runPending && (
-              <p>Research is still running. <a href={workflowHref("/app", research)}>Return to research</a>.</p>
-            )}
-            {current && form ? <details className="creative-brief-edit" key={current.id}><summary>Edit creative brief</summary>{form}</details> : form}
-            {current && <>
-              <h2 className="sb-path-title" id="sb-path-title">Make the video</h2>
-              <ol className="sb-steps" aria-labelledby="sb-path-title">
-                <ImagesStep board={current} images={images} />
-                <RenderPanel key={`render:${current.id}`} board={current} ready={images.status?.ready} />
-              </ol>
-              <DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />
-            </>}
-            {previous && <a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open saved storyboard for revision {previous.revision}</a>}
-          </section>
+            {replay && <p className="sr-only">{context?.health.creativeReplay ? "Replay sample: a scripted storyboard and replay sources." : "Replay research: the evidence comes from a saved dataset."}</p>}
+          </div>
+          {next && (
+            <div className="sbx-next" aria-live="polite">
+              <h2>{next.title}</h2>
+              {next.body && <div className="sbx-next-body">{next.body}</div>}
+              {next.action && <div className="sbx-next-action">{next.action}</div>}
+              {nextError && <p className="creative-error" role="alert">{nextError}</p>}
+            </div>
+          )}
+        </header>
 
-          <section aria-label="Shot sequence">
+        {!!error && <p className="creative-error" role="alert">{error}</p>}
+        {id && !context && !error && <p className="sbx-loading" role="status">Loading your storyboard…</p>}
+        {!id && (
+          <div className="sbx-ask">
+            <h2>Start from research</h2>
+            <p>A reel is written from what Scout found, so open an investigation first.</p>
+            <a className="btn btn-primary" href="/app">Choose an investigation</a>
+          </div>
+        )}
+        {previous && <p className="sbx-meta"><a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open the storyboard saved for revision {previous.revision}</a></p>}
+
+        {context && (
+          <>
             <p className="sr-only" role="status">{busy ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
-            {current ? (
-              <>
-                <details className="creative-grounding">
-                  <summary>{current.grounding.verified} {current.grounding.verified === 1 ? "claim" : "claims"} verified · {current.grounding.dropped} dropped</summary>
-                  {current.shots.some(({ claims }) => claims.length > 0) ? (
-                    <ol>
-                      {current.shots.filter(({ claims }) => claims.length > 0).map((shot) => (
-                        <li key={shot.n}>
-                          <a href={`#shot-${shot.n}-sources`} onClick={() => {
-                            const details = document.getElementById(`shot-${shot.n}-sources`);
-                            if (details instanceof HTMLDetailsElement) details.open = true;
-                          }}>Shot {shot.n} · {shot.claims.length} {shot.claims.length === 1 ? "source" : "sources"}</a>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : <p>No source-backed claims in this storyboard.</p>}
-                </details>
-                <StoryboardPlayer key={`player:${current.id}`} board={current} ready={images.status?.ready}
-                  onSelect={(n) => document.getElementById(`shot-${n}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} />
-                <ol className="creative-shots">
-                  {[...current.shots].sort((a, b) => a.n - b.n).map((shot) => (
-                    <li key={shot.n} id={`shot-${shot.n}`} className="creative-shot">
-                      <header><h2>Shot {shot.n} <span>{BEAT[shot.beat]}</span></h2><span className="num">{shot.seconds} s</span></header>
-                      <div className="creative-shot-copy">
-                        <div className="creative-frame">
-                          <h3>Visual direction</h3>
-                          <p>{shot.visual}</p>
-                          {shot.onScreenText && <p className="creative-overlay">{shot.onScreenText}</p>}
-                        </div>
-                        <dl>
-                          <dt>Voice-over</dt>
-                          <dd>{shot.voiceover}</dd>
-                          {shot.onScreenText && <><dt>On-screen text</dt><dd>{shot.onScreenText}</dd></>}
-                        </dl>
-                      </div>
-                      <ShotImage key={`${current.id}:${shot.n}`} board={current} shot={shot}
-                        available={images.status?.available ?? false} ready={images.status?.ready.includes(shot.n) ?? false} onReady={images.markReady}
-                        batchBusy={images.batch?.busy} />
-                      {shot.claims.length > 0 && (
-                        <details className="creative-claims" id={`shot-${shot.n}-sources`}>
-                          <summary>Claim sources for shot {shot.n}</summary>
-                          <ul>{shot.claims.map((claim, i) => (
-                            <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current.profileId ? profile : null} />
-                          ))}</ul>
-                        </details>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : <div className="creative-empty"><h2>Shots appear here</h2><p>The storyboard includes visual direction, voice-over, on-screen copy and sources for verified claims.</p></div>}
-          </section>
-        </div>
-      )}
+            <ReelStage
+              board={current}
+              label={`scout · reel · ${profile?.name ?? context.view.investigation.title}`}
+              tag={tag}
+              stills={stills}
+              images={images}
+              video={render.finished}
+              steps={steps}
+              writing={busy}
+              empty={empty}
+              claims={(shot) => shot.claims.map((claim, i) => (
+                <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current?.profileId ? profile ?? null : null} />
+              ))}
+            />
+            {current && profile && !runPending && (
+              <details className="sbx-brief" key={current.id}>
+                <summary>
+                  <span className="sbx-brief-k">Creative brief</span>
+                  <span className="sbx-brief-v">{current.idea ? `“${current.idea}”` : profile.name} · {languageName(current.language)}</span>
+                  <span className="text-link" aria-hidden="true">Edit</span>
+                </summary>
+                {form(true)}
+              </details>
+            )}
+          </>
+        )}
       </div>
     </WorkflowShell>
   );

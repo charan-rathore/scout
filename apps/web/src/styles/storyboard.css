@@ -1,302 +1,781 @@
-/* Storyboard (/app/storyboard): the shots lead, and the brief and the video controls sit beside them. Flat on paper, with hairlines
-   instead of cards, no shadows and no entrance animation; the direction for a shot is plain text, not a coloured block. Scoped under
-   .sb-page so the other workflow pages keep their look. What it undoes lives in workflow.css and feel.css, which use !important;
-   so does this. */
+/* Storyboard (/app/storyboard): the peak of the product, so it borrows the landing page's hero demo instead of inventing a third look.
+   A Paper & Ink title with the one next action beside it, then the reel on The Set: a rani panel holding a paper window, a phone that
+   plays the shots beside the script it plays, and the landing demo's numbered step bar along the bottom (Research to Video). */
 
-.creative-workspace:has(.sb-page) {
+.creative-workspace:has(.sbx) {
   background: var(--paper);
 }
-.creative-main:has(.sb-page) {
-  padding-top: clamp(20px, 3vw, 40px);
+.creative-main:has(.sbx) {
+  padding-top: clamp(20px, 3.5vw, 44px);
+}
+.sbx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 32px);
 }
 
-/* ---- the title: a title, not a poster */
-.sb-page .creative-intro {
-  align-items: center;
-  margin-bottom: 0;
-  padding-bottom: 20px;
+/* ---- title and the one next action */
+.sbx-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 48px;
+  align-items: end;
 }
-.sb-page .creative-intro h1 {
-  margin-bottom: 4px;
-  font: 500 clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem) / 1.1 var(--serif) !important;
-  letter-spacing: -0.02em !important;
+@media (min-width: 900px) {
+  .sbx-head:has(.sbx-next) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  }
 }
-.sb-page .creative-intro > div > p:last-child {
-  font-size: var(--t-md);
-  color: var(--ink-2);
+.sbx-title {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
-.sb-page .creative-tag {
-  padding: 3px 10px;
-  font-size: var(--t-xs);
+.sbx h1 {
+  margin: 0;
+  font: 500 var(--workspace-title) / 1.02 var(--serif);
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
-.sb-page .creative-intro h1,
-.sb-page .creative-intro > *,
-.sb-page .creative-layout > *,
-.sb-page .creative-shot,
-.sb-page .creative-empty,
-.sb-page .creative-tag,
-.sb-page .creative-error {
-  animation: none;
-}
-
-/* ---- notes: one quiet line, not a pill */
-.sb-page .creative-replay {
+/* the second line of a headline: the same face, muted (display size only) */
+.sbx h1 span {
   display: block;
-  width: auto;
-  margin: 0 0 16px;
-  padding: 0 !important;
-  border-radius: var(--r-card) !important;
-  background: none;
-  box-shadow: none;
+  color: color-mix(in srgb, var(--ink) 56%, var(--paper));
+}
+.sbx-meta {
+  margin: 0;
   font-size: var(--t-sm);
   color: var(--ink-2);
 }
-.sb-page .creative-replay::before {
-  content: none;
+.sbx-meta a,
+.sbx-meta .text-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  text-underline-offset: 3px;
 }
-.sb-page .creative-error {
-  border-radius: var(--r-control);
-  box-shadow: none;
-  margin-bottom: 16px;
+.sbx-meta .text-link {
+  min-height: 0;
+  font-weight: 500;
+}
+.sbx-meta .text-link:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.sbx-loading {
+  color: var(--ink-2);
 }
 
-/* ---- two columns: the shots (wide) and the brief and video controls (narrow) */
-.sb-page .creative-layout {
-  gap: clamp(28px, 5vw, 72px);
-  padding-top: 24px;
-  border-top: 1px solid var(--rule);
+.sbx-next {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
-.sb-page .creative-layout > section,
-.sb-page .creative-notes {
-  padding: 0 !important;
-  border: 0;
-  border-radius: var(--r-card) !important;
-  background: none !important;
-  box-shadow: none !important;
+.sbx .sbx-next h2 {
+  margin: 0;
+  font: 500 var(--t-xl) / 1.15 var(--serif);
+  letter-spacing: -0.015em;
 }
-.sb-page .creative-layout h2,
-.sb-page .creative-notes h2 {
-  font: 500 var(--t-xl) / 1.2 var(--serif) !important;
+.sbx-next-body {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sbx-next-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 4px;
+}
+.sbx-next-action .text-link {
+  font-size: var(--t-sm);
+}
+.sbx-progress {
+  display: grid;
+  gap: 8px;
+}
+.sbx-progress p {
+  margin: 0;
+}
+.sbx-progress progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--haldi);
+}
+
+/* ---- The Set: the rani panel the reel sits on, as on the landing page */
+.sbx-set {
+  display: grid;
+  gap: 12px;
+  padding: clamp(10px, 3.5vw, 48px);
+  border-radius: var(--r-surface);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
+}
+.sbx-hint {
+  margin: 0;
+  justify-self: center;
+  max-width: 70ch;
+  text-align: center;
+  font-size: var(--t-xs);
+  color: var(--cream);
+}
+.sbx-window {
+  width: min(100%, 1000px);
+  margin-inline: auto;
+  border-radius: var(--r-control);
+  background: var(--white);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 50px 100px -50px color-mix(in srgb, var(--stage-shade) 55%, transparent), 0 30px 60px -40px color-mix(in srgb, var(--ink) 35%, transparent);
+  overflow: hidden;
+}
+.sbx-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(var(--paper), var(--paper-2));
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.sbx-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
   letter-spacing: -0.01em;
 }
-.sb-page .creative-notes {
-  align-content: start;
-  gap: 12px;
+.sbx-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--r-control);
+  background: var(--haldi-soft);
+  color: var(--ink);
+  font-weight: 600;
 }
-/* with a storyboard, the shots come first; the controls follow (beside them on a wide screen, after them on a phone) */
-.sb-page .sb-has-board {
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-}
-.sb-page .sb-has-board > .creative-brief {
-  order: 2;
-}
-@media (min-width: 741px) {
-  .sb-page .sb-has-board > .creative-brief {
-    position: sticky;
-    top: 96px;
-  }
-}
-/* before one is written the form is all there is to do, so it takes the page and the empty note follows it */
-.sb-page .creative-layout:not(.sb-has-board) {
-  grid-template-columns: minmax(0, 560px);
-  gap: 24px;
+.sbx-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 3vw, 36px);
+  padding: clamp(14px, 2.6vw, 28px);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 18px 18px, var(--paper);
 }
 
-/* the path to a video: Images, Approve, Video, always all three on the map. Only the step to do now has a button; the others say
-   what they wait for. */
-.sb-page .sb-path-title {
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
-}
-.sb-page .sb-steps {
+/* ---- the phone: plays the shots, then the finished video */
+.sbx-phone-col {
+  position: sticky;
+  top: 96px;
   display: grid;
-  gap: 0;
+  gap: 12px;
+  justify-items: center;
+}
+.sbx-phone {
+  position: relative;
+  width: clamp(200px, 21vw, 264px);
+  aspect-ratio: 9 / 16;
+  border-radius: var(--r-surface);
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--haldi) 16%, transparent), transparent 62%), var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0 0 5px var(--ink), var(--shadow-lift);
+  overflow: hidden;
+  isolation: isolate;
+}
+.sbx-phone img,
+.sbx-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--black);
+}
+/* a scrim so the captions read over any picture */
+.sbx-phone:has(img)::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--black) 70%, transparent));
+  pointer-events: none;
+}
+.sbx-segs {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.sb-page .sb-step {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule);
+.sbx-segs li {
+  height: 3px;
+  border-radius: var(--r-tiny);
+  background: color-mix(in srgb, var(--cream) 28%, transparent);
+  overflow: hidden;
 }
-.sb-page .sb-step:first-child {
-  border-top: 0;
-  padding-top: 4px;
+.sbx-segs i {
+  display: block;
+  height: 100%;
+  background: var(--haldi);
+  transform-origin: left;
 }
-.sb-page .sb-step h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 600 var(--t-md) / 1.2 var(--sans);
-  color: var(--ink);
-}
-.sb-page .sb-step p {
+.sbx-direction {
+  position: absolute;
+  top: 40px;
+  left: 16px;
+  right: 16px;
   margin: 0;
-  padding-inline-start: 28px;
-  font-size: var(--t-sm);
-  color: var(--ink-2);
+  font: 400 var(--t-md) / 1.4 var(--serif);
+  color: color-mix(in srgb, var(--cream) 86%, transparent);
 }
-.sb-page .sb-step .btn,
-.sb-page .sb-step .creative-actions {
-  margin-inline-start: 28px;
+.sbx-direction span {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 var(--t-xs) / 1.2 var(--mono);
+  color: var(--haldi);
 }
-.sb-page .sb-step .render-video {
-  width: calc(100% - 28px);
-  margin-inline-start: 28px;
+.sbx-overlay {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  right: 16px;
+  bottom: 76px;
+  margin: 0;
+  font: 500 var(--t-xl) / 1.08 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--cream);
+  text-wrap: balance;
 }
-.sb-page .sb-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  font-size: var(--t-sm);
-  line-height: 1;
-  color: var(--ink-2);
+.sbx-caption {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  right: 12px;
+  bottom: 14px;
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: var(--r-tiny);
+  background: color-mix(in srgb, var(--black) 55%, transparent);
+  font-size: var(--t-xs);
+  line-height: 1.35;
+  color: var(--cream);
 }
-.sb-page .sb-step.is-done .sb-mark {
-  color: var(--forest);
-  font-weight: 700;
+.sbx-ghost-screen {
+  position: absolute;
+  inset: auto 16px 50%;
+  margin: 0;
+  text-align: center;
+  font: 500 var(--t-xs) / 1.4 var(--mono);
+  color: color-mix(in srgb, var(--cream) 70%, transparent);
 }
-.sb-page .sb-mark i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ink);
-}
-.sb-page .sb-step.is-locked h3 {
-  color: var(--ink-2);
-  font-weight: 500;
-}
-.sb-page .sb-download {
-  margin-top: 4px;
-}
-.sb-page .sb-download .text-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-.sb-page .sb-download .text-link:disabled {
-  cursor: not-allowed;
-  color: var(--ink-2);
-}
-
-/* ---- the preview: the shots' own frame and script notes, on the page itself rather than in a box */
-.sb-page .sb-player {
-  padding: 0 0 20px;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-/* with no still yet, the frame is paper with the direction in ink, never a solid colour block */
-.sb-page .sb-stage:not(:has(img)) {
-  background: var(--paper-2);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.sb-page .sb-notes h3 {
-  margin-bottom: 8px;
-  font: 600 var(--t-sm) / 1.2 var(--sans);
-}
-.sb-page .sb-note {
-  color: var(--ink-2);
-}
-.sb-page .sb-passed {
-  border: 0;
-  font-size: var(--t-sm);
-}
-.sb-page .sb-passed summary {
-  min-height: 44px;
+.sbx-transport {
   display: flex;
   align-items: center;
-  color: var(--ink-2);
-  cursor: pointer;
+  gap: 12px;
 }
-.sb-page .sb-passed .sb-checks {
-  padding-bottom: 8px;
+.sbx-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--ink);
+  color: var(--cream);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  transition: transform var(--fast) var(--out);
+}
+.sbx-play:active {
+  transform: scale(0.97);
+}
+.sbx-play:focus-visible {
+  outline: 2px solid var(--haldi);
+  outline-offset: 3px;
+}
+.sbx-clock {
+  font: 500 var(--t-sm) / 1 var(--mono);
+  color: var(--ink-2);
 }
 
-/* ---- the shots: a numbered run separated by hairlines */
-.sb-page .creative-shots {
-  gap: 0;
+/* ---- the script beside it: a timecode and the line, like the reel card on the landing page */
+.sbx-script {
+  min-width: 0;
 }
-.sb-page .creative-shot {
-  padding: 24px 0;
+.sbx-shots {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sbx-shot {
+  border-radius: var(--r-control);
+  transition: background-color var(--fast) var(--out);
+}
+.sbx-shot.is-on {
+  background: var(--white);
+  box-shadow: inset 3px 0 0 var(--haldi), 0 0 0 1px var(--rule);
+}
+.sbx-jump {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px 14px;
+  width: 100%;
+  padding: 12px 14px;
   border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  translate: none;
-}
-.sb-page .creative-shot:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.sb-page .creative-shot header {
-  padding-bottom: 10px;
-}
-.sb-page .creative-shot h2 {
-  font: 500 var(--t-xl) / 1.2 var(--serif) !important;
-}
-/* the direction is plain text with a hairline, and the on-screen line sits under it in the serif */
-.sb-page .creative-frame {
-  padding: 0 0 0 14px;
-  border-inline-start: 2px solid var(--rule);
-  border-radius: 0;
+  border-radius: var(--r-control);
   background: none;
   color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
 }
-.sb-page .creative-frame h3 {
+.sbx-shot:not(.is-on) .sbx-jump:hover {
+  background: var(--paper-2);
+}
+.sbx-jump:focus-visible {
+  outline: 2px solid var(--haldi);
+  outline-offset: -2px;
+}
+.sbx-tc {
+  grid-row: 1;
+  align-self: baseline;
+  font: 500 var(--t-xs) / 1.6 var(--mono);
   color: var(--ink-2);
 }
-.sb-page .creative-frame .creative-overlay {
-  border-top: 1px solid var(--rule);
+.sbx-beat {
+  grid-row: 2;
+  grid-column: 1;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.sbx-vo {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font: 400 var(--t-lg) / 1.3 var(--serif);
   color: var(--ink);
 }
-
-/* claims: quiet disclosure lines, not tinted boxes */
-.sb-page .creative-grounding {
-  margin-bottom: 8px;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  border-radius: 0;
-  background: none;
+.sbx-shot.is-on .sbx-tc {
+  color: var(--ink);
 }
-.sb-page .creative-grounding summary {
-  padding-inline: 0;
+.sbx-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--haldi);
+  transform-origin: left;
+}
+.sbx-shot-more {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 0 14px 12px calc(14px + 88px + 14px);
+}
+.sbx-visual {
+  margin: 0;
+  max-width: 60ch;
+  font-size: var(--t-sm);
   color: var(--ink-2);
 }
-.sb-page .creative-claims {
-  border: 0;
-  border-radius: 0;
+.sbx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.sb-page .creative-claims summary {
-  padding-inline: 0;
+.sbx-chips:empty {
+  display: none;
 }
-.sb-page .creative-claims li {
-  padding-inline: 0;
+.sbx-chip {
+  padding: 3px 9px;
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  font-size: var(--t-xs);
+  color: var(--ink);
 }
-.sb-page .creative-empty {
-  padding: 0;
-  border: 0;
-  background: none;
+.sbx-chip b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sbx-chip.is-warn {
+  background: var(--haldi-soft);
   box-shadow: none;
+}
+.sbx-chip.is-warn::before {
+  content: "! ";
+  font-weight: 700;
+  color: var(--ochre);
+}
+/* receipts: the landing page's "Kept" chip, opening onto the quote it stands on */
+.sbx-receipts {
+  width: 100%;
+}
+.creative-workspace .sbx-receipts summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: var(--r-chip);
+  background: var(--forest-soft);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--forest);
+  list-style: none;
+}
+.sbx-receipts summary::-webkit-details-marker {
+  display: none;
+}
+.sbx-receipts ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sbx-receipts li {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 12px 14px;
   border-radius: var(--r-control);
+  background: var(--paper-2);
+  font-size: var(--t-sm);
+}
+.sbx-receipts figure {
+  margin: 0;
+}
+.sbx-receipts blockquote {
+  margin: 0;
+  font: 400 var(--t-md) / 1.4 var(--serif);
+}
+.sbx-receipts figcaption {
+  font: 400 var(--t-xs) / 1.4 var(--mono);
+  color: var(--ink-2);
+}
+.sbx-receipts a {
+  font-size: var(--t-xs);
+  color: var(--ink);
+}
+.sbx button.sbx-redo {
+  min-height: 32px;
+  font-size: var(--t-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@media (max-width: 740px) {
-  .sb-page .creative-layout,
-  .sb-page .sb-has-board {
+/* ---- before the script exists: the brief sits where the shots will land, over the beats they will follow */
+.sbx-empty {
+  display: grid;
+  gap: 20px;
+}
+.sbx-ask {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 560px;
+}
+.sbx .sbx-ask h2 {
+  margin: 0;
+  font: 500 var(--t-2xl) / 1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.sbx-ask p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.sbx-form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 6px;
+}
+.sbx-form .btn {
+  justify-self: start;
+}
+.sbx-ghost {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px dashed var(--rule);
+}
+.sbx-ghost li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 14px;
+  padding: 11px 14px;
+  border-bottom: 1px dashed var(--rule);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sbx-ghost .num {
+  font: 500 var(--t-xs) / 1.6 var(--mono);
+}
+/* While the script is written (a few seconds, once per reel): each beat lights in turn. Longer than a click response because it is a
+   wait, not a reaction; reduced motion keeps the rows still and the heading says what is happening. */
+.sbx-ghost.is-writing li {
+  animation: sbx-beat 1.6s var(--out) infinite;
+}
+.sbx-ghost.is-writing li:nth-child(2) { animation-delay: 0.4s; }
+.sbx-ghost.is-writing li:nth-child(3) { animation-delay: 0.8s; }
+.sbx-ghost.is-writing li:nth-child(4) { animation-delay: 1.2s; }
+@keyframes sbx-beat {
+  0%, 100% { background: transparent; }
+  25% { background: var(--haldi-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sbx-ghost.is-writing li { animation: none; }
+}
+
+/* ---- the ledger under the script: revision, checked claims, and the notes worth fixing */
+.sbx-foot {
+  display: grid;
+  gap: 10px;
+  padding: 12px clamp(14px, 2.6vw, 28px);
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+.sbx-ledger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  font: 400 var(--t-xs) / 1.4 var(--mono);
+  color: var(--ink-2);
+}
+.sbx-rev {
+  padding: 2px 8px;
+  border-radius: var(--r-tiny);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+}
+.sbx-notes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sbx-notes li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--t-sm);
+}
+.sbx-notes li > span:first-child {
+  font-weight: 700;
+  color: var(--ochre);
+}
+.sbx-notes button.text-link {
+  min-height: 32px;
+  font-size: var(--t-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.sbx-passed {
+  font-size: var(--t-xs);
+}
+.creative-workspace .sbx-passed summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.sbx-passed ul {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+.sbx-passed li span {
+  color: var(--forest);
+}
+
+/* ---- the path, as the landing demo's step bar: numbered, haldi when done, ink for the one to do now */
+.sbx-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  background: var(--white);
+}
+.sbx-steps li {
+  position: relative;
+  min-width: 0;
+}
+.sbx-steps li + li {
+  box-shadow: inset 1px 0 0 var(--rule);
+}
+.sbx-steps :is(a, span:not(.sbx-num, .sr-only)) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.sbx-steps a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.sbx-steps a:focus-visible {
+  outline: 2px solid var(--haldi);
+  outline-offset: -2px;
+}
+.sbx-steps .is-now > :is(a, span) {
+  color: var(--ink);
+}
+.sbx-steps .is-now::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--rani);
+}
+.sbx-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-control);
+  background: var(--paper-2);
+  font: 600 var(--t-xs) / 1 var(--sans);
+  color: var(--ink-2);
+}
+.is-done .sbx-num {
+  background: var(--haldi);
+  color: var(--ink);
+}
+.is-now .sbx-num {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---- the brief, folded under the reel once the script exists */
+.sbx-brief {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.creative-workspace .sbx-brief summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 18px;
+  font-weight: 400;
+  list-style: none;
+}
+.sbx-brief summary::-webkit-details-marker {
+  display: none;
+}
+.sbx-brief-k {
+  flex: none;
+  font-weight: 600;
+}
+.sbx-brief-v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.sbx-brief summary .text-link {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sbx-brief[open] summary .text-link {
+  visibility: hidden;
+}
+.sbx-brief .sbx-form {
+  max-width: 640px;
+  margin: 0;
+  padding: 0 18px 18px;
+}
+
+/* ---- phones: the action first, then the reel; the script under the phone, the step bar as five short columns */
+@media (max-width: 760px) {
+  .sbx-set {
+    padding: 8px 8px 12px;
+  }
+  .sbx-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .sbx .sbx-ask h2 {
+    font: 500 var(--t-xl) / 1.15 var(--serif);
+  }
+  .sbx-form textarea {
+    min-height: 0;
+    height: 5.5em;
+  }
+  .sbx-phone-col {
+    position: static;
+  }
+  .sbx-phone {
+    width: min(64vw, 236px);
+  }
+  /* before there is a script the phone has nothing to show, so the brief comes up to the first screen */
+  .sbx-body.is-empty .sbx-phone-col {
+    display: none;
+  }
+  .sbx-jump,
+  .sbx-ghost li {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 2px 10px;
+    padding-inline: 10px;
+  }
+  .sbx-vo {
+    font-size: var(--t-md);
+  }
+  .sbx-shot-more {
+    padding: 0 10px 12px;
+  }
+  .sbx-steps :is(a, span:not(.sbx-num, .sr-only)) {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 2px;
+    font-size: var(--t-xs);
+    text-align: center;
+  }
+  .sbx-notes li {
+    grid-template-columns: 14px minmax(0, 1fr);
+  }
+  .sbx-notes button.text-link {
+    grid-column: 2;
+    justify-self: start;
   }
 }

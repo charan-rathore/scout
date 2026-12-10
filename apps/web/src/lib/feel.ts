@@ -21,7 +21,7 @@ export function chirp(scope?: Element | null) {
   }
 }
 
-const PRESSABLE = "button, a.btn, a[href].chip, [role='tab'], .rail-nav a, .creative-header nav a, .account-path, summary";
+const PRESSABLE = "button, a.btn, a[href].chip, [role='tab'], .workspace-nav a, .account-path, summary";
 
 let installed = false;
 /** Call once at startup. Sets `--spring` for CSS and, in the app, ticks softly under every press. */

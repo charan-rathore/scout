@@ -90,15 +90,15 @@ export function VoiceWelcome({ controls, onCreate }: {
     finally { pending.current = false; setBusy(false); }
   }
   return <div className="account-screen voice-welcome">
-    <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home"><Bird size={32} /></a>{controls}</header>
+    <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home"><Bird size={28} />Scout</a>{controls}</header>
     <main className="welcome-main" aria-labelledby="welcome-title">
       <div className="welcome-stage">
+      <h1 id="welcome-title">{p[step]}</h1>
       <div className="welcome-lang" role="group" aria-label="Conversation language">
         {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} className="btn btn-quiet" aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
       </div>
-      <Bird size={148} tile={false} look={busy ? "scan" : voice.listening ? "left" : talking ? "right" : undefined} title="Scout" />
-      <p className="welcome-status" role="status">{busy ? step === "confirm" ? "Setting up your workspace…" : "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : "Scout"}</p>
-      <h1 id="welcome-title">{p[step]}</h1>
+      <Bird size={112} tile={false} look={busy ? "scan" : voice.listening ? "left" : talking ? "right" : undefined} title="Scout" />
+      <p className="welcome-status" role="status">{busy ? step === "confirm" ? "Setting up your workspace…" : "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : ""}</p>
       {step === "confirm" && report ? <div className="welcome-match">
         <strong>{report.shop.title}</strong><p>{report.shop.address ?? "Check the listing before continuing."}</p>
         <a href={report.shop.mapsUrl} target="_blank" rel="noreferrer">Check Google Maps</a>
@@ -111,7 +111,7 @@ export function VoiceWelcome({ controls, onCreate }: {
           {voice.listening ? "Stop listening" : voice.supported ? p.mic : "Type or use Wispr Flow"}
         </button>
         <p className="welcome-hint">{voice.supported ? "Tap or press Enter to speak. Scout searches after a final transcript; confirm the match." : "Use your keyboard or Wispr Flow’s dictation shortcut."}</p>
-        <button className="btn btn-quiet" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
+        <button className="text-link welcome-hear" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
       </>}
       {(error || voice.error) && <p className="creative-error" role="alert">{error || voice.error}</p>}
       <a className="welcome-manual" href={"/app/account" + location.search}>Other business, agency or manual setup</a>
