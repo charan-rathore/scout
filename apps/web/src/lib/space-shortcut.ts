@@ -72,3 +72,27 @@ export function createSpaceHold(o: { holdMs?: number; onHoldStart: () => void; o
     },
   };
 }
+
+/**
+ * Wire hold-Space-to-talk to the window for as long as the calling component is mounted. The handlers are read
+ * through a ref, so callers pass fresh closures on every render without re-binding the keys.
+ */
+export function bindSpaceHold(handlers: { current: { onHoldStart: () => void; onHoldEnd: () => void; onTap: (now: number) => void } }) {
+  const space = createSpaceHold({
+    onHoldStart: () => handlers.current.onHoldStart(),
+    onHoldEnd: () => handlers.current.onHoldEnd(),
+    onTap: (now) => handlers.current.onTap(now),
+  });
+  const blocked = () => document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
+  const down = (e: KeyboardEvent) => { space.down(e, performance.now(), blocked()); };
+  const up = (e: KeyboardEvent) => { space.up(e, performance.now()); };
+  const lost = () => space.cancel();
+  window.addEventListener("keydown", down);
+  window.addEventListener("keyup", up);
+  window.addEventListener("blur", lost);
+  return () => {
+    window.removeEventListener("keydown", down);
+    window.removeEventListener("keyup", up);
+    window.removeEventListener("blur", lost);
+  };
+}

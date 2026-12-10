@@ -73,11 +73,13 @@ export function setupDestination() {
 }
 
 /**
- * Research and the other workspace pages wait until the profile is confirmed.
+ * The other workspace pages wait until the profile is confirmed. The research home ("/app") never waits: it is where
+ * Scout greets the owner and they can talk to it straight after signing in (owner decision, 10 Dec 2026).
  * Business calls stay open once a profile exists, including a draft and after onboarding, so the owner can switch to them.
  */
 export function blocksUntilProfileConfirmed(path: string, profile: { confirmed: boolean } | null): boolean {
   const page = path.replace(/\/$/, "") || "/";
+  if (page === "/app") return false;
   if (page === "/app/outreach" && profile) return false;
   return !profile?.confirmed;
 }

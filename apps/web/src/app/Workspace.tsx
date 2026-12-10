@@ -3,11 +3,9 @@ import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
-import { createSpaceHold, type SpaceMode } from "../lib/space-shortcut";
-import { VoiceHalo } from "./VoiceHalo";
-
-/** The voice button: Scout in the middle, the voice ring around it. */
-const HALO_SIZE = 208;
+import { bindSpaceHold, type SpaceMode } from "../lib/space-shortcut";
+import { ScoutMic } from "./ScoutMic";
+import { WeeklyMove as ShopLookup } from "../landing/WeeklyMove";
 
 import {
   TASK_LABEL,
@@ -34,7 +32,6 @@ import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { readResearchLocation, rememberResearch, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { WorkspaceNav } from "./WorkspaceNav";
-import { Bird } from "../landing/Bird";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -574,36 +571,20 @@ export function Workspace() {
   spaceModeRef.current = spaceMode;
   // A quick press still toggles the mic (one press, or two in "double" mode); holding Space is push-to-talk.
   const lastTap = useRef<number | undefined>(undefined);
-  const spaceActions = useRef({ startHeld, finishHeld });
-  spaceActions.current = { startHeld, finishHeld };
-  const tapRef = useRef<(now: number) => void>(() => undefined);
-  tapRef.current = (now: number) => {
-    if (spaceModeRef.current === "double" && (lastTap.current === undefined || now - lastTap.current > 350)) {
-      lastTap.current = now;
-      return;
-    }
-    lastTap.current = undefined;
-    if (micOk && !busy && !(useServer && recorder.transcribing)) toggleMic();
+  const spaceHandlers = useRef({ onHoldStart: startHeld, onHoldEnd: finishHeld, onTap: (_now: number) => {} });
+  spaceHandlers.current = {
+    onHoldStart: startHeld,
+    onHoldEnd: finishHeld,
+    onTap: (now: number) => {
+      if (spaceModeRef.current === "double" && (lastTap.current === undefined || now - lastTap.current > 350)) {
+        lastTap.current = now;
+        return;
+      }
+      lastTap.current = undefined;
+      if (micOk && !busy && !(useServer && recorder.transcribing)) toggleMic();
+    },
   };
-  useEffect(() => {
-    const space = createSpaceHold({
-      onHoldStart: () => spaceActions.current.startHeld(),
-      onHoldEnd: () => spaceActions.current.finishHeld(),
-      onTap: (now) => tapRef.current(now),
-    });
-    const blocked = () => document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
-    const down = (e: KeyboardEvent) => { space.down(e, performance.now(), blocked()); };
-    const up = (e: KeyboardEvent) => { space.up(e, performance.now()); };
-    const lost = () => space.cancel();
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", lost);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", lost);
-    };
-  }, []);
+  useEffect(() => bindSpaceHold(spaceHandlers), []);
 
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
@@ -751,30 +732,24 @@ export function Workspace() {
       : busy
         ? "Working"
         : "Tap Scout, or hold Space and talk";
-  const micControl = (orb: boolean) => (
+  const micDisabled = !micOk || busy || (useServer && recorder.transcribing);
+  const micControl = (orb: boolean) => orb ? (
+    <ScoutMic ref={micRef} listening={voice.listening} pending={voice.pending} disabled={micDisabled} onToggle={toggleMic} />
+  ) : (
     <button
       type="button"
       ref={micRef}
-      className={`${orb ? "voice-orb" : "mic mic-icon"}${voice.listening ? " is-live" : ""}`}
+      className={`mic mic-icon${voice.listening ? " is-live" : ""}`}
       onClick={toggleMic}
-      disabled={!micOk || busy || (useServer && recorder.transcribing)}
+      disabled={micDisabled}
       aria-pressed={voice.listening}
       aria-label={voice.listening || voice.pending ? "Stop listening" : "Start speaking"}
     >
-      {orb ? (
-        // Scout itself is the button. Waiting, it sits with its legs tucked and keeps watch; tapped, it chirps and
-        // stands to listen while the owner's voice flows around it (VoiceHalo).
-        <>
-          <VoiceHalo active={voice.listening} size={HALO_SIZE} innerRadius={64} />
-          <Bird size={150} tile={false} follow pose={voice.listening || voice.pending ? "stand" : "sit"} />
-        </>
-      ) : (
-        <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden>
-          <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      )}
-      {useServer && !orb && <i className="meter" aria-hidden />}
+      <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden>
+        <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+      {useServer && <i className="meter" aria-hidden />}
     </button>
   );
   const voiceOptions = (
@@ -1579,6 +1554,8 @@ export function Workspace() {
               </ul>
             )}
           </form>
+          {/* The free shop lookup from the home page, under the composer on the first screen after sign-in (owner decision, 10 Dec). */}
+          {!view && !busy && !opening && <ShopLookup inApp />}
         </main>
 
         <aside

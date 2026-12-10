@@ -585,6 +585,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Scout first after sign-in: the bird, hold Space, and the shop lookup
+
+- Owner decision: straight after sign-in the owner meets Scout and can talk to it. The research home (`/app`) no longer waits for a confirmed profile (Storyboard still does), so a returning owner lands on the bird, not on an old draft. The first screen for a new business account (`VoiceWelcome`) now uses the same Scout voice button: sits and keeps watch, chirps on tap, stands and shows the voice ring while listening, hold Space to talk (Hindi hint in Hindi mode).
+- The free shop lookup from the home page also sits on the research home after sign-in ("Look up any shop: name and area, address, or Google Maps link").
+- `ScoutMic` and `bindSpaceHold` are shared by both screens; Workspace lost ~40 lines of duplicated wiring. Web tests (gate tests updated), typecheck, taste-lint, screenshots at 1440 and 390 px.
+
 ### 2026-12-10 · Claude · The free shop lookup is back as the hero, and takes an address
 
 - Owner decision: the signed-out lookup ("type your shop or paste its Maps link, get this week's move with sources") is Scout's main way to win sign-ups and must never be removed. #199 had taken it out of the hero; restored `WeeklyMove` as the hero with the new headline, a lede that says what Scout actually researches (customers, who sells and advertises nearby, festivals), and the placeholder "Shop name and area, address, or Google Maps link".

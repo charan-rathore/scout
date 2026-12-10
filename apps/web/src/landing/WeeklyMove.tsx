@@ -20,7 +20,7 @@ const STEPS = ["Finding your shop on Google Maps", "Reading your street", "Readi
  * answer, every line linked to where it came from. It is the free taste of Scout's research that brings owners to sign up.
  * The answer is the decision (what to promote and why); making the reel is the next step, in the app.
  */
-export function WeeklyMove({ primary = false }: { primary?: boolean }) {
+export function WeeklyMove({ primary = false, inApp = false }: { primary?: boolean; inApp?: boolean }) {
   const Heading = primary ? "h1" : "h2";
   const id = useId();
   const [text, setText] = useState("");
@@ -59,17 +59,25 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
   const done = state.kind === "done" ? state : null;
 
   return (
-    <section className={`band move${primary ? " move-primary" : ""}`} id="this-week" aria-labelledby="move-h">
+    <section className={`band move${primary ? " move-primary" : ""}${inApp ? " move-in-app" : ""}`} id="this-week" aria-labelledby="move-h">
       <header className="move-head">
-        <Heading id="move-h">
-          <span>Is hafte dukaan mein kya chalega?</span>
-          <em>Scout batayega, aapki dukaan ke liye.</em>
-        </Heading>
-        <p className="sec-lede">
+        {inApp ? (
+          // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
+          <Heading id="move-h">
+            <span>Look up any shop</span>
+            <em>Name and area, address, or Google Maps link</em>
+          </Heading>
+        ) : (
+          <Heading id="move-h">
+            <span>Is hafte dukaan mein kya chalega?</span>
+            <em>Scout batayega, aapki dukaan ke liye.</em>
+          </Heading>
+        )}
+        {!inApp && <p className="sec-lede">
           Type your shop's name and area, its address, or paste its Google Maps link. Scout finds it, reads what customers
           say, who sells near you and what they advertise, and the festivals ahead, then tells you what to put in front of
           customers this week, with a source for every line. Free, no sign-in.
-        </p>
+        </p>}
       </header>
 
       <form
@@ -112,7 +120,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         )}
       </form>
 
-      <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>
+      {!inApp && <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>}
       <div className="move-status" aria-live="polite">
         {state.kind === "loading" && (
           <p className="move-loading">
