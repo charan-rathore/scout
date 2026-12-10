@@ -20,9 +20,11 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
         expect(page.locator(".move-primary .move-input")).to_be_visible()
-        page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
+        # The hero offers one rotating sample shop; "Try" is the stable part of its label, and the replay label below proves
+        # it was the invented shop.
+        page.get_by_role("button").filter(has_text="Try").first.click()
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
