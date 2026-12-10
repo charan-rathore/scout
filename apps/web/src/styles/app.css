@@ -1756,3 +1756,8 @@
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
 }
+
+/* Rename or remove the open workspace, inside the account menu. */
+.workspace-edit { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--rule); }
+.workspace-edit form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.workspace-remove { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }

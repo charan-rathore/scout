@@ -93,7 +93,8 @@ export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetPr
     if ((e as Error).name === "AbortError") throw e;
     throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
   }
-  if (res.status === 404) return call("POST", "/v1/weekly-move", { query }, signal);
+  // An older API, or a deployment that does not let this route through: the same answer without live steps.
+  if (res.status === 404 || res.status === 401 || res.status === 403) return call("POST", "/v1/weekly-move", { query }, signal);
   if (!res.ok || !res.body) {
     const err = ((await res.json().catch(() => ({}))) as ApiError).error ?? { code: "internal" as const, message: `HTTP ${res.status}` };
     throw new ScoutApiError(res.status, err.code, err.message);

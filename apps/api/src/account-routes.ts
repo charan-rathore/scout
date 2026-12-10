@@ -270,5 +270,23 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     return reply.code(201).send({ projectId });
   });
 
+  const WorkspaceRename = z.object({ name: z.string().trim().min(1).max(100) });
+  app.patch<{ Params: { id: string } }>("/v1/auth/workspaces/:id", async (req, reply) => {
+    privateReply(reply);
+    const userId = req.headers.origin === origin ? await identify(req) : undefined;
+    if (!userId) return reply.code(401).send({ error: { code: "unauthorized", message: "Sign in to rename a workspace." } });
+    const { name } = WorkspaceRename.parse(req.body);
+    if (!(await accounts.rename(userId, req.params.id, name))) return reply.code(404).send({ error: { code: "not_found", message: "You don't own a workspace with that id." } });
+    return reply.code(204).send();
+  });
+
+  app.delete<{ Params: { id: string } }>("/v1/auth/workspaces/:id", async (req, reply) => {
+    privateReply(reply);
+    const userId = req.headers.origin === origin ? await identify(req) : undefined;
+    if (!userId) return reply.code(401).send({ error: { code: "unauthorized", message: "Sign in to remove a workspace." } });
+    if (!(await accounts.leave(userId, req.params.id))) return reply.code(404).send({ error: { code: "not_found", message: "That workspace is not on your list." } });
+    return reply.code(204).send();
+  });
+
   return { identify, origin };
 }

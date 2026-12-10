@@ -56,6 +56,12 @@ export const accountsApi = {
   }),
   session: (signal: AbortSignal) => request<AccountSession>("session", { signal }),
   logout: () => request<void>("logout", { method: "POST" }),
+  /** Rename a workspace you own (a link-made name like "agenda.tweets" becomes "Ajanta Sweets"). */
+  rename: (projectId: string, name: string) => request<void>(`workspaces/${encodeURIComponent(projectId)}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }),
+  }),
+  /** Take a workspace off your list. */
+  remove: (projectId: string) => request<void>(`workspaces/${encodeURIComponent(projectId)}`, { method: "DELETE" }),
   create: (input: {
     requestId: string; accountType: AccountType; agencyName?: string; name?: string; goal?: string;
     language?: string; sourceLink?: string; legacyProject?: string;

@@ -217,6 +217,16 @@ describe("Google accounts and saved workspace ownership", () => {
         projectId: created.json().projectId, name: "Ad inspiration", language: "en-IN", sourceLink: null, role: "owner",
       }] });
       expect(session.workspaces[0].goal).toMatch(/ad inspiration/i);
+
+      // The owner renames a workspace that got a bad name (a typed "agenda.tweets"), and another account cannot.
+      const wsUrl = `/v1/auth/workspaces/${created.json().projectId}`;
+      expect((await app.inject({ method: "PATCH", url: wsUrl, headers: { cookie: owner, origin }, payload: { name: "Not mine" } })).statusCode).toBeOneOf([403, 404]);
+      expect((await app.inject({ method: "PATCH", url: wsUrl, headers: { cookie: marketer, origin }, payload: { name: "Ajanta Sweets" } })).statusCode).toBe(204);
+      // The landing page's live lookup is open without signing in, like the plain one (it 401'd before it was listed).
+      const live = await app.inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "Masala & Co. Café, Indiranagar" } });
+      expect(live.statusCode).toBe(200);
+      const renamed = (await app.inject({ url: "/v1/auth/session", headers: { cookie: marketer } })).json();
+      expect(renamed.workspaces[0].name).toBe("Ajanta Sweets");
       const asMarketer = { cookie: marketer, origin, "x-scout-project": created.json().projectId };
       expect((await app.inject({ url: "/v1/business/profile?optional=1", headers: asMarketer })).statusCode).toBe(204);
       expect((await app.inject({ url: "/v1/investigations", headers: asMarketer })).json()).toEqual({ investigations: [] });
