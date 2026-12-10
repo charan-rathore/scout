@@ -588,6 +588,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · PR #202 rebased onto main (#203–#210)
+
+- Where the two sides overlapped: the bird is the voice button on the research home, and tapping it or holding Space opens the voice session with the orb. A tap on Space opens and closes the session. Business calls stay behind `VITE_SCOUT_BUSINESS_CALLS`, including the card this branch put on the profile. Understanding goes OpenRouter (when its key is set), then GPT-6.2 Sol, then Sarvam.
+- Fixed while merging: releasing a held Space could press the "End voice" button that had just taken focus.
+- Verified: build; both voice browser scripts and the Vercel smoke against the production build; hold and tap Space, and screenshots at 1440 and 390 px. The test suite passed apart from timeouts on an overloaded Mac, and those tests passed when rerun. Not tried with a real voice.
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · Business photos as reference images (REEL-02, in part)
 
 - Owner asked to save business images, have a small OpenAI model mark 2–3 as best, and use them for image and video generation.
