@@ -590,6 +590,14 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 (02:00-02:45) · Claude (Opus 5.5) · hero conversation, Firecrawl step, select-and-ask, voice tests
+- Merged by the owner as #225: one-line hero with Scout as the button (live voice typing), rotating real-shop examples,
+  Paste link, Maps-link help on request; Firecrawl open-web step (needs `FIRECRAWL_API_KEY` in Vercel); select or tap
+  to ask Scout, who answers aloud and lights the marks he means; bigger bird with Space keycap and a phone tap control;
+  story 420vh; letter tiles on the tab mock. CI: contracts 0.17.0, smoke selector.
+- Transcription tested in Hinglish, Hindi and English on production: clean 9/9 usable; locality names and short noisy
+  sentences are the weak spots. Fixed misheard "ads"/"reel". Notes in the research file, sections 6-7.
+
 ### 2026-12-11 (02:00) · Instinct · the live street stream answers again
 - **Changed:** `POST /v1/weekly-move/stream` never responded. The route treated the request's own `close` as the visitor
   leaving; on a POST that event fires as soon as the body has been read, so the stream was already closed before the first

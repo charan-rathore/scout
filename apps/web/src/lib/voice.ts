@@ -367,7 +367,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     setPending(true);
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
       guard.current.end();
       if (stale()) return;

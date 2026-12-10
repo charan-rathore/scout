@@ -96,3 +96,27 @@ Papers found through Firecrawl's paper index, and a ChatGPT pass ("Design Scout 
 
 Shipped from this: one-line hero ("Is hafte kya bechein? Scout se poochho."), Scout as the button with live voice
 typing, rotating "Try" shops, Paste link, Maps-link help on request, select-and-ask, Firecrawl's open-web step.
+
+## 7. Three-language transcription test on production (11 Dec, 02:30)
+
+Scout's own voice (Sarvam Bulbul, `/v1/ai/speak`) said 9 sentences; each was sent back through `/v1/ai/transcribe`
+(Sarvam Saaras, codemix) clean and with loud pink noise at about speech level. Run from the owner's browser.
+
+| Lang | Said | Clean | Noisy |
+|---|---|---|---|
+| Hinglish | Meri mithai ki dukaan hai Civil Lines Bareilly mein, is hafte kya promote karun? | right (Devanagari + Latin) | "मिठाई" → "Thai" |
+| Hinglish | Ajanta Sweets ke reviews dikhao aur batao kaun ads chala raha hai | right; once "ads" → "Arts" | right |
+| Hinglish | Diwali ke liye gift box ka reel bana do, budget pandrah sau rupaye | right, "₹1500" | right |
+| Hindi | नमस्ते, मेरी किराने की दुकान कोरमंगला में है | "कोरमंगला" → "Puramangala" | → "परमंगला" |
+| Hindi | मेरे आस पास कौन विज्ञापन चला रहा है | right | right |
+| Hindi | इस हफ्ते क्या बेचना चाहिए | right | garbled |
+| English | Look up Karachi Bakery in Banjara Hills, Hyderabad | right | (rate-limited) |
+| English | Who runs ads near my shop? | right | "Puranas, Arts, Nepal Shop." |
+| English | Make a twenty second reel for New Year gift boxes | right, "20-second" | (rate-limited) |
+
+- Clean: 9/9 usable; the one miss is a locality name. Noisy: long sentences survive, short ones break.
+- Fixed: "Arts/adds" → "ads" and "rail/real" → "reel" in certain contexts (`fixScoutWords`); `autoGainControl` on.
+- The test sends audio straight to the API, so the browser's noise suppression (on in Scout's recorder) was not
+  applied; a real mic does better than this worst case. Place names remain the risk: Google Maps search usually
+  forgives "Puramangala" for Koramangala, but say the shop name first and the area clearly in the demo.
+- Public AI is limited to 20 calls a minute per visitor; running 18 in parallel got 429s.
