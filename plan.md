@@ -585,6 +585,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Listening ring redesigned: woven rings and outward ripples
+
+- The owner found the flowing bar ring busy. `VoiceHalo` now draws two soft woven rings around Scout whose shape swells evenly with the voice (three slow harmonics, near-circle in silence) and a ripple that leaves the ring at each syllable's onset and fades toward the edge in about a second; a faint green fill brightens with loudness. Reduced motion: one still ring whose width follows the loudness. Shape is tested (`ringRadius`: circle in silence, bounded swell). Screenshots with a fake mic at 1440 px.
+
 ### 2026-12-10 · Claude · The voice flows around Scout
 
 - Replaced the bar pill under the bird with `VoiceHalo`: a canvas ring of 72 strokes around Scout. The newest loudness enters at the top and travels clockwise, fading as it goes, so a sentence circles the bird (about two seconds a lap); the ring turns slowly so silence still looks alive; reduced motion keeps it still and only breathes. Own mic stream, no React re-renders. Removed the old rings, meter and `mic-level.ts`.
