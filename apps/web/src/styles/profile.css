@@ -195,3 +195,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* An unchecked draft can be someone else's shop (an old test, a shared browser): say how to leave it */
+.bp-page .bp-not-yours {
+  margin: -8px 0 24px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.bp-page .interview .interview-key {
+  align-self: center;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+}
+.bp-page .interview kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-tiny);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+}
+.bp-page .interview .interview-hint {
+  color: var(--rani-deep);
+  font-size: var(--t-sm);
+}

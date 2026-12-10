@@ -585,6 +585,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · First five minutes: Google names Scout, newest shop first, Space on onboarding, hero copy
+
+- **Google sign-in screen:** with the new optional `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, Scout sends people to Google from its own origin (state, PKCE, hashed nonce) and signs in to Supabase with Google's ID token, so Google's chooser names Scout instead of `pnwmhscsgorqpvpmqgfs.supabase.co`. Unset, the old Supabase-hosted flow runs. Owner steps are in `docs/accounts.md`. Verified with a new test against faked Google and Supabase endpoints (forged state, missing cookie and code replay all fail); **not yet verified against real Google**, which needs the redirect URI and the Vercel variables.
+- **Old drafts:** workspaces are listed newest first, so a tab with no chosen workspace opens the shop set up last, not the oldest draft (the owner landed on "Ajanta Sweets & Bakes"). An unchecked draft now says "Not your shop? Start with yours", and its tag reads "Not checked yet" instead of a button-like "Draft profile".
+- **Scout from the first screen:** double-tap Space on onboarding starts "Talk to Scout"; without the recording consent it focuses the box and says why. The button no longer sits disabled.
+- **Hero:** "Is hafte dukaan mein kya chalega? / Scout batayega, aapki dukaan ke liye." The compiler now treats "kya chalega", "kya bechu" and their Devanagari forms plus a week cue as the weekly move, so the headline works when spoken.
+- `pnpm check` (927 tests), `pnpm demo:replay`, the Vercel browser smoke and taste-lint pass; screenshots at 1440 and 390 px of the hero and of onboarding after double-tapping Space.
+
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
 - The owner found the Storyboard disconnected and cluttered. The reel preview, the full shot list and the side panel repeated the same lines up to three times, and every shot had its own button. The page now reuses the landing demo. The title sits beside one action card with the page's only button. The reel sits on the rani Set, with a phone that plays the shots beside the script. Each row shows a timecode, the voice-over, on-screen text, pace warnings and a receipt chip. The landing demo's numbered step bar runs Research → Script → Pictures → Approve → Video, and Research links back. The finished video plays in the same phone frame. A shot without a picture can get just its own from a text link on the selected row. Saved pictures aren't offered for replacement, because the image route keeps the one it has. Removed the old player and shot-list CSS from `workflow.css`.

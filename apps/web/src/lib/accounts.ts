@@ -18,7 +18,7 @@ export type AccountSession =
 
 /** The workspace this tab last chose, kept in sessionStorage. */
 export const selectionKey = "scout.workspace";
-/** The workspace the app opens: the one chosen in this tab if the account still has it, else the first. */
+/** The workspace the app opens: the one chosen in this tab if the account still has it, else the newest (the server lists newest first). */
 export function selectWorkspace(workspaces: WorkspaceSummary[]) {
   let selected: string | null = null;
   try { selected = sessionStorage.getItem(selectionKey); } catch { /* storage can be disabled */ }
