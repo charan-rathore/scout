@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Owner brief split into workstreams; adversarial review
+
+- Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](docs/roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](docs/reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
+- Verified on `main` at `5aa1807`: `pnpm lint`, `pnpm typecheck` and `pnpm test` (926 tests) pass; Vercel build served in replay mode and screenshotted at 1440 and 390 px. The live site was not reachable from the review machine, so live-only findings come from the owner's screenshots.
+
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
 - The owner found the Storyboard disconnected and cluttered. The reel preview, the full shot list and the side panel repeated the same lines up to three times, and every shot had its own button. The page now reuses the landing demo. The title sits beside one action card with the page's only button. The reel sits on the rani Set, with a phone that plays the shots beside the script. Each row shows a timecode, the voice-over, on-screen text, pace warnings and a receipt chip. The landing demo's numbered step bar runs Research → Script → Pictures → Approve → Video, and Research links back. The finished video plays in the same phone frame. A shot without a picture can get just its own from a text link on the selected row. Saved pictures aren't offered for replacement, because the image route keeps the one it has. Removed the old player and shot-list CSS from `workflow.css`.
