@@ -417,12 +417,11 @@ export function Workspace() {
       setNotice({ tone: "info", text: move.spoken, storyboardHref: reelHref });
     }
     if (session !== null) {
-      const next = reelHref ? workflowHref("/app/storyboard", { id: reply.investigation.id, revision: reply.revision.number }) : undefined;
-      if (next && voiceSession.current === session) {
+      if (reelHref && voiceSession.current === session) {
         setView(reply);
         setViewing(null);
       }
-      speakInSession(move.spoken, session, next);
+      speakInSession(move.spoken, session, reelHref);
     } else if (viaVoice) tell(move.spoken);
   };
 

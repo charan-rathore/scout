@@ -588,6 +588,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · Weekly move keeps its flag in the voice handoff (VOICE-ORB-01)
+
+- Fixed a PR #202 review finding: after a spoken weekly move, the voice handoff rebuilt the storyboard link and dropped `fromMove=1`, so the owner got an empty brief form instead of the recommended reel.
+- Verified with scripted speech on the production build in replay: the page opens with `fromMove=1`, sends `fromMove: true` and writes the storyboard by itself. `pnpm check` passed all 935 tests and the build.
+- Noticed, not changed: on the dev server only, React strict mode runs `MoveCard`'s unmount cleanup on mount, which cuts the spoken reply and skips the automatic handoff.
+
 ### 2026-12-10 · Codex · Pink voice orb and ad direction prompt (VOICE-ORB-01)
 
 - Added a pink mic, an expanding orb with rotating rings and a faster speaking pulse. The idle screen asks for an ad the owner liked or wants to make, with a cue about style, tone, and message. The reduced-motion setting keeps the pink treatment and the voice status visible.
