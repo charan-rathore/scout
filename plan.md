@@ -585,6 +585,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Clip cleaner, Maritime batch runner, voice/geo/WhatsApp research
+
+- `workers/media/scout_media/clean.py`: a deterministic cleaner for the owner's own clips. Fixed order (probe, look, listen, decide, cut, finish); cuts black, frozen (≥0.5 s), blurred (sharpness under 25% of the clip median), shaky (frame-to-frame jitter) and silent (≥0.6 s, -35 dB) spans; crossfades only jump cuts, not real scene changes; 9:16 at 1080x1920 and -14 LUFS; writes a plan with every cut and its reason. On a synthetic 12 s clip it kept exactly the three good spans (6.25 s); three pytest cases, including same-input-same-cut.
+- `scripts/maritime/clean_batch.py`: one small Maritime VM per clip (Python SDK, signatures checked against `maritime` on PyPI), dry run by default with a worst-case cost cap, ends each VM as soon as its job ends. The exact VM command was run locally in a clean venv installing the worker from this branch on GitHub. **Not yet run on Maritime:** this session's network allowlist blocks maritime.sh; the owner was asked to allow it.
+- `docs/research/2026-12-10-voice-apps-geo-whatsapp.md`: who does voice AI for Indian SMBs and the owner-side gap, why IP targeting doesn't fit a kirana and what a public-data "catchment card" would use, and seven WhatsApp ideas ranked for one shop.
+
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
 - The owner found the Storyboard disconnected and cluttered. The reel preview, the full shot list and the side panel repeated the same lines up to three times, and every shot had its own button. The page now reuses the landing demo. The title sits beside one action card with the page's only button. The reel sits on the rani Set, with a phone that plays the shots beside the script. Each row shows a timecode, the voice-over, on-screen text, pace warnings and a receipt chip. The landing demo's numbered step bar runs Research → Script → Pictures → Approve → Video, and Research links back. The finished video plays in the same phone frame. A shot without a picture can get just its own from a text link on the selected row. Saved pictures aren't offered for replacement, because the image route keeps the one it has. Removed the old player and shot-list CSS from `workflow.css`.
