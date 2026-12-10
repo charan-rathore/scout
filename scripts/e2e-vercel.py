@@ -20,7 +20,7 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Iss hafte kya promote karein?")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
         hero = page.locator("#this-week")
         expect(hero.get_by_text("Scout reads your Google reviews", exact=False)).to_be_visible()
         expect(hero.get_by_text("Try your own shop without signing in.", exact=False)).to_have_count(0)

@@ -593,6 +593,17 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 - New optional `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL`, default `openrouter/auto`): understanding what the owner said and the JSON tasks (storyboard, business profile, interview notes) try OpenRouter first, then Sarvam, then the hosted gateway. Speech stays on Sarvam. Each call carries `X-Title: Scout · <task>` and a `trace` object for OpenRouter Broadcast (Langfuse, Grafana and others, set up in the owner's OpenRouter settings), and logs one line with generation id, tokens, cost and latency. The key lives in Vercel's encrypted environment variables, never in Git, chat or the browser.
 - Three tests with a faked OpenRouter (success with trace and cost, a 402 falling through, intent model pinned to a model); AI and config tests pass. **Not yet called for real:** no key set, and openrouter.ai is outside this session's network allowlist.
+### 2026-12-10 · Claude · First five minutes: Google names Scout, newest shop first, Space on onboarding, hero copy
+
+- **Google sign-in screen:** with the new optional `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, Scout sends people to Google from its own origin (state, PKCE, hashed nonce) and signs in to Supabase with Google's ID token, so Google's chooser names Scout instead of `pnwmhscsgorqpvpmqgfs.supabase.co`. Unset, the old Supabase-hosted flow runs. Owner steps are in `docs/accounts.md`. Verified with a new test against faked Google and Supabase endpoints (forged state, missing cookie and code replay all fail); **not yet verified against real Google**, which needs the redirect URI and the Vercel variables.
+- **Old drafts:** workspaces are listed newest first, so a tab with no chosen workspace opens the shop set up last, not the oldest draft (the owner landed on "Ajanta Sweets & Bakes"). An unchecked draft now says "Not your shop? Start with yours", and its tag reads "Not checked yet" instead of a button-like "Draft profile".
+- **Scout from the first screen:** double-tap Space on onboarding starts "Talk to Scout"; without the recording consent it focuses the box and says why. The button no longer sits disabled.
+- **Hero:** "Is hafte dukaan mein kya chalega? / Scout batayega, aapki dukaan ke liye." The compiler now treats "kya chalega", "kya bechu" and their Devanagari forms plus a week cue as the weekly move, so the headline works when spoken.
+- `pnpm check` (927 tests), `pnpm demo:replay`, the Vercel browser smoke and taste-lint pass; screenshots at 1440 and 390 px of the hero and of onboarding after double-tapping Space.
+### 2026-12-10 · Claude · Owner brief split into workstreams; adversarial review
+
+- Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](docs/roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](docs/reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
+- Verified on `main` at `5aa1807`: `pnpm lint`, `pnpm typecheck` and `pnpm test` (926 tests) pass; Vercel build served in replay mode and screenshotted at 1440 and 390 px. The live site was not reachable from the review machine, so live-only findings come from the owner's screenshots.
 
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 

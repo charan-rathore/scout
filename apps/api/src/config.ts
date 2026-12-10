@@ -14,6 +14,9 @@ const Env = z.object({
   SCOUT_AUTH_ORIGIN: z.url().optional(),
   SUPABASE_AUTH_URL: z.url().optional(),
   SUPABASE_AUTH_PUBLISHABLE_KEY: z.string().optional(),
+  /** Scout's own Google OAuth web client (optional). Set both so Google's sign-in screen names Scout, not the Supabase host. */
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   DATABASE_URL: z.string().optional(),
   /** Connections one API process may hold. A serverless host runs many processes against a pooler with a small total (Supabase session mode: 15), so keep this low there. */
@@ -120,6 +123,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       }
     }
   }
+  if (Boolean(c.GOOGLE_OAUTH_CLIENT_ID) !== Boolean(c.GOOGLE_OAUTH_CLIENT_SECRET)) {
+    throw new Error("Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET together.");
+  }
+  if (c.GOOGLE_OAUTH_CLIENT_ID && !c.SCOUT_AUTH_ORIGIN) throw new Error("GOOGLE_OAUTH_CLIENT_ID needs the Supabase sign-in settings too.");
   if (c.AI_GATEWAY_PUBLIC === "on" && c.AI_GATEWAY_LIMITS !== "on") {
     throw new Error("AI_GATEWAY_PUBLIC=on needs AI_GATEWAY_LIMITS=on, so signed-out callers cannot spend the AI budget without a cap.");
   }

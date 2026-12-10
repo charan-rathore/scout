@@ -17,6 +17,17 @@ Returning users resume setup or open research, depending on whether their profil
 
 Leave the paid providers off when checking login. With `SCOUT_MODE=replay` and the model keys and gateway URL unset, profile and storyboard actions use replay data. Signed-in mode uses a server-side Scout session, with a seven-day expiry and revocation on sign-out. The shared Google Docs connection stays off in signed-in mode. Markdown and Obsidian export are available.
 
+### Make Google's screen say Scout, not the Supabase host
+
+With only the steps above, Google's account chooser says "to continue to `<project>.supabase.co`", because Google's redirect goes to Supabase. To show Scout instead (no paid Supabase add-on needed):
+
+1. In the same Google Cloud OAuth web client, add `https://scout-cloud.vercel.app/v1/auth/google/callback` as an authorized redirect URI. Keep the Supabase one too.
+2. Under **Google Auth Platform → Branding**, set the app name to **Scout**, the logo, the home page `https://scout-cloud.vercel.app` and the authorized domain `scout-cloud.vercel.app`. Google shows the app name once the branding is verified; until then it shows the redirect domain, which is now Scout's.
+3. In Supabase **Authentication → Providers → Google**, make sure this client ID is listed under **Client IDs** (it is, if Supabase already uses the same client).
+4. In Vercel Production set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` to that client, and redeploy.
+
+Scout then sends people to Google from its own origin, checks `state`, PKCE and a nonce, and signs in to Supabase with Google's ID token (`grant_type=id_token`). Unset both variables to fall back to Supabase's hosted flow.
+
 ## Sign in with an email and a password
 
 The sign-in screen also has a quiet email and password form under **Continue with Google**. The same form creates the account ("New to Scout? Create an account"). It uses the same Supabase project and the same `SUPABASE_AUTH_URL` and `SUPABASE_AUTH_PUBLISHABLE_KEY` as Google, so nothing new is configured in Vercel. The browser sends the email and password only to Scout's own `POST /v1/auth/password`, which checks the origin, forwards them to Supabase Auth and, on success, starts the same seven-day Scout session as Google. Passwords are never stored or logged by Scout.

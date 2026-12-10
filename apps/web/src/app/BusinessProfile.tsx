@@ -213,12 +213,15 @@ export function BusinessProfilePage() {
             <p>Start with a business website or Google Maps link.</p>}
         </div>
         {profile && <div className="bp-head-end">
-          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>
+          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Not checked yet"}</span>
           {!editing && !building && (profile.confirmed ?
             <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel}</a> :
             <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? `Confirm and continue to ${nextLabel}` : "Confirm profile"}</button></form>)}
         </div>}
       </div>
+      {guided && profile && !profile.confirmed && !sampleProfile && (
+        <p className="bp-not-yours">Not your shop? <a className="text-link" href="/app/account/business">Start with yours</a></p>
+      )}
 
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
