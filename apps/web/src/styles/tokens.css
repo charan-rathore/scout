@@ -33,13 +33,13 @@
   --stage-shade: #46001c; /* shadows on The Set (rani stage) */
   --stage-ink: #1d0c13; /* darkest ink on The Set */
 
-  /* Type: Newsreader (a warm editorial serif with optical sizes) speaks; Schibsted Grotesk (a newsroom
-     grotesk) works; IBM Plex Mono prints receipts; Tiro Devanagari carries Hindi with a typesetter's hand. */
-  --serif: "Newsreader Variable", "Tiro Devanagari Hindi", Georgia, serif;
+  /* Type: one family. Figtree, heavy, says the headline ("Scout Display", see fonts.css); Figtree, plain, does the
+     work; IBM Plex Mono prints receipts; Mukta carries Hindi in matching weights. */
+  --serif: "Scout Display", "Mukta", ui-sans-serif, system-ui, sans-serif;
   --display: var(--serif);
-  --sans: "Schibsted Grotesk Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Figtree Variable", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --deva: "Tiro Devanagari Hindi", "Mukta", serif;
+  --deva: "Mukta", ui-sans-serif, sans-serif;
 
   /* Type scale: 1.25 (major third) from 16px */
   --t-xs: 0.8rem;
@@ -211,44 +211,43 @@ button {
 @keyframes bird-jaw {
   50% { transform: translateY(1.6px) scaleY(1.5); }
 }
-.bird .bird-bob {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: bird-bob 3.4s ease-in-out infinite;
-}
-.bird.is-chirp .bird-bob {
-  animation: bird-hop 0.36s ease-out 2;
-}
-@keyframes bird-bob {
-  50% { transform: scaleY(0.975) scaleX(1.012); }
-}
-@keyframes bird-hop {
-  40% { transform: translateY(-3px) scaleY(1.03); }
-}
+/* Scout breathes by rising a fraction, never by squashing: its shape is its logo. */
+.bird .bird-bob { animation: bird-bob 3.4s ease-in-out infinite; }
+.bird.is-chirp .bird-bob { animation: bird-hop 0.36s ease-out 2; }
+@keyframes bird-bob { 50% { transform: translateY(-0.5px); } }
+@keyframes bird-hop { 40% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .bird .bird-bob, .bird.is-chirp .bird-jaw, .bird.is-chirp .bird-bob { animation: none; }
 }
 
-/* Scout looks around while it works: the eyes glance left and right, the head follows a touch. */
-.bird .bird-gaze { transition: transform 260ms var(--out); }
-.bird-look-left .bird-gaze { transform: translateX(-1.8px); }
-.bird-look-right .bird-gaze { transform: translateX(1.8px); }
-.bird-look-scan .bird-gaze { animation: bird-gaze 3.2s var(--out) infinite; }
-.bird-look-scan .bird-bob { animation: bird-tilt 3.2s ease-in-out infinite; }
-@keyframes bird-gaze {
-  0%, 12% { transform: translateX(0); }
-  22%, 40% { transform: translateX(-2px); }
-  50%, 58% { transform: translateX(0); }
-  68%, 86% { transform: translateX(2px); }
-  100% { transform: translateX(0); }
+/*
+ * Where Scout looks. --gx and --gy run -1..1 (left/up to right/down). A look is a turn of the head, built from
+ * rigid moves only: the face slides across the body, the eyes a little less (they sit deeper), the beak a little
+ * more (it sits nearer), the tuft at the back the other way, and the whole head rotates a few degrees. Nothing
+ * scales, so the outline of the bird never changes.
+ * Set by useGaze() in real time (.is-following), by .bird-look-left/-right, or swept by .bird-look-scan.
+ */
+@property --gx { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --gy { syntax: "<number>"; inherits: true; initial-value: 0; }
+.bird { transition: --gx 260ms var(--out), --gy 260ms var(--out); }
+.bird.is-following { transition: none; }
+.bird-look-left { --gx: -1; }
+.bird-look-right { --gx: 1; }
+.bird-look-scan { animation: bird-scan 3.2s ease-in-out infinite; }
+@keyframes bird-scan {
+  0%, 12%, 50%, 58%, 100% { --gx: 0; }
+  22%, 40% { --gx: -1; }
+  68%, 86% { --gx: 1; }
 }
-@keyframes bird-tilt {
-  0%, 12%, 50%, 58%, 100% { transform: rotate(0); }
-  22%, 40% { transform: rotate(-4deg); }
-  68%, 86% { transform: rotate(4deg); }
-}
+.bird .bird-turn { transform-box: fill-box; transform-origin: 50% 70%; transform: rotate(calc(var(--gx, 0) * 4deg)); }
+.bird .bird-face { transform: translate(calc(var(--gx, 0) * 2.6px), calc(var(--gy, 0) * 1.6px)); }
+.bird .bird-gaze { transform: translate(calc(var(--gx, 0) * -0.5px), calc(var(--gy, 0) * -0.3px)); }
+.bird .bird-beak { transform: translate(calc(var(--gx, 0) * 0.7px), calc(var(--gy, 0) * 0.4px)); }
+.bird .bird-chest { transform: translateX(calc(var(--gx, 0) * 1.3px)); }
+.bird .bird-tuft { transform: translateX(calc(var(--gx, 0) * -0.8px)); }
 @media (prefers-reduced-motion: reduce) {
-  .bird-look-scan .bird-gaze, .bird-look-scan .bird-bob { animation: none; }
+  .bird-look-scan { animation: none; }
+  .bird { transition: none; }
 }
 
 /* Large buttons: the one primary action of a view (hero, closing) */

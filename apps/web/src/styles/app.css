@@ -1391,35 +1391,51 @@
   border-radius: var(--r-surface);
   box-shadow: 0 0 0 2px var(--haldi);
 }
+/* The voice button is Scout: the bird's own tile, watching the pointer, with a small mic badge so it reads as "tap to speak". */
 .voice-orb {
   position: relative;
-  width: clamp(68px, 7vw, 88px);
-  height: clamp(68px, 7vw, 88px);
+  width: 112px;
+  height: 112px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 28px; /* taste-allow radius-literal: matches the bird tile's own corner (16/64 of 112px) */
   display: grid;
   place-items: center;
-  background: var(--ink);
+  background: none;
   color: var(--paper);
   cursor: pointer;
   box-shadow: var(--shadow-lift);
-  transition: transform var(--fast) var(--out), background var(--base) var(--out);
+  transition: transform var(--fast) var(--out), box-shadow var(--base) var(--out);
 }
-.voice-orb:hover:not([disabled]) { transform: scale(1.03); }
-.voice-orb:active:not([disabled]) { transform: scale(0.97); }
+.voice-orb .bird { display: block; border-radius: inherit; }
+.voice-orb-mic {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper);
+  transition: background var(--base) var(--out), color var(--base) var(--out);
+}
+.voice-orb:hover:not([disabled]) { transform: translateY(-2px); }
+.voice-orb:active:not([disabled]) { transform: translateY(0) scale(0.98); }
 .voice-orb[disabled] { opacity: 0.45; cursor: not-allowed; }
-.voice-orb.is-live,
-.voice-orb.is-live:hover:not([disabled]) { background: var(--haldi); color: var(--ink); }
+.voice-orb.is-live { box-shadow: 0 0 0 3px var(--haldi), var(--shadow-lift); }
+.voice-orb.is-live .voice-orb-mic { background: var(--haldi); color: var(--ink); }
 .voice-orb:focus-visible { outline: 2px solid var(--haldi); outline-offset: 4px; }
 .voice-rings {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   display: grid;
   pointer-events: none;
 }
 .voice-rings i {
   grid-area: 1 / 1;
-  border-radius: 50%;
+  border-radius: inherit;
   box-shadow: 0 0 0 1.5px var(--ink);
   opacity: 0;
 }
@@ -1432,12 +1448,12 @@
 }
 .voice-orb .meter {
   position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: 24px;
+  left: 24px;
+  right: 24px;
+  bottom: 10px;
   height: 3px;
   border-radius: var(--r-tiny);
-  background: currentColor;
+  background: var(--ink);
   opacity: 0;
   transform-origin: left center;
   transform: scaleX(var(--level, 0));

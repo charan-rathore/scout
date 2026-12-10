@@ -1,13 +1,13 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource-variable/newsreader/opsz-italic.css";
-import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/figtree/wght-italic.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
-import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
 import "@fontsource/mukta/devanagari-400.css";
 import "@fontsource/mukta/devanagari-600.css";
+import "@fontsource/mukta/devanagari-800.css";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import { Landing } from "./landing/Landing";
 import { How } from "./landing/How";

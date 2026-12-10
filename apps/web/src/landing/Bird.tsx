@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { useGaze } from "../lib/gaze";
 
 /**
  * Scout's mark: a round, fluffy little songbird seen from the front, painted rather than drawn.
@@ -9,16 +10,21 @@ import { useId } from "react";
  * `tile` sets it on its icy painted square for app-icon use. Add the `is-chirp` class to the svg to
  * open the beak (Landing does this together with the synthesized chirp).
  */
-export function Bird({ size = 28, tile = true, blink = true, look, title }: {
+export function Bird({ size = 28, tile = true, blink = true, look, follow = false, title, className }: {
   size?: number; tile?: boolean; blink?: boolean;
   /** "scan": Scout glances left and right while it works (loading screens). "left"/"right": looks that way and stays. */
   look?: "scan" | "left" | "right";
+  /** Follow the pointer in real time: the face, eyes and beak turn towards it; the body keeps its shape. */
+  follow?: boolean;
   title?: string;
+  className?: string;
 }) {
   const id = useId().replace(/:/g, "");
+  const ref = useRef<SVGSVGElement>(null);
+  useGaze(ref, follow && !look);
   const f = (n: string) => `${n}-${id}`;
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} className={look ? `bird bird-look-${look}` : "bird"}>
+    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} ref={ref} className={["bird", look && `bird-look-${look}`, className].filter(Boolean).join(" ")}>
       <defs>
         <radialGradient id={f("sky")} cx="35%" cy="25%" r="90%">
           <stop offset="0" stopColor="#cdebf3" />
@@ -70,15 +76,18 @@ export function Bird({ size = 28, tile = true, blink = true, look, title }: {
         <g filter={`url(#${f("brush")})`}>
           {/* body */}
           <ellipse cx="32" cy="34" rx="18.6" ry="18.2" fill={`url(#${f("body")})`} />
-          {/* little tuft */}
-          <path d="M30.4 16.6c.4-2.2 1.6-3.4 2.8-3.8-.2 1.2 0 2.2.6 3.2" fill="#5d6270" />
+          {/* little tuft: at the back of the head, so it drifts the other way when Scout turns */}
+          <path className="bird-tuft" d="M30.4 16.6c.4-2.2 1.6-3.4 2.8-3.8-.2 1.2 0 2.2.6 3.2" fill="#5d6270" />
           {/* chest */}
-          <ellipse cx="32" cy="35.6" rx="13.4" ry="13.6" fill={`url(#${f("chest")})`} />
-          <ellipse cx="32" cy="41" rx="11" ry="7.6" fill={`url(#${f("belly")})`} />
+          <g className="bird-chest">
+            <ellipse cx="32" cy="35.6" rx="13.4" ry="13.6" fill={`url(#${f("chest")})`} />
+            <ellipse cx="32" cy="41" rx="11" ry="7.6" fill={`url(#${f("belly")})`} />
+          </g>
           {/* a soft highlight on the crown */}
           <ellipse cx="27" cy="22" rx="6.5" ry="3.2" fill="#fff" opacity=".12" />
         </g>
-        {/* eyes: the outer group glances (bird-gaze), the inner one blinks */}
+        {/* the face turns as one piece (bird-face); eyes sit a little deeper (bird-gaze), the beak a little nearer */}
+        <g className="bird-face">
         <g className="bird-gaze">
           <g className={blink ? "bird-eye" : undefined}>
             <ellipse cx="24.6" cy="27.4" rx="2.6" ry="2.8" fill="#16161a" />
@@ -88,11 +97,14 @@ export function Bird({ size = 28, tile = true, blink = true, look, title }: {
           </g>
         </g>
         {/* beak: two halves, the lower one drops when it chirps */}
-        <path d="M30.2 28.8 32 26.6l1.8 2.2z" fill="#2b2420" />
-        <path className="bird-jaw" d="M30.4 28.9h3.2L32 30.6z" fill="#3b302a" />
+        <g className="bird-beak">
+          <path d="M30.2 28.8 32 26.6l1.8 2.2z" fill="#2b2420" />
+          <path className="bird-jaw" d="M30.4 28.9h3.2L32 30.6z" fill="#3b302a" />
+        </g>
         {/* cheeks */}
         <ellipse cx="22.4" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
         <ellipse cx="41.6" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
+        </g>
         </g>
       </g>
     </svg>

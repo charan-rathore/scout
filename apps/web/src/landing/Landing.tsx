@@ -15,6 +15,7 @@ import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
 import { Stack } from "./Stack";
+import { businessCallsShown } from "../lib/features";
 
 export function Mark({ size = 34 }: { size?: number }) {
   return <Bird size={size} />;
@@ -186,7 +187,7 @@ export function Landing() {
           </div>
         </section>
 
-        <BusinessCalls />
+        {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
         <Roadmap />
@@ -223,7 +224,7 @@ export function Landing() {
           <nav className="foot-col" aria-labelledby="foot-product">
             <h2 id="foot-product">Product</h2>
             <a href="#story">How it works</a>
-            <a href="#business-calls">Business calls</a>
+            {businessCallsShown && <a href="#business-calls">Business calls</a>}
             <a href="#impact">Who it's for</a>
             <a href="#under-the-hood">Under the hood</a>
             <a href="#roadmap">Roadmap</a>

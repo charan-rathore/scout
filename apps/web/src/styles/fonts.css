@@ -1,0 +1,20 @@
+/*
+ * Scout's type: one family, Figtree, set heavy for headlines and plain for everything else, the way the clearest
+ * YC-era product pages do it; Mukta carries Hindi in the same weights.
+ *
+ * "Scout Display" is Figtree mapped onto the weights the stylesheets already ask for: the old editorial serif ran
+ * at 400 to 500, which in a sans reads timid. Here 400 draws Figtree SemiBold, 450 to 549 ExtraBold and 550 up
+ * Black, so every headline turns heavy in one place without rewriting 180 rules.
+ */
+@font-face { font-family: "Scout Display"; font-style: normal; font-display: swap; font-weight: 100 449;
+  src: url("@fontsource/figtree/files/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Scout Display"; font-style: normal; font-display: swap; font-weight: 450 549;
+  src: url("@fontsource/figtree/files/figtree-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Scout Display"; font-style: normal; font-display: swap; font-weight: 550 1000;
+  src: url("@fontsource/figtree/files/figtree-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "Scout Display"; font-style: italic; font-display: swap; font-weight: 100 449;
+  src: url("@fontsource/figtree/files/figtree-latin-600-italic.woff2") format("woff2"); }
+@font-face { font-family: "Scout Display"; font-style: italic; font-display: swap; font-weight: 450 549;
+  src: url("@fontsource/figtree/files/figtree-latin-800-italic.woff2") format("woff2"); }
+@font-face { font-family: "Scout Display"; font-style: italic; font-display: swap; font-weight: 550 1000;
+  src: url("@fontsource/figtree/files/figtree-latin-900-italic.woff2") format("woff2"); }

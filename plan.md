@@ -585,6 +585,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Scout's bird is the voice button; one sans family; Business calls hidden
+
+- **Bird:** on Research, the voice button is now Scout itself (its tile, 112 px, with a small mic badge so it still reads as "tap to speak"). It follows the pointer in real time (`lib/gaze.ts`, frame-rate independent easing, back to centre after 4 s idle, off with reduced motion). Looking is built from rigid moves only: the face slides, the eyes sit deeper, the beak nearer, the tuft moves the other way, the head rotates up to 4°. The old `scaleX(.91)` turn and the squash-and-stretch bob are gone everywhere, so the bird never changes shape. Measured `--gx` −0.999 / 0.998 with the pointer 400 px left / right at 1440 px.
+- **Type:** Newsreader + Schibsted Grotesk replaced by one family, Figtree (heavy headlines, plain UI), after the owner asked for the plain-English, single-sans look of YC-era product pages; Mukta carries Hindi; Tiro dropped. `fonts.css` maps the weights the stylesheets already ask for (400 to 500) onto Figtree SemiBold to Black, so headlines turn heavy without rewriting 180 rules.
+- **Business calls** hidden from the nav, landing and profile (`lib/features.ts`, `VITE_SCOUT_BUSINESS_CALLS=on` brings it back); `/app/outreach` still works by direct link.
+- Web tests (169, incl. 3 new gaze tests), typecheck, taste-lint (one documented `radius-literal` for the tile corner) and screenshots at 1440 and 390 px.
+
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
 - The owner found the Storyboard disconnected and cluttered. The reel preview, the full shot list and the side panel repeated the same lines up to three times, and every shot had its own button. The page now reuses the landing demo. The title sits beside one action card with the page's only button. The reel sits on the rani Set, with a phone that plays the shots beside the script. Each row shows a timecode, the voice-over, on-screen text, pace warnings and a receipt chip. The landing demo's numbered step bar runs Research → Script → Pictures → Approve → Video, and Research links back. The finished video plays in the same phone frame. A shot without a picture can get just its own from a text link on the selected row. Saved pictures aren't offered for replacement, because the image route keeps the one it has. Removed the old player and shot-list CSS from `workflow.css`.

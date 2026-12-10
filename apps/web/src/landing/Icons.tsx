@@ -81,7 +81,7 @@ export const PriceIcon = () => (
   <Tile from="#ffd75e" to="#ffb31a">
     <path d="M17 26.5 26.5 17H46a1 1 0 0 1 1 1v28a1 1 0 0 1-1 1H26.5L17 37.5Z" fill="#fff" opacity=".92" />
     <circle cx="25" cy="32" r="2.6" fill="#ffb31a" />
-    <text x="38" y="38.5" textAnchor="middle" fontFamily="Newsreader Variable, Georgia, serif" fontSize="18" fontWeight="600" fill="#141414">
+    <text x="38" y="38.5" textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontSize="18" fontWeight="800" fill="#141414">
       ₹
     </text>
   </Tile>

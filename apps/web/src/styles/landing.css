@@ -1,6 +1,6 @@
 /* Landing v3: paper and ink for clarity, one rani set for the story.
    Colour budget: ink does the work, haldi marks "the moment", rani is the stage, indigo is what customers said.
-   Type: Newsreader speaks (headlines, quotes), Schibsted Grotesk works (UI), Plex Mono prints receipts. */
+   Type: Figtree heavy speaks (headlines, quotes), Figtree plain works (UI), Plex Mono prints receipts. */
 .landing {
   --gutter: clamp(18px, 4vw, 64px);
   --max: 1360px;

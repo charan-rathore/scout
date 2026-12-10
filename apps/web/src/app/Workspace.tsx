@@ -29,6 +29,7 @@ import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { readResearchLocation, rememberResearch, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { WorkspaceNav } from "./WorkspaceNav";
+import { Bird } from "../landing/Bird";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
@@ -725,7 +726,11 @@ export function Workspace() {
       aria-pressed={voice.listening}
       aria-label={voice.listening || voice.pending ? "Stop listening" : "Start speaking"}
     >
-      <svg viewBox="0 0 24 24" width={orb ? 34 : 20} height={orb ? 34 : 20} aria-hidden>
+      {orb ? (
+        // Scout itself is the button: it watches the pointer; while it listens, rings ripple from it.
+        <Bird size={112} follow className={voice.listening ? "is-listening" : undefined} />
+      ) : null}
+      <svg className={orb ? "voice-orb-mic" : undefined} viewBox="0 0 24 24" width={orb ? 16 : 20} height={orb ? 16 : 20} aria-hidden>
         <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
         <path
           d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
