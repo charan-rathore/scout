@@ -1426,6 +1426,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
 - Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
 
+### 2026-12-10 (evening, pass 3) · Claude (Opus 5.5) · landing type like YC pages; owner goes to the bird, not the form
+- **Changed:** `landing-hero.css` (loaded last): landing headings in variable Figtree 680 with -0.04em tracking (was Figtree ExtraBold/Black via "Scout Display"); hero padding cut so the demo shows in the first desktop screen; the lede is two lines; the Ask button is ink, not grey, while empty. After the bird finds the shop, the owner lands on `/app` (the bird) instead of `/app/onboarding`; the profile is drafted in the background. "Talk to Scout" on /how and /doubts goes to sign-in, not the form.
+- **Reference:** tryrender.ai measured in the browser: Inter 650, -0.045em, line-height 1.02, white page, short grey lede, product card right under the button.
+- **Verified:** tsc clean; 175 tests; taste-lint 0; landing screenshots at 1440 and 390 px.
+- **Not verified:** the sign-in path end to end (Google sign-in is off in the sandbox).
+
 ### 2026-12-10 (evening, pass 2) · Claude (Haiku 5.5) · X research pass
 - **Changed:** `docs/research/2026-12-10-x-pass-2.md`: X live search on Wispr Flow, AI ad agents and Treg. Treg's Reviews API (9 Dec) is the main finding; a People API post is excluded from Scout.
 - **Verified:** three X searches read as text; posts quoted, not verified.

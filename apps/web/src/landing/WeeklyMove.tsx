@@ -74,9 +74,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </Heading>
         )}
         {!inApp && <p className="sec-lede">
-          Type your shop's name and area, its address, or paste its Google Maps link. Scout finds it, reads what customers
-          say, who sells near you and what they advertise, and the festivals ahead, then tells you what to put in front of
-          customers this week, with a source for every line. Free, no sign-in.
+          Type your shop's name and area, or paste its Google Maps link. Scout reads what customers and nearby shops say,
+          and tells you what to promote this week. Free, no sign-in.
         </p>}
       </header>
 
@@ -95,7 +94,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           className="move-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Shop name and area, address, or Google Maps link"
+          placeholder="Shop name and area, or Maps link"
           autoComplete="off"
           enterKeyHint="go"
         />

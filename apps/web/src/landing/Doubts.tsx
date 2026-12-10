@@ -37,7 +37,7 @@ export function Doubts() {
           <span>Scout</span>
         </a>
         <div className="nav-end">
-          <a className="btn btn-primary" href="/app/onboarding">
+          <a className="btn btn-primary" href="/app/sign-in">
             Talk to Scout
           </a>
         </div>
