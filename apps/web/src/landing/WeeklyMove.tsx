@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError } from "../lib/api";
 import { MoveCard } from "./MoveCard";
+import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
@@ -129,6 +130,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
       </div>
 
+      {state.kind === "loading" && <LiveMap query={state.query} step={STEPS[step]} />}
+      {done && <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />}
       {done && <MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} />}
     </section>
   );
