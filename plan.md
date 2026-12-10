@@ -596,6 +596,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - **Not verified:** a human voice on a real mic (Chrome's live captions beside MediaRecorder on macOS, the calibrated line on Charan's MacBook mic); Wispr Flow running at the same time; barge-in (not built: interrupting Scout is still tap or Space).
 - **Next:** test on Charan's Mac: tap, Space, double Space, "namaste aap mere liye kya kar sakte ho", a long Hinglish sentence with "aur…" pauses.
 
+### 2026-12-10 (night) · Claude (Opus 5.5) · Monid, Composio, WhatsApp agents, stale production
+- **Changed:** `docs/research/2026-12-10-social-api-composio-whatsapp-agents.md`: production drift (P0), Monid free social tools plus Kling/Vyra, Composio Google Business Profile as the measurement loop, WhatsApp third-party Agents (beta), ChatGPT's pricing, competitor and judge-question pass, a Reddit query pack and four Grok prompts. Proposed decisions added to direction.md.
+- **Verified:** live site (22:15 IST) serves `index-CUIJgigh.js` with no input in the hero, while `main` (`c81dd46`) has the lookup; production is built from `harshsinha-12/scout` (shared-deployment.md). Monid workspace created on Charan's Google login, with the $1 signup credit present.
+- **Not verified:** no Monid call yet (api.monid.ai is blocked from the cloud session; needs the MCP connector or an allowlist entry); GBP metric names; WhatsApp Agents availability on team phones; ChatGPT's price figures (spot-check before slides).
+- **Next:** Harsh syncs the fork and confirms the hero input is live; test WhatsApp Agents on three phones; run the Reddit pack through Monid once it's unblocked.
+
 ### 2026-12-10 · Claude · Repository layout, configs and package READMEs
 
 - Grouped the 38 flat docs by purpose: `docs/product`, `architecture`, `voice`, `operations`, `design`, `archive` (what direction.md already called history) and `assets` (art, diagrams, media, screenshots). `docs/direction.md`, `docs/README.md`, `plan.md`, `AGENTS.md` and the root submission PDF keep their paths. `agnost-evals/` is now `evals/agnost/`, `film/` is `scripts/film/`. A script rewrote every relative Markdown and HTML link and every repo-root path in code comments, tests and eval files; a link check finds 0 broken relative links.

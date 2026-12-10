@@ -82,6 +82,9 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-10 | Owner | **Lead fresh research with a large mic and a single animated voice orb.** | Scout handles clarification in the same session and opens the matching storyboard after it finishes speaking the research summary. Typing remains available from the voice screen. |
 | 2026-12-10 | Owner | **Use Scout pink for the research mic and animate an orbit around it after the tap.** | Invite the owner to describe an ad they liked or the style, tone, or message of the ad they want to make. |
 | 2026-12-10 | Owner | **Use GPT-6.2 Sol at high reasoning effort for storyboard writing and still and motion prompts.** | Use Scout’s craft and grounding rules for the writing. Gemini or Voyager still produces the media, and FFmpeg assembles the reel. |
+| 2026-12-10 | Claude (proposal, needs OK) | **Sync `harshsinha-12/scout` tonight; after the finale, serve `scout-cloud` from `own-track/scout` on `main`** | The live site missed every merge since the morning, including the hero lookup ([research](research/2026-12-10-social-api-composio-whatsapp-agents.md) §0) |
+| 2026-12-10 | Claude (proposal, needs OK) | **Test WhatsApp's third-party Agents on team phones; if one has it, the owner talks to Scout as a WhatsApp chat in the demo** | An owner-to-Scout channel with no Business API approval or test number (same doc §3) |
+| 2026-12-10 | Claude (proposal, needs OK) | **After the freeze: Monid free Reddit/YouTube as a research provider, Vyra for reels from the owner's clips; Composio Google Business Profile as the calls/directions measurement loop** | Free sources Treg and the browser can't reach; outcome metrics a judge trusts (same doc §1–§2) |
 
 ## 2. The problem, sharpened
 
