@@ -158,6 +158,8 @@ export function CameraStory() {
     const tapeLen = tapePath?.getTotalLength?.() ?? 1;
     const track = rideTrack(tapePath);
     let shown = 0;
+    let drawnShown = -1;
+    let drawnPrinter = "";
     const sk = new Damped([KEYS[0]!.x]);
     let facing = 1, beat1 = 0, beat2 = 0;
     const thought = { x: 0, y: 0, init: false };
@@ -198,20 +200,27 @@ export function CameraStory() {
       const ax = railW + (innerWidth - railW) * 0.5;
       const ay = innerHeight * 0.45;
       wd.style.transform = `translate3d(${ax}px, ${ay}px, 0) rotate(${bank}deg) scale(${z}) translate3d(${-x}px, ${-y}px, 0)`;
-      // the dotted canvas is a parallax layer at 0.85 depth
+      // the dotted canvas is a parallax layer at 0.85 depth, moved by transform only (no repaint): shift by the dot
+      // spacing modulo, so the oversized sheet always covers the screen
       const g = 28 * z;
-      gr.style.backgroundSize = `${g}px ${g}px`;
-      gr.style.backgroundPosition = `${ax - x * z * 0.85}px ${ay - y * z * 0.85}px`;
+      const ox = (((ax - x * z * 0.85) % g) + g) % g - g;
+      const oy = (((ay - y * z * 0.85) % g) + g) % g - g;
+      gr.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(${z.toFixed(4)})`;
       // the receipt prints ahead of the story; the skater rides the printed paper, never past the printer
       const want01 = reduced ? 1 : clamp(0.16 + p * 0.95);
       shown += (want01 - shown) * Math.min(1, dt * 3);
-      if (reveal.current) reveal.current.style.strokeDasharray = `${shown.toFixed(4)} 2`;
+      // write only visible changes: any change inside the world repaints the whole world layer
+      if (reveal.current && Math.abs(shown - drawnShown) > 0.0015) {
+        drawnShown = shown;
+        reveal.current.style.strokeDasharray = `${shown.toFixed(4)} 2`;
+      }
       let headX = Infinity;
       if (tapePath && printer.current) {
         const L = shown * tapeLen;
         const a = tapePath.getPointAtLength(L), b = tapePath.getPointAtLength(Math.min(tapeLen, L + 2));
         headX = a.x;
-        printer.current.setAttribute("transform", `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(1)})`);
+        const pt = `translate(${a.x.toFixed(0)} ${a.y.toFixed(0)}) rotate(${((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI).toFixed(0)})`;
+        if (pt !== drawnPrinter) printer.current.setAttribute("transform", (drawnPrinter = pt));
       }
       if (track) {
         // keep clear of the evidence: once the cards are on the table, ride on their right
@@ -263,10 +272,22 @@ export function CameraStory() {
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
       const tc = Math.round(t * SAY.length);
       if (tc !== lastTyped) setTyped((lastTyped = tc));
-      raf = requestAnimationFrame(frame);
+      raf = onScreen ? requestAnimationFrame(frame) : 0;
     };
+    // Run the camera only while the story is on screen; elsewhere on the page it cost every frame for nothing.
+    let onScreen = true;
+    const io = new IntersectionObserver(([e]) => {
+      const was = onScreen;
+      onScreen = !!e?.isIntersecting;
+      if (onScreen && !was && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    }, { rootMargin: "200px 0px" });
+    io.observe(sec);
     raf = requestAnimationFrame(frame);
     return () => {
+      io.disconnect();
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
