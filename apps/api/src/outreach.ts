@@ -79,7 +79,7 @@ interface Opts {
 const ANSWERED = new Set(["completed", "call-disconnected"]);
 const UNANSWERED = new Set(["no-answer", "busy"]);
 const FAILED = new Set(["failed", "error", "canceled", "cancelled", "balance-low", "stopped"]);
-/** Bolna can report a call as ended before its transcript is ready (docs/phone.md). Like the onboarding call, wait up to a minute past the 4-minute call cap. */
+/** Bolna can report a call as ended before its transcript is ready (docs/voice/phone.md). Like the onboarding call, wait up to a minute past the 4-minute call cap. */
 const TRANSCRIPT_DEADLINE_MS = 5 * 60_000;
 
 export async function registerOutreachRoutes(app: FastifyInstance, o: Opts) {

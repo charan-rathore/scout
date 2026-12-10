@@ -1,0 +1,10 @@
+# Format only what you touch; no repo-wide reformat until after the finale.
+pnpm-lock.yaml
+plan.md
+**/dist/
+.vercel/
+coverage/
+docs/assets/diagram/vendor/
+docs/deck/
+evals/**/*.jsonl
+packages/*/fixtures/

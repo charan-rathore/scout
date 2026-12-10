@@ -4,9 +4,9 @@
 
 A voice marketing agent for the shop down the road. The owner says what they want in Hindi, English or both. Scout learns the shop, calls the owner for three minutes, studies what customers are watching and saying, and hands back a reel that is ready to post. The owner never opens a menu.
 
-[Live site](https://scout-cloud.vercel.app) · [Demo workspace](https://scout-cloud.vercel.app) ("See the demo") · [Pitch deck](Scout-Pitch-Deck.pdf) · [Architecture](docs/architecture.md) · [Run it yourself](docs/run-locally.md)
+[Live site](https://scout-cloud.vercel.app) · [Demo workspace](https://scout-cloud.vercel.app) ("See the demo") · [Pitch deck](Scout-Pitch-Deck.pdf) · [Architecture](docs/architecture/architecture.md) · [Run it yourself](docs/operations/run-locally.md)
 
-![How Scout works: 1 you say it, 2 Scout understands, 3 learns your shop from your website, Google Maps and a three-minute Bolna call, 4 studies the market through Treg (Meta Ad Library, Reddit, Amazon.in), 5 shows the evidence, 6 writes the storyboard, 7 makes the reel, 8 replies become research](docs/diagram/scout.png)
+![How Scout works: 1 you say it, 2 Scout understands, 3 learns your shop from your website, Google Maps and a three-minute Bolna call, 4 studies the market through Treg (Meta Ad Library, Reddit, Amazon.in), 5 shows the evidence, 6 writes the storyboard, 7 makes the reel, 8 replies become research](docs/assets/diagram/scout.png)
 
 Follow the numbers. **1** you say it. **2–7** Scout does the work. **8** what customers say back becomes the next round of research.
 
@@ -20,7 +20,7 @@ Scout is that marketing team, and you talk to it the way you'd talk to a nephew 
 
 ## How it feels
 
-<img src="docs/media/reel.gif" width="240" align="right" alt="Diwali-trend reel for Ajanta Sweets: POV the Diwali box came home and everyone has to rate it, rating cards for motichoor laddoo and kaju katli, the family verdict, price, and DM or WhatsApp to order">
+<img src="docs/assets/media/reel.gif" width="240" align="right" alt="Diwali-trend reel for Ajanta Sweets: POV the Diwali box came home and everyone has to rate it, rating cards for motichoor laddoo and kaju katli, the family verdict, price, and DM or WhatsApp to order">
 
 It's Diwali week at **Ajanta Sweets & Bakes** in Bareilly. The owner holds the Wispr Flow key and says:
 
@@ -72,13 +72,13 @@ Provider list prices in December 2026 at $1 = ₹92: Treg costs as measured in S
 
 ## How it fits together
 
-![Scout's architecture: the owner speaks through Wispr Flow or the mic into the Scout app (React, on Vercel); the Scout API on Vercel Functions understands the request with Sarvam, learns the shop from a link and a Bolna call, researches through Treg (Meta Ad Library, Reddit, Amazon.in, Google Maps) within one budget, writes the storyboard, paints shots with Gemini and renders the reel with a Bulbul voice-over into Cloudflare R2; revisions and evidence live in Supabase](docs/diagram/architecture.png)
+![Scout's architecture: the owner speaks through Wispr Flow or the mic into the Scout app (React, on Vercel); the Scout API on Vercel Functions understands the request with Sarvam, learns the shop from a link and a Bolna call, researches through Treg (Meta Ad Library, Reddit, Amazon.in, Google Maps) within one budget, writes the storyboard, paints shots with Gemini and renders the reel with a Bulbul voice-over into Cloudflare R2; revisions and evidence live in Supabase](docs/assets/diagram/architecture.png)
 
 - **The app** (React, on Vercel) is one voice surface: what Scout heard, the evidence board and the finished reel.
 - **The API** (Fastify on Vercel Functions) does the work in order. *Understand* turns your words into a plan that fixed rules check. *Learn the shop* builds the profile and places the Bolna call. *Rewind* keeps every revision and plans only what changed. The *executor* runs priced calls within one budget. The *creative studio* writes the storyboard and checks its claims, and *render* makes the reel.
 - **Providers:** Sarvam hears, understands and speaks; Bolna makes the call; Treg reaches Meta Ad Library, Reddit, Amazon.in and Google Maps; Gemini paints the shots; Supabase keeps revisions, evidence and accounts; Cloudflare R2 stores finished reels.
 
-The full design, trust boundaries and trade-offs are in [docs/architecture.md](docs/architecture.md).
+The full design, trust boundaries and trade-offs are in [docs/architecture/architecture.md](docs/architecture/architecture.md).
 
 ## What makes Scout different
 
@@ -131,22 +131,31 @@ Browser speech availability depends on the browser and may still require connect
 
 This setup is intended for local evaluation, not public production hosting. By default the web port is published on all host interfaces, so restrict access to trusted networks (or bind it to `127.0.0.1`).
 
-Setup, optional keys and development are in **[docs/run-locally.md](docs/run-locally.md)**.
+Setup, optional keys and development are in **[docs/operations/run-locally.md](docs/operations/run-locally.md)**.
 
 ## Repository structure
 
-| Directory | Responsibility |
-| --- | --- |
-| [apps/](apps/) | Web experience and API |
-| [packages/](packages/) | Shared contracts and independent domain logic |
-| [workers/](workers/) | Media processing |
-| [deploy/](deploy/) | Container build and reverse proxy |
-| [supabase/](supabase/) | Database migrations |
-| [evals/](evals/) | Evaluation cases and fixtures |
-| [scripts/](scripts/) | Build, demo and verification tooling |
-| [docs/](docs/) | Architecture, research, runbooks, decks and demo assets |
+```
+apps/
+  api/            Fastify API: one app for local, Docker and Vercel (/v1/*)
+  web/            React + Vite: landing (/), workspace (/app), public feed
+packages/
+  contracts/      Zod schemas shared by every boundary (versioned)
+  rewind/         Revisions, restore, idempotency; memory and Postgres stores
+  compiler/       What the owner says → typed operations (EN, HI, Hinglish)
+  research/       Providers, budgets, cache, sourced synthesis
+  onboarding/     Business profile, street report, weekly move
+  creative/       Storyboards, reel plans, image and video prompts
+  exports/        Brief, Obsidian vault, JSON Canvas, spoken summary
+workers/media/    Python: decode, align speech, segment the owner's clips
+supabase/         Database migrations
+evals/            Intent benchmark, voice, agent-context and agnost datasets
+scripts/          Build, demo, verification and film tools
+deploy/           Container build and reverse proxy
+docs/             Direction, product, architecture, voice, operations, design, research
+```
 
-Start with the [documentation index](docs/README.md) for engineering navigation. Root configuration, agent instructions and the submission PDF retain their established paths.
+Each app and package has a short README. Start with the [documentation index](docs/README.md); settings are in [.env.example](.env.example). Root config, agent instructions and the submission PDF keep their paths.
 
 ## Team
 

@@ -8,7 +8,7 @@
  * the rules match "500 rupees se kam". Normalising once, in front of `extract`, keeps
  * a single source of truth for what an instruction means.
  *
- * Known limits (documented in docs/decisions.md): brand names in Devanagari are not
+ * Known limits (documented in docs/architecture/decisions.md): brand names in Devanagari are not
  * transliterated (so "लैक्मे नहीं" cannot yet exclude Lakmé), and number words cover
  * 1–20, the common tens and 25/75, plus सौ / हज़ार / लाख / डेढ़ / ढाई.
  */

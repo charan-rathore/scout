@@ -6,6 +6,6 @@ Before writing or changing anything that generates a storyboard, reel script, ho
 
 Rewind owns durable state. The compiler proposes typed operations, and deterministic validation guards them. Keep untrusted provider content outside tool-calling contexts. Preserve tenant boundaries and label live and replay evidence accurately. Use documented provider APIs and keep credentials and private data out of Git.
 
-Record the measured reason for new infrastructure in [Decisions](docs/decisions.md). Use the [design system](docs/design-system.md) for owner-facing changes.
+Record the measured reason for new infrastructure in [Decisions](docs/architecture/decisions.md). Use the [design system](docs/design/design-system.md) for owner-facing changes.
 
-External writes require explicit authorization. Use reviewed PRs for canonical `main`. Follow the [deploy runbook](docs/hosted-cloud.md#sync-the-deploy-fork) for an authorized production sync.
+External writes require explicit authorization. Use reviewed PRs for canonical `main`. Follow the [deploy runbook](docs/operations/hosted-cloud.md#sync-the-deploy-fork) for an authorized production sync.

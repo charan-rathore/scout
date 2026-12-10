@@ -24,7 +24,7 @@ services:
       COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
       COMPOSIO_USER_ID: ${COMPOSIO_USER_ID:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      # AI without a key: the hosted Scout cloud (see docs/hosted-cloud.md). Set SCOUT_AI_GATEWAY_URL= (empty) to stay fully offline.
+      # AI without a key: the hosted Scout cloud (see docs/operations/hosted-cloud.md). Set SCOUT_AI_GATEWAY_URL= (empty) to stay fully offline.
       SCOUT_AI_GATEWAY_URL: ${SCOUT_AI_GATEWAY_URL-https://scout-cloud.vercel.app}
       # ---- Optional paid features. Each stays off while its variables are empty. Put values in a .env next to
       # this file (never commit it); README "Run with Docker" lists what each one needs.

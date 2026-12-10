@@ -40,7 +40,7 @@
       "restates": 10
     },
     "observedSupplementalReads": [
-      "docs/decisions.md",
+      "docs/architecture/decisions.md",
       "plan.md"
     ]
   },
@@ -178,7 +178,7 @@
       "total": 10,
       "inputTokens": 688940,
       "reads": [
-        "docs/decisions.md"
+        "docs/architecture/decisions.md"
       ]
     },
     {

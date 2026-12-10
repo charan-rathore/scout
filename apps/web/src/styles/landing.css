@@ -1959,7 +1959,7 @@
     radial-gradient(90% 70% at 50% 40%, #e2246b 0%, var(--rani) 55%, #b5104f 100%);
 }
 .story-pin::before {
-  /* film grain: a tabletop, not a screen */
+  /* scripts/film grain: a tabletop, not a screen */
   content: "";
   position: absolute;
   inset: 0;
