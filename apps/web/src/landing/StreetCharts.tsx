@@ -17,6 +17,7 @@ export function StreetCharts({ report }: { report: StreetReport }) {
         <ReviewBars report={report} />
         <RatingStrip report={report} />
         <Phrases report={report} />
+        {report.web && <OnTheWeb web={report.web} />}
       </div>
     </section>
   );
@@ -167,6 +168,31 @@ function Phrases({ report }: { report: StreetReport }) {
         ))}
       </ul>
       <p className="sc-note">Blue: praise. Dashed: a complaint to fix first.</p>
+    </figure>
+  );
+}
+
+const KIND_LABEL = { own: "Your site", listing: "Listing", social: "Social", news: "News", other: "Mention" } as const;
+
+/** Where the shop is found beyond Google Maps (Firecrawl): delivery and listing apps, social, news, its own site. */
+function OnTheWeb({ web }: { web: NonNullable<StreetReport["web"]> }) {
+  const missing = ["zomato.com", "swiggy.com", "justdial.com", "instagram.com"].filter((s) => !web.mentions.some((m) => m.site === s));
+  return (
+    <figure className="sc-card sc-web">
+      <figcaption><b>On the web</b><span>{web.mentions.length} pages name you · via Firecrawl</span></figcaption>
+      {web.site?.description && <p className="sc-web-own">Your site says: “{web.site.description}”</p>}
+      <ul>
+        {web.mentions.map((m) => (
+          <li key={m.url} className={`is-${m.kind}`}>
+            <a href={m.url} target="_blank" rel="noreferrer">
+              <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
+              <b>{m.site}</b>
+              {m.stat && <span className="sc-web-stat">{m.stat}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 && <p className="sc-note">Not found on: {missing.join(", ")}. Customers search there too.</p>}
     </figure>
   );
 }

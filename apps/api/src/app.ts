@@ -91,6 +91,8 @@ export class SqlCaptures implements CaptureRepo {
 const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
+  /** Firecrawl key for the street report's open-web step; absent means Maps and ads only. */
+  firecrawlKey?: string;
   /** Test seam for the Agnost export; production passes nothing and the environment decides. */
   agnost?: import("./agnost.js").AgnostOptions;
   rewind: Rewind;
@@ -445,6 +447,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
+    firecrawlKey: deps.firecrawlKey,
     corsHeader,
     enterRun,
     fail: (status, code, message, details) => {

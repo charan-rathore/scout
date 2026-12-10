@@ -15,6 +15,7 @@ interface Opts {
   lookupTimeoutMs?: number;
   /** CORS headers for a hijacked (streamed) reply, which skips the app's CORS hook. */
   corsHeader?: (origin: string | undefined) => Record<string, string>;
+  firecrawlKey?: string;
 }
 
 /**
@@ -37,7 +38,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
     try {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: o.tools.mode === "live" ? o.firecrawlKey : undefined }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return { report, cached: false };

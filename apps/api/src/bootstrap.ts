@@ -118,6 +118,7 @@ export async function bootstrap(o: BootstrapOptions) {
     auth,
     allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
+    firecrawlKey: cfg.FIRECRAWL_API_KEY?.trim() || undefined,
     composio: !auth && cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
     storeKind: kind,
     cacheFor,

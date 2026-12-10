@@ -4,6 +4,7 @@ import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
+import { webPresence } from "./web-enrich.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 
 /**
@@ -26,6 +27,8 @@ export interface StreetReportOptions {
   maxReviews?: number;
   /** Live progress for the owner's screen: each step as it starts and ends, with what it found so far. */
   onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void;
+  /** Firecrawl key: when set, the open web is searched for the shop and its own site is read, beside the Maps calls. */
+  firecrawlKey?: string;
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
@@ -215,6 +218,16 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
   // The street and the shop's reviews do not depend on each other.
   const ref = shop.placeId ?? shop.cid ?? shop.title;
+  // The open web, in parallel with the Maps calls: listing pages, social profiles, news, the shop's own site.
+  if (o.firecrawlKey) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
+  const webP = o.firecrawlKey
+    ? webPresence({ key: o.firecrawlKey, shopName: shop.title, area: areaOf(shop), website: shop.website, fetchImpl: o.fetchImpl, signal: o.signal }).then((w) => {
+        emit(w
+          ? { step: "web", state: "done", detail: `${w.mentions.length} pages name the shop${w.site ? ", and its own site" : ""}`, sites: w.mentions.map((m) => m.site) }
+          : { step: "web", state: "skip", detail: "Nothing on the web named this shop" });
+        return w;
+      })
+    : Promise.resolve(undefined);
   const streetP = o.tools.mapsSearch(search).then((r) => {
     emit({ step: "street", state: "done", detail: `${r.places.length} listings for "${search}"`, places: r.places.slice(0, 12).map((p) => toStreetPlace(p)) });
     return r;
@@ -274,6 +287,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
   const phrases = customerPhrases(reviews, 6, shop.title);
+  const web = await webP.catch(() => undefined);
+  if (o.firecrawlKey && !web) notes.push("The open web was searched (Firecrawl) and no page named this shop.");
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };
@@ -375,6 +390,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     findings,
     spoken,
     reviewsRead: withText,
+    ...(web ? { web } : {}),
     cost: { microUsd, calls },
     notes,
   });

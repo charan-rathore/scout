@@ -63,6 +63,11 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
                   {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>“{p}”</li>)}
                 </ul>
               )}
+              {s.id === "web" && progress.sites.length > 0 && (
+                <ul className="think-chips" aria-label="Sites that name the shop">
+                  {[...new Set(progress.sites)].map((site, i) => <li key={site} style={{ animationDelay: `${i * 70}ms` }}>{site}</li>)}
+                </ul>
+              )}
               {s.id === "ads" && s.state === "running" && progress.checking.length > 0 && (
                 <ul className="think-checking" aria-label="Names being checked">
                   {progress.checking.map((n, i) => <li key={n + i} style={{ animationDelay: `${i * 120}ms` }}>{n}</li>)}
@@ -72,7 +77,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
           </li>
         ))}
       </ol>
-      <p className="think-foot">Real calls to Google Maps and the Meta Ad Library. A full street usually takes 20 to 40 seconds.</p>
+      <p className="think-foot">Real calls to Google Maps, the Meta Ad Library and the open web. A full street usually takes 20 to 40 seconds.</p>
     </section>
   );
 }

@@ -27,6 +27,8 @@ const Env = z.object({
   BUDGET_MAX_CALLS: z.coerce.number().int().positive().default(8),
   BUDGET_MAX_COST_MICRO_USD: z.coerce.number().int().positive().default(50_000),
   COMPOSIO_API_KEY: z.string().optional(),
+  /** Firecrawl: the street report also reads the open web about the shop (listing pages, Instagram, news, its own site). */
+  FIRECRAWL_API_KEY: z.string().optional(),
   COMPOSIO_USER_ID: z.string().optional(),
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
   /** AI ladder: our own Sarvam key -> the hosted Scout cloud -> off (browser speech + rules). */

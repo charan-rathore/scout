@@ -255,3 +255,23 @@ describe("customer phrases are about the shop, quoted fairly", () => {
     expect(names).toContain("kaju katli");
   });
 });
+
+describe("the open-web step (Firecrawl)", () => {
+  it("streams a web step and adds the pages that name the shop to the report", async () => {
+    const events: string[] = [];
+    const f = (async (url: string) => {
+      if (String(url).startsWith("https://api.firecrawl.dev/v2/search")) {
+        return new Response(JSON.stringify({ success: true, data: { web: [
+          { url: "https://www.zomato.com/bengaluru/masala-co", title: `${fx.place.title} - Zomato`, description: "4.3 ratings 1,204 reviews" },
+          { url: "https://www.instagram.com/masalaco/", title: `${fx.place.title} (@masalaco)`, description: "2,100 followers" },
+        ] } }));
+      }
+      return new Response("{}", { status: 404 });
+    }) as unknown as typeof fetch;
+    const r = await buildStreetReport({ query: fx.place.title, tools: createReplayTools(fx), now: at, firecrawlKey: "fc-test", fetchImpl: f, onProgress: (e) => events.push(`${e.step}:${e.state}`) });
+    expect(events).toEqual(expect.arrayContaining(["web:start", "web:done"]));
+    expect(r.web?.onListings).toEqual(["zomato.com"]);
+    expect(r.web?.mentions.find((m) => m.site === "instagram.com")?.stat).toBe("2,100 followers");
+    expect(StreetReport.parse(r).web?.source).toBe("Firecrawl");
+  });
+});

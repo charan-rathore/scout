@@ -2,7 +2,7 @@ import type { StreetPlace, StreetProgress, StreetReport } from "@scout/contracts
 
 /** Pure helpers for the live progress list and the street charts, so they are tested without a DOM. */
 
-export type StepId = "locate" | "street" | "reviews" | "ads";
+export type StepId = "locate" | "street" | "reviews" | "ads" | "web";
 export type StepEvent = Extract<StreetProgress, { type: "step" }>;
 export interface StepView {
   id: StepId;
@@ -18,6 +18,7 @@ export interface Progress {
   places: StreetPlace[];
   phrases: string[];
   checking: string[];
+  sites: string[];
 }
 
 const TITLES: Record<StepId, [string, string]> = {
@@ -25,25 +26,31 @@ const TITLES: Record<StepId, [string, string]> = {
   street: ["Reading your street", "Aas-paas ki dukaanein"],
   reviews: ["Reading what customers write", "Graahak kya bolte hain"],
   ads: ["Checking who runs ads nearby", "Kaun ads chala raha hai"],
+  web: ["Reading the web about your shop", "Internet pe aapki dukaan"],
 };
+/** Steps that always run; the web step appears only when the server reads the web (it has a Firecrawl key). */
+const ALWAYS: StepId[] = ["locate", "street", "reviews", "ads"];
 
 export const emptyProgress = (): Progress => ({
-  steps: (Object.keys(TITLES) as StepId[]).map((id) => ({ id, title: TITLES[id][0], hindi: TITLES[id][1], state: "waiting" })),
+  steps: ALWAYS.map((id) => ({ id, title: TITLES[id][0], hindi: TITLES[id][1], state: "waiting" })),
   places: [],
   phrases: [],
   checking: [],
+  sites: [],
 });
 
 /** Fold one streamed event into the progress shown on screen. */
 export function applyStep(p: Progress, e: StepEvent): Progress {
   const state: StepView["state"] = e.state === "start" ? "running" : e.state;
-  const steps = p.steps.map((s) => (s.id === e.step ? { ...s, state, detail: e.detail ?? s.detail, at: e.state === "start" ? s.at : e.at } : s));
+  const known = p.steps.some((s) => s.id === e.step) ? p.steps : [...p.steps.slice(0, 1), { id: e.step, title: TITLES[e.step][0], hindi: TITLES[e.step][1], state: "waiting" as const }, ...p.steps.slice(1)];
+  const steps = known.map((s) => (s.id === e.step ? { ...s, state, detail: e.detail ?? s.detail, at: e.state === "start" ? s.at : e.at } : s));
   return {
     steps,
     shop: e.shop ?? p.shop,
     places: e.places ?? p.places,
     phrases: e.phrases ?? p.phrases,
     checking: e.checking ?? p.checking,
+    sites: e.sites ?? p.sites,
   };
 }
 
