@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 
 /** Mix the analyser's speech bands into one 0..1 "how much voice right now" value. */
 export function voiceEnergy(freq: Uint8Array, from: number, to: number): number {
@@ -38,7 +38,7 @@ const withAlpha = (hex: string, alpha: number) => {
  * goes, so the voice visibly flows away from Scout. Own microphone stream, canvas only, no React re-renders.
  * With reduced motion: one still ring whose width follows the loudness.
  */
-export function VoiceHalo({ active, size, innerRadius }: { active: boolean; size: number; innerRadius: number }) {
+export function VoiceHalo({ active, size, innerRadius, levelRef }: { active: boolean; size: number; innerRadius: number; levelRef?: MutableRefObject<number> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -137,6 +137,7 @@ export function VoiceHalo({ active, size, innerRadius }: { active: boolean; size
             lastOnset = t;
           }
           level += (e - level) * (e > level ? 0.35 : 0.08);
+          if (levelRef) levelRef.current = level; // the bird reads this; no React render per frame
           draw(t);
           raf = requestAnimationFrame(tick);
         };
@@ -151,7 +152,8 @@ export function VoiceHalo({ active, size, innerRadius }: { active: boolean; size
       stream?.getTracks().forEach((tr) => tr.stop());
       void ctx?.close();
       g.clearRect(0, 0, size, size);
+      if (levelRef) levelRef.current = 0;
     };
-  }, [active, size, innerRadius]);
+  }, [active, size, innerRadius, levelRef]);
   return <canvas ref={canvasRef} className="voice-halo" width={size} height={size} style={{ width: size, height: size }} aria-hidden />;
 }

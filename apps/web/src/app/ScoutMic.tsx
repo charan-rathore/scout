@@ -1,4 +1,4 @@
-import { forwardRef, type MouseEvent } from "react";
+import { forwardRef, useRef, type MouseEvent } from "react";
 import { Bird } from "../landing/Bird";
 import { VoiceHalo } from "./VoiceHalo";
 
@@ -15,6 +15,7 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
   disabled?: boolean;
   onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
 }>(function ScoutMic({ listening, pending = false, disabled, onToggle }, ref) {
+  const level = useRef(0);
   return (
     <button
       type="button"
@@ -25,8 +26,8 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
       aria-pressed={listening}
       aria-label={listening || pending ? "Stop listening" : "Start speaking"}
     >
-      <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={64} />
-      <Bird size={150} tile={false} follow pose={listening || pending ? "stand" : "sit"} />
+      <VoiceHalo active={listening} size={SCOUT_MIC_SIZE} innerRadius={64} levelRef={level} />
+      <Bird size={150} tile={false} follow pose={listening || pending ? "stand" : "sit"} voice={level} />
     </button>
   );
 });

@@ -585,6 +585,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 (evening) · Claude (Haiku 5.5) · bird-only screen after sign-in
+- **Changed:** after sign-in the first screen is the bird alone: the headline and lede are gone, one status line sits under it ("Tap Scout, press Space, or press Space twice to dictate with Wispr Flow too"). A click on the bird or one Space toggles Scout's listening; two quick Spaces also start Scout and move the cursor into the composer, so Wispr Flow dictates there. The old "Double-Space to talk" setting is removed. The bird's head lifts and tilts with the live voice level, read from a ref each frame (no re-render); the halo writes the level. The orb is scaled up on this screen. The free shop lookup stays under the composer (owner decision).
+- **Verified:** `tsc` clean; 175 web vitest tests pass; taste-lint 0 findings on the five edited files; a temporary harness at 1440 and 390 px rendered the rest and listening states with no console errors (screenshots reviewed, harness removed).
+- **Not verified:** the real signed-in screen (behind the account gate, not reachable from the sandbox); Wispr Flow itself (a web page cannot start Wispr's key, so the composer focus is the hand-off); the head's movement against a human voice on a real mic.
+- **Not done:** the How It Works page (empty right column, a "Can't reach the server" status line, and a suspected animation lag, not profiled); the landing gap between hero and card; the type scale; the Twitter and Google research pass.
+- **Next:** profile /how for the lag, then redesign it; screenshot the landing gap; log the ChatGPT answers.
+
 ### 2026-12-10 · Claude · Scout first after sign-in: the bird, hold Space, and the shop lookup
 
 - Owner decision: straight after sign-in the owner meets Scout and can talk to it. The research home (`/app`) no longer waits for a confirmed profile (Storyboard still does), so a returning owner lands on the bird, not on an old draft. The first screen for a new business account (`VoiceWelcome`) now uses the same Scout voice button: sits and keeps watch, chirps on tap, stands and shows the voice ring while listening, hold Space to talk (Hindi hint in Hindi mode).
