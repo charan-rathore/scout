@@ -93,9 +93,77 @@ describe("business photos", () => {
     try {
       const res = await app.inject({ method: "POST", url: "/v1/business/photos/import", headers: A });
       expect(res.statusCode).toBe(200);
-      expect(websitePhotos).toHaveBeenCalledWith("https://shop.example/", 8);
+      expect(websitePhotos).toHaveBeenCalledWith("https://shop.example/", 10);
       expect(res.json<State>().photos.map((p) => p.source)).toEqual(Array(4).fill("website"));
       expect(chosen(res.json<State>())).toHaveLength(3);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("looks on the website, Google Maps and Google Images at once, keeping at most ten from each", async () => {
+    const photo = (label: string) => ({ mimeType: "image/jpeg" as const, bytes: Buffer.concat([jpeg(label).bytes, Buffer.alloc(6_000)]) });
+    const links = (source: string) => Array.from({ length: 14 }, (_, i) => ({ url: `https://img.example/${source}-${i}.jpg` }));
+    const placePhotos = vi.fn(async () => ({ images: links("maps"), costMicro: 0, callId: "m" }));
+    const imageSearch = vi.fn(async () => ({
+      // the first original is blocked, so its thumbnail is used
+      images: [{ url: "https://img.example/blocked", thumbnail: "https://img.example/search-thumb.jpg" }], costMicro: 0, callId: "s",
+    }));
+    let release!: () => void;
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    const websitePhotos = vi.fn(async () => { await waiting; return [photo("web")]; });
+    const photoGet = vi.fn(async (url: string) => {
+      if (url.endsWith("blocked")) throw new Error("HTTP 403");
+      return { url, body: photo(url).bytes };
+    });
+    const background = vi.fn();
+    const pick = vi.fn(async (_photos: unknown[], _context?: { business: string; from: string[] }) => [0]);
+    const withListing = {
+      latest: async () => ({ id: "bp-1", name: "Ajanta Sweets", location: { city: "Bareilly" }, website: "https://shop.example/",
+        mapsUrl: "https://www.google.com/maps/place/?q=place_id:ChIJ_abc-1" }),
+    } as unknown as ProfileRepo;
+    const app = await buildApp({ ...base(), profiles: withListing, websitePhotos, photoGet, background, photoPicker: pick,
+      onboardingTools: { placePhotos, imageSearch } as never });
+    try {
+      const first = app.inject({ method: "POST", url: "/v1/business/photos/import", headers: A }).then((res) => res);
+      // Maps and search are saved while the website is still loading
+      await vi.waitFor(async () => {
+        const state = (await app.inject({ method: "GET", url: "/v1/business/photos", headers: A })).json<State>();
+        expect(state.photos).toHaveLength(11);
+      });
+      const second = app.inject({ method: "POST", url: "/v1/business/photos/import", headers: A }).then((res) => res);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      release();
+      const state = (await first).json<State>();
+      expect((await second).json<State>()).toEqual(state);
+      expect(websitePhotos).toHaveBeenCalledTimes(1); // a second request joins the first
+      expect(background).toHaveBeenCalledTimes(1);
+      expect(placePhotos).toHaveBeenCalledWith({ name: "Ajanta Sweets", city: "Bareilly", placeId: "ChIJ_abc-1", cid: undefined });
+      expect(imageSearch).toHaveBeenCalledWith("Ajanta Sweets Bareilly");
+      const count = (source: string) => state.photos.filter((p) => p.source === source).length;
+      expect([count("maps"), count("website"), count("search")]).toEqual([10, 1, 1]);
+      expect(pick).toHaveBeenCalledTimes(1);
+      const context = pick.mock.calls[0]![1]!;
+      expect(context.business).toBe("Ajanta Sweets, Bareilly");
+      expect(context.from[0]).toContain("Google Maps");
+      expect(context.from.at(-1)).toContain("image search");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("keeps what it found when one place fails, and saves setup's photos under their own names", async () => {
+    const app = await buildApp({
+      ...base(), websitePhotos: async () => [jpeg("web")],
+      onboardingTools: { placePhotos: async () => { throw new Error("maps down"); } } as never,
+    });
+    try {
+      const found = await app.inject({ method: "POST", url: "/v1/business/photos/import", headers: A });
+      expect(found.json<State>().photos.map((p) => p.source)).toEqual(["website"]);
+      const res = await app.inject({ method: "POST", url: "/v1/business/photos", headers: A, payload: { data: jpeg("front").bytes.toString("base64"), kind: "shopfront" } });
+      const state = res.json<State>();
+      expect(state.photos.map((p) => p.source)).toEqual(["website", "shopfront"]);
+      expect(chosen(state)).toContain(photoId(jpeg("front").bytes));
     } finally {
       await app.close();
     }

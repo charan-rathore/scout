@@ -41,6 +41,7 @@ import type { GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./business-photos.js";
 import { registerPhotoRoutes } from "./photo-routes.js";
+import type { PublicGet } from "./website-photos.js";
 import type { PhotoPicker } from "./ai/openai-photos.js";
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
@@ -131,6 +132,8 @@ export interface AppDeps {
   businessPhotos?: BusinessPhotos;
   photoPicker?: PhotoPicker;
   websitePhotos?: (website: string, limit: number) => Promise<GeneratedImage[]>;
+  /** Downloads the photos found online. Tests replace it; production refuses non-public addresses. */
+  photoGet?: PublicGet;
   /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
   render?: {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
@@ -509,6 +512,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     photos,
     pick: deps.photoPicker,
     fromWebsite: deps.websitePhotos,
+    tools: deps.onboardingTools,
+    get: deps.photoGet,
+    background: deps.background,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
