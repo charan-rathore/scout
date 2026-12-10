@@ -21,6 +21,8 @@ import { interviewModel, liveCallProvider, replayCalls } from "./interview.js";
 import { bolnaDialer } from "./outreach.js";
 import { openAiCreative } from "./ai/openai-creative.js";
 import { openAiIntentModel } from "./ai/openai-intent.js";
+import { openAiPhotoPicker } from "./ai/openai-photos.js";
+import { SqlBusinessPhotos } from "./business-photos.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -162,6 +164,8 @@ export async function bootstrap(o: BootstrapOptions) {
       } : undefined,
     },
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
+    businessPhotos: sql ? new SqlBusinessPhotos(sql.db, objects) : undefined,
+    photoPicker: cfg.OPENAI_API_KEY ? openAiPhotoPicker(cfg.OPENAI_API_KEY) : undefined,
     feed: sql ? new SqlFeed(sql.db) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {

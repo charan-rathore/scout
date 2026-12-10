@@ -173,6 +173,13 @@ export interface InterviewCall {
 
 const renderPath = (id: string, board: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}`;
 
+export interface BusinessPhotoState {
+  photos: Array<{ id: string; source: "upload" | "website"; reference: boolean }>;
+  /** The profile has a website to import from. */
+  canImport: boolean;
+  limit: number;
+}
+
 export const api = {
   generatedReels: (before?: string, signal?: AbortSignal) =>
     call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
@@ -210,6 +217,18 @@ export const api = {
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),
   enrichProfile: (profileId: string, link: string) => call<BusinessProfile>("POST", `/v1/business/profile/${encodeURIComponent(profileId)}/maps`, { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
+  photos: (signal?: AbortSignal) => call<BusinessPhotoState>("GET", "/v1/business/photos", undefined, signal),
+  /** `more` says further photos follow, so the references are chosen once, after the last. */
+  addPhoto: (data: string, more: boolean) => call<BusinessPhotoState>("POST", "/v1/business/photos", { data, more }),
+  importPhotos: () => call<BusinessPhotoState>("POST", "/v1/business/photos/import"),
+  removePhoto: (id: string) => call<BusinessPhotoState>("DELETE", `/v1/business/photos/${encodeURIComponent(id)}`),
+  async photoImage(id: string, signal?: AbortSignal): Promise<Blob> {
+    const response = await fetch(`${BASE}/v1/business/photos/${encodeURIComponent(id)}`, {
+      headers: { "x-scout-project": project() }, signal,
+    });
+    if (!response.ok) throw new Error("Could not load that photo.");
+    return response.blob();
+  },
   market: (signal?: AbortSignal) => call<{ suggestion: MarketSuggestion; market: MarketKind | null }>("GET", "/v1/business/market", undefined, signal),
   draftPitch: (language: OutreachLanguage, signal?: AbortSignal) => call<Pitch>("GET", `/v1/outreach/pitch?language=${language}`, undefined, signal),
   findProspects: (input: ProspectSearchInput) => call<ProspectSearch>("POST", "/v1/outreach/prospects", input),

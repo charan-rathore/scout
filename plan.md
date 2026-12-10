@@ -588,6 +588,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Sonnet 5.5) · Business photos as reference images (REEL-02, in part)
+
+- Owner asked to save business images, have a small OpenAI model mark 2–3 as best, and use them for image and video generation.
+- Added a Business photos section to the profile (upload, or import from the business website), stored per workspace and business in R2 or Postgres (`0014_business_photos.sql`). `gpt-6-luna` receives them as base64 and marks up to three. Nano Banana 3 gets those with each shot; Omni gets them beside the opening frame (without the one-picture `image_to_video` task). Google Maps photos are not imported.
+- The website reader runs on our server, so it only follows https links and checks the address it connects to against private ranges.
+- Verified live: of five uploads the model picked the two real photos and skipped a blurry shot, a bare logo and a text banner; a still and a 4 s Omni clip kept the shop's own box; import read photos from two public sites. Browser checks at 1440 and 390 px covered upload, removal and a failed import.
+- Not verified: R2 and Supabase with real data; websites that build their images with JavaScript will yield nothing and the owner uploads instead.
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · Cleaner reel text
 
 - Owner wanted the on-screen text cleaner and more professional rather than just sharper. Replaced the rani box and black outlines with white Mukta SemiBold and a soft shadow: title top-left under a short haldi rule, one-line captions centred at the bottom.

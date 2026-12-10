@@ -9,6 +9,7 @@ import { MarketChoice } from "./MarketChoice";
 import { businessCallsShown } from "../lib/features";
 import { OutreachFlow } from "./Outreach";
 import GeneratedReels from "./GeneratedReels";
+import BusinessPhotos from "./BusinessPhotos";
 import { answerWith } from "../lib/clarify-option";
 import { readMoveIntent } from "../lib/move-reel";
 import { useVoiceInput } from "../lib/voice";
@@ -412,6 +413,7 @@ export function BusinessProfilePage() {
             </div>}
           </section>
         )}
+        {!editing && !inDemo() && <BusinessPhotos key={profile.id} />}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             {/* the way to change the details sits with the details, not at the bottom of the page */}

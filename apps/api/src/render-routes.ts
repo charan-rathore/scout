@@ -49,6 +49,8 @@ interface Options {
   background?: (work: Promise<unknown>) => void;
   /** AI motion: each shot's still becomes a short generated clip. Without it the video holds the stills. */
   motion?: { provider: ClipProvider; spend: SpendGuard; nativeVoice?: boolean };
+  /** The business's reference photos, if the owner added any. */
+  references?: (projectId: string, profileId: string) => Promise<Still[]>;
   writePrompt?: ShotPromptWriter;
   limits: RenderLimits;
   /** Test seams. */
@@ -82,8 +84,10 @@ const MAX_PROMPT_MS = 30_000;
  * With `line`, the clip also narrates it. Every shot is generated separately, so the narrator is described the same way each time
  * to keep the voice as close as possible across the reel.
  */
-const clipPrompt = (visual: string, line?: string) => [
-  "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
+const clipPrompt = (visual: string, line?: string, references = 0) => [
+  references
+    ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
+    : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
   "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
   line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout." : "No text, captions, logos or speech. Keep the same products throughout.",
   CASTING_LINE,
@@ -163,6 +167,11 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
   function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number) {
     const { motion, objects } = o;
     if (!motion || !objects) return undefined;
+    let loading: Promise<Still[]> | undefined;
+    const references = () => (loading ??= (o.references?.(job.projectId, sb.profileId) ?? Promise.resolve([])).catch((error) => {
+      app.log.warn(error, "Could not load reference photos");
+      return [];
+    }));
     return async (shot: Storyboard["shots"][number], still: Still, seconds: number) => {
       // Silent and speaking clips are cached apart, so changing the setting never reuses the wrong kind.
       const key = `clips/${encodeURIComponent(job.projectId)}/${encodeURIComponent(sb.id)}/${shot.n}${motion.nativeVoice ? "-voiced" : ""}.mp4`;
@@ -192,7 +201,12 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
         })().catch(() => undefined);
       }, HEARTBEAT_MS);
       try {
-        const clip = await motion.provider.generate({ image: still, prompt: clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined), seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())) });
+        const photos = await references();
+        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length);
+        const clip = await motion.provider.generate({
+          image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())),
+          ...(photos.length ? { references: photos } : {}),
+        });
         await objects.put(key, clip, "video/mp4");
         return clip;
       } catch (error) {

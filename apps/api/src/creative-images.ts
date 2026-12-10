@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError } from "@scout/contracts";
-import { ImageProviderError, type ImageProvider } from "@scout/creative";
+import { ImageProviderError, type GeneratedImage, type ImageProvider } from "@scout/creative";
 import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { SpendGuard } from "./live-guard.js";
 import type { StoryboardImages } from "./storyboard-images.js";
@@ -23,6 +23,8 @@ interface Options {
   images: StoryboardImages;
   generation?: ImageGeneration;
   writePrompt?: ShotPromptWriter;
+  /** The business's reference photos, if the owner added any. */
+  references?: (projectId: string, profileId: string) => Promise<GeneratedImage[]>;
 }
 
 type BoardParams = { id: string; storyboardId: string };
@@ -42,7 +44,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
     const number = ShotNumber.parse(req.params.shot);
     const shot = board.shots.find(({ n }) => n === number);
     if (!shot) return o.fail(404, "not_found", "That shot could not be found.");
-    return { key: { ...key, shot: shot.n }, shot };
+    return { key: { ...key, shot: shot.n }, shot, profileId: board.profileId };
   }
 
   app.get<{ Params: BoardParams }>(path, async (req, reply) => {
@@ -60,7 +62,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
       .type(image.mimeType).send(image.bytes);
   });
   app.post<{ Params: ShotParams }>(`${path}/:shot`, async (req, reply) => {
-    const { key, shot } = await shotFor(req);
+    const { key, shot, profileId } = await shotFor(req);
     if (await o.images.get(key)) return { shot: shot.n };
     if (!o.generation) return o.fail(503, "provider_unavailable", "Image generation is off for this Scout server.");
     const token = await o.images.claim(key);
@@ -83,9 +85,17 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
           return o.fail(502, "provider_unavailable", "Scout could not write the image prompt. Try again.");
         }
       }
+      // A picture without the references is still useful, so a storage hiccup does not stop it.
+      const references = await o.references?.(key.projectId, profileId).catch((error) => {
+        req.log.warn(error, "Could not load reference photos");
+        return [];
+      });
       let image;
       try {
-        image = await o.generation.provider.generate(visual, AbortSignal.timeout(35_000));
+        const signal = AbortSignal.timeout(references?.length ? 75_000 : 35_000);
+        image = references?.length
+          ? await o.generation.provider.generate(visual, signal, references)
+          : await o.generation.provider.generate(visual, signal);
       } catch (error) {
         if (error instanceof ImageProviderError) return o.fail(error.status, "provider_unavailable", error.message);
         return o.fail(502, "provider_unavailable", "The image provider stopped before returning an image. Try again.");

@@ -37,7 +37,11 @@ import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
+import type { GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
+import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./business-photos.js";
+import { registerPhotoRoutes } from "./photo-routes.js";
+import type { PhotoPicker } from "./ai/openai-photos.js";
 import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
@@ -123,6 +127,10 @@ export interface AppDeps {
   /** Public pages and posted reels (FEED-02). Memory when omitted. */
   feed?: FeedRepo;
   storyboardImages?: StoryboardImages;
+  /** The owner's business photos, the model that picks the reference ones, and (for tests) the website reader. */
+  businessPhotos?: BusinessPhotos;
+  photoPicker?: PhotoPicker;
+  websitePhotos?: (website: string, limit: number) => Promise<GeneratedImage[]>;
   /** Approve a storyboard, then render it to a video. Without `objects` (or ffmpeg) the routes report rendering as unavailable. */
   render?: {
     renders?: RenderRepo; objects?: ObjectStore; speak?: (text: string, language: "en-IN" | "hi-IN") => Promise<Voice | null>;
@@ -492,6 +500,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
+  const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
+  await registerPhotoRoutes(app, {
+    project,
+    enterRun,
+    profiles: deps.profiles ?? defaultProfiles,
+    photos,
+    pick: deps.photoPicker,
+    fromWebsite: deps.websitePhotos,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
+
   const stills = deps.storyboardImages ?? new MemoryStoryboardImages();
   await registerImageRoutes(app, {
     project,
@@ -500,6 +522,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     images: stills,
     generation: deps.imageGeneration,
     writePrompt: deps.creativePrompting?.writeShot,
+    references,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -515,6 +538,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     speak: deps.render?.speak,
     silentVoice: deps.render?.silentVoice ?? false,
     motion: deps.render?.motion,
+    references,
     writePrompt: deps.creativePrompting?.writeShot,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
