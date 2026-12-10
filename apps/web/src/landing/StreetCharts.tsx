@@ -74,7 +74,7 @@ function StreetPlot({ report }: { report: StreetReport }) {
   const rings = Array.from({ length: reach / ringStep }, (_, i) => (i + 1) * ringStep);
   const ads = pts.filter((p) => p.r.runsMetaAds).length;
   return (
-    <figure className="sc-card sc-plot">
+    <figure className="sc-card sc-plot" data-ask-card="plot">
       <figcaption><b>Who is around you</b><span>{pts.length} similar shops within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
       <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
         {rings.map((m) => (
@@ -84,13 +84,13 @@ function StreetPlot({ report }: { report: StreetReport }) {
           </g>
         ))}
         {pts.map(({ r, dx, dy }, i) => (
-          <g key={r.title + i} className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}`} transform={`translate(${dx * S} ${-dy * S})`} style={{ animationDelay: `${i * 60}ms` }}>
+          <g key={r.title + i} data-ask-key={r.title} className={`sc-dot${r.runsMetaAds ? " is-ads" : ""}`} transform={`translate(${dx * S} ${-dy * S})`} style={{ animationDelay: `${i * 60}ms` }}>
             <title>{`${r.title}${r.rating ? ` · ★ ${r.rating.value.toFixed(1)} (${r.rating.count.toLocaleString("en-IN")})` : ""} · ${Math.round(Math.hypot(dx, dy))} m${r.runsMetaAds ? " · runs Meta ads" : ""}`}</title>
             <circle r={12} className="sc-hit" />
             <circle r={r.rating ? 4 + Math.min(6, Math.log10(r.rating.count + 1) * 1.6) : 4} />
           </g>
         ))}
-        <g className="sc-self">
+        <g className="sc-self" data-ask-key={shop.title}>
           <circle r={9} />
           <text y={24}>{shop.title.length > 22 ? `${shop.title.slice(0, 21)}…` : shop.title}</text>
         </g>
@@ -107,14 +107,14 @@ function ReviewBars({ report }: { report: StreetReport }) {
   const mid = median(bars.filter((b) => !b.self).map((b) => b.count));
   const me = bars.find((b) => b.self);
   return (
-    <figure className="sc-card sc-bars">
+    <figure className="sc-card sc-bars" data-ask-card="bars">
       <figcaption>
         <b>Google reviews</b>
         <span>{me && mid !== undefined ? (me.count >= mid ? `You have ${Math.round(me.count / Math.max(1, mid) * 10) / 10}× the middle shop` : `${shortCount(Math.round(mid - me.count))} more to reach the middle shop`) : "Shops nearby"}</span>
       </figcaption>
       <ol>
         {bars.map((b, i) => (
-          <li key={b.title + i} className={b.self ? "is-self" : ""} title={`${b.title}: ${b.count.toLocaleString("en-IN")} reviews`}>
+          <li key={b.title + i} data-ask-key={b.title} className={b.self ? "is-self" : ""} title={`${b.title}: ${b.count.toLocaleString("en-IN")} reviews`}>
             <span className="sc-bar-name">{b.self ? "You" : b.title}</span>
             <span className="sc-bar-track"><i style={{ transform: `scaleX(${barWidth(b.count, max)})`, animationDelay: `${i * 50}ms` }} /></span>
             <span className="sc-bar-val">{shortCount(b.count)}</span>
@@ -135,13 +135,13 @@ function RatingStrip({ report }: { report: StreetReport }) {
   const mid = median(rated.filter((p) => !p.self).map(({ r }) => r.rating!.value));
   const ticks = Array.from({ length: Math.round((5 - lo) * 2) + 1 }, (_, i) => lo + i / 2);
   return (
-    <figure className="sc-card sc-stars">
+    <figure className="sc-card sc-stars" data-ask-card="stars">
       <figcaption><b>Star rating</b><span>{report.shop.rating && mid !== undefined ? `You ${report.shop.rating.value.toFixed(1)} · middle shop ${mid.toFixed(1)}` : "Shops nearby"}</span></figcaption>
       <div className="sc-strip">
         {ticks.map((t) => <span key={t} className="sc-tick" style={{ left: `${x(t)}%` }}>{t.toFixed(1)}</span>)}
         {mid !== undefined && <span className="sc-mid" style={{ left: `${x(mid)}%` }} title={`Middle shop: ${mid.toFixed(1)}`} />}
         {rated.map(({ r, self }, i) => (
-          <span key={r.title + i} className={`sc-star${self ? " is-self" : ""}`} style={{ left: `${x(r.rating!.value)}%`, top: self ? "50%" : `${30 + ((i * 37) % 40)}%` }}
+          <span key={r.title + i} data-ask-key={r.title} className={`sc-star${self ? " is-self" : ""}`} style={{ left: `${x(r.rating!.value)}%`, top: self ? "50%" : `${30 + ((i * 37) % 40)}%` }}
             title={`${self ? "You" : r.title}: ★ ${r.rating!.value.toFixed(1)}`} />
         ))}
       </div>
@@ -151,18 +151,18 @@ function RatingStrip({ report }: { report: StreetReport }) {
 
 function Phrases({ report }: { report: StreetReport }) {
   if (!report.phrases.length) return (
-    <figure className="sc-card sc-words">
+    <figure className="sc-card sc-words" data-ask-card="words">
       <figcaption><b>What customers say</b><span>{report.reviewsRead} reviews read</span></figcaption>
       <p className="sc-empty">Too few written reviews to hear a pattern yet. Asking happy customers for a line on Google is the cheapest ad you can run.</p>
     </figure>
   );
   const top = Math.max(...report.phrases.map((p) => p.reviews));
   return (
-    <figure className="sc-card sc-words">
+    <figure className="sc-card sc-words" data-ask-card="words">
       <figcaption><b>What customers say</b><span>from {report.reviewsRead} recent reviews</span></figcaption>
       <ul>
         {report.phrases.map((p) => (
-          <li key={p.phrase} className={`is-${p.tone}`} style={{ fontSize: `${0.9 + (p.reviews / top) * 0.55}rem` }} title={`In ${p.reviews} reviews: “${p.example}”`}>
+          <li key={p.phrase} data-ask-key={p.phrase} className={`is-${p.tone}`} style={{ fontSize: `${0.9 + (p.reviews / top) * 0.55}rem` }} title={`In ${p.reviews} reviews: “${p.example}”`}>
             “{p.phrase}”<small>{p.reviews}</small>
           </li>
         ))}
@@ -178,12 +178,12 @@ const KIND_LABEL = { own: "Your site", listing: "Listing", social: "Social", new
 function OnTheWeb({ web }: { web: NonNullable<StreetReport["web"]> }) {
   const missing = ["zomato.com", "swiggy.com", "justdial.com", "instagram.com"].filter((s) => !web.mentions.some((m) => m.site === s));
   return (
-    <figure className="sc-card sc-web">
+    <figure className="sc-card sc-web" data-ask-card="web">
       <figcaption><b>On the web</b><span>{web.mentions.length} pages name you · via Firecrawl</span></figcaption>
       {web.site?.description && <p className="sc-web-own">Your site says: “{web.site.description}”</p>}
       <ul>
         {web.mentions.map((m) => (
-          <li key={m.url} className={`is-${m.kind}`}>
+          <li key={m.url} data-ask-key={m.site} className={`is-${m.kind}`}>
             <a href={m.url} target="_blank" rel="noreferrer">
               <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
               <b>{m.site}</b>

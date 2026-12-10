@@ -6,6 +6,7 @@ import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
 import { ScoutThinking } from "./ScoutThinking";
 import { HeroAsk } from "./HeroAsk";
+import { AskScout } from "./AskScout";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
@@ -35,6 +36,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
+  const answerRoot = useRef<HTMLDivElement>(null);
   const run = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -132,7 +134,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
       </div>
 
-      <div ref={live} className="move-live">
+      <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
         {state.kind === "loading" && (
           <div className="move-stage">
             <ScoutThinking progress={progress} query={state.query} />
@@ -151,7 +153,12 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </div>
         )}
       </div>
-      {done && <MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} />}
+      {done && (
+        <div className="move-answer-root">
+          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+        </div>
+      )}
     </section>
   );
 }
