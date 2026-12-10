@@ -9,6 +9,7 @@ export { STRUCTURED_TASKS, STRUCTURED_TASK_NAMES, checkStructuredInput, type Str
 export { createLimits, createSqlLimits, ensureUsageTable, type Limits, type SqlLike } from "./limits.js";
 export { sarvamProviders, sarvamIntentModel, extractJson, SARVAM_MODELS, INTENT_SYSTEM_PROMPT, type SarvamLike } from "./sarvam.js";
 export { gatewayProviders, GatewayError } from "./gateway.js";
+export { openrouterProviders, OPENROUTER_DEFAULT_MODEL, type BrainTrace } from "./openrouter.js";
 
 export interface AiOptions {
   /** Our own Sarvam client (built from SARVAM_API_KEY). When present, AI runs `direct`. */
@@ -16,6 +17,8 @@ export interface AiOptions {
   sttMode?: string;
   /** A hosted Scout API holding the keys. Used when there is no key of our own. */
   gatewayUrl?: string;
+  /** Scout's brain (OpenRouter): tried first for understanding and the JSON tasks; speech never goes here. */
+  brain?: AiProviders;
   fetch?: typeof fetch;
   now?: () => number;
 }
@@ -51,7 +54,15 @@ export function createAi(opts: AiOptions): Ai {
     capsCache = undefined;
   };
 
+  const brain = opts.brain;
   async function viaLadder<T>(pick: (p: AiProviders) => ((...a: never[]) => Promise<T>) | undefined, run: (p: AiProviders) => Promise<T>): Promise<{ value: T; tier: Tier } | null> {
+    if (brain && pick(brain)) {
+      try {
+        return { value: await run(brain), tier: "direct" };
+      } catch {
+        /* the brain is down or out of credit: Sarvam, then the gateway, take over */
+      }
+    }
     if (direct && pick(direct)) {
       try {
         return { value: await run(direct), tier: "direct" };
@@ -71,7 +82,7 @@ export function createAi(opts: AiOptions): Ai {
 
   return {
     async capabilities() {
-      if (direct) return { transcribe: "direct", speak: "direct", understand: "direct", label: "Sarvam" };
+      if (direct) return { transcribe: "direct", speak: "direct", understand: "direct", label: brain ? "Sarvam + OpenRouter" : "Sarvam" };
       const off: Capabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
       if (!gw || !gwUsable()) return off;
       if (capsCache && now() - capsCache.at < CAPS_TTL_MS) return capsCache.value;
@@ -97,7 +108,7 @@ export function createAi(opts: AiOptions): Ai {
       return viaLadder((p) => p.structured?.run as never, (p) => p.structured!.run(task, input));
     },
     intentModel() {
-      if (!direct?.understand && !gw) return undefined;
+      if (!brain?.understand && !direct?.understand && !gw) return undefined;
       return {
         name: "ladder:understand",
         async propose(text: string, ctx: CompileContext) {
