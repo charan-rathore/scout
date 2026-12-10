@@ -24,6 +24,7 @@ export const ScoutMic = forwardRef<HTMLButtonElement, {
       type="button"
       ref={ref}
       className={`voice-orb${listening ? " is-live" : ""}`}
+      data-space-ok
       onClick={onToggle}
       disabled={disabled}
       aria-pressed={listening}

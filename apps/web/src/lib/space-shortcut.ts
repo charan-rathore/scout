@@ -13,7 +13,7 @@ export function createSpaceShortcut(mode: () => SpaceMode, interval = 350) {
     const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
     if (blocked || event.key !== " " || event.repeat || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        target?.closest('input, textarea, select, button, a, [contenteditable], [role="button"], [role="textbox"]')) {
+        (!target?.closest(SPACE_OK) && target?.closest('input, textarea, select, button, a, [contenteditable], [role="button"], [role="textbox"]'))) {
       previous = undefined;
       return false;
     }
@@ -31,8 +31,15 @@ export function createSpaceShortcut(mode: () => SpaceMode, interval = 350) {
 export function spaceIsOurs(event: KeyboardEvent): boolean {
   const target = typeof Element !== "undefined" && event.target instanceof Element ? event.target : null;
   return event.key === " " && !event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
-    !target?.closest('input, textarea, select, button, a, [contenteditable], [role="button"], [role="textbox"]');
+    (!!target?.closest(SPACE_OK) || !target?.closest('input, textarea, select, button, a, [contenteditable], [role="button"], [role="textbox"]'));
 }
+
+/**
+ * Scout's own voice controls (the bird, "End voice") keep Space as the voice key. Without this, starting a session moves
+ * focus onto a button, the browser turns the next Space into a click on it, and double Space ends the session it just
+ * started. Mark such controls with `data-space-ok`.
+ */
+export const SPACE_OK = "[data-space-ok]";
 
 /**
  * Hold Space to talk, the way Wispr Flow's key works: holding it past `holdMs` starts listening, and letting go

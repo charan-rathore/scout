@@ -57,7 +57,7 @@ export default function ResearchVoiceStage({
       {reply && <p className="voice-reply">{reply}</p>}
       {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
       <div className="voice-stage-actions">
-        {active && <button className="btn btn-quiet" type="button" ref={endButton} onClick={onEnd}>End voice</button>}
+        {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
         <button className="text-link" type="button" onClick={onKeyboard}>Type instead</button>
         {!active && (
           <select aria-label="Speech language" value={language} disabled={busy}
