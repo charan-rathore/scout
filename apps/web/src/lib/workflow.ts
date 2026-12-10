@@ -1,6 +1,9 @@
 import type { InvestigationView } from "@scout/contracts";
 import { project } from "./api";
 
+// The server cap also applies to every run.
+export const RESEARCH_CALL_BUDGET = 4;
+
 export interface ResearchLocation {
   id: string;
   revision?: number;
@@ -47,6 +50,12 @@ export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", 
   return `${path}?${query}`;
 }
 
+export function voiceStoryboardHref({ investigation, revision, run, evidence }: InvestigationView) {
+  if (run?.revisionNumber !== revision.number || (run.status !== "completed" && run.status !== "partial")) return;
+  if (!evidence.some(({ applicability }) => applicability !== "excluded")) return;
+  return workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number });
+}
+
 export function weeklyMoveStoryboardHref({ investigation, revision }: InvestigationView) {
   if (!revision.move || revision.move.promote.basis === "ask_owner") return;
   return `${workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number })}&fromMove=1`;
@@ -73,11 +82,13 @@ export function setupDestination() {
 }
 
 /**
- * Research and the other workspace pages wait until the profile is confirmed.
+ * The other workspace pages wait until the profile is confirmed. The research home ("/app") never waits: it is where
+ * Scout greets the owner and they can talk to it straight after signing in (owner decision, 10 Dec 2026).
  * Business calls stay open once a profile exists, including a draft and after onboarding, so the owner can switch to them.
  */
 export function blocksUntilProfileConfirmed(path: string, profile: { confirmed: boolean } | null): boolean {
   const page = path.replace(/\/$/, "") || "/";
+  if (page === "/app") return false;
   if (page === "/app/outreach" && profile) return false;
   return !profile?.confirmed;
 }

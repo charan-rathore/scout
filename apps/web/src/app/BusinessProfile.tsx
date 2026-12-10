@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { play } from "../lib/sound";
 import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
-import { api, type Health, type WebsiteContacts } from "../lib/api";
+import { api, ScoutApiError, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, setupDestination, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, RESEARCH_CALL_BUDGET, setupDestination, workflowHref } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { MarketChoice } from "./MarketChoice";
+import { businessCallsShown } from "../lib/features";
+import { OutreachFlow } from "./Outreach";
+import GeneratedReels from "./GeneratedReels";
+import BusinessPhotos from "./BusinessPhotos";
+import { answerWith } from "../lib/clarify-option";
+import { readMoveIntent } from "../lib/move-reel";
+import { useVoiceInput } from "../lib/voice";
+import { isVoiceLang, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
+import { inDemo } from "./AccountGate";
 import { Interview } from "./Interview";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
@@ -85,6 +94,19 @@ export function BusinessProfilePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
     ? "Scout couldn’t read the business website. Check the link and try again." : "");
+  const [brief, setBrief] = useState<string>();
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLang>(currentWorkspace()?.language ?? "en-IN");
+  const dictation = useVoiceInput({
+    lang: voiceLanguage,
+    onInterim: () => undefined,
+    onFinal: (text) => setBrief(text.slice(0, 2000)),
+  });
+  const dictating = dictation.pending || dictation.listening;
+  const [researchBusy, setResearchBusy] = useState(false);
+  const [researchError, setResearchError] = useState("");
+  const [clarifications, setClarifications] = useState<string[]>([]);
+  const [callPanel, setCallPanel] = useState<"unopened" | "open" | "hidden">("unopened");
+  const callPanelRef = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
   const [, setInterviewAvailable] = useState<boolean>();
@@ -102,6 +124,12 @@ export function BusinessProfilePage() {
     });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (callPanel === "open" && matchMedia("(max-width: 680px)").matches) {
+      callPanelRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [callPanel]);
 
   const profileId = profile?.id;
   useEffect(() => {
@@ -148,6 +176,12 @@ export function BusinessProfilePage() {
         : await api.createProfile(result.data.link, result.data.mapsLink);
       play("done");
       if (!keep || created.mapsUrl !== keep.mapsUrl) setContacts(null);
+      if (!keep) {
+        setBrief(undefined);
+        setResearchError("");
+        setClarifications([]);
+        setCallPanel("unopened");
+      }
       setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);
@@ -182,8 +216,8 @@ export function BusinessProfilePage() {
     try {
       setProfile(await api.editProfile(update));
       play("done");
-      if (guided) {
-        location.assign(setupDestination());
+      if (returnToJourney) {
+        location.assign(nextPage);
         return;
       }
       setEditing(false);
@@ -195,16 +229,45 @@ export function BusinessProfilePage() {
     }
   }
 
-  const nextPage = guided ? setupDestination() : workflowHref("/app", research);
+  const nextPage = guided ? setupDestination() : "/app";
   const nextLabel = nextPage.startsWith("/app/outreach") ? "business calls" : nextPage.startsWith("/app/storyboard") ? "storyboard" : "research";
+  const returnToJourney = guided && (nextLabel !== "research" || Boolean(research) || readMoveIntent());
+  const callsOpened = callPanel === "open";
+  const subject = profile?.category || profile?.offerings[0];
+  const researchBrief = brief ?? new URLSearchParams(location.search).get("q")?.slice(0, 2000) ??
+    (subject ? `Find comparable ads for ${subject} and what customers say about it. I want ideas for a reel.` : "");
+
+  async function startResearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = researchBrief.trim();
+    if (!profile || !text || busy || researchBusy || dictating) return;
+    setResearchBusy(true);
+    setResearchError("");
+    setClarifications([]);
+    setSaved(false);
+    try {
+      if (!profile.confirmed) setProfile(await api.editProfile({ confirmed: true }));
+      const { investigation, revision } = await api.create(text, undefined, RESEARCH_CALL_BUDGET);
+      location.assign(workflowHref("/app", { id: investigation.id, revision: revision.number }));
+    } catch (e) {
+      if (e instanceof ScoutApiError && e.code === "clarification_needed") {
+        const details = e.details as { options?: string[] } | undefined;
+        setClarifications(details?.options ?? []);
+      }
+      setResearchError((e as Error).message);
+    } finally {
+      setResearchBusy(false);
+    }
+  }
+
   const interview = profile && (!guided || !profile.confirmed)
     ? guided && interviewed
-      ? <p className="creative-feedback" role="status">Interview saved. Check the details, then continue to {nextLabel}.</p>
+      ? <p className="creative-feedback" role="status">Interview saved. Check the details, then choose your next step.</p>
       : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />
     : null;
 
   return (
-    <WorkflowShell page={guided ? "onboarding" : "profile"} research={research}>
+    <WorkflowShell page={guided && !profile?.confirmed ? "onboarding" : "profile"} research={research}>
       <div className="bp-page">
       <div className="creative-intro">
         <div>
@@ -213,12 +276,15 @@ export function BusinessProfilePage() {
             <p>Start with a business website or Google Maps link.</p>}
         </div>
         {profile && <div className="bp-head-end">
-          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Draft profile"}</span>
-          {!editing && !building && (profile.confirmed ?
-            <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel}</a> :
-            <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : guided ? `Confirm and continue to ${nextLabel}` : "Confirm profile"}</button></form>)}
+          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Not checked yet"}</span>
+          {returnToJourney && !editing && !building && (profile.confirmed
+            ? <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>
+            : <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : `Confirm and continue to ${nextLabel}`}</button></form>)}
         </div>}
       </div>
+      {guided && profile && !profile.confirmed && !sampleProfile && (
+        <p className="bp-not-yours">Not your shop? <a className="text-link" href="/app/account/business">Start with yours</a></p>
+      )}
 
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
@@ -290,12 +356,70 @@ export function BusinessProfilePage() {
 
       {profile && !building && (
         <>
+        {!editing && !inDemo() && !returnToJourney && (
+          <section className="bp-actions" aria-label={businessCallsShown ? "Research and business calls" : "Research"} key={profile.id}>
+            <div className={businessCallsShown ? "bp-action-grid" : "bp-action-grid is-single"}>
+              <form className="bp-research" onSubmit={startResearch} aria-labelledby="bp-research-title">
+                <h2 id="bp-research-title">Research a reel</h2>
+                <label className="creative-field">
+                  <span>What should Scout look into?</span>
+                  <textarea value={researchBrief} onChange={(event) => setBrief(event.target.value)} rows={3}
+                    maxLength={2000} required disabled={researchBusy || dictating} placeholder="An ad you liked, an offering or an idea you want to explore" />
+                </label>
+                {dictation.supported && (
+                  <div className="bp-voice">
+                    <button type="button" className="text-link" aria-pressed={dictating} disabled={busy || researchBusy}
+                      onClick={() => { if (dictating) dictation.stop(); else dictation.start(); }}>
+                      {dictation.listening ? "Stop dictation" : dictation.pending ? "Cancel microphone" : "Dictate brief"}
+                    </button>
+                    <select aria-label="Dictation language" value={voiceLanguage} disabled={busy || researchBusy || dictating}
+                      onChange={(event) => { if (isVoiceLang(event.target.value)) setVoiceLanguage(event.target.value); }}>
+                      {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+                    </select>
+                  </div>
+                )}
+                {dictation.error && <p className="creative-error" role="alert">{dictation.error}</p>}
+                {researchError && <p className="creative-error" role="alert">{researchError}</p>}
+                {clarifications.length > 0 && <div className="creative-actions">
+                  {clarifications.map((option) => <button key={option} type="button" className="btn btn-quiet" onClick={() => {
+                    setBrief(answerWith(researchBrief, option));
+                    setClarifications([]);
+                    setResearchError("");
+                  }}>{option}</button>)}
+                </div>}
+                <div className="creative-actions">
+                  <button className="btn btn-primary" disabled={busy || researchBusy || dictating || !researchBrief.trim()}>
+                    {researchBusy ? "Starting research…" : profile.confirmed ? "Start research" : "Confirm & start research"}
+                    {!researchBusy && <span aria-hidden="true"> →</span>}
+                  </button>
+                  {!profile.confirmed && <button className="text-link" type="submit" form="bp-confirm-only" disabled={busy || researchBusy || dictating}>Confirm only</button>}
+                </div>
+              </form>
+              {businessCallsShown && (
+                <div className="bp-outreach">
+                  <h2>Business calls</h2>
+                  <p>Find nearby businesses, shortlist who to call and rehearse your pitch.</p>
+                  <button className="btn btn-quiet" type="button" aria-controls="bp-calls" aria-expanded={callsOpened}
+                    disabled={busy || researchBusy} onClick={() => setCallPanel(callsOpened ? "hidden" : "open")}>
+                    {callsOpened ? "Hide business calls" : "Open business calls"}
+                    <span aria-hidden="true">{callsOpened ? " ↑" : " ↓"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            {!profile.confirmed && <form id="bp-confirm-only" onSubmit={confirmProfile} />}
+            {businessCallsShown && <div id="bp-calls" ref={callPanelRef} hidden={!callsOpened} inert={busy || researchBusy}>
+              {callPanel !== "unopened" && <OutreachFlow profile={profile} onProfileSaved={setProfile} />}
+            </div>}
+          </section>
+        )}
+        {!editing && !inDemo() && <BusinessPhotos key={profile.id} />}
         <div className="creative-layout">
           <section aria-labelledby="profile-details">
             {/* the way to change the details sits with the details, not at the bottom of the page */}
             <div className="bp-section-head">
               <h2 id="profile-details">Business details</h2>
-              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
+              {!editing && <button type="button" className="text-link" disabled={busy || researchBusy || dictating} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
             </div>
             {editing ? (
               <form onSubmit={confirmProfile}>
@@ -335,7 +459,7 @@ export function BusinessProfilePage() {
                   {website && maps && " and "}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">the Google Maps listing</a>}
                 </p>}
-                <MarketChoice profile={profile} onSaved={setProfile} />
+                <MarketChoice profile={profile} onSaved={setProfile} disabled={busy || researchBusy} />
                 {contacts && <section aria-labelledby="website-contacts-heading">
                   <h3 id="website-contacts-heading">Public website contacts</h3>
                   <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>
@@ -384,6 +508,7 @@ export function BusinessProfilePage() {
         </div>
         </>
       )}
+      {profile !== undefined && currentWorkspace() && !inDemo() && !editing && <GeneratedReels />}
       </div>
     </WorkflowShell>
   );

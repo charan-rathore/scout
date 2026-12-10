@@ -4,14 +4,17 @@ import { Bird } from "../landing/Bird";
 import { api } from "../lib/api";
 import { isMapsLink } from "../lib/onboarding-intent";
 import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
+import { chirp } from "../lib/feel";
+import { bindSpaceHold } from "../lib/space-shortcut";
+import { ScoutMic } from "./ScoutMic";
 import "../styles/voice-first.css";
 
 type Language = "hi-IN" | "en-IN";
 type Step = "shop" | "confirm";
 type CreateInput = { name: string; sourceLink: string; language: Language; goal: string };
 const prompts = {
-  "hi-IN": { role: "नमस्ते! क्या यह आपकी अपनी दुकान है, या आप किसी और के लिए काम करते हैं?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "क्या यह आपकी दुकान है?", mic: "स्काउट से बात करें", next: "आगे", yes: "हाँ, यही दुकान है" },
-  "en-IN": { role: "Hello! Is this your own shop, or do you work for another business?", shop: "Tell me your shop’s name and area.", confirm: "Is this your shop?", mic: "Talk to Scout", next: "Continue", yes: "Yes, this is my shop" },
+  "hi-IN": { role: "नमस्ते! क्या यह आपकी अपनी दुकान है, या आप किसी और के लिए काम करते हैं?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "क्या यह आपकी दुकान है?", next: "आगे", yes: "हाँ, यही दुकान है" },
+  "en-IN": { role: "Hello! Is this your own shop, or do you work for another business?", shop: "Tell me your shop’s name and area.", confirm: "Is this your shop?", next: "Continue", yes: "Yes, this is my shop" },
 } as const;
 
 export function VoiceWelcome({ controls, onCreate }: {
@@ -41,15 +44,24 @@ export function VoiceWelcome({ controls, onCreate }: {
     setTalking(true);
     void speakSmart(text, lang, false, () => setTalking(false));
   }
-  function activate() {
+  function activate(from?: Element, hold = false) {
     if (busy) return;
     if (voice.listening) { voice.stop(); return; }
     stopSpeaking();
     setTalking(false);
     setError("");
-    if (voice.supported) voice.start();
+    if (from) chirp(from);
+    if (voice.supported) voice.start({ hold });
     else document.getElementById("welcome-answer")?.focus();
   }
+  // The same keys as the workspace: hold Space to talk (finishes on release), tap Space to start or stop.
+  const spaceHandlers = useRef({ onHoldStart: () => {}, onHoldEnd: () => {}, onTap: (_now: number) => {} });
+  spaceHandlers.current = {
+    onHoldStart: () => { if (!voice.listening) activate(undefined, true); },
+    onHoldEnd: () => { if (voice.listening || voice.pending) voice.stop(); },
+    onTap: () => activate(),
+  };
+  useEffect(() => bindSpaceHold(spaceHandlers), []);
   async function submit(text = draft, fromVoice = false) {
     if (pending.current || (!fromVoice && voice.listening)) return;
     const answer = text.trim();
@@ -97,20 +109,17 @@ export function VoiceWelcome({ controls, onCreate }: {
       <div className="welcome-lang" role="group" aria-label="Conversation language">
         {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} className="btn btn-quiet" aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
       </div>
-      <Bird size={112} tile={false} look={busy ? "scan" : voice.listening ? "left" : talking ? "right" : undefined} title="Scout" />
       <p className="welcome-status" role="status">{busy ? step === "confirm" ? "Setting up your workspace…" : "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : ""}</p>
       {step === "confirm" && report ? <div className="welcome-match">
         <strong>{report.shop.title}</strong><p>{report.shop.address ?? "Check the listing before continuing."}</p>
         <a href={report.shop.mapsUrl} target="_blank" rel="noreferrer">Check Google Maps</a>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void confirm()}>{p.yes}</button>
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={retryShop}>Not my shop</button>
-        {voice.supported && <button type="button" className="btn btn-quiet" disabled={busy} aria-pressed={voice.listening} onClick={activate}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
+        {voice.supported && <button type="button" className="btn btn-quiet" disabled={busy} aria-pressed={voice.listening} onClick={() => activate()}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
         {draft && <p role="status">{draft}</p>}
       </div> : <>
-        <button type="button" className="btn btn-primary welcome-mic" lang={lang} disabled={busy} aria-pressed={voice.listening} onClick={activate} onKeyDown={e => { if (e.key === " " && e.repeat) e.preventDefault(); }}>
-          {voice.listening ? "Stop listening" : voice.supported ? p.mic : "Type or use Wispr Flow"}
-        </button>
-        <p className="welcome-hint">{voice.supported ? "Tap or press Enter to speak. Scout searches after a final transcript; confirm the match." : "Use your keyboard or Wispr Flow’s dictation shortcut."}</p>
+        <ScoutMic listening={voice.listening} pending={voice.pending} disabled={busy || !voice.supported} onToggle={(e) => activate(e.currentTarget)} />
+        <p className="welcome-hint">{voice.supported ? (lang === "hi-IN" ? "स्काउट को टैप करें, या स्पेस दबाकर रखें और बोलें।" : "Tap Scout, or hold Space and talk.") : "Type below, or dictate with Wispr Flow."}</p>
         <button className="text-link welcome-hear" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
       </>}
       {(error || voice.error) && <p className="creative-error" role="alert">{error || voice.error}</p>}

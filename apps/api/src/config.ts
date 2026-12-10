@@ -14,6 +14,9 @@ const Env = z.object({
   SCOUT_AUTH_ORIGIN: z.url().optional(),
   SUPABASE_AUTH_URL: z.url().optional(),
   SUPABASE_AUTH_PUBLISHABLE_KEY: z.string().optional(),
+  /** Scout's own Google OAuth web client (optional). Set both so Google's sign-in screen names Scout, not the Supabase host. */
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
   DATABASE_URL: z.string().optional(),
   /** Connections one API process may hold. A serverless host runs many processes against a pooler with a small total (Supabase session mode: 15), so keep this low there. */
@@ -28,6 +31,10 @@ const Env = z.object({
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
   /** AI ladder: our own Sarvam key -> the hosted Scout cloud -> off (browser speech + rules). */
   SARVAM_API_KEY: z.string().optional(),
+  /** Scout's brain: understanding and the JSON tasks go through OpenRouter first when set. Keep it in Vercel's encrypted env vars. */
+  OPENROUTER_API_KEY: z.string().optional(),
+  /** Pin a model (an OpenRouter model id); default openrouter/auto picks one per request. */
+  OPENROUTER_MODEL: z.string().optional(),
   SARVAM_STT_MODE: z.enum(["transcribe", "codemix", "translit", "verbatim"]).default("codemix"),
   SCOUT_AI_GATEWAY_URL: z.string().url().optional(),
   /** Turn on only for the hosted gateway: per-IP and daily caps on the /v1/ai routes. */
@@ -45,6 +52,8 @@ const Env = z.object({
   /** Live mode only: all visitors together may spend at most this many micro-USD per UTC day on research. Unset = no cap (local use). */
   LIVE_DAILY_COST_MICRO_USD: z.coerce.number().int().min(0).optional(),
   SCOUT_STORYBOARD_IMAGES: z.enum(["on", "off"]).default("off"),
+  /** Use GPT-6.2 Sol to write storyboards and media prompts when set. */
+  OPENAI_API_KEY: z.string().optional(),
   /** Reels: a Lyria music bed with beat-synced cuts. Needs GEMINI_API_KEY. */
   SCOUT_REEL_MUSIC: z.enum(["on", "off"]).default("off"),
   /** Reels: animate up to this many shots (the hook first, then the proof) with Gemini Omni; 0 keeps stills. Needs GEMINI_API_KEY. */
@@ -76,6 +85,8 @@ const Env = z.object({
   /** AI motion for the video: each shot's still becomes a Gemini Omni clip (about $0.07 per second at 720p). Opt-in; needs GEMINI_API_KEY and a database. */
   SCOUT_VIDEO_CLIPS: z.enum(["on", "off"]).default("off"),
   GEMINI_VIDEO_MODEL: z.string().default("gemini-omni-1.2-flash"),
+  /** Who narrates an AI-motion reel: Omni speaks each line inside its clip, or Sarvam records it separately. */
+  SCOUT_REEL_VOICE: z.enum(["omni", "sarvam"]).default("omni"),
   GEMINI_VIDEO_RESOLUTION: z.enum(["360p", "720p", "1080p"]).default("720p"),
   /** All visitors together, per UTC day. A 30 second video at 720p is about $2.10. */
   GEMINI_VIDEO_DAILY_CAP_MICRO_USD: z.coerce.number().int().refine((v) => v === 0 || v >= 100_000, "Use 0 for no cap, or at least 100000.").default(3_000_000),
@@ -116,6 +127,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       }
     }
   }
+  if (Boolean(c.GOOGLE_OAUTH_CLIENT_ID) !== Boolean(c.GOOGLE_OAUTH_CLIENT_SECRET)) {
+    throw new Error("Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET together.");
+  }
+  if (c.GOOGLE_OAUTH_CLIENT_ID && !c.SCOUT_AUTH_ORIGIN) throw new Error("GOOGLE_OAUTH_CLIENT_ID needs the Supabase sign-in settings too.");
   if (c.AI_GATEWAY_PUBLIC === "on" && c.AI_GATEWAY_LIMITS !== "on") {
     throw new Error("AI_GATEWAY_PUBLIC=on needs AI_GATEWAY_LIMITS=on, so signed-out callers cannot spend the AI budget without a cap.");
   }

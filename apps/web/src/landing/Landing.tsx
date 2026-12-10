@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
+import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
@@ -9,12 +10,14 @@ import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
+import "../styles/landing-hero.css";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
 import { Faq } from "./Faq";
 import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
 import { Stack } from "./Stack";
+import { businessCallsShown } from "../lib/features";
 
 export function Mark({ size = 34 }: { size?: number }) {
   return <Bird size={size} />;
@@ -105,17 +108,8 @@ export function Landing() {
         <div className="hero-badge">
           <MadeFor compact />
         </div>
-        <section className="band move move-primary" id="this-week" aria-labelledby="move-h">
-          <header className="move-head">
-            <h1 id="move-h">
-              <span>Iss hafte kya promote karein?</span>
-              <em>Ask about your own shop.</em>
-            </h1>
-            <p className="sec-lede">
-              Scout reads your Google reviews, nearby shops and upcoming occasions to suggest what to promote and why.
-            </p>
-          </header>
-        </section>
+        {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
+        <WeeklyMove primary />
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
           <div className="hero-stage">
             <HeroDemo />
@@ -186,7 +180,7 @@ export function Landing() {
           </div>
         </section>
 
-        <BusinessCalls />
+        {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
         <Roadmap />
@@ -223,7 +217,7 @@ export function Landing() {
           <nav className="foot-col" aria-labelledby="foot-product">
             <h2 id="foot-product">Product</h2>
             <a href="#story">How it works</a>
-            <a href="#business-calls">Business calls</a>
+            {businessCallsShown && <a href="#business-calls">Business calls</a>}
             <a href="#impact">Who it's for</a>
             <a href="#under-the-hood">Under the hood</a>
             <a href="#roadmap">Roadmap</a>

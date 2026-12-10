@@ -291,7 +291,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            location.replace(businessSetupHref());
+            const section = path === "/app/profile" && location.hash === "#generated-reels" ? location.hash : "";
+            location.replace(businessSetupHref() + section);
             return;
           }
           if (profile?.confirmed) rememberConfirmed(selected.projectId);
@@ -371,6 +372,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
             {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
           </select>
         </label>
+        <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
+          event.currentTarget.closest("details")?.removeAttribute("open");
+          const reels = document.getElementById("generated-reels");
+          if (reels instanceof HTMLDetailsElement) reels.open = true;
+        }}>Generated reels</a>
         <a className="account-text-action" href={managing ? "/app" : accountPage}>{managing ? "Back to research" : "Manage workspaces"}</a>
         {signOut}
         {error && <p className="creative-error" role="alert">{error}</p>}
@@ -385,13 +391,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
       const { projectId } = await accountsApi.create({ ...input, accountType: "business", requestId });
       remember(projectId);
       openWorkspace({ ...input, projectId }, "business");
-      const next = new URL(businessSetupHref(), location.origin);
+      // The owner goes straight to Scout (the bird), not to a form. The profile is drafted from the shop's listing in the
+      // background and stays one click away under "Business profile"; research does not wait for it (owner, 10 Dec).
       try {
         const profile = await api.profile();
         if (!profile) await api.createProfile(input.sourceLink);
-        if (profile?.confirmed) { location.assign(setupDestination()); return; }
-      } catch { next.searchParams.set("sourceError", "1"); }
-      location.assign(next.pathname + next.search);
+      } catch { /* the draft can be made later from the profile page */ }
+      location.assign(setupDestination());
     }} />;
   }
 

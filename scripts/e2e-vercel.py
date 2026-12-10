@@ -20,12 +20,11 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Iss hafte kya promote karein?")
-        hero = page.locator("#this-week")
-        expect(hero.get_by_text("Scout reads your Google reviews", exact=False)).to_be_visible()
-        expect(hero.get_by_text("Try your own shop without signing in.", exact=False)).to_have_count(0)
-        expect(hero.locator("form")).to_have_count(0)
-        expect(hero.get_by_role("link", name="Prefer to talk?", exact=False)).to_have_count(0)
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
+        expect(page.get_by_placeholder("Shop name and area, address, or Google Maps link")).to_be_visible()
+        page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
+        expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
+        expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
         page.locator(".hd-steps").get_by_role("button", name="Get the reel").click()
         page.get_by_label("The reel Scout made, three shots").scroll_into_view_if_needed()
@@ -43,12 +42,11 @@ with sync_playwright() as playwright:
         assert response and response.ok
         workspace_nav = page.get_by_role("navigation", name="Workspace", exact=True)
         expect(workspace_nav.get_by_role("link", name="Research")).to_have_attribute("aria-current", "page")
-        expect(workspace_nav.get_by_role("link", name="Business profile")).to_be_visible()
+        expect(workspace_nav.get_by_role("link", name="Profile", exact=True)).to_be_visible()
         expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
-        expect(page.get_by_label("What caught your attention?")).to_be_visible()
-        gap = page.evaluate("""document.querySelector("#ask").getBoundingClientRect().top
-            - document.querySelector(".voice-stage").getBoundingClientRect().bottom""")
-        assert 0 <= gap <= 70, gap
+        expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
+        expect(page.get_by_label("What caught your attention?")).to_be_hidden()
+        page.get_by_role("button", name="Type instead").click()
         page.get_by_role("button", name="The sample sunscreen ad").click()
         page.get_by_label("What caught your attention?").fill(
             "Find similar Indian sunscreen ads and see if customers complain about white cast."
@@ -57,7 +55,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Replay mode: these findings", exact=False)).to_be_visible(timeout=20_000)
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
         expect(workspace_nav.get_by_role("link", name="Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
-        expect(page.get_by_role("link", name="Open storyboard")).to_be_visible()
+        expect(page.get_by_role("link", name="Continue to storyboard")).to_be_visible()
         expect(page.locator(".card").first).to_be_visible()
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")

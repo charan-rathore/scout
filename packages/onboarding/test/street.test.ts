@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { StreetReport } from "@scout/contracts";
 import {
   areaOf,
+  looksLikeAddress,
   buildStreetReport,
   lookupStreetShop,
   parseLink,
@@ -124,6 +125,25 @@ describe("buildStreetReport (replay sample)", () => {
     expect(link.kind).toBe("maps");
     if (link.kind !== "maps") throw new Error("Expected Maps link");
     expect((await findListing(tools, link)).place).toEqual(fx.place);
+  });
+
+  it("finds the shop from a typed address, which names no shop", async () => {
+    const base = createReplayTools(fx);
+    const address = "12, 100 Feet Road, Indiranagar, Bengaluru 560038";
+    const tools: OnboardingTools = { ...base, async mapsSearch(q) {
+      const found = await base.mapsSearch(q);
+      return q === address ? { ...found, places: [fx.place, ...fx.street!.slice(0, 2)] } : found;
+    } };
+    const { shop } = await lookupStreetShop({ query: address, tools });
+    expect(shop.title).toBe(fx.place.title);
+  });
+
+  it("tells a shop name from an address", () => {
+    expect(looksLikeAddress("12, MG Road, Bengaluru")).toBe(true);
+    expect(looksLikeAddress("Ajanta Sweets, Station Road, Bareilly")).toBe(true);
+    expect(looksLikeAddress("Shop 4, Lajpat Nagar 110024")).toBe(true);
+    expect(looksLikeAddress("Ajanta Sweets, Bareilly")).toBe(false);
+    expect(looksLikeAddress("Masala & Co. Café, Indiranagar")).toBe(false);
   });
 
   it("finds the shop from a Google Maps link", async () => {

@@ -8,6 +8,7 @@ import { ReplayProvider } from "@scout/research";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { describe, expect, it, vi } from "vitest";
 import { buildApp, MemoryCaptures } from "../src/app.js";
+import type { ShotPromptWriter } from "../src/ai/openai-creative.js";
 import { createMemorySpendGuard, type SpendGuard } from "../src/live-guard.js";
 import { MemoryObjectStore } from "../src/object-store.js";
 import { ClipError, type ClipProvider, type ClipRequest } from "../src/omni.js";
@@ -74,6 +75,33 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with AI clips (real ffmpeg)", 
     }
   }, 180_000);
 
+  it("keeps a speaking clip's own sound, and records a voice-over only for a shot without one", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "scout-motion-test-"));
+    try {
+      const make = async (name: string, args: string[]) => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", ...args, join(dir, name)]);
+        return readFile(join(dir, name));
+      };
+      const still = await make("still.png", ["-f", "lavfi", "-i", "color=c=0xcc5500:s=1080x1920", "-frames:v", "1"]);
+      const clip = await make("clip.mp4", ["-f", "lavfi", "-i", "testsrc2=s=360x640:r=24:d=4", "-f", "lavfi", "-i", "sine=frequency=1000:duration=4", "-shortest", "-pix_fmt", "yuv420p"]);
+      const silent = await make("silent.wav", ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2.4"]);
+      const voice = vi.fn(async () => ({ bytes: silent }));
+      const input: RenderInput = {
+        board, ffmpeg: ffmpeg!, fontsDir: fontsDir!, voice, clipSpeaks: true,
+        stills: new Map(board.shots.map((shot): [number, Still] => [shot.n, { bytes: still, mimeType: "image/png" }])),
+        clip: async (shot) => (shot.n === 3 ? null : clip),
+        onProgress: () => {},
+      };
+      const out = await renderReel(input);
+      expect(voice).toHaveBeenCalledTimes(1);
+      await writeFile(join(dir, "spoken.mp4"), out.reel);
+      const { stderr } = await exec(ffmpeg!, ["-hide_banner", "-t", "3", "-i", join(dir, "spoken.mp4"), "-vn", "-af", "volumedetect", "-f", "null", "-"]);
+      expect(Number(/max_volume:\s*(-?[\d.]+) dB/.exec(stderr)?.[1])).toBeGreaterThan(-30);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 180_000);
+
   it("uses clips the caller already made and only asks for the shots that have none", async () => {
     const dir = await mkdtemp(join(tmpdir(), "scout-motion-test-"));
     try {
@@ -104,7 +132,7 @@ const A = { "x-scout-project": "project-a" };
 const base = "/v1/investigations/inv-1/storyboards/sb-1";
 const output = (): RenderResult => ({ reel: Buffer.from("....ftypmp42 reel"), poster: Buffer.from("poster"), durationSeconds: 30 });
 
-async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: MemoryObjectStore; withoutMotion?: boolean; media?: ReelMedia }) {
+async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: MemoryObjectStore; withoutMotion?: boolean; media?: ReelMedia; writeShot?: ShotPromptWriter }) {
   const storyboards = new MemoryStoryboards();
   await storyboards.put(board);
   const images = new MemoryStoryboardImages();
@@ -118,6 +146,7 @@ async function make(o: { provider: ClipProvider; spend?: SpendGuard; objects?: M
     rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
     provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
     storyboards, storyboardImages: images,
+    creativePrompting: o.writeShot ? { storyboard: { name: "test", write: vi.fn() }, writeShot: o.writeShot } : undefined,
     render: {
       objects, tools: { ffmpeg: "ffmpeg", fontsDir: "fonts" }, media: o.media,
       motion: o.withoutMotion ? undefined : { provider: o.provider, spend: o.spend ?? createMemorySpendGuard(10_000_000) },
@@ -161,15 +190,33 @@ describe("AI motion in a render job", () => {
     }
   });
 
-  it("does not pay twice for a clip it already has, even after a failed render", async () => {
-    const generate = vi.fn(async () => Buffer.from("clip-bytes"));
+  it("prompts and renders only the clips that are missing", async () => {
+    const generate = vi.fn(async (_request: ClipRequest) => Buffer.from("clip-bytes"));
+    const writeShot = vi.fn<ShotPromptWriter>().mockResolvedValue("The camera tracks the rising steam.");
     const objects = new MemoryObjectStore();
     await objects.put("clips/project-a/sb-1/1.mp4", Buffer.from("kept"), "video/mp4");
-    const { app, post, settled } = await make({ provider: clipProvider(generate), objects });
+    const { app, post, settled } = await make({ provider: clipProvider(generate), objects, writeShot });
     try {
       await post("/approve");
       expect((await settled((await post("/render")).json().job.id)).status).toBe("done");
+      expect(writeShot).toHaveBeenCalledTimes(2);
+      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ n: 2, seconds: 6 }), expect.any(AbortSignal));
       expect(generate).toHaveBeenCalledTimes(2);
+      expect(generate.mock.calls[0]?.[0].prompt).toContain("The camera tracks the rising steam.");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("passes the written motion prompt to the hook-and-proof renderer", async () => {
+    const animate = vi.fn(async (_prompt: string) => ({ bytes: Buffer.from("clip"), mimeType: "video/mp4" }));
+    const writeShot = vi.fn<ShotPromptWriter>().mockResolvedValue("The camera tracks the rising steam.");
+    const { app, post, settled } = await make({ provider: clipProvider(vi.fn()), withoutMotion: true, media: { video: { animate }, motionShots: 1 }, writeShot });
+    try {
+      await post("/approve");
+      expect((await settled((await post("/render")).json().job.id)).status).toBe("done");
+      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ beat: "hook" }), expect.any(AbortSignal));
+      expect(animate.mock.calls[0]?.[0]).toContain("The camera tracks the rising steam.");
     } finally {
       await app.close();
     }

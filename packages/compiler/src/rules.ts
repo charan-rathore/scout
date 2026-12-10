@@ -169,7 +169,8 @@ function captureSubject(c: { title?: string; selectedText?: string }): string | 
 }
 
 /** Selling ask: "promote", Hinglish "badhana/badhao", Devanagari equivalents (nukta already folded by normalisation). */
-const PROMOTE_CUE = /\b(promote|promotion|badhana|badhna|badhao)\b|बढाना|बढाओ|बढाएं|प्रमोट/iu;
+/** Promote cue, including how a shopkeeper says it: "kya chalega" (what will sell), "kya bechu". */
+const PROMOTE_CUE = /\b(promote|promotion|badhana|badhna|badhao|chalega|chalegi|bechu|bechun|bechein|bechna)\b|बढाना|बढाओ|बढाएं|प्रमोट|चलेगा|चलेगी|बेचूं|बेचें/iu;
 /** This-week cue: "this week", "iss hafte", "agle hafte", Devanagari हफ्ते/सप्ताह. */
 const WEEK_CUE = /\b(this\s+week|is+\s*hafte|agle\s+hafte)\b|हफ्ते|हफ्ता|सप्ताह/iu;
 

@@ -3,7 +3,9 @@ import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
-import { createSpaceShortcut, type SpaceMode } from "../lib/space-shortcut";
+import { bindSpaceHold } from "../lib/space-shortcut";
+import { WeeklyMove as ShopLookup } from "../landing/WeeklyMove";
+
 import {
   TASK_LABEL,
   type EvidenceView,
@@ -27,12 +29,14 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
-import { readResearchLocation, rememberResearch, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import ResearchVoiceStage from "./ResearchVoiceStage";
 import { WorkspaceNav } from "./WorkspaceNav";
+import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { SoundToggle } from "../landing/SoundToggle";
-import { useCue } from "../lib/feel";
+import { chirp, useCue } from "../lib/feel";
 import { play } from "../lib/sound";
 import "../styles/app.css";
 import {
@@ -48,10 +52,12 @@ import {
   isVoiceLang,
   spokenAck,
   spokenSummary,
+  spokenInsight,
   VOICE_LANGS,
   type VoiceLang,
 } from "../lib/voice-text";
 import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
+
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
   try {
@@ -126,9 +132,6 @@ const fmtTime = (s?: number) =>
     ? ""
     : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// One instruction still asks for four searches. The server cap still applies.
-const SEARCH_CALLS = 4;
-
 const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   { label: "The sample sunscreen ad", text: DEMO.first, sample: true },
   { label: "What to promote this week", text: MOVE_QUESTION },
@@ -155,6 +158,14 @@ export function Workspace() {
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
   const [text, setText] = useState(params.get("q") ?? "");
+  const [keyboard, setKeyboard] = useState(() => params.has("q"));
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceSpeaking, setVoiceSpeaking] = useState(false);
+  const voiceSession = useRef<number | null>(null);
+  const sessionCount = useRef(0);
+  const voiceClarification = useRef("");
+  const cancelReplyWait = useRef<() => void>(() => {});
+  const orbRef = useRef<HTMLDivElement>(null);
   const [capture, setCapture] = useState<Capt | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
@@ -192,7 +203,7 @@ export function Workspace() {
     watch.observe(bar);
     return () => watch.disconnect();
   }, []);
-  const listening = useScoutHotkey(askRef);
+  const listening = useScoutHotkey(askRef, () => handleKeyboard());
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
   );
@@ -204,7 +215,7 @@ export function Workspace() {
   );
   // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
   // so a re-render with the previous (already finished) view can never read out the wrong result.
-  const speakNext = useRef<{ id: string; rev: number } | null>(null);
+  const speakNext = useRef<{ id: string; rev: number; session: number | null } | null>(null);
   // Continuous turns: opt-in, started only by the owner's own mic tap. `convRef` holds the live conversation (null = mic closed).
   const [keepTalking, setKeepTalking] = useState(false);
   const convRef = useRef<Conversation | null>(null);
@@ -270,7 +281,7 @@ export function Workspace() {
     : undefined;
   // the Storyboard step stays reachable from the other pages
   useEffect(() => rememberResearch(research), [research?.id, research?.revision]); // eslint-disable-line react-hooks/exhaustive-deps
-  const running = view?.run?.status === "running";
+  const running = view?.run?.status === "running" || view?.run?.status === "queued";
   // Results landing is the moment the landing page celebrates: a chime and the receipt printer, once per run.
   useCue(view?.run?.status, { completed: ["done", "print"], partial: ["done", "print"], failed: "land" }, view?.run?.id);
   const shownId = useRef<string | undefined>(undefined);
@@ -359,6 +370,7 @@ export function Workspace() {
       if (f) {
         e.preventDefault();
         setShot(f, "Pasted screenshot");
+        setKeyboard(true);
       }
     };
     window.addEventListener("paste", onPaste);
@@ -372,8 +384,29 @@ export function Workspace() {
     if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
   };
 
+  const speakInSession = (reply: string, session: number, next?: string) => {
+    if (voiceSession.current !== session) return;
+    const cue = voiceLang === "hi-IN" ? "अब स्टोरीबोर्ड खोल रही हूँ।" : "I’ll open the storyboard now.";
+    let playedToEnd = false;
+    setVoiceSpeaking(true);
+    cancelReplyWait.current();
+    void speakSmart(next ? `${reply} ${cue}` : reply, voiceLang, serverVoiceOut, (played) => { playedToEnd = played; })
+      .catch(() => { if (voiceSession.current === session) stopSpeaking(); });
+    cancelReplyWait.current = whenSpeechIdle(() => {
+      if (voiceSession.current !== session) return;
+      setVoiceSpeaking(false);
+      if (!next) {
+        if (!convRef.current) leaveVoiceMode();
+        return;
+      }
+      leaveVoiceMode();
+      if (playedToEnd && !document.hidden) location.assign(next);
+      else setNotice({ tone: "info", text: voiceLang === "hi-IN" ? "रिसर्च तैयार है।" : "Research is ready." });
+    });
+  };
+
   /** A weekly-move answer: the full card when its street report was kept, otherwise the spoken line with a link to the storyboard. */
-  const showMove = (reply: InvestigationView, move: WeeklyMove, viaVoice: boolean) => {
+  const showMove = (reply: InvestigationView, move: WeeklyMove, viaVoice: boolean, session: number | null) => {
     const report = moveStreet(reply);
     const reelHref = weeklyMoveStoryboardHref(reply);
     if (report) {
@@ -383,12 +416,25 @@ export function Workspace() {
       setMoveCard(null);
       setNotice({ tone: "info", text: move.spoken, storyboardHref: reelHref });
     }
-    if (viaVoice) tell(move.spoken);
+    if (session !== null) {
+      if (reelHref && voiceSession.current === session) {
+        setView(reply);
+        setViewing(null);
+      }
+      speakInSession(move.spoken, session, reelHref);
+    } else if (viaVoice) tell(move.spoken);
   };
 
   const submit = async (said = text, viaVoice = false) => {
     const words = said.trim();
     if (!words || busy || opening) return;
+    const session = viaVoice ? voiceSession.current : null;
+    const canReply = () => viaVoice && (session === null ? readAloud : voiceSession.current === session);
+    const reply = (line: string) => {
+      if (!canReply()) return;
+      if (session === null) tell(line);
+      else speakInSession(line, session);
+    };
     stopSpeaking();
     setBusy(true);
     setNotice(null);
@@ -397,17 +443,18 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (!view || viewing) {
-        const v = await api.create(words, captureId, SEARCH_CALLS);
+        const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET);
         const spokenMove = moveAnswer(v);
         if (spokenMove) {
-          showMove(v, spokenMove, viaVoice);
+          showMove(v, spokenMove, viaVoice, session);
           setText("");
           return;
         }
-        if (viaVoice && readAloud)
+        if (canReply())
           speakNext.current = {
             id: v.investigation.id,
             rev: v.revision.number,
+            session,
           };
         setView(v);
         setViewing(null);
@@ -430,20 +477,21 @@ export function Workspace() {
           words,
           view.investigation.activeRevision,
           captureId,
-          SEARCH_CALLS,
+          RESEARCH_CALL_BUDGET,
         );
         const spokenMove = moveAnswer(r);
         if (spokenMove && "investigation" in r) {
-          showMove(r, spokenMove, viaVoice);
+          showMove(r, spokenMove, viaVoice, session);
         } else if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
-          if (viaVoice) tell(spokenAck("export", voiceLang));
+          reply(spokenAck("export", voiceLang));
         } else {
-          if (viaVoice && readAloud)
+          if (canReply())
             speakNext.current = {
               id: r.investigation.id,
               rev: r.revision.number,
+              session,
             };
           setView(r);
           setHeard({
@@ -453,32 +501,32 @@ export function Workspace() {
           });
         }
       }
+      voiceClarification.current = "";
       setText("");
     } catch (e) {
       const err = e as ScoutApiError;
       if (err.code === "clarification_needed") {
         const d = err.details as { options?: string[] } | undefined;
         setNotice({ tone: "ask", text: err.message, options: d?.options });
-        if (viaVoice)
-          tell(
-            [
-              err.message,
-              d?.options?.length
-                ? voiceLang === "hi-IN"
-                  ? `विकल्प: ${d.options.join(", ")}।`
-                  : `For example: ${d.options.join(", ")}.`
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" "),
-          );
+        if (session !== null && voiceSession.current === session) voiceClarification.current = words;
+        reply([
+          err.message,
+          d?.options?.length
+            ? voiceLang === "hi-IN"
+              ? `विकल्प: ${d.options.join(", ")}।`
+              : `For example: ${d.options.join(", ")}.`
+            : "",
+        ].filter(Boolean).join(" "));
       } else if (err.code === "revision_conflict" && view) {
         await refresh(view.investigation.id);
         setNotice({
           tone: "info",
           text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies.",
         });
-      } else setNotice({ tone: "error", text: err.message });
+      } else {
+        setNotice({ tone: "error", text: err.message });
+        if (session !== null) reply(err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -505,15 +553,21 @@ export function Workspace() {
     const c = convRef.current;
     if (!c) return;
     // Without send-on-stop the owner edits each turn by hand, so there is nothing to continue into.
-    if (outcome === "said" && !autoSend) return endConversation();
+    if (outcome === "said" && !autoSend && voiceSession.current === null) return endConversation();
     const step = afterTurn(c, outcome);
     convRef.current = step.conversation;
-    if (!step.conversation) return endConversation(step.reason);
+    if (!step.conversation) {
+      if (voiceSession.current !== null && outcome !== "said") leaveVoiceMode();
+      return endConversation(step.reason);
+    }
     setReopenWanted(true);
   };
   const onSaid = (said: string) => {
     setText(said);
-    if (autoSend) void submit(said, true);
+    if (voiceSession.current !== null) {
+      const previous = voiceClarification.current;
+      void submit(previous ? answerWith(previous, said) : said, true);
+    } else if (autoSend) void submit(said, true);
   };
   const browserVoice = useVoiceInput({
     lang: voiceLang,
@@ -532,42 +586,96 @@ export function Workspace() {
         text: "Cloud speech isn't available right now, so I'm using your browser's speech recognition. Tap the mic again.",
       });
     },
-    onLevel: (v) => micRef.current?.style.setProperty("--level", String(v)),
+    onLevel: (v) => (orbRef.current ?? micRef.current)?.style.setProperty("--level", String(v)),
   });
   // Server speech (Sarvam Saaras) when the ladder offers it, otherwise the browser's recogniser.
   const useServer = serverSpeech;
   const voice = useServer ? recorder : browserVoice;
   const micOk = useServer || browserVoice.supported;
   const busyListening = voice.listening || (useServer && recorder.transcribing);
-  const toggleMic = () => {
+  const toggleMic = (event?: { currentTarget: Element }) => {
     if (voice.listening || voice.pending) {
       endConversation(); // the owner stopped it (or cancelled while the browser asks for the mic): no automatic reopening
       return voice.stop();
     }
     setNotice(null);
     setText("");
-    play("pop", 0.5);
+    // Scout answers the tap the way the logo does: a chirp and an open beak, then it stands up to listen.
+    if (event) chirp(event.currentTarget);
+    else play("pop", 0.5);
     convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
-  const [spaceMode, setSpaceMode] = useState<SpaceMode>(() => pref<SpaceMode>("scout.spaceKey", "single", (v): v is SpaceMode => v === "single" || v === "double"));
-  const spaceModeRef = useRef(spaceMode);
-  spaceModeRef.current = spaceMode;
-  const spaceKey = useRef(createSpaceShortcut(() => spaceModeRef.current));
-  const onSpace = (event: KeyboardEvent) => {
-    const blocked = document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
-    if (spaceKey.current(event, performance.now(), blocked) && micOk && !busy && !(useServer && recorder.transcribing)) {
-      event.preventDefault();
-      toggleMic();
-    }
+  const startVoiceMode = (o?: { hold?: boolean }) => {
+    if (!caps || !micOk || busy || opening || voice.pending || busyListening || voiceSession.current !== null) return;
+    voiceSession.current = ++sessionCount.current;
+    voiceClarification.current = "";
+    convRef.current = startConversation();
+    setNotice(null);
+    setText("");
+    setVoiceMode(true);
+    if (!voice.start(o)) leaveVoiceMode();
   };
-  const onSpaceRef = useRef(onSpace);
-  onSpaceRef.current = onSpace;
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => onSpaceRef.current(e);
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, []);
+
+  function leaveVoiceMode() {
+    const session = voiceSession.current;
+    if (session === null) return;
+    voiceSession.current = null;
+    voiceClarification.current = "";
+    if (speakNext.current?.session === session) speakNext.current = null;
+    cancelReplyWait.current();
+    endConversation();
+    browserVoice.cancel();
+    recorder.cancel();
+    stopSpeaking();
+    setVoiceMode(false);
+    setVoiceSpeaking(false);
+  }
+
+  function handleKeyboard() {
+    leaveVoiceMode();
+    setKeyboard(true);
+  }
+
+  // Hold Space to talk (like Wispr Flow's key): Scout listens through every pause and finishes when Space is let go.
+  // On the first screen that opens the voice session; beside a result it fills the composer.
+  const startHeld = () => {
+    if (voiceMode || voice.listening || voice.pending || !micOk || busy || (useServer && recorder.transcribing)) return;
+    play("pop", 0.5);
+    if (!view && !keyboard) return startVoiceMode({ hold: true });
+    setNotice(null);
+    setText("");
+    convRef.current = null; // a held turn is one deliberate sentence: no automatic follow-up turn
+    voice.start({ hold: true });
+  };
+  const finishHeld = () => { if (voice.listening || voice.pending) voice.stop(); };
+  // A quick press toggles Scout's voice session or mic. Two quick presses also put the cursor in the composer,
+  // so Wispr Flow dictates into it while Scout listens. Holding Space is push-to-talk.
+  const lastTap = useRef<number | undefined>(undefined);
+  const spaceHandlers = useRef({ onHoldStart: startHeld, onHoldEnd: finishHeld, onTap: (_now: number) => {} });
+  spaceHandlers.current = {
+    onHoldStart: startHeld,
+    onHoldEnd: finishHeld,
+    onTap: (now: number) => {
+      const canListen = micOk && !busy && !(useServer && recorder.transcribing);
+      if (lastTap.current !== undefined && now - lastTap.current <= 350) {
+        // Double Space: Scout listens (if it is not already) and the composer takes focus for Wispr Flow.
+        lastTap.current = undefined;
+        if (canListen && !voiceMode && !voice.listening && !voice.pending) {
+          if (!view && !keyboard) handleKeyboard();
+          toggleMic();
+        }
+        requestAnimationFrame(() => askRef.current?.focus());
+        return;
+      }
+      lastTap.current = now;
+      if (!canListen) return;
+      if (voiceMode) leaveVoiceMode();
+      else if (!view && !keyboard) startVoiceMode();
+      else toggleMic();
+    },
+  };
+  useEffect(() => bindSpaceHold(spaceHandlers), []);
 
   const pickLang = (l: VoiceLang) => {
     setVoiceLang(l);
@@ -664,20 +772,33 @@ export function Workspace() {
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
     speakNext.current = null;
-    void speakSmart(
-      spokenSummary(view, voiceLang, { replay: !!replay }),
-      voiceLang,
-      serverVoiceOut,
-    );
+    const summary = spokenSummary(view, voiceLang, { replay: !!replay });
+    if (target.session === null) {
+      void speakSmart(summary, voiceLang, serverVoiceOut);
+      return;
+    }
+    const next = voiceStoryboardHref(view);
+    const finding = view.insights[0]?.text;
+    const line = [
+      summary,
+      finding && spokenInsight(finding, voiceLang),
+    ].filter(Boolean).join(" ");
+    speakInSession(line, target.session, next);
+    // target pins this reply to the result of the voice request, independent of later UI changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, voiceLang, replay, serverVoiceOut]);
-  useEffect(() => stopSpeaking, []);
+  useEffect(() => () => {
+    voiceSession.current = null;
+    cancelReplyWait.current();
+    stopSpeaking();
+  }, []);
 
   // Reopen the mic for the next turn: only after Scout's reply has finished and been quiet for a moment, only while the tab is
   // visible and nothing else is using the mic, and only inside the conversation the owner started.
   useEffect(() => {
     if (!reopenWanted) return;
     if (!convRef.current) return setReopenWanted(false);
-    if (busy || opening || voice.listening || recorder.transcribing || speakNext.current) return;
+    if (busy || opening || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
     return whenSpeechIdle(() => {
       if (!convRef.current) return setReopenWanted(false);
       if (!mayReopen({ visible: document.visibilityState === "visible", busy: false, listening: false, transcribing: false, replyPending: !!speakNext.current })) return;
@@ -686,24 +807,27 @@ export function Workspace() {
     });
     // voice.start is stable per hook instance; the listed values are what decide whether it is safe to reopen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing]);
+  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing, voiceSpeaking]);
   // Leaving the tab or the screen closes the mic and ends the conversation.
   const micStops = useRef<() => void>(() => {});
   micStops.current = () => {
-    browserVoice.stop();
-    recorder.stop();
+    if (voiceSession.current !== null) return leaveVoiceMode();
+    endConversation();
+    browserVoice.cancel();
+    recorder.cancel();
   };
   useEffect(() => {
     const hide = () => {
-      if (document.visibilityState === "hidden" && convRef.current) {
-        convRef.current = null;
-        setReopenWanted(false);
-        micStops.current();
-      }
+      if (document.hidden && (convRef.current || voiceSession.current !== null)) micStops.current();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && voiceSession.current !== null) micStops.current();
     };
     document.addEventListener("visibilitychange", hide);
+    window.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("keydown", escape);
       convRef.current = null;
     };
   }, []);
@@ -714,34 +838,22 @@ export function Workspace() {
       ? "Understanding…"
       : busy
         ? "Working"
-        : "Tap and speak";
-  const micControl = (orb: boolean) => (
+        : "Tap Scout, press Space, or press Space twice to dictate with Wispr Flow too";
+  const micDisabled = !micOk || busy || (useServer && recorder.transcribing);
+  const micControl = (
     <button
       type="button"
       ref={micRef}
-      className={`${orb ? "voice-orb" : "mic mic-icon"}${voice.listening ? " is-live" : ""}`}
+      className={`mic mic-icon${voice.listening ? " is-live" : ""}`}
       onClick={toggleMic}
-      disabled={!micOk || busy || (useServer && recorder.transcribing)}
+      disabled={micDisabled}
       aria-pressed={voice.listening}
       aria-label={voice.listening || voice.pending ? "Stop listening" : "Start speaking"}
     >
-      <svg viewBox="0 0 24 24" width={orb ? 34 : 20} height={orb ? 34 : 20} aria-hidden>
+      <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden>
         <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-        <path
-          d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
-      {orb && (
-        <span className="voice-rings" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
       {useServer && <i className="meter" aria-hidden />}
     </button>
   );
@@ -777,18 +889,6 @@ export function Workspace() {
           </button>
         ))}
       </div>
-      <label className="chk" title="Space starts and stops the mic when you are not typing in a field. Turn this on to need two quick presses instead.">
-        <input
-          type="checkbox"
-          checked={spaceMode === "double"}
-          onChange={(e) => {
-            const m: SpaceMode = e.target.checked ? "double" : "single";
-            setSpaceMode(m);
-            savePref("scout.spaceKey", m);
-          }}
-        />
-        Double-Space to talk
-      </label>
       <label className="chk">
         <input
           type="checkbox"
@@ -839,11 +939,10 @@ export function Workspace() {
   );
 
   return (
-    <div className="ws">
+    <div className={`ws${voiceMode ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
         <AppBrand className="ws-brand" />
-        <WorkspaceNav page="research" research={research ?? entry} />
         <div className="ws-actions">
           <SoundToggle />
           {view && <details className="research-export account-menu">
@@ -861,7 +960,9 @@ export function Workspace() {
         </div>
       </header>
 
-      <div className={view || list.length ? "ws-body has-rail" : "ws-body"}>
+      <WorkspaceNav page="research" research={research ?? lastResearch()} />
+
+      <div className={!voiceMode && (view || list.length) ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (
           <div className="banner banner-error" role="alert">
             {healthErr}
@@ -876,7 +977,8 @@ export function Workspace() {
               setViewing(null);
               setSelected(null);
               setText("");
-              askRef.current?.focus();
+              setKeyboard(false);
+              setNotice(null);
             }}
           >
             New investigation
@@ -933,16 +1035,23 @@ export function Workspace() {
         </aside>}
 
         <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
-          <div className="desk-scroll">
+          {voiceMode && <ResearchVoiceStage active
+            phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
+            status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
+            reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : undefined}
+            available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
+            onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+            onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />}
+          <div className="desk-scroll" hidden={voiceMode}>
           {opening && <p role="status">Opening investigation…</p>}
           {view && <header className="research-heading">
             <div>
               <h1>{view.investigation.title}</h1>
               <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
             </div>
-            {research && !running && view.run?.status !== "queued" && (
+            {research && !running && (
               <a className={workspace ? "btn btn-primary" : "btn btn-quiet"} href={workflowHref("/app/storyboard", research)}>
-                Open storyboard
+                Continue to storyboard <span aria-hidden="true">→</span>
               </a>
             )}
           </header>}
@@ -1094,61 +1203,36 @@ export function Workspace() {
             </div>
           )}
 
-          {!view && !busy && !opening && (
-            <section
-              className={`voice-stage ${dropping ? "is-drop" : ""}`}
-              aria-label="Speak to Scout"
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDropping(true);
-              }}
+          {!view && !opening && !keyboard && !voiceMode && (
+            <ResearchVoiceStage
+              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "Tap Scout, or hold Space and talk" : "Voice input is unavailable in this browser."}
+              error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
+              onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+              onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
+              dropping={dropping}
+              onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
               onDragLeave={() => setDropping(false)}
               onDrop={(e) => {
                 e.preventDefault();
                 setDropping(false);
-                const f = imageFrom(e.dataTransfer.files);
-                if (f) setShot(f, "Dropped screenshot");
+                const file = imageFrom(e.dataTransfer.files);
+                if (file) setShot(file, "Dropped screenshot");
                 else {
-                  const t =
-                    e.dataTransfer.getData("text/uri-list") ||
-                    e.dataTransfer.getData("text/plain");
-                  if (t) addLink(t);
+                  const link = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+                  if (link) addLink(link);
                 }
+                handleKeyboard();
               }}
-            >
-              <h1>What caught your attention?</h1>
-              <p className="voice-lede">Speak or type in Hindi, English or Hinglish.</p>
-              <div className="seg" role="group" aria-label="Speech language">
-                {VOICE_LANGS.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    className={voiceLang === l.code ? "is-on" : ""}
-                    aria-pressed={voiceLang === l.code}
-                    title={l.hint}
-                    onClick={() => pickLang(l.code)}
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-              {micControl(true)}
-              <div className="research-meta">
-                <p className="voice-status" role="status">{micStatus}</p>
-                {researchMode}
-              </div>
-              {!micOk && (
-                <p className="voice-note" role="status">
-                  Voice input needs Chrome or Edge. You can still type below, or dictate with Wispr Flow.
-                </p>
-              )}
-              {voice.error && (
-                <p className="voice-note voice-note-error" role="alert">
-                  {voice.error}
-                </p>
-              )}
-            </section>
+            />
           )}
+          {!view && !opening && keyboard && <div className="research-keyboard-head">
+            <h1>What would you like to research?</h1>
+            <button type="button" className="text-link" onClick={() => {
+              endConversation();
+              voice.cancel();
+              setKeyboard(false);
+            }}>Back to voice</button>
+          </div>}
 
           {view && (
             <>
@@ -1197,7 +1281,7 @@ export function Workspace() {
                 <p className="receipt-line num" aria-label="Run receipt">
                   <b>Receipt</b>
                   <span>
-                    {view.run.status === "running"
+                    {running
                       ? "Searching"
                       : view.run.status === "partial"
                         ? "Partly finished"
@@ -1393,6 +1477,7 @@ export function Workspace() {
           )}
           </div>
           <form
+            hidden={voiceMode || (!view && !keyboard)}
             className={`ask is-dock ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
@@ -1410,7 +1495,7 @@ export function Workspace() {
                 Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
               </p>
             )}
-            {view && voice.error && (
+            {voice.error && (
               <p className="voice-note voice-note-error" role="alert">
                 {voice.error}
               </p>
@@ -1429,7 +1514,7 @@ export function Workspace() {
                     ? "Listening…"
                     : view && !viewing
                       ? "Change your mind out loud, or type it"
-                      : "Or type it here"
+                      : "Describe your research idea…"
                 }
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -1440,7 +1525,8 @@ export function Workspace() {
                 }}
               />
               <div className="ask-row">
-                {view && micControl(false)}
+                {micControl}
+                {!view && busyListening && <span className="voice-status" role="status">{micStatus}</span>}
                 {view && (
                   <button
                     type="button"
@@ -1459,7 +1545,7 @@ export function Workspace() {
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
             </div>
-            {!view && !opening && (
+            {!view && !opening && !busy && (
               <div className="voice-tries" role="group" aria-label="Example investigations">
                 {SPOKEN_TRIES.map((q) => (
                   <button key={q.label} type="button" disabled={busy || voice.listening} onClick={() => {
@@ -1530,7 +1616,7 @@ export function Workspace() {
                         />
                       </label>
                     </div>
-                    <small>Paste with ⌘V or drop it on the mic. It stays in this browser.</small>
+                    <small>Paste with ⌘V or choose an image above. It stays in this browser.</small>
                   </div>
                 </div>
               </details>
@@ -1547,6 +1633,8 @@ export function Workspace() {
               </ul>
             )}
           </form>
+          {/* The free shop lookup from the home page, under the composer on the first screen after sign-in (owner decision, 10 Dec). */}
+          {!view && !busy && !opening && !voiceMode && <ShopLookup inApp />}
         </main>
 
         <aside

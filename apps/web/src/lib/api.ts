@@ -78,10 +78,10 @@ export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", underst
 export const aiApi = {
   capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
 
-  async transcribe(audio: Blob, lang: string): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+  async transcribe(audio: Blob, lang: string, signal?: AbortSignal): Promise<{ text: string; language?: string; provider: string; tier: string }> {
     let res: Response;
     try {
-      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio });
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
     } catch {
       throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
     }
@@ -113,6 +113,25 @@ export interface ExportResult {
   fallbackFrom?: string;
   reason?: string;
   files: Array<{ path: string; content: string }>;
+}
+
+export type GeneratedReel = {
+  id: string;
+  projectId: string;
+  workspace: string;
+  title: string;
+  completedAt: string;
+  durationSeconds: number | null;
+  hasPoster: boolean;
+  replay: boolean;
+};
+
+export type GeneratedReelsPage = { reels: GeneratedReel[]; before?: string };
+
+const GENERATED_REELS_PATH = "/v1/account/reels";
+
+export function generatedReelFile(reel: GeneratedReel, name: "reel.mp4" | "poster.jpg" | "download.mp4"): string {
+  return apiUrl(`${GENERATED_REELS_PATH}/${encodeURIComponent(reel.projectId)}/${encodeURIComponent(reel.id)}/${name}`);
 }
 
 export interface RenderJobView {
@@ -154,7 +173,16 @@ export interface InterviewCall {
 
 const renderPath = (id: string, board: string) => `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}`;
 
+export interface BusinessPhotoState {
+  photos: Array<{ id: string; source: "upload" | "website"; reference: boolean }>;
+  /** The profile has a website to import from. */
+  canImport: boolean;
+  limit: number;
+}
+
 export const api = {
+  generatedReels: (before?: string, signal?: AbortSignal) =>
+    call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
   renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),
   approveStoryboard: (id: string, board: string) => call<RenderState>("POST", `${renderPath(id, board)}/approve`),
   startRender: (id: string, board: string) => call<{ job: RenderJobView }>("POST", `${renderPath(id, board)}/render`),
@@ -189,6 +217,18 @@ export const api = {
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),
   enrichProfile: (profileId: string, link: string) => call<BusinessProfile>("POST", `/v1/business/profile/${encodeURIComponent(profileId)}/maps`, { link }),
   editProfile: (edit: ProfileEditInput) => call<BusinessProfile>("PUT", "/v1/business/profile", edit),
+  photos: (signal?: AbortSignal) => call<BusinessPhotoState>("GET", "/v1/business/photos", undefined, signal),
+  /** `more` says further photos follow, so the references are chosen once, after the last. */
+  addPhoto: (data: string, more: boolean) => call<BusinessPhotoState>("POST", "/v1/business/photos", { data, more }),
+  importPhotos: () => call<BusinessPhotoState>("POST", "/v1/business/photos/import"),
+  removePhoto: (id: string) => call<BusinessPhotoState>("DELETE", `/v1/business/photos/${encodeURIComponent(id)}`),
+  async photoImage(id: string, signal?: AbortSignal): Promise<Blob> {
+    const response = await fetch(`${BASE}/v1/business/photos/${encodeURIComponent(id)}`, {
+      headers: { "x-scout-project": project() }, signal,
+    });
+    if (!response.ok) throw new Error("Could not load that photo.");
+    return response.blob();
+  },
   market: (signal?: AbortSignal) => call<{ suggestion: MarketSuggestion; market: MarketKind | null }>("GET", "/v1/business/market", undefined, signal),
   draftPitch: (language: OutreachLanguage, signal?: AbortSignal) => call<Pitch>("GET", `/v1/outreach/pitch?language=${language}`, undefined, signal),
   findProspects: (input: ProspectSearchInput) => call<ProspectSearch>("POST", "/v1/outreach/prospects", input),

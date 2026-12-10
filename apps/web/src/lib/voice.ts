@@ -100,7 +100,7 @@ export function stopSpeaking() {
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
  */
-export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: () => void) {
+export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: (playedToEnd: boolean) => void) {
   stopSpeaking();
   const generation = speechGeneration;
   playing = true;
@@ -126,19 +126,19 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
         if (releaseAudio === release) releaseAudio = undefined;
       };
       releaseAudio = release;
-      const done = () => {
+      const done = (playedToEnd: boolean) => {
         if (released) return;
         completed = true;
         release?.();
         if (generation === speechGeneration) {
           speechEnded(generation);
-          onEnd?.();
+          onEnd?.(playedToEnd);
         }
       };
-      audio.onended = done;
-      audio.onerror = done;
+      audio.onended = () => done(true);
+      audio.onerror = () => done(false);
       await audio.play();
-      armWatchdog(generation, text); // playback really started: the clock runs from here
+      if (generation === speechGeneration && !completed) armWatchdog(generation, text);
       return;
     } catch {
       if (release) release();
@@ -156,11 +156,11 @@ export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
   speakDevice(text, lang, speechGeneration, onEnd);
 }
 
-function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: () => void) {
+function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: (playedToEnd: boolean) => void) {
   if (generation !== speechGeneration) return;
   if (!synthesisSupported() || !text.trim()) {
     speechEnded(generation);
-    return onEnd?.();
+    return onEnd?.(false);
   }
   const synth = window.speechSynthesis;
   const u = new SpeechSynthesisUtterance(text);
@@ -170,14 +170,14 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   const i = pickVoiceIndex(voices, lang);
   if (i >= 0) u.voice = voices[i] ?? null;
   let completed = false;
-  const done = () => {
+  const done = (playedToEnd: boolean) => {
     if (completed || generation !== speechGeneration) return;
     completed = true;
     speechEnded(generation);
-    onEnd?.();
+    onEnd?.(playedToEnd);
   };
-  u.onend = done;
-  u.onerror = done;
+  u.onend = () => done(true);
+  u.onerror = () => done(false);
   synth.speak(u);
 }
 
@@ -187,9 +187,14 @@ export interface VoiceInput {
   /** Asked for the mic but not recording yet (the browser permission prompt). `stop()` cancels it. */
   pending: boolean;
   error: string | null;
-  start: () => void;
+  /** `hold`: the owner is holding Space; listen through every pause until `stop()`, never cut a sentence short. */
+  start: (o?: { hold?: boolean }) => boolean;
   stop: () => void;
+  cancel: () => void;
 }
+
+/** How long a pause may last before a tap-started turn ends. Long enough for "umm…" mid-sentence in Hinglish. */
+export const PATIENCE_MS = 2200;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
 export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void }): VoiceInput {
@@ -207,28 +212,37 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     old?.abort();
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((o?: { hold?: boolean }) => {
     const Ctor = ctor();
-    if (!Ctor) return;
-    if (recRef.current) return; // one session at a time: a second tap or a reopen must not stack mics
+    if (!Ctor) return false;
+    if (recRef.current) return false; // one session at a time: a second tap or a reopen must not stack mics
     stopSpeaking(); // never transcribe our own voice
     const rec = new Ctor();
     recRef.current = rec;
     rec.lang = handlers.current.lang;
-    rec.continuous = false;
+    // Continuous, so a pause doesn't end the turn: Scout decides when the owner has finished, not the engine.
+    rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
     let finalText = "";
     let interimText = "";
     let failed = false;
+    let patience: ReturnType<typeof setTimeout> | undefined;
+    // A tapped turn ends after PATIENCE_MS of quiet once something was said; a held turn ends only on release.
+    const waitForMore = () => {
+      clearTimeout(patience);
+      if (!o?.hold) patience = setTimeout(() => rec.stop(), PATIENCE_MS);
+    };
 
     rec.onstart = () => {
+      if (recRef.current !== rec) return;
       setError(null);
       setPending(false);
       setListening(true);
     };
     rec.onresult = (e) => {
+      if (recRef.current !== rec) return;
       let fin = "";
       let interim = "";
       for (let i = 0; i < e.results.length; i++) {
@@ -239,13 +253,16 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       finalText = fin.trim();
       interimText = (fin + interim).trim();
       handlers.current.onInterim(interimText);
+      waitForMore();
     };
     rec.onerror = (e) => {
+      if (recRef.current !== rec) return;
       failed = !isQuietError(e.error); // Chrome reports plain silence as "no-speech": a quiet turn, not a failure
       const msg = voiceErrorMessage(e.error);
       if (msg) setError(msg);
     };
     rec.onend = () => {
+      clearTimeout(patience);
       if (recRef.current !== rec) return; // superseded or unmounted: stay silent
       recRef.current = null;
       setPending(false);
@@ -260,17 +277,27 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     try {
       setPending(true);
       rec.start();
+      return true;
     } catch {
       recRef.current = null;
       setPending(false);
       setError("The microphone is already in use. Wait a moment and tap the mic again.");
       handlers.current.onTurnEnd?.("error");
+      return false;
     }
   }, []);
 
   const stop = useCallback(() => recRef.current?.stop(), []);
 
-  return { supported: recognitionSupported(), listening, pending, error, start, stop };
+  const cancel = useCallback(() => {
+    const rec = recRef.current;
+    recRef.current = null;
+    rec?.abort();
+    setPending(false);
+    setListening(false);
+  }, []);
+
+  return { supported: recognitionSupported(), listening, pending, error, start, stop, cancel };
 }
 
 /* ---------------------------------------------------------------- recorded speech (server STT) */
@@ -281,9 +308,10 @@ export const recorderSupported = () =>
 const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? "";
 
 const SPEECH_RMS = 0.025; // loudness that counts as speech
-const SILENCE_MS = 1100; // stop this long after the last speech
+const SILENCE_MS = 1800; // stop this long after the last speech (a held turn ignores it)
 const NO_SPEECH_MS = 7000;
 const MAX_MS = 15000;
+const HOLD_MAX_MS = 90000; // a held turn: the owner decides when it ends
 
 export interface RecorderInput extends VoiceInput {
   transcribing: boolean;
@@ -300,6 +328,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const transcription = useRef<AbortController | null>(null);
   const handlers = useRef(opts);
   handlers.current = opts;
   // Session lifecycle: `busy` covers asking for the mic through to the end of transcription, so a second start cannot stack a
@@ -314,11 +343,13 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       cancelled.current = true;
       g.cancel();
       stopRef.current?.();
+      transcription.current?.abort();
     };
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (o?: { hold?: boolean }) => {
     if (!recorderSupported()) return;
+    const hold = !!o?.hold;
     const g = guard.current;
     const mine = g.begin();
     if (mine === null) return;
@@ -399,7 +430,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         heard = true;
         lastVoice = t;
       }
-      if ((heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
+      if (hold ? t - t0 > HOLD_MAX_MS
+        : (heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
       raf = requestAnimationFrame(tick);
     };
 
@@ -415,9 +447,11 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         return turnEnd("quiet");
       }
       setTranscribing(true);
+      const controller = new AbortController();
+      transcription.current = controller;
       let outcome: TurnOutcome = "error";
       try {
-        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang);
+        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang, controller.signal);
         if (stale()) return;
         if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
         else { handlers.current.onFinal(r.text); outcome = "said"; }
@@ -428,6 +462,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         if (err.status === 503 || err.status === 429 || err.status === 0) handlers.current.onUnavailable(err.message);
         else setError(err.message);
       } finally {
+        transcription.current = null;
         guard.current.end();
         if (!stale()) setTranscribing(false);
       }
@@ -457,5 +492,18 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       setPending(false);
     }
   }, []);
-  return { supported: recorderSupported(), listening, pending, transcribing, error, start: () => void start(), stop };
+  const cancel = useCallback(() => {
+    guard.current.cancel();
+    stopRef.current?.();
+    transcription.current?.abort();
+    setPending(false);
+    setListening(false);
+    setTranscribing(false);
+  }, []);
+  const tryStart = (o?: { hold?: boolean }) => {
+    if (!recorderSupported() || guard.current.busy) return false;
+    void start(o);
+    return true;
+  };
+  return { supported: recorderSupported(), listening, pending, transcribing, error, start: tryStart, stop, cancel };
 }

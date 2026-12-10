@@ -25,7 +25,7 @@ const GHOST: Array<[string, string]> = [
  * the voice-over and the receipts for every shot, the script's checks under it, and the path from research to video along the bottom.
  * One object, so the preview, the script and the shot list are never three copies of the same lines.
  */
-export function ReelStage({ board, label, tag, stills, images, video, steps, claims, empty, writing }: {
+export function ReelStage({ board, label, tag, stills, images, video, steps, claims, empty, writing, afterScript }: {
   board: Storyboard | null;
   label: string;
   tag?: string;
@@ -37,6 +37,7 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
   /** The script column before a storyboard exists: the brief, or what the owner has to do first. */
   empty: ReactNode;
   writing?: boolean;
+  afterScript?: ReactNode;
 }) {
   const shots = useMemo(() => board ? [...board.shots].sort((a, b) => a.n - b.n) : [], [board]);
   const report = useMemo(() => board ? checkStoryboard(board) : undefined, [board]);
@@ -175,6 +176,7 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
                 </ol>
               </div>
             )}
+            {afterScript}
           </div>
         </div>
 

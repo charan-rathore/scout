@@ -44,6 +44,8 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errs.append(str(e)))
 
     page.goto(f"{BASE}/app")
+    page.get_by_role("button", name="Type instead").click()
+    page.get_by_text("Voice options", exact=True).click()
     page.wait_for_selector(".ai-badge")
     page.wait_for_function("() => /Sarvam|Scout cloud/.test(document.querySelector('.ai-badge').textContent)", timeout=10000)
     print("   badge:", page.locator(".ai-badge").inner_text())
@@ -75,6 +77,8 @@ with sync_playwright() as p:
     page2 = ctx2.new_page()
     page2.route("**/v1/ai/transcribe*", lambda route: route.fulfill(status=503, content_type="application/json", body=json.dumps({"error": {"code": "provider_unavailable", "message": "No AI backend is reachable."}})))
     page2.goto(f"{BASE}/app")
+    page2.get_by_role("button", name="Type instead").click()
+    page2.get_by_text("Voice options", exact=True).click()
     page2.wait_for_function("() => document.querySelector('.ai-badge') && document.querySelector('.ai-badge').textContent.includes('AI')", timeout=10000)
     page2.get_by_role("button", name="Start speaking").click()
     page2.wait_for_selector(".banner-info", timeout=30000)

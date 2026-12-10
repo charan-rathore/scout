@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCue } from "../lib/feel";
 import { api, type InterviewCall, type InterviewInfo } from "../lib/api";
+import { createSpaceShortcut } from "../lib/space-shortcut";
 
 const LABEL: Record<string, string> = {
   offerings: "Offerings", priceRange: "Price range", audience: "Audience", competitors: "Competitors", languages: "Languages",
@@ -22,6 +23,8 @@ export function Interview({ onApplied, onAvailability }: {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const web = useRef<{ stop(): void } | undefined>(undefined);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const [spaceHint, setSpaceHint] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +77,27 @@ export function Interview({ onApplied, onAvailability }: {
   }, [live?.call.id, live?.call.status, live?.started, onApplied]);
 
   useEffect(() => () => web.current?.stop(), []);
+
+  // Double-tap Space talks to Scout from the first screen after sign-up, the same key as on Research. The call is
+  // recorded, so Space never skips the consent box: without it, Space moves focus there and says why.
+  const onSpace = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  onSpace.current = (event) => {
+    if (!info?.available || (phase.kind !== "idle" && phase.kind !== "ended") || info.remaining === 0) return;
+    event.preventDefault();
+    if (consent) { void start("web"); return; }
+    setSpaceHint(true);
+    consentRef.current?.focus();
+    consentRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  useEffect(() => {
+    const space = createSpaceShortcut(() => "double");
+    const handler = (event: KeyboardEvent) => {
+      const blocked = document.hidden || !!document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]');
+      if (space(event, performance.now(), blocked)) onSpace.current(event);
+    };
+    addEventListener("keydown", handler);
+    return () => removeEventListener("keydown", handler);
+  }, []);
 
   if (!info) return error && onAvailability ? <p role="alert" className="creative-error">{error}</p> : null;
   if (!info.available) return onAvailability ? <p role="status">The Bolna interview is unavailable. You can review the website profile and continue.</p> : null;
@@ -131,12 +155,18 @@ export function Interview({ onApplied, onAvailability }: {
         <div className="account-form">
           <fieldset disabled={phase.kind === "starting"}>
             <label className="account-bring">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I agree that this call is recorded by Scout’s calling provider, Bolna, and that notes from it are added to my profile.
+              <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setSpaceHint(false); }} /> I agree that this call is recorded by Scout’s calling provider, Bolna, and that notes from it are added to my profile.
             </label>
+            {spaceHint && <p className="interview-hint" role="status">Tick the box first, then talk to Scout.</p>}
             <div className="creative-actions">
-              <button className="btn btn-quiet" type="button" disabled={!consent} onClick={() => void start("web")}>
+              <button className="btn btn-quiet" type="button" onClick={() => {
+                if (consent) { void start("web"); return; }
+                setSpaceHint(true);
+                consentRef.current?.focus();
+              }}>
                 {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk to Scout"}
               </button>
+              <span className="interview-key" aria-hidden="true">or double-tap <kbd>Space</kbd></span>
             </div>
             {!replay && <details className="interview-phone">
               <summary>Call my phone instead</summary>
