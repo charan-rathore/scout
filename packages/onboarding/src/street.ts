@@ -6,6 +6,7 @@ import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
 import { kindOfSite, webPresence, type WebPresence } from "./web-enrich.js";
 import { tavilyShop } from "./tavily.js";
+import { nearbyShops } from "./nearby.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 
 /**
@@ -32,6 +33,8 @@ export interface StreetReportOptions {
   firecrawlKey?: string;
   /** Tavily key: real photos of the shop, what it sells and more pages about it, beside Firecrawl. */
   tavilyKey?: string;
+  /** Count every shop mapped within 500 m (OpenStreetMap, free). On in live mode. */
+  osm?: boolean;
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
@@ -238,6 +241,9 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
         return w;
       })
     : Promise.resolve(undefined);
+  const nearbyP = o.osm && typeof shop.lat === "number" && typeof shop.lng === "number"
+    ? nearbyShops({ lat: shop.lat, lng: shop.lng, fetchImpl: o.fetchImpl, signal: o.signal }).catch(() => undefined)
+    : Promise.resolve(undefined);
   const streetP = o.tools.mapsSearch(search).then((r) => {
     emit({ step: "street", state: "done", detail: `${r.places.length} listings for "${search}"`, places: r.places.slice(0, 12).map((p) => toStreetPlace(p)) });
     return r;
@@ -298,6 +304,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
   const phrases = customerPhrases(reviews, 6, shop.title);
   const web = await webP.catch(() => undefined);
+  const osmNearby = await nearbyP;
   if (readsWeb && !web) notes.push("The open web was searched and no page named this shop.");
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
@@ -401,6 +408,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     spoken,
     reviewsRead: withText,
     ...(web ? { web } : {}),
+    ...(osmNearby && osmNearby.total > 0 ? { nearby: osmNearby } : {}),
     cost: { microUsd, calls },
     notes,
   });

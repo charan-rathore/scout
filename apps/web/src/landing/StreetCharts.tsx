@@ -19,6 +19,7 @@ export function StreetCharts({ report }: { report: StreetReport }) {
         <RatingStrip report={report} />
         <CustomerSays report={report} lang={lang} />
         {!!report.web?.photos?.length && <Photos photos={report.web.photos} lang={lang} />}
+        {report.nearby && <Nearby nearby={report.nearby} lang={lang} />}
         {report.web && <OnTheWeb web={report.web} />}
       </div>
     </section>
@@ -234,6 +235,29 @@ function Photos({ photos, lang }: { photos: NonNullable<NonNullable<StreetReport
           </li>
         ))}
       </ul>
+    </figure>
+  );
+}
+
+/** Every shop mapped within 500 m by kind (OpenStreetMap): who else the street sells to, and how crowded each trade is. */
+function Nearby({ nearby, lang }: { nearby: NonNullable<StreetReport["nearby"]>; lang: ShowLang }) {
+  const max = Math.max(...nearby.counts.map((c) => c.count));
+  return (
+    <figure className="sc-card sc-bars sc-nearby">
+      <figcaption>
+        <b>{lang === "hi" ? `${nearby.radiusM} मीटर में सारी दुकानें` : `The whole street, ${nearby.radiusM} m around you`}</b>
+        <span>{nearby.total} {lang === "hi" ? "दुकानें, OpenStreetMap से" : "mapped on OpenStreetMap"}</span>
+      </figcaption>
+      <ol>
+        {nearby.counts.slice(0, 8).map((c, i) => (
+          <li key={c.kind}>
+            <span className="sc-bar-name">{c.label}</span>
+            <span className="sc-bar-track"><i style={{ transform: `scaleX(${c.count / max})`, animationDelay: `${i * 50}ms` }} /></span>
+            <span className="sc-bar-val">{c.count}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="sc-note">{lang === "hi" ? "कम दिखें तो इसका मतलब है कम मैप हुईं, कम दुकानें नहीं।" : "Mapped by volunteers: a low count means few mapped, not few shops."} <a href={nearby.url} target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     </figure>
   );
 }

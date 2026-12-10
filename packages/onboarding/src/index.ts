@@ -11,3 +11,4 @@ export * from "./outreach.js";
 export * from "./review-ask.js";
 export * from "./web-enrich.js";
 export * from "./tavily.js";
+export * from "./nearby.js";

@@ -537,6 +537,8 @@ export const StreetReport = z.object({
   cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
   /** Limits a reader should know (which rivals were checked for ads, what "rank" means). */
   notes: z.array(z.string()),
+  /** Every shop mapped within a radius, by kind (OpenStreetMap). Few mapped is not few shops. */
+  nearby: z.object({ radiusM: z.number(), source: z.literal("OpenStreetMap"), url: z.string().url(), total: z.number().int(), counts: z.array(z.object({ kind: z.string(), label: z.string(), count: z.number().int() })) }).optional(),
   /** What the open web says about the shop (Firecrawl search and its own site), when that was read. */
   web: z.object({
     mentions: z.array(z.object({ title: z.string(), url: z.string().url(), snippet: z.string().optional(), site: z.string(), kind: z.enum(["listing", "social", "news", "own", "other"]), stat: z.string().optional() })),
