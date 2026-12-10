@@ -171,3 +171,26 @@
 .sc-web .is-social .sc-web-kind { color: var(--rani-deep); }
 .sc-web-stat { font: 500 var(--t-xs) var(--mono); color: var(--indigo); }
 .sc-web-own { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+
+/* What customers are telling you: love / complain / stock, side by side. */
+.sc-cust { grid-column: 1 / -1; }
+.sc-cust-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sc-cust-cols section { padding: 12px 14px; border-radius: var(--r-control); background: var(--paper); border-top: 3px solid var(--rule); }
+.sc-cust-cols .is-love { border-top-color: var(--indigo); }
+.sc-cust-cols .is-fix { border-top-color: var(--ochre); }
+.sc-cust-cols .is-stock { border-top-color: var(--forest); }
+.sc-cust-cols h4 { margin: 0; font-size: var(--t-md); }
+.sc-cust-do { margin: 2px 0 10px; color: var(--ink-3); font-size: var(--t-xs); }
+.sc-cust-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sc-cust-cols li { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: var(--t-sm); }
+.sc-cust-cols li small { color: var(--ink-3); font-family: var(--mono); font-size: var(--t-xs); white-space: nowrap; }
+.sc-cust-cols .is-love b { color: var(--indigo); font-weight: 600; }
+.sc-cust-ok { color: var(--ink-3); }
+@media (max-width: 760px) { .sc-cust-cols { grid-template-columns: 1fr; } }
+
+/* Real photos (Tavily), credited. */
+.sc-photos { grid-column: 1 / -1; }
+.sc-photos ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 10px; overflow-x: auto; }
+.sc-photos li { position: relative; border-radius: var(--r-control); overflow: hidden; aspect-ratio: 4 / 3; background: var(--paper-2); }
+.sc-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-photos li span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: var(--r-chip); background: var(--ink); color: var(--paper); font: 500 var(--t-xs) var(--mono); opacity: 0.85; }

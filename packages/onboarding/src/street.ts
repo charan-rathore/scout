@@ -4,7 +4,8 @@ import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
-import { webPresence } from "./web-enrich.js";
+import { kindOfSite, webPresence, type WebPresence } from "./web-enrich.js";
+import { tavilyShop } from "./tavily.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 
 /**
@@ -29,6 +30,8 @@ export interface StreetReportOptions {
   onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void;
   /** Firecrawl key: when set, the open web is searched for the shop and its own site is read, beside the Maps calls. */
   firecrawlKey?: string;
+  /** Tavily key: real photos of the shop, what it sells and more pages about it, beside Firecrawl. */
+  tavilyKey?: string;
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
@@ -219,11 +222,18 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   // The street and the shop's reviews do not depend on each other.
   const ref = shop.placeId ?? shop.cid ?? shop.title;
   // The open web, in parallel with the Maps calls: listing pages, social profiles, news, the shop's own site.
-  if (o.firecrawlKey) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
-  const webP = o.firecrawlKey
-    ? webPresence({ key: o.firecrawlKey, shopName: shop.title, area: areaOf(shop), website: shop.website, fetchImpl: o.fetchImpl, signal: o.signal }).then((w) => {
+  // The open web, in parallel with the Maps calls: Firecrawl (listing apps, social, news, the shop's own site) and
+  // Tavily (real photos, what it sells, more pages). Either is enough; both are merged.
+  const readsWeb = !!(o.firecrawlKey || o.tavilyKey);
+  if (readsWeb) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
+  const webP: Promise<StreetReport["web"]> = readsWeb
+    ? Promise.all([
+        webPresence({ key: o.firecrawlKey, shopName: shop.title, area: areaOf(shop), website: shop.website, fetchImpl: o.fetchImpl, signal: o.signal }),
+        tavilyShop({ key: o.tavilyKey, shopName: shop.title, area: areaOf(shop), fetchImpl: o.fetchImpl, signal: o.signal }),
+      ]).then(([fc, tv]) => {
+        const w = mergeWeb(fc, tv);
         emit(w
-          ? { step: "web", state: "done", detail: `${w.mentions.length} pages name the shop${w.site ? ", and its own site" : ""}`, sites: w.mentions.map((m) => m.site) }
+          ? { step: "web", state: "done", detail: [`${w.mentions.length} pages name the shop`, w.photos?.length ? `${w.photos.length} real photos` : "", w.products?.length ? `${w.products.length} products listed` : ""].filter(Boolean).join(", "), sites: w.mentions.map((m) => m.site) }
           : { step: "web", state: "skip", detail: "Nothing on the web named this shop" });
         return w;
       })
@@ -288,7 +298,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
   const phrases = customerPhrases(reviews, 6, shop.title);
   const web = await webP.catch(() => undefined);
-  if (o.firecrawlKey && !web) notes.push("The open web was searched (Firecrawl) and no page named this shop.");
+  if (readsWeb && !web) notes.push("The open web was searched and no page named this shop.");
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };
@@ -394,4 +404,27 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     cost: { microUsd, calls },
     notes,
   });
+}
+
+/** Firecrawl's pages and Tavily's photos, products and pages, as one "on the web" block. Pure, so tested. */
+export function mergeWeb(fc: WebPresence | undefined, tv: Awaited<ReturnType<typeof tavilyShop>>): StreetReport["web"] {
+  if (!fc && !tv) return undefined;
+  const mentions = [...(fc?.mentions ?? [])];
+  for (const p of tv?.pages ?? []) {
+    let site = "";
+    try { site = new URL(p.url).hostname.replace(/^www\./, ""); } catch { continue; }
+    if (mentions.some((m) => m.url === p.url) || mentions.filter((m) => m.site === site).length >= 1) continue;
+    mentions.push({ title: p.title, url: p.url, ...(p.snippet ? { snippet: p.snippet } : {}), site, kind: kindOfSite(p.url, fc?.site ? new URL(fc.site.url).hostname.replace(/^www\./, "") : undefined) });
+  }
+  const by = (k: string) => [...new Set(mentions.filter((m) => m.kind === k).map((m) => m.site))];
+  return {
+    mentions: mentions.slice(0, 10),
+    ...(fc?.site ? { site: fc.site } : {}),
+    onListings: by("listing"),
+    onSocial: by("social"),
+    source: [fc ? "Firecrawl" : "", tv ? "Tavily" : ""].filter(Boolean).join(" + "),
+    ...(tv?.photos.length ? { photos: tv.photos.map(({ url, caption, source }) => ({ url, source, ...(caption ? { caption } : {}) })) } : {}),
+    ...(tv?.products.length ? { products: tv.products } : {}),
+    ...(tv?.menu.length ? { menu: tv.menu } : {}),
+  };
 }

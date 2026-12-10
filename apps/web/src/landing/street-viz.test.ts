@@ -56,3 +56,23 @@ describe("street charts", () => {
     expect(shortCount(2869)).toBe("2.9k");
   });
 });
+
+describe("what customers say, as actions", () => {
+  it("sorts phrases into love, fix and stock, and adds listed products and menu", async () => {
+    const { customerView, langOfSpeech } = await import("./street-viz");
+    const v = customerView({
+      phrases: [
+        { phrase: "kaju katli", reviews: 3, tone: "praise", example: "Kaju katli is a must." },
+        { phrase: "fresh", reviews: 3, tone: "praise", example: "Always fresh." },
+        { phrase: "quality", reviews: 4, tone: "complaint", example: "Quality bad." },
+        { phrase: "milk badam", reviews: 2, tone: "neutral", example: "Milk badam." },
+      ],
+      web: { mentions: [], onListings: [], onSocial: [], source: "Tavily", products: ["Gulab Jamun", "Kaju Katli"], menu: [{ item: "Sambar vada", price: "₹95", source: "zomato.com" }] },
+    } as never);
+    expect(v.love.map((x) => x.phrase)).toEqual(["kaju katli", "fresh"]);
+    expect(v.fix.map((x) => x.phrase)).toEqual(["quality"]);
+    expect(v.stock.map((x) => x.item)).toEqual(["kaju katli", "milk badam", "Sambar vada", "Gulab Jamun"]);
+    expect(langOfSpeech("मेरी दुकान")).toBe("hi");
+    expect(langOfSpeech("meri dukaan")).toBe("en");
+  });
+});

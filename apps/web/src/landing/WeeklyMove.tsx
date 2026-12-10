@@ -7,6 +7,8 @@ import { moveReelEntry } from "../lib/move-reel";
 import { ScoutThinking } from "./ScoutThinking";
 import { HeroAsk } from "./HeroAsk";
 import { AskScout } from "./AskScout";
+import { MapsGuide } from "./MapsGuide";
+import { showLang } from "./street-viz";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
@@ -132,6 +134,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
+        {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
+        {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">

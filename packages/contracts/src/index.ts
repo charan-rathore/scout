@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.17.0";
+export const CONTRACTS_VERSION = "0.18.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -543,7 +543,14 @@ export const StreetReport = z.object({
     site: z.object({ url: z.string().url(), title: z.string().optional(), description: z.string().optional(), excerpt: z.string().optional() }).optional(),
     onListings: z.array(z.string()),
     onSocial: z.array(z.string()),
-    source: z.literal("Firecrawl"),
+    /** "Firecrawl", "Tavily" or both: which services read the web for this report. */
+    source: z.string(),
+    /** Real photos of the shop people posted (Tavily image search), with where they were found. Never generated. */
+    photos: z.array(z.object({ url: z.string().url(), caption: z.string().optional(), source: z.string() })).optional(),
+    /** What the shop sells, as listed on pages about it. */
+    products: z.array(z.string()).optional(),
+    /** Items with prices from its listing pages (Zomato, Swiggy...). */
+    menu: z.array(z.object({ item: z.string(), price: z.string().optional(), source: z.string() })).optional(),
   }).optional(),
 });
 export type StreetReport = z.infer<typeof StreetReport>;

@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
 import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
 import { fixScoutWords } from "../lib/turn-taking";
-import { GREETING, HELP_SAID, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
+import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
+import { MapsGuide } from "./MapsGuide";
+import { langOfSpeech, setShowLang } from "./street-viz";
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
@@ -23,6 +25,9 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   const [focused, setFocused] = useState(false);
   const [pasteNote, setPasteNote] = useState("");
   const L = HERO_LANGS.find((l) => l.id === lang)!;
+  // Hindi shows Devanagari; Hinglish and English show English (an owner who speaks Hinglish reads English).
+  const show = lang === "hindi" ? "hi" : "en";
+  useEffect(() => { setShowLang(show); }, [show]);
 
   // "Try: Haldiram's, Chandni Chowk, Delhi", then the next shop, typed out letter by letter.
   const [tryIdx, setTryIdx] = useState(0);
@@ -45,12 +50,15 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     lang: L.recognise,
     onInterim: (t) => setText(fixScoutWords(t)),
     onFinal: (said) => {
+      if (langOfSpeech(said) === "hi" && lang !== "hindi") setLang("hindi");
       const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
+        // The guide speaks each step itself; Scout stops listening until the owner comes back with a link.
         setText("");
+        setLine("");
         setHelp(true);
-        setPhase("greeting");
-        return say(HELP_SAID[lang], () => listen());
+        setPhase("idle");
+        return;
       }
       if (heard.kind === "short" || heard.kind === "empty") {
         setPhase("greeting");
@@ -180,29 +188,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
 
       {(line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}
 
-      {help && (
-        <ol className="ha-help" aria-label="How to copy your shop's Google Maps link">
-          <li><MiniPhone step={1} /><b>Google Maps kholiye</b><span>Apni dukaan search kariye.</span></li>
-          <li><MiniPhone step={2} /><b>Share dabaiye</b><span>Dukaan ke naam ke neeche.</span></li>
-          <li><MiniPhone step={3} /><b>Copy link, yahan paste</b><span>Ya bas naam aur area likhiye.</span></li>
-          <li className="ha-help-close"><button type="button" onClick={() => setHelp(false)}>Samajh gaya</button></li>
-        </ol>
-      )}
+      {help && <MapsGuide lang={show} onClose={() => { setHelp(false); input.current?.focus(); }} />}
     </div>
-  );
-}
-
-/** Three tiny phone screens: the Maps pin, the Share button lit, the Copy link row lit. Drawn, not screenshots. */
-function MiniPhone({ step }: { step: 1 | 2 | 3 }) {
-  return (
-    <svg className="ha-phone" viewBox="0 0 60 96" aria-hidden="true">
-      <rect x="2" y="2" width="56" height="92" rx="10" className="hp-body" />
-      <rect x="8" y="10" width="44" height="8" rx="4" className="hp-search" />
-      <path d="M30 26c-6 0-10 4.4-10 9.6C20 43 30 52 30 52s10-9 10-16.4C40 30.4 36 26 30 26z" className="hp-pin" />
-      <rect x="8" y="58" width="44" height="30" rx="5" className="hp-sheet" />
-      {step === 1 && <rect x="12" y="63" width="26" height="4" rx="2" className="hp-on" />}
-      {step === 2 && <><rect x="12" y="63" width="26" height="4" rx="2" className="hp-text" /><circle cx="44" cy="78" r="5" className="hp-on" /></>}
-      {step === 3 && <><rect x="12" y="63" width="36" height="6" rx="3" className="hp-text" /><rect x="12" y="74" width="36" height="8" rx="3" className="hp-on" /></>}
-    </svg>
   );
 }
