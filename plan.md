@@ -1426,6 +1426,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
 - Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
 
+### 2026-12-10 (evening, pass 4) · Claude (Opus 5.5) · /how: real marks, Treg credit, lag
+- **Changed:** the "You speak" step shows Wispr Flow's mark; sources show Meta's and Reddit's official marks (simple-icons) and an "a" wordmark tile for Amazon.in (its mark is not distributed there); "Fetched through Treg" links treg.to. The pipeline cards no longer blur the animated board behind them (five backdrop blurs per frame, the likely lag). The offline line reads "Counts appear when the live server answers".
+- **Verified:** tsc, 175 tests, taste-lint 0, screenshots at 1440 and 390 px. Headless frame timing showed no drops, but headless has no GPU, so the lag fix is not measured on a laptop.
+
 ### 2026-12-10 (evening, pass 3) · Claude (Opus 5.5) · landing type like YC pages; owner goes to the bird, not the form
 - **Changed:** `landing-hero.css` (loaded last): landing headings in variable Figtree 680 with -0.04em tracking (was Figtree ExtraBold/Black via "Scout Display"); hero padding cut so the demo shows in the first desktop screen; the lede is two lines; the Ask button is ink, not grey, while empty. After the bird finds the shop, the owner lands on `/app` (the bird) instead of `/app/onboarding`; the profile is drafted in the background. "Talk to Scout" on /how and /doubts goes to sign-in, not the form.
 - **Reference:** tryrender.ai measured in the browser: Inter 650, -0.045em, line-height 1.02, white page, short grey lede, product card right under the button.

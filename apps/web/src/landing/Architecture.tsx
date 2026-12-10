@@ -1,8 +1,9 @@
+import { siMeta, siReddit } from "simple-icons";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "../lib/hooks";
 import { springEasing } from "../lib/motion";
 import { Odometer } from "./Metrics";
-import { BriefIcon, RewindIcon, SearchIcon, UnderstandIcon, VoiceIcon } from "./Icons";
+import { BriefIcon, RewindIcon, SearchIcon, UnderstandIcon } from "./Icons";
 
 interface Totals {
   investigations: number;
@@ -57,14 +58,14 @@ interface Node {
 }
 
 const NODES: Node[] = [
-  { id: "speak", icon: <VoiceIcon />, title: "You speak", line: "English, हिन्दी or Hinglish, through the mic or Wispr Flow.", stat: (t) => fmt(t.revisions), label: "instructions heard" },
+  { id: "speak", icon: <img src="/brand/wispr-flow.png" alt="" width={28} height={28} className="arch-wispr" />, title: "You speak", line: "English, हिन्दी or Hinglish, through the mic or Wispr Flow.", stat: (t) => fmt(t.revisions), label: "instructions heard" },
   { id: "understand", icon: <UnderstandIcon />, title: "Understand", line: "A Sarvam model proposes the change. Rules check every number and exclusion.", stat: (t) => fmt(t.investigations), label: "investigations" },
   { id: "rewind", icon: <RewindIcon />, title: "Rewind", line: "Each sentence is a new revision. Only research that depends on the change runs again.", stat: (t) => fmt(t.savedByReuse), label: "searches skipped by reuse" },
   { id: "search", icon: <SearchIcon />, title: "Search", line: "Bounded calls to public sources, inside the budget you set.", stat: (t) => fmt(t.externalCalls), label: "searches made" },
   { id: "brief", icon: <BriefIcon />, title: "Receipts and brief", line: "Every card keeps its link, time and label. Brief, vault, Google Docs, storyboard.", stat: (t) => fmt(Object.values(t.evidence).reduce((a, b) => a + b, 0)), label: "findings with receipts" },
 ];
 const SOURCES = [
-  ["Ad libraries", "comparable_ads", "var(--ink)"],
+  ["Meta Ad Library", "comparable_ads", "var(--ink)"],
   ["Reddit", "consumer_discussions", "var(--indigo)"],
   ["Amazon.in", "price_check", "var(--haldi)"],
 ] as const;
@@ -142,7 +143,7 @@ export function Architecture({ standalone = false }: { standalone?: boolean } = 
         </p>
         <p className="arch-status">
           <span className={`live-dot is-${state}`} />
-          {state === "ok" ? (t!.mode === "live" ? "Live research on this server" : "This server is in replay mode") : state === "offline" ? "Can't reach the server, so no numbers" : "Connecting"}
+          {state === "ok" ? (t!.mode === "live" ? "Live research on this server" : "This server is in replay mode") : state === "offline" ? "Counts appear when the live server answers" : "Connecting"}
           {t && <span className="num"> · ${(t.costMicroUsd / 1e6).toFixed(4)} spent on data so far</span>}
         </p>
       </header>
@@ -191,14 +192,17 @@ export function Architecture({ standalone = false }: { standalone?: boolean } = 
           if (n.id !== "search") return node;
           return [
             node,
-            <div key="sources" className="arch-sources" aria-label="Sources">
+            <div key="sources" className="arch-sources" aria-label="Sources, fetched through Treg">
               {SOURCES.map(([name, k, color], s) => (
                 <span key={name} className="arch-src" data-s={s} style={{ ["--c" as string]: color }}>
-                  <i aria-hidden />
+                  <SourceMark name={name} />
                   {name}
                   <b className="num">{t ? fmt(t.evidence[k] ?? 0) : "–"}</b>
                 </span>
               ))}
+              <a className="arch-treg" href="https://treg.to" target="_blank" rel="noreferrer">
+                Fetched through <b>Treg</b>
+              </a>
             </div>,
           ];
         })}
@@ -256,5 +260,16 @@ export function Architecture({ standalone = false }: { standalone?: boolean } = 
         </article>
       </div>
     </section>
+  );
+}
+
+/** Official brand marks from simple-icons where the brand publishes one; a plain wordmark where it does not (Amazon). */
+function SourceMark({ name }: { name: string }) {
+  const icon = name === "Reddit" ? siReddit : name.startsWith("Meta") ? siMeta : undefined;
+  if (!icon) return <i className="arch-word" aria-hidden>a</i>;
+  return (
+    <svg className="arch-mark" viewBox="0 0 24 24" width="14" height="14" aria-hidden>
+      <path d={icon.path} fill={`#${icon.hex}`} />
+    </svg>
   );
 }
