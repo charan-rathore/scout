@@ -307,7 +307,7 @@
   .bp-reel-detail { padding-inline: 10px; }
 }
 
-/* ---- business photos: the owner's pictures in a plain grid; the ones Scout uses are outlined and say so */
+/* ---- business photos: the owner's pictures in a plain grid, each saying where it came from; the ones Scout uses are outlined */
 .bp-page .bp-photos {
   padding: 24px 0;
   border-bottom: 1px solid var(--rule);
@@ -321,27 +321,58 @@
   font-size: var(--t-sm);
   color: var(--ink-2);
 }
+.bp-page .bp-photo-slots,
 .bp-page .bp-photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  max-width: 860px;
-  gap: 12px;
+  gap: 16px 12px;
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
-.bp-page .bp-photo-grid li {
+.bp-page .bp-photo-slots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 480px;
+}
+.bp-page .bp-photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  max-width: 860px;
+}
+.bp-page .bp-photo-tile,
+.bp-page .bp-photo-slot {
+  display: block;
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--r-control);
   background: var(--paper-2);
 }
-.bp-page .bp-photo-grid li[data-reference] {
+.bp-page .bp-photo-slot {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--ink-3);
+  color: var(--ink-2);
+  font-size: var(--t-2xl);
+  cursor: pointer;
+}
+.bp-page .bp-photo-slot[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.bp-page .bp-photo-slot:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.bp-page .bp-photo-tile[data-reference] {
   outline: 2px solid var(--forest);
   outline-offset: 2px;
 }
-.bp-page .bp-photo-grid img,
+.bp-page .bp-photo-from {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.bp-page .bp-photo-tile img,
 .bp-page .bp-photo-wait {
   display: block;
   width: 100%;
@@ -370,6 +401,10 @@
   font-size: var(--t-lg);
   line-height: 1;
   cursor: pointer;
+}
+.bp-page .bp-photo-more {
+  display: block;
+  margin: 0 0 12px;
 }
 .bp-page .bp-photo-actions {
   display: flex;
