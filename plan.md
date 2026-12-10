@@ -585,6 +585,27 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Listening ring redesigned: woven rings and outward ripples
+
+- The owner found the flowing bar ring busy. `VoiceHalo` now draws two soft woven rings around Scout whose shape swells evenly with the voice (three slow harmonics, near-circle in silence) and a ripple that leaves the ring at each syllable's onset and fades toward the edge in about a second; a faint green fill brightens with loudness. Reduced motion: one still ring whose width follows the loudness. Shape is tested (`ringRadius`: circle in silence, bounded swell). Screenshots with a fake mic at 1440 px.
+
+### 2026-12-10 · Claude · The voice flows around Scout
+
+- Replaced the bar pill under the bird with `VoiceHalo`: a canvas ring of 72 strokes around Scout. The newest loudness enters at the top and travels clockwise, fading as it goes, so a sentence circles the bird (about two seconds a lap); the ring turns slowly so silence still looks alive; reduced motion keeps it still and only breathes. Own mic stream, no React re-renders. Removed the old rings, meter and `mic-level.ts`.
+- Checked in Chrome with a fake mic and scripted recogniser at 1440 px: sitting before, standing with the ring flowing while Space is held, full sentence on release. Two tests for the energy mapping; web tests and typecheck pass.
+
+### 2026-12-10 · Claude · Scout listens: sits and keeps watch, stands to listen, voice wave, hold Space to talk
+
+- The Research voice button is now the bird alone (no blue tile). Waiting, it sits with its legs tucked and keeps watch (slow, uneven left and right glances after 1.5 s, following the pointer when it moves). A tap chirps like the logo. Listening, it springs up onto its legs, a green glow breathes with loudness, and a Wispr-style pill of nine green bars moves with the voice in real time (`lib/mic-level.ts`: its own mic stream, 120 Hz to 4 kHz in log bands, fast attack and slow fall, CSS variables only, no re-renders).
+- **Hold Space to talk** (`createSpaceHold`): holding Space past 280 ms starts listening, and letting go ends the turn, whatever the pauses in between; a quick press still toggles as before. **No more cut-off sentences:** browser speech is now continuous and ends a tapped turn only after 2.2 s of quiet (was the engine's own short pause); server speech waits 1.8 s (was 1.1 s) and ignores silence while Space is held.
+- Verified in Chrome with a fake microphone and a scripted recogniser: sitting before, standing and bars moving (`--b4` up to 0.83) while held, the full sentence "Is hafte dukaan mein kya chalega" arrived only on release. Three new hold-Space tests; web tests and typecheck pass. Not verified with a real voice or with Wispr Flow running.
+
+### 2026-12-10 · Claude · Scout's bird is the voice button; one sans family; Business calls hidden
+
+- **Bird:** on Research, the voice button is now Scout itself (its tile, 112 px, with a small mic badge so it still reads as "tap to speak"). It follows the pointer in real time (`lib/gaze.ts`, frame-rate independent easing, back to centre after 4 s idle, off with reduced motion). Looking is built from rigid moves only: the face slides, the eyes sit deeper, the beak nearer, the tuft moves the other way, the head rotates up to 4°. The old `scaleX(.91)` turn and the squash-and-stretch bob are gone everywhere, so the bird never changes shape. Measured `--gx` −0.999 / 0.998 with the pointer 400 px left / right at 1440 px.
+- **Type:** Newsreader + Schibsted Grotesk replaced by one family, Figtree (heavy headlines, plain UI), after the owner asked for the plain-English, single-sans look of YC-era product pages; Mukta carries Hindi; Tiro dropped. `fonts.css` maps the weights the stylesheets already ask for (400 to 500) onto Figtree SemiBold to Black, so headlines turn heavy without rewriting 180 rules.
+- **Business calls** hidden from the nav, landing and profile (`lib/features.ts`, `VITE_SCOUT_BUSINESS_CALLS=on` brings it back); `/app/outreach` still works by direct link.
+- Web tests (169, incl. 3 new gaze tests), typecheck, taste-lint (one documented `radius-literal` for the tile corner) and screenshots at 1440 and 390 px.
 ### 2026-12-10 · Claude · Clip cleaner, Maritime batch runner, voice/geo/WhatsApp research
 
 - `workers/media/scout_media/clean.py`: a deterministic cleaner for the owner's own clips. Fixed order (probe, look, listen, decide, cut, finish); cuts black, frozen (≥0.5 s), blurred (sharpness under 25% of the clip median), shaky (frame-to-frame jitter) and silent (≥0.6 s, -35 dB) spans; crossfades only jump cuts, not real scene changes; 9:16 at 1080x1920 and -14 LUFS; writes a plan with every cut and its reason. On a synthetic 12 s clip it kept exactly the three good spans (6.25 s); three pytest cases, including same-input-same-cut.

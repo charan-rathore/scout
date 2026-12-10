@@ -187,9 +187,13 @@ export interface VoiceInput {
   /** Asked for the mic but not recording yet (the browser permission prompt). `stop()` cancels it. */
   pending: boolean;
   error: string | null;
-  start: () => void;
+  /** `hold`: the owner is holding Space; listen through every pause until `stop()`, never cut a sentence short. */
+  start: (o?: { hold?: boolean }) => void;
   stop: () => void;
 }
+
+/** How long a pause may last before a tap-started turn ends. Long enough for "umm…" mid-sentence in Hinglish. */
+export const PATIENCE_MS = 2200;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
 export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void }): VoiceInput {
@@ -207,7 +211,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     old?.abort();
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((o?: { hold?: boolean }) => {
     const Ctor = ctor();
     if (!Ctor) return;
     if (recRef.current) return; // one session at a time: a second tap or a reopen must not stack mics
@@ -215,13 +219,20 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     const rec = new Ctor();
     recRef.current = rec;
     rec.lang = handlers.current.lang;
-    rec.continuous = false;
+    // Continuous, so a pause doesn't end the turn: Scout decides when the owner has finished, not the engine.
+    rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
     let finalText = "";
     let interimText = "";
     let failed = false;
+    let patience: ReturnType<typeof setTimeout> | undefined;
+    // A tapped turn ends after PATIENCE_MS of quiet once something was said; a held turn ends only on release.
+    const waitForMore = () => {
+      clearTimeout(patience);
+      if (!o?.hold) patience = setTimeout(() => rec.stop(), PATIENCE_MS);
+    };
 
     rec.onstart = () => {
       setError(null);
@@ -239,6 +250,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       finalText = fin.trim();
       interimText = (fin + interim).trim();
       handlers.current.onInterim(interimText);
+      waitForMore();
     };
     rec.onerror = (e) => {
       failed = !isQuietError(e.error); // Chrome reports plain silence as "no-speech": a quiet turn, not a failure
@@ -246,6 +258,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       if (msg) setError(msg);
     };
     rec.onend = () => {
+      clearTimeout(patience);
       if (recRef.current !== rec) return; // superseded or unmounted: stay silent
       recRef.current = null;
       setPending(false);
@@ -281,9 +294,10 @@ export const recorderSupported = () =>
 const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? "";
 
 const SPEECH_RMS = 0.025; // loudness that counts as speech
-const SILENCE_MS = 1100; // stop this long after the last speech
+const SILENCE_MS = 1800; // stop this long after the last speech (a held turn ignores it)
 const NO_SPEECH_MS = 7000;
 const MAX_MS = 15000;
+const HOLD_MAX_MS = 90000; // a held turn: the owner decides when it ends
 
 export interface RecorderInput extends VoiceInput {
   transcribing: boolean;
@@ -317,8 +331,9 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     };
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (o?: { hold?: boolean }) => {
     if (!recorderSupported()) return;
+    const hold = !!o?.hold;
     const g = guard.current;
     const mine = g.begin();
     if (mine === null) return;
@@ -399,7 +414,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         heard = true;
         lastVoice = t;
       }
-      if ((heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
+      if (hold ? t - t0 > HOLD_MAX_MS
+        : (heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
       raf = requestAnimationFrame(tick);
     };
 
