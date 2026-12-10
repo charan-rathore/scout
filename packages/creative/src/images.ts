@@ -22,7 +22,7 @@ type GeminiOutput = {
 };
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const MODEL = "gemini-3.1-flash-image";
+const MODEL = "gemini-nano-banana-3";
 
 export function geminiImageProvider(key: string, fetchImpl: typeof fetch = fetch): ImageProvider {
   return {

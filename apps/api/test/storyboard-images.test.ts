@@ -121,7 +121,7 @@ describe("storyboard stills", () => {
     const signal = new AbortController().signal;
     expect(await geminiImageProvider("stub-key", fetchImpl).generate("A silver platter", signal)).toEqual(image);
     const [url, request] = fetchImpl.mock.calls[0]!;
-    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent");
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent");
     expect(request?.signal).toBe(signal);
     expect(JSON.parse(String(request?.body))).toMatchObject({
       generationConfig: { candidateCount: 1, responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16", imageSize: "1K" } },
