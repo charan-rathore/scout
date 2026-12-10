@@ -5,7 +5,7 @@ Notable changes, newest first. Day-to-day detail, and how each change was verifi
 ## Unreleased
 
 - Repository layout: docs grouped by purpose (`docs/product`, `architecture`, `voice`, `operations`, `design`, `research`, `archive`, `assets`); `agnost-evals/` moved to `evals/agnost/`; `film/` moved to `scripts/film/`.
-- Shared editor and formatting settings (`.editorconfig`, `.prettierrc.json`, `.nvmrc`), `.gitattributes`, Dependabot, issue forms, a code of conduct, and a README for each app and package.
+- Shared editor and formatting settings (`.editorconfig`, `.prettierrc.json`, `.nvmrc`), `.gitattributes`, issue forms, a code of conduct, and a README for each app and package.
 
 ## Round 2 (30 Nov 2026)
 

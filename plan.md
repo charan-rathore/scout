@@ -590,6 +590,10 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-10 (night, 3) · Antigravity · Remove Dependabot configuration
+- **Changed:** removed `.github/dependabot.yml`, removed Dependabot from the `Unreleased` list in `CHANGELOG.md`, and closed Dependabot PR #220 (TypeScript 7.0.2 update that broke `pnpm lint` in `scripts/check-workspace-imports.mjs`).
+- **Verified:** `check-pr-policy.test.mjs`, `check-pr-policy.mjs`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` (`pnpm check`).
+
 ### 2026-12-10 (night, 2) · Claude (Opus 5.5) · voice turns, listening scene, render floor
 - **Changed:** double Space no longer ends the session it starts (focus moved onto End voice and the browser clicked it); instant spoken replies to small talk in Hindi and English (`lib/turn-taking.ts`); end of turn by meaning (750 ms after a finished sentence, 2.4 s after "aur"/"matlab"/"jo"); room-calibrated speech line, held turns always sent, live captions beside the server recorder; ListeningScene (words drift into Scout, live transcript, thinking dots, speaking arcs) replaces the orb; GaliBackdrop fills the research screen; renderer floor 30 s → 15 s to match storyboards.
 - **Verified:** tsc clean; web vitest 194 passing (new: turn-taking 10, space 2, newWords 3); render tests 16 passing with real ffmpeg; taste-lint 0; harness screenshots at 1440 and 390 px for listening, thinking, speaking and idle, no horizontal overflow.
