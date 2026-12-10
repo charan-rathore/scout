@@ -46,13 +46,3 @@
 .welcome-form input { min-width: 0; padding: 14px; border: 1px solid var(--rule); border-radius: var(--r-control); background: var(--white); color: var(--ink); font: inherit; }
 .welcome-match { display: grid; gap: 12px; justify-items: center; }
 .interview-bird { display: grid; place-items: center; }
-.bird .bird-turn { transform-box: fill-box; transform-origin: center; transition: transform 260ms var(--out); }
-.bird-look-left .bird-turn { transform: translateX(-1px) scaleX(.91) rotate(-5deg); }
-.bird-look-right .bird-turn { transform: translateX(1px) scaleX(.91) rotate(5deg); }
-.bird-look-scan .bird-turn { animation: scout-turn 3.2s ease-in-out infinite; }
-@keyframes scout-turn {
-  0%, 12%, 50%, 58%, 100% { transform: none; }
-  22%, 40% { transform: translateX(-1px) scaleX(.91) rotate(-5deg); }
-  68%, 86% { transform: translateX(1px) scaleX(.91) rotate(5deg); }
-}
-@media (prefers-reduced-motion: reduce) { .bird-look-scan .bird-turn { animation: none; } .bird .bird-turn { transition: none; } }

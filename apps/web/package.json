@@ -11,11 +11,10 @@
   },
   "dependencies": {
     "@bolna/web-call": "^3.0.1",
-    "@fontsource-variable/newsreader": "^5.3.0",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/figtree": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/mukta": "^5.3.0",
-    "@fontsource/tiro-devanagari-hindi": "^5.3.0",
     "@scout/compiler": "workspace:*",
     "@scout/contracts": "workspace:*",
     "@scout/creative": "workspace:*",

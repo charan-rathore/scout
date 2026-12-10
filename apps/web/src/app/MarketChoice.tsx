@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { BusinessProfile, MarketKind, MarketSuggestion } from "@scout/contracts";
 import { api } from "../lib/api";
 import { play } from "../lib/sound";
+import { businessCallsShown } from "../lib/features";
 
 const OPTIONS: Array<{ kind: MarketKind; label: string; hint: string }> = [
   { kind: "b2c", label: "People", hint: "Shoppers, diners, students, patients" },
@@ -64,7 +65,7 @@ export function MarketChoice({ profile, onSaved, callsLink = true }: { profile: 
       {error && <p className="creative-error" role="alert">{error}</p>}
     </section>
     {/* Business calls are offered whichever answer was picked; the search itself opens once the answer is other businesses or both. */}
-    {callsLink && <section className="market-calls" aria-labelledby="market-calls-heading">
+    {callsLink && businessCallsShown && <section className="market-calls" aria-labelledby="market-calls-heading">
       <h3 id="market-calls-heading">Business calls</h3>
       <p>Scout finds cafés, shops and offices near you, writes what to say in English or Hinglish, and rehearses the calls. For now they are simulated, and you can hear one on your own phone.</p>
       <a className="text-link" href="/app/outreach">Find businesses to call <span aria-hidden="true">→</span></a>

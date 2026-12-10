@@ -1,6 +1,7 @@
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import { inDemo } from "./AccountGate";
 import { LockIcon } from "./LockIcon";
+import { businessCallsShown } from "../lib/features";
 
 export type WorkspacePage = "research" | "storyboard" | "profile" | "outreach" | "offer";
 
@@ -16,7 +17,7 @@ export function WorkspaceNav({ page, research }: { page: WorkspacePage; research
         </span>
       )}
       <a href={workflowHref("/app/profile", research)} aria-current={page === "profile" ? "page" : undefined}>Business profile</a>
-      <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>
+      {businessCallsShown && <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>}
       {!inDemo() && <a href="/app/offer" aria-current={page === "offer" ? "page" : undefined}>Price &amp; stock offer</a>}
     </nav>
   );
