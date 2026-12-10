@@ -23,7 +23,8 @@ export function stepGaze(current: Gaze, target: Gaze, dtMs: number, tauMs = 70):
 
 /**
  * Keeps `--gx` and `--gy` on the element pointed at the pointer, in real time. The bird's CSS turns those into small
- * moves of its face, eyes and beak (never a squash or stretch). With reduced motion, or no pointer for 4 s, it looks ahead.
+ * moves of its face, eyes and beak (never a squash or stretch). With no pointer for 4 s it looks around on its own (left,
+ * a pause, right, a pause, ahead), like a bird keeping watch. With reduced motion it stays still and looks ahead.
  */
 export function useGaze(ref: RefObject<Element | null>, enabled = true) {
   useEffect(() => {
@@ -35,34 +36,47 @@ export function useGaze(ref: RefObject<Element | null>, enabled = true) {
     let frame = 0;
     let last = 0;
     let idle: ReturnType<typeof setTimeout> | undefined;
+    let glance: ReturnType<typeof setTimeout> | undefined;
+    // Keeping watch: a slow, uneven glance pattern so it never looks mechanical.
+    const watch = [{ x: -0.85, y: -0.1 }, { x: -0.85, y: 0.05 }, { x: 0, y: 0 }, { x: 0.9, y: -0.15 }, { x: 0.6, y: 0.1 }, { x: 0, y: 0 }];
+    const holdFor = [900, 500, 1600, 1000, 600, 2600];
+    const lookAround = (step = 0) => {
+      aim(watch[step % watch.length]!, 180); // glances are slower than following the pointer
+      glance = setTimeout(() => lookAround(step + 1), holdFor[step % holdFor.length]);
+    };
     el.classList.add("is-following");
     const write = () => {
       el.style.setProperty("--gx", current.x.toFixed(3));
       el.style.setProperty("--gy", current.y.toFixed(3));
     };
     const tick = (now: number) => {
-      current = stepGaze(current, target, last ? now - last : 16);
+      current = stepGaze(current, target, last ? now - last : 16, tau);
       last = now;
       write();
       if (Math.abs(current.x - target.x) + Math.abs(current.y - target.y) > 0.002) frame = requestAnimationFrame(tick);
       else { frame = 0; last = 0; }
     };
-    const aim = (next: Gaze) => {
+    let tau = 70;
+    const aim = (next: Gaze, ease = 70) => {
+      tau = ease;
       target = next;
       if (!frame) frame = requestAnimationFrame(tick);
     };
     const onMove = (event: PointerEvent) => {
+      clearTimeout(glance);
       aim(gazeToward(event.clientX, event.clientY, el.getBoundingClientRect()));
       clearTimeout(idle);
-      idle = setTimeout(() => aim({ x: 0, y: 0 }), 4000);
+      idle = setTimeout(lookAround, 4000);
     };
-    const onLeave = () => aim({ x: 0, y: 0 });
+    const onLeave = () => { clearTimeout(idle); clearTimeout(glance); lookAround(); };
+    idle = setTimeout(lookAround, 1500); // alive before the first touch
     addEventListener("pointermove", onMove, { passive: true });
     addEventListener("pointerdown", onMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(idle);
+      clearTimeout(glance);
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerdown", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);

@@ -10,12 +10,14 @@ import { useGaze } from "../lib/gaze";
  * `tile` sets it on its icy painted square for app-icon use. Add the `is-chirp` class to the svg to
  * open the beak (Landing does this together with the synthesized chirp).
  */
-export function Bird({ size = 28, tile = true, blink = true, look, follow = false, title, className }: {
+export function Bird({ size = 28, tile = true, blink = true, look, follow = false, pose = "stand", title, className }: {
   size?: number; tile?: boolean; blink?: boolean;
   /** "scan": Scout glances left and right while it works (loading screens). "left"/"right": looks that way and stays. */
   look?: "scan" | "left" | "right";
   /** Follow the pointer in real time: the face, eyes and beak turn towards it; the body keeps its shape. */
   follow?: boolean;
+  /** "sit": tucked down over its legs, resting (waiting for the owner). "stand": up on its legs (listening). */
+  pose?: "sit" | "stand";
   title?: string;
   className?: string;
 }) {
@@ -24,7 +26,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
   useGaze(ref, follow && !look);
   const f = (n: string) => `${n}-${id}`;
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} ref={ref} className={["bird", look && `bird-look-${look}`, className].filter(Boolean).join(" ")}>
+    <svg viewBox="0 0 64 64" width={size} height={size} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} ref={ref} className={["bird", look && `bird-look-${look}`, pose === "sit" && "is-sitting", className].filter(Boolean).join(" ")}>
       <defs>
         <radialGradient id={f("sky")} cx="35%" cy="25%" r="90%">
           <stop offset="0" stopColor="#cdebf3" />
@@ -69,9 +71,10 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
         {/* shadow on the snow */}
         <ellipse cx="32" cy="55.2" rx="12" ry="2.2" fill="#2f5f73" opacity=".28" />
         {/* legs */}
-        <g stroke="#2b2b30" strokeWidth="1.1" strokeLinecap="round" fill="none">
+        <g className="bird-legs" stroke="#2b2b30" strokeWidth="1.1" strokeLinecap="round" fill="none">
           <path d="M28.6 49.5v5.2M35.4 49.5v5.2M27 54.9h3.2M33.8 54.9h3.2" />
         </g>
+        <g className="bird-pose">
         <g className="bird-turn">
         <g filter={`url(#${f("brush")})`}>
           {/* body */}
@@ -104,6 +107,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
         {/* cheeks */}
         <ellipse cx="22.4" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
         <ellipse cx="41.6" cy="31.4" rx="2.4" ry="1.5" fill="#ff9e8a" opacity=".45" />
+        </g>
         </g>
         </g>
       </g>

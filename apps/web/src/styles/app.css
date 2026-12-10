@@ -1391,41 +1391,72 @@
   border-radius: var(--r-surface);
   box-shadow: 0 0 0 2px var(--haldi);
 }
-/* The voice button is Scout: the bird's own tile, watching the pointer, with a small mic badge so it reads as "tap to speak". */
+/* The voice button is Scout itself, with no tile behind it. Waiting, it sits with its legs tucked and keeps watch;
+   listening, it stands, a soft green glow breathes with the voice, and a Wispr-style pill of green bars under it
+   moves with the owner's voice in real time (--b0..--b8 and --level from useMicLevel). */
 .voice-orb {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 184px;
+  height: 184px;
   padding: 0;
   border: 0;
-  border-radius: 28px; /* taste-allow radius-literal: matches the bird tile's own corner (16/64 of 112px) */
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: none;
-  color: var(--paper);
   cursor: pointer;
-  box-shadow: var(--shadow-lift);
-  transition: transform var(--fast) var(--out), box-shadow var(--base) var(--out);
+  -webkit-tap-highlight-color: transparent;
 }
-.voice-orb .bird { display: block; border-radius: inherit; }
-.voice-orb-mic {
-  position: absolute;
-  right: -6px;
-  bottom: -6px;
-  box-sizing: content-box;
-  padding: 7px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 0 0 3px var(--paper);
-  transition: background var(--base) var(--out), color var(--base) var(--out);
-}
-.voice-orb:hover:not([disabled]) { transform: translateY(-2px); }
-.voice-orb:active:not([disabled]) { transform: translateY(0) scale(0.98); }
+.voice-orb .bird { position: relative; display: block; overflow: visible; }
+.voice-orb:hover:not([disabled]) .bird { transform: translateY(-2px); }
+.voice-orb .bird { transition: transform var(--fast) var(--out); }
 .voice-orb[disabled] { opacity: 0.45; cursor: not-allowed; }
-.voice-orb.is-live { box-shadow: 0 0 0 3px var(--haldi), var(--shadow-lift); }
-.voice-orb.is-live .voice-orb-mic { background: var(--haldi); color: var(--ink); }
-.voice-orb:focus-visible { outline: 2px solid var(--haldi); outline-offset: 4px; }
+.voice-orb:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.voice-glow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--forest-2) 26%, transparent) 0%, color-mix(in srgb, var(--forest-2) 10%, transparent) 45%, transparent 70%);
+  opacity: 0;
+  transform: scale(calc(0.85 + var(--level, 0) * 0.45));
+  transition: opacity var(--base) var(--out);
+  pointer-events: none;
+}
+.voice-orb.is-live .voice-glow { opacity: 1; }
+.voice-wave {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--r-chip);
+  background: var(--ink);
+  translate: -50% 6px;
+  opacity: 0;
+  transition: opacity var(--base) var(--out), translate var(--base) var(--out);
+  pointer-events: none;
+}
+.voice-orb.is-live .voice-wave { opacity: 1; translate: -50% 0; }
+.voice-wave i {
+  width: 3px;
+  height: 18px;
+  border-radius: var(--r-tiny);
+  background: var(--forest-2);
+  transform-origin: center;
+  transition: transform 70ms linear;
+}
+/* Waiting: the legs tuck in and the body settles over them. Standing up is a little spring. */
+.bird .bird-pose { transition: transform 380ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.bird.is-sitting .bird-pose { transform: translateY(3.8px); }
+.bird .bird-legs { transform-box: fill-box; transform-origin: 50% 0; transition: transform 220ms var(--out), opacity 180ms var(--out); }
+.bird.is-sitting .bird-legs { transform: scaleY(0.15); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .voice-glow { transform: none; }
+  .voice-wave i { transition: none; }
+}
 .voice-rings {
   position: absolute;
   inset: 0;

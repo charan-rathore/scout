@@ -585,6 +585,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Scout listens: sits and keeps watch, stands to listen, voice wave, hold Space to talk
+
+- The Research voice button is now the bird alone (no blue tile). Waiting, it sits with its legs tucked and keeps watch (slow, uneven left and right glances after 1.5 s, following the pointer when it moves). A tap chirps like the logo. Listening, it springs up onto its legs, a green glow breathes with loudness, and a Wispr-style pill of nine green bars moves with the voice in real time (`lib/mic-level.ts`: its own mic stream, 120 Hz to 4 kHz in log bands, fast attack and slow fall, CSS variables only, no re-renders).
+- **Hold Space to talk** (`createSpaceHold`): holding Space past 280 ms starts listening, and letting go ends the turn, whatever the pauses in between; a quick press still toggles as before. **No more cut-off sentences:** browser speech is now continuous and ends a tapped turn only after 2.2 s of quiet (was the engine's own short pause); server speech waits 1.8 s (was 1.1 s) and ignores silence while Space is held.
+- Verified in Chrome with a fake microphone and a scripted recogniser: sitting before, standing and bars moving (`--b4` up to 0.83) while held, the full sentence "Is hafte dukaan mein kya chalega" arrived only on release. Three new hold-Space tests; web tests and typecheck pass. Not verified with a real voice or with Wispr Flow running.
+
 ### 2026-12-10 · Claude · Scout's bird is the voice button; one sans family; Business calls hidden
 
 - **Bird:** on Research, the voice button is now Scout itself (its tile, 112 px, with a small mic badge so it still reads as "tap to speak"). It follows the pointer in real time (`lib/gaze.ts`, frame-rate independent easing, back to centre after 4 s idle, off with reduced motion). Looking is built from rigid moves only: the face slides, the eyes sit deeper, the beak nearer, the tuft moves the other way, the head rotates up to 4°. The old `scaleX(.91)` turn and the squash-and-stretch bob are gone everywhere, so the bird never changes shape. Measured `--gx` −0.999 / 0.998 with the pointer 400 px left / right at 1440 px.

@@ -223,7 +223,7 @@ button {
 /*
  * Where Scout looks. --gx and --gy run -1..1 (left/up to right/down). A look is a turn of the head, built from
  * rigid moves only: the face slides across the body, the eyes a little less (they sit deeper), the beak a little
- * more (it sits nearer), the tuft at the back the other way, and the whole head rotates a few degrees. Nothing
+ * more (it sits nearer), the tuft at the back the other way, and the whole head rotates up to 6 degrees. Nothing
  * scales, so the outline of the bird never changes.
  * Set by useGaze() in real time (.is-following), by .bird-look-left/-right, or swept by .bird-look-scan.
  */
@@ -239,8 +239,8 @@ button {
   22%, 40% { --gx: -1; }
   68%, 86% { --gx: 1; }
 }
-.bird .bird-turn { transform-box: fill-box; transform-origin: 50% 70%; transform: rotate(calc(var(--gx, 0) * 4deg)); }
-.bird .bird-face { transform: translate(calc(var(--gx, 0) * 2.6px), calc(var(--gy, 0) * 1.6px)); }
+.bird .bird-turn { transform-box: fill-box; transform-origin: 50% 70%; transform: rotate(calc(var(--gx, 0) * 6deg)); }
+.bird .bird-face { transform: translate(calc(var(--gx, 0) * 3.4px), calc(var(--gy, 0) * 1.8px)); }
 .bird .bird-gaze { transform: translate(calc(var(--gx, 0) * -0.5px), calc(var(--gy, 0) * -0.3px)); }
 .bird .bird-beak { transform: translate(calc(var(--gx, 0) * 0.7px), calc(var(--gy, 0) * 0.4px)); }
 .bird .bird-chest { transform: translateX(calc(var(--gx, 0) * 1.3px)); }
