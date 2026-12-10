@@ -33,10 +33,12 @@ describe("sending someone through onboarding and back", () => {
     expect(blocksUntilProfileConfirmed("/app/outreach/", draft)).toBe(false);
     expect(blocksUntilProfileConfirmed("/app/outreach", confirmed)).toBe(false);
     expect(blocksUntilProfileConfirmed("/app/outreach", null)).toBe(true);
-    expect(blocksUntilProfileConfirmed("/app", draft)).toBe(true);
+    expect(blocksUntilProfileConfirmed("/app", draft)).toBe(false); // Scout greets the owner first
+    expect(blocksUntilProfileConfirmed("/app/storyboard", draft)).toBe(true);
     expect(blocksUntilProfileConfirmed("/app/profile", draft)).toBe(true);
     expect(blocksUntilProfileConfirmed("/app", confirmed)).toBe(false);
-    expect(blocksUntilProfileConfirmed("/app", null)).toBe(true);
+    expect(blocksUntilProfileConfirmed("/app", null)).toBe(false);
+    expect(blocksUntilProfileConfirmed("/app/storyboard", null)).toBe(true);
   });
 
   it("sends everyone else to the research workspace, and ignores a next it does not know", () => {
