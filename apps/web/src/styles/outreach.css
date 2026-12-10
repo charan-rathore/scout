@@ -1,168 +1,634 @@
-/* Business calls (/app/outreach): the search is a plain numbered list on paper, one step open at a time, and "Hear it on your phone"
-   is a quiet column beside it. Hairlines instead of cards, no shadows, no entrance animation. Scoped under .ox-page so the other
-   workflow pages keep their look. What it undoes lives in workflow.css and feel.css, which use !important; so does this. */
+/* Business calls (/app/outreach). A rani band says what this is for, then one step at a time: who to look for, who to call,
+   what Scout says (with the call previewed beside it), and what came back. Scoped under .ox-page. */
 
 .creative-workspace:has(.ox-page) {
   background: var(--paper);
 }
 .creative-main:has(.ox-page) {
-  padding-top: clamp(20px, 3vw, 40px);
+  padding-top: clamp(16px, 3vw, 32px);
 }
-
-/* ---- the title: a title, not a poster */
-.ox-page .creative-intro {
-  align-items: center;
-  margin-bottom: 0;
-  padding-bottom: 20px;
-}
-.ox-page .creative-intro h1 {
-  margin-bottom: 4px;
-  font: 500 var(--workspace-title) / 1.05 var(--serif) !important;
-  letter-spacing: -0.035em !important;
-}
-.ox-page .creative-intro > div > p:last-child {
-  font-size: var(--t-md);
-  color: var(--ink-2);
-}
-.ox-page .creative-tag {
-  padding: 3px 10px;
-  font-size: var(--t-xs);
-}
-.ox-page .creative-intro h1,
-.ox-page .creative-intro > *,
-.ox-page .creative-tag,
-.ox-page .creative-empty,
-.ox-page .creative-error {
-  animation: none;
+.ox-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 .ox-page .creative-error,
 .ox-page .creative-empty {
-  border-radius: var(--r-control);
-  box-shadow: none;
+  animation: none;
 }
 
+/* ---- the band */
+.ox-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(18px, 3vw, 28px) clamp(20px, 4vw, 36px);
+  border-radius: var(--r-surface);
+  background: radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--haldi) 40%, transparent), transparent 50%), var(--rani);
+  color: var(--cream);
+}
+.ox-page .ox-hero h1 {
+  margin: 0 0 8px;
+  font: 500 var(--t-3xl) / 1.08 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--cream);
+  text-wrap: balance;
+}
+.ox-page .ox-hero p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--cream);
+}
+/* a ringing phone: two rings spread out from it */
+.ox-ringer {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-right: 16px;
+  border-radius: 50%;
+  background: var(--haldi);
+  color: var(--ink);
+  font-size: var(--t-2xl);
+}
+.ox-ringer::before,
+.ox-ringer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--haldi);
+  border-radius: 50%;
+  animation: ox-ring 2.4s var(--out) infinite;
+}
+.ox-ringer::after {
+  animation-delay: 1.2s;
+}
+@keyframes ox-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+/* ---- where you are */
+.ox-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
 .ox-flow-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 16px;
+  gap: 10px 16px;
 }
 .ox-progress {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ox-progress li {
+.ox-progress button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
-.ox-progress li + li::before { content: "→" / ""; }
-.ox-progress [aria-current="step"] {
-  border-radius: var(--r-control);
-  background: var(--paper-2);
+  min-height: 40px;
+  padding: 4px 14px 4px 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  background: var(--white);
   color: var(--ink);
-  font-weight: 650;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
 }
-.ox-flow {
+.ox-progress button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.ox-progress button span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  font-size: var(--t-xs);
+}
+.ox-progress li[data-done] button span {
+  background: color-mix(in srgb, var(--rani) 14%, var(--white));
+  color: var(--rani-deep);
+}
+.ox-progress button[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.ox-progress button[aria-current] span {
+  background: var(--haldi);
+  color: var(--ink);
+}
+.ox-tag {
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  background: var(--haldi-soft);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.ox-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .ox-layout.has-phone {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    gap: 32px;
+  }
+  .ox-side {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100dvh - var(--workspace-dock-height) - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.ox-main {
   min-width: 0;
 }
-.ox-page > .ox-flow {
-  padding: clamp(16px, 3vw, 32px);
+.ox-main > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 14px;
+}
+.ox-card {
+  padding: clamp(18px, 3.5vw, 32px);
   border: 1px solid var(--rule);
   border-radius: var(--r-surface);
   background: var(--white);
 }
-.ox-flow .ox-layout {
-  grid-template-columns: minmax(0, 1fr);
+.ox-page .ox-main h2 {
+  margin: 0;
+  font: 500 var(--t-2xl) / 1.12 var(--serif);
+  letter-spacing: -0.02em;
+  scroll-margin-top: 84px;
 }
-@media (min-width: 880px) {
-  .ox-flow .ox-layout.has-phone {
-    grid-template-columns: minmax(0, 1.65fr) minmax(220px, 1fr);
-    gap: clamp(20px, 3vw, 40px);
+.ox-note {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+/* ---- find */
+.ox-find,
+.ox-pitch {
+  width: 100%;
+}
+.ox-find fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ox-wide,
+.ox-ideas,
+.ox-find .btn {
+  grid-column: 1 / -1;
+}
+.ox-find .btn {
+  justify-self: start;
+}
+.ox-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ox-ideas button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  transition: transform var(--fast) var(--out), background-color var(--fast) var(--out);
+}
+.ox-ideas button:active {
+  transform: scale(0.97);
+}
+.ox-ideas button[aria-pressed="true"] {
+  border-color: var(--rani);
+  background: color-mix(in srgb, var(--rani) 10%, var(--white));
+  color: var(--rani-deep);
+  font-weight: 600;
+}
+
+/* ---- pick: each business is a card you tick */
+.ox-prospects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ox-prospects label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  height: 100%;
+  padding: 14px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--out), transform var(--fast) var(--out);
+}
+@media (hover: hover) {
+  .ox-prospects label:not(.is-off):hover {
+    transform: translateY(-2px);
   }
 }
-.ox-flow .ox-steps {
+.ox-prospects label:has(input:checked) {
+  border-color: var(--rani);
+  background: color-mix(in srgb, var(--rani) 5%, var(--white));
+}
+.ox-prospects label.is-off {
+  background: var(--paper);
+  color: var(--ink-3);
+  cursor: default;
+}
+.ox-prospects input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--rani);
+}
+.ox-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--haldi-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ox-name {
+  display: grid;
+  gap: 3px;
   min-width: 0;
-  max-width: none;
-  gap: 0;
 }
-.ox-flow .ox-steps > li {
-  padding: 16px 0;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: transparent;
+.ox-name b {
+  overflow-wrap: anywhere;
 }
-.ox-flow .ox-steps h2 {
-  font: 500 var(--t-xl) / 1.2 var(--serif);
-  letter-spacing: -0.01em;
-  margin: 0 0 12px;
-  scroll-margin-top: 20px;
+.ox-name small {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
 }
-.ox-flow .ox-steps > li:not(.is-on) h2 {
-  margin: 0 0 2px;
-  font: 650 var(--t-sm) / 1.4 var(--sans);
+.ox-star {
+  color: var(--ochre);
 }
-.ox-flow .ox-steps > li:not(.is-on) { padding-block: 8px; }
-.ox-flow .ox-steps .ox-done .text-link { display: inline-block; min-height: 44px; }
-.ox-flow .ox-find fieldset {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(84px, auto);
-  align-items: end;
+.ox-phone {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font: 400 var(--t-xs) / 1 var(--mono);
 }
-.ox-flow .ox-find .creative-field, .ox-flow .ox-pitch .creative-field { width: 100%; }
-.ox-flow .ox-find button, .ox-audience { grid-column: 1 / -1; }
-.ox-audience { max-width: 22rem; }
 .ox-selection {
   position: sticky;
-  top: 76px;
+  bottom: calc(var(--workspace-dock-height, 0px) + 10px);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-block: 12px;
-  padding: 8px 12px;
+  gap: 10px 20px;
+  width: 100%;
+  padding: 12px 16px;
   border: 1px solid var(--rule);
-  border-radius: var(--r-control);
+  border-radius: var(--r-surface);
   background: var(--white);
+  box-shadow: var(--shadow-lift);
 }
-.ox-selection p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); font-weight: 600; }
-.ox-flow .ox-script {
-  padding: 0 0 0 14px;
-  border-inline-start: 2px solid var(--rule);
-  border-radius: 0;
-  background: none;
+.ox-selection p {
+  margin: 0;
+  font-weight: 600;
 }
-.ox-flow .ox-try {
-  position: static;
-  max-height: none;
-  max-width: none;
-  padding: clamp(16px, 3vw, 24px);
+
+/* ---- pitch */
+.ox-pitch {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.ox-pitch .creative-field {
+  width: 100%;
+}
+.ox-lang {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
   background: var(--paper);
-  box-shadow: none;
 }
-@media (min-width: 880px) {
-  .ox-flow .ox-try.is-sticky {
-    position: sticky;
-    top: 84px;
-    max-height: calc(100dvh - var(--workspace-dock-height) - 100px);
+.ox-lang button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ox-lang button.is-on {
+  background: var(--ink);
+  color: var(--white);
+}
+.ox-answers {
+  width: 100%;
+  padding-block: 4px;
+  border-block: 1px solid var(--rule);
+}
+.ox-answers summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ox-answers > div {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-block: 4px 12px;
+}
+.ox-faq {
+  display: grid;
+  gap: 8px;
+  align-items: end;
+  width: 100%;
+}
+@media (min-width: 720px) {
+  .ox-faq {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 }
-@media (max-width: 680px) {
-  .ox-flow .ox-find fieldset { grid-template-columns: minmax(0, 1fr); }
-  .ox-progress li { gap: 4px; padding-inline: 4px; }
+
+/* ---- beside the pitch: the call as it will sound, then the phone test */
+.ox-side {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.ox-page .ox-preview {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-surface);
+  background: var(--ink);
+  color: var(--cream);
+}
+.ox-page .ox-preview figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  color: var(--cream);
+  font-size: var(--t-sm);
+}
+.ox-preview .ox-avatar {
+  background: var(--haldi);
+}
+.ox-page .ox-preview p {
+  max-width: 92%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
+  background: color-mix(in srgb, var(--cream) 14%, var(--ink));
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.ox-try {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+}
+.ox-page .ox-try h2 {
+  margin: 0;
+  font: 500 var(--t-lg) / 1.2 var(--serif);
+}
+.ox-try-form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.ox-try-form .creative-field {
+  width: min(100%, 280px);
+}
+.ox-try-call {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.ox-try-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ox-clock {
+  color: var(--ink-2);
+  font: 400 var(--t-sm) / 1 var(--mono);
+}
+.ox-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--haldi);
+  animation: ox-live 1.2s ease-out infinite alternate;
+}
+@keyframes ox-live {
+  to { opacity: 0.3; }
+}
+
+/* ---- results */
+.ox-score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+.ox-score div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end; /* the numbers line up even when one label wraps */
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.ox-score dt {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+}
+.ox-score dd {
+  margin: 0;
+  font: 500 var(--t-3xl) / 1.1 var(--serif);
+}
+.ox-score .is-hot {
+  border-color: var(--forest);
+  background: var(--forest-soft);
+}
+.ox-calls {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ox-calls > li {
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.ox-calls > li[data-state="waiting"] {
+  opacity: 0.6;
+}
+.ox-calls > li[data-state="ringing"] {
+  border-color: var(--rani);
+}
+.ox-calls > li[data-state="ringing"] .ox-avatar {
+  background: var(--rani);
+  color: var(--white);
+  animation: ox-shake 0.7s ease-in-out infinite;
+}
+@keyframes ox-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
+}
+.ox-call-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ox-call-row .ox-name {
+  flex: 1;
+}
+.ox-outcome {
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-chip);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ox-interested {
+  border-color: var(--forest);
+  background: var(--forest-soft);
+  color: var(--forest);
+}
+.ox-do_not_call,
+.ox-failed {
+  color: var(--ink-3);
+}
+.ox-summary {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.ox-calls summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ox-transcript {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: var(--t-sm);
+}
+.ox-transcript div {
+  justify-self: start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
+  background: var(--paper-2);
+}
+.ox-transcript div[data-scout] {
+  justify-self: end;
+  border-radius: var(--r-card) var(--r-card) var(--r-tiny) var(--r-card);
+  background: color-mix(in srgb, var(--rani) 9%, var(--white));
+}
+.ox-transcript dt {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+.ox-transcript dd {
+  margin: 0;
 }
 
 @media (max-width: 620px) {
-  .ox-selection { top: 8px; }
+  /* the four steps share one row, number over name */
+  .ox-progress {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+  .ox-progress button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    padding: 6px 2px;
+    border-radius: var(--r-card);
+    font-size: var(--t-xs);
+  }
+  .ox-find fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ox-ringer {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ox-ringer::before,
+  .ox-ringer::after,
+  .ox-live-dot,
+  .ox-calls > li[data-state="ringing"] .ox-avatar {
+    animation: none;
+  }
+  .ox-ringer::before,
+  .ox-ringer::after {
+    display: none;
+  }
 }

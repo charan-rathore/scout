@@ -34,6 +34,7 @@ import ResearchVoiceStage from "./ResearchVoiceStage";
 import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
 import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
 import { WorkspaceNav } from "./WorkspaceNav";
+import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -1014,6 +1015,7 @@ export function Workspace() {
       <header ref={topRef} className="ws-top workspace-header">
         <AppBrand className="ws-brand" />
         <div className="ws-actions">
+          <CallsInvite />
           <SoundToggle />
           {view && <details className="research-export account-menu">
             <summary>Export</summary>

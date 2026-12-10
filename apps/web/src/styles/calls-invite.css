@@ -1,0 +1,54 @@
+/* The way into business calls, top right: a rani pill with a phone that rings now and then. */
+.calls-invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 16px 4px 4px;
+  border-radius: var(--r-chip);
+  background: var(--rani);
+  color: var(--white);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--fast) var(--out), background-color var(--fast) var(--out);
+}
+.calls-invite:hover {
+  background: var(--rani-deep);
+  color: var(--white);
+}
+.calls-invite:active {
+  transform: scale(0.97);
+}
+.calls-invite:focus-visible {
+  outline: 2px solid var(--haldi);
+  outline-offset: 3px;
+}
+.calls-invite-phone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--haldi);
+  color: var(--ink);
+  animation: calls-invite-ring 4s ease-in-out infinite;
+}
+/* two quick shakes, then quiet for most of the loop */
+@keyframes calls-invite-ring {
+  0%, 20%, 100% { transform: rotate(0deg); }
+  4%, 12% { transform: rotate(-16deg); }
+  8%, 16% { transform: rotate(16deg); }
+}
+.calls-invite-short {
+  display: none;
+}
+@media (max-width: 760px) {
+  .calls-invite-long { display: none; }
+  .calls-invite-short { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calls-invite-phone { animation: none; }
+}
