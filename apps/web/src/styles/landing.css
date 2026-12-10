@@ -1949,7 +1949,8 @@
 /* ---------------------------------------------------------------- the set (B): camera story */
 .story {
   position: relative;
-  height: 640vh;
+  /* five beats; 640vh felt like six screens of scrolling for one idea (owner, 11 Dec) */
+  height: 420vh;
   background: var(--rani);
   color: var(--cream);
 }
@@ -2774,7 +2775,11 @@
 .cx-tabs li + li { box-shadow: -1px 0 0 color-mix(in srgb, var(--ink) 12%, transparent); }
 .cx-tabs li.is-active { background: var(--paper); box-shadow: none; color: var(--ink); }
 .cx-tabs li span { overflow: hidden; text-overflow: ellipsis; }
-.cx-tabs li i { flex: none; width: 11px; height: 11px; border-radius: var(--r-tiny); background: var(--c); }
+.cx-tabs li i {
+  /* a letter tile in the site's colour, as a browser shows a site without its icon; never a redrawn brand logo */
+  flex: none; width: 15px; height: 15px; border-radius: var(--r-tiny); background: var(--c);
+  display: grid; place-items: center; font: 700 var(--t-nano) / 1 var(--sans); font-style: normal; color: var(--white);
+}
 .cx-tabs li.is-gone {
   flex-grow: 0.0001;
   max-width: 0;
@@ -4618,3 +4623,15 @@
     display: none;
   }
 }
+
+/* While the tabs close, the voice panel says it is listening; once the sentence is said, what Scout found arrives. */
+.cx-wait { margin: 0; color: color-mix(in srgb, var(--cream) 55%, transparent); font-size: var(--t-md); }
+.cx-found { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cx-found li {
+  padding: 8px 12px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--cream) 10%, transparent);
+  color: var(--cream); font: 500 var(--t-sm) var(--mono); animation: cx-in 360ms var(--out) both;
+}
+.cx-found li b { color: var(--haldi); font-weight: 650; }
+.cx-found li.cx-example { background: none; color: color-mix(in srgb, var(--cream) 55%, transparent); font-family: var(--sans); }
+@keyframes cx-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .cx-found li { animation: none; } }
