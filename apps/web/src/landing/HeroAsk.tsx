@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
 import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
+import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HELP_SAID, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
 
@@ -42,9 +43,9 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
 
   const voice = useVoiceInput({
     lang: L.recognise,
-    onInterim: (t) => setText(t),
+    onInterim: (t) => setText(fixScoutWords(t)),
     onFinal: (said) => {
-      const heard = readHeard(said);
+      const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
         setText("");
         setHelp(true);

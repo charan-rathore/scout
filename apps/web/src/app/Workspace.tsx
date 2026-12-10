@@ -31,7 +31,7 @@ import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
-import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
+import { keepsListening, quickIntent, quickReply, fixScoutWords } from "../lib/turn-taking";
 import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
 import { WorkspaceNav } from "./WorkspaceNav";
 import "../styles/workflow.css";
@@ -607,7 +607,8 @@ export function Workspace() {
     if (wisprLive.current) openAppLink(WISPR_STOP);
   };
   // The turn ended: ask Wispr to stop (it then pastes into the inbox), wait briefly for its text, otherwise use Scout's own.
-  const onHeard = (said: string, ifNothing?: () => void) => {
+  const onHeard = (rawSaid: string, ifNothing?: () => void) => {
+    const said = fixScoutWords(rawSaid);
     if (!wisprLive.current) return onSaid(said);
     stopWispr();
     setAwaitingWispr(true);
@@ -618,7 +619,7 @@ export function Workspace() {
       if (got && !seenAt) seenAt = performance.now();
       const settled = seenAt && performance.now() - seenAt > 200; // let a paste finish
       if (settled || performance.now() - t0 > WISPR_WAIT_MS) {
-        const pick = pickTranscript(wisprInbox.current, said);
+        const pick = pickTranscript(fixScoutWords(wisprInbox.current), said);
         wisprLive.current = false;
         wisprInbox.current = "";
         setAwaitingWispr(false);
