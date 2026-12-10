@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { Storyboard } from "@scout/contracts";
 import { describe, expect, it } from "vitest";
-import { RenderError, captionParts, findFfmpeg, findFontsDir, renderReel, srt, type RenderInput, type Still } from "../src/render.js";
+import { RenderError, ass, captionParts, findFfmpeg, findFontsDir, renderReel, type RenderInput, type Still } from "../src/render.js";
 
 const exec = promisify(execFile);
 const ffmpeg = await findFfmpeg();
@@ -18,11 +18,17 @@ const board = (voiceover: string, count = 3) => Storyboard.parse({
 });
 
 describe("caption helpers", () => {
-  it("breaks a line at about 42 characters and writes clean cues", () => {
+  it("breaks a line at about two rows of caption text", () => {
     expect(captionParts("one two three four five six seven eight nine ten eleven twelve thirteen")).toEqual([
-      "one two three four five six seven eight", "nine ten eleven twelve thirteen",
+      "one two three four five six seven", "eight nine ten eleven twelve", "thirteen",
     ]);
-    expect(srt([{ from: 0, to: 1.5, text: "a <b> {c}" }])).toBe("1\n00:00:00,000 --> 00:00:01,500\na b c\n");
+  });
+
+  it("writes titles and captions as styled cues, with override characters removed", () => {
+    const script = ass([{ from: 0, to: 1.5, text: "a <b> {c} \\N" }], [{ from: 61.25, to: 63, text: "ताज़ा चाय" }]);
+    expect(script).toContain("PlayResX: 720\nPlayResY: 1280");
+    expect(script).toContain("Dialogue: 0,0:00:00.00,0:00:01.50,Caption,,0,0,0,,{\\fad(80,0)}a b c N");
+    expect(script).toContain("Dialogue: 0,0:01:01.25,0:01:03.00,Title,,0,0,0,,{\\fad(180,120)}ताज़ा चाय");
   });
 });
 

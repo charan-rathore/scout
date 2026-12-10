@@ -103,7 +103,7 @@ export function findFfmpeg(): Promise<string | undefined> {
 /** The bundled caption font, whether running from source (`apps/api/assets/fonts`) or from the built function (`fonts/` next to it). */
 export async function findFontsDir(): Promise<string | undefined> {
   for (const dir of [process.env.SCOUT_FONTS_DIR, join(HERE, "fonts"), join(HERE, "..", "assets", "fonts")]) {
-    if (dir && (await exists(join(dir, "Mukta-SemiBold.ttf")))) return dir;
+    if (dir && (await exists(join(dir, "Mukta-ExtraBold.ttf")))) return dir;
   }
   return undefined;
 }
@@ -131,11 +131,13 @@ async function narrationDuration(ffmpeg: string, file: string, shot: number) {
   throw new RenderError(`Scout couldn’t read the voice-over for shot ${shot}.`);
 }
 
+/** About two lines at caption size. */
+const CAPTION_CHARS = 34;
 export function captionParts(text: string) {
   const lines: string[] = [];
   let line = "";
   for (const word of text.trim().split(/\s+/)) {
-    if (line && line.length + word.length > 42) {
+    if (line && line.length + word.length > CAPTION_CHARS) {
       lines.push(line);
       line = "";
     }
@@ -146,9 +148,33 @@ export function captionParts(text: string) {
 }
 
 type Cue = { from: number; to: number; text: string };
-const timecode = (seconds: number) => new Date(Math.round(seconds * 1000)).toISOString().slice(11, 23).replace(".", ",");
-export const srt = (cues: Cue[]) => cues.map(({ from, to, text }, i) =>
-  `${i + 1}\n${timecode(from)} --> ${timecode(to)}\n${text.replace(/[<>{}\\]/g, "").replace(/\s+/g, " ")}\n`).join("\n");
+const timecode = (seconds: number) => new Date(Math.round(seconds * 1000)).toISOString().slice(12, 22);
+const plain = (text: string) => text.replace(/[<>{}\\]/g, "").replace(/\s+/g, " ");
+
+/**
+ * Both text layers as one ASS script, sized in output pixels. The title is cream on a rani card (DESIGN.md "The Set"); captions are
+ * white with an ink edge. Both stay clear of the top and bottom bands that Instagram covers with its own controls.
+ * ASS colours are &HAABBGGRR.
+ */
+export function ass(captions: Cue[], titles: Cue[]) {
+  const style = (name: string, size: number, colour: string, edge: string, border: string, place: string) =>
+    `Style: ${name},Mukta ExtraBold,${size},${colour},${colour},${edge},&H78000000,0,0,0,0,100,100,0,0,${border},${place},1`;
+  const line = (name: string, fade: string) => ({ from, to, text }: Cue) =>
+    `Dialogue: 0,${timecode(from)},${timecode(to)},${name},,0,0,0,,{\\fad(${fade})}${plain(text)}`;
+  return [
+    "[Script Info]", "ScriptType: v4.00+", `PlayResX: ${WIDTH}`, `PlayResY: ${HEIGHT}`, "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+    "[V4+ Styles]",
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    style("Title", 70, "&H00EAF6FF", "&H005F19D6", "3,12,0", "8,64,64,150"),
+    style("Caption", 60, "&H00F9FEFF", "&H00141414", "1,4,2", "2,64,64,270"),
+    "",
+    "[Events]",
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ...titles.map(line("Title", "180,120")),
+    ...captions.map(line("Caption", "80,0")),
+    "",
+  ].join("\n");
+}
 const seconds = (frames: number) => (frames / FPS).toFixed(6);
 const EXTENSION = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 
@@ -163,7 +189,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
   const work = await mkdtemp(join(tmpdir(), "scout-reel-"));
   try {
     const filters = (await exec(ffmpeg, ["-hide_banner", "-filters"], { timeout: 10_000, maxBuffer: 1024 * 1024 })).stdout;
-    if (!/^\s*\S+\s+subtitles\s/m.test(filters)) throw new RenderError("This server’s ffmpeg can’t draw captions (it has no subtitles filter).");
+    if (!/^\s*\S+\s+ass\s/m.test(filters)) throw new RenderError("This server’s ffmpeg can’t draw captions (it has no ass filter).");
     // A minimal fontconfig file, so captions find the bundled font even where the machine has no fonts at all.
     await writeFile(join(work, "fonts.conf"), `<?xml version="1.0"?><fontconfig><dir>${input.fontsDir}</dir><cachedir>${join(work, "fc")}</cachedir></fontconfig>`);
     const env = { ...process.env, FONTCONFIG_FILE: join(work, "fonts.conf") };
@@ -256,7 +282,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
         "-map", "0:v:0", "-map", "1:a:0",
         "-vf", clipFile ? `fps=${FPS},${scale},tpad=stop_mode=clone:stop_duration=${length}` : scale,
         "-af", `aresample=48000,apad=whole_dur=${length}`, "-t", length,
-        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });
       concat.push(`file '${name}'`, `duration ${length}`);
       const parts = captionParts(shot.voiceover);
@@ -268,12 +294,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
     // 3. Join, caption, even out the loudness once, and end exactly on the last frame.
     await input.onProgress("Adding captions and sound", 85);
     await writeFile(join(work, "scenes.ffconcat"), concat.join("\n") + "\n");
-    await writeFile(join(work, "captions.srt"), srt(captions));
-    const font = `FontName=Mukta SemiBold,Outline=2`;
-    const dir = `fontsdir=${input.fontsDir}`;
-    const caption = `subtitles=captions.srt:${dir}:force_style='${font},Alignment=2,MarginV=26,MarginL=18,MarginR=18,FontSize=11'`;
-    const title = `subtitles=titles.srt:${dir}:force_style='${font},Alignment=6,MarginV=18,MarginL=18,MarginR=18,FontSize=14'`;
-    if (titles.length) await writeFile(join(work, "titles.srt"), srt(titles));
+    await writeFile(join(work, "text.ass"), ass(captions, titles));
     const end = totalFrames / FPS;
     let sound = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"];
     const musicIn: string[] = [];
@@ -288,9 +309,10 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
         "-map", "0:v:0", "-map", "[mix]"];
     }
     await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-f", "concat", "-safe", "1", "-i", "scenes.ffconcat", ...musicIn,
-      "-vf", titles.length ? `${title},${caption}` : caption,
+      // Complex shaping puts Hindi vowel signs where they belong; the `subtitles` filter cannot ask for it.
+      "-vf", `ass=text.ass:fontsdir=${input.fontsDir}:shaping=complex`,
       ...sound, "-t", seconds(totalFrames),
-      "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+      "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
       "-c:a", "aac", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", "reel.mp4"], { cwd: work, timeout: 90_000, env });
     await input.onProgress("Finishing", 95);
     await run(ffmpeg, [...QUIET, ...PROTOCOLS, "-i", "reel.mp4", "-frames:v", "1", "-update", "1", "poster.jpg"], { cwd: work, timeout: 15_000, env });
