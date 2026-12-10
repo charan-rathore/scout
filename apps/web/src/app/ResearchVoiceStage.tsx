@@ -86,7 +86,9 @@ export default function ResearchVoiceStage({
       )}
       {active && wispr?.on && (
         <textarea ref={inbox} className="wispr-inbox" data-space-ok aria-label="Wispr Flow types your words here"
-          onInput={(e) => wispr.onText(e.currentTarget.value)} />
+          onInput={(e) => wispr.onText(e.currentTarget.value)}
+          // A tap on Scout or a button moves focus; Wispr types into whatever is focused, so keep the cursor here.
+          onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { const a = document.activeElement; if (box.isConnected && !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement)) box.focus({ preventScroll: true }); }, 0); }} />
       )}
       {sourceMode}
     </section>

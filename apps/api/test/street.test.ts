@@ -99,6 +99,28 @@ describe("weekly move API (GROW-01)", () => {
     expect(report2.json().id).toBe(report.id);
   });
 
+  it("streams the steps as they happen, then the same answer (NDJSON)", async () => {
+    const app = await make();
+    const res = await app.inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "Masala & Co. Café, Indiranagar", today: "2026-12-05" } });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/x-ndjson");
+    const lines = res.body.trim().split("\n").map((l) => JSON.parse(l));
+    const steps = lines.filter((l) => l.type === "step").map((l) => `${l.step}:${l.state}`);
+    expect(steps[0]).toBe("locate:start");
+    expect(steps).toEqual(expect.arrayContaining(["locate:done", "street:done", "reviews:done"]));
+    expect(lines.find((l) => l.step === "locate" && l.state === "done").shop.title).toBeTruthy();
+    const last = lines.at(-1);
+    expect(last.type).toBe("result");
+    expect(last.move).toMatchObject({ reportId: last.report.id });
+  });
+
+  it("streams an error line for a shop Maps cannot find", async () => {
+    const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "zzqx no such shop anywhere" } });
+    const last = JSON.parse(res.body.trim().split("\n").at(-1)!);
+    expect(last.type).toBe("error");
+    expect(last.message).toBeTruthy();
+  });
+
   it("rejects a malformed date", async () => {
     const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move", payload: { query: "Masala & Co. Café", today: "5 Dec" } });
     expect(res.statusCode).toBe(400);

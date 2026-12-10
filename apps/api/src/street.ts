@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError } from "@scout/contracts";
+import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
 import { LinkError, ToolError, buildStreetReport, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
@@ -13,6 +13,8 @@ interface Opts {
   cacheMs?: number;
   now?: () => number;
   lookupTimeoutMs?: number;
+  /** CORS headers for a hijacked (streamed) reply, which skips the app's CORS hook. */
+  corsHeader?: (origin: string | undefined) => Record<string, string>;
 }
 
 /**
@@ -28,14 +30,14 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   const keyOf = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
 
   /** The report for these words: from the cache when fresh (no spend, no rate-limit slot), otherwise built and cached. */
-  const getReport = async (req: FastifyRequest, query: string): Promise<{ report: StreetReport; cached: boolean }> => {
+  const getReport = async (req: FastifyRequest, query: string, onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void): Promise<{ report: StreetReport; cached: boolean }> => {
     if (!o.tools) return o.fail(503, "provider_unavailable", "The street report needs live research (TREG_TOKEN) or the replay sample.");
     const key = `${o.tools.mode}:${keyOf(query)}`;
     const hit = cache.get(key);
     if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
     try {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return { report, cached: false };
@@ -101,5 +103,34 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     const { report, cached } = await getReport(req, query);
     const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
     return reply.status(cached ? 200 : 201).send({ report, move });
+  });
+
+  /**
+   * The same answer, with live progress: one JSON object per line (NDJSON) as each step starts and ends, then the result.
+   * A report takes 20 to 40 seconds of real calls; the owner sees the shop, the street and the reviews arrive as they do.
+   */
+  app.post("/v1/weekly-move/stream", async (req, reply) => {
+    const { query, today } = WeeklyMoveInput.parse(req.body);
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "private, no-store, no-transform",
+      "x-accel-buffering": "no",
+      ...(o.corsHeader?.(req.headers.origin) ?? {}),
+    });
+    let open = true;
+    req.raw.on("close", () => { open = false; });
+    const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
+    try {
+      const { report } = await getReport(req, query, write);
+      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+      write({ type: "result", report, move });
+    } catch (e) {
+      const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };
+      write({ type: "error", code: err.error?.code ?? err.code ?? "provider_unavailable", message: err.error?.message ?? err.message ?? "Could not read that street right now." });
+    } finally {
+      if (open) res.end();
+    }
   });
 }

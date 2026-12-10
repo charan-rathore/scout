@@ -198,7 +198,7 @@ export interface VoiceInput {
 export const PATIENCE_MS = 2400;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
-export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void }): VoiceInput {
+export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void; onSilent?: () => boolean }): VoiceInput {
   const [listening, setListening] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -274,6 +274,8 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       if (said && !failed) {
         handlers.current.onFinal(said, !!finalText && finalText === said);
         handlers.current.onTurnEnd?.("said");
+      } else if (!failed && handlers.current.onSilent?.()) {
+        setError(null); // another listener (Wispr Flow) owns this turn's words
       } else handlers.current.onTurnEnd?.(failed ? "error" : "quiet");
     };
     try {
@@ -327,7 +329,7 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void }): RecorderInput {
+export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -490,6 +492,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       if (hold && performance.now() - t0 > HELD_MIN_MS) heard = true; // the owner held Space and spoke: always send it
       if (!heard) {
         guard.current.end();
+        // Wispr Flow can hold the Mac's microphone, so Scout's own meter hears silence while Wispr hears the owner.
+        if (handlers.current.onSilent?.()) return;
         setError(voiceErrorMessage("no-speech"));
         return turnEnd("quiet");
       }

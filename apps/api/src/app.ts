@@ -445,6 +445,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
+    corsHeader,
     enterRun,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
