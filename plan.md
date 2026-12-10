@@ -1426,6 +1426,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
 - Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
 
+### 2026-12-10 (evening, pass 5) · Claude (Opus 5.5) · X research on ads, kiranas and decks; deck outline
+- **Changed:** `docs/research/2026-12-10-x-pass-3-decks.md` (X reading 20:35–20:50); `docs/deck/finale-outline.md` (7 slides plus appendix).
+- **Not done:** the deck itself (needs the real demo shop and any pilot proof from Charan); opening individual hackathon-winner decks.
+
 ### 2026-12-10 (evening, pass 4) · Claude (Opus 5.5) · /how: real marks, Treg credit, lag
 - **Changed:** the "You speak" step shows Wispr Flow's mark; sources show Meta's and Reddit's official marks (simple-icons) and an "a" wordmark tile for Amazon.in (its mark is not distributed there); "Fetched through Treg" links treg.to. The pipeline cards no longer blur the animated board behind them (five backdrop blurs per frame, the likely lag). The offline line reads "Counts appear when the live server answers".
 - **Verified:** tsc, 175 tests, taste-lint 0, screenshots at 1440 and 390 px. Headless frame timing showed no drops, but headless has no GPU, so the lag fix is not measured on a laptop.
