@@ -22,6 +22,15 @@ describe("live street progress", () => {
     await readNdjson(body, (v) => got.push(v));
     expect(got).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
   });
+
+  it("reads server-sent events too (the stream's format on Vercel)", async () => {
+    const enc = new TextEncoder();
+    const parts = ['data: {"a":1}\n\n: ping\n\ndata: {"b"', ':2}\n\n', 'data: {"c":3}'];
+    const body = new ReadableStream<Uint8Array>({ start(c) { parts.forEach((x) => c.enqueue(enc.encode(x))); c.close(); } });
+    const got: unknown[] = [];
+    await readNdjson(body, (v) => got.push(v));
+    expect(got).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
+  });
 });
 
 describe("street charts", () => {

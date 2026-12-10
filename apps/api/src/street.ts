@@ -115,7 +115,9 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, {
-      "content-type": "application/x-ndjson; charset=utf-8",
+      // Server-sent events, not NDJSON: Vercel's edge Brotli-compresses other types, which holds every line until the end
+      // (prod 11 Dec: content-encoding br, no steps). Event streams pass through uncompressed and unbuffered.
+      "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "private, no-store, no-transform",
       "x-accel-buffering": "no",
       ...(o.corsHeader?.(req.headers.origin) ?? {}),
@@ -124,7 +126,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     // has been read, which is normal for a POST and must not stop the stream (it made this route send nothing at all).
     let open = true;
     res.on("close", () => { if (!res.writableEnded) open = false; });
-    const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
+    const write = (e: StreetProgress) => { if (open) res.write(`data: ${JSON.stringify(e)}\n\n`); };
     write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
