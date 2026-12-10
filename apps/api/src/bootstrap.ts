@@ -48,6 +48,8 @@ export async function bootstrap(o: BootstrapOptions) {
   const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
   const auth = cfg.SCOUT_AUTH_ORIGIN && cfg.SUPABASE_AUTH_URL && cfg.SUPABASE_AUTH_PUBLISHABLE_KEY ? {
     origin: cfg.SCOUT_AUTH_ORIGIN, supabaseUrl: cfg.SUPABASE_AUTH_URL, publishableKey: cfg.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    ...(cfg.GOOGLE_OAUTH_CLIENT_ID && cfg.GOOGLE_OAUTH_CLIENT_SECRET
+      ? { google: { clientId: cfg.GOOGLE_OAUTH_CLIENT_ID, clientSecret: cfg.GOOGLE_OAUTH_CLIENT_SECRET } } : {}),
   } satisfies GoogleAuthConfig : undefined;
   if (auth && !sql) throw new Error("Google sign-in needs a SQL database with the workspace accounts migration.");
   if (cfg.SCOUT_VIDEO_CLIPS === "on" && !sql) throw new Error("AI motion clips need a database for the shared daily spending cap.");

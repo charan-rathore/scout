@@ -63,12 +63,13 @@ export class Accounts {
     if (token) await this.db.query("delete from scout_sessions where token_hash = $1", [tokenHash(token)]);
   }
 
+  /** The account and its workspaces, newest first, so a sign-in with no workspace chosen in this tab opens the shop set up last, not the oldest draft. */
   async list(userId: string) {
     const { rows: accounts } = await this.db.query<{ account_type: WorkspaceInput["accountType"]; agency_name: string | null }>(
       "select account_type, agency_name from scout_accounts where user_id = $1", [userId]);
     const { rows: workspaces } = await this.db.query<Workspace>(`select p.id as "projectId", p.name, w.source_link as "sourceLink", w.language, w.goal, m.role
       from project_members m join projects p on p.id = m.project_id join scout_workspaces w on w.project_id = p.id
-      where m.user_id = $1 order by m.created_at, p.id`, [userId]);
+      where m.user_id = $1 order by m.created_at desc, p.id`, [userId]);
     return { accountType: accounts[0]?.account_type ?? null, agencyName: accounts[0]?.agency_name ?? null, workspaces };
   }
 

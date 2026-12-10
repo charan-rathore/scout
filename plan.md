@@ -585,6 +585,13 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · First five minutes: Google names Scout, newest shop first, Space on onboarding, hero copy
+
+- **Google sign-in screen:** with the new optional `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, Scout sends people to Google from its own origin (state, PKCE, hashed nonce) and signs in to Supabase with Google's ID token, so Google's chooser names Scout instead of `pnwmhscsgorqpvpmqgfs.supabase.co`. Unset, the old Supabase-hosted flow runs. Owner steps are in `docs/accounts.md`. Verified with a new test against faked Google and Supabase endpoints (forged state, missing cookie and code replay all fail); **not yet verified against real Google**, which needs the redirect URI and the Vercel variables.
+- **Old drafts:** workspaces are listed newest first, so a tab with no chosen workspace opens the shop set up last, not the oldest draft (the owner landed on "Ajanta Sweets & Bakes"). An unchecked draft now says "Not your shop? Start with yours", and its tag reads "Not checked yet" instead of a button-like "Draft profile".
+- **Scout from the first screen:** double-tap Space on onboarding starts "Talk to Scout"; without the recording consent it focuses the box and says why. The button no longer sits disabled.
+- **Hero:** "Is hafte dukaan mein kya chalega? / Scout batayega, aapki dukaan ke liye." The compiler now treats "kya chalega", "kya bechu" and their Devanagari forms plus a week cue as the weekly move, so the headline works when spoken.
+- `pnpm check` (927 tests), `pnpm demo:replay`, the Vercel browser smoke and taste-lint pass; screenshots at 1440 and 390 px of the hero and of onboarding after double-tapping Space.
 ### 2026-12-10 · Claude · Owner brief split into workstreams; adversarial review
 
 - Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](docs/roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](docs/reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
