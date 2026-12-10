@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · OpenRouter as Scout's brain
+
+- New optional `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL`, default `openrouter/auto`): understanding what the owner said and the JSON tasks (storyboard, business profile, interview notes) try OpenRouter first, then Sarvam, then the hosted gateway. Speech stays on Sarvam. Each call carries `X-Title: Scout · <task>` and a `trace` object for OpenRouter Broadcast (Langfuse, Grafana and others, set up in the owner's OpenRouter settings), and logs one line with generation id, tokens, cost and latency. The key lives in Vercel's encrypted environment variables, never in Git, chat or the browser.
+- Three tests with a faked OpenRouter (success with trace and cost, a 402 falling through, intent model pinned to a model); AI and config tests pass. **Not yet called for real:** no key set, and openrouter.ai is outside this session's network allowlist.
+
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
 - The owner found the Storyboard disconnected and cluttered. The reel preview, the full shot list and the side panel repeated the same lines up to three times, and every shot had its own button. The page now reuses the landing demo. The title sits beside one action card with the page's only button. The reel sits on the rani Set, with a phone that plays the shots beside the script. Each row shows a timecode, the voice-over, on-screen text, pace warnings and a receipt chip. The landing demo's numbered step bar runs Research → Script → Pictures → Approve → Video, and Research links back. The finished video plays in the same phone frame. A shot without a picture can get just its own from a text link on the selected row. Saved pictures aren't offered for replacement, because the image route keeps the one it has. Removed the old player and shot-list CSS from `workflow.css`.
