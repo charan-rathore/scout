@@ -9,6 +9,6 @@ Block the PR ("changes needed") for any of these:
 
 Comment ("ready after nits") on:
 - **Lean code:** new dependencies without a reason, dead code, duplicated helpers, abstractions with one caller.
-- **Design system:** colours without a meaning in docs/design-system.md, motion that isn't a pure function of time or a spring, missing reduced-motion path, all-caps labels, arrows on buttons.
+- **Design system:** colours without a meaning in docs/design/design-system.md, motion that isn't a pure function of time or a spring, missing reduced-motion path, all-caps labels, arrows on buttons.
 - **Tests:** behaviour changes without a test; UI changes without 1440/390 px screenshots in the PR.
 - **Copy:** sentence case, active verbs, errors that say what to do next.

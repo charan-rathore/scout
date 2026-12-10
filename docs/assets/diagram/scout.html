@@ -1,0 +1,121 @@
+<!doctype html>
+<!--
+  Source for docs/assets/diagram/scout.png (the diagram at the top of the README). Re-render with: python scripts/render-diagram.py
+  The story reads left to right: you say it → Scout does the work → your reel.
+  Columns: you 40–340 · Scout 420–1160 · your reel 1240–1560. Scout's six steps sit on a 120 px rhythm from y 250.
+  Logos: Meta and Gemini from @lobehub/icons (MIT); the rest from Simple Icons (CC0); Wispr Flow from the team's deck.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Scout: how it works</title>
+<style>
+  @font-face { font-family: "Schibsted"; src: url("../../apps/web/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 400 900; }
+  @font-face { font-family: "Newsreader"; src: url("../../apps/web/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Newsreader"; font-style: italic; src: url("../../apps/web/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Tiro"; src: url("../../apps/web/node_modules/@fontsource/tiro-devanagari-hindi/files/tiro-devanagari-hindi-devanagari-400-normal.woff2") format("woff2"); }
+  :root { --ink:#141414; --ink2:#55524c; --paper:#fbfaf7; --rani:#d6195f; --plum:#a8104a; --haldi:#ffc233; --forest:#0b7a5c; --rule:#e6e2da;
+          --you:#fbe3ea; --scout:#e3f2e7; --reel:#fff1d6; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#e9e7e1; }
+  #diagram { position:relative; width:1600px; height:1120px; background:var(--paper); font-family:"Schibsted",system-ui,sans-serif; color:var(--ink); overflow:hidden; }
+  .abs { position:absolute; }
+  .serif { font-family:"Newsreader",Georgia,serif; }
+  .head { left:40px; top:34px; display:flex; align-items:center; gap:20px; }
+  .tile { width:76px; height:76px; border-radius:20px; background:radial-gradient(90% 90% at 35% 25%,#cdebf3,#9fd2e2 55%,#7fbdd2); display:grid; place-items:center; }
+  .tile img { width:64px; height:64px; }
+  h1 { font:800 52px/1 "Schibsted"; letter-spacing:-.02em; }
+  .head p { font:400 21px/1.25 "Schibsted"; color:var(--ink2); margin-top:6px; }
+  .panel { position:absolute; border:2px solid var(--ink); border-radius:22px; }
+  .ptitle { font:780 27px/1.1 "Schibsted"; letter-spacing:-.01em; }
+  .psub { font:400 15px/1.3 "Schibsted"; color:var(--ink2); margin-top:4px; }
+  .step { position:absolute; left:24px; right:24px; height:104px; background:#fff; border:2px solid var(--ink); border-radius:16px; padding:14px 18px 14px 74px; }
+  .num { position:absolute; left:18px; top:18px; width:40px; height:40px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font:700 18px "Schibsted"; }
+  .step h3 { font:740 22px/1.1 "Schibsted"; }
+  .step .d { font:400 15px/1.3 "Schibsted"; color:var(--ink2); margin-top:3px; }
+  .logos { position:absolute; right:16px; top:50%; transform:translateY(-50%); display:flex; gap:8px; }
+  .lg { display:flex; align-items:center; gap:7px; height:38px; padding:0 12px; border:1.5px solid var(--rule); border-radius:999px; background:#fff; font:600 14px "Schibsted"; white-space:nowrap; }
+  .lg img { height:20px; width:20px; object-fit:contain; }
+  .lg.txt { color:var(--ink); }
+  .phone { position:absolute; border-radius:34px; background:#111; padding:9px; box-shadow:0 16px 40px rgba(0,0,0,.18); }
+  .scr { position:relative; width:100%; height:100%; border-radius:26px; overflow:hidden; }
+  .tag { display:inline-block; font:700 11px "Schibsted"; letter-spacing:.04em; text-transform:uppercase; padding:4px 8px; border-radius:999px; background:var(--ink); color:#fff; vertical-align:middle; }
+  .lbl { position:absolute; font:700 16px "Schibsted"; background:var(--paper); padding:0 6px; white-space:nowrap; }
+  .dot { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--ink); color:#fff; font:700 14px "Schibsted"; margin-right:6px; vertical-align:middle; }
+  .strip { position:absolute; left:40px; right:40px; top:1046px; display:flex; align-items:center; gap:14px; font:600 15px "Schibsted"; color:var(--ink2); }
+  .strip .lg { height:34px; }
+</style>
+</head>
+<body>
+<div id="diagram">
+  <div class="abs head"><div class="tile"><img src="bird.svg" alt=""></div>
+    <div><h1>Scout</h1><p>You talk. Scout learns your shop, studies the market and makes the reel that brings customers in.</p></div></div>
+  <div class="abs serif" style="right:44px;top:52px;font-size:46px;font-style:italic;color:var(--rani)">Bolo. Scout banayega.</div>
+
+  <!-- arrows -->
+  <svg class="abs" style="left:0;top:0" width="1600" height="1180">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#141414"/></marker></defs>
+    <path d="M340 430 H418" stroke="#141414" stroke-width="2.5" marker-end="url(#ah)" fill="none"/>
+    <path d="M1160 870 H1238" stroke="#141414" stroke-width="2.5" marker-end="url(#ah)" fill="none"/>
+    <path d="M190 940 V1000 H600 V994" stroke="#141414" stroke-width="2.5" fill="none" marker-end="url(#ah)" opacity="0"/>
+    
+    <path d="M1238 980 H1200 V530 H1162" stroke="#141414" stroke-width="2.5" stroke-dasharray="8 7" fill="none" marker-end="url(#ah)"/>
+    <path d="M1238 300 H1200 V290 H1162" stroke="#141414" stroke-width="2.5" stroke-dasharray="8 7" fill="none" marker-end="url(#ah)" opacity="0"/>
+  </svg>
+  <div class="lbl" style="left:346px;top:394px"><span class="dot">1</span>say it</div>
+  
+  <div class="lbl" style="left:1166px;top:834px"><span class="dot">7</span>reel</div>
+  <div class="lbl" style="left:1171px;top:640px;padding:6px 2px;text-align:center;line-height:1.1;font-size:13px"><span class="dot" style="margin:0 0 4px">8</span><br>replies</div>
+
+  <!-- YOU -->
+  <div class="panel" style="left:40px;top:160px;width:300px;height:860px;background:var(--you)">
+    <div style="padding:22px 22px 0"><div class="ptitle">You</div><div class="psub">a mithai shop, a kirana, a boutique. No agency, no editor.</div></div>
+    <div class="phone" style="left:40px;top:120px;width:220px;height:440px">
+      <div class="scr" style="background:#fffdf9">
+        <div class="abs" style="left:14px;top:16px;display:flex;align-items:center;gap:8px;font:700 15px Schibsted"><img src="bird.svg" style="width:26px;height:26px">Scout</div>
+        <div class="abs" style="left:14px;right:14px;top:64px;padding:10px 12px;border-radius:14px;background:#f1efe9;font:400 13px/1.35 Schibsted;color:#444">Kya banaun aaj? Bolo, main sunta hoon.</div>
+        <div class="abs" style="left:24px;right:12px;top:130px;padding:10px 12px;border-radius:14px;background:var(--ink);color:#fff;font:400 15px/1.45 Tiro,serif">Cadbury जैसा Diwali ad बनाओ, Ajanta Sweets के लिए</div>
+        <div class="abs" style="left:14px;right:14px;top:240px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--rule);font:500 12px/1.35 Schibsted;color:#444">Pehle aapki dukaan samajh loon? Main aapko 3 minute ke liye call karta hoon.</div>
+        <div class="abs" style="left:0;right:0;bottom:22px;display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:10px;padding:9px 16px 9px 9px;border-radius:999px;background:#1a1825;color:#fff;font:600 13px Schibsted"><img src="logos/wispr-flow.png" style="width:34px;height:34px;border-radius:50%">Hold and speak</div></div>
+      </div>
+    </div>
+    <div class="abs" style="left:22px;right:22px;top:600px;font:400 16px/1.45 Schibsted;color:var(--ink2)">Speak in Hindi, English or both, with <b style="color:var(--ink)">Wispr Flow</b>, the mic, or on a phone call. You never open a menu.</div>
+    <div class="abs" style="left:22px;right:22px;top:720px;padding:14px 16px;border-radius:14px;background:#fff;border:1.5px dashed var(--ink);font:500 15px/1.4 Schibsted">Change your mind any time: <i class="serif" style="font-size:17px">“sirf ₹500 se kam wale”</i>. Only what changed runs again.</div>
+  </div>
+
+  <!-- SCOUT -->
+  <div class="panel" style="left:420px;top:160px;width:740px;height:860px;background:var(--scout)">
+    <div style="padding:22px 26px 0;display:flex;align-items:baseline;gap:14px"><div class="ptitle">Scout, your voice agent</div><div class="psub" style="margin:0">does every step for you</div></div>
+    <div class="step" style="top:84px"><div class="num">2</div><h3>Understands you</h3><div class="d">a plan from your words,<br>shown before anything is spent</div>
+      <div class="logos"><span class="lg"><img src="logos/wispr-flow.png" style="border-radius:5px">Wispr Flow</span><span class="lg txt">Sarvam Saaras · 105B</span></div></div>
+    <div class="step" style="top:200px"><div class="num">3</div><h3>Learns your shop</h3><div class="d">reads your site and Maps listing,<br>then calls you for 3 minutes</div>
+      <div class="logos"><span class="lg"><img src="logos/googlemaps.svg">Google Maps</span><span class="lg txt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Bolna call</span></div></div>
+    <div class="step" style="top:316px"><div class="num">4</div><h3>Studies the market</h3><div class="d">ads, customer talk and prices,<br>within a budget, through Treg</div>
+      <div class="logos"><span class="lg"><img src="logos/meta.svg">Ad Library</span><span class="lg"><img src="logos/reddit.svg">Reddit</span><span class="lg txt">amazon.in</span></div></div>
+    <div class="step" style="top:432px"><div class="num">5</div><h3>Shows the evidence</h3><div class="d">every card links to its source;<br>a hunch is labelled a hunch</div>
+      <div class="logos"><span class="lg txt" style="color:var(--forest)">✓ source on every card</span></div></div>
+    <div class="step" style="top:548px"><div class="num">6</div><h3>Writes the storyboard</h3><div class="d">a trending format from real customer posts;<br>claims it can't back are dropped</div>
+      <div class="logos"><span class="lg txt">Sarvam-105B</span><span class="lg txt" style="color:var(--plum)">claim check</span></div></div>
+    <div class="step" style="top:664px;border-color:var(--rani)"><div class="num" style="background:var(--rani)">7</div><h3>Makes the reel</h3><div class="d">stills, a Hindi voice-over and captions,<br>cut to the beat, 9:16</div>
+      <div class="logos"><span class="lg"><img src="logos/gemini.svg">Gemini</span><span class="lg txt">Sarvam Bulbul</span></div></div>
+    <div class="abs" style="left:26px;right:26px;top:790px;font:500 15px Schibsted;color:var(--ink2)">Every call is priced before it runs. A full research run costs about ₹1.50; each reel after that about ₹28 in provider fees.</div>
+  </div>
+
+  <!-- YOUR REEL -->
+  <div class="panel" style="left:1240px;top:160px;width:320px;height:860px;background:var(--reel)">
+    <div style="padding:22px 22px 0"><div class="ptitle">Your reel</div><div class="psub">9:16 · Hindi and English captions · ready to post</div></div>
+    <div class="phone" style="left:40px;top:110px;width:240px;height:470px"><div class="scr"><img src="reel-hook.jpg" style="width:100%;height:100%;object-fit:cover"></div></div>
+    <div class="abs" style="left:22px;right:22px;top:610px">
+      <div style="display:flex;align-items:center;gap:10px;font:650 17px Schibsted;padding:12px 14px;background:#fff;border-radius:14px;border:1.5px solid var(--rule)"><img src="logos/whatsapp.svg" style="width:24px">Sent to your WhatsApp <span class="tag" style="margin-left:auto">next</span></div>
+      <div style="display:flex;align-items:center;gap:10px;font:650 17px Schibsted;padding:12px 14px;background:#fff;border-radius:14px;border:1.5px solid var(--rule);margin-top:10px"><img src="logos/instagram.svg" style="width:24px">Posted to Instagram <span class="tag" style="margin-left:auto">next</span></div>
+      <div style="font:400 15px/1.4 Schibsted;color:var(--ink2);margin-top:14px">Today you download it from Scout. Next, Scout sends it to you, posts it, and turns the replies into new research.</div>
+    </div>
+  </div>
+
+  <div class="strip">Built with
+    <span class="lg"><img src="logos/wispr-flow.png" style="border-radius:5px">Wispr Flow</span><span class="lg txt">Sarvam</span><span class="lg txt">Bolna</span><span class="lg txt">Treg</span>
+    <span class="lg"><img src="logos/gemini.svg">Gemini</span><span class="lg"><img src="logos/vercel.svg">Vercel</span><span class="lg"><img src="logos/supabase.svg">Supabase</span><span class="lg"><img src="logos/cloudflare.svg">Cloudflare R2</span>
+    <span style="margin-left:auto;font-weight:500">Scaler × Wispr Flow · Build for Bharat</span></div>
+</div>
+</body>
+</html>

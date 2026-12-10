@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+# Binaries
+*.pdf binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.wav binary
+*.woff2 binary
+
+# Keep GitHub's language stats and diffs about Scout's own code
+pnpm-lock.yaml linguist-generated=true -diff
+docs/assets/diagram/vendor/** linguist-vendored
+docs/assets/diagram/fonts/** linguist-vendored
+docs/deck/** linguist-documentation
+evals/**/*.json linguist-generated=true

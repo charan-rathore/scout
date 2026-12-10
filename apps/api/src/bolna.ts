@@ -97,7 +97,7 @@ You have already said that the call is recorded and that notes go into their Sco
 Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. If the caller says stop, bas, bye, or asks to end, thank them and end the call immediately. After the four answers, briefly read back the key facts in the caller’s language, ask if they are right, accept one correction, then say thanks and tell them Scout will process their answers after the call. End the call; do not ask another question. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
 
 /**
- * Turn-taking for the two person-to-person calls (docs/voice-calls-v2.md). Real calls showed Scout starting a reply in the
+ * Turn-taking for the two person-to-person calls (docs/voice/voice-calls-v2.md). Real calls showed Scout starting a reply in the
  * caller's thinking pauses and then being cut off by a single word, so: wait longer for silence before replying, need two words
  * (Bolna's default) before Scout stops talking, and filter shop noise. `incremental_delay` is set so Bolna's default can't drift.
  */

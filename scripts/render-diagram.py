@@ -1,4 +1,4 @@
-"""Render docs/diagram/scout.html and architecture.html to PNGs (the two diagrams in the README).
+"""Render docs/assets/diagram/scout.html and architecture.html to PNGs (the two diagrams in the README).
 
     python scripts/render-diagram.py                          # re-render from the saved screenshots
     python scripts/render-diagram.py --shots http://localhost:5173   # first re-capture the four app screenshots
@@ -15,7 +15,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIAGRAM = ROOT / "docs" / "diagram"
+DIAGRAM = ROOT / "docs" / "assets" / "diagram"
 SHOTS = DIAGRAM / "shots"
 TILE = {"width": 640, "height": 360}  # every screenshot tile has the same frame
 

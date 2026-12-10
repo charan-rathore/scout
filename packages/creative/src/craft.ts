@@ -6,7 +6,7 @@ import { FAST_WPS, HOOK_MAX_SECONDS, HOOK_MAX_WORDS, REEL_MAX_SECONDS, REEL_TARG
  *  - the still-image prompt (images.ts) and the video prompt (reel-plan.ts `shotPrompt`), through `CASTING_LINE`,
  *  - `direction()`, the brief built from the business and sent with every request before the model writes a word,
  *  - the project skill (.claude/skills/scout-storyboards/SKILL.md), whose rules block a test keeps equal to `renderCraftRules()`.
- * Pure: no model, no network. Adapted from the team's Hinglish ad-script skill; see docs/storyboard-craft.md.
+ * Pure: no model, no network. Adapted from the team's Hinglish ad-script skill; see docs/architecture/storyboard-craft.md.
  */
 
 /** Who is in the frame. Scout's owners and their customers are Indian; the pictures have to look like them. */

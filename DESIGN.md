@@ -35,7 +35,7 @@ motion:
 
 # Scout DESIGN.md
 
-The tokens above are the values; `apps/web/src/styles/tokens.css` is where code reads them. `docs/design-system.md` describes the motion rigs in depth. When they disagree, fix the code to match this file or change this file on purpose in the same PR.
+The tokens above are the values; `apps/web/src/styles/tokens.css` is where code reads them. `docs/design/design-system.md` describes the motion rigs in depth. When they disagree, fix the code to match this file or change this file on purpose in the same PR.
 
 ## Overview
 

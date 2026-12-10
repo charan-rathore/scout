@@ -1,6 +1,6 @@
 # Contributing
 
-Claim work in the [living plan](plan.md#8-backlog) and follow the [collaboration protocol](plan.md#12-collaboration-protocol). Use the [verification guide](docs/verification.md) and the [PR template](.github/pull_request_template.md). Record what the checks verified and where evidence is still missing. Attach screenshots at 1440 px and 390 px for visual changes. Reserve the `no-plan-update` label for typo-level PRs.
+Claim work in the [living plan](plan.md#8-backlog) and follow the [collaboration protocol](plan.md#12-collaboration-protocol). Use the [verification guide](docs/operations/verification.md) and the [PR template](.github/pull_request_template.md). Record what the checks verified and where evidence is still missing. Attach screenshots at 1440 px and 390 px for visual changes. Reserve the `no-plan-update` label for typo-level PRs.
 
 ## Checks on every PR
 | Check | What it enforces |

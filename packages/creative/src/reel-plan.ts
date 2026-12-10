@@ -5,7 +5,7 @@ import { CASTING_LINE } from "./craft.js";
  * Reel planning: the part of a reel that decides whether anyone watches past the first second.
  *
  *  1. Hooks. A short catalogue of opening patterns that hold up in short-form research (see
- *     docs/reel-playbook.md), picked from what the storyboard can actually prove. A hook that
+ *     docs/architecture/reel-playbook.md), picked from what the storyboard can actually prove. A hook that
  *     needs a number is only used when a verified claim carries one.
  *  2. Beat-synced cuts. A music bed has a beat grid; cuts land on beats, the hook ends on the first
  *     bar line, and the proof shot opens on the drop. Voice-over still decides the minimum length
