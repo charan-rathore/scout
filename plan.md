@@ -585,6 +585,14 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude (Haiku 5.5) · research pass and Maritime check
+
+- **Changed:** `docs/research/2026-12-10-x-yc-competitors.md`: YC Winter 2027 RFS read from the primary page (none of the 11 asks is about marketing or small business; closest are "LLMs That Write Well" and "Own Your Intelligence"), X signals (Emergent's video agent pitch, the Andon Labs real-money test, Meta scam-ad enforcement), vendor-sourced India SMB ad data, competitors (Koro, c3ads.in, Zepto on Veo), and an explicit list of what was not reached.
+- **Verified:** the YC RFS page was read in full. Main is at `e6d61bf`, which includes #203–#210; the pending label fix and brainstorm doc are already in its tree. Maritime: the Large VM `sbx-vfxjfyqqzh5ewob2` was created at $0.088/h with a 4 h cap ($0.35 maximum); it had cost $0.02 at last check.
+- **Not verified:** Reddit (the browser pane refuses reddit.com and search returned vendor blogs); the 30-paper list (only two arXiv papers seen in snippets, neither read); the Maritime test job (its output was still being written when this entry was made).
+- **Blocked:** WebFetch quota until 15:40 IST; Harsh's fork is not readable from this session, so the live-site sync is still his to do.
+- **Next:** read AdProducer and three paper abstracts, run the same queries on X and Reddit for two days, test Emergent and Koro on one shop brief, and keep the VM for the edge-case run.
+
 ### 2026-12-10 · Claude · Scout first after sign-in: the bird, hold Space, and the shop lookup
 
 - Owner decision: straight after sign-in the owner meets Scout and can talk to it. The research home (`/app`) no longer waits for a confirmed profile (Storyboard still does), so a returning owner lands on the bird, not on an old draft. The first screen for a new business account (`VoiceWelcome`) now uses the same Scout voice button: sits and keeps watch, chirps on tap, stands and shows the voice ring while listening, hold Space to talk (Hindi hint in Hindi mode).
