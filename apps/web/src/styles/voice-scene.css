@@ -244,3 +244,32 @@
   pointer-events: none;
   resize: none;
 }
+
+/* Waiting: Scout bobs and turns to the pointer; a keycap shows the Space press; phones get one big tap control. */
+.voice-orb:not(.is-live) svg { animation: scout-bob 3.2s ease-in-out infinite; }
+.voice-orb:not(.is-live):hover svg { animation: scout-hop 520ms var(--out); }
+@keyframes scout-bob { 50% { transform: translateY(-6px); } }
+@keyframes scout-hop { 40% { transform: translateY(-14px) rotate(-4deg); } }
+.voice-nudge { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; color: var(--ink-2); font-size: var(--t-md); }
+.voice-nudge kbd {
+  display: inline-block; min-width: 120px; text-align: center; margin-right: 8px; padding: 8px 16px;
+  font: 650 var(--t-sm) var(--mono); color: var(--ink); background: var(--white);
+  border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: var(--r-control);
+  animation: key-press 2.4s var(--out) 1s infinite;
+}
+@keyframes key-press { 0%, 70%, 100% { transform: none; border-bottom-width: 5px; } 78%, 90% { transform: translateY(3px); border-bottom-width: 2px; } }
+.voice-nudge-or { color: var(--ink-3); }
+.voice-phone-talk {
+  display: none; align-items: center; justify-content: center; gap: 10px; width: min(100%, 360px); height: 64px; margin-inline: auto;
+  border: 0; border-radius: var(--r-chip); background: var(--ink); color: var(--paper); font: 650 var(--t-lg) var(--sans); cursor: pointer;
+}
+.voice-phone-talk:active { transform: scale(0.97); }
+.voice-phone-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rani); animation: voice-blink 1.2s ease-in-out infinite; }
+@keyframes voice-blink { 50% { opacity: 0.3; } }
+@media (hover: none), (max-width: 640px) {
+  .voice-nudge { display: none; }
+  .voice-phone-talk { display: inline-flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb svg, .voice-nudge kbd, .voice-phone-dot { animation: none !important; }
+}

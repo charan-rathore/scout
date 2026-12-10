@@ -1287,7 +1287,7 @@ export function Workspace() {
 
           {!view && !opening && !keyboard && !voiceMode && (
             <ResearchVoiceStage
-              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "Tap Scout, or hold Space and talk" : "Voice input is unavailable in this browser."}
+              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
               onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
