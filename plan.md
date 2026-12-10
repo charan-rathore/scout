@@ -585,6 +585,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · Harness design: prompt caching, the owner's style card, On you / On others
+
+- `docs/research/2026-12-10-harness-caching-and-on-you.md`: four prompt layers (house, shop, conversation, now) with cache breakpoints and per-call cache keys; pin the model where prefixes are long (`openrouter/auto` can lose the cache); voice-specific caching (pre-synthesized stock lines, same-day move reuse); a daily, versioned style card so Scout learns the owner without breaking the cache; and the HelloSol- and Kiwi-style home screen ("On you" needs a "haan", "On others" is Scout waiting). Design only; no code yet.
+
 ### 2026-12-10 · Claude · OpenRouter as Scout's brain
 
 - New optional `OPENROUTER_API_KEY` (and `OPENROUTER_MODEL`, default `openrouter/auto`): understanding what the owner said and the JSON tasks (storyboard, business profile, interview notes) try OpenRouter first, then Sarvam, then the hosted gateway. Speech stays on Sarvam. Each call carries `X-Title: Scout · <task>` and a `trace` object for OpenRouter Broadcast (Langfuse, Grafana and others, set up in the owner's OpenRouter settings), and logs one line with generation id, tokens, cost and latency. The key lives in Vercel's encrypted environment variables, never in Git, chat or the browser.
