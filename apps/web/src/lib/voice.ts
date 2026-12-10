@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
 import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
+import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
 
 interface RecognitionResultLike {
   isFinal: boolean;
@@ -194,7 +195,7 @@ export interface VoiceInput {
 }
 
 /** How long a pause may last before a tap-started turn ends. Long enough for "umm…" mid-sentence in Hinglish. */
-export const PATIENCE_MS = 2200;
+export const PATIENCE_MS = 2400;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
 export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void }): VoiceInput {
@@ -230,9 +231,10 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     let failed = false;
     let patience: ReturnType<typeof setTimeout> | undefined;
     // A tapped turn ends after PATIENCE_MS of quiet once something was said; a held turn ends only on release.
+    // How long Scout waits depends on what was said: quick after a finished sentence, patient after "aur…" or "matlab…".
     const waitForMore = () => {
       clearTimeout(patience);
-      if (!o?.hold) patience = setTimeout(() => rec.stop(), PATIENCE_MS);
+      if (!o?.hold) patience = setTimeout(() => rec.stop(), Math.min(PATIENCE_MS, endOfTurnDelay(interimText)));
     };
 
     rec.onstart = () => {
@@ -307,8 +309,11 @@ export const recorderSupported = () =>
 
 const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported?.(m)) ?? "";
 
-const SPEECH_RMS = 0.025; // loudness that counts as speech
-const SILENCE_MS = 1800; // stop this long after the last speech (a held turn ignores it)
+const SPEECH_RMS = 0.025; // loudness that counts as speech on a normal mic
+const MIN_SPEECH_RMS = 0.008; // a quiet laptop mic with noise suppression: still speech above this
+const CALIBRATE_MS = 250; // listen to the room this long before deciding what counts as speech
+const SILENCE_MS = NORMAL_END_MS; // without live captions, stop this long after the last speech (a held turn ignores it)
+const HELD_MIN_MS = 500; // a held turn this long is sent even if the level meter never crossed the line
 const NO_SPEECH_MS = 7000;
 const MAX_MS = 15000;
 const HOLD_MAX_MS = 90000; // a held turn: the owner decides when it ends
@@ -322,7 +327,7 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void }): RecorderInput {
+export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -409,12 +414,44 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     let lastVoice = t0;
     let raf = 0;
     let stopped = false;
+    // The room decides the speech line: a quiet mic behind noise suppression never reached the old fixed 0.025, so the
+    // clip was thrown away as "no speech" and nothing the owner said went in.
+    let floorSum = 0;
+    let floorN = 0;
+    let speechLine = SPEECH_RMS;
+
+    // Live captions while recording: the browser's recogniser runs beside the recorder, so the owner sees their words
+    // as they speak and Scout can tell a finished sentence from a pause on "aur…". The server transcript still decides.
+    let caption = "";
+    let captionAt = 0;
+    let shadow: RecognitionLike | null = null;
+    const Shadow = ctor();
+    if (Shadow) {
+      try {
+        shadow = new Shadow();
+        shadow.lang = handlers.current.lang;
+        shadow.continuous = true;
+        shadow.interimResults = true;
+        shadow.maxAlternatives = 1;
+        shadow.onresult = (e) => {
+          let text = "";
+          for (let i = 0; i < e.results.length; i++) text += e.results[i]![0].transcript;
+          caption = text.trim();
+          captionAt = performance.now(); // new words count as voice for the end-of-turn timer
+          if (!stale() && caption) handlers.current.onInterim?.(caption);
+        };
+        shadow.onerror = () => {};
+        shadow.onend = () => {};
+        shadow.start();
+      } catch { shadow = null; }
+    }
 
     const finish = () => {
       if (stopped) return;
       stopped = true;
       cancelAnimationFrame(raf);
       handlers.current.onLevel?.(0);
+      try { shadow?.abort(); } catch { /* already stopped */ }
       if (rec.state !== "inactive") rec.stop();
     };
     stopRef.current = finish;
@@ -426,12 +463,21 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       const rms = Math.sqrt(sum / buf.length);
       handlers.current.onLevel?.(Math.min(1, rms * 6));
       const t = performance.now();
-      if (rms > SPEECH_RMS) {
+      if (t - t0 < CALIBRATE_MS) {
+        floorSum += rms;
+        floorN++;
+        speechLine = Math.min(SPEECH_RMS, Math.max(MIN_SPEECH_RMS, (floorSum / floorN) * 3));
+      } else if (rms > speechLine) {
         heard = true;
         lastVoice = t;
       }
+      if (caption) {
+        heard = true; // the recogniser heard words even if the meter stayed low
+        lastVoice = Math.max(lastVoice, captionAt);
+      }
+      const quiet = caption ? endOfTurnDelay(caption) : SILENCE_MS;
       if (hold ? t - t0 > HOLD_MAX_MS
-        : (heard && t - lastVoice > SILENCE_MS) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
+        : (heard && t - lastVoice > quiet) || (!heard && t - t0 > NO_SPEECH_MS) || t - t0 > MAX_MS) return finish();
       raf = requestAnimationFrame(tick);
     };
 
@@ -441,6 +487,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       stopRef.current = null;
       if (stale()) { guard.current.end(); return; }
       setListening(false);
+      if (hold && performance.now() - t0 > HELD_MIN_MS) heard = true; // the owner held Space and spoke: always send it
       if (!heard) {
         guard.current.end();
         setError(voiceErrorMessage("no-speech"));
@@ -471,6 +518,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     try {
       rec.start();
     } catch {
+      try { shadow?.abort(); } catch { /* not started */ }
       stream.getTracks().forEach((tr) => tr.stop());
       void audioCtx.close();
       guard.current.end();

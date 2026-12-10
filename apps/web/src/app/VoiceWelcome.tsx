@@ -7,6 +7,7 @@ import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
 import { chirp } from "../lib/feel";
 import { bindSpaceHold } from "../lib/space-shortcut";
 import { ScoutMic } from "./ScoutMic";
+import { quickReply } from "../lib/turn-taking";
 import "../styles/voice-first.css";
 
 type Language = "hi-IN" | "en-IN";
@@ -35,6 +36,13 @@ export function VoiceWelcome({ controls, onCreate }: {
   const voice = useVoiceInput({ lang, onInterim: setDraft, onFinal: (text, isFinal) => {
     setDraft(text);
     if (!isFinal) return; // interim-only speech is editable, never an automatic action
+    const instant = quickReply(text, lang);
+    if (step === "shop" && instant) {
+      // "Namaste" or "aap kya kar sakte ho?" is not a shop name: answer it, then ask for the shop again.
+      setDraft("");
+      say(`${instant} ${p.shop}`);
+      return;
+    }
     if (step === "shop") void submit(text, true);
     else if (/^(yes|yes this is my shop|haan|han|हाँ|हां|जी|हाँ यही दुकान है|हां यही दुकान है)[.!।]?$/i.test(text.trim())) void confirm();
     else if (/^(no|not my shop|nahi|नहीं|नही)[.!।]?$/i.test(text.trim())) retryShop();

@@ -31,6 +31,7 @@ import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
+import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
 import { WorkspaceNav } from "./WorkspaceNav";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
@@ -220,6 +221,8 @@ export function Workspace() {
   const [keepTalking, setKeepTalking] = useState(false);
   const convRef = useRef<Conversation | null>(null);
   const [reopenWanted, setReopenWanted] = useState(false);
+  /** Scout's instant answer to small talk, shown on the voice screen while it is spoken. */
+  const [quickLine, setQuickLine] = useState("");
   const [heard, setHeard] = useState<{
     id: string;
     rev: number;
@@ -562,7 +565,26 @@ export function Workspace() {
     }
     setReopenWanted(true);
   };
+  // Small talk ("hi", "namaste, aap mere liye kya kar sakte ho?") gets an instant spoken answer, with no research run,
+  // and the conversation stays open so the owner can go straight on to what they want to sell.
+  const answerInstantly = (said: string, line: string) => {
+    const keep = keepsListening(quickIntent(said));
+    setText("");
+    setQuickLine(line);
+    setVoiceSpeaking(true);
+    cancelReplyWait.current();
+    void speakSmart(line, voiceLang, serverVoiceOut).catch(() => stopSpeaking());
+    cancelReplyWait.current = whenSpeechIdle(() => {
+      setVoiceSpeaking(false);
+      if (keep) return;
+      endConversation();
+      if (voiceSession.current !== null) leaveVoiceMode();
+    });
+  };
   const onSaid = (said: string) => {
+    const instant = quickReply(said, voiceLang);
+    if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
+    setQuickLine("");
     setText(said);
     if (voiceSession.current !== null) {
       const previous = voiceClarification.current;
@@ -578,6 +600,7 @@ export function Workspace() {
   const recorder = useRecorderInput({
     lang: voiceLang,
     onFinal: onSaid,
+    onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
     onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
       setServerFailed(true);
@@ -614,6 +637,7 @@ export function Workspace() {
     setNotice(null);
     setText("");
     setVoiceMode(true);
+    setQuickLine("");
     if (!voice.start(o)) leaveVoiceMode();
   };
 
@@ -1038,7 +1062,8 @@ export function Workspace() {
           {voiceMode && <ResearchVoiceStage active
             phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
             status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
-            reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : undefined}
+            heard={voice.listening ? text : ""}
+            reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : quickLine || undefined}
             available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
             onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
             onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />}

@@ -2,13 +2,18 @@ import { useEffect, useRef, type DragEventHandler, type ReactNode, type RefObjec
 import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
 import { chirp } from "../lib/feel";
 import { ScoutMic } from "./ScoutMic";
+import { ListeningScene } from "./ListeningScene";
+import { GaliBackdrop } from "./GaliBackdrop";
+import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
+  active, phase, heard = "", status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
   onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
   phase?: "connecting" | "listening" | "thinking" | "speaking";
+  /** What the owner has said so far this turn, live. */
+  heard?: string;
   status: string;
   reply?: string;
   error?: string | null;
@@ -42,17 +47,16 @@ export default function ResearchVoiceStage({
           </p>
         </div>
       )}
+      <GaliBackdrop phase={active ? phase ?? "listening" : "idle"} />
       {active ? (
-        <div className="scout-voice-orb" ref={orb} data-phase={phase} aria-hidden="true">
-          <div className="scout-voice-orb-core"><span /></div>
-        </div>
+        <ListeningScene phase={phase ?? "listening"} heard={heard} stageRef={orb} />
       ) : (
         <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
       <p className="voice-status" role="status">{status}</p>
-      {active && phase === "listening" && !reply && (
-        <p className="voice-direction">Tell Scout what you liked about an ad or what you want to make.</p>
+      {active && phase === "listening" && !reply && !heard && (
+        <p className="voice-direction">Say hi, or tell Scout what you want to sell this week.</p>
       )}
       {reply && <p className="voice-reply">{reply}</p>}
       {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
