@@ -590,6 +590,19 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 (01:00-02:00) · Claude (Opus 5.5) · live thinking steps, street charts, Wispr silence fix, footer, living gali
+- Tested 12 real shops on production: all answer, 22-39 s each; the page showed a fake ticker. Added `/v1/weekly-move/stream`
+  (NDJSON steps: locate, street, reviews, ads) and a thinking view beside the live map; the answer now comes as charts
+  (street plot from listing coordinates, reviews on a sqrt scale, star strip, customers' words) and Scout reads it on Space.
+- Phrases no longer count the shop's own name; complaints quote low-star reviews.
+- Voice: a silent turn with Wispr Flow running waits for Wispr's text (the owner's "didn't hear anything"). Played-audio test passed.
+- Fixed before it shipped: the stream route was not public, so signed-out visitors would have got 401.
+- Workspaces can be renamed or removed; typed text such as "agenda.tweets" is no longer accepted as a website.
+- Landing: bandhani dots replace the haldi glow; footer held to the page width with a rani/haldi block-printed border;
+  68 px search field. Signed-in: shopfronts with Hindi signs, movers on the lanes, pointer parallax and light.
+- Not verified: OSM Overpass (blocked); Google map embed and Wispr on the owner's Mac; prod deploy of this branch.
+- Notes: `docs/research/2026-12-11-backend-test-x-and-enrichment.md`.
+
 ### 2026-12-10 · Claude (Sonnet 5.5) · Photos from Maps and Google Images, and a photo step in setup (REEL-02, in part)
 
 - **Changed:** the photo import now looks at the website, the Google Maps listing (`litescrape.google.serp.maps` through Treg; cover and review photos, reviewer avatars dropped) and Google Images (`serper.google.serp.images`) in parallel, keeps up to 10 from each, and continues after the owner leaves the page. Setup has three optional slots (shopfront, best-seller, inside) and starts the search by itself. `gpt-6-luna` is told each photo's source, prefers the owner's own, and skips possible other shops and close-ups of faces. Decision and its copyright and terms risk: [direction](docs/direction.md#1-decision-log).
