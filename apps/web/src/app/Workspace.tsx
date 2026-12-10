@@ -4,7 +4,10 @@ import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-re
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import { createSpaceHold, type SpaceMode } from "../lib/space-shortcut";
-import { useMicLevel } from "../lib/mic-level";
+import { VoiceHalo } from "./VoiceHalo";
+
+/** The voice button: Scout in the middle, the voice ring around it. */
+const HALO_SIZE = 208;
 
 import {
   TASK_LABEL,
@@ -56,8 +59,6 @@ import {
 } from "../lib/voice-text";
 import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
 
-/** Bars in the voice wave under Scout while it listens. */
-const WAVE_BARS = 9;
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
   try {
@@ -545,7 +546,6 @@ export function Workspace() {
   const voice = useServer ? recorder : browserVoice;
   const micOk = useServer || browserVoice.supported;
   const busyListening = voice.listening || (useServer && recorder.transcribing);
-  useMicLevel(voice.listening, micRef, WAVE_BARS);
   const toggleMic = (event?: { currentTarget: Element }) => {
     if (voice.listening || voice.pending) {
       endConversation(); // the owner stopped it (or cancelled while the browser asks for the mic): no automatic reopening
@@ -763,15 +763,10 @@ export function Workspace() {
     >
       {orb ? (
         // Scout itself is the button. Waiting, it sits with its legs tucked and keeps watch; tapped, it chirps and
-        // stands to listen, and the green bars under it move with the owner's voice in real time.
+        // stands to listen while the owner's voice flows around it (VoiceHalo).
         <>
-          <span className="voice-glow" aria-hidden />
-          <Bird size={176} tile={false} follow pose={voice.listening || voice.pending ? "stand" : "sit"} />
-          <span className="voice-wave" aria-hidden>
-            {Array.from({ length: WAVE_BARS }, (_, i) => (
-              <i key={i} style={{ transform: `scaleY(calc(0.2 + var(--b${i}, 0) * 0.8))` }} />
-            ))}
-          </span>
+          <VoiceHalo active={voice.listening} size={HALO_SIZE} innerRadius={64} />
+          <Bird size={150} tile={false} follow pose={voice.listening || voice.pending ? "stand" : "sit"} />
         </>
       ) : (
         <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden>

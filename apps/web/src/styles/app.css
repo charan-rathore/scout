@@ -1392,12 +1392,11 @@
   box-shadow: 0 0 0 2px var(--haldi);
 }
 /* The voice button is Scout itself, with no tile behind it. Waiting, it sits with its legs tucked and keeps watch;
-   listening, it stands, a soft green glow breathes with the voice, and a Wispr-style pill of green bars under it
-   moves with the owner's voice in real time (--b0..--b8 and --level from useMicLevel). */
+   listening, it stands and the owner's voice flows around it as a ring of strokes (VoiceHalo, a canvas). */
 .voice-orb {
   position: relative;
-  width: 184px;
-  height: 184px;
+  width: 208px;
+  height: 208px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1407,89 +1406,18 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.voice-orb .bird { position: relative; display: block; overflow: visible; }
+.voice-orb > * { grid-area: 1 / 1; }
+.voice-orb .bird { position: relative; display: block; overflow: visible; transition: transform var(--fast) var(--out); }
 .voice-orb:hover:not([disabled]) .bird { transform: translateY(-2px); }
-.voice-orb .bird { transition: transform var(--fast) var(--out); }
 .voice-orb[disabled] { opacity: 0.45; cursor: not-allowed; }
 .voice-orb:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
-.voice-glow {
-  position: absolute;
-  inset: 8%;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--forest-2) 26%, transparent) 0%, color-mix(in srgb, var(--forest-2) 10%, transparent) 45%, transparent 70%);
-  opacity: 0;
-  transform: scale(calc(0.85 + var(--level, 0) * 0.45));
-  transition: opacity var(--base) var(--out);
-  pointer-events: none;
-}
-.voice-orb.is-live .voice-glow { opacity: 1; }
-.voice-wave {
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: var(--r-chip);
-  background: var(--ink);
-  translate: -50% 6px;
-  opacity: 0;
-  transition: opacity var(--base) var(--out), translate var(--base) var(--out);
-  pointer-events: none;
-}
-.voice-orb.is-live .voice-wave { opacity: 1; translate: -50% 0; }
-.voice-wave i {
-  width: 3px;
-  height: 18px;
-  border-radius: var(--r-tiny);
-  background: var(--forest-2);
-  transform-origin: center;
-  transition: transform 70ms linear;
-}
+.voice-halo { pointer-events: none; opacity: 0; transition: opacity var(--base) var(--out); }
+.voice-orb.is-live .voice-halo { opacity: 1; }
 /* Waiting: the legs tuck in and the body settles over them. Standing up is a little spring. */
 .bird .bird-pose { transition: transform 380ms cubic-bezier(0.34, 1.5, 0.64, 1); }
 .bird.is-sitting .bird-pose { transform: translateY(3.8px); }
 .bird .bird-legs { transform-box: fill-box; transform-origin: 50% 0; transition: transform 220ms var(--out), opacity 180ms var(--out); }
 .bird.is-sitting .bird-legs { transform: scaleY(0.15); opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .voice-glow { transform: none; }
-  .voice-wave i { transition: none; }
-}
-.voice-rings {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  display: grid;
-  pointer-events: none;
-}
-.voice-rings i {
-  grid-area: 1 / 1;
-  border-radius: inherit;
-  box-shadow: 0 0 0 1.5px var(--ink);
-  opacity: 0;
-}
-.voice-orb.is-live .voice-rings i { animation: voice-ring 1.8s var(--out) infinite; }
-.voice-rings i:nth-child(2) { animation-delay: 0.4s; }
-.voice-rings i:nth-child(3) { animation-delay: 0.8s; }
-@keyframes voice-ring {
-  from { opacity: 0.45; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.7); }
-}
-.voice-orb .meter {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 10px;
-  height: 3px;
-  border-radius: var(--r-tiny);
-  background: var(--ink);
-  opacity: 0;
-  transform-origin: left center;
-  transform: scaleX(var(--level, 0));
-}
-.voice-orb.is-live .meter { opacity: 0.55; }
 .voice-status { margin: 0; color: var(--ink-2); font-weight: 600; }
 .voice-stage .voice-note {
   max-width: min(100%, 48ch);
@@ -1624,9 +1552,7 @@
   .desk.is-fresh { padding-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .voice-orb,
-  .voice-orb.is-live .voice-rings i { animation: none; transition: none; }
-  .voice-orb.is-live .voice-rings i { opacity: 0.35; transform: none; }
+  .voice-orb .bird, .voice-halo { transition: none; }
 }
 
 /* This week's move in the workspace: the same card as the home page, full width of the column, with a quiet Close. */

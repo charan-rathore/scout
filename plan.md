@@ -585,6 +585,11 @@ Check each host's current free tier before choosing; record the choice in docs/d
 
 ## 16. Run log
 
+### 2026-12-10 · Claude · The voice flows around Scout
+
+- Replaced the bar pill under the bird with `VoiceHalo`: a canvas ring of 72 strokes around Scout. The newest loudness enters at the top and travels clockwise, fading as it goes, so a sentence circles the bird (about two seconds a lap); the ring turns slowly so silence still looks alive; reduced motion keeps it still and only breathes. Own mic stream, no React re-renders. Removed the old rings, meter and `mic-level.ts`.
+- Checked in Chrome with a fake mic and scripted recogniser at 1440 px: sitting before, standing with the ring flowing while Space is held, full sentence on release. Two tests for the energy mapping; web tests and typecheck pass.
+
 ### 2026-12-10 · Claude · Scout listens: sits and keeps watch, stands to listen, voice wave, hold Space to talk
 
 - The Research voice button is now the bird alone (no blue tile). Waiting, it sits with its legs tucked and keeps watch (slow, uneven left and right glances after 1.5 s, following the pointer when it moves). A tap chirps like the logo. Listening, it springs up onto its legs, a green glow breathes with loudness, and a Wispr-style pill of nine green bars moves with the voice in real time (`lib/mic-level.ts`: its own mic stream, 120 Hz to 4 kHz in log bands, fast attack and slow fall, CSS variables only, no re-renders).
