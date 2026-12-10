@@ -592,6 +592,10 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - **Scout from the first screen:** double-tap Space on onboarding starts "Talk to Scout"; without the recording consent it focuses the box and says why. The button no longer sits disabled.
 - **Hero:** "Is hafte dukaan mein kya chalega? / Scout batayega, aapki dukaan ke liye." The compiler now treats "kya chalega", "kya bechu" and their Devanagari forms plus a week cue as the weekly move, so the headline works when spoken.
 - `pnpm check` (927 tests), `pnpm demo:replay`, the Vercel browser smoke and taste-lint pass; screenshots at 1440 and 390 px of the hero and of onboarding after double-tapping Space.
+### 2026-12-10 · Claude · Owner brief split into workstreams; adversarial review
+
+- Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](docs/roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](docs/reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
+- Verified on `main` at `5aa1807`: `pnpm lint`, `pnpm typecheck` and `pnpm test` (926 tests) pass; Vercel build served in replay mode and screenshotted at 1440 and 390 px. The live site was not reachable from the review machine, so live-only findings come from the owner's screenshots.
 
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
 
