@@ -1157,9 +1157,6 @@ export function Workspace() {
             </section>
           )}
 
-          {/* The free shop lookup from the home page, kept on the first screen after sign-in (owner decision, 10 Dec). */}
-          {!view && !busy && !opening && <ShopLookup inApp />}
-
           {view && (
             <>
               <section className="heard" aria-label="What I understood">
@@ -1557,6 +1554,8 @@ export function Workspace() {
               </ul>
             )}
           </form>
+          {/* The free shop lookup from the home page, under the composer on the first screen after sign-in (owner decision, 10 Dec). */}
+          {!view && !busy && !opening && <ShopLookup inApp />}
         </main>
 
         <aside
