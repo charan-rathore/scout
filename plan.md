@@ -1426,6 +1426,12 @@ Check each host's current free tier before choosing; record the choice in docs/d
 - New hand-drawn technical diagram `docs/diagram/architecture.html` → `architecture.png` (rough.js, MIT, and the Virgil font, OFL, vendored under `docs/diagram/`), shown in the README under "How it fits together"; `scripts/render-diagram.py` renders both diagrams.
 - Costs in the README are provider list prices (Bolna, Sarvam, Gemini, Dec 2026, $1 = ₹92) plus Treg costs measured in Scout; labelled as such.
 
+### 2026-12-10 (evening, pass 2) · Claude (Haiku 5.5) · X research pass
+- **Changed:** `docs/research/2026-12-10-x-pass-2.md`: X live search on Wispr Flow, AI ad agents and Treg. Treg's Reviews API (9 Dec) is the main finding; a People API post is excluded from Scout.
+- **Verified:** three X searches read as text; posts quoted, not verified.
+- **Not done:** the full 30 minutes; platform terms for Treg; the post-sign-in routing (AccountGate sends signed-out or keyless visitors to the business profile, not the bird screen).
+- **Next:** wire the bird screen into the sign-in path; the logos; Treg credit on the review cards.
+
 ### 2026-11-30 · Claude (Opus 5.5) · End-of-day handoff (HANDOFF-02)
 
 - Rewrote `docs/handoff.md` for the next session: what is live (checked against production: live Treg, R2 media, Google sign-in, demo workspace, public AI gateway), what was verified today (browser Bolna interview, Gemini stills, a rendered video), what waits on the owner (Langfuse not added; phone number in git history; token rotation; bucket-scoped R2 keys), what is left in priority order (similarity and vision on captures, brand kit, Instagram, render worker, usage ledger, Langfuse, MCP, editable PPTX, design pass) and how to re-render the docs assets.
