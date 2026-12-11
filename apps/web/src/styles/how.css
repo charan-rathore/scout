@@ -131,6 +131,27 @@
     display: none;
   }
 }
+@media (max-width: 560px) {
+  /* Four chapters do not fit one row on a phone, and a strip that scrolls sideways hides half of them with no sign
+     that more exists. Two rows of two shows every chapter without a swipe. */
+  .how-toc ol {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+  .how-toc a {
+    padding: 8px 10px;
+  }
+  /* Two rows make the pinned strip taller, so an anchored chapter must land below it, not under it. The id
+     selectors match the specificity of the older landing anchors, so this wins. */
+  .landing .how-body > section,
+  .landing #under-the-hood,
+  .landing #roadmap,
+  .landing #team,
+  .landing #faq {
+    scroll-margin-top: 168px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .how-toc a,
   .how-t {
