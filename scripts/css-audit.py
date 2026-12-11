@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/css-audit.py 'apps/web/src/styles/*.css' [more globs]
 Lines that define a custom property (`--name: value;`) are the tokens themselves and are not counted.
-Budgets (see docs/design/DESIGN.md): colour literals <= 20, font sizes <= 10, radii <= 6, every loop has a reduced-motion path,
+Budgets (see DESIGN.md): colour literals <= 20, font sizes <= 10, radii <= 6, every loop has a reduced-motion path,
 and a duration over 300 ms only on a scroll-story beat, a reveal of a large element or an ambient loop.
 """
 import collections, glob, re, sys

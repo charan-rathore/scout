@@ -15,7 +15,7 @@ const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const UI_WORDS = /\b(ui|ux|design|redesign|landing|hero|page|screen|layout|css|style|styles|styling|button|card|modal|sheet|nav|navbar|animation|animate|motion|transition|hover|font|type|typography|colou?r|palette|spacing|responsive|mobile|polish|pretty|ugly|look|looks|feel|visual|component|section|copy|headline)\b/i;
 
 function designRules() {
-  const p = join(root, "docs/design/DESIGN.md");
+  const p = join(root, "DESIGN.md");
   if (!existsSync(p)) return null;
   const md = readFileSync(p, "utf8");
   // the story (Overview) and the Do's and Don'ts are what an agent most often forgets
@@ -36,10 +36,10 @@ function onPrompt(payload) {
   if (!r) return OK();
   const ctx = [
     "Design guidance is on for this request (taste hook).",
-    "Read docs/design/DESIGN.md before changing UI, and keep the page's one story. Key rules:",
+    "Read DESIGN.md before changing UI, and keep the page's one story. Key rules:",
     r.overview && `Story:\n${r.overview}`,
     r.dos && `Do's and Don'ts:\n${r.dos}`,
-    "Precedence when rules clash: 1 accessibility and honesty, 2 the user's stated taste in docs/design/DESIGN.md, 3 the page's story and its one action, 4 performance and layout stability, 5 motion and polish.",
+    "Precedence when rules clash: 1 accessibility and honesty, 2 the user's stated taste in DESIGN.md, 3 the page's story and its one action, 4 performance and layout stability, 5 motion and polish.",
     "Ask: is this a 10 for someone, or a safe 7 for everyone? Cut one thing before adding one.",
     "Check with screenshots at 1440 and 390 px and scripts/taste-lint.mjs before calling it done; a fresh-context review gets the last word on big changes.",
   ].filter(Boolean).join("\n\n");

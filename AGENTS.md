@@ -1,6 +1,6 @@
 # Scout
 
-Read [docs/direction.md](docs/direction.md) first and update it after any discussion or research. Claim a ready item in the [backlog](docs/plan.md#8-backlog), coordinate with other owners, and record verification in the [run log](docs/plan.md#16-run-log). Land contract changes in their own PR.
+Read [docs/direction.md](docs/direction.md) first and update it after any discussion or research. Claim a ready item in the [backlog](plan.md#8-backlog), coordinate with other owners, and record verification in the [run log](plan.md#16-run-log). Land contract changes in their own PR.
 
 Before writing or changing anything that generates a storyboard, reel script, hook, voice-over or shot image/video prompt, read the [storyboard skill](.claude/skills/scout-storyboards/SKILL.md). Its rules live in `packages/creative/src/craft.ts`, which every generation reads, and its Indian-casting rules (natural range of Indian skin tones, never lightened) apply to every picture.
 

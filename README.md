@@ -93,7 +93,7 @@ Other tools keep the books or explain a document. Scout is the one that brings c
 
 **Live today** at [scout-cloud.vercel.app](https://scout-cloud.vercel.app): Google sign-in, the shop profile from a link, the three-minute Bolna interview in the browser, spoken research with sourced evidence and revisions, the storyboard with Gemini stills, and a rendered 9:16 reel with a Sarvam Bulbul voice-over. On 30 November 2026 it made a 31-second reel for Ajanta Sweets end to end.
 
-**Building now:** Scout starting the call and every later step from your voice alone, trend-led formats like the Diwali box rating, sending the reel to WhatsApp, posting to Instagram, and reading the replies back. See [plan.md](docs/plan.md).
+**Building now:** Scout starting the call and every later step from your voice alone, trend-led formats like the Diwali box rating, sending the reel to WhatsApp, posting to Instagram, and reading the replies back. See [plan.md](plan.md).
 
 ## Run it yourself
 
@@ -174,7 +174,7 @@ Everything else that used to sit loose at the top has a home: the plan and the d
 | `Scout-Pitch-Deck.pdf` | the hackathon submission links to this exact path, so it stays until judging ends |
 | `.env.example`, `.gitignore`, `.dockerignore`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `.nvmrc`, `.gitattributes`, `.taste.json`, `.vscode/` | each tool looks for its own config at the root |
 
-Community files are in [`.github/`](.github): [CONTRIBUTING.md](.github/CONTRIBUTING.md) (the PR rules the hygiene check enforces), [SECURITY.md](.github/SECURITY.md) and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md). The living plan is [docs/plan.md](docs/plan.md), the design rules are [docs/design/DESIGN.md](docs/design/DESIGN.md), and the change log is [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Community files are in [`.github/`](.github): [CONTRIBUTING.md](.github/CONTRIBUTING.md) (the PR rules the hygiene check enforces), [SECURITY.md](.github/SECURITY.md) and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md). The living plan is [plan.md](plan.md), the design rules are [DESIGN.md](DESIGN.md), and the change log is [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Team
 

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 /**
  * This repository is public. Prose files (plan, docs, README, env examples) must not carry a real person's phone number: the owner's number
- * was once committed to docs/plan.md to explain who a call is *to*, which needs no number at all (AGENTS.md: never commit private data).
+ * was once committed to plan.md to explain who a call is *to*, which needs no number at all (AGENTS.md: never commit private data).
  * Placeholders that are obviously not real are allowed.
  */
 // Separators (space or hyphen) are allowed between any digits of the number, not only after the country code: "+91 98123 45678", "98123-45678".
@@ -18,7 +18,7 @@ const tracked = execFileSync("git", ["ls-files", "-z", "--", "*.md", ".env.examp
 describe("no personal phone numbers in tracked prose", () => {
   it("scans the markdown files and .env.example", () => {
     expect(tracked.length).toBeGreaterThan(5);
-    expect(tracked).toContain("docs/plan.md");
+    expect(tracked).toContain("plan.md");
   });
 
   it("finds none that look real", () => {
