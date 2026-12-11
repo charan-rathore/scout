@@ -227,8 +227,10 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   if (!synthesisSupported() || !text.trim()) return finish(false);
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
-  const pick = deviceVoiceFor(voices, text, lang);
-  if (!pick) return finish(false); // no voice that can say it properly: silence beats gibberish
+  // An empty list means the browser hasn't loaded its voices yet: speak with the language tag and let it choose.
+  // Once voices are known and none can say this properly, stay quiet: silence beats gibberish.
+  const pick = voices.length ? deviceVoiceFor(voices, text, lang) : { index: -1, lang };
+  if (!pick) return finish(false);
   const chunks = speechChunks(text);
   let i = 0;
   let completed = false;
@@ -237,7 +239,7 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
     if (i >= chunks.length) { completed = true; return finish(true); }
     const u = new SpeechSynthesisUtterance(chunks[i++]!);
     u.lang = pick.lang;
-    u.voice = voices[pick.index] ?? null;
+    if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
     u.rate = 0.96;
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
