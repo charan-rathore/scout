@@ -151,6 +151,9 @@ importers:
       simple-icons:
         specifier: ^16.40.0
         version: 16.40.0
+      vosk-browser:
+        specifier: 0.0.8
+        version: 0.0.8
     devDependencies:
       '@types/react':
         specifier: ^19.1.0
@@ -1482,6 +1485,11 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
+  uuid@9.0.0:
+    resolution: {integrity: sha512-MXcSTerfPa4uqyzStbRoTgt5XIe3x5+42+q1sDuy3R5MDk66URdLMOZe5aPX/SQd+kuYAh0FdP/pO28IkQyTeg==}
+    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+    hasBin: true
+
   vite-node@3.2.4:
     resolution: {integrity: sha512-EbKSKh+bh1E1IFxeO0pg1n4dvoOTt0UDiXMd/qn++r98+jPO1xtJilvXldeuQ8giIB5IkpjCgMleHMNEsGH6pg==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
@@ -1554,6 +1562,9 @@ packages:
         optional: true
       jsdom:
         optional: true
+
+  vosk-browser@0.0.8:
+    resolution: {integrity: sha512-df9MuChirUGKxP/+4k8tBV6hJOic8IRdJXv64+ET0Ue5CddOzLZINiHOWCka765gBzHJWNtQKgaYakS0FXZIJA==}
 
   webidl-conversions@7.0.0:
     resolution: {integrity: sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==}
@@ -2848,6 +2859,8 @@ snapshots:
 
   uuid@14.0.3: {}
 
+  uuid@9.0.0: {}
+
   vite-node@3.2.4(@types/node@22.20.7)(tsx@4.23.15):
     dependencies:
       cac: 6.7.14
@@ -2922,6 +2935,10 @@ snapshots:
       - terser
       - tsx
       - yaml
+
+  vosk-browser@0.0.8:
+    dependencies:
+      uuid: 9.0.0
 
   webidl-conversions@7.0.0: {}
 

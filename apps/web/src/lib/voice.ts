@@ -7,6 +7,7 @@
  * recognition. Scout stores no audio, only the transcript the user sends.
  */
 import { openLiveListen, type LiveListen } from "./live-listen";
+import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
 import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
@@ -60,6 +61,11 @@ export function markRecogniserBroken() {
 /** Errors that mean the recogniser itself can't work here (not that the owner was quiet or said no). */
 export const brokenRecogniserError = (code: string) => code === "network" || code === "service-not-allowed" || code === "language-not-supported";
 export const recognitionSupported = () => ctor() !== null && !recogniserBroken;
+
+/** The server answered that it can't transcribe (no key, over budget). Remembered for the visit so no screen asks again. */
+let serverSttDown = false;
+export const markServerSttDown = () => { serverSttDown = true; };
+export const serverSttAvailable = () => !serverSttDown;
 export const synthesisSupported = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 let speechGeneration = 0;
@@ -390,50 +396,56 @@ export const NO_EAR_MESSAGE =
  * goes to /v1/ai/transcribe (Sarvam Saaras, good at Hinglish) and the turn carries on without the owner noticing.
  */
 export function useVoiceInput(opts: VoiceOpts): VoiceInput {
-  const [mode, setMode] = useState<"browser" | "recorder">(() => (recognitionSupported() || !recorderSupported() ? "browser" : "recorder"));
+  type Ear = "browser" | "recorder" | "vosk";
+  const bestEar = (): Ear =>
+    recognitionSupported() ? "browser"
+      : recorderSupported() && serverSttAvailable() ? "recorder"
+      : voskPossible() ? "vosk"
+      : "browser";
+  const [mode, setMode] = useState<Ear>(bestEar);
   const [noEar, setNoEar] = useState<string | null>(null);
   const handlers = useRef(opts);
   handlers.current = opts;
   const lastStart = useRef<{ hold?: boolean } | undefined>(undefined);
   const retry = useRef(false);
-  const browser = useBrowserVoiceInput({
-    ...opts,
-    onBroken: () => {
-      if (recorderSupported()) {
-        retry.current = true;
-        setMode("recorder");
-      } else {
-        setNoEar(NO_EAR_MESSAGE);
-        handlers.current.onTurnEnd?.("error");
-      }
-    },
-  });
+  // Move to the next ear that can work and take the same turn there at once; with none left, say so plainly.
+  const fallBack = () => {
+    const next = bestEar();
+    if (next !== mode && (next !== "browser" || recognitionSupported())) {
+      retry.current = true;
+      setMode(next);
+    } else {
+      setNoEar(NO_EAR_MESSAGE);
+      handlers.current.onTurnEnd?.("error");
+    }
+  };
+  const browser = useBrowserVoiceInput({ ...opts, onBroken: fallBack });
   const recorder = useRecorderInput({
     lang: opts.lang,
     onFinal: (t) => handlers.current.onFinal(t, true),
     onInterim: (t) => handlers.current.onInterim(t),
     onTurnEnd: (o) => handlers.current.onTurnEnd?.(o),
     onSilent: () => handlers.current.onSilent?.() ?? false,
-    onUnavailable: () => {
-      if (recognitionSupported()) setMode("browser");
-      else setNoEar(NO_EAR_MESSAGE);
-      handlers.current.onTurnEnd?.("error");
-    },
+    onUnavailable: fallBack,
   });
-  // The recogniser failed mid-turn: the recorder takes the same turn at once, so the owner just keeps talking.
+  const vosk = useVoskInput({
+    lang: opts.lang,
+    onInterim: (t) => handlers.current.onInterim(t),
+    onFinal: (t, f) => handlers.current.onFinal(t, f),
+    onTurnEnd: (o) => handlers.current.onTurnEnd?.(o),
+  });
   useEffect(() => {
-    if (mode === "recorder" && retry.current) {
-      retry.current = false;
-      recorder.start(lastStart.current);
-    }
+    if (!retry.current) return;
+    retry.current = false;
+    (mode === "browser" ? browser : mode === "recorder" ? recorder : vosk).start(lastStart.current);
     // only when the ear changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
-  const ear = mode === "browser" ? browser : recorder;
+  const ear = mode === "browser" ? browser : mode === "recorder" ? recorder : vosk;
   return {
-    supported: browser.supported || recorder.supported,
+    supported: browser.supported || recorder.supported || vosk.supported,
     listening: ear.listening || (mode === "recorder" && recorder.transcribing),
-    pending: ear.pending,
+    pending: ear.pending || (mode === "vosk" && vosk.loading),
     error: noEar ?? ear.error,
     start: (o) => {
       lastStart.current = o;
@@ -441,7 +453,7 @@ export function useVoiceInput(opts: VoiceOpts): VoiceInput {
       return ear.start(o);
     },
     stop: () => ear.stop(),
-    cancel: () => { browser.cancel(); recorder.cancel(); },
+    cancel: () => { browser.cancel(); recorder.cancel(); vosk.cancel(); },
   };
 }
 
@@ -730,7 +742,10 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
         if (stale()) return;
         const err = e as ScoutApiError;
         // no key, gateway down, or budget used up: the caller switches to browser speech
-        if (err.status === 503 || err.status === 429 || err.status === 0) handlers.current.onUnavailable(err.message);
+        if (err.status === 503 || err.status === 429 || err.status === 0) {
+          if (err.status !== 0) markServerSttDown();
+          handlers.current.onUnavailable(err.message);
+        }
         else setError(err.message);
       } finally {
         transcription.current = null;

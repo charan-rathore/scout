@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
+import { voskPossible } from "../lib/vosk-ear";
 import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
 import type { TurnOutcome } from "../lib/voice-session";
 import { fixScoutWords } from "../lib/turn-taking";
@@ -81,9 +82,12 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   const browserEar = useVoiceInput(ears);
   // A shop name for a Maps search: ask Sarvam for Roman letters ("Asha Tiffins"), not "आशा टिफिन्स".
   const recorderEar = useRecorderInput({ ...ears, script: "roman", onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
-    // The server has no speech key. Use the browser's recogniser only if it really works here (not Brave).
-    if (recognitionSupported()) setUseRec(false);
-    else { setPhase("idle"); setLine(NO_EAR_MESSAGE); input.current?.focus(); }
+    // The server has no speech key. The shared ear picks the next one that works here: the browser's recogniser, or
+    // Scout's offline ears (Vosk) in Brave and Firefox. With none, it says so.
+    setUseRec(false);
+    setPhase("idle");
+    setLine(recognitionSupported() || voskPossible() ? "Ek baar phir Scout pe tap karke boliye." : NO_EAR_MESSAGE);
+    if (!recognitionSupported() && !voskPossible()) input.current?.focus();
   } });
   const voice = useRec ? recorderEar : browserEar;
   // the browser's recogniser failed (no network to its servers, blocked, busy): switch ears and listen again once
