@@ -1,4 +1,5 @@
 import type {
+  ShopsHere,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
   ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
@@ -252,6 +253,8 @@ export interface BusinessPhotoState {
 }
 
 export const api = {
+  /** The shops standing at the phone's GPS point, nearest first (Google Maps and OpenStreetMap). */
+  shopsHere: (lat: number, lng: number, accuracyM?: number, signal?: AbortSignal) => call<ShopsHere>("POST", "/v1/shops-here", { lat, lng, ...(accuracyM ? { accuracyM: Math.round(accuracyM) } : {}) }, signal),
   generatedReels: (before?: string, signal?: AbortSignal) =>
     call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
   renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),

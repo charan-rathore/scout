@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
-import { play, roll } from "../lib/sound";
+import { inView, play, roll } from "../lib/sound";
 import { createLineSkater, type Gesture } from "./skater-line";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
 import { createCreature, type Creature } from "./creature";
@@ -245,15 +245,16 @@ export function CameraStory() {
           bubble.current.style.transform = `translate(${thought.x.toFixed(1)}px, ${thought.y.toFixed(1)}px)`;
           bubble.current.dataset.face = facing > 0 ? "r" : "l";
         }
-        roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
+        // the wheels only roll while the story fills the screen; past it, or in another tab, they are silent
+        roll(reduced || !inView(sec) ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
         if (lastCh >= 0 && ch !== lastCh && !reduced) {
           const act = ACT[ch]!;
           skate.ollie(act.trick);
-          play("pop");
-          play("whoosh", 0.5);
-          setTimeout(() => play("land"), 640);
+          play("pop", 1, sec);
+          play("whoosh", 0.5, sec);
+          setTimeout(() => play("land", 1, sec), 640);
           // after the landing: headphones down to the neck, then the gesture and the line
           clearTimeout(beat1);
           clearTimeout(beat2);
@@ -279,6 +280,7 @@ export function CameraStory() {
     const io = new IntersectionObserver(([e]) => {
       const was = onScreen;
       onScreen = !!e?.isIntersecting;
+      if (!onScreen) roll(0);
       if (onScreen && !was && !raf) {
         last = performance.now();
         raf = requestAnimationFrame(frame);

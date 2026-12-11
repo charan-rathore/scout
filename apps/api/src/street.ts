@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
+import { LinkError, ToolError, buildStreetReport, shopsHere, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -90,6 +90,29 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       return o.fail(502, "provider_unavailable", "Could not find that shop right now. Try again in a moment.");
     } finally {
       if (lookupPending.get(key) === pending) lookupPending.delete(key);
+    }
+  });
+
+  /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
+  const hereCache = new Map<string, { at: number; value: ShopsHere }>();
+  app.post("/v1/shops-here", async (req, reply) => {
+    const { lat, lng } = ShopsHereInput.parse(req.body);
+    const tools = o.tools;
+    if (!tools) return o.fail(503, "provider_unavailable", "Finding shops by location needs live research or the replay sample.");
+    // about 11 m cells: two taps from the same counter share one answer and one paid call
+    const key = `${tools.mode}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const hit = hereCache.get(key);
+    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.value);
+    await o.enterRun(req);
+    try {
+      const value = ShopsHere.parse(await shopsHere({ lat, lng, tools, open: tools.mode === "live", fetchImpl: o.fetchImpl }));
+      if (hereCache.size >= 500) hereCache.delete(hereCache.keys().next().value!);
+      hereCache.set(key, { at: now(), value });
+      return reply.send(value);
+    } catch (e) {
+      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+      app.log.error(e);
+      return o.fail(502, "provider_unavailable", "Could not read the shops here right now. Type the shop's name instead.");
     }
   });
 

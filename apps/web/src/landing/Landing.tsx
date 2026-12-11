@@ -6,7 +6,6 @@ import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
-import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
@@ -14,8 +13,7 @@ import "../styles/landing-hero.css";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
-import { Faq } from "./Faq";
-import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
+import { GitHubMark, MadeFor, Sayings, WhoFor } from "./Sections";
 import { Stack } from "./Stack";
 import { businessCallsShown } from "../lib/features";
 
@@ -26,10 +24,8 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 const SECTIONS: Array<[string, string]> = [
   ["story", "How it works"],
-  ["under-the-hood", "Under the hood"],
   ["impact", "Who it's for"],
-  ["roadmap", "Roadmap"],
-  ["team", "Team"],
+  ["/how", "Inside Scout"],
 ];
 
 /** Which section is under the middle of the screen, for the segmented control. */
@@ -40,6 +36,7 @@ function useActiveSection() {
       const mid = innerHeight * 0.45;
       let cur = "";
       for (const [id] of SECTIONS) {
+        if (id.startsWith("/")) continue;
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top < mid) cur = id;
       }
@@ -183,10 +180,12 @@ export function Landing() {
         {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
-        <Roadmap />
-        <Team />
-        <Architecture />
-        <Faq />
+        <a className="inside-link" href="/how">
+          <span>Under the hood, roadmap, team and questions</span>
+          <b>
+            Inside Scout <span aria-hidden="true">→</span>
+          </b>
+        </a>
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">
@@ -219,13 +218,13 @@ export function Landing() {
             <a href="#story">How it works</a>
             {businessCallsShown && <a href="#business-calls">Business calls</a>}
             <a href="#impact">Who it's for</a>
-            <a href="#under-the-hood">Under the hood</a>
-            <a href="#roadmap">Roadmap</a>
+            <a href="/how#under-the-hood">Under the hood</a>
+            <a href="/how#roadmap">Roadmap</a>
           </nav>
           <nav className="foot-col" aria-labelledby="foot-company">
             <h2 id="foot-company">Company</h2>
-            <a href="#team">Team</a>
-            <a href="#faq">Questions</a>
+            <a href="/how#team">Team</a>
+            <a href="/how#faq">Questions</a>
             <a href="https://github.com/charan-rathore/scout">
               <GitHubMark /> Source
             </a>

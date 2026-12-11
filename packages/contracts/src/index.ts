@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.18.0";
+export const CONTRACTS_VERSION = "0.19.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -478,6 +478,35 @@ export const StreetReportInput = z.object({
   query: z.string().trim().min(3).max(500),
 });
 export type StreetReportInput = z.infer<typeof StreetReportInput>;
+
+/** "Use my location": the phone's GPS point, to list the shops standing at it. Nothing is stored. */
+export const ShopsHereInput = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** The phone's own accuracy estimate in metres, shown so the owner knows how sure the dot is. */
+  accuracyM: z.number().min(0).max(100_000).optional(),
+});
+export type ShopsHereInput = z.infer<typeof ShopsHereInput>;
+export const HereShop = z.object({
+  title: z.string().min(1).max(200),
+  category: z.string().max(120).optional(),
+  address: z.string().max(300).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  lat: z.number(),
+  lng: z.number(),
+  distanceM: z.number().int().min(0),
+  source: z.enum(["Google Maps", "OpenStreetMap"]),
+  mapsUrl: z.string().url().optional(),
+});
+export type HereShop = z.infer<typeof HereShop>;
+export const ShopsHere = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  area: z.string().max(200).optional(),
+  shops: z.array(HereShop).max(12),
+  sources: z.array(z.string()).max(6),
+});
+export type ShopsHere = z.infer<typeof ShopsHere>;
 
 export const StreetPlace = z.object({
   title: z.string(),

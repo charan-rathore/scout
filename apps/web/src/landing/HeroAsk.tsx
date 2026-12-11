@@ -5,6 +5,7 @@ import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
 import { MapsGuide } from "./MapsGuide";
+import { HerePicker } from "./HerePicker";
 import { langOfSpeech, setShowLang } from "./street-viz";
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
@@ -21,6 +22,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   const [lang, setLang] = useState<HeroLang>("hinglish");
   const [phase, setPhase] = useState<Phase>("idle");
   const [help, setHelp] = useState(false);
+  const [here, setHere] = useState(false);
   const [line, setLine] = useState("");
   const [focused, setFocused] = useState(false);
   const [pasteNote, setPasteNote] = useState("");
@@ -181,13 +183,29 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
             <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} className={lang === l.id ? "is-on" : ""} onClick={() => setLang(l.id)}>{l.label}</button>
           ))}
         </div>
-        <button type="button" className="ha-help-link" onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+        <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
+          {show === "hi" ? "दुकान पे हैं? लोकेशन से ढूँढिए" : "At the shop? Use my location"}
+        </button>
+        <button type="button" className="ha-help-link" onClick={() => { setHere(false); setHelp((h) => !h); }} aria-expanded={help}>
           Maps link kaise milega?
         </button>
       </div>
 
       {(line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}
 
+      {here && (
+        <HerePicker
+          lang={show}
+          onClose={() => setHere(false)}
+          onPick={(q, title) => { setHere(false); setText(title); onAsk(q); }}
+          onTypeName={(area) => {
+            setHere(false);
+            setText(area ? `, ${area}` : "");
+            requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(0, 0); });
+          }}
+        />
+      )}
       {help && <MapsGuide lang={show} onClose={() => { setHelp(false); input.current?.focus(); }} />}
     </div>
   );
