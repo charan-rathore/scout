@@ -42,30 +42,27 @@ export function Receipts() {
           <li className="ctl ctl-budget">
             <div className="ctl-viz" aria-hidden="true">
               <div className="meter"><i className="meter-fill" /><i className="meter-cap" /></div>
-              <p className="meter-k num"><span>6 of 8 searches</span><span>stopped at your cap</span></p>
+              <span className="viz-k num">6 of 8 searches</span>
             </div>
             <h3>You set the budget</h3>
             <p>A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish.</p>
           </li>
           <li className="ctl ctl-diff">
             <div className="ctl-viz" aria-hidden="true">
-              <span className="chip k-kept">kept 4</span><span className="chip k-new">+1 added</span><span className="chip k-ref">refreshed 2</span>
-              <span className="chip k-off"><s>₹1,890</s> over ₹1,500</span>
+              <span className="chip k-kept">kept 4</span><span className="chip k-new">+1</span><span className="chip k-off"><s>₹1,890</s></span>
             </div>
             <h3>You see what changed</h3>
             <p>Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”</p>
           </li>
           <li className="ctl ctl-send">
             <div className="ctl-viz" aria-hidden="true">
-              <span className="sw"><i /></span><span className="sw-k">Nothing sent yet</span>
-              <span className="sw-btn">Make the brief</span>
+              <span className="sw"><i /></span><span className="viz-k">Nothing sent yet</span>
             </div>
             <h3>You choose what leaves</h3>
             <p>Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own.</p>
           </li>
           <li className="ctl ctl-check">
             <div className="ctl-viz" aria-hidden="true">
-              <span className="ctl-price">Brand origin: <b>?</b></span>
               <span className="stamp">needs a check</span>
             </div>
             <h3>Unknown stays unknown</h3>
