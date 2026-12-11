@@ -27,21 +27,21 @@ export const TRY_SHOPS = [
 ] as const;
 
 export const GREETING: Record<HeroLang, string> = {
-  hinglish: "Namaste ji! Main Scout. Dukaan ka naam aur area boliye, baaki main dekh leta hoon.",
-  hindi: "नमस्ते जी! मैं Scout। दुकान का नाम और इलाका बोलिए, बाकी मैं देख लेता हूँ।",
-  english: "Namaste! I'm Scout. Tell me your shop's name and area, and I'll take it from there.",
+  hinglish: "Namaste, main Scout hoon. Aapki dukaan ka naam aur area kya hai?",
+  hindi: "नमस्ते, मैं Scout हूँ। आपकी दुकान का नाम और इलाका क्या है?",
+  english: "Hi, I'm Scout. What's your shop called, and where is it?",
 };
 
 export const SEARCHING_SAID: Record<HeroLang, (shop: string) => string> = {
-  hinglish: (s) => `Haan ji, ${s}. Ek second, aas-paas dekh raha hoon.`,
-  hindi: (s) => `हाँ जी, ${s}। एक सेकंड, आसपास देख रहा हूँ।`,
-  english: (s) => `Got it, ${s}. One second, I'm looking around.`,
+  hinglish: (s) => `Achha, ${s}. Aas-paas ki dukaanein aur reviews dekh raha hoon.`,
+  hindi: (s) => `अच्छा, ${s}। आसपास की दुकानें और रिव्यू देख रहा हूँ।`,
+  english: (s) => `Got it, ${s}. I'm checking nearby shops and reviews.`,
 };
 
 export const TOO_SHORT_SAID: Record<HeroLang, string> = {
-  hinglish: "Naam ke saath area bhi boliye. Jaise, Ajanta Sweets, Civil Lines.",
-  hindi: "नाम के साथ इलाका भी बोलिए। जैसे, अजंता स्वीट्स, सिविल लाइन्स।",
-  english: "Add the area too. Like, Ajanta Sweets, Civil Lines.",
+  hinglish: "Dukaan ka naam aur area dono boliye, jaise Ajanta Sweets, Civil Lines, Bareilly.",
+  hindi: "दुकान का नाम और इलाका दोनों बोलिए, जैसे अजंता स्वीट्स, सिविल लाइन्स, बरेली।",
+  english: "Say the shop's name and the area, like Ajanta Sweets, Civil Lines, Bareilly.",
 };
 
 export type Heard =
@@ -74,14 +74,14 @@ export const isMapsLink = (s: string) => /^(https?:\/\/)?(maps\.app\.goo\.gl|goo
  * customers' words are in. Only after a spoken question (someone who typed is reading, not listening).
  */
 export const FOUND_SAID: Record<HeroLang, (shop: string, where?: string) => string> = {
-  hinglish: (s, w) => `Mil gayi! ${s}${w ? `, ${w}` : ""}. Ab padosiyon ko dekhta hoon.`,
-  hindi: (s, w) => `मिल गई! ${s}${w ? `, ${w}` : ""}। अब पड़ोसियों को देखता हूँ।`,
-  english: (s, w) => `Found you: ${s}${w ? `, ${w}` : ""}. Now checking the neighbours.`,
+  hinglish: (s, w) => `Mil gayi${w ? `, ${w} wali` : ""} ${s}. Ab aas-paas dekh raha hoon.`,
+  hindi: (s, w) => `मिल गई${w ? `, ${w} वाली` : ""} ${s}। अब आसपास देख रहा हूँ।`,
+  english: (s, w) => `Found it: ${s}${w ? ` on ${w}` : ""}. Now looking around it.`,
 };
 export const HEARD_CUSTOMERS_SAID: Record<HeroLang, (phrase: string) => string> = {
-  hinglish: (p) => `Arre, customers baar baar "${p}" bolte hain. Yeh kaam ki baat hai.`,
-  hindi: (p) => `अरे, ग्राहक बार बार "${p}" बोलते हैं। यह काम की बात है।`,
-  english: (p) => `Customers keep saying "${p}". That's worth knowing.`,
+  hinglish: (p) => `Reviews mein "${p}" ka zikr mila.`,
+  hindi: (p) => `रिव्यू में "${p}" का ज़िक्र मिला।`,
+  english: (p) => `Some of the reviews mention "${p}".`,
 };
 /** The first part of an address, "Kali Bari Road" from "Kali Bari Road, Shyam Ganj, Bareilly 243005". */
 export const streetOf = (address?: string) => address?.split(",")[0]?.trim().replace(/^\d+[,\s]*/, "") || undefined;
