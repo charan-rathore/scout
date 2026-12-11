@@ -324,6 +324,8 @@
   transition: background-color var(--fast) var(--out);
 }
 .foot-more > summary::-webkit-details-marker { display: none; }
+/* Desktop keeps the two columns open, which is what he asked for; the disclosure earns its place on a phone only. */
+@media (min-width: 761px) { .foot-more > summary { display: none; } }
 .foot-more > summary:hover { background: var(--paper-2); color: var(--ink); }
 .foot-more > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .foot-chev { transition: transform var(--base) var(--out); }

@@ -69,6 +69,8 @@ export function Landing() {
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
+  // The footer columns stay open on a desktop, the way he decided; the disclosure is for a phone, where it saves a scroll.
+  const [footOpen, setFootOpen] = useState(false);
   useEffect(() => {
     const mq = matchMedia("(max-width: 760px)");
     const on = () => setNarrow(mq.matches);
@@ -188,7 +190,7 @@ export function Landing() {
             </a>
             <p>Turn what you notice into what you know.</p>
           </div>
-          <details className="foot-more">
+          <details className="foot-more" open={!narrow || footOpen} onToggle={(e) => { if (narrow) setFootOpen(e.currentTarget.open); }}>
             <summary>
               Product and resources <span aria-hidden="true" className="foot-chev">⌄</span>
             </summary>
