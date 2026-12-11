@@ -18,6 +18,7 @@ import { MapsGuide } from "./MapsGuide";
 import { showLang } from "./street-viz";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
+import { retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
@@ -115,11 +116,11 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         result.current?.scrollIntoView({ block: "start" });
       });
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
+      if (ctl.signal.aborted || (e as Error).name === "AbortError") return;
       // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
       const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
-      const last = offline ? loadLast() : null;
-      if (offline) window.addEventListener("online", () => void ask(query), { once: true });
+      const last = offline ? savedMoveFor(loadLast(), query) : null;
+      if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query));
       if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
       setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
     }
