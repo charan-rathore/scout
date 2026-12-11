@@ -5,6 +5,7 @@ import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
 import { Journey, journeyAt } from "./Journey";
+import { CallMe } from "./CallMe";
 import { speakSmart, whenSpeechIdle } from "../lib/voice";
 import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
@@ -59,6 +60,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     return () => clearTimeout(t);
   }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
+  const [callOn, setCallOn] = useState(false);
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
   useEffect(() => {
     const ctl = new AbortController();
-    api.health(ctl.signal).then((h) => setReplay(h.mode === "replay")).catch(() => undefined);
+    api.health(ctl.signal).then((h) => { setReplay(h.mode === "replay"); setCallOn(h.moveCall === "on"); }).catch(() => undefined);
     return () => ctl.abort();
   }, []);
 
@@ -265,6 +267,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       {done && (
         <div className="move-answer-root">
           <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          {callOn && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>
