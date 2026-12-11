@@ -275,3 +275,13 @@ describe("the open-web step (Firecrawl)", () => {
     expect(StreetReport.parse(r).web?.source).toBe("Firecrawl");
   });
 });
+
+import { mergeWeb as mw } from "../src/street.js";
+describe("web mentions", () => {
+  it("keeps one entry per site and the count from any duplicate", () => {
+    const m = (url: string, stat?: string) => ({ title: "t", url, site: new URL(url).hostname, kind: "listing" as const, ...(stat ? { stat } : {}) });
+    const w = mw({ mentions: [m("https://swiggy.com/a"), m("https://swiggy.com/b", "4.3 (1.2k ratings)"), m("https://justdial.com/x")], onListings: [], onSocial: [] } as never, undefined);
+    expect(w!.mentions.map((x) => x.site)).toEqual(["swiggy.com", "justdial.com"]);
+    expect(w!.mentions[0]!.stat).toBe("4.3 (1.2k ratings)");
+  });
+});
