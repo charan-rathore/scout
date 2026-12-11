@@ -35,9 +35,15 @@ with sync_playwright() as playwright:
         expect(caption).to_have_css("color", "rgb(255, 246, 234)")
         page.screenshot(path=screenshots / f"reel-{width}.png")
 
-        page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
+        footer = page.get_by_role("contentinfo")
+        footer_menu = footer.locator("details > summary")
+        if footer_menu.count():
+            footer_menu.click()
+        footer.get_by_role("link", name="Under the hood", exact=True).click()
+        expect(page).to_have_url(f"{base_url.rstrip('/')}/how#under-the-hood")
+        expect(page.get_by_role("heading", level=1)).to_have_text("How a sentence becomes a weekly move.")
+        expect(page.get_by_role("navigation", name="Chapters")).to_be_visible()
         expect(page.locator("#under-the-hood")).to_be_visible()
-        assert page.url.split("#")[0].rstrip("/") == base_url.rstrip("/")
         page.screenshot(path=screenshots / f"how-{width}.png")
 
         response = page.goto(f"{base_url}/app")
