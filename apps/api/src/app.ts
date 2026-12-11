@@ -18,6 +18,7 @@ import {
   type ResearchOp,
   type Said,
   type Revision,
+  ShopFactInput, ShopMemory,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
 import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
@@ -25,6 +26,7 @@ import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, typ
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
+import { factsFromSaid } from "./shop-memory.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
@@ -96,6 +98,8 @@ export interface AppDeps {
   firecrawlKey?: string;
   /** Tavily key for real shop photos and products in the street report. */
   tavilyKey?: string;
+  /** Shop memory for signed-in workspaces (MongoDB Atlas or in-process). */
+  memory?: () => Promise<import("./shop-memory.js").MemoryStore>;
   /** Test seam for the Agnost export; production passes nothing and the environment decides. */
   agnost?: import("./agnost.js").AgnostOptions;
   rewind: Rewind;
@@ -402,6 +406,28 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   /* ------------------------------------------------------------ routes */
+
+  // Shop memory: private to the workspace (the onRequest hook has already checked the signed-in owner's access)
+  const mem = async () => {
+    if (!deps.memory) throw new HttpError(503, "provider_unavailable", "Shop memory isn't switched on here.");
+    try { return await deps.memory(); } catch { throw new HttpError(503, "provider_unavailable", "Scout's memory store can't be reached right now."); }
+  };
+  app.get("/v1/memory", async (req) => { const m = await mem(); return ShopMemory.parse({ facts: await m.list(project(req)), store: m.kind }); });
+  app.post("/v1/memory", async (req, reply) => { const m = await mem(); return reply.status(201).send(await m.add(project(req), ShopFactInput.parse(req.body))); });
+  app.post("/v1/memory/said", async (req) => {
+    const { text } = z.object({ text: z.string().trim().min(1).max(600) }).parse(req.body);
+    const found = factsFromSaid(text);
+    if (!found.length) return { added: [] };
+    const m = await mem();
+    const ws = project(req);
+    return { added: await Promise.all(found.map((f) => m.add(ws, f))) };
+  });
+  app.delete("/v1/memory/:id", async (req, reply) => {
+    const { id } = z.object({ id: z.string().min(1).max(64) }).parse(req.params);
+    const m = await mem();
+    return (await m.remove(project(req), id)) ? reply.status(204).send() : reply.status(404).send({ error: { code: "not_found", message: "That fact is already gone." } });
+  });
+  app.delete("/v1/memory", async (req) => { const m = await mem(); return { removed: await m.clear(project(req)) }; });
 
   // The shop's own Instagram, through Composio: signed-in workspaces only, each its own Composio user.
   const InstagramPost = z.object({ videoUrl: z.string().url().startsWith("https://"), caption: z.string().trim().min(1).max(2200) });

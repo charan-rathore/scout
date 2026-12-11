@@ -24,6 +24,7 @@
     "@vercel/functions": "^3.12.2",
     "agnostai": "0.2.3",
     "fastify": "^5.4.0",
+    "mongodb": "^6.22.0",
     "pg": "^8.16.0",
     "sarvamai": "^1.1.23",
     "ws": "^8.23.1",

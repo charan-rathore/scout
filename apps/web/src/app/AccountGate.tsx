@@ -1,4 +1,5 @@
 import { looksLikeSite } from "../lib/site-link";
+import { ShopMemoryPanel } from "./ShopMemoryPanel";
 import { Coach, coachSeen, type CoachStep } from "../lib/coach";
 import { readMoveIntent } from "../lib/move-reel";
 import { showLang } from "../landing/street-viz";
@@ -390,6 +391,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
           </select>
         </label>
         <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
+        <ShopMemoryPanel key={`m-${workspace.projectId}`} />
         <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
           const reels = document.getElementById("generated-reels");
