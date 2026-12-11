@@ -4,6 +4,7 @@ import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
+import { Journey, journeyAt } from "./Journey";
 import { speakSmart, whenSpeechIdle } from "../lib/voice";
 import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
@@ -45,6 +46,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const id = useId();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Nudge only after a quiet moment, so the page doesn't talk over someone already reading or typing.
+  const [idleNudge, setIdleNudge] = useState(false);
+  useEffect(() => {
+    if (!primary || inApp) return;
+    const t = setTimeout(() => setIdleNudge(true), 9000);
+    return () => clearTimeout(t);
+  }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
@@ -199,6 +207,24 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
+      {state.kind !== "idle" && !inApp && (
+        <Journey
+          at={journeyAt({ kind: state.kind, foundShop: !!progress.shop })}
+          lang={showLang()}
+          next={state.kind === "done"
+            ? { label: showLang() === "hi" ? "Is par reel banwaiye" : "Make the reel for this", href: moveReelEntry() }
+            : state.kind === "error"
+              ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: () => { setState({ kind: "idle" }); document.querySelector<HTMLInputElement>(".ha-row input, .move-input")?.focus(); } }
+              : undefined}
+        />
+      )}
+      {/* A first-time visitor who hasn't started after a few seconds: Scout rings the box and the location button, once. */}
+      {idleNudge && state.kind === "idle" && !text.trim() && primary && !inApp && (
+        <Coach id="hero-start" voice={false} lang={showLang()} onDone={() => setIdleNudge(false)} steps={[
+          { sel: ".ha-row input", say: { hi: "Yahan dukaan ka naam aur area likhiye. Ya Scout pe tap karke bol dijiye.", en: "Type your shop's name and area here, or tap me and just say it." } },
+          { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leta hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
+        ]} />
+      )}
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
         {state.kind === "loading" && (
           <div className="move-stage">
