@@ -20,7 +20,8 @@ Dated owner briefs go in `roadmap/` and reviews in `reviews/` (`YYYY-MM-DD-topic
 
 ## Elsewhere in the repo
 
-- [README](../README.md): the product story · [AGENTS.md](../AGENTS.md): rules for every agent · [CONTRIBUTING.md](../CONTRIBUTING.md): PR checks · [CHANGELOG.md](../CHANGELOG.md)
+- [README](../README.md): the product story · [AGENTS.md](../AGENTS.md): rules for every agent · [CHANGELOG.md](CHANGELOG.md): what changed, by release
+- Community files, where GitHub looks for them: [CONTRIBUTING.md](../.github/CONTRIBUTING.md): PR checks · [SECURITY.md](../.github/SECURITY.md): how to report a vulnerability · [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md)
 - Settings: [.env.example](../.env.example) · Containers: [deploy/Dockerfile](../deploy/Dockerfile), [docker-compose.yml](../docker-compose.yml) · Vercel: [vercel.json](../vercel.json)
 - Evaluations: [evals/](../evals/) (intent benchmark, voice, agent context, [agnost](../evals/agnost/)) · Film tools: [scripts/film](../scripts/film/)
 - The [Round 2 submission](../Scout-Pitch-Deck.pdf) stays at the repo root until judging ends, because the submission links to it.

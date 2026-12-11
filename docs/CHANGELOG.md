@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes, newest first. Day-to-day detail, and how each change was verified, is in the [plan.md run log](plan.md#16-run-log).
+Notable changes, newest first. Day-to-day detail, and how each change was verified, is in the [plan.md run log](../plan.md#16-run-log).
 
 ## Unreleased
 
