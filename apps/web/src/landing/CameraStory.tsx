@@ -121,7 +121,9 @@ export function CameraStory() {
   const [talking, setTalking] = useState(false);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
-  const [typed, setTyped] = useState(0);
+  // The sentence types as the owner scrolls. Written straight into the DOM: a React state per character re-rendered the
+  // whole story (phone, cards, tape) on every scroll frame and was a large part of the lag.
+  const sayRef = useRef<HTMLSpanElement>(null);
   const koi = useRef<HTMLCanvasElement>(null);
   const koiRef = useRef<Creature | null>(null);
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -153,7 +155,7 @@ export function CameraStory() {
   useEffect(() => {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
     if (!sec || !wd || !gr || !rg) return;
-    const skate = createLineSkater(rg, { warm: true });
+    const skate = createLineSkater(rg, { fill: "#D3175D" });
     const tapePath = document.getElementById("tape-path") as unknown as SVGPathElement | null;
     const tapeLen = tapePath?.getTotalLength?.() ?? 1;
     const track = rideTrack(tapePath);
@@ -290,7 +292,7 @@ export function CameraStory() {
       }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
       const tc = Math.round(t * SAY.length);
-      if (tc !== lastTyped) setTyped((lastTyped = tc));
+      if (tc !== lastTyped && sayRef.current) sayRef.current.textContent = SAY.slice(0, (lastTyped = tc));
       raf = onScreen ? requestAnimationFrame(frame) : 0;
     };
     // Run the camera only while the story is on screen; elsewhere on the page it cost every frame for nothing.
@@ -412,7 +414,7 @@ export function CameraStory() {
               <i />
             </span>
             <p lang="hi-Latn">
-              {SAY.slice(0, typed)}
+              <span ref={sayRef} />
               <span className="caret" />
             </p>
           </div>
