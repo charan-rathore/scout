@@ -34,8 +34,15 @@ export function readSarvamEvent(raw: string): RelayEvent | null {
   return null;
 }
 
+/**
+ * Words Scout's owners say that a general model mishears. Measured 2026-12-11 on production: Indian-English "My bakery
+ * ... who runs ads near my shop" came back as "My daughter ... who runs Aaj Neham my shop". saaras:v4 takes up to 50
+ * keyterms to bias recognition toward them.
+ */
+export const KEYTERMS = ["ads", "bakery", "kirana", "mithai", "dukaan", "reel", "Instagram", "WhatsApp", "Google Maps", "reviews", "promote", "offer", "Diwali", "customers", "Scout"];
+
 export const sarvamUrl = (lang: string) =>
-  `${SARVAM_REALTIME}?${new URLSearchParams({ language_code: lang, model: "saaras:v4", stream_type: "fast", mode: "codemix", sample_rate: "16000", encoding: "linear16", silence_duration_ms: "900" })}`;
+  `${SARVAM_REALTIME}?${new URLSearchParams({ language_code: lang, model: "saaras:v4", stream_type: "fast", mode: "codemix", sample_rate: "16000", encoding: "linear16", silence_duration_ms: "900", keyterms: JSON.stringify(KEYTERMS) })}`;
 
 export interface RelayOpts {
   apiKey: string;

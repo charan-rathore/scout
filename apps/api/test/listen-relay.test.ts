@@ -19,6 +19,7 @@ describe("Sarvam realtime relay", () => {
     expect(u.searchParams.get("model")).toBe("saaras:v4");
     expect(u.searchParams.get("sample_rate")).toBe("16000");
     expect(u.searchParams.get("stream_type")).toBe("fast");
+    expect(JSON.parse(u.searchParams.get("keyterms")!)).toContain("ads");
   });
 
   let server: ReturnType<typeof createServer> | undefined;
