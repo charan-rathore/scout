@@ -32,12 +32,6 @@ export const GREETING: Record<HeroLang, string> = {
   english: "Namaste, I'm Scout. I read what's happening on your street and tell you what to do this week. Tell me your shop's name and area.",
 };
 
-export const HELP_SAID: Record<HeroLang, string> = {
-  hinglish: "Koi baat nahi. Google Maps kholiye, apni dukaan dhoondhiye, Share dabaiye, phir Copy link. Yahan paste kar dijiye. Ya bas dukaan ka naam aur area bol dijiye.",
-  hindi: "कोई बात नहीं। गूगल मैप्स खोलिए, अपनी दुकान ढूँढिए, शेयर दबाइए, फिर कॉपी लिंक। यहाँ पेस्ट कर दीजिए। या बस दुकान का नाम और इलाका बोल दीजिए।",
-  english: "No problem. Open Google Maps, find your shop, tap Share, then Copy link, and paste it here. Or just say the shop's name and area.",
-};
-
 export const SEARCHING_SAID: Record<HeroLang, (shop: string) => string> = {
   hinglish: (s) => `Achha, ${s}. Ek minute dijiye, aas-paas ki dukaanein aur graahakon ki baatein padh raha hoon.`,
   hindi: (s) => `अच्छा, ${s}। एक मिनट दीजिए, आसपास की दुकानें और ग्राहकों की बातें पढ़ रहा हूँ।`,

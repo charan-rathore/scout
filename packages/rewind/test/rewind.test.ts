@@ -331,7 +331,7 @@ describe.each(stores)("spoken history: the words behind each revision (VGIT-01) 
   it("keeps the exact words on create, revise and restore, and leaves button restores without words", async () => {
     const rw = new Rewind(await make());
     const c = await rw.create(P, createOp, { idempotencyKey: "said-1", said: { text: "Yeh opening interesting hai. Find similar sunscreen ads", channel: "wispr" } });
-    const r2 = await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] }, "said-2",
+    await rw.revise(P, c.investigation.id, { operation: "revise_investigation", baseRevision: 1, scopePatch: { priceMax: 500 }, preserve: [], requestedTasks: [] }, "said-2",
       { text: "सिर्फ़ ₹500 के अंदर वाले दिखाओ", lang: "hi-IN", channel: "phone" });
     const r3 = await rw.restore(P, c.investigation.id, { operation: "restore_revision", baseRevision: 2, targetRevision: 1 }, "said-3", { text: "pehle wala", channel: "browser" });
     const r4 = await rw.restore(P, c.investigation.id, { operation: "restore_revision", baseRevision: 3, targetRevision: 2 }, "said-4");

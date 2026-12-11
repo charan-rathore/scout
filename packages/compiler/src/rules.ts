@@ -346,7 +346,7 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
         baseRevision: cur.revision,
         scopePatch,
         preserve: x.preserve,
-        requestedTasks: x.tasks.filter((k) => !cur.scope || true),
+        requestedTasks: x.tasks,
       });
     }
     return ResearchOp.parse({

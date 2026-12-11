@@ -41,7 +41,7 @@ export function ReelStage({ board, label, tag, stills, images, video, steps, cla
 }) {
   const shots = useMemo(() => board ? [...board.shots].sort((a, b) => a.n - b.n) : [], [board]);
   const report = useMemo(() => board ? checkStoryboard(board) : undefined, [board]);
-  const starts = useMemo(() => shots.reduce<number[]>((acc, s, i) => [...acc, i === 0 ? 0 : acc[i - 1]! + shots[i - 1]!.seconds], []), [shots]);
+  const starts = useMemo(() => shots.reduce<number[]>((acc, _shot, i) => [...acc, i === 0 ? 0 : acc[i - 1]! + shots[i - 1]!.seconds], []), [shots]);
   const total = report?.totalSeconds ?? 0;
 
   const [t, setT] = useState(0);

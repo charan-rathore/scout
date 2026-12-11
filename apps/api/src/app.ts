@@ -349,7 +349,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     };
   };
 
-  const compileFor = async (projectId: string, text: string, ctx: CompileContext) => {
+  const compileFor = async (text: string, ctx: CompileContext) => {
     const { op } = await compile(text, ctx, deps.ai?.intentModel());
     if (op.operation === "clarify") {
       throw new HttpError(422, "clarification_needed", op.question, op);
@@ -692,7 +692,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const projectId = project(req);
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
-    const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
+    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId) });
     if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
@@ -720,7 +720,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await enterRun(req);
     const body = ReviseInput.parse(req.body);
     const base = await rewind.view(projectId, req.params.id, body.baseRevision);
-    const op = await compileFor(projectId, body.text, {
+    const op = await compileFor(body.text, {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
     });

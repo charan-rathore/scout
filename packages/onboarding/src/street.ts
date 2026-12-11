@@ -8,6 +8,7 @@ import { kindOfSite, webPresence, type WebPresence } from "./web-enrich.js";
 import { tavilyShop } from "./tavily.js";
 import { nearbyShops } from "./nearby.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
+import { createStageLog, type StageAudit, type StagePolicy } from "./stages.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
@@ -35,6 +36,10 @@ export interface StreetReportOptions {
   tavilyKey?: string;
   /** Count every shop mapped within 500 m (OpenStreetMap, free). On in live mode. */
   osm?: boolean;
+  /** Ceiling for the whole run in micro-USD. Zero or less means no ceiling is configured. */
+  maxMicroUsd?: number;
+  /** The per-stage record for this run, after the audit. */
+  onStages?: (audit: StageAudit) => void;
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
@@ -211,12 +216,18 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   };
   const notes: string[] = [];
   const t0 = Date.now();
+  const adsAllowed = Boolean(o.tools.adsSearch) && adsChecks > 0;
+  const policy: StagePolicy = { mode: o.tools.mode, web: false, ads: adsAllowed, osm: Boolean(o.osm), maxMicroUsd: o.maxMicroUsd ?? 0 };
+  const stages = createStageLog(policy);
+  const providerCalls = (n: number) => (o.tools.mode === "live" ? n : 0);
   const emit = (e: Omit<Extract<StreetProgress, { type: "step" }>, "type" | "at">) => {
     try { o.onProgress?.({ type: "step", at: Date.now() - t0, ...e }); } catch { /* a slow or closed screen never stops the report */ }
   };
 
   emit({ step: "locate", state: "start", detail: "Finding the shop on Google Maps" });
+  const beforeLocate = { microUsd, calls };
   const { shop } = await locateShop(o, spend);
+  stages.record({ stage: "locate", outcome: "ran", calls: providerCalls(calls - beforeLocate.calls), microUsd: microUsd - beforeLocate.microUsd, found: 1 });
   const search = streetSearch(shop);
   emit({ step: "locate", state: "done", detail: shop.address ?? shop.title, shop: toStreetPlace(shop) });
   emit({ step: "street", state: "start", detail: `Searching Google Maps for "${search}"` });
@@ -228,6 +239,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   // The open web, in parallel with the Maps calls: Firecrawl (listing apps, social, news, the shop's own site) and
   // Tavily (real photos, what it sells, more pages). Either is enough; both are merged.
   const readsWeb = !!(o.firecrawlKey || o.tavilyKey);
+  policy.web = readsWeb;
   if (readsWeb) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
   const webP: Promise<StreetReport["web"]> = readsWeb
     ? Promise.all([
@@ -258,11 +270,15 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const [streetR, reviewsR] = await Promise.allSettled([streetP, reviewsP]);
   if (streetR.status === "rejected") throw streetR.reason;
   spend(streetR.value);
+  const listings = streetR.value.places.length;
+  stages.record({ stage: "street", outcome: listings > 0 ? "ran" : "short", ...(listings > 0 ? {} : { reason: "Google Maps returned no listings for the street search" }), calls: providerCalls(1), microUsd: streetR.value.costMicro, found: listings });
   let reviews: Review[] = [];
   if (reviewsR.status === "fulfilled") {
     spend(reviewsR.value);
     reviews = reviewsR.value.reviews;
+    stages.record({ stage: "reviews", outcome: reviews.length > 0 ? "ran" : "short", ...(reviews.length > 0 ? {} : { reason: "the reviews call returned no reviews" }), calls: providerCalls(1), microUsd: reviewsR.value.costMicro, found: reviews.length });
   } else {
+    stages.record({ stage: "reviews", outcome: "skipped", reason: "the reviews call failed", calls: providerCalls(1), microUsd: 0, found: 0 });
     notes.push("The shop's reviews could not be read this time, so there are no customer phrases.");
   }
 
@@ -277,7 +293,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const nameCounts = new Map<string, number>();
   for (const { p } of street) nameCounts.set(norm(p.title), (nameCounts.get(norm(p.title)) ?? 0) + 1);
   const adState = new Map<string, { runs: boolean; count: number }>();
-  if (o.tools.adsSearch && adsChecks > 0) {
+  if (adsAllowed) {
     const toCheck = [shop, ...rivalsRaw.slice(0, adsChecks).map(({ p }) => p)].filter(p => (nameCounts.get(norm(p.title)) ?? 0) <= 1);
     emit({ step: "ads", state: "start", detail: `Checking the Meta Ad Library for ${toCheck.length} names`, checking: toCheck.map((p) => p.title) });
     const results = await Promise.allSettled(toCheck.map((p) => o.tools.adsSearch!(p.title)));
@@ -287,12 +303,15 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
       const mine = adsFor(toCheck[i]!.title, r.value.ads);
       adState.set(placeKey(toCheck[i]!), { runs: mine.length > 0, count: mine.length });
     });
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    stages.record({ stage: "ads", outcome: fulfilled.length === toCheck.length ? "ran" : "short", ...(fulfilled.length === toCheck.length ? {} : { reason: `${toCheck.length - fulfilled.length} of ${toCheck.length} ad checks failed` }), calls: providerCalls(fulfilled.length), microUsd: fulfilled.reduce((n, r) => n + (r.status === "fulfilled" ? r.value.costMicro : 0), 0), found: adState.size });
     const checked = adState.size - (adState.has(placeKey(shop)) ? 1 : 0);
     emit({ step: "ads", state: "done", detail: `${[...adState.values()].filter((a) => a.runs).length} of ${adState.size} names run Meta ads` });
     notes.push(`Meta Ad Library name searches succeeded for ${checked} of ${rivalsRaw.length} sampled peers; ambiguous or failed checks are unknown. A matching page does not prove outlet targeting or local ad cost.`);
   } else {
     emit({ step: "ads", state: "skip", detail: "Ads were not checked in this run" });
     notes.push("Meta ads were not checked in this run.");
+    stages.record({ stage: "ads", outcome: "skipped", reason: "ad checks are off in this run", calls: 0, microUsd: 0, found: 0 });
   }
   const withAds = (p: PlaceRow, rank?: number): StreetPlace => {
     const a = adState.get(placeKey(p));
@@ -306,6 +325,16 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const web = await webP.catch(() => undefined);
   const osmNearby = await nearbyP;
   if (readsWeb && !web) notes.push("The open web was searched and no page named this shop.");
+  if (readsWeb) {
+    const pages = web?.mentions.length ?? 0;
+    stages.record({ stage: "web", outcome: pages > 0 ? "ran" : "short", ...(pages > 0 ? {} : { reason: "the web was searched and no page named the shop" }), calls: 0, microUsd: 0, found: pages });
+  } else {
+    stages.record({ stage: "web", outcome: "skipped", reason: "no Firecrawl or Tavily key is configured", calls: 0, microUsd: 0, found: 0 });
+  }
+  const nearbyTotal = osmNearby?.total ?? 0;
+  stages.record({ stage: "osm", outcome: "ran", ...(nearbyTotal > 0 ? {} : { reason: "OpenStreetMap listed no other shops within 500 m" }), calls: 0, microUsd: 0, found: nearbyTotal });
+  const audit = stages.finish();
+  o.onStages?.(audit);
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };

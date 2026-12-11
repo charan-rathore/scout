@@ -91,43 +91,52 @@ export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (valu
  * Falls back to the plain endpoint when the stream route is missing (an older API).
  */
 export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetProgress, { type: "step" }>) => void, signal?: AbortSignal): Promise<{ report: StreetReport; move: WeeklyMove }> {
-  let res: Response;
   const inner = new AbortController();
-  signal?.addEventListener("abort", () => inner.abort(signal.reason), { once: true });
-  try {
-    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal: inner.signal });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
-  }
-  // An older API, or a deployment that does not let this route through: the same answer without live steps.
-  if (res.status === 404 || res.status === 401 || res.status === 403) return call("POST", "/v1/weekly-move", { query }, signal);
-  if (!res.ok || !res.body) {
-    const err = ((await res.json().catch(() => ({}))) as ApiError).error ?? { code: "internal" as const, message: `HTTP ${res.status}` };
-    throw new ScoutApiError(res.status, err.code, err.message);
-  }
-  let out: { report: StreetReport; move: WeeklyMove } | undefined;
-  let failure: ScoutApiError | undefined;
-  // A stream that says nothing for 12 s is stuck (a proxy buffering it, a dropped connection): fall back to the plain answer.
-  let heard = false;
-  const stall = new Promise<"stalled">((resolve) => setTimeout(() => resolve("stalled"), 12_000));
-  const reading = readNdjson(res.body, (raw) => {
-    heard = true;
-    const e = raw as StreetProgress;
-    if (e.type === "step") onStep(e);
-    else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
-    else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
+  const abort = () => inner.abort(signal?.reason);
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const request = async () => {
+    const res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal: inner.signal });
+    // Only retry if the server explicitly says this route is not available or not authorized.
+    if (res.status === 404 || res.status === 401 || res.status === 403) return call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, inner.signal);
+    if (!res.ok || !res.body) {
+      const err = ((await res.json().catch(() => ({}))) as ApiError).error ?? { code: "internal" as const, message: `HTTP ${res.status}` };
+      throw new ScoutApiError(res.status, err.code, err.message);
+    }
+    let out: { report: StreetReport; move: WeeklyMove } | undefined;
+    let failure: ScoutApiError | undefined;
+    await readNdjson(res.body, (raw) => {
+      if (inner.signal.aborted) return;
+      const e = raw as StreetProgress;
+      if (e.type === "step") onStep(e);
+      else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
+      else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
+    });
+    if (failure) throw failure;
+    if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
+    return out;
+  };
+  // One deadline for the whole lookup, including response headers and a stall after the first
+  // progress event. It never starts a second, potentially billable, lookup because a request went quiet.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new ScoutApiError(504, "provider_unavailable", "The lookup took too long. Try again."));
+      inner.abort();
+    }, 90_000);
   });
-  const first = await Promise.race([reading.then(() => "read" as const), stall]);
-  if (first === "stalled" && !heard) {
-    inner.abort();
-    void reading.catch(() => undefined);
-    return call("POST", "/v1/weekly-move", { query }, signal);
+  try {
+    return await Promise.race([request(), deadline]);
+  } catch (e) {
+    if (timedOut) throw new ScoutApiError(504, "provider_unavailable", "The lookup took too long. Try again.");
+    if (e instanceof ScoutApiError || inner.signal.aborted) throw e;
+    throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
-  await reading;
-  if (failure) throw failure;
-  if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
-  return out;
 }
 
 export const key = () => `k_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
