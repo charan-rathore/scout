@@ -182,6 +182,8 @@ export interface Health {
   store: string;
   googleDocs: boolean;
   limits: { maxCalls: number; maxCostMicroUsd: number; taskTimeoutMs: number };
+  /** "Scout, call me" is switched on (Bolna agent and key set). */
+  moveCall?: "on" | "off";
 }
 
 export interface ExportResult {
@@ -300,6 +302,9 @@ export const api = {
   webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
   interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
+  /** Scout rings the owner and talks this week's move through. */
+  callMe: (body: { phone: string; shop: string; area?: string; promote: string; why?: string; hook?: string; avoid?: string; street?: string }) =>
+    call<{ status: string; executionId: string; to: string }>("POST", "/v1/move/call", body),
   shopLookup: (query: string, signal?: AbortSignal) => call<{ mode: StreetReport["mode"]; shop: StreetReport["shop"] }>("POST", "/v1/shop-lookup", { query }, signal),
   /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
   weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),

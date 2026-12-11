@@ -30,6 +30,7 @@ import { factsFromSaid } from "./shop-memory.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
+import { registerMoveCall } from "./move-call.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
@@ -128,6 +129,8 @@ export interface AppDeps {
   trustProxy?: boolean;
   /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
   phoneSecret?: string;
+  /** "Scout, call me" (Bolna). Absent = the route does not exist and the page hides the button. */
+  moveCall?: { apiKey: string; agentId: string; from?: string; perDay: number };
   storeKind: string;
   background?: (work: Promise<unknown>) => void;
   logger?: boolean;
@@ -252,7 +255,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return readProject(req);
   };
 
-  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/weekly-move/stream", "/v1/shops-here", "/v1/phone/ask", "/v1/auth/session",
+  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/weekly-move/stream", "/v1/shops-here", "/v1/phone/ask", "/v1/move/call", "/v1/auth/session",
     "/v1/auth/google", "/v1/auth/password", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/auth/workspaces/:id", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
     // the Scout feed (FEED-02): read-only, and only what an owner posted. Every route here is GET; the owner's own are under /v1/business/.
     "/v1/feed", "/v1/feed/:postId/video", "/v1/feed/:postId/poster", "/v1/businesses/:handle", "/v1/businesses/:handle/logo"]);
@@ -650,6 +653,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  if (deps.moveCall) {
+    await registerMoveCall(app, { ...deps.moveCall, fail: (status, code, message) => { throw new HttpError(status, code, message); } });
+  }
+
   if (deps.phoneSecret) {
     await registerPhoneRoutes(app, {
       secret: deps.phoneSecret,
@@ -662,6 +669,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get("/v1/health", async () => ({
     ok: true,
     webEnrichment: deps.webEnrichment ? "on" : "off",
+    moveCall: deps.moveCall ? "on" : "off",
     ...(deps.liveBudget ? { budget: await deps.liveBudget() } : {}),
     contracts: CONTRACTS_VERSION,
     mode: deps.provider.mode,
