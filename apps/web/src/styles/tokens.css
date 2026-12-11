@@ -267,3 +267,15 @@ button {
   padding: 0.85em 1.35em;
   font-size: var(--t-md);
 }
+
+/* The one warm voice in a heading: a serif italic for the words that carry the feeling ("Scout se poochho.",
+   "with receipts."), in rani. Everything else stays in the sans. */
+:root { --accent-serif: "Instrument Serif", Georgia, "Times New Roman", serif; }
+.accent {
+  font-family: var(--accent-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.08em;
+  letter-spacing: -0.01em;
+  color: var(--rani);
+}

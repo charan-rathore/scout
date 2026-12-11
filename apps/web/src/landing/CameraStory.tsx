@@ -193,7 +193,7 @@ export function CameraStory() {
       const f = p * n;
       const i = Math.min(n - 1, Math.floor(f));
       const local = f - i;
-      const travel = smootherstep((local - 0.38) / 0.62); // hold, then glide
+      const travel = smootherstep((local - 0.55) / 0.45); // hold long enough to read the scene, then glide
       const xy = catmullChain(pts, i + travel);
       const z = lerp(Math.log(KEYS[i]!.z), Math.log(KEYS[i + 1]!.z), travel);
       return { target: [xy.x, xy.y, z], ch: clamp(Math.round(f - 0.12), 0, n), local, i };
@@ -270,11 +270,7 @@ export function CameraStory() {
         if (lastCh >= 0 && ch !== lastCh && !reduced) {
           const act = ACT[ch]!;
           skate.ollie(act.trick);
-          if (filling()) {
-            play("pop");
-            play("whoosh", 0.5);
-            setTimeout(() => filling() && play("land"), 640);
-          }
+          // The story is silent while it scrolls: sounds on every chapter felt loud and added work to each frame.
           // after the landing: headphones down to the neck, then the gesture and the line
           clearTimeout(beat1);
           clearTimeout(beat2);
@@ -429,7 +425,6 @@ export function CameraStory() {
           {CARDS.map((c, k) => (
             <article
               key={c.id}
-              onPointerEnter={() => play("tick", 0.7)}
               {...dragFlip(zoom)}
               className={`w-card w-${c.kind} ${shows(c) ? "on" : ""} ${state(c) ? `is-${state(c)}` : ""}`}
               style={{ left: c.x, top: c.y, width: CW, minHeight: CH, ["--r" as string]: `${c.r}deg`, transitionDelay: shows(c) ? `${(c.fate === "new" ? 350 : 0) + k * 55}ms` : "0ms" }}

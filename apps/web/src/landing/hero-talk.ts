@@ -85,3 +85,18 @@ export const HEARD_CUSTOMERS_SAID: Record<HeroLang, (phrase: string) => string> 
 };
 /** The first part of an address, "Kali Bari Road" from "Kali Bari Road, Shyam Ganj, Bareilly 243005". */
 export const streetOf = (address?: string) => address?.split(",")[0]?.trim().replace(/^\d+[,\s]*/, "") || undefined;
+
+/**
+ * Which language the owner is using, from what they said or typed, so there is no language switch to find.
+ * Devanagari is Hindi. Roman letters with everyday Hindi words ("meri dukaan", "kya", "hai") are Hinglish. Otherwise
+ * English. A bare shop name and area says nothing either way: keep the language Scout was already using.
+ */
+const HINGLISH_WORDS = /\b(hai|hain|hoon|hu|kya|kaise|kahan|mera|meri|mere|apna|apni|dukaan|dukan|ka|ki|ke|ko|se|mein|aur|bhi|ji|bhai|wala|wali|wale|nahi|nahin|haan|achha|accha|batao|bataiye|boliye|chahiye|is|hafte|kuch|yahan|wahan)\b/gi;
+export function heroLangOf(said: string, current: HeroLang = "hinglish"): HeroLang {
+  if (/[ऀ-ॿ]/.test(said)) return "hindi";
+  const words = said.toLowerCase().match(/[a-z]+/g) ?? [];
+  if (words.length < 3) return current;
+  const hindiWords = (said.match(HINGLISH_WORDS) ?? []).length;
+  if (hindiWords >= 2 || hindiWords / words.length >= 0.25) return "hinglish";
+  return /\b(the|is|my|what|should|this|week|sell|shop|where|how|i)\b/i.test(said) && hindiWords === 0 ? "english" : current;
+}

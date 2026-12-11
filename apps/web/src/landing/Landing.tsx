@@ -188,6 +188,10 @@ export function Landing() {
             </a>
             <p>Turn what you notice into what you know.</p>
           </div>
+          <details className="foot-more">
+            <summary>
+              Product and resources <span aria-hidden="true" className="foot-chev">⌄</span>
+            </summary>
           <div className="foot-cols foot-cols-2">
             <nav className="foot-col" aria-label="Product">
               <h2>Product</h2>
@@ -208,6 +212,7 @@ export function Landing() {
               </a>
             </nav>
           </div>
+          </details>
         </div>
         <div className="foot-base">
           <span>© 2026 Scout</span>

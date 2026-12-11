@@ -75,6 +75,7 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 
 - Display is Newsreader at weight 500 with tight tracking. A headline is two short lines: a plain line in `ink`, then the same face muted (about 56% `ink` over `paper`; display size only, where 3:1 is enough) on paper; on The Set the second line is italic `haldi`. Never a single italic word.
   <!-- 2026-12-08: the italic rani second line read as a template; the founders' reference sites (nav, headline, product panel, footer) all keep one face and mute the second half. -->
+- Accent (2026-12-12, owner: headings needed more warmth and colour): the second half of a key heading may be set in `.accent`, Instrument Serif italic 400 in `rani` ("Scout se poochho.", "with receipts."). Always a whole phrase, never one word, at most one per screen, and never on The Set (it keeps italic `haldi`).
 - UI and body are Schibsted Grotesk at 16 px. Body text stops at about 65 characters.
 - Mono is for evidence only: receipts, timestamps, counts, prices in a receipt.
 - Hindi always renders in Tiro Devanagari (Mukta as fallback).
