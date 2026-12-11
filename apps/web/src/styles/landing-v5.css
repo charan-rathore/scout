@@ -365,9 +365,56 @@
 .hero-map .gali { background: radial-gradient(ellipse at 50% 40%, transparent 30%, color-mix(in srgb, var(--map-paper-2) 70%, transparent) 100%); }
 
 /* Footer: two open columns (Product, Resources) beside the brand; no toggle hiding them. */
-.landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 220px)); gap: 32px 56px; justify-content: end; margin: 0; animation: none; }
+.landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 240px)); gap: 24px 56px; justify-content: start; margin-top: 20px; }
 @media (max-width: 640px) { .landing .foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 24px; } }
 
 /* Over the pink story the bar turns paper when scrolled: its words must turn ink with it, not stay cream on cream. */
 .landing .nav.is-dark.is-scrolled, .landing .nav.is-dark.is-scrolled .brand, .landing .nav.is-dark.is-scrolled .nav-links a,
 .landing .nav.is-dark.is-scrolled .nav-end .btn-quiet { color: var(--ink); }
+
+/* The street behind the hero stays a backdrop: dimmer, softer, so the question and the box lead. */
+.hero-map .gali-layer { opacity: 0.42; filter: saturate(0.7); }
+.hero-map .veh, .hero-map .gali-mover { opacity: 0.55; }
+/* ...and the map's paper carries on down the page as still contour lines (no motion, so no cost while scrolling). */
+.landing { position: relative; }
+.landing::before {
+  content: ""; position: absolute; inset: min(100vh, 980px) 0 0; z-index: 0; pointer-events: none;
+  background: var(--ochre); opacity: 0.07;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-20 120c80-40 160 30 260 0s170-60 300-10'/%3E%3Cpath d='M-20 160c90-40 170 30 270 0s160-50 290-5'/%3E%3Cpath d='M-20 200c100-30 180 35 280 5s150-45 280 0'/%3E%3Cpath d='M60 330c40-50 130-60 180-20s120 40 170-10'/%3E%3Cpath d='M80 360c40-40 120-45 165-12s115 32 160-8'/%3E%3Cpath d='M100 390c35-30 105-35 145-8s105 25 145-5'/%3E%3Cpath d='M-20 470c120-20 200 30 300 10s180-30 260 5'/%3E%3C/svg%3E") 0 0 / 520px 520px repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-20 120c80-40 160 30 260 0s170-60 300-10'/%3E%3Cpath d='M-20 160c90-40 170 30 270 0s160-50 290-5'/%3E%3Cpath d='M-20 200c100-30 180 35 280 5s150-45 280 0'/%3E%3Cpath d='M60 330c40-50 130-60 180-20s120 40 170-10'/%3E%3Cpath d='M80 360c40-40 120-45 165-12s115 32 160-8'/%3E%3Cpath d='M100 390c35-30 105-35 145-8s105 25 145-5'/%3E%3Cpath d='M-20 470c120-20 200 30 300 10s180-30 260 5'/%3E%3C/svg%3E") 0 0 / 520px 520px repeat;
+}
+
+/* ---- Receipts: each promise shown, not just told ---- */
+.receipts .controls li.ctl { position: relative; display: grid; gap: 10px; align-content: start; transition: transform var(--base) var(--out), box-shadow var(--base) var(--out); }
+.receipts .controls li.ctl:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -24px color-mix(in srgb, var(--ochre) 60%, transparent), var(--shadow-card); }
+.ctl-viz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 12px; border-radius: var(--r-control); background: color-mix(in srgb, var(--map-paper) 70%, var(--white)); border: 1px dashed color-mix(in srgb, var(--ochre) 35%, transparent); }
+.meter { position: relative; flex: 1 1 100%; height: 10px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: visible; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; width: 75%; border-radius: inherit; background: linear-gradient(90deg, var(--forest), var(--haldi)); transform: scaleX(0); transform-origin: left; transition: transform 1600ms var(--out) 200ms; }
+.meter-cap { position: absolute; top: -5px; bottom: -5px; left: 75%; width: 2px; background: var(--rani); }
+.controls.is-in .meter-fill { transform: scaleX(1); }
+.meter-k { display: flex; justify-content: space-between; flex: 1 1 100%; margin: 0; font: 500 var(--t-xs, 12px) / 1.2 var(--mono); color: var(--ink-2); }
+.ctl-diff .chip { padding: 4px 10px; border-radius: var(--r-chip); font: 600 var(--t-xs, 12px) / 1.2 var(--sans); opacity: 0; transform: translateY(6px); transition: opacity var(--base) var(--out), transform var(--base) var(--out); }
+.controls.is-in .ctl-diff .chip { opacity: 1; transform: none; }
+.controls.is-in .ctl-diff .chip:nth-child(2) { transition-delay: 120ms; }
+.controls.is-in .ctl-diff .chip:nth-child(3) { transition-delay: 240ms; }
+.controls.is-in .ctl-diff .chip:nth-child(4) { transition-delay: 360ms; }
+.k-kept { background: color-mix(in srgb, var(--forest) 14%, transparent); color: var(--forest); }
+.k-new { background: color-mix(in srgb, var(--indigo) 14%, transparent); color: var(--indigo); }
+.k-ref { background: color-mix(in srgb, var(--haldi) 30%, transparent); color: var(--ink); }
+.k-off { background: color-mix(in srgb, var(--rani) 12%, transparent); color: var(--rani); }
+.sw { position: relative; width: 38px; height: 22px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.sw i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-card); }
+.sw-k { font: 500 var(--t-xs, 12px) / 1.2 var(--sans); color: var(--ink-2); }
+.sw-btn { margin-left: auto; padding: 6px 12px; border-radius: var(--r-chip); background: var(--ink); color: var(--white); font: 600 var(--t-xs, 12px) / 1 var(--sans); }
+.ctl-send:hover .sw { background: var(--forest); }
+.ctl-send:hover .sw i { transform: translateX(16px); transition: transform var(--base) var(--out); }
+.ctl-send:hover .sw-k::after { content: " · you pressed it"; }
+.ctl-price { font: 500 var(--t-sm) / 1.2 var(--sans); color: var(--ink-2); }
+.stamp { margin-left: auto; padding: 4px 10px; border: 2px solid var(--rani); border-radius: var(--r-control); color: var(--rani); font: 700 var(--t-xs, 12px) / 1 var(--mono); opacity: 0; transform: rotate(-8deg) scale(1.6); transition: opacity 260ms var(--out) 900ms, transform 260ms var(--out) 900ms; }
+.controls.is-in .stamp { opacity: 1; transform: rotate(-6deg) scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill, .ctl-diff .chip, .stamp { transition: none; }
+}
+.landing h1 .accent, .landing h2 .accent, .how h2 .accent { color: var(--rani); font-weight: 400; }
+.receipts .ctl-viz p.meter-k { flex-wrap: wrap; gap: 2px 12px; color: var(--ink-2); font: 500 var(--t-xs, 12px) / 1.3 var(--sans); }
+.receipts .ctl-viz p.meter-k span:last-child { color: var(--rani); }

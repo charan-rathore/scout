@@ -4,11 +4,11 @@ import { voskPossible } from "../lib/vosk-ear";
 import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
 import type { TurnOutcome } from "../lib/voice-session";
 import { fixScoutWords } from "../lib/turn-taking";
-import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
+import { GREETING, HERO_LANGS, heroLangOf, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
 import { MapsGuide } from "./MapsGuide";
 import { HerePicker } from "./HerePicker";
-import { langOfSpeech, setShowLang } from "./street-viz";
+import { setShowLang } from "./street-viz";
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
@@ -18,7 +18,8 @@ type Phase = "idle" | "greeting" | "listening" | "thinking";
  * he looks them up; with an empty field he starts talking, and what the owner says is typed into the field as they say
  * it. "How do I get my Maps link?" is answered only when asked, in words and in three small pictures.
  */
-export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean }) {
+/** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -56,10 +57,10 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   // fallback when the server has no speech key.
   const [useRec, setUseRec] = useState(() => recorderSupported());
   const ears = {
-    lang: L.recognise,
+    lang: "hi-IN" as const, // Sarvam codemix hears Hindi, Hinglish and English in one turn: no switch needed
     onInterim: (t: string) => setText(fixScoutWords(t)),
     onFinal: (said: string) => {
-      if (langOfSpeech(said) === "hi" && lang !== "hindi") setLang("hindi");
+      setLang((cur) => heroLangOf(said, cur)); // no language switch: Scout follows how the owner speaks
       const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
         // The guide speaks each step itself; Scout stops listening until the owner comes back with a link.
@@ -131,7 +132,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   const onBird = () => {
     if (phase === "listening" || phase === "greeting") return stopTalk();
     const q = text.trim();
-    if (q.length >= 3) onAsk(q);
+    if (q.length >= 3) { setLang((cur) => heroLangOf(q, cur)); onAsk(q); }
     else startTalk();
   };
 
@@ -167,6 +168,24 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   };
 
   const talking = phase === "listening" || phase === "greeting";
+  // Scout's circle lights up as the pointer comes near it: --near goes 0 → 1 within 260 px of its centre.
+  const birdRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(hover: none)").matches) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const b = birdRef.current;
+        if (!b) return;
+        const r = b.getBoundingClientRect();
+        const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+        b.style.setProperty("--near", Math.max(0, Math.min(1, 1 - (d - 56) / 260)).toFixed(3));
+      });
+    };
+    addEventListener("pointermove", onMove, { passive: true });
+    return () => { removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, []);
   return (
     <div className={`hero-ask is-${phase}`}>
       <form className="ha-row" onSubmit={(e) => { e.preventDefault(); onBird(); }}>
@@ -197,7 +216,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
             </button>
           )}
         </div>
-        <button type="submit" className={`ha-bird${talking ? " is-talking" : ""}`} disabled={busy}
+        <button ref={birdRef} type="submit" className={`ha-bird${talking ? " is-talking" : ""}`} disabled={busy}
           aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
           <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} look={phase === "thinking" ? "scan" : undefined} />
           <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
@@ -212,11 +231,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
             <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
           )}
         </p>
-        <div className="ha-langs" role="radiogroup" aria-label="Language">
-          {HERO_LANGS.map((l) => (
-            <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} className={lang === l.id ? "is-on" : ""} onClick={() => setLang(l.id)}>{l.label}</button>
-          ))}
-        </div>
+        {(struggle > 0 || here || help) && (<>
         <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
           {show === "hi" ? "दुकान पे हैं? लोकेशन से ढूँढिए" : "At the shop? Use my location"}
@@ -224,6 +239,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
         <button type="button" className="ha-help-link" onClick={() => { setHere(false); setHelp((h) => !h); }} aria-expanded={help}>
           Maps link kaise milega?
         </button>
+        </>)}
       </div>
 
       {(line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}

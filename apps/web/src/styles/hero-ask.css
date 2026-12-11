@@ -123,3 +123,27 @@
 @media (prefers-reduced-motion: reduce) {
   .ha-bird::after, .ha-nudge kbd, .ha-try-v i, .ha-live i, .ha-help { animation: none; }
 }
+
+/* ---- Scout's circle glows as the pointer comes near (--near 0..1, set from the pointer's distance) ---- */
+.ha-bird { --near: 0; isolation: isolate; }
+.ha-bird::before {
+  content: ""; position: absolute; inset: -18px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--haldi) 55%, transparent) 0 38%, transparent 70%);
+  opacity: calc(var(--near) * 0.9); transform: scale(calc(0.85 + var(--near) * 0.25));
+  transition: opacity 120ms linear, transform 120ms linear;
+}
+.ha-bird { box-shadow: var(--shadow-lift), 0 0 calc(var(--near) * 36px) calc(var(--near) * 6px) color-mix(in srgb, var(--haldi) 45%, transparent); }
+.ha-bird:hover { --near: 1; border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 14%, var(--white)); }
+.ha-bird:focus-visible { --near: 1; outline: 3px solid var(--ink); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .ha-bird::before { transition: none; } }
+
+/* ---- the search box is the one thing to look at: a warm ring at rest, a deeper one in use ---- */
+.hero-ask .ha-input {
+  border-color: color-mix(in srgb, var(--ochre) 40%, var(--rule));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 14%, transparent), 0 18px 40px -18px color-mix(in srgb, var(--ochre) 55%, transparent), var(--shadow-card);
+}
+.hero-ask .ha-input:hover { border-color: color-mix(in srgb, var(--ochre) 70%, var(--rule)); }
+.hero-ask .ha-input:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 24px 48px -20px color-mix(in srgb, var(--ochre) 70%, transparent), var(--shadow-lift);
+}

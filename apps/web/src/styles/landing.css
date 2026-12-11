@@ -1820,7 +1820,7 @@
 .story {
   position: relative;
   /* five beats; 640vh felt like six screens of scrolling for one idea (owner, 11 Dec) */
-  height: 420vh;
+  height: 480vh; /* 420vh glided past each scene before it could be read; the camera now holds for most of each chapter */
   background: var(--rani);
   color: var(--cream);
 }

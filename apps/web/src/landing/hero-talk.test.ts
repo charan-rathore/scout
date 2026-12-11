@@ -34,3 +34,14 @@ describe("Scout's persona lines", () => {
     expect(HEARD_CUSTOMERS_SAID.hindi("kaju katli")).toContain("kaju katli");
   });
 });
+
+import { heroLangOf } from "./hero-talk";
+describe("heroLangOf", () => {
+  it("reads Devanagari as Hindi", () => expect(heroLangOf("मेरी दुकान अजंता स्वीट्स है")).toBe("hindi"));
+  it("reads everyday Hindi in Roman letters as Hinglish", () => expect(heroLangOf("meri dukaan Ajanta Sweets hai, Civil Lines mein", "english")).toBe("hinglish"));
+  it("reads a plain English sentence as English", () => expect(heroLangOf("What should my bakery sell this week?")).toBe("english"));
+  it("keeps the current language for a bare shop name and area", () => {
+    expect(heroLangOf("Karachi Bakery, Banjara Hills", "english")).toBe("english");
+    expect(heroLangOf("Karachi Bakery, Banjara Hills", "hinglish")).toBe("hinglish");
+  });
+});
