@@ -29,3 +29,15 @@ function onboardingFixture(): OnboardingFixture {
 const { app, kind, aiTier } = await bootstrap({ cfg, fixture, onboardingFixture, fallbackDb: database });
 await app.listen({ port: cfg.PORT, host: cfg.HOST });
 app.log.info(`Scout API · mode=${cfg.SCOUT_MODE} · store=${kind} · ai=${aiTier}${cfg.AI_GATEWAY_LIMITS === "on" ? " (limits on)" : ""}`);
+
+// Live listening (Sarvam realtime) needs a long-lived process, which this server is (Docker, a VM); on Vercel the
+// browser falls back to rolling clips. See listen-relay.ts.
+if (cfg.SARVAM_API_KEY) {
+  const { attachListenRelay } = await import("./listen-relay.js");
+  const allowed = new Set(cfg.ALLOWED_ORIGINS.split(",").map((s: string) => s.trim()).filter(Boolean));
+  attachListenRelay(app.server, {
+    apiKey: cfg.SARVAM_API_KEY,
+    allowOrigin: (origin) => !!origin && (allowed.has(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)),
+    log: app.log,
+  });
+}

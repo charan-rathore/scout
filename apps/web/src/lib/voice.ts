@@ -6,6 +6,7 @@
  * Privacy: Chrome streams microphone audio to Google's speech service for
  * recognition. Scout stores no audio, only the transcript the user sends.
  */
+import { openLiveListen, type LiveListen } from "./live-listen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
 import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
@@ -484,13 +485,29 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         rollClip(n + 1);
       }, 4500);
     };
-    // with no recogniser at all, roll at once; otherwise give it 2.5 s to produce words first
-    const rollStart = window.setTimeout(() => rollClip(0), shadow ? 2500 : 0);
+    // Best ear first: Sarvam's realtime stream through our relay (live partials, server VAD that copes with a noisy shop).
+    // Where the relay isn't deployed it answers null quickly; then roll clips (at once with no recogniser, otherwise
+    // after giving the browser's recogniser 2.5 s to produce words).
+    let live: LiveListen | null = null;
+    let rollStart = 0;
+    const heardLive = (t: string) => {
+      if (stale() || stopped) return;
+      caption = t;
+      captionAt = performance.now();
+      handlers.current.onInterim?.(t);
+    };
+    void openLiveListen(stream, handlers.current.lang, { partial: heardLive, final: heardLive }).then((l) => {
+      if (stopped) { l?.stop(); return; }
+      live = l;
+      if (l) { try { shadow?.abort(); } catch { /* not started */ } shadow = null; return; }
+      rollStart = window.setTimeout(() => rollClip(0), shadow ? 2500 : 0);
+    });
 
     const finish = () => {
       if (stopped) return;
       stopped = true;
       clearTimeout(rollStart);
+      (live as LiveListen | null)?.stop();
       clearTimeout(rollTimer);
       try { if (rolling && rolling.state !== "inactive") rolling.stop(); } catch { /* already stopped */ }
       cancelAnimationFrame(raf);
