@@ -36,13 +36,13 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
   await app.register(async (r) => {
     r.addContentTypeParser(/^audio\/.*/, { parseAs: "buffer", bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) => done(null, body));
 
-    r.post<{ Querystring: { lang?: string } }>("/v1/ai/transcribe", { bodyLimit: MAX_AUDIO_BYTES }, async (req) => {
+    r.post<{ Querystring: { lang?: string; script?: string } }>("/v1/ai/transcribe", { bodyLimit: MAX_AUDIO_BYTES }, async (req) => {
       await enter(req);
       const audio = req.body as Buffer | undefined;
       if (!Buffer.isBuffer(audio) || audio.length < 200) fail(400, "validation_failed", "Send the recorded audio as the request body (content-type audio/webm, audio/ogg, audio/mp4 or audio/wav).");
       const lang = req.query.lang === "en-IN" || req.query.lang === "hi-IN" ? (req.query.lang as AiLang) : "auto";
       if (!ai) unavailable();
-      const t = await ai!.transcribe(audio!, String(req.headers["content-type"] ?? "audio/webm"), lang);
+      const t = await ai!.transcribe(audio!, String(req.headers["content-type"] ?? "audio/webm"), lang, req.query.script === "roman" ? "roman" : undefined);
       if (!t) unavailable();
       return t;
     });

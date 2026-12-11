@@ -155,10 +155,10 @@ export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", underst
 export const aiApi = {
   capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
 
-  async transcribe(audio: Blob, lang: string, signal?: AbortSignal): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+  async transcribe(audio: Blob, lang: string, signal?: AbortSignal, script?: "roman"): Promise<{ text: string; language?: string; provider: string; tier: string }> {
     let res: Response;
     try {
-      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}${script ? `&script=${script}` : ""}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
     } catch {
       throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
     }

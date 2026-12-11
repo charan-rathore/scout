@@ -51,7 +51,9 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
 
   // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
   // browser without it, the recorder takes over: 16 kbps audio to Sarvam, with rolling captions while the owner speaks.
-  const [useRec, setUseRec] = useState(() => !recognitionSupported() && recorderSupported());
+  // Sarvam first: better at Hinglish and Indian names, and it works in Brave and Safari. The browser recogniser is the
+  // fallback when the server has no speech key.
+  const [useRec, setUseRec] = useState(() => recorderSupported());
   const ears = {
     lang: L.recognise,
     onInterim: (t: string) => setText(fixScoutWords(t)),
@@ -77,7 +79,8 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     },
     onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);
-  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
+  // A shop name for a Maps search: ask Sarvam for Roman letters ("Asha Tiffins"), not "आशा टिफिन्स".
+  const recorderEar = useRecorderInput({ ...ears, script: "roman", onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
     // The server has no speech key. Use the browser's recogniser only if it really works here (not Brave).
     if (recognitionSupported()) setUseRec(false);
     else { setPhase("idle"); setLine(NO_EAR_MESSAGE); input.current?.focus(); }

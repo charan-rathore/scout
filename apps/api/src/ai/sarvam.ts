@@ -108,9 +108,9 @@ export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } =
   return {
     name: "sarvam",
     structured: sarvamStructured(client),
-    async transcribe(audio, mime, lang): Promise<Transcript> {
+    async transcribe(audio, mime, lang, script): Promise<Transcript> {
       const file = new File([audio], `clip.${extFor(mime)}`, { type: mime.split(";")[0] || "audio/webm" });
-      const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });
+      const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: script === "roman" ? "translit" : opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });
       return { text: (r.transcript ?? "").trim(), language: r.language_code, provider: `sarvam:${SARVAM_MODELS.stt}` };
     },
     async speak(text, lang): Promise<Speech> {

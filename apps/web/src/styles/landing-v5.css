@@ -363,3 +363,7 @@
 
 .hero-map .gali-compass, .hero-map .gali-scale { display: none; }
 .hero-map .gali { background: radial-gradient(ellipse at 50% 40%, transparent 30%, color-mix(in srgb, var(--map-paper-2) 70%, transparent) 100%); }
+
+/* Footer: two open columns (Product, Resources) beside the brand; no toggle hiding them. */
+.landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 220px)); gap: 32px 56px; justify-content: end; margin: 0; animation: none; }
+@media (max-width: 640px) { .landing .foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 24px; } }

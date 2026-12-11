@@ -19,7 +19,8 @@ export interface Speech {
 /** What an AI backend can do. Every method is optional: a backend offers only what it has. */
 export interface AiProviders {
   readonly name: string;
-  transcribe?(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<Transcript>;
+  /** `script: "roman"` asks for Latin letters (a shop name for a Maps search), not Devanagari. */
+  transcribe?(audio: Uint8Array, mime: string, lang: AiLang | "auto", script?: "roman"): Promise<Transcript>;
   speak?(text: string, lang: AiLang): Promise<Speech>;
   understand?: IntentModel;
   /** Named JSON tasks (business profile, ...). Not a general prompt proxy. */

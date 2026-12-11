@@ -27,7 +27,7 @@ export interface AiOptions {
 
 export interface Ai {
   capabilities(): Promise<Capabilities>;
-  transcribe(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<(Transcript & { tier: Tier }) | null>;
+  transcribe(audio: Uint8Array, mime: string, lang: AiLang | "auto", script?: "roman"): Promise<(Transcript & { tier: Tier }) | null>;
   speak(text: string, lang: AiLang): Promise<(Speech & { tier: Tier }) | null>;
   /** A model for the compiler, or undefined when no AI is reachable (the rules then run alone). */
   intentModel(): IntentModel | undefined;
@@ -93,8 +93,8 @@ export function createAi(opts: AiOptions): Ai {
       capsCache = { at: now(), value };
       return value;
     },
-    async transcribe(audio, mime, lang) {
-      const r = await viaLadder((p) => p.transcribe, (p) => p.transcribe!(audio, mime, lang));
+    async transcribe(audio, mime, lang, script) {
+      const r = await viaLadder((p) => p.transcribe, (p) => p.transcribe!(audio, mime, lang, script));
       return r ? { ...r.value, tier: r.tier } : null;
     },
     async speak(text, lang) {

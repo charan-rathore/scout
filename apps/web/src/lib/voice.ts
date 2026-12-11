@@ -468,7 +468,7 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
+export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -617,7 +617,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       r.ondataavailable = (e) => e.data.size && parts.push(e.data);
       r.onstop = () => {
         if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
-        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal)
+        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal, handlers.current.script)
           .then((x) => {
             if (!x.text || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
@@ -720,7 +720,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       transcription.current = controller;
       let outcome: TurnOutcome = "error";
       try {
-        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang, controller.signal);
+        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang, controller.signal, handlers.current.script);
         if (stale()) return;
         if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
         else { handlers.current.onFinal(r.text); outcome = "said"; }
