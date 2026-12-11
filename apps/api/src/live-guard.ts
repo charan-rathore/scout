@@ -32,6 +32,11 @@ export interface SpendTicket {
 export interface SpendGuard {
   /** A ticket when the reservation fits under today's cap, otherwise null. */
   reserve(microUsd: number): Promise<SpendTicket | null>;
+  /**
+   * What is left under today's cap in micro-USD, so health can say it. Null when no cap is configured or the counter
+   * cannot be read: unknown is reported as unknown, never as a comfortable number.
+   */
+  remaining(): Promise<number | null>;
 }
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -40,6 +45,10 @@ const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 export function createMemorySpendGuard(dailyCapMicroUsd: number, now: () => number = Date.now): SpendGuard {
   const used = new Map<string, number>();
   return {
+    async remaining() {
+      if (dailyCapMicroUsd <= 0) return null;
+      return Math.max(0, dailyCapMicroUsd - (used.get(dayOf(now())) ?? 0));
+    },
     async reserve(microUsd) {
       const day = dayOf(now());
       const so = used.get(day) ?? 0;
@@ -64,6 +73,19 @@ export function createSqlSpendGuard(db: SqlLike, dailyCapMicroUsd: number, now: 
       [bucket(day), delta],
     );
   return {
+    async remaining() {
+      if (dailyCapMicroUsd <= 0) return null;
+      try {
+        await (ready ??= ensureUsageTable(db).catch((e) => {
+          ready = undefined;
+          throw e;
+        }));
+        const r = await db.query<{ n: number | null }>("select n from ai_usage where bucket = $1", [bucket(dayOf(now()))]);
+        return Math.max(0, dailyCapMicroUsd - Number(r.rows[0]?.n ?? 0));
+      } catch {
+        return null;
+      }
+    },
     async reserve(microUsd) {
       if (dailyCapMicroUsd <= 0) {
         // No cap: never refuse, and a counter that cannot be reached must not stop the work. The spend is still counted when it can be.

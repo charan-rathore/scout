@@ -111,6 +111,8 @@ export async function bootstrap(o: BootstrapOptions) {
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
   const accounts = sql ? new Accounts(sql.db) : undefined;
   const app = await buildApp({
+    ...(guard ? { liveBudget: async () => ({ dailyCapMicroUsd: cfg.LIVE_DAILY_COST_MICRO_USD ?? 0, remainingMicroUsd: await guard!.remaining() }) } : {}),
+    webEnrichment: Boolean(cfg.FIRECRAWL_API_KEY || cfg.TAVILY_API_KEY),
     rewind,
     provider,
     captures,
