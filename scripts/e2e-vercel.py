@@ -37,8 +37,9 @@ with sync_playwright() as playwright:
 
         footer = page.get_by_role("contentinfo")
         footer_menu = footer.locator("details > summary")
-        if footer_menu.count():
-            footer_menu.click()
+        # The disclosure is a phone thing: on a desktop the columns are already open and the summary is hidden.
+        if footer_menu.count() and footer_menu.first.is_visible():
+            footer_menu.first.click()
         # The footer's Resources column links to the how page as "Inside Scout"; the
         # "Under the hood" entry that used to sit in the collapsed menu is gone.
         footer.get_by_role("link", name="Inside Scout", exact=True).click()
