@@ -71,6 +71,21 @@ function smoothOpen(p: V[]): string {
   }
   return d;
 }
+/**
+ * Hair locks: a closed path through alternating valley and tip points, each side bowed by a quadratic curve, so the
+ * sides are curved but every tip stays sharp (a spline would round the tips off).
+ */
+function locksPath(p: V[], bow: number): string {
+  let d = `M${f1(p[0]!.x)},${f1(p[0]!.y)}`;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i]!, b = p[(i + 1) % p.length]!;
+    const ab = sub(b, a);
+    const n = v(-ab.y, ab.x);
+    const c = add(mul(add(a, b), 0.5), mul(n, bow));
+    d += `Q${f1(c.x)},${f1(c.y)} ${f1(b.x)},${f1(b.y)}`;
+  }
+  return d + "Z";
+}
 const line = (...p: V[]) => p.map((q, i) => `${i ? "L" : "M"}${f1(q.x)},${f1(q.y)}`).join("");
 
 /**
@@ -186,6 +201,8 @@ export interface LineSkater {
 const THIGH = 43, SHIN = 42, TORSO = 50, UPPER = 28, FORE = 25;
 
 export function createLineSkater(parent: SVGGElement, opts: { line?: string; fill?: string; print?: string; shade?: string } = {}): LineSkater {
+  // anime hair and eyes read as one dark ink; everything else keeps the outline-on-stage look
+  const INK = "#1F1411";
   const LINE = opts.line ?? "#FFF6EA", FILL = opts.fill ?? "#C9175A", PRINT = opts.print ?? "#FFC233", SHADE = opts.shade ?? "rgba(80,0,30,0.45)";
   const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, p: Element) => {
     const n = document.createElementNS(NS, tag);
@@ -227,7 +244,11 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     hem: part(),
     nearShoe: part(),
     head: part(),
-    hair: part(),
+    eye: part(INK, 0.6),
+    eyeHi: part(LINE, 0.1),
+    hair: part(INK),
+    band: part(PRINT),
+    cushion: part(INK),
     cup: part(PRINT),
     nearArm: part(),
     nearHand: part(),
@@ -236,6 +257,8 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   const aglets = mk("path", { fill: "none", stroke: PRINT, "stroke-width": 3, "stroke-linecap": "round" }, body);
 
   // state
+  // hair: lock tips lag behind the head on a spring, so the hair trails when he pushes and settles when he stops
+  let hairOff: V = v(0, 0), hairVel: V = v(0, 0);
   let t = 0, phase = 0, push = 0, wheel = 0, ollieAt = -1, flipKind: "ollie" | "kickflip" = "ollie";
   // gesture weights ease toward their targets, so every change of pose is a motion, not a cut
   const gw = { point: 0, headphones: 0, wave: 0, present: 0 };
@@ -339,32 +362,73 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     const hF = v(Math.cos(lean + headTilt), Math.sin(lean + headTilt));
     const neckTop = add(neckBase, add(mul(up, 6), mul(fwd, 1.5)));
     P.neck.set(capsulePath(add(neckBase, mul(up, -3)), neckTop, 5, 4.6));
-    const H = (p: [number, number]) => add(add(neckTop, mul(hF, p[0])), mul(hUp, p[1]));
+    // the head is drawn a little larger than a 7-head figure's: an anime head, so the face and hair read
+    const HS = 1.15;
+    const H = (p: [number, number]) => add(add(neckTop, mul(hF, p[0] * HS)), mul(hUp, p[1] * HS));
     const head = ([
       [-8.5, 7], [-10.5, 16], [-7, 25], [1, 28.5], [8.5, 25.5], [11.2, 19], [11.4, 15.8], [14.4, 11.8], [11.6, 10.2], [12, 8], [11, 6.6], [11.4, 4.8], [9.4, 1.8], [4, 0.6], [-1, 2.2], [-4.5, 3],
     ] as Array<[number, number]>).map(H);
-    const eye = line(H([7.4, 15.6]), H([7.6, 15.2]));
-    const brow = line(H([5.6, 18.2]), H([9.6, 18.6]));
-    const smile = smoothOpen(([[8.2, 6.4], [9.6, 5.8], [10.6, 6.6]] as Array<[number, number]>).map(H));
-    P.head.set(smoothClosed(head, 0.9), eye + brow + smile);
-    // messy hair with a fringe, sitting over the skull
-    const hair = ([
-      [-11.8, 12], [-11.5, 22], [-6, 30.5], [2, 32], [8, 30], [12.6, 26.5], [12.2, 22.4], [9, 23.6], [7.6, 21.2], [3, 23.4], [-2, 22], [-6.6, 16],
-    ] as Array<[number, number]>).map(H);
-    const curls = smoothOpen(([[-8, 22], [-4, 26], [1, 27]] as Array<[number, number]>).map(H)) + smoothOpen(([[3, 29.5], [6.5, 27], [9.5, 27.6]] as Array<[number, number]>).map(H));
-    // headphones: a band over the hair to a haldi cup over the ear
+    // ---- face, anime style: a big dark eye with a catch-light and a heavy upper lash; it blinks every few seconds
+    const blink = (t % 4.3) < 0.11 ? 0.15 : 1;
+    const eyeC: [number, number] = [8, 15.4];
+    const E = (p: [number, number]) => H([eyeC[0] + (p[0] - eyeC[0]), eyeC[1] + (p[1] - eyeC[1]) * blink]);
+    const eye = ([[5.8, 15.2], [6.9, 17.3], [9.3, 17.2], [10.3, 15.6], [9.2, 13.6], [7, 13.8]] as Array<[number, number]>).map(E);
+    const lash = smoothOpen(([[5.1, 15.6], [6.8, 17.9], [9.6, 17.7], [10.9, 16.2]] as Array<[number, number]>).map(E));
+    const brow = smoothOpen(([[5.8, 19.6], [8, 20.4], [10.3, 19.9]] as Array<[number, number]>).map(H));
+    const mouth = smoothOpen(([[9.2, 6.9], [10.1, 6.4], [10.9, 6.8]] as Array<[number, number]>).map(H));
+    const nose = line(H([12.6, 12.6]), H([13.2, 11.6]));
+    P.head.set(smoothClosed(head, 0.9), brow + mouth + nose);
+    P.eye.set(smoothClosed(eye, 0.9), lash);
+    const hi = H([8.7, 16.1]);
+    P.eyeHi.set(blink < 1 ? "" : smoothClosed([v(hi.x + 0.9, hi.y), v(hi.x, hi.y + 0.9), v(hi.x - 0.9, hi.y), v(hi.x, hi.y - 0.9)], 1));
+    // ---- hair: anime locks around the crown, a fringe over the forehead. Tips are pushed by the spring offset
+    // (weighted: back locks trail the most, the fringe the least) plus a little sway of their own.
+    const target = mul(neckVel, -0.012);
+    const tl = len(target);
+    const want = tl > 7 ? mul(norm(target), 7) : target;
+    hairVel = add(hairVel, mul(add(mul(sub(want, hairOff), 90), mul(hairVel, -9)), dt));
+    hairOff = add(hairOff, mul(hairVel, dt));
+    if (!Number.isFinite(hairOff.x)) (hairOff = v(0, 0)), (hairVel = v(0, 0));
+    const lock = (p: [number, number], w: number, ph: number): V => {
+      const sway = Math.sin(t * 3.1 + ph) * 0.6 * w;
+      return add(H(p), add(mul(hairOff, w), mul(hF, -sway)));
+    };
+    // swept back: long locks trailing behind, two rising off the crown and leaning back, a fringe falling forward
+    const hair: V[] = [
+      H([-10.6, 9.4]),
+      lock([-16.8, 9.6], 1, 0), H([-12.2, 15.2]),
+      lock([-21, 17.4], 1, 1.3), H([-12.6, 21.4]),
+      lock([-19.4, 27.6], 0.95, 2.1), H([-8.6, 28.6]),
+      lock([-9.6, 37], 0.75, 2.9), H([-1.4, 31.8]),
+      lock([1.8, 38.4], 0.6, 3.7), H([6.4, 31.2]),
+      lock([15.4, 29.4], 0.4, 4.4), H([11.8, 26]),
+      lock([14.6, 21.4], 0.25, 5.2), H([10.4, 24.4]),
+      lock([10.2, 20.2], 0.2, 5.9), H([7, 24]),
+      H([2.4, 23.6]), H([-3, 21.4]), H([-5.4, 15.4]), H([-7.6, 11]),
+    ];
+    // the sheen: two short arcs across the crown, the anime "angel ring"
+    const sheen = smoothOpen(([[-8.4, 27.2], [-5.4, 28.8], [-2.2, 29.8]] as Array<[number, number]>).map(H)) + smoothOpen(([[0.6, 30.2], [3.2, 30.1], [5.6, 29.2]] as Array<[number, number]>).map(H));
+    P.hair.set(locksPath(hair, -0.16), sheen);
+    // ---- headphones: a padded band over the hair, a big cup on the ear with its dark cushion showing at the front edge.
+    // On the "headphones off" gesture they slide down to the neck.
     const hp = ease(gw.headphones);
     const cupAt = (p: [number, number]): V => {
       const onEar = H(p);
       const onNeck = add(neckBase, add(mul(fwd, p[0] * 0.9 + 2), mul(up, (p[1] - 12) * 0.9 + 3)));
       return v(lerp(onEar.x, onNeck.x, hp), lerp(onEar.y, onNeck.y, hp));
     };
-    const band = hp > 0.5 ? smoothOpen([cupAt([-1.5, 13]), add(neckBase, add(mul(fwd, 10), mul(up, 2))), add(neckBase, add(mul(fwd, 12), mul(up, -2)))]) : smoothOpen(([[-1.5, 13], [-4, 25], [0, 31.5]] as Array<[number, number]>).map(H));
-    P.hair.set(smoothClosed(hair, 0.85), curls + band);
-    // the highest point of the head or a raised hand, whichever is higher: captions must clear both
-    crown = H([2, 32]);
-    const cup = ([[-6, 9], [-6.2, 15.5], [-1.6, 18.2], [2.6, 16], [2.4, 9.6], [-1.6, 7]] as Array<[number, number]>).map(cupAt);
-    P.cup.set(smoothClosed(cup, 0.9), line(cupAt([-3.6, 11]), cupAt([-3.8, 14.6])));
+    if (hp < 0.5) {
+      const band = ([[-3.2, 20.4], [-6.2, 30.4], [-1.6, 38.6], [4.6, 39.2], [8, 35.6], [6.2, 34.2], [3.8, 36.4], [-0.4, 36], [-3.6, 29.8], [-0.2, 20.4]] as Array<[number, number]>).map(cupAt);
+      P.band.set(smoothClosed(band, 0.7), smoothOpen(([[-2.6, 24], [-4, 30], [-0.8, 35.6], [3.6, 36.8]] as Array<[number, number]>).map(cupAt)));
+    } else {
+      P.band.set(smoothClosed([cupAt([-1.5, 13]), add(neckBase, add(mul(fwd, 10), mul(up, 2))), add(neckBase, add(mul(fwd, 12), mul(up, -2.5))), add(neckBase, add(mul(fwd, 9), mul(up, -1)))], 0.8));
+    }
+    // the highest point of the head, hair or band: captions must clear all of them
+    crown = H([2, 39]);
+    const cushion = ([[-5, 8.2], [-5.4, 16.2], [-1.4, 20.2], [3.6, 18.2], [4.6, 11], [0.8, 6.6]] as Array<[number, number]>).map(cupAt);
+    P.cushion.set(smoothClosed(cushion, 0.9));
+    const cup = ([[-7.4, 9.4], [-7.6, 16.4], [-4.6, 19.8], [0.2, 19.6], [2.4, 16.2], [2.2, 9.8], [-0.8, 6.6], [-4.8, 6.8]] as Array<[number, number]>).map(cupAt);
+    P.cup.set(smoothClosed(cup, 0.9), smoothOpen(([[-5.8, 11], [-6, 15.4], [-3.6, 18]] as Array<[number, number]>).map(cupAt)) + line(cupAt([-2.4, 19.8]), cupAt([-2.6, 21.6])));
 
     // ---- arms: shoulder sits just behind the neck; elbows bend back (IK side +1)
     const shoulder = add(neckBase, add(mul(up, -5.5), mul(fwd, -2)));
