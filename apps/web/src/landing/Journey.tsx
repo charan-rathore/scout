@@ -1,15 +1,14 @@
 /**
- * Where the owner is on the way from "my shop" to "a reel", always one glance away. Scout lights the step it is on and
+ * Where the owner is on the way from "my shop" to "this week's move", always one glance away. Scout lights the step it is on and
  * offers the next thing to do as one tap. Shown once the owner has started, so the first screen stays a single question.
  */
-export type JourneyStepId = "shop" | "found" | "street" | "move" | "reel";
+export type JourneyStepId = "shop" | "found" | "street" | "move";
 
 export const JOURNEY: Array<{ id: JourneyStepId; hi: string; en: string }> = [
   { id: "shop", hi: "Dukaan", en: "Your shop" },
   { id: "found", hi: "Mil gayi", en: "Found" },
   { id: "street", hi: "Gali padhi", en: "Street read" },
   { id: "move", hi: "Is hafte ka kaam", en: "This week's move" },
-  { id: "reel", hi: "Reel", en: "Reel" },
 ];
 
 /** The step Scout is on now. Pure, so it is tested. */

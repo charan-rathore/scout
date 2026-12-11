@@ -49,7 +49,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   // Nudge only after a quiet moment, so the page doesn't talk over someone already reading or typing.
   const [idleNudge, setIdleNudge] = useState(false);
   useEffect(() => {
-    if (!primary || inApp) return;
+    // Once per browser, like the first-answer coach: a returning owner is not rung again.
+    if (!primary || inApp || coachSeen("hero-start")) return;
     const t = setTimeout(() => setIdleNudge(true), 9000);
     return () => clearTimeout(t);
   }, [primary, inApp]);

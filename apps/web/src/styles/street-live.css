@@ -236,11 +236,12 @@
 .journey { position: sticky; top: 76px; z-index: 5; backdrop-filter: blur(8px); }
 @media (max-width: 640px) { .journey { top: 64px; margin-inline: 12px; } }
 @media (max-width: 640px) {
-  .journey { flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 10px; margin-block: 4px 12px; }
-  .journey ol { flex-wrap: nowrap; gap: 2px; min-width: 0; }
+  /* Two rows: the steps, then the action. On one row the current step's label was
+     squeezed to "T..." beside a full-width button at 390px. */
+  .journey { flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px 8px; margin-block: 4px 12px; }
+  .journey ol { flex: 1 1 100%; flex-wrap: nowrap; justify-content: center; gap: 2px; min-width: 0; }
   .journey li { padding: 2px; }
   .journey li.is-now { padding-right: 8px; min-width: 0; }
-  .journey li.is-now .journey-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .journey-dot { width: 20px; height: 20px; }
-  .journey-next { flex: none; padding: 7px 10px; white-space: nowrap; font-size: var(--t-xs, 12px); }
+  .journey-next { flex: 1 1 100%; justify-content: center; padding: 7px 10px; font-size: var(--t-xs, 12px); }
 }
