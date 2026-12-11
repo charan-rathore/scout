@@ -367,3 +367,7 @@
 /* Footer: two open columns (Product, Resources) beside the brand; no toggle hiding them. */
 .landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 220px)); gap: 32px 56px; justify-content: end; margin: 0; animation: none; }
 @media (max-width: 640px) { .landing .foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 24px; } }
+
+/* Over the pink story the bar turns paper when scrolled: its words must turn ink with it, not stay cream on cream. */
+.landing .nav.is-dark.is-scrolled, .landing .nav.is-dark.is-scrolled .brand, .landing .nav.is-dark.is-scrolled .nav-links a,
+.landing .nav.is-dark.is-scrolled .nav-end .btn-quiet { color: var(--ink); }

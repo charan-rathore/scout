@@ -153,7 +153,7 @@ export function CameraStory() {
   useEffect(() => {
     const sec = section.current, wd = world.current, gr = grid.current, rg = rider.current;
     if (!sec || !wd || !gr || !rg) return;
-    const skate = createLineSkater(rg, { fill: "#D3175D" });
+    const skate = createLineSkater(rg, { warm: true });
     const tapePath = document.getElementById("tape-path") as unknown as SVGPathElement | null;
     const tapeLen = tapePath?.getTotalLength?.() ?? 1;
     const track = rideTrack(tapePath);

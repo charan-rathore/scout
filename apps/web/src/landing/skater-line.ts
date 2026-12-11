@@ -185,8 +185,20 @@ export interface LineSkater {
 
 const THIGH = 43, SHIN = 42, TORSO = 50, UPPER = 28, FORE = 25;
 
-export function createLineSkater(parent: SVGGElement, opts: { line?: string; fill?: string; print?: string; shade?: string } = {}): LineSkater {
-  const LINE = opts.line ?? "#FFF6EA", FILL = opts.fill ?? "#C9175A", PRINT = opts.print ?? "#FFC233", SHADE = opts.shade ?? "rgba(80,0,30,0.45)";
+/**
+ * A warm, filled character for the story: brown skin, black hair, a haldi kurta, indigo pants, a wooden board, inked
+ * outlines. The far limbs are a shade darker, which reads as depth. Without it, the old single-colour line drawing.
+ */
+export const WARM_SKATER = {
+  line: "#2A1710",
+  skin: "#B9774E", skinFar: "#9A6040", hair: "#1F140F",
+  kurta: "#F2B233", kurtaFar: "#D4961C", pants: "#2E3A7A", pantsFar: "#232D63",
+  shoe: "#FFF6EA", board: "#8A5A35",
+} as const;
+
+export function createLineSkater(parent: SVGGElement, opts: { line?: string; fill?: string; print?: string; shade?: string; warm?: boolean } = {}): LineSkater {
+  const W = opts.warm ? WARM_SKATER : undefined;
+  const LINE = opts.line ?? W?.line ?? "#FFF6EA", FILL = opts.fill ?? "#C9175A", PRINT = opts.print ?? "#FFC233", SHADE = opts.shade ?? "rgba(80,0,30,0.45)";
   const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, p: Element) => {
     const n = document.createElementNS(NS, tag);
     for (const [k, val] of Object.entries(attrs)) n.setAttribute(k, String(val));
@@ -216,21 +228,21 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   };
   // painter's order, back to front
   const P = {
-    farArm: part(),
-    farHand: part(),
-    board: part(),
-    farLeg: part(),
-    farShoe: part(),
-    torso: part(),
-    neck: part(),
-    nearLeg: part(),
-    hem: part(),
-    nearShoe: part(),
-    head: part(),
-    hair: part(),
+    farArm: part(W?.kurtaFar),
+    farHand: part(W?.skinFar),
+    board: part(W?.board),
+    farLeg: part(W?.pantsFar),
+    farShoe: part(W?.shoe),
+    torso: part(W?.kurta),
+    neck: part(W?.skin),
+    nearLeg: part(W?.pants),
+    hem: part(W?.kurta),
+    nearShoe: part(W?.shoe),
+    head: part(W?.skin),
+    hair: part(W?.hair),
     cup: part(PRINT),
-    nearArm: part(),
-    nearHand: part(),
+    nearArm: part(W?.kurta),
+    nearHand: part(W?.skin),
   };
   const strings = mk("path", { fill: "none", stroke: LINE, "stroke-width": 1.5, "stroke-linecap": "round" }, body);
   const aglets = mk("path", { fill: "none", stroke: PRINT, "stroke-width": 3, "stroke-linecap": "round" }, body);
