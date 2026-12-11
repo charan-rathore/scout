@@ -41,18 +41,36 @@ export function parseLink(raw: string): ProfileLink {
     ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key)));
   const maps = short || directListing || (isGoogleMapsHost(host) && u.pathname.startsWith("/maps"));
   if (!maps) return { kind: "website", url: u.toString() };
-  const m = u.pathname.match(/\/maps\/place\/([^/]+)/);
-  let name: string | undefined;
-  if (m?.[1]) {
+  const decode = (raw: string | null | undefined) => {
+    if (!raw) return undefined;
     try {
-      name = decodeURIComponent(m[1].replace(/\+/g, " ")).trim() || undefined;
+      return decodeURIComponent(raw.replace(/\+/g, " ")).trim() || undefined;
     } catch {
-      name = undefined;
+      return undefined;
     }
-  }
+  };
+  // The name: /maps/place/<name>, /maps/search/<name>, or ?q= / ?query= (desktop share links carry it there, beside mstk).
+  const m = u.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/);
+  const fromQuery = decode(u.searchParams.get("q") ?? u.searchParams.get("query"));
+  const name = decode(m?.[1]) ?? (fromQuery && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(fromQuery) ? fromQuery : undefined);
   const placeId = u.searchParams.get("place_id") ?? u.searchParams.get("query_place_id") ?? undefined;
-  const cid = u.searchParams.get("cid") ?? undefined;
+  const cid = u.searchParams.get("cid") ?? cidFromFeatureId(u.searchParams.get("ftid") ?? decode(u.toString().match(/!1s(0x[0-9a-f]+(?::|%3A)0x[0-9a-f]+)/i)?.[1]));
   return { kind: "maps", url: u.toString(), short, ...(name ? { name } : {}), ...(placeId ? { placeId } : {}), ...(cid ? { cid } : {}) };
+}
+
+/**
+ * A Maps feature id ("0x3bae13d5f…:0x8a5e…") names one listing: its second half is the place's cid in hex. Desktop share
+ * links and the `data=` part of a /maps/@lat,lng URL carry it when no name or place id is in the link.
+ */
+export function cidFromFeatureId(ftid: string | null | undefined): string | undefined {
+  const hex = ftid?.match(/^0x[0-9a-f]+:0x([0-9a-f]+)$/i)?.[1];
+  if (!hex) return undefined;
+  try {
+    const cid = BigInt(`0x${hex}`);
+    return cid > 0n ? cid.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Follow a Maps short link to its long form. Every hop must stay on Google; at most 4 hops. */
