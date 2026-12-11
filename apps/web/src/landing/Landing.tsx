@@ -28,29 +28,42 @@ const SECTIONS: Array<[string, string]> = [
   ["/how", "Inside Scout"],
 ];
 
-/** Which section is under the middle of the screen, for the segmented control. */
+/** Which section is under the middle of the screen, for the segmented control. An observer, never a layout read per scroll. */
 function useActiveSection() {
   const [active, setActive] = useState("");
   useEffect(() => {
-    const on = () => {
-      const mid = innerHeight * 0.45;
-      let cur = "";
-      for (const [id] of SECTIONS) {
-        if (id.startsWith("/")) continue;
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < mid) cur = id;
-      }
-      setActive(cur);
-    };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
+    const ids = SECTIONS.map(([id]) => id).filter((id) => !id.startsWith("/"));
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -54% 0px" },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
   }, []);
   return active;
 }
 
+/** Marks each top-level block that is off screen, so its looping CSS animations pause (see [data-offscreen]). */
+function usePauseOffscreen() {
+  useEffect(() => {
+    const blocks = [...document.querySelectorAll("#main > *, .landing > .foot")];
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) e.target.toggleAttribute("data-offscreen", !e.isIntersecting);
+      },
+      { rootMargin: "120px 0px" },
+    );
+    blocks.forEach((b) => io.observe(b));
+    return () => io.disconnect();
+  }, []);
+}
+
 export function Landing() {
   const active = useActiveSection();
+  usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -62,19 +75,21 @@ export function Landing() {
     return () => mq.removeEventListener("change", on);
   }, []);
   useEffect(() => {
+    // Observers, not a scroll handler: reading scrollY while the story writes its camera forced a layout per event.
     const el = document.querySelector(".story-pin");
-    const onScroll = () => setScrolled(scrollY > 24);
-    addEventListener("scroll", onScroll, { passive: true });
-    if (!el) return () => removeEventListener("scroll", onScroll);
+    const top = document.querySelector(".top-sentinel");
+    const seen = new IntersectionObserver(([e]) => setScrolled(!!e && !e.isIntersecting));
+    if (top) seen.observe(top);
     const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
-    io.observe(el);
+    if (el) io.observe(el);
     return () => {
       io.disconnect();
-      removeEventListener("scroll", onScroll);
+      seen.disconnect();
     };
   }, [narrow]);
   return (
     <div className="landing">
+      <div className="top-sentinel" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>

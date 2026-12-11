@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Damped, catmullChain, clamp, lerp, smootherstep, springEasing, type Pt } from "../lib/motion";
 import { useReducedMotion } from "../lib/hooks";
-import { inView, play, roll } from "../lib/sound";
+import { play, roll } from "../lib/sound";
 import { createLineSkater, type Gesture } from "./skater-line";
 import { AdPhone, PHONE_PIN } from "./AdPhone";
 import { createCreature, type Creature } from "./creature";
@@ -168,10 +168,25 @@ export function CameraStory() {
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
     let raf = 0, last = performance.now(), lastCh = -1, lastTyped = -1;
 
-    const progress = () => {
+    // The section's place on the page, measured only when it can change (resize, fonts, content). Reading it every
+    // frame, right after writing the camera's transforms, forced a full layout per frame: the landing's main jank.
+    let secTop = 0, secH = 1;
+    const measure = () => {
       const r = sec.getBoundingClientRect();
-      return clamp(-r.top / Math.max(1, r.height - innerHeight));
+      secTop = r.top + scrollY;
+      secH = r.height;
     };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(sec);
+    ro.observe(document.body);
+    // scrollY is read in the scroll event, where layout is still clean; read inside the frame (after other loops wrote
+    // styles) it forced a layout every frame
+    let sy = scrollY;
+    const onScroll = () => { sy = scrollY; };
+    addEventListener("scroll", onScroll, { passive: true });
+    const progress = () => clamp((sy - secTop) / Math.max(1, secH - innerHeight));
+    const filling = () => sy + innerHeight > secTop + innerHeight * 0.33 && sy < secTop + secH - innerHeight * 0.33;
     const railAt = (p: number) => {
       const f = p * n;
       const i = Math.min(n - 1, Math.floor(f));
@@ -210,7 +225,8 @@ export function CameraStory() {
       const want01 = reduced ? 1 : clamp(0.16 + p * 0.95);
       shown += (want01 - shown) * Math.min(1, dt * 3);
       // write only visible changes: any change inside the world repaints the whole world layer
-      if (reveal.current && Math.abs(shown - drawnShown) > 0.0015) {
+      // the mask is redrawn in 1/150 steps: each change re-rasterises the whole tape at the camera's zoom
+      if (reveal.current && Math.abs(shown - drawnShown) > 1 / 150) {
         drawnShown = shown;
         reveal.current.style.strokeDasharray = `${shown.toFixed(4)} 2`;
       }
@@ -246,15 +262,17 @@ export function CameraStory() {
           bubble.current.dataset.face = facing > 0 ? "r" : "l";
         }
         // the wheels only roll while the story fills the screen; past it, or in another tab, they are silent
-        roll(reduced || !inView(sec) ? 0 : clamp(Math.abs(speed) / 900));
+        roll(reduced || !filling() ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
         if (lastCh >= 0 && ch !== lastCh && !reduced) {
           const act = ACT[ch]!;
           skate.ollie(act.trick);
-          play("pop", 1, sec);
-          play("whoosh", 0.5, sec);
-          setTimeout(() => play("land", 1, sec), 640);
+          if (filling()) {
+            play("pop");
+            play("whoosh", 0.5);
+            setTimeout(() => filling() && play("land"), 640);
+          }
           // after the landing: headphones down to the neck, then the gesture and the line
           clearTimeout(beat1);
           clearTimeout(beat2);
@@ -290,6 +308,8 @@ export function CameraStory() {
     raf = requestAnimationFrame(frame);
     return () => {
       io.disconnect();
+      ro.disconnect();
+      removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
@@ -341,7 +361,9 @@ export function CameraStory() {
                 </textPath>
               </text>
             </g>
-            {/* the printer head, always at the end of the paper */}
+          </svg>
+          {/* the printer head, always at the end of the paper: its own layer, so moving it never repaints the tape */}
+          <svg className="story-tape story-printer" width="1" height="1">
             <g ref={printer} className="tape-printer">
               <rect x="-14" y="-42" width="40" height="84" rx="10" />
               <rect x="-6" y="-30" width="4" height="60" rx="2" className="slot" />

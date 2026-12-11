@@ -303,3 +303,6 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* the nav turns solid once this 24 px strip at the top of the page scrolls away (watched by an observer) */
+.top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }
