@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Architecture } from "./Architecture";
 import { Faq } from "./Faq";
+import { Receipts } from "./Receipts";
+import { Stack } from "./Stack";
 import { Mark } from "./Landing";
 import { GitHubMark, Roadmap, Team } from "./Sections";
 import { play } from "../lib/sound";
@@ -18,6 +20,7 @@ const CHAPTERS: Array<{ id: string; label: string; teaser: string }> = [
   { id: "under-the-hood", label: "Under the hood", teaser: "Follow one sentence from your voice to a sourced answer, with live counts." },
   { id: "roadmap", label: "Roadmap", teaser: "What ships next, and what a shop owner gets from each step." },
   { id: "team", label: "Team", teaser: "Who builds Scout, and where to find the code." },
+  { id: "receipts", label: "Receipts", teaser: "Every finding shows where it came from, when, and why it's there." },
   { id: "faq", label: "Questions", teaser: "Privacy, cost, languages, weak signal. Straight answers." },
 ];
 
@@ -92,7 +95,9 @@ export function How() {
             <Architecture />
             <Roadmap />
             <Team />
+            <Receipts />
             <Faq />
+            <Stack />
           </div>
         </div>
       </main>

@@ -1,5 +1,5 @@
 import type {
-  ShopsHere,
+  ShopFact, ShopMemory, ShopsHere,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
   ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
@@ -155,10 +155,10 @@ export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", underst
 export const aiApi = {
   capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
 
-  async transcribe(audio: Blob, lang: string, signal?: AbortSignal): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+  async transcribe(audio: Blob, lang: string, signal?: AbortSignal, script?: "roman"): Promise<{ text: string; language?: string; provider: string; tier: string }> {
     let res: Response;
     try {
-      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}${script ? `&script=${script}` : ""}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
     } catch {
       throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
     }
@@ -262,6 +262,11 @@ export interface BusinessPhotoState {
 }
 
 export const api = {
+  /** Shop memory (signed-in workspace only): what Scout keeps, where each fact came from. */
+  memory: () => call<ShopMemory>("GET", "/v1/memory"),
+  rememberSaid: (text: string) => call<{ added: ShopFact[] }>("POST", "/v1/memory/said", { text }),
+  forgetFact: (id: string) => call<void>("DELETE", `/v1/memory/${encodeURIComponent(id)}`),
+  forgetAll: () => call<{ removed: number }>("DELETE", "/v1/memory"),
   /** Post a finished reel to the shop's own Instagram (Composio). A 409 carries `details.connectLink` to link it first. */
   postInstagramReel: (videoUrl: string, caption: string) => call<{ mediaId?: string }>("POST", "/v1/share/instagram/reel", { videoUrl, caption }),
   instagramResults: (mediaId: string) => call<{ metrics: Record<string, number>; say: string }>("GET", `/v1/share/instagram/results/${encodeURIComponent(mediaId)}`),

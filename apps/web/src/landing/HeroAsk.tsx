@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
-import { recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
+import { voskPossible } from "../lib/vosk-ear";
+import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
 import type { TurnOutcome } from "../lib/voice-session";
 import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
@@ -51,7 +52,9 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
 
   // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
   // browser without it, the recorder takes over: 16 kbps audio to Sarvam, with rolling captions while the owner speaks.
-  const [useRec, setUseRec] = useState(() => !recognitionSupported() && recorderSupported());
+  // Sarvam first: better at Hinglish and Indian names, and it works in Brave and Safari. The browser recogniser is the
+  // fallback when the server has no speech key.
+  const [useRec, setUseRec] = useState(() => recorderSupported());
   const ears = {
     lang: L.recognise,
     onInterim: (t: string) => setText(fixScoutWords(t)),
@@ -77,7 +80,15 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     },
     onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);
-  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => setUseRec(false) });
+  // A shop name for a Maps search: ask Sarvam for Roman letters ("Asha Tiffins"), not "आशा टिफिन्स".
+  const recorderEar = useRecorderInput({ ...ears, script: "roman", onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
+    // The server has no speech key. The shared ear picks the next one that works here: the browser's recogniser, or
+    // Scout's offline ears (Vosk) in Brave and Firefox. With none, it says so.
+    setUseRec(false);
+    setPhase("idle");
+    setLine(recognitionSupported() || voskPossible() ? "Ek baar phir Scout pe tap karke boliye." : NO_EAR_MESSAGE);
+    if (!recognitionSupported() && !voskPossible()) input.current?.focus();
+  } });
   const voice = useRec ? recorderEar : browserEar;
   // the browser's recogniser failed (no network to its servers, blocked, busy): switch ears and listen again once
   const switched = useRef(false);

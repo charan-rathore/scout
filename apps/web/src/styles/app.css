@@ -1761,3 +1761,17 @@
 .workspace-edit { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--rule); }
 .workspace-edit form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .workspace-remove { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* Shop memory: the note that Scout filed something, and the list in the account menu */
+.memory-toast { position: fixed; left: 50%; bottom: calc(var(--workspace-dock-height, 64px) + 16px); z-index: 30; transform: translateX(-50%);
+  max-width: min(92vw, 560px); margin: 0; padding: 10px 16px; border-radius: var(--r-chip); background: var(--ink); color: var(--white);
+  font-size: var(--t-sm); box-shadow: var(--shadow-lift); animation: think-in 280ms var(--out) both; }
+.memory-toast b { color: var(--haldi); margin-right: 6px; }
+.memory-panel { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.memory-panel h3 { margin: 0; font-size: var(--t-sm); }
+.memory-panel h3 small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+.memory-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
+.memory-panel li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: var(--t-sm); }
+.memory-kind { font-size: var(--t-xs); color: var(--ink-3); }
+.memory-text { overflow-wrap: anywhere; }
+.memory-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }

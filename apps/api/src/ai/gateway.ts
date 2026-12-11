@@ -36,8 +36,8 @@ export function gatewayProviders(baseUrl: string, f: typeof fetch = fetch, timeo
   return {
     name: "scout-cloud",
     structured,
-    async transcribe(audio, mime, lang): Promise<Transcript> {
-      const res = await call(`/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "content-type": mime || "audio/webm" }, body: audio });
+    async transcribe(audio, mime, lang, script): Promise<Transcript> {
+      const res = await call(`/v1/ai/transcribe?lang=${encodeURIComponent(lang)}${script ? `&script=${script}` : ""}`, { method: "POST", headers: { "content-type": mime || "audio/webm" }, body: audio });
       const j = (await res.json()) as Transcript;
       return { ...j, provider: `scout-cloud/${j.provider}` };
     },

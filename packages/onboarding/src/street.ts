@@ -172,6 +172,13 @@ async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number
   // the address is the listing at it, exactly as if the owner had pasted that listing's link.
   const hit = found.places.find((p) => nameMatches(name, p.title)) ?? (looksLikeAddress(q) ? found.places[0] : undefined);
   if (!hit) {
+    // A copy of Scout without its Maps key answers from a recording: blaming the owner's spelling would be untrue.
+    if (o.tools.mode === "replay") {
+      const samples = found.places.slice(0, 3).map((p) => p.title).join(", ");
+      throw new LinkError(
+        `This copy of Scout is running without its live Google Maps key, so it can only show recorded sample shops${samples ? ` (${clip(samples, 120)})` : ""}. Your shop will work once the server's keys are on.`,
+      );
+    }
     throw new LinkError(
       found.places.length
         ? `Google Maps did not return a shop named "${clip(name, 60)}". Add its area, or paste its Google Maps link.`
@@ -446,7 +453,14 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 /** Firecrawl's pages and Tavily's photos, products and pages, as one "on the web" block. Pure, so tested. */
 export function mergeWeb(fc: WebPresence | undefined, tv: Awaited<ReturnType<typeof tavilyShop>>): StreetReport["web"] {
   if (!fc && !tv) return undefined;
-  const mentions = [...(fc?.mentions ?? [])];
+  // one entry per site: a shop's Swiggy or Justdial page often comes back twice under different URLs. A count
+  // ("6,312 followers") found on any of them is kept.
+  const mentions: NonNullable<StreetReport["web"]>["mentions"] = [];
+  for (const m of fc?.mentions ?? []) {
+    const seen = mentions.find((x) => x.site === m.site);
+    if (!seen) mentions.push({ ...m });
+    else if (!seen.stat && m.stat) seen.stat = m.stat;
+  }
   for (const p of tv?.pages ?? []) {
     let site = "";
     try { site = new URL(p.url).hostname.replace(/^www\./, ""); } catch { continue; }

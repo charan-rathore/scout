@@ -67,6 +67,7 @@ Technical material (the live architecture board, per-call provider costs) lives 
 | `forest` | kept, reused, verified | success confetti |
 | `black`, `pure` | shadows and scrims; highlights and sheen | text or fills |
 | `stage-shade`, `stage-ink` | shadows and darkest ink on The Set | anything on paper |
+| `map-*`, `veh-*` | the warm city map behind the voice screen: map paper, roads, water, vehicles (illustration only) | interface components |
 
 A colour that is not in this table does not fill a large area. Colours inside drawn illustrations (the phone mock-ups, the ad cards) may use their own palette, but never leak into interface components.
 

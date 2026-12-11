@@ -1,0 +1,130 @@
+/**
+ * Shop memory (design: docs/architecture/shop-memory.md). What Scout keeps for a signed-in shop, private to its
+ * workspace: products and prices, timings, plans, what not to promote, what customers say, results of posted reels.
+ * Facts come only from the owner's own words or the shop's own sources, never from Scout's guesses, and each keeps
+ * its source. The owner can see every fact and delete one, or all.
+ *
+ * Storage: MongoDB Atlas when MONGODB_URI is set (one document per fact, collection `shop_facts`, indexed by
+ * workspace), an in-process map otherwise (local runs and tests). Atlas also gives vector search for the next step:
+ * retrieving past facts and enrichment pages by meaning.
+ */
+import { randomUUID } from "node:crypto";
+import type { ShopFact, ShopFactInput } from "@scout/contracts";
+
+export interface MemoryStore {
+  readonly kind: "mongodb" | "memory";
+  list(workspace: string): Promise<ShopFact[]>;
+  add(workspace: string, input: ShopFactInput): Promise<ShopFact>;
+  remove(workspace: string, id: string): Promise<boolean>;
+  clear(workspace: string): Promise<number>;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu, " ").trim();
+const make = (input: ShopFactInput): ShopFact => ({
+  id: randomUUID(),
+  kind: input.kind,
+  text: input.text.trim().slice(0, 400),
+  source: input.source ?? "owner",
+  ...(input.said ? { said: input.said.slice(0, 600) } : {}),
+  at: new Date().toISOString(),
+});
+
+export function memoryStore(): MemoryStore {
+  const byWs = new Map<string, ShopFact[]>();
+  return {
+    kind: "memory",
+    async list(ws) { return [...(byWs.get(ws) ?? [])].sort((a, b) => b.at.localeCompare(a.at)); },
+    async add(ws, input) {
+      const all = byWs.get(ws) ?? [];
+      // the same fact said twice is one fact, refreshed: the newer words win
+      const same = all.findIndex((f) => f.kind === input.kind && norm(f.text) === norm(input.text));
+      const fact = make(input);
+      if (same >= 0) all.splice(same, 1);
+      all.push(fact);
+      if (all.length > 500) all.shift();
+      byWs.set(ws, all);
+      return fact;
+    },
+    async remove(ws, id) {
+      const all = byWs.get(ws) ?? [];
+      const i = all.findIndex((f) => f.id === id);
+      if (i < 0) return false;
+      all.splice(i, 1);
+      return true;
+    },
+    async clear(ws) { const n = byWs.get(ws)?.length ?? 0; byWs.delete(ws); return n; },
+  };
+}
+
+/** The slice of a MongoDB collection this store uses, so tests can fake it. */
+export interface FactsCollection {
+  find(q: Record<string, unknown>, o?: Record<string, unknown>): { sort(s: Record<string, 1 | -1>): { limit(n: number): { toArray(): Promise<Array<Record<string, unknown>>> } } };
+  findOneAndUpdate(q: Record<string, unknown>, u: Record<string, unknown>, o: Record<string, unknown>): Promise<unknown>;
+  deleteOne(q: Record<string, unknown>): Promise<{ deletedCount?: number }>;
+  deleteMany(q: Record<string, unknown>): Promise<{ deletedCount?: number }>;
+}
+
+export function mongoStore(facts: FactsCollection): MemoryStore {
+  const toFact = (d: Record<string, unknown>): ShopFact => {
+    const { _id, workspace, key, ...rest } = d;
+    void _id; void workspace; void key;
+    return rest as unknown as ShopFact;
+  };
+  return {
+    kind: "mongodb",
+    async list(ws) {
+      return (await facts.find({ workspace: ws }, { projection: { _id: 0 } }).sort({ at: -1 }).limit(500).toArray()).map(toFact);
+    },
+    async add(ws, input) {
+      const fact = make(input);
+      // upsert on (workspace, kind, normalised text): saying it again refreshes it
+      await facts.findOneAndUpdate(
+        { workspace: ws, key: `${fact.kind}:${norm(fact.text)}` },
+        { $set: { ...fact, workspace: ws, key: `${fact.kind}:${norm(fact.text)}` } },
+        { upsert: true },
+      );
+      return fact;
+    },
+    async remove(ws, id) { return ((await facts.deleteOne({ workspace: ws, id })).deletedCount ?? 0) > 0; },
+    async clear(ws) { return (await facts.deleteMany({ workspace: ws })).deletedCount ?? 0; },
+  };
+}
+
+/** Connect to Atlas once per process (a serverless instance reuses it across requests). */
+export async function connectMongoStore(uri: string, dbName = "scout"): Promise<MemoryStore> {
+  const { MongoClient } = await import("mongodb");
+  const client = new MongoClient(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 5000, appName: "scout" });
+  await client.connect();
+  const coll = client.db(dbName).collection("shop_facts");
+  await coll.createIndex({ workspace: 1, key: 1 }, { unique: true }).catch(() => undefined);
+  await coll.createIndex({ workspace: 1, at: -1 }).catch(() => undefined);
+  return mongoStore(coll as unknown as FactsCollection);
+}
+
+/* ------------------------------------------------------------ facts from what the owner says */
+
+const PRICE = /([\p{L}][\p{L}\s]{1,40}?)\s*(?:₹\s*|rs\.?\s*|रु\.?\s*)?(\d{2,6})\s*(?:rupaye|rupaiye|rupees|rupee|rs|₹|रुपये|रुपए)?\s*(?:ka|ki|ke|का|की|के|per|प्रति)?\s*(kilo|kg|किलो|piece|pc|dozen|darjan|दर्जन|plate|प्लेट|packet|pack)\b/iu;
+const TIMING = /(subah|shaam|raat|सुबह|शाम|रात|morning|evening)?\s*(\d{1,2})\s*(?:baje|बजे|am|pm|o'?clock)\s*(?:se|tak|से|तक)?.{0,20}?(khul|band|खुल|बंद|open|close)/iu;
+const CLOSED_DAY = /(somvaar|mangalvaar|budhvaar|guruvaar|shukravaar|shanivaar|ravivaar|sunday|monday|tuesday|wednesday|thursday|friday|saturday|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)\s*(?:ko)?\s*(?:band|बंद|closed|chutti|छुट्टी)/iu;
+const OCCASION = /(diwali|holi|navratri|eid|rakhi|raksha bandhan|christmas|new year|shaadi|wedding|dussehra|karva chauth|दिवाली|होली|नवरात्रि|ईद|राखी|शादी)/iu;
+const PLAN_VERB = /(karenge|karna hai|chahta|chahti|plan|lagayenge|banayenge|denge|offer|करेंगे|करना है|चाहता|चाहती)/iu;
+const AVOID = /(discount\s*(?:nahi|mat|na)|no discount|(?:mat|nahi|na)\s*(?:dikhana|dikhao|promote|dalna)|don'?t\s+(?:show|promote|post)|डिस्काउंट\s*नहीं|मत\s*(?:दिखाना|डालना))/iu;
+const SELL = /(?:hum|ham|we|हम)\s+(.{3,60}?)\s+(?:bechte|banate|sell|make|बेचते|बनाते)/iu;
+
+/** Facts an owner stated in one utterance. Pure and conservative: when unsure, nothing. Tested. */
+export function factsFromSaid(said: string): ShopFactInput[] {
+  const s = said.replace(/\s+/g, " ").trim();
+  if (s.length < 6) return [];
+  const out: ShopFactInput[] = [];
+  const p = s.match(PRICE);
+  if (p) out.push({ kind: "price", text: `${p[1]!.trim()}: ₹${p[2]} per ${p[3]!.toLowerCase()}`, said: s });
+  const t = s.match(TIMING);
+  if (t) out.push({ kind: "timing", text: `${/band|बंद|close/i.test(t[3]!) ? "closes" : "opens"} at ${t[2]}${t[1] ? ` (${t[1]})` : ""}`, said: s });
+  const d = s.match(CLOSED_DAY);
+  if (d) out.push({ kind: "timing", text: `closed on ${d[1]}`, said: s });
+  if (OCCASION.test(s) && PLAN_VERB.test(s)) out.push({ kind: "plan", text: s.slice(0, 200), said: s });
+  if (AVOID.test(s)) out.push({ kind: "avoid", text: s.slice(0, 200), said: s });
+  const m = s.match(SELL);
+  if (m) out.push({ kind: "product", text: m[1]!.trim(), said: s });
+  return out;
+}

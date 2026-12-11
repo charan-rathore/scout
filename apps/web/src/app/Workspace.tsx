@@ -604,7 +604,19 @@ export function Workspace() {
       if (voiceSession.current !== null) leaveVoiceMode();
     });
   };
+  // Shop memory: what the owner states (a price, timings, a plan, what not to show) is filed for this workspace only,
+  // and Scout says so in one line, so remembering is never silent.
+  const [remembered, setRemembered] = useState<string[]>([]);
+  const remember = (said: string) => {
+    if (said.trim().length < 6) return;
+    api.rememberSaid(said).then((r) => {
+      if (!r.added.length) return;
+      setRemembered(r.added.map((f) => f.text));
+      setTimeout(() => setRemembered([]), 6000);
+    }, () => undefined);
+  };
   const onSaid = (said: string) => {
+    remember(said);
     const instant = quickReply(said, voiceLang);
     if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
     setQuickLine("");
@@ -1133,6 +1145,11 @@ export function Workspace() {
         </aside>}
 
         <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
+          {remembered.length > 0 && (
+            <p className="memory-toast" role="status">
+              <b>Scout yaad rakhega</b> {remembered.join(" · ")}
+            </p>
+          )}
           {voiceMode && <ResearchVoiceStage active
             phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
             status={voiceSpeaking ? "Scout is speaking" : awaitingWispr ? "Getting your words from Wispr Flow…" : voice.listening ? (wisprLive.current ? "Listening, with Wispr Flow" : "Listening") : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
@@ -1584,15 +1601,17 @@ export function Workspace() {
               void submit();
             }}
           >
-            <p className="ask-live" role="status" aria-hidden={listening ? undefined : true}>
-              <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
-            </p>
+            {listening && (
+              <p className="ask-live" role="status">
+                <i aria-hidden /> Scout is listening. Bolte rahiye.
+              </p>
+            )}
             <div className="sr-only" aria-live="polite">
               {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
             </div>
             {view && !micOk && (
               <p className="voice-note" role="status">
-                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+                This browser can't record audio. You can still type here, or dictate with Wispr Flow.
               </p>
             )}
             {voice.error && (

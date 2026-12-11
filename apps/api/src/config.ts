@@ -27,6 +27,8 @@ const Env = z.object({
   BUDGET_MAX_CALLS: z.coerce.number().int().positive().default(8),
   BUDGET_MAX_COST_MICRO_USD: z.coerce.number().int().positive().default(50_000),
   COMPOSIO_API_KEY: z.string().optional(),
+  /** MongoDB Atlas for shop memory (signed-in shops). Without it, memory lives in the process (local runs). */
+  MONGODB_URI: z.string().optional(),
   /** Firecrawl: the street report also reads the open web about the shop (listing pages, Instagram, news, its own site). */
   FIRECRAWL_API_KEY: z.string().optional(),
   /** Tavily: real photos of the shop, what it sells, and more pages about it, for the street report. */

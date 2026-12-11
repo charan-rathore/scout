@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.20.0";
+export const CONTRACTS_VERSION = "0.21.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -499,6 +499,26 @@ export const HereShop = z.object({
   mapsUrl: z.string().url().optional(),
 });
 export type HereShop = z.infer<typeof HereShop>;
+/**
+ * Shop memory: what Scout keeps for a signed-in shop, private to its workspace. Only what the owner said, or what came
+ * from the shop's own listing, reviews or connected accounts; never Scout's guesses. Each fact keeps where it came from.
+ */
+export const ShopFactKind = z.enum(["product", "price", "timing", "plan", "avoid", "customer", "result", "note"]);
+export const ShopFact = z.object({
+  id: z.string().min(1).max(64),
+  kind: ShopFactKind,
+  text: z.string().trim().min(2).max(400),
+  source: z.enum(["owner", "listing", "reviews", "instagram"]),
+  /** The owner's exact words, when the fact came from something they said. */
+  said: z.string().max(600).optional(),
+  at: z.string(),
+});
+export type ShopFact = z.infer<typeof ShopFact>;
+export const ShopFactInput = ShopFact.pick({ kind: true, text: true, source: true, said: true }).partial({ source: true, said: true });
+export type ShopFactInput = z.infer<typeof ShopFactInput>;
+export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "memory"]) });
+export type ShopMemory = z.infer<typeof ShopMemory>;
+
 export const ShopsHere = z.object({
   lat: z.number(),
   lng: z.number(),

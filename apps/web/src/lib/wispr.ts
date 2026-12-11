@@ -20,6 +20,10 @@ export function wisprPossible(ua = typeof navigator === "undefined" ? "" : navig
   return /Macintosh|Mac OS X|Windows NT/.test(ua) && !/iPhone|iPad|Android|Mobile/.test(ua);
 }
 
+/**
+ * On by default on a Mac or Windows desktop: the owner asked for Wispr Flow to start whenever Scout listens. The browser
+ * asks once ("Open Wispr Flow?"); ticking "Always allow" there makes it silent for good. The owner can switch it off.
+ */
 export function wisprPreferred(): boolean {
   try {
     const v = localStorage.getItem(PREF);

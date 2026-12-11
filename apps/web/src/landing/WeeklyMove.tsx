@@ -2,17 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
-import { Coach, coachSeen, type CoachStep } from "../lib/coach";
+import { Coach, coachSeen } from "../lib/coach";
+import { tourFor } from "./tour";
+import { Journey, journeyAt } from "./Journey";
 import { speakSmart, whenSpeechIdle } from "../lib/voice";
 import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
 
-/** Scout's first walk-through, after the first answer: what to look at, that anything can be asked, then the reel. */
-const FIRST_ANSWER: CoachStep[] = [
-  { sel: '[data-ask-card="words"]', say: { en: "This is what your customers keep saying, from their reviews. Start here.", hi: "ये आपके ग्राहक बार-बार कहते हैं, उनके रिव्यू से। यहीं से शुरू कीजिए।" } },
-  { sel: '[data-ask-card="plot"]', say: { en: "Select anything on this page and ask me about it. I'll answer and point to where it came from.", hi: "इस पेज पर कुछ भी select कीजिए और मुझसे पूछिए। मैं जवाब दूँगा और दिखाऊँगा कि बात कहाँ से आई।" } },
-  { sel: ".move-actions .btn-primary", say: { en: "Tap here to turn this week's move into a reel. Signing in is one tap with Google.", hi: "इस हफ़्ते की बात की रील बनाने के लिए यहाँ दबाइए। Google से साइन-इन एक टैप में होता है।" } },
-];
 import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
 import { ScoutThinking } from "./ScoutThinking";
@@ -50,6 +46,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const id = useId();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Nudge only after a quiet moment, so the page doesn't talk over someone already reading or typing.
+  const [idleNudge, setIdleNudge] = useState(false);
+  useEffect(() => {
+    if (!primary || inApp) return;
+    const t = setTimeout(() => setIdleNudge(true), 9000);
+    return () => clearTimeout(t);
+  }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
@@ -124,6 +127,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const done = state.kind === "done" ? state : null;
   // the first answer in this browser: once Scout has finished saying it, walk the owner to the next step
   const [coachOn, setCoachOn] = useState(false);
+  const [tourRun, setTourRun] = useState(0);
+  const replayTour = () => { setTourRun((n) => n + 1); setCoachOn(true); };
   useEffect(() => {
     if (!done || coachSeen("first-answer")) return;
     let cancel = () => {};
@@ -202,6 +207,24 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
+      {state.kind !== "idle" && !inApp && (
+        <Journey
+          at={journeyAt({ kind: state.kind, foundShop: !!progress.shop })}
+          lang={showLang()}
+          next={state.kind === "done"
+            ? { label: showLang() === "hi" ? "Is par reel banwaiye" : "Make the reel for this", href: moveReelEntry() }
+            : state.kind === "error"
+              ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: () => { setState({ kind: "idle" }); document.querySelector<HTMLInputElement>(".ha-row input, .move-input")?.focus(); } }
+              : undefined}
+        />
+      )}
+      {/* A first-time visitor who hasn't started after a few seconds: Scout rings the box and the location button, once. */}
+      {idleNudge && state.kind === "idle" && !text.trim() && primary && !inApp && (
+        <Coach id="hero-start" voice={false} lang={showLang()} onDone={() => setIdleNudge(false)} steps={[
+          { sel: ".ha-row input", say: { hi: "Yahan dukaan ka naam aur area likhiye. Ya Scout pe tap karke bol dijiye.", en: "Type your shop's name and area here, or tap me and just say it." } },
+          { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leta hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
+        ]} />
+      )}
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
         {state.kind === "loading" && (
           <div className="move-stage">
@@ -216,6 +239,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {done && (
           <div className="move-stage is-done">
             <ScoutSays text={done.report.spoken} />
+            <button type="button" className="tour-replay" onClick={replayTour}>
+              <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
+            </button>
             <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />
             <StreetCharts report={done.report} />
           </div>
@@ -225,7 +251,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         <div className="move-answer-root">
           <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
-          {coachOn && <Coach id="first-answer" lang={showLang()} steps={FIRST_ANSWER} onDone={() => setCoachOn(false)} />}
+          {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>
       )}
     </section>

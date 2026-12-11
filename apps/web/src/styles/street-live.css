@@ -15,7 +15,7 @@
 .move-stage .live-map { margin: 0; position: sticky; top: 96px; width: 100%; }
 .move-stage .live-map-frame { height: clamp(320px, 62vh, 560px); }
 .move-stage.is-done { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
-.move-stage > .sc-says { grid-column: 1 / -1; }
+.move-stage > .sc-says, .move-stage > .tour-replay { grid-column: 1 / -1; }
 @media (max-width: 860px) {
   .move-stage, .move-stage.is-done { grid-template-columns: minmax(0, 1fr); width: 100%; margin-inline: 0; }
   /* relative, not static: the map's card is positioned inside it */
@@ -208,3 +208,39 @@
 .sc-pass-list b { display: block; color: var(--ink); }
 .sc-pass-list p { margin: 2px 0 0; font-size: var(--t-sm); color: var(--ink-2); max-width: 60ch; }
 .sc-pass-list [lang="hi"] { font-family: var(--deva); }
+
+/* replay Scout's walk-through of the answer */
+.tour-replay { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: var(--r-chip);
+  border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); font-weight: 600; font-size: var(--t-sm); cursor: pointer;
+  transition: background-color var(--fast) var(--out); }
+.tour-replay:hover { background: var(--haldi-soft); }
+.tour-replay:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tour-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rani); }
+
+/* The journey: five steps from "my shop" to "a reel", the current one lit, the next action one tap away. */
+.journey { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; max-width: 880px; margin: 8px auto 20px; padding: 10px 14px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--map-paper) 88%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 22%, transparent); }
+.journey ol { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 0; padding: 0; list-style: none; }
+.journey li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: var(--r-chip); color: var(--ink-3); font: 500 var(--t-sm) / 1.2 var(--sans); }
+.journey li + li::before { content: ""; width: 14px; height: 2px; margin-right: 6px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.journey-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); font: 600 var(--t-xs, 12px) / 1 var(--sans); }
+.journey li.is-done { color: var(--ink-2); }
+.journey li.is-done .journey-dot { background: var(--forest); color: var(--white); }
+.journey li.is-now { color: var(--ink); background: color-mix(in srgb, var(--haldi) 22%, transparent); }
+.journey li.is-now .journey-dot { background: var(--haldi); color: var(--ink); animation: journey-pulse 1.6s var(--out) infinite; }
+@keyframes journey-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 30%, transparent); } }
+.journey-next { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: var(--r-chip); background: var(--ink); color: var(--white); font: 600 var(--t-sm) / 1 var(--sans); text-decoration: none; cursor: pointer; }
+.journey-next:hover { background: color-mix(in srgb, var(--ink) 85%, var(--rani)); }
+@media (max-width: 640px) { .journey li + li::before { display: none; } .journey-label { font-size: var(--t-xs, 12px); } .journey li:not(.is-now) .journey-label { display: none; } }
+@media (prefers-reduced-motion: reduce) { .journey li.is-now .journey-dot { animation: none; } }
+/* Stays in view under the nav while the owner reads the answer, so "where am I, what next" is always one glance away. */
+.journey { position: sticky; top: 76px; z-index: 5; backdrop-filter: blur(8px); }
+@media (max-width: 640px) { .journey { top: 64px; margin-inline: 12px; } }
+@media (max-width: 640px) {
+  .journey { flex-wrap: nowrap; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 10px; margin-block: 4px 12px; }
+  .journey ol { flex-wrap: nowrap; gap: 2px; min-width: 0; }
+  .journey li { padding: 2px; }
+  .journey li.is-now { padding-right: 8px; min-width: 0; }
+  .journey li.is-now .journey-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .journey-dot { width: 20px; height: 20px; }
+  .journey-next { flex: none; padding: 7px 10px; white-space: nowrap; font-size: var(--t-xs, 12px); }
+}
