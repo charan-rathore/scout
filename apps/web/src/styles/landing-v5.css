@@ -339,3 +339,27 @@
   .landing .foot-top { grid-template-columns: minmax(0, 1fr); }
   .foot-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- warm landing (2026-12-11): map-paper ground, the street map behind the hero, a quieter full-width nav ---- */
+.landing { background: linear-gradient(180deg, var(--map-paper) 0%, var(--map-paper-2) 38%, var(--paper) 100%); }
+.landing #main { position: relative; }
+.hero-map { position: absolute; inset: 0 0 auto; height: min(100vh, 980px); pointer-events: none; z-index: 0;
+  mask-image: linear-gradient(to bottom, var(--black) 62%, transparent 100%); }
+.hero-map .gali { inset: 0; mask-image: none; background: transparent; }
+.hero-map .gali-layer { opacity: 0.75; }
+.landing #main > :not(.hero-map) { position: relative; z-index: 1; }
+/* a pool of paper under the words, so the map never fights the headline or the field */
+.landing .move-primary .move-head { padding: 16px 24px 8px; border-radius: var(--r-surface);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--map-paper) 94%, transparent) 50%, transparent 78%); }
+
+/* the nav: a plain full-width bar with the mark in the corner, text links with an underline that draws in */
+.landing .nav { inset: 0 0 auto; width: 100%; border-radius: 0; padding: 12px clamp(16px, 2.6vw, 40px); background: transparent; box-shadow: none; }
+.landing .nav.is-scrolled { background: color-mix(in srgb, var(--map-paper) 86%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 22%, transparent); }
+.landing .nav-links a { position: relative; padding: 8px 2px; margin: 0 10px; border-radius: 0; background: none; }
+.landing .nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--rani);
+  transform: scaleX(0); transform-origin: left; transition: transform var(--base) var(--out); }
+.landing .nav-links a:hover::after, .landing .nav-links a.is-on::after { transform: scaleX(1); }
+.landing .nav-links a.is-on { color: var(--ink); background: none; box-shadow: none; }
+
+.hero-map .gali-compass, .hero-map .gali-scale { display: none; }
+.hero-map .gali { background: radial-gradient(ellipse at 50% 40%, transparent 30%, color-mix(in srgb, var(--map-paper-2) 70%, transparent) 100%); }

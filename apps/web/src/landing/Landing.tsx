@@ -4,6 +4,8 @@ import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
 import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
+import { GaliBackdrop } from "../app/GaliBackdrop";
+import "../styles/voice-scene.css";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
 import "../styles/voice-first.css";
@@ -14,7 +16,6 @@ import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
 import { GitHubMark, MadeFor, Sayings, WhoFor } from "./Sections";
-import { Stack } from "./Stack";
 import { businessCallsShown } from "../lib/features";
 
 export function Mark({ size = 34 }: { size?: number }) {
@@ -117,6 +118,8 @@ export function Landing() {
       </header>
 
       <main id="main">
+        {/* the hero opens on a living street map, the owner's kind of gali: shops, an auto, a bus, people walking */}
+        <div className="hero-map" aria-hidden="true"><GaliBackdrop phase="idle" /></div>
         <div className="hero-badge">
           <MadeFor compact />
         </div>
@@ -140,8 +143,6 @@ export function Landing() {
           </ul>
         </section>
 
-        <Stack />
-
         <Sayings />
 
         <Contrast />
@@ -150,47 +151,6 @@ export function Landing() {
           {narrow ? <StoryMobile /> : <CameraStory />}
         </div>
 
-        <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
-          <header className="sec-head">
-            <h2 id="receipts-h">Your curiosity, with receipts.</h2>
-            <p className="sec-lede">What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
-          </header>
-          <div className="receipt-row">
-            <article className="receipt" aria-label="Example receipt for one finding">
-              <header>
-                <b>Finding</b>
-                <span className="badge-k">Customer said</span>
-              </header>
-              <p className="receipt-q">“Colour ran in the first wash. Was it even hand block?”</p>
-              <dl>
-                <dt>Source</dt>
-                <dd>Illustrative customer comment</dd>
-                <dt>Found by</dt>
-                <dd>Treg · Reddit search</dd>
-                <dt>Retrieved</dt>
-                <dd className="num">29 Nov 2026, 18:04</dd>
-                <dt>Mode</dt>
-                <dd>Fictional example</dd>
-                <dt>Why it's here</dt>
-                <dd>Doubts “hand block”, your angle</dd>
-              </dl>
-              <p className="receipt-foot">Sample receipt. Real ones link to the post.</p>
-            </article>
-            <ul className="controls">
-              {[
-                ["You set the budget", "A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish."],
-                ["You see what changed", "Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”"],
-                ["You choose what leaves", "Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own."],
-                ["Unknown stays unknown", "If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess."],
-              ].map(([h, p]) => (
-                <li key={h}>
-                  <h3>{h}</h3>
-                  <p>{p}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
 
         {businessCallsShown && <BusinessCalls />}
 
