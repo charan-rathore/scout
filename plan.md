@@ -589,6 +589,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+- 2026-12-11 · health: `/v1/health` now reports the live research budget (`budget.dailyCapMicroUsd`, `budget.remainingMicroUsd`, null when unknown) and whether web enrichment is configured (`webEnrichment`), and `SpendGuard.remaining()` reads the same daily counter the cap uses. Verified: `pnpm exec tsc -p tsconfig.json --noEmit` clean; `vitest run apps/api/test/health-budget.test.ts` 3 pass (cap, settle, no-cap-is-null, floor at zero). Not verified: provider reachability and a per-run hard cap are not implemented, so the endpoint still cannot prove a lookup will stay inside a per-run cost.
 
 ### 2026-12-11 · Keep caption fallback and order the lookup voice steps
 - A browser handshake is not provider readiness. Preserve the browser/rolling caption path when the provider rejects the session or disconnects, and queue lookup updates one at a time. Mocked regression tests cover both socket failures and verify that two waiting announcements cannot start in the same idle cycle.

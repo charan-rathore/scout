@@ -237,7 +237,7 @@ describe("AI motion in a render job", () => {
 
   it("keeps the still for a shot whose clip fails, refunds that reservation, and says so", async () => {
     const settled: number[] = [];
-    const spend: SpendGuard = { reserve: async () => ({ settle: async (actual: number) => { settled.push(actual); } }) };
+    const spend: SpendGuard = { reserve: async () => ({ settle: async (actual: number) => { settled.push(actual); } }), remaining: async () => null };
     let n = 0;
     const generate = vi.fn(async () => {
       n += 1;

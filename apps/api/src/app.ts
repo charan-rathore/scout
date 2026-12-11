@@ -149,6 +149,10 @@ export interface AppDeps {
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
+  /** Today's live research budget, reported by /v1/health. Absent when no cap is configured. */
+  liveBudget?: () => Promise<{ dailyCapMicroUsd: number; remainingMicroUsd: number | null }>;
+  /** Whether Firecrawl or Tavily is configured, reported by /v1/health: the lookup reads the open web when it is. */
+  webEnrichment?: boolean;
   /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
   mediaKind?: string;
   imageGeneration?: ImageGeneration;
@@ -631,6 +635,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.get("/v1/health", async () => ({
     ok: true,
+    webEnrichment: deps.webEnrichment ? "on" : "off",
+    ...(deps.liveBudget ? { budget: await deps.liveBudget() } : {}),
     contracts: CONTRACTS_VERSION,
     mode: deps.provider.mode,
     creativeReplay: Boolean(replayCreative && !deps.creativePrompting),
