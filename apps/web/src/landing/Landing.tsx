@@ -228,29 +228,36 @@ export function Landing() {
             </a>
             <p>Turn what you notice into what you know.</p>
           </div>
-          <nav className="foot-col" aria-labelledby="foot-product">
-            <h2 id="foot-product">Product</h2>
-            <a href="#story">How it works</a>
-            {businessCallsShown && <a href="#business-calls">Business calls</a>}
-            <a href="#impact">Who it's for</a>
-            <a href="/how#under-the-hood">Under the hood</a>
-            <a href="/how#roadmap">Roadmap</a>
-          </nav>
-          <nav className="foot-col" aria-labelledby="foot-company">
-            <h2 id="foot-company">Company</h2>
-            <a href="/how#team">Team</a>
-            <a href="/how#faq">Questions</a>
-            <a href="https://github.com/charan-rathore/scout">
-              <GitHubMark /> Source
-            </a>
-          </nav>
-          <nav className="foot-col" aria-labelledby="foot-resources">
-            <h2 id="foot-resources">Resources</h2>
-            <a href="/feed">Scout feed</a>
-            <a href="/doubts">Free buyer-doubts prompt</a>
-            <a href="/app/sign-in?demo=1">See the demo</a>
-            <a href="/app/sign-in">Sign in</a>
-          </nav>
+          <details className="foot-more">
+            <summary>
+              Product, company and resources <span aria-hidden="true" className="foot-chev">⌄</span>
+            </summary>
+            <div className="foot-cols">
+              <nav className="foot-col" aria-label="Product">
+                <h2>Product</h2>
+                <a href="#story">How it works</a>
+                {businessCallsShown && <a href="#business-calls">Business calls</a>}
+                <a href="#impact">Who it's for</a>
+                <a href="/how#under-the-hood">Under the hood</a>
+                <a href="/how#roadmap">Roadmap</a>
+              </nav>
+              <nav className="foot-col" aria-label="Company">
+                <h2>Company</h2>
+                <a href="/how#team">Team</a>
+                <a href="/how#faq">Questions</a>
+                <a href="https://github.com/charan-rathore/scout">
+                  <GitHubMark /> Source
+                </a>
+              </nav>
+              <nav className="foot-col" aria-label="Resources">
+                <h2>Resources</h2>
+                <a href="/feed">Scout feed</a>
+                <a href="/doubts">Free buyer-doubts prompt</a>
+                <a href="/app/sign-in?demo=1">See the demo</a>
+                <a href="/app/sign-in">Sign in</a>
+              </nav>
+            </div>
+          </details>
         </div>
         <div className="foot-base">
           <span>© 2026 Scout</span>

@@ -5,7 +5,7 @@ import { median, offsetMetres } from "./street-viz";
  * "What is this?" about anything on the answer screen, answered from the report itself (no model, so it cannot make
  * up a number). The owner selects words or taps a card; Scout says what it is and which marks on screen it means.
  */
-export type CardId = "plot" | "bars" | "stars" | "words" | "web" | "move";
+export type CardId = "plot" | "bars" | "stars" | "words" | "web" | "move" | "drivers";
 export interface Answer {
   /** Said out loud and shown, in Hinglish. */
   say: string;
@@ -76,6 +76,12 @@ function cardAnswer(report: StreetReport, card: CardId | undefined, moveSpoken?:
       if (!w) return { say: "Internet pe is dukaan ke baare mein kuch nahi mila.", keys: [] };
       const missing = ["zomato.com", "swiggy.com", "justdial.com", "instagram.com"].filter((s) => !w.mentions.some((m) => m.site === s));
       return { say: `Internet pe ${w.mentions.length} jagah aapka naam hai: ${w.mentions.map((m) => m.site).slice(0, 4).join(", ")}.${missing.length ? ` ${missing.join(", ")} pe nahi mile.` : ""}`, keys: w.mentions.map((m) => m.site) };
+    }
+    case "drivers": {
+      const d = report.nearby?.drivers ?? [];
+      if (!d.length) return { say: "Aas-paas ke school, mandir ya bus stop map pe nahi mile.", keys: [] };
+      const top = d[0]!;
+      return { say: `Aapke 500 meter mein ${d.map((x) => `${x.count} ${x.label.hi}`).slice(0, 3).join(", ")} hain. Sabse zyada ${top.label.hi}: ${top.hint.hi}`, keys: d.slice(0, 3).map((x) => x.label.en) };
     }
     case "move":
       return { say: moveSpoken ?? report.spoken, keys: [] };

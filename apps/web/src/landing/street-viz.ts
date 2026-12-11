@@ -8,6 +8,8 @@ export interface StepView {
   id: StepId;
   title: string;
   hindi: string;
+  /** What this step tells the owner, in their words: why Scout spends time on it. */
+  why: { en: string; hi: string };
   state: "waiting" | "running" | "done" | "skip";
   detail?: string;
   at?: number;
@@ -28,11 +30,19 @@ const TITLES: Record<StepId, [string, string]> = {
   ads: ["Checking who runs ads nearby", "Kaun ads chala raha hai"],
   web: ["Reading the web about your shop", "Internet pe aapki dukaan"],
 };
+/** Why each step exists, said as what the owner gets from it (shown while it waits and runs). */
+export const WHY: Record<StepId, { en: string; hi: string }> = {
+  locate: { en: "So every number after this is about your shop, not one with a similar name.", hi: "ताकि आगे की हर बात आपकी ही दुकान की हो, मिलते-जुलते नाम वाली की नहीं।" },
+  street: { en: "Your customers compare you with these shops. Their ratings set the bar you are judged against.", hi: "ग्राहक आपकी तुलना इन्हीं दुकानों से करते हैं। इनकी रेटिंग ही आपका पैमाना है।" },
+  reviews: { en: "Their own words tell you what to show in a reel and what to fix before you spend on ads.", hi: "ग्राहकों के अपने शब्द बताते हैं कि रील में क्या दिखाएँ और ads से पहले क्या ठीक करें।" },
+  ads: { en: "If a nearby shop already pays for ads, you need a different angle, not the same ad.", hi: "अगर पास की दुकान पहले से ads चला रही है, तो आपको अलग बात चाहिए, वही ad नहीं।" },
+  web: { en: "Listings, photos and your menu online: what a new customer sees before visiting.", hi: "लिस्टिंग, फ़ोटो और ऑनलाइन मेन्यू: नया ग्राहक आने से पहले यही देखता है।" },
+};
 /** Steps that always run; the web step appears only when the server reads the web (it has a Firecrawl key). */
 const ALWAYS: StepId[] = ["locate", "street", "reviews", "ads"];
 
 export const emptyProgress = (): Progress => ({
-  steps: ALWAYS.map((id) => ({ id, title: TITLES[id][0], hindi: TITLES[id][1], state: "waiting" })),
+  steps: ALWAYS.map((id) => ({ id, title: TITLES[id][0], hindi: TITLES[id][1], why: WHY[id], state: "waiting" })),
   places: [],
   phrases: [],
   checking: [],
@@ -42,7 +52,7 @@ export const emptyProgress = (): Progress => ({
 /** Fold one streamed event into the progress shown on screen. */
 export function applyStep(p: Progress, e: StepEvent): Progress {
   const state: StepView["state"] = e.state === "start" ? "running" : e.state;
-  const known = p.steps.some((s) => s.id === e.step) ? p.steps : [...p.steps.slice(0, 1), { id: e.step, title: TITLES[e.step][0], hindi: TITLES[e.step][1], state: "waiting" as const }, ...p.steps.slice(1)];
+  const known = p.steps.some((s) => s.id === e.step) ? p.steps : [...p.steps.slice(0, 1), { id: e.step, title: TITLES[e.step][0], hindi: TITLES[e.step][1], why: WHY[e.step], state: "waiting" as const }, ...p.steps.slice(1)];
   const steps = known.map((s) => (s.id === e.step ? { ...s, state, detail: e.detail ?? s.detail, at: e.state === "start" ? s.at : e.at } : s));
   return {
     steps,

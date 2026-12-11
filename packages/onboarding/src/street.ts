@@ -408,7 +408,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     spoken,
     reviewsRead: withText,
     ...(web ? { web } : {}),
-    ...(osmNearby && osmNearby.total > 0 ? { nearby: osmNearby } : {}),
+    ...(osmNearby && (osmNearby.total > 0 || osmNearby.drivers?.length) ? { nearby: osmNearby } : {}),
     cost: { microUsd, calls },
     notes,
   });

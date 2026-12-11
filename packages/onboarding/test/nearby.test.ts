@@ -26,3 +26,25 @@ describe("shops around, from OpenStreetMap", () => {
     expect(await nearbyShops({ lat: 1, lng: 1, fetchImpl: (async () => { throw new Error("x"); }) as unknown as typeof fetch, endpoints: ["a"] })).toBeUndefined();
   });
 });
+
+import { driverOf as drv } from "../src/nearby.js";
+describe("what brings people past the shop", () => {
+  it("names schools, temples, stops, offices and markets, and leaves shops to the shop count", () => {
+    expect(drv({ amenity: "school" })).toBe("school");
+    expect(drv({ amenity: "place_of_worship", religion: "hindu" })).toBe("worship");
+    expect(drv({ highway: "bus_stop" })).toBe("transit");
+    expect(drv({ railway: "station" })).toBe("transit");
+    expect(drv({ office: "government" })).toBe("office");
+    expect(drv({ amenity: "atm" })).toBe("bank");
+    expect(drv({ shop: "convenience" })).toBeNull();
+  });
+  it("counts drivers apart from shops, most first, with a hint in both languages", () => {
+    const r = summariseNearby([
+      { tags: { amenity: "school" } }, { tags: { amenity: "school" } }, { tags: { amenity: "place_of_worship" } },
+      { tags: { shop: "convenience" } }, { tags: { amenity: "cafe" } },
+    ], 500, 28.36, 79.43);
+    expect(r.total).toBe(2);
+    expect(r.drivers?.map((d) => `${d.kind}:${d.count}`)).toEqual(["school:2", "worship:1"]);
+    expect(r.drivers?.[0]?.hint.hi).toMatch(/स्कूल|बच्चे/);
+  });
+});
