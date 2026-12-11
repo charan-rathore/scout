@@ -1,6 +1,6 @@
 # Verification and release gates
 
-This guide supplements the living [plan](../../plan.md), not a second backlog. It describes current coverage and proposed acceptance tests. A scenario listed here is not evidence that a test has passed.
+This guide supplements the living [plan](../plan.md), not a second backlog. It describes current coverage and proposed acceptance tests. A scenario listed here is not evidence that a test has passed.
 
 ## Reproduce the baseline
 

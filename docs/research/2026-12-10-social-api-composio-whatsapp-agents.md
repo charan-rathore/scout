@@ -6,7 +6,7 @@ Claude, at Charan's request: "explore Social API (Monid) and Composio, keep digg
 
 - **[fact]** At 22:15 IST, https://scout-cloud.vercel.app serves bundle `index-CUIJgigh.js`. Its hero is "Iss hafte kya promote karein? Ask about your own shop." with **no input field** (checked in the browser: `document.querySelectorAll('input').length === 0`).
 - **[fact]** `main` (`c81dd46`) has the free shop lookup back in the hero ("Is hafte dukaan mein kya chalega?", #209 at 12:18), plus #204, #206, #210 and #213. Vercel reports "Deployment has completed" for `c81dd46` on `own-track/scout`, but that project is **not** the public URL.
-- **[fact]** [shared-deployment.md](../shared-deployment.md) says public production is built from **`harshsinha-12/scout`** via a fork sync. The fork has not been synced since this morning.
+- **[fact]** [shared-deployment.md)](../operations/shared-deployment.md) says public production is built from **`harshsinha-12/scout`** via a fork sync. The fork has not been synced since this morning.
 - **Fix (Harsh, 2 minutes):** sync the fork to `charan-rathore/scout@main`, let Vercel build, then confirm the hero has an input. Better still before the 13 Dec finale: point the `scout-cloud` domain at `own-track/scout` (production branch `main`), so every merge goes live without a manual sync. The owner must approve that cutover (shared-deployment.md).
 
 ## 1. Monid "Free Social API": what it is and where it fits

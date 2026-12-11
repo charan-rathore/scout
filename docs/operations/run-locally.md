@@ -76,7 +76,7 @@ A wrong key doesn't stop the app; the feature that uses it reports an error. A h
 | Reels | `RENDER_PER_PROJECT_PER_DAY`, `RENDER_PER_DAY`, `SCOUT_BUNDLE_FFMPEG`, `FFMPEG_BIN`, `SCOUT_VIDEO_CLIPS`, `SCOUT_REEL_MUSIC` | No |
 | Public-site safety | `SCOUT_API_KEY`, `ALLOWED_ORIGINS`, `AI_GATEWAY_LIMITS`, `RUN_LIMITS`, `LIVE_DAILY_COST_MICRO_USD`, `TRUST_PROXY` | No |
 
-Compose forwards research, speech, database, Docs, image, sign-in and interview settings. Video, phone research calls and public-site limits apply to a directly started API or the hosted deployment. See [`.env.example`](../../.env.example), [provider and licence notes](providers-and-licensing.md) and [SECURITY.md](../../SECURITY.md).
+Compose forwards research, speech, database, Docs, image, sign-in and interview settings. Video, phone research calls and public-site limits apply to a directly started API or the hosted deployment. See [`.env.example`](../../.env.example), [provider and licence notes](providers-and-licensing.md) and [SECURITY.md](../../.github/SECURITY.md).
 
 </details>
 
@@ -108,7 +108,7 @@ Media worker tests: `cd workers/media && python -m pip install -e ".[dev]" && py
 | [workers/media](../../workers/media) | Offline FFmpeg/WhisperX processing |
 | [supabase/migrations](../../supabase/migrations) | Schema and access policies |
 | [evals](../../evals), [scripts](../../scripts) | Fixtures, replay evals, render and deck tooling |
-| [docs](../README.md), [plan.md](../../plan.md) | Runbooks and the living plan |
+| [docs](../README.md), [plan.md](../plan.md) | Runbooks and the living plan |
 
 
 ## Tests and evals
