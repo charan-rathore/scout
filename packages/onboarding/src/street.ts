@@ -446,7 +446,14 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 /** Firecrawl's pages and Tavily's photos, products and pages, as one "on the web" block. Pure, so tested. */
 export function mergeWeb(fc: WebPresence | undefined, tv: Awaited<ReturnType<typeof tavilyShop>>): StreetReport["web"] {
   if (!fc && !tv) return undefined;
-  const mentions = [...(fc?.mentions ?? [])];
+  // one entry per site: a shop's Swiggy or Justdial page often comes back twice under different URLs. A count
+  // ("6,312 followers") found on any of them is kept.
+  const mentions: NonNullable<StreetReport["web"]>["mentions"] = [];
+  for (const m of fc?.mentions ?? []) {
+    const seen = mentions.find((x) => x.site === m.site);
+    if (!seen) mentions.push({ ...m });
+    else if (!seen.stat && m.stat) seen.stat = m.stat;
+  }
   for (const p of tv?.pages ?? []) {
     let site = "";
     try { site = new URL(p.url).hostname.replace(/^www\./, ""); } catch { continue; }

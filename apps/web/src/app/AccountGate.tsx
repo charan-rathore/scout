@@ -1,4 +1,5 @@
 import { looksLikeSite } from "../lib/site-link";
+import { ShopMemoryPanel } from "./ShopMemoryPanel";
 import { Coach, coachSeen, type CoachStep } from "../lib/coach";
 import { readMoveIntent } from "../lib/move-reel";
 import { showLang } from "../landing/street-viz";
@@ -172,7 +173,8 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     const input = {
       accountType: type, legacyProject: previous,
       agencyName: type === "agency" ? session.agencyName ?? String(data.get("agency")) : undefined,
-      name: nameFromLink(source),
+      // the owner's own words for the shop win; a link only names it when they left the box empty
+      name: String(data.get("shopName") ?? "").trim().slice(0, 100) || nameFromLink(source),
       sourceLink: source.href,
       language,
       goal: "Find creative ideas and build a campaign for this business.",
@@ -220,6 +222,11 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       {type === "agency" && !session.agencyName && <label className="creative-field">Agency name
         <input name="agency" required maxLength={100} autoComplete="organization" />
       </label>}
+      <label className="creative-field">
+        {type === "business" ? "What should Scout call your shop?" : "What should Scout call this brand?"} <small>optional</small>
+        <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Ajanta Sweets"
+          onFocus={() => onLook(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "left")} />
+      </label>
       <div className="onb-links">
         <label className="creative-field onb-link">
           <span className="onb-link-label"><span className="onb-link-icon onb-link-web" aria-hidden="true" />{type === "business" ? "Your website" : "Brand website"} <small>optional if you add Maps</small></span>
@@ -384,6 +391,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
           </select>
         </label>
         <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
+        <ShopMemoryPanel key={`m-${workspace.projectId}`} />
         <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
           const reels = document.getElementById("generated-reels");

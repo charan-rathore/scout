@@ -123,6 +123,12 @@ export async function bootstrap(o: BootstrapOptions) {
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
     firecrawlKey: cfg.FIRECRAWL_API_KEY?.trim() || undefined,
     tavilyKey: cfg.TAVILY_API_KEY?.trim() || undefined,
+    // shop memory: Atlas when configured (connected on first use, so a slow cluster never blocks boot), else in-process
+    memory: (() => {
+      let p: Promise<import("./shop-memory.js").MemoryStore> | undefined;
+      const uri = cfg.MONGODB_URI?.trim();
+      return () => (p ??= import("./shop-memory.js").then((m) => (uri ? m.connectMongoStore(uri).catch((e) => { p = undefined; throw e; }) : m.memoryStore())));
+    })(),
     composio: !auth && cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
     storeKind: kind,
     cacheFor,

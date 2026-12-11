@@ -158,10 +158,6 @@
 }
 .gali-rings text { opacity: 0.7; }
 
-.gali-mover { color: var(--ink-3); }
-.gali-mover circle, .gali-mover rect { fill: currentColor; }
-.gali-mover.is-scooter { color: var(--ink-2); }
-.gali-mover.is-scooter rect { fill: color-mix(in srgb, var(--rani) 70%, var(--paper)); }
 
 .gali-shop { --tone: var(--haldi); transition: transform var(--base) var(--out); transform-box: fill-box; transform-origin: center bottom; }
 .gali-shop.is-rani { --tone: var(--rani); }
@@ -283,3 +279,94 @@
 .voice-capture svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .voice-capture:hover { border-style: solid; background: var(--haldi-soft); }
 @media (hover: none) { .voice-capture { display: none; } }
+
+/* ---- the city map under the gali (2026-12-11): warm map paper, contours, river, park, blocks, road names ---- */
+.gali { background: radial-gradient(ellipse at 50% 45%, var(--map-paper) 0%, var(--map-paper-2) 60%, var(--map-paper-3) 100%); }
+.gali-contours path, .gali-contours ellipse { fill: none; stroke: color-mix(in srgb, var(--ochre) 22%, transparent); stroke-width: 1; }
+.gali-river { fill: none; stroke: color-mix(in srgb, var(--indigo) 22%, var(--map-water)); stroke-width: 26; stroke-linecap: round; }
+.gali-park { fill: color-mix(in srgb, var(--forest) 14%, var(--map-paper-2)); stroke: color-mix(in srgb, var(--forest) 25%, transparent); stroke-dasharray: 3 4; }
+.gali-blocks rect { fill: color-mix(in srgb, var(--ochre) 9%, var(--map-paper)); stroke: color-mix(in srgb, var(--ochre) 18%, transparent); stroke-width: 0.8; }
+.gali .gali-lanes path { stroke: var(--map-road); stroke-width: 26; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--ochre) 25%, transparent)); }
+.gali-centre path { fill: none; stroke: color-mix(in srgb, var(--haldi) 70%, transparent); stroke-width: 1.2; stroke-dasharray: 8 10; }
+.gali-roadnames text { font: italic 500 var(--t-micro) var(--display); fill: color-mix(in srgb, var(--ink) 42%, transparent); }
+.gali-marks text { font: 500 var(--t-nano) var(--deva), var(--sans); fill: var(--ink-3); text-anchor: middle; }
+.mark-temple { fill: color-mix(in srgb, var(--rani) 55%, var(--white)); }
+.mark-school { fill: color-mix(in srgb, var(--indigo) 45%, var(--white)); }
+.mark-stop { fill: color-mix(in srgb, var(--forest) 55%, var(--white)); }
+.gali-marks .mark-park { fill: var(--forest); }
+.gali-marks .mark-river { fill: var(--indigo); }
+.gali-compass circle { fill: var(--map-road); stroke: color-mix(in srgb, var(--ink) 20%, transparent); }
+.gali-compass path { fill: color-mix(in srgb, var(--ink) 25%, transparent); }
+.gali-compass .north { fill: var(--rani); }
+.gali-compass text, .gali-scale text { font: 600 var(--t-nano) var(--mono); fill: var(--ink-3); text-anchor: middle; }
+.gali-scale path { stroke: var(--ink-3); stroke-width: 1.2; fill: none; }
+
+/* vehicles from above */
+.veh-shadow { fill: color-mix(in srgb, var(--black) 10%, transparent); transform: translate(1.5px, 2px); }
+.veh-auto .veh-body { fill: var(--veh-auto); }
+.veh-auto .veh-roof { fill: var(--haldi); }
+.veh-glass { fill: var(--map-glass); }
+.veh-scooter .veh-frame { fill: color-mix(in srgb, var(--rani) 80%, var(--white)); }
+.veh-bar { fill: var(--ink-2); }
+.veh-rider { fill: var(--map-skin); }
+.veh-helmet { fill: var(--ink); }
+.veh-bus .veh-body { fill: var(--veh-bus); }
+.veh-bus .veh-roof { fill: var(--veh-bus-roof); }
+.veh-car .veh-body { fill: var(--indigo); }
+.veh-cycle .veh-frame { fill: var(--ink-2); }
+.veh-walker { fill: var(--map-walker); }
+.gali-mover { color: inherit; }
+
+/* two ways in (2026-12-11): a spacebar you hold like a walkie-talkie, or one tap and Scout asks */
+.voice-ways { display: flex; align-items: stretch; justify-content: center; gap: 16px; flex-wrap: wrap; width: min(100%, 860px); margin-inline: auto; }
+.voice-way {
+  flex: 1 1 320px; display: flex; align-items: center; gap: 16px; text-align: left; padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--ochre) 30%, transparent); border-radius: var(--r-surface);
+  background: color-mix(in srgb, var(--map-road) 88%, transparent); backdrop-filter: blur(6px); cursor: pointer; color: var(--ink);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 20%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--black) 40%, transparent);
+  transition: transform var(--fast) var(--out), box-shadow var(--fast) var(--out);
+}
+.voice-way:hover { transform: translateY(-2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 30%, transparent), 0 16px 36px -18px color-mix(in srgb, var(--black) 45%, transparent); }
+.voice-way:active { transform: scale(0.98); }
+.voice-way:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.voice-way-text { display: grid; gap: 2px; }
+.voice-way-text b { font-size: var(--t-lg); font-weight: 650; }
+.voice-way-text small { font-size: var(--t-sm); color: var(--ink-2); }
+.voice-spacebar {
+  flex: none; display: grid; place-items: center; width: 132px; height: 48px; border-radius: var(--r-control);
+  background: var(--white); border: 1.5px solid var(--ink); border-bottom-width: 6px;
+  font: 650 var(--t-sm) var(--mono); animation: key-press 2.4s var(--out) 1s infinite;
+}
+.voice-tap { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--haldi); }
+.voice-tap svg { width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.voice-tap svg circle:nth-child(2) { opacity: 0.35; transform-origin: 16px 12px; animation: tap-ring 2.4s var(--out) infinite; }
+@keyframes tap-ring { 0% { transform: scale(0.6); opacity: 0.5; } 70%, 100% { transform: scale(1.25); opacity: 0; } }
+.voice-ways-or { align-self: center; font: 500 var(--t-md) var(--sans); color: var(--ink-3); }
+@media (max-width: 760px) { .voice-ways { display: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-spacebar, .voice-tap svg circle { animation: none; } }
+
+/* the app header reaches the corners: logo at the left edge, account at the right */
+.creative-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+
+/* fit the bigger Scout and the two ways in: the stage uses the desktop's width, the orb is its real size */
+.voice-stage.voice-stage { width: min(100%, 1080px); }
+.voice-stage .voice-orb { width: 340px; height: 340px; }
+.voice-stage.bird-only .voice-orb { transform: none; margin: 24px 0 20px; }
+.voice-stage .voice-ways { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; width: min(100%, 940px); }
+.voice-stage .voice-way { width: auto; min-width: 0; }
+@media (max-width: 760px) {
+  .voice-stage .voice-orb { width: 230px; height: 230px; }
+  .voice-stage .voice-ways { display: none; }
+}
+.creative-header.creative-header, .ws-top.workspace-header.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+
+/* the map stays a backdrop: quieter blocks and contours, narrower roads, labels never in the headline */
+.gali .gali-blocks { opacity: 0.55; }
+.gali .gali-contours { opacity: 0.6; }
+.gali .gali-lanes path { stroke-width: 20; }
+.gali-roadnames, .gali-marks { opacity: 0.8; }
+.voice-stage-intro { padding: 12px 24px; border-radius: var(--r-surface); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--map-paper) 92%, transparent) 55%, transparent 75%); }
+@media (max-width: 760px) {
+  .voice-stage .voice-orb .bird { width: 210px; height: 210px; }
+  .voice-stage .voice-orb { margin-bottom: 12px; }
+}

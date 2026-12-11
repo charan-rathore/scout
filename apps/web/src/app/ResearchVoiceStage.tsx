@@ -65,10 +65,23 @@ export default function ResearchVoiceStage({
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
       {!active && available && !busy && (
-        <div className="voice-nudge" aria-hidden="true">
-          <span className="voice-nudge-desk"><kbd>Space</kbd> dabaa ke rakhiye aur boliye</span>
-          <span className="voice-nudge-or">ya</span>
-          <span className="voice-nudge-tap">Scout pe tap kariye</span>
+        <div className="voice-ways" role="group" aria-label="Two ways to talk to Scout">
+          {/* two ways in, side by side: hold the long key and talk like a walkie-talkie, or tap and let Scout ask */}
+          <button type="button" className="voice-way is-hold" onClick={onStart} data-space-ok>
+            <span className="voice-spacebar" aria-hidden="true"><span>Space</span></span>
+            <span className="voice-way-text">
+              <b>Space dabaaye rakhiye, bolte rahiye</b>
+              <small>Chhodte hi Scout sunke kaam pe lag jaata hai</small>
+            </span>
+          </button>
+          <span className="voice-ways-or" aria-hidden="true">ya</span>
+          <button type="button" className="voice-way is-tap" onClick={onStart} data-space-ok>
+            <span className="voice-tap" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" /><circle cx="16" cy="12" r="11" /><path d="M14 13v12l-3-3M14 25h7l3-6v-4a2 2 0 0 0-4 0" /></svg></span>
+            <span className="voice-way-text">
+              <b>Ya Scout ko ek tap kariye</b>
+              <small>Woh khud poochhega, aap bas jawab dijiye</small>
+            </span>
+          </button>
         </div>
       )}
       {!active && available && !busy && (

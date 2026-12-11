@@ -15,7 +15,7 @@
 .move-stage .live-map { margin: 0; position: sticky; top: 96px; width: 100%; }
 .move-stage .live-map-frame { height: clamp(320px, 62vh, 560px); }
 .move-stage.is-done { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
-.move-stage > .sc-says { grid-column: 1 / -1; }
+.move-stage > .sc-says, .move-stage > .tour-replay { grid-column: 1 / -1; }
 @media (max-width: 860px) {
   .move-stage, .move-stage.is-done { grid-template-columns: minmax(0, 1fr); width: 100%; margin-inline: 0; }
   /* relative, not static: the map's card is positioned inside it */
@@ -208,3 +208,11 @@
 .sc-pass-list b { display: block; color: var(--ink); }
 .sc-pass-list p { margin: 2px 0 0; font-size: var(--t-sm); color: var(--ink-2); max-width: 60ch; }
 .sc-pass-list [lang="hi"] { font-family: var(--deva); }
+
+/* replay Scout's walk-through of the answer */
+.tour-replay { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: var(--r-chip);
+  border: 1.5px solid var(--ink); background: var(--white); color: var(--ink); font-weight: 600; font-size: var(--t-sm); cursor: pointer;
+  transition: background-color var(--fast) var(--out); }
+.tour-replay:hover { background: var(--haldi-soft); }
+.tour-replay:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tour-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rani); }
