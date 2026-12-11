@@ -80,7 +80,11 @@ export function mongoStore(facts: FactsCollection): MemoryStore {
       // upsert on (workspace, kind, normalised text): saying it again refreshes it
       await facts.findOneAndUpdate(
         { workspace: ws, key: `${fact.kind}:${norm(fact.text)}` },
-        { $set: { ...fact, workspace: ws, key: `${fact.kind}:${norm(fact.text)}` } },
+        {
+          $set: { ...fact, workspace: ws, key: `${fact.kind}:${norm(fact.text)}` },
+          // Mongo's $set preserves omitted fields, unlike the in-memory replacement.
+          ...(fact.said === undefined ? { $unset: { said: "" } } : {}),
+        },
         { upsert: true },
       );
       return fact;

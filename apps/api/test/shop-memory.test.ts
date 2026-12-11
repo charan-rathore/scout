@@ -29,6 +29,27 @@ describe("shop memory store", () => {
     expect(await m.remove("a", f!.id)).toBe(true);
     expect(await m.clear("b")).toBe(1);
   });
+  it("drops an older transcript when the same Mongo fact is refreshed without speech", async () => {
+    let stored: Record<string, unknown> = {};
+    const coll: FactsCollection = {
+      find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [stored] }) }) }),
+      findOneAndUpdate: async (_q, update) => {
+        stored = { ...stored, ...(update.$set as Record<string, unknown>) };
+        for (const key of Object.keys(update.$unset ?? {})) delete stored[key];
+        return null;
+      },
+      deleteOne: async () => ({ deletedCount: 0 }),
+      deleteMany: async () => ({ deletedCount: 0 }),
+    };
+    const s = mongoStore(coll);
+    await s.add("a", { kind: "note", text: "Keep regular hours", said: "Original voice note" });
+    expect((await s.list("a"))[0]?.said).toBe("Original voice note");
+    await s.add("a", { kind: "note", text: "Keep regular hours", said: "Newer voice note" });
+    expect((await s.list("a"))[0]?.said).toBe("Newer voice note");
+    const replacement = await s.add("a", { kind: "note", text: "Keep regular hours" });
+    expect(await s.list("a")).toEqual([replacement]);
+    expect((await s.list("a"))[0]).not.toHaveProperty("said");
+  });
   it("upserts into MongoDB by workspace and fact, and lists newest first without Mongo fields", async () => {
     const calls: unknown[] = [];
     const coll: FactsCollection = {
