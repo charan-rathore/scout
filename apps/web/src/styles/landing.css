@@ -220,14 +220,6 @@
   color: var(--ink-2);
   text-wrap: pretty;
 }
-.hero .askbox {
-  margin: 0;
-  width: 100%;
-}
-.hero .askbox-chips,
-.hero .askbox-try {
-  justify-content: flex-start;
-}
 .hero-proof {
   display: flex;
   flex-wrap: wrap;
@@ -1704,31 +1696,6 @@
   font-size: var(--t-lg);
   opacity: 0.85;
 }
-.closing .askbox {
-  width: min(640px, 100%);
-  color: var(--ink);
-}
-.closing .askbox-try {
-  justify-content: center;
-}
-.closing .askbox-try li:first-child {
-  color: color-mix(in srgb, var(--cream) 85%, transparent);
-  font-weight: 600;
-}
-.closing .askbox-try button {
-  padding: 7px 14px;
-  background: color-mix(in srgb, var(--cream) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 40%, transparent);
-  color: var(--cream);
-  font-size: var(--t-sm);
-  font-weight: 500;
-  backdrop-filter: blur(6px);
-}
-.closing .askbox-try button:hover,
-.closing .askbox-try button:focus-visible {
-  background: var(--cream);
-  color: var(--rani-deep);
-}
 .foot {
   max-width: var(--max);
   margin: 0 auto;
@@ -1761,109 +1728,11 @@
 }
 
 
-/* ======================== kept from v2: ask box */
-/* the ask box: a pill, the product's real action */
-.askbox {
-  width: min(660px, 100%);
-  margin: 0 auto;
-  text-align: left;
-}
-.askbox-field {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 8px 8px 8px 20px;
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule), 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent), 0 28px 56px -28px color-mix(in srgb, var(--ink) 45%, transparent);
-  transition: box-shadow var(--base) var(--out);
-}
-.askbox-field:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 30px 60px -28px color-mix(in srgb, var(--ink) 50%, transparent);
-}
-.askbox textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: 46px;
-  max-height: 140px;
-  padding: 12px 0;
-  border: 0;
-  resize: none;
-  background: transparent;
-  font: 450 1.06rem/1.4 var(--sans);
-  field-sizing: content;
-}
-.askbox textarea:focus {
-  outline: none;
-  box-shadow: none;
-}
-.askbox textarea::placeholder {
-  color: var(--ink-3);
-}
-.askbox-mic {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 22px;
-}
-.askbox-mic i {
-  width: 3px;
-  height: 9px;
-  border-radius: var(--r-tiny);
-  background: var(--ink);
-  animation: mic 1.1s ease-in-out infinite;
-}
-.askbox-mic i:nth-child(2) {
-  animation-delay: 0.15s;
-  background: var(--haldi);
-}
-.askbox-mic i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-.askbox-field:not(:focus-within) .askbox-mic i {
-  animation-play-state: paused;
-}
 /* scaled, not resized: a height change repaints its whole layer every frame */
 @keyframes mic {
   50% {
     transform: scaleY(2.2);
   }
-}
-.askbox-go {
-  padding: 0.95em 1.3em;
-  border-radius: var(--r-surface);
-}
-.askbox-under {
-  min-height: 40px;
-  margin-top: 14px;
-}
-.askbox-chips,
-.askbox-try {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  align-items: center;
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-}
-.askbox.is-compact .askbox-chips,
-.askbox.is-compact .askbox-try {
-  justify-content: flex-start;
-}
-.askbox-try button {
-  padding: 5px 11px;
-  border: 0;
-  border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
-  color: var(--ink-2);
-  font-size: var(--t-xs);
-  text-align: left;
-  transition: background-color var(--fast) var(--out);
-}
-.askbox-try button:hover {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .chip {
   display: inline-flex;
