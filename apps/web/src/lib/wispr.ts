@@ -20,12 +20,15 @@ export function wisprPossible(ua = typeof navigator === "undefined" ? "" : navig
   return /Macintosh|Mac OS X|Windows NT/.test(ua) && !/iPhone|iPad|Android|Mobile/.test(ua);
 }
 
+/**
+ * Off unless the owner turns it on. Wispr Flow already types into the focused field with its own hotkey, so the deep
+ * link only adds a browser prompt ("Open Wispr Flow?") on every turn for people who never asked for it.
+ */
 export function wisprPreferred(): boolean {
   try {
-    const v = localStorage.getItem(PREF);
-    return v === null ? wisprPossible() : v === "on";
+    return localStorage.getItem(PREF) === "on" && wisprPossible();
   } catch {
-    return wisprPossible();
+    return false;
   }
 }
 export function setWisprPreferred(on: boolean) {

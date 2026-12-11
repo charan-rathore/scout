@@ -42,7 +42,24 @@ const ctor = (): RecognitionCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-export const recognitionSupported = () => ctor() !== null;
+/**
+ * Brave ships the SpeechRecognition object but blocks the Google service behind it, so every start ends in a "network"
+ * error ("The browser's speech service couldn't be reached"). Treat Brave, and any browser whose recogniser has already
+ * failed that way this session, as having no recogniser: Scout's own recorder (Sarvam) listens instead.
+ */
+const BROKEN_KEY = "scout.recogniser.broken";
+const isBrave = () => typeof navigator !== "undefined" && "brave" in navigator;
+let recogniserBroken = (() => {
+  if (isBrave()) return true;
+  try { return typeof sessionStorage !== "undefined" && sessionStorage.getItem(BROKEN_KEY) === "1"; } catch { return false; }
+})();
+export function markRecogniserBroken() {
+  recogniserBroken = true;
+  try { sessionStorage.setItem(BROKEN_KEY, "1"); } catch { /* private mode */ }
+}
+/** Errors that mean the recogniser itself can't work here (not that the owner was quiet or said no). */
+export const brokenRecogniserError = (code: string) => code === "network" || code === "service-not-allowed" || code === "language-not-supported";
+export const recognitionSupported = () => ctor() !== null && !recogniserBroken;
 export const synthesisSupported = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 let speechGeneration = 0;
@@ -158,29 +175,75 @@ export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
   speakDevice(text, lang, speechGeneration, onEnd);
 }
 
+/**
+ * Which device voice can say this text without mangling it. Devanagari needs a Hindi voice. Roman-script Hinglish
+ * ("Aapki dukaan ka naam boliye") sounds right in an Indian English voice and like gibberish in a US or UK one, so it
+ * gets an en-IN voice, then a Hindi one. With none of these installed, Scout stays quiet and the words stay on screen.
+ */
+export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, text: string, lang: VoiceLang): { index: number; lang: VoiceLang } | null {
+  const devanagari = /[\u0900-\u097F]/.test(text);
+  const tryLangs: VoiceLang[] = devanagari ? ["hi-IN"] : lang === "hi-IN" ? ["en-IN", "hi-IN"] : ["en-IN", "hi-IN"];
+  // Strict match: en-US also starts with "en", but it reads "dukaan" as gibberish.
+  const norm = (v: { lang: string }) => v.lang.replace("_", "-").toLowerCase();
+  for (const l of tryLangs) {
+    const ok = voices.map((v, i) => ({ v, i })).filter(({ v }) => (l === "hi-IN" ? norm(v).startsWith("hi") : norm(v) === "en-in"));
+    if (!ok.length) continue;
+    const best = ok.find(({ v }) => /google|microsoft|natural|neural/i.test(v.name)) ?? ok[0]!;
+    return { index: best.i, lang: l };
+  }
+  // Plain English still reads fine in any English voice.
+  if (!devanagari && lang === "en-IN") {
+    const i = voices.findIndex((v) => /^en/i.test(v.lang));
+    if (i >= 0) return { index: i, lang: "en-IN" };
+  }
+  return null;
+}
+
+/** Chrome and Brave stop a single utterance after about 15 s, cutting Scout off mid-sentence: speak sentence by sentence. */
+export function speechChunks(text: string, max = 180): string[] {
+  const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?।])\s+/).filter(Boolean);
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p.length <= max) { out.push(p); continue; }
+    let rest = p;
+    while (rest.length > max) {
+      const cut = Math.max(rest.lastIndexOf(", ", max), rest.lastIndexOf(" ", max));
+      const at = cut > 40 ? cut + 1 : max;
+      out.push(rest.slice(0, at).trim());
+      rest = rest.slice(at).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+}
+
 function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: (playedToEnd: boolean) => void) {
   if (generation !== speechGeneration) return;
-  if (!synthesisSupported() || !text.trim()) {
-    speechEnded(generation);
-    return onEnd?.(false);
-  }
-  const synth = window.speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang;
-  u.rate = 0.96;
-  const voices = synth.getVoices();
-  const i = pickVoiceIndex(voices, lang);
-  if (i >= 0) u.voice = voices[i] ?? null;
-  let completed = false;
-  const done = (playedToEnd: boolean) => {
-    if (completed || generation !== speechGeneration) return;
-    completed = true;
+  const finish = (playedToEnd: boolean) => {
+    if (generation !== speechGeneration) return;
     speechEnded(generation);
     onEnd?.(playedToEnd);
   };
-  u.onend = () => done(true);
-  u.onerror = () => done(false);
-  synth.speak(u);
+  if (!synthesisSupported() || !text.trim()) return finish(false);
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices();
+  const pick = deviceVoiceFor(voices, text, lang);
+  if (!pick) return finish(false); // no voice that can say it properly: silence beats gibberish
+  const chunks = speechChunks(text);
+  let i = 0;
+  let completed = false;
+  const next = () => {
+    if (completed || generation !== speechGeneration) return;
+    if (i >= chunks.length) { completed = true; return finish(true); }
+    const u = new SpeechSynthesisUtterance(chunks[i++]!);
+    u.lang = pick.lang;
+    u.voice = voices[pick.index] ?? null;
+    u.rate = 0.96;
+    u.onend = next;
+    u.onerror = () => { if (!completed) { completed = true; finish(false); } };
+    synth.speak(u);
+  };
+  next();
 }
 
 export interface VoiceInput {
@@ -199,7 +262,9 @@ export interface VoiceInput {
 export const PATIENCE_MS = 2400;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
-export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void; onSilent?: () => boolean }): VoiceInput {
+type VoiceOpts = { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void; onSilent?: () => boolean };
+
+function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): VoiceInput {
   const [listening, setListening] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -230,6 +295,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     let finalText = "";
     let interimText = "";
     let failed = false;
+    let broken = false;
     let patience: ReturnType<typeof setTimeout> | undefined;
     // A tapped turn ends after PATIENCE_MS of quiet once something was said; a held turn ends only on release.
     // How long Scout waits depends on what was said: quick after a finished sentence, patient after "aur…" or "matlab…".
@@ -261,6 +327,12 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
     rec.onerror = (e) => {
       if (recRef.current !== rec) return;
       failed = !isQuietError(e.error); // Chrome reports plain silence as "no-speech": a quiet turn, not a failure
+      if (brokenRecogniserError(e.error)) {
+        // Not the owner's fault and not worth a red message: remember it and let Scout's own recorder take the turn.
+        broken = true;
+        markRecogniserBroken();
+        return;
+      }
       const msg = voiceErrorMessage(e.error);
       if (msg) setError(msg);
     };
@@ -272,6 +344,7 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
       setListening(false);
       // Some engines end without a final result; a clear interim transcript is still what the user said.
       const said = (finalText || interimText).trim();
+      if (broken && !said) return handlers.current.onBroken();
       if (said && !failed) {
         handlers.current.onFinal(said, !!finalText && finalText === said);
         handlers.current.onTurnEnd?.("said");
@@ -303,6 +376,71 @@ export function useVoiceInput(opts: { lang: VoiceLang; onInterim: (text: string)
   }, []);
 
   return { supported: recognitionSupported(), listening, pending, error, start, stop, cancel };
+}
+
+/** What to say when neither ear can work: the browser has no usable recogniser and the server has no speech key. */
+export const NO_EAR_MESSAGE =
+  "I can't hear in this browser right now: voice needs Scout's speech service, which isn't switched on here. Type instead, it works the same.";
+
+/**
+ * One ear for every screen. The browser's recogniser where it really works (live words, no upload); otherwise, or the
+ * moment it fails with a network error (Brave, a blocked Google service, a weak signal), Scout's own recorder: the clip
+ * goes to /v1/ai/transcribe (Sarvam Saaras, good at Hinglish) and the turn carries on without the owner noticing.
+ */
+export function useVoiceInput(opts: VoiceOpts): VoiceInput {
+  const [mode, setMode] = useState<"browser" | "recorder">(() => (recognitionSupported() || !recorderSupported() ? "browser" : "recorder"));
+  const [noEar, setNoEar] = useState<string | null>(null);
+  const handlers = useRef(opts);
+  handlers.current = opts;
+  const lastStart = useRef<{ hold?: boolean } | undefined>(undefined);
+  const retry = useRef(false);
+  const browser = useBrowserVoiceInput({
+    ...opts,
+    onBroken: () => {
+      if (recorderSupported()) {
+        retry.current = true;
+        setMode("recorder");
+      } else {
+        setNoEar(NO_EAR_MESSAGE);
+        handlers.current.onTurnEnd?.("error");
+      }
+    },
+  });
+  const recorder = useRecorderInput({
+    lang: opts.lang,
+    onFinal: (t) => handlers.current.onFinal(t, true),
+    onInterim: (t) => handlers.current.onInterim(t),
+    onTurnEnd: (o) => handlers.current.onTurnEnd?.(o),
+    onSilent: () => handlers.current.onSilent?.() ?? false,
+    onUnavailable: () => {
+      if (recognitionSupported()) setMode("browser");
+      else setNoEar(NO_EAR_MESSAGE);
+      handlers.current.onTurnEnd?.("error");
+    },
+  });
+  // The recogniser failed mid-turn: the recorder takes the same turn at once, so the owner just keeps talking.
+  useEffect(() => {
+    if (mode === "recorder" && retry.current) {
+      retry.current = false;
+      recorder.start(lastStart.current);
+    }
+    // only when the ear changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  const ear = mode === "browser" ? browser : recorder;
+  return {
+    supported: browser.supported || recorder.supported,
+    listening: ear.listening || (mode === "recorder" && recorder.transcribing),
+    pending: ear.pending,
+    error: noEar ?? ear.error,
+    start: (o) => {
+      lastStart.current = o;
+      setNoEar(null);
+      return ear.start(o);
+    },
+    stop: () => ear.stop(),
+    cancel: () => { browser.cancel(); recorder.cancel(); },
+  };
 }
 
 /* ---------------------------------------------------------------- recorded speech (server STT) */
@@ -430,7 +568,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     let caption = "";
     let captionAt = 0;
     let shadow: RecognitionLike | null = null;
-    const Shadow = ctor();
+    const Shadow = recognitionSupported() ? ctor() : null; // Brave's recogniser only throws network errors
     let browserCaption = "";
     const startShadow = () => {
       if (!Shadow || stopped || stale()) return;

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
-import { recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
+import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
 import type { TurnOutcome } from "../lib/voice-session";
 import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
@@ -77,7 +77,11 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     },
     onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);
-  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => setUseRec(false) });
+  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
+    // The server has no speech key. Use the browser's recogniser only if it really works here (not Brave).
+    if (recognitionSupported()) setUseRec(false);
+    else { setPhase("idle"); setLine(NO_EAR_MESSAGE); input.current?.focus(); }
+  } });
   const voice = useRec ? recorderEar : browserEar;
   // the browser's recogniser failed (no network to its servers, blocked, busy): switch ears and listen again once
   const switched = useRef(false);
