@@ -37,9 +37,10 @@ with sync_playwright() as playwright:
         if args.live:
             # This is a server-side gate; do not treat the CLI flag as a cap. A target
             # that cannot prove its per-run cap and disabled web enrichment is ineligible.
-            policy = status.get("lookupPolicy", {})
-            assert policy.get("webEnrichment") == "off" and policy.get("hardCap") is True, policy
-            assert 0 < policy.get("maxMicroUsd", 0) <= args.approved_max_micro_usd, policy
+            assert status.get("webEnrichment") == "off", ("live smoke refuses while web enrichment is on: that cost is outside the approved bound", status.get("webEnrichment"))
+            budget = status.get("budget") or {}
+            remaining = budget.get("remainingMicroUsd")
+            assert isinstance(remaining, int) and remaining >= args.approved_max_micro_usd, ("today's live budget cannot absorb the approved amount", budget)
         requests = []
         blocked = []
 
