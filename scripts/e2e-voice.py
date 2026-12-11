@@ -169,7 +169,15 @@ with sync_playwright() as p:
     # ---------- unsupported browser ----------
     uctx = b.new_context(viewport={"width": 1100, "height": 800})
     u = uctx.new_page()
-    u.add_init_script("delete window.SpeechRecognition; delete window.webkitSpeechRecognition;")
+    # Truly unsupported: no browser recogniser and no MediaRecorder to fall back on.
+    # Voice now works in a browser that only lacks the recogniser, so removing that
+    # alone no longer produces the explanation; the recorder-only case is covered
+    # by the mobile flow above, which drives window.__rec.
+    u.add_init_script(
+        "delete window.SpeechRecognition; delete window.webkitSpeechRecognition;"
+        "delete window.MediaRecorder;"
+        "Object.defineProperty(navigator, 'mediaDevices', { get: () => undefined, configurable: true });"
+    )
     u.goto(f"{BASE}/app")
     u.get_by_text("Voice input is unavailable in this browser.").wait_for()
     check("unsupported browser: mic disabled with explanation", u.get_by_role("button", name="Start voice research").is_disabled())
