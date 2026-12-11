@@ -21,3 +21,16 @@ describe("reading what the owner said in the hero", () => {
     expect(isMapsLink("ajantasweets.com")).toBe(false);
   });
 });
+
+import { FOUND_SAID, GREETING as G2, HEARD_CUSTOMERS_SAID, streetOf } from "./hero-talk";
+describe("Scout's persona lines", () => {
+  it("introduces itself as Scout, never as a person", () => {
+    for (const l of Object.values(G2)) expect(l).toMatch(/Scout/);
+  });
+  it("names the street the shop is on, in each language", () => {
+    expect(streetOf("Kali Bari Road, Shyam Ganj, Bareilly 243005")).toBe("Kali Bari Road");
+    expect(FOUND_SAID.hinglish("Ajanta Sweets", "Kali Bari Road")).toBe("Mil gayi, Kali Bari Road wali Ajanta Sweets. Ab aas-paas dekh raha hoon.");
+    expect(FOUND_SAID.english("Ajanta Sweets")).toBe("Found it: Ajanta Sweets. Now looking around it.");
+    expect(HEARD_CUSTOMERS_SAID.hindi("kaju katli")).toContain("kaju katli");
+  });
+});

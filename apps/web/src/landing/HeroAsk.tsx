@@ -17,7 +17,7 @@ type Phase = "idle" | "greeting" | "listening" | "thinking";
  * he looks them up; with an empty field he starts talking, and what the owner says is typed into the field as they say
  * it. "How do I get my Maps link?" is answered only when asked, in words and in three small pictures.
  */
-export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText: (t: string) => void; onAsk: (q: string) => void; busy: boolean }) {
+export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -73,7 +73,7 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
       setText(heard.query);
       setPhase("thinking");
       say(SEARCHING_SAID[lang](heard.query));
-      onAsk(heard.query);
+      onAsk(heard.query, { voice: lang });
     },
     onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);

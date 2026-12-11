@@ -3,7 +3,8 @@ import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen, type CoachStep } from "../lib/coach";
-import { whenSpeechIdle } from "../lib/voice";
+import { speakSmart, whenSpeechIdle } from "../lib/voice";
+import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
 
 /** Scout's first walk-through, after the first answer: what to look at, that anything can be asked, then the reel. */
 const FIRST_ANSWER: CoachStep[] = [
@@ -63,9 +64,27 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
   useEffect(() => () => run.current?.abort(), []);
 
-  const ask = async (q: string) => {
+  // Scout speaks up mid-lookup only after a spoken question: once when the shop is found, once when customers' words are in
+  const voiceLang = useRef<HeroLang | null>(null);
+  const spoke = useRef({ shop: false, words: false });
+  useEffect(() => {
+    const L = voiceLang.current;
+    if (!L || state.kind !== "loading") return;
+    const speakIn = HERO_LANGS.find((x) => x.id === L)!.speak;
+    if (progress.shop && !spoke.current.shop) {
+      spoke.current.shop = true;
+      whenSpeechIdle(() => void speakSmart(FOUND_SAID[L](progress.shop!.title, streetOf(progress.shop!.address)), speakIn, true).catch(() => {}));
+    } else if (progress.phrases[0] && spoke.current.shop && !spoke.current.words) {
+      spoke.current.words = true;
+      whenSpeechIdle(() => void speakSmart(HEARD_CUSTOMERS_SAID[L](progress.phrases[0]!), speakIn, true).catch(() => {}));
+    }
+  }, [progress, state.kind]);
+
+  const ask = async (q: string, o?: { voice?: HeroLang }) => {
     const query = q.trim();
     if (query.length < 3) return;
+    voiceLang.current = o?.voice ?? null;
+    spoke.current = { shop: false, words: false };
     run.current?.abort();
     const ctl = new AbortController();
     run.current = ctl;
@@ -116,7 +135,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       </header>
 
       {primary && !inApp ? (
-        <HeroAsk text={text} setText={setText} onAsk={(q) => void ask(q)} busy={state.kind === "loading"} />
+        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} />
       ) : (
       <form
         className="move-form"
