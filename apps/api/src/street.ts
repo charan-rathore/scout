@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
+import { LinkError, ToolError, buildStreetReport, shopsHere, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -16,6 +16,7 @@ interface Opts {
   /** CORS headers for a hijacked (streamed) reply, which skips the app's CORS hook. */
   corsHeader?: (origin: string | undefined) => Record<string, string>;
   firecrawlKey?: string;
+  tavilyKey?: string;
 }
 
 /**
@@ -38,7 +39,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
     try {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: o.tools.mode === "live" ? o.firecrawlKey : undefined }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: o.tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: o.tools.mode === "live" ? o.tavilyKey : undefined, osm: o.tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return { report, cached: false };
@@ -92,6 +93,29 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     }
   });
 
+  /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
+  const hereCache = new Map<string, { at: number; value: ShopsHere }>();
+  app.post("/v1/shops-here", async (req, reply) => {
+    const { lat, lng } = ShopsHereInput.parse(req.body);
+    const tools = o.tools;
+    if (!tools) return o.fail(503, "provider_unavailable", "Finding shops by location needs live research or the replay sample.");
+    // about 11 m cells: two taps from the same counter share one answer and one paid call
+    const key = `${tools.mode}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const hit = hereCache.get(key);
+    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.value);
+    await o.enterRun(req);
+    try {
+      const value = ShopsHere.parse(await shopsHere({ lat, lng, tools, open: tools.mode === "live", fetchImpl: o.fetchImpl }));
+      if (hereCache.size >= 500) hereCache.delete(hereCache.keys().next().value!);
+      hereCache.set(key, { at: now(), value });
+      return reply.send(value);
+    } catch (e) {
+      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+      app.log.error(e);
+      return o.fail(502, "provider_unavailable", "Could not read the shops here right now. Type the shop's name instead.");
+    }
+  });
+
   app.post("/v1/street-report", async (req, reply) => {
     const { query } = StreetReportInput.parse(req.body);
     const { report, cached } = await getReport(req, query);
@@ -115,7 +139,9 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, {
-      "content-type": "application/x-ndjson; charset=utf-8",
+      // Server-sent events, not NDJSON: Vercel's edge Brotli-compresses other types, which holds every line until the end
+      // (prod 11 Dec: content-encoding br, no steps). Event streams pass through uncompressed and unbuffered.
+      "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "private, no-store, no-transform",
       "x-accel-buffering": "no",
       ...(o.corsHeader?.(req.headers.origin) ?? {}),
@@ -124,7 +150,8 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     // has been read, which is normal for a POST and must not stop the stream (it made this route send nothing at all).
     let open = true;
     res.on("close", () => { if (!res.writableEnded) open = false; });
-    const write = (e: StreetProgress) => { if (open) res.write(`${JSON.stringify(e)}\n`); };
+    const write = (e: StreetProgress) => { if (open) res.write(`data: ${JSON.stringify(e)}\n\n`); };
+    write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
       const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));

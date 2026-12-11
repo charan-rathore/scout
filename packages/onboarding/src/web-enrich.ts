@@ -24,7 +24,7 @@ export interface WebPresence {
   /** Where the shop appears, by kind of site, for the chart. */
   onListings: string[];
   onSocial: string[];
-  source: "Firecrawl";
+  source: string;
 }
 
 const LISTING = /(zomato|swiggy|justdial|magicpin|dineout|eazydiner|tripadvisor|sulekha|indiamart|tradeindia|zepto|blinkit|bigbasket|dunzo|urbanpiper)\./i;

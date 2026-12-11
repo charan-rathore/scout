@@ -273,3 +273,13 @@
 @media (prefers-reduced-motion: reduce) {
   .voice-orb svg, .voice-nudge kbd, .voice-phone-dot { animation: none !important; }
 }
+
+/* Watching a reel: capture it and talk, in one tap. */
+.voice-capture {
+  display: inline-flex; gap: 8px; align-items: center; margin: 4px auto 0; padding: 9px 16px; border-radius: var(--r-chip);
+  border: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent); background: var(--white); color: var(--ink);
+  font-size: var(--t-sm); font-weight: 600; cursor: pointer;
+}
+.voice-capture svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.voice-capture:hover { border-style: solid; background: var(--haldi-soft); }
+@media (hover: none) { .voice-capture { display: none; } }

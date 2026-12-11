@@ -29,6 +29,8 @@ const Env = z.object({
   COMPOSIO_API_KEY: z.string().optional(),
   /** Firecrawl: the street report also reads the open web about the shop (listing pages, Instagram, news, its own site). */
   FIRECRAWL_API_KEY: z.string().optional(),
+  /** Tavily: real photos of the shop, what it sells, and more pages about it, for the street report. */
+  TAVILY_API_KEY: z.string().optional(),
   COMPOSIO_USER_ID: z.string().optional(),
   COMPOSIO_BASE_URL: z.string().url().default("https://backend.composio.dev"),
   /** AI ladder: our own Sarvam key -> the hosted Scout cloud -> off (browser speech + rules). */

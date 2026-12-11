@@ -59,8 +59,12 @@ function audio(): AudioContext | null {
 /** flip = a card turning over, key = a soft keystroke, print = the receipt printer, whoosh = a chapter change, headphones = a soft thump. */
 export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh" | "chirp";
 
-export function play(kind: Sound, gain = 1) {
+/** Sounds a section makes by itself (typing, chapter changes) pass `auto`: they stay quiet unless that section is on screen. */
+export function play(kind: Sound, gain = 1, auto?: Element | null) {
   if (!on) return;
+  // never from a background tab, and never from a section the reader has scrolled away from
+  if (typeof document !== "undefined" && document.hidden) return;
+  if (auto && !inView(auto)) return;
   const a = audio();
   if (!a || a.state !== "running") return;
   const t = a.currentTime;
@@ -202,4 +206,11 @@ export function roll(level: number) {
   const l = Math.max(0, Math.min(1, level));
   rollGain.gain.setTargetAtTime(l * 0.35, a.currentTime, 0.08);
   rollFilter!.frequency.setTargetAtTime(220 + l * 520, a.currentTime, 0.1);
+}
+
+/** At least a third of the element is inside the viewport. */
+export function inView(el: Element) {
+  const r = el.getBoundingClientRect();
+  const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  return h > Math.min(r.height, innerHeight) * 0.33;
 }

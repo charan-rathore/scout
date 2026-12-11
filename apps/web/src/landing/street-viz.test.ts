@@ -22,6 +22,15 @@ describe("live street progress", () => {
     await readNdjson(body, (v) => got.push(v));
     expect(got).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
   });
+
+  it("reads server-sent events too (the stream's format on Vercel)", async () => {
+    const enc = new TextEncoder();
+    const parts = ['data: {"a":1}\n\n: ping\n\ndata: {"b"', ':2}\n\n', 'data: {"c":3}'];
+    const body = new ReadableStream<Uint8Array>({ start(c) { parts.forEach((x) => c.enqueue(enc.encode(x))); c.close(); } });
+    const got: unknown[] = [];
+    await readNdjson(body, (v) => got.push(v));
+    expect(got).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
+  });
 });
 
 describe("street charts", () => {
@@ -45,5 +54,25 @@ describe("street charts", () => {
     expect(barWidth(36, 59182)).toBeGreaterThan(0.02);
     expect(shortCount(18465)).toBe("18k");
     expect(shortCount(2869)).toBe("2.9k");
+  });
+});
+
+describe("what customers say, as actions", () => {
+  it("sorts phrases into love, fix and stock, and adds listed products and menu", async () => {
+    const { customerView, langOfSpeech } = await import("./street-viz");
+    const v = customerView({
+      phrases: [
+        { phrase: "kaju katli", reviews: 3, tone: "praise", example: "Kaju katli is a must." },
+        { phrase: "fresh", reviews: 3, tone: "praise", example: "Always fresh." },
+        { phrase: "quality", reviews: 4, tone: "complaint", example: "Quality bad." },
+        { phrase: "milk badam", reviews: 2, tone: "neutral", example: "Milk badam." },
+      ],
+      web: { mentions: [], onListings: [], onSocial: [], source: "Tavily", products: ["Gulab Jamun", "Kaju Katli"], menu: [{ item: "Sambar vada", price: "₹95", source: "zomato.com" }] },
+    } as never);
+    expect(v.love.map((x) => x.phrase)).toEqual(["kaju katli", "fresh"]);
+    expect(v.fix.map((x) => x.phrase)).toEqual(["quality"]);
+    expect(v.stock.map((x) => x.item)).toEqual(["kaju katli", "milk badam", "Sambar vada", "Gulab Jamun"]);
+    expect(langOfSpeech("मेरी दुकान")).toBe("hi");
+    expect(langOfSpeech("meri dukaan")).toBe("en");
   });
 });

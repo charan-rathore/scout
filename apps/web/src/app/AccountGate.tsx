@@ -1,4 +1,12 @@
 import { looksLikeSite } from "../lib/site-link";
+import { Coach, coachSeen, type CoachStep } from "../lib/coach";
+import { readMoveIntent } from "../lib/move-reel";
+import { showLang } from "../landing/street-viz";
+
+/** Arriving from "Make this reel": Scout says the one step left, and what happens after it. */
+const SIGN_IN_STEPS: CoachStep[] = [
+  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगा और रील लिखूँगा।" } },
+];
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
@@ -350,7 +358,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
       {!signUp && signInStatus === "email-confirmation" && (
         <p className="signin-note" role="status">If you confirmed your email, sign in with your password. Otherwise, open the confirmation link in the browser you used to sign up.</p>
       )}
-      <a className="btn btn-primary" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      <a className="btn btn-primary signin-google" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      {readMoveIntent() && !coachSeen("sign-in") && <Coach id="sign-in" lang={showLang()} steps={SIGN_IN_STEPS} />}
       <PasswordSignIn mode={passwordMode} onModeChange={setPasswordMode}
         returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
       {session.demo && <>

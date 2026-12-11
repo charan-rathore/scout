@@ -590,6 +590,40 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Browser smoke follows Inside Scout
+- The replay browser smoke now checks the footer link and the `/how#under-the-hood` destination, including the page heading and chapter navigation, at desktop and mobile widths. It opens the footer disclosure on versions that have one.
+
+### 2026-12-11 (10:55-12:10) · Claude (Opus 5.5) · GPS shop finder, sound, lag, /how, guided first answer, live-caption fallback
+- **Changed (branch `claude/gps-howit-sound`, contracts 0.19.0):** `POST /v1/shops-here` finds the shops at the
+  phone's GPS point: Google Maps through Treg (kept within 500 m), OpenStreetMap named shops within 150 m (many are not
+  on Google), and the area name from OSM's reverse geocoder. The hero's "At the shop? Use my location" button shows them
+  on a radar, nearest first; tap yours, or type the name with the area prefilled. IP location was rejected: Indian
+  carriers place a phone at a city hub, often tens of kilometres off. Sounds: `play()` is silent in a background tab and
+  for self-playing sections that are off screen; the skater's wheel loop stops when the story leaves the screen. The
+  landing stops at "Who it's for"; Under the hood, Roadmap, Team and FAQ moved to `/how` ("Inside Scout") with a
+  chapter list. Perf: observers replace scroll handlers that read layout, the story caches its position, off-screen
+  sections pause CSS loops, the mic bars and the map ping animate transform/opacity only, and the printer head has its
+  own layer. A spoken, ringed guide (`lib/coach.tsx`) walks a first answer (customers, select-and-ask, Make this reel)
+  and the sign-in from "Make this reel". Voice: when the browser recogniser is missing or silent, the recorder sends
+  4.5 s, 16 kbps clips (~9 KB) to Sarvam for live captions; the hero falls back to the recorder.
+- **Verified:** 1033 vitest green; typecheck; taste-lint clean. Screenshots at 1440 and 390 px (GPS radar, /how,
+  guide steps, sign-in guide). Chrome with a fake mic and SpeechRecognition removed: captions grew live from rolling
+  clips (mock Sarvam). Coach ring measured 8 px around the control while scrolling. Wheel-scroll trace at 4x CPU
+  throttle: the story section causes the remaining dropped frames (headless software raster overstates it).
+- **Not verified:** `/v1/shops-here` against live Treg and live Nominatim/Overpass from Vercel; rolling captions with
+  real Sarvam; the story's frame rate on a real phone with a GPU.
+- **Next:** owner merges #228 (prod hang) and this branch; skater redesign; Composio for posting to Instagram and
+  WhatsApp (it has no Google Business Profile toolkit); Wispr Notetaker has no live API (transcripts reach us only after
+  a meeting, through the Wispr MCP).
+
+### 2026-12-11 (02:00-02:45) · Claude (Opus 5.5) · hero conversation, Firecrawl step, select-and-ask, voice tests
+- Merged by the owner as #225: one-line hero with Scout as the button (live voice typing), rotating real-shop examples,
+  Paste link, Maps-link help on request; Firecrawl open-web step (needs `FIRECRAWL_API_KEY` in Vercel); select or tap
+  to ask Scout, who answers aloud and lights the marks he means; bigger bird with Space keycap and a phone tap control;
+  story 420vh; letter tiles on the tab mock. CI: contracts 0.17.0, smoke selector.
+- Transcription tested in Hinglish, Hindi and English on production: clean 9/9 usable; locality names and short noisy
+  sentences are the weak spots. Fixed misheard "ads"/"reel". Notes in the research file, sections 6-7.
+
 ### 2026-12-11 (02:00) · Instinct · the live street stream answers again
 - **Changed:** `POST /v1/weekly-move/stream` never responded. The route treated the request's own `close` as the visitor
   leaving; on a POST that event fires as soon as the body has been read, so the stream was already closed before the first

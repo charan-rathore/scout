@@ -7,7 +7,7 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
+  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
   onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
@@ -24,6 +24,8 @@ export default function ResearchVoiceStage({
   language: VoiceLang;
   onLanguage: (languageIgnore: VoiceLang) => void;
   onStart: () => void;
+  /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
+  onCaptureTalk?: () => void;
   onEnd: () => void;
   onKeyboard: () => void;
   orb: RefObject<HTMLDivElement | null>;
@@ -72,6 +74,12 @@ export default function ResearchVoiceStage({
       {!active && available && !busy && (
         <button type="button" className="voice-phone-talk" onClick={onStart}>
           <span aria-hidden="true" className="voice-phone-dot" /> Bolne ke liye tap kariye
+        </button>
+      )}
+      {!active && available && !busy && onCaptureTalk && (
+        <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
+          Reel dekh rahe hain? Screen dikha ke poochhiye
         </button>
       )}
       <p className="voice-status" role="status">{status}</p>

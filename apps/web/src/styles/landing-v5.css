@@ -267,3 +267,42 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* the doorway from the landing to /how: the machinery lives one click away, not on the seller's page */
+.inside-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 1200px;
+  margin: 0 auto 64px;
+  padding: 24px clamp(16px, 3vw, 32px);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.inside-link b {
+  font: 500 var(--t-2xl) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.inside-link b span {
+  display: inline-block;
+  transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.inside-link:hover {
+  background: var(--paper-2);
+}
+.inside-link:hover b span {
+  transform: translateX(6px);
+}
+.inside-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* the nav turns solid once this 24 px strip at the top of the page scrolls away (watched by an observer) */
+.top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }

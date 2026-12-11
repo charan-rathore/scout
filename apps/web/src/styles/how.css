@@ -1,0 +1,139 @@
+/* /how, "Inside Scout": a sticky chapter list that says what each chapter holds, beside the chapters themselves. */
+.how-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 120px clamp(16px, 4vw, 56px) 80px;
+}
+.how-head {
+  max-width: 760px;
+  margin-bottom: 48px;
+}
+.how-k {
+  font: 500 var(--t-sm) / 1 var(--mono);
+  color: var(--ink-3);
+  margin: 0 0 16px;
+}
+.how-head h1 {
+  font: 500 clamp(var(--t-2xl), 1.2rem + 2.6vw, 3.6rem) / 1.04 var(--display);
+  letter-spacing: -0.035em;
+  margin: 0 0 16px;
+}
+.how-lede {
+  font-size: var(--t-lg);
+  color: var(--ink-2);
+  max-width: 60ch;
+  margin: 0;
+}
+.how-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.how-toc {
+  position: sticky;
+  top: 96px;
+}
+.how-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.how-toc a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.how-toc a:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.how-toc a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.how-toc a.is-on {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.how-n {
+  font: 500 var(--t-xs) / 1.6 var(--mono);
+  color: var(--ink-3);
+}
+.how-toc a.is-on .how-n {
+  color: var(--ink);
+}
+.how-l {
+  font-weight: 600;
+}
+.how-t {
+  grid-column: 2;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 240ms cubic-bezier(0.23, 1, 0.32, 1), opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* the teaser opens on the chapter you are in, and on the one you point at: a hint of what's inside */
+.how-toc a.is-on .how-t,
+.how-toc a:hover .how-t,
+.how-toc a:focus-visible .how-t {
+  max-height: 4.5em;
+  opacity: 1;
+}
+.how-body > section {
+  scroll-margin-top: 96px;
+  padding-top: 0;
+  margin-inline: 0;
+}
+.how-head {
+  margin-bottom: 40px;
+}
+.how-body > section + section {
+  margin-top: 48px;
+}
+
+@media (max-width: 860px) {
+  .how-main {
+    padding-top: 96px;
+  }
+  .how-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* on a phone the chapters become a swipeable strip pinned under the nav */
+  .how-toc {
+    top: 64px;
+    z-index: 5;
+    background: var(--paper);
+    margin: 0 calc(-1 * clamp(16px, 4vw, 56px));
+    padding: 8px clamp(16px, 4vw, 56px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .how-toc ol {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .how-toc a {
+    padding: 8px 12px;
+  }
+  .how-t {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-toc a,
+  .how-t {
+    transition: none;
+  }
+}

@@ -336,6 +336,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
   const [error, setError] = useState<string | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const transcription = useRef<AbortController | null>(null);
+  const finalPending = useRef(false);
   const handlers = useRef(opts);
   handlers.current = opts;
   // Session lifecycle: `busy` covers asking for the mic through to the end of transcription, so a second start cannot stack a
@@ -367,7 +368,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     setPending(true);
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
       guard.current.end();
       if (stale()) return;
@@ -392,7 +393,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     const chunks: Blob[] = [];
     try {
       const mime = pickMime();
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      // 16 kbps Opus: speech stays clear and a 10 s turn is about 20 KB, so it uploads on a weak 2G/3G signal.
+      rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 16_000 });
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       ac = new AudioContext();
       analyser = ac.createAnalyser();
@@ -448,9 +450,49 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       } catch { shadow = null; }
     }
 
+    // The fallback caption layer. The browser's recogniser streams to its maker's servers: on a weak village signal,
+    // in Firefox, or when Wispr Flow holds it, it can stay silent. Then Scout cuts the same 16 kbps audio into 4.5 s
+    // clips (about 9 KB each, fine on 2G) and has Sarvam transcribe each one as the owner speaks, so words still appear
+    // live. Only clips with speech in them are sent; the full clip at the end still decides.
+    let rolling: MediaRecorder | null = null;
+    let rollTimer = 0;
+    const rollText: string[] = [];
+    const rollAbort = new AbortController();
+    const rollClip = (n: number) => {
+      if (stopped || caption) return;
+      const parts: Blob[] = [];
+      const started = performance.now();
+      let r: MediaRecorder;
+      try {
+        r = new MediaRecorder(stream, { ...(rec.mimeType ? { mimeType: rec.mimeType } : {}), audioBitsPerSecond: 16_000 });
+      } catch { return; }
+      rolling = r;
+      r.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      r.onstop = () => {
+        if (lastVoice < started || caption) return; // silence, or the browser's own captions came back
+        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal)
+          .then((x) => {
+            if (!x.text || stale() || caption || finalPending.current) return;
+            rollText[n] = x.text;
+            handlers.current.onInterim?.(rollText.filter(Boolean).join(" "));
+          })
+          .catch(() => { /* a dropped clip only loses a caption; the final transcript is separate */ });
+      };
+      r.start();
+      rollTimer = window.setTimeout(() => {
+        if (r.state !== "inactive") r.stop();
+        rollClip(n + 1);
+      }, 4500);
+    };
+    // with no recogniser at all, roll at once; otherwise give it 2.5 s to produce words first
+    const rollStart = window.setTimeout(() => rollClip(0), shadow ? 2500 : 0);
+
     const finish = () => {
       if (stopped) return;
       stopped = true;
+      clearTimeout(rollStart);
+      clearTimeout(rollTimer);
+      try { if (rolling && rolling.state !== "inactive") rolling.stop(); } catch { /* already stopped */ }
       cancelAnimationFrame(raf);
       handlers.current.onLevel?.(0);
       try { shadow?.abort(); } catch { /* already stopped */ }
@@ -498,6 +540,8 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         return turnEnd("quiet");
       }
       setTranscribing(true);
+      finalPending.current = true;
+      rollAbort.abort(); // the full clip is on its way: rolling captions would only arrive after it
       const controller = new AbortController();
       transcription.current = controller;
       let outcome: TurnOutcome = "error";
@@ -514,6 +558,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         else setError(err.message);
       } finally {
         transcription.current = null;
+        finalPending.current = false;
         guard.current.end();
         if (!stale()) setTranscribing(false);
       }

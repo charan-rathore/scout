@@ -1,8 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
-import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
-import { GREETING, HELP_SAID, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
+import { recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
+import type { TurnOutcome } from "../lib/voice-session";
+import { fixScoutWords } from "../lib/turn-taking";
+import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
+import { MapsGuide } from "./MapsGuide";
+import { HerePicker } from "./HerePicker";
+import { langOfSpeech, setShowLang } from "./street-viz";
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
@@ -18,10 +23,14 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
   const [lang, setLang] = useState<HeroLang>("hinglish");
   const [phase, setPhase] = useState<Phase>("idle");
   const [help, setHelp] = useState(false);
+  const [here, setHere] = useState(false);
   const [line, setLine] = useState("");
   const [focused, setFocused] = useState(false);
   const [pasteNote, setPasteNote] = useState("");
   const L = HERO_LANGS.find((l) => l.id === lang)!;
+  // Hindi shows Devanagari; Hinglish and English show English (an owner who speaks Hinglish reads English).
+  const show = lang === "hindi" ? "hi" : "en";
+  useEffect(() => { setShowLang(show); }, [show]);
 
   // "Try: Haldiram's, Chandni Chowk, Delhi", then the next shop, typed out letter by letter.
   const [tryIdx, setTryIdx] = useState(0);
@@ -40,16 +49,22 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     void speakSmart(words, L.speak, true, () => then?.()).catch(() => then?.());
   };
 
-  const voice = useVoiceInput({
+  // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
+  // browser without it, the recorder takes over: 16 kbps audio to Sarvam, with rolling captions while the owner speaks.
+  const [useRec, setUseRec] = useState(() => !recognitionSupported() && recorderSupported());
+  const ears = {
     lang: L.recognise,
-    onInterim: (t) => setText(t),
-    onFinal: (said) => {
-      const heard = readHeard(said);
+    onInterim: (t: string) => setText(fixScoutWords(t)),
+    onFinal: (said: string) => {
+      if (langOfSpeech(said) === "hi" && lang !== "hindi") setLang("hindi");
+      const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
+        // The guide speaks each step itself; Scout stops listening until the owner comes back with a link.
         setText("");
+        setLine("");
         setHelp(true);
-        setPhase("greeting");
-        return say(HELP_SAID[lang], () => listen());
+        setPhase("idle");
+        return;
       }
       if (heard.kind === "short" || heard.kind === "empty") {
         setPhase("greeting");
@@ -60,8 +75,27 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
       say(SEARCHING_SAID[lang](heard.query));
       onAsk(heard.query);
     },
-    onTurnEnd: (o) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },
-  });
+    onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
+  const browserEar = useVoiceInput(ears);
+  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => setUseRec(false) });
+  const voice = useRec ? recorderEar : browserEar;
+  // the browser's recogniser failed (no network to its servers, blocked, busy): switch ears and listen again once
+  const switched = useRef(false);
+  useEffect(() => {
+    if (!useRec && browserEar.error && recorderSupported() && !switched.current) {
+      switched.current = true;
+      setUseRec(true);
+    }
+  }, [browserEar.error, useRec]);
+  useEffect(() => {
+    if (useRec && switched.current && phase === "idle") {
+      setPhase("listening");
+      if (!recorderEar.start()) setPhase("idle");
+    }
+    // only when the switch happens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useRec]);
+
   const listen = () => {
     setPhase("listening");
     if (!voice.start()) setPhase("idle");
@@ -172,36 +206,30 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
             <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} className={lang === l.id ? "is-on" : ""} onClick={() => setLang(l.id)}>{l.label}</button>
           ))}
         </div>
-        <button type="button" className="ha-help-link" onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+        <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
+          {show === "hi" ? "दुकान पे हैं? लोकेशन से ढूँढिए" : "At the shop? Use my location"}
+        </button>
+        <button type="button" className="ha-help-link" onClick={() => { setHere(false); setHelp((h) => !h); }} aria-expanded={help}>
           Maps link kaise milega?
         </button>
       </div>
 
       {(line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}
 
-      {help && (
-        <ol className="ha-help" aria-label="How to copy your shop's Google Maps link">
-          <li><MiniPhone step={1} /><b>Google Maps kholiye</b><span>Apni dukaan search kariye.</span></li>
-          <li><MiniPhone step={2} /><b>Share dabaiye</b><span>Dukaan ke naam ke neeche.</span></li>
-          <li><MiniPhone step={3} /><b>Copy link, yahan paste</b><span>Ya bas naam aur area likhiye.</span></li>
-          <li className="ha-help-close"><button type="button" onClick={() => setHelp(false)}>Samajh gaya</button></li>
-        </ol>
+      {here && (
+        <HerePicker
+          lang={show}
+          onClose={() => setHere(false)}
+          onPick={(q, title) => { setHere(false); setText(title); onAsk(q); }}
+          onTypeName={(area) => {
+            setHere(false);
+            setText(area ? `, ${area}` : "");
+            requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(0, 0); });
+          }}
+        />
       )}
+      {help && <MapsGuide lang={show} onClose={() => { setHelp(false); input.current?.focus(); }} />}
     </div>
-  );
-}
-
-/** Three tiny phone screens: the Maps pin, the Share button lit, the Copy link row lit. Drawn, not screenshots. */
-function MiniPhone({ step }: { step: 1 | 2 | 3 }) {
-  return (
-    <svg className="ha-phone" viewBox="0 0 60 96" aria-hidden="true">
-      <rect x="2" y="2" width="56" height="92" rx="10" className="hp-body" />
-      <rect x="8" y="10" width="44" height="8" rx="4" className="hp-search" />
-      <path d="M30 26c-6 0-10 4.4-10 9.6C20 43 30 52 30 52s10-9 10-16.4C40 30.4 36 26 30 26z" className="hp-pin" />
-      <rect x="8" y="58" width="44" height="30" rx="5" className="hp-sheet" />
-      {step === 1 && <rect x="12" y="63" width="26" height="4" rx="2" className="hp-on" />}
-      {step === 2 && <><rect x="12" y="63" width="26" height="4" rx="2" className="hp-text" /><circle cx="44" cy="78" r="5" className="hp-on" /></>}
-      {step === 3 && <><rect x="12" y="63" width="36" height="6" rx="3" className="hp-text" /><rect x="12" y="74" width="36" height="8" rx="3" className="hp-on" /></>}
-    </svg>
   );
 }

@@ -6,7 +6,6 @@ import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
-import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
@@ -14,8 +13,7 @@ import "../styles/landing-hero.css";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
-import { Faq } from "./Faq";
-import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
+import { GitHubMark, MadeFor, Sayings, WhoFor } from "./Sections";
 import { Stack } from "./Stack";
 import { businessCallsShown } from "../lib/features";
 
@@ -26,34 +24,46 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 const SECTIONS: Array<[string, string]> = [
   ["story", "How it works"],
-  ["under-the-hood", "Under the hood"],
   ["impact", "Who it's for"],
-  ["roadmap", "Roadmap"],
-  ["team", "Team"],
+  ["/how", "Inside Scout"],
 ];
 
-/** Which section is under the middle of the screen, for the segmented control. */
+/** Which section is under the middle of the screen, for the segmented control. An observer, never a layout read per scroll. */
 function useActiveSection() {
   const [active, setActive] = useState("");
   useEffect(() => {
-    const on = () => {
-      const mid = innerHeight * 0.45;
-      let cur = "";
-      for (const [id] of SECTIONS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < mid) cur = id;
-      }
-      setActive(cur);
-    };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
+    const ids = SECTIONS.map(([id]) => id).filter((id) => !id.startsWith("/"));
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -54% 0px" },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
   }, []);
   return active;
 }
 
+/** Marks each top-level block that is off screen, so its looping CSS animations pause (see [data-offscreen]). */
+function usePauseOffscreen() {
+  useEffect(() => {
+    const blocks = [...document.querySelectorAll("#main > *, .landing > .foot")];
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) e.target.toggleAttribute("data-offscreen", !e.isIntersecting);
+      },
+      { rootMargin: "120px 0px" },
+    );
+    blocks.forEach((b) => io.observe(b));
+    return () => io.disconnect();
+  }, []);
+}
+
 export function Landing() {
   const active = useActiveSection();
+  usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -65,19 +75,21 @@ export function Landing() {
     return () => mq.removeEventListener("change", on);
   }, []);
   useEffect(() => {
+    // Observers, not a scroll handler: reading scrollY while the story writes its camera forced a layout per event.
     const el = document.querySelector(".story-pin");
-    const onScroll = () => setScrolled(scrollY > 24);
-    addEventListener("scroll", onScroll, { passive: true });
-    if (!el) return () => removeEventListener("scroll", onScroll);
+    const top = document.querySelector(".top-sentinel");
+    const seen = new IntersectionObserver(([e]) => setScrolled(!!e && !e.isIntersecting));
+    if (top) seen.observe(top);
     const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
-    io.observe(el);
+    if (el) io.observe(el);
     return () => {
       io.disconnect();
-      removeEventListener("scroll", onScroll);
+      seen.disconnect();
     };
   }, [narrow]);
   return (
     <div className="landing">
+      <div className="top-sentinel" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -183,10 +195,12 @@ export function Landing() {
         {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
-        <Roadmap />
-        <Team />
-        <Architecture />
-        <Faq />
+        <a className="inside-link" href="/how">
+          <span>Under the hood, roadmap, team and questions</span>
+          <b>
+            Inside Scout <span aria-hidden="true">→</span>
+          </b>
+        </a>
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">
@@ -219,13 +233,13 @@ export function Landing() {
             <a href="#story">How it works</a>
             {businessCallsShown && <a href="#business-calls">Business calls</a>}
             <a href="#impact">Who it's for</a>
-            <a href="#under-the-hood">Under the hood</a>
-            <a href="#roadmap">Roadmap</a>
+            <a href="/how#under-the-hood">Under the hood</a>
+            <a href="/how#roadmap">Roadmap</a>
           </nav>
           <nav className="foot-col" aria-labelledby="foot-company">
             <h2 id="foot-company">Company</h2>
-            <a href="#team">Team</a>
-            <a href="#faq">Questions</a>
+            <a href="/how#team">Team</a>
+            <a href="/how#faq">Questions</a>
             <a href="https://github.com/charan-rathore/scout">
               <GitHubMark /> Source
             </a>

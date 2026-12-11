@@ -76,3 +76,47 @@ scroll. Scout's hero already puts a working lookup first; the new live steps mak
 | Firecrawl in the app (needs `FIRECRAWL_API_KEY`) | the shop's own site, Instagram bio, JustDial/Zomato pages | not started; key needed |
 | Google Business Profile via Composio | owner's own reviews, search keywords, daily metrics | after the freeze |
 | Firecrawl Alexandria "new store local launch plan" skill | competitor review momentum, search interest by area | worth a look after the freeze |
+
+## 6. Onboarding research (11 Dec, 02:00) and what it changed
+
+Papers found through Firecrawl's paper index, and a ChatGPT pass ("Design Scout Voice UX"):
+- **BizChat** (Romero Lauro, Gautam, Kotturi, arXiv 2505.08493, 2025): small-business owners are held back less by
+  prompting than by "accessory skills" (keyboard shortcuts, editing, browser literacy). So the hero asks for no
+  shortcut and no prompt: tap the bird and talk, or paste with one button.
+- **FormBharo** (Dalmia, Midha, Doshi, arXiv 2608.06027, 2026): a voice agent for low-literacy users in rural India
+  works when the model is paired with deterministic validation and flow control. Scout's hero turn rules
+  (`hero-talk.ts`) and fixed-rule report follow that.
+- **Visualisation onboarding** (arXiv 2607.03023, 2026) compares static, scrollytelling and chatbot onboarding.
+- From ChatGPT, with its own UNVERIFIED flags: Avaaj Otalo (CHI 2010) users preferred keys to speech for menus, so
+  decisions are taps, conversation is voice; Medhi et al. (text-free UIs, 2007) found graphics plus voice feedback plus
+  persistent help worked, so the Maps-link help is drawn and spoken; Bolt's "Put-That-There" (1980) and Oviatt (1999):
+  pointing picks the object, speech says the intent, which is the select-and-ask design (stable ids, not screenshots);
+  Cole & Schoar (India, 2,391 micro-entrepreneurs): weekly voice advice alone did not lift sales, so the answer must
+  end in an action (the reel), not more information. Never require a Maps link to start.
+
+Shipped from this: one-line hero ("Is hafte kya bechein? Scout se poochho."), Scout as the button with live voice
+typing, rotating "Try" shops, Paste link, Maps-link help on request, select-and-ask, Firecrawl's open-web step.
+
+## 7. Three-language transcription test on production (11 Dec, 02:30)
+
+Scout's own voice (Sarvam Bulbul, `/v1/ai/speak`) said 9 sentences; each was sent back through `/v1/ai/transcribe`
+(Sarvam Saaras, codemix) clean and with loud pink noise at about speech level. Run from the owner's browser.
+
+| Lang | Said | Clean | Noisy |
+|---|---|---|---|
+| Hinglish | Meri mithai ki dukaan hai Civil Lines Bareilly mein, is hafte kya promote karun? | right (Devanagari + Latin) | "मिठाई" → "Thai" |
+| Hinglish | Ajanta Sweets ke reviews dikhao aur batao kaun ads chala raha hai | right; once "ads" → "Arts" | right |
+| Hinglish | Diwali ke liye gift box ka reel bana do, budget pandrah sau rupaye | right, "₹1500" | right |
+| Hindi | नमस्ते, मेरी किराने की दुकान कोरमंगला में है | "कोरमंगला" → "Puramangala" | → "परमंगला" |
+| Hindi | मेरे आस पास कौन विज्ञापन चला रहा है | right | right |
+| Hindi | इस हफ्ते क्या बेचना चाहिए | right | garbled |
+| English | Look up Karachi Bakery in Banjara Hills, Hyderabad | right | (rate-limited) |
+| English | Who runs ads near my shop? | right | "Puranas, Arts, Nepal Shop." |
+| English | Make a twenty second reel for New Year gift boxes | right, "20-second" | (rate-limited) |
+
+- Clean: 9/9 usable; the one miss is a locality name. Noisy: long sentences survive, short ones break.
+- Fixed: "Arts/adds" → "ads" and "rail/real" → "reel" in certain contexts (`fixScoutWords`); `autoGainControl` on.
+- The test sends audio straight to the API, so the browser's noise suppression (on in Scout's recorder) was not
+  applied; a real mic does better than this worst case. Place names remain the risk: Google Maps search usually
+  forgives "Puramangala" for Koramangala, but say the shop name first and the area clearly in the demo.
+- Public AI is limited to 20 calls a minute per visitor; running 18 in parallel got 429s.

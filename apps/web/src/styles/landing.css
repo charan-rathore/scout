@@ -1824,9 +1824,10 @@
 .askbox-field:not(:focus-within) .askbox-mic i {
   animation-play-state: paused;
 }
+/* scaled, not resized: a height change repaints its whole layer every frame */
 @keyframes mic {
   50% {
-    height: 20px;
+    transform: scaleY(2.2);
   }
 }
 .askbox-go {
@@ -2282,8 +2283,10 @@
   scale: 0.6;
   transition: scale 0.6s var(--spring, ease-out);
 }
-.ph-mark.on { scale: 1; animation: ph-ping 2.2s var(--out) infinite; }
-@keyframes ph-ping { 70% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--haldi) 0%, transparent); } }
+.ph-mark.on { scale: 1; }
+/* the ring is a pseudo-element that grows and fades (compositor only); an animated box-shadow repainted every frame */
+.ph-mark.on::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--haldi); opacity: 0.35; animation: ph-ping 2.2s var(--out) infinite; }
+@keyframes ph-ping { 70%, 100% { transform: scale(1.9); opacity: 0; } }
 .ph-home { position: absolute; left: 50%; bottom: 8px; z-index: 3; width: 92px; height: 4px; translate: -50% 0; border-radius: var(--r-tiny); background: rgba(29, 20, 16, 0.7); }
 .ph-chip {
   position: absolute;
@@ -3046,6 +3049,9 @@
   position: absolute;
   overflow: visible;
   z-index: 0;
+}
+.story-printer {
+  will-change: transform; /* moves every frame: kept off the tape's layer */
 }
 .tape-mask {
   fill: none;
@@ -4635,3 +4641,10 @@
 .cx-found li.cx-example { background: none; color: color-mix(in srgb, var(--cream) 55%, transparent); font-family: var(--sans); }
 @keyframes cx-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .cx-found li { animation: none; } }
+
+/* Sections off screen hold still: dozens of looping animations kept restyling and repainting the page while it scrolled. */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}

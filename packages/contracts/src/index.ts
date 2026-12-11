@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.17.0";
+export const CONTRACTS_VERSION = "0.19.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -479,6 +479,35 @@ export const StreetReportInput = z.object({
 });
 export type StreetReportInput = z.infer<typeof StreetReportInput>;
 
+/** "Use my location": the phone's GPS point, to list the shops standing at it. Nothing is stored. */
+export const ShopsHereInput = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** The phone's own accuracy estimate in metres, shown so the owner knows how sure the dot is. */
+  accuracyM: z.number().min(0).max(100_000).optional(),
+});
+export type ShopsHereInput = z.infer<typeof ShopsHereInput>;
+export const HereShop = z.object({
+  title: z.string().min(1).max(200),
+  category: z.string().max(120).optional(),
+  address: z.string().max(300).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  lat: z.number(),
+  lng: z.number(),
+  distanceM: z.number().int().min(0),
+  source: z.enum(["Google Maps", "OpenStreetMap"]),
+  mapsUrl: z.string().url().optional(),
+});
+export type HereShop = z.infer<typeof HereShop>;
+export const ShopsHere = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  area: z.string().max(200).optional(),
+  shops: z.array(HereShop).max(12),
+  sources: z.array(z.string()).max(6),
+});
+export type ShopsHere = z.infer<typeof ShopsHere>;
+
 export const StreetPlace = z.object({
   title: z.string(),
   category: z.string().optional(),
@@ -537,13 +566,22 @@ export const StreetReport = z.object({
   cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
   /** Limits a reader should know (which rivals were checked for ads, what "rank" means). */
   notes: z.array(z.string()),
+  /** Every shop mapped within a radius, by kind (OpenStreetMap). Few mapped is not few shops. */
+  nearby: z.object({ radiusM: z.number(), source: z.literal("OpenStreetMap"), url: z.string().url(), total: z.number().int(), counts: z.array(z.object({ kind: z.string(), label: z.string(), count: z.number().int() })) }).optional(),
   /** What the open web says about the shop (Firecrawl search and its own site), when that was read. */
   web: z.object({
     mentions: z.array(z.object({ title: z.string(), url: z.string().url(), snippet: z.string().optional(), site: z.string(), kind: z.enum(["listing", "social", "news", "own", "other"]), stat: z.string().optional() })),
     site: z.object({ url: z.string().url(), title: z.string().optional(), description: z.string().optional(), excerpt: z.string().optional() }).optional(),
     onListings: z.array(z.string()),
     onSocial: z.array(z.string()),
-    source: z.literal("Firecrawl"),
+    /** "Firecrawl", "Tavily" or both: which services read the web for this report. */
+    source: z.string(),
+    /** Real photos of the shop people posted (Tavily image search), with where they were found. Never generated. */
+    photos: z.array(z.object({ url: z.string().url(), caption: z.string().optional(), source: z.string() })).optional(),
+    /** What the shop sells, as listed on pages about it. */
+    products: z.array(z.string()).optional(),
+    /** Items with prices from its listing pages (Zomato, Swiggy...). */
+    menu: z.array(z.object({ item: z.string(), price: z.string().optional(), source: z.string() })).optional(),
   }).optional(),
 });
 export type StreetReport = z.infer<typeof StreetReport>;

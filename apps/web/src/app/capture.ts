@@ -128,3 +128,36 @@ export const imageFrom = (
   }
   return null;
 };
+
+/**
+ * The reel the owner is watching, in one go: a frame of the tab or window they pick (Chrome offers tabs first) and that
+ * tab's title, so Scout knows what it is looking at. Null when they cancel.
+ */
+export async function grabWatching(): Promise<{ blob: Blob; title?: string } | null> {
+  const md = navigator.mediaDevices as MediaDevices | undefined;
+  if (!md?.getDisplayMedia) throw new Error("This browser can't capture the screen. Paste a screenshot instead (⌘V / Ctrl V).");
+  let stream: MediaStream;
+  try {
+    // Browser tabs first, never this Scout tab itself.
+    stream = await md.getDisplayMedia({ video: { displaySurface: "browser" }, audio: false, selfBrowserSurface: "exclude", preferCurrentTab: false } as DisplayMediaStreamOptions);
+  } catch {
+    return null;
+  }
+  try {
+    const track = stream.getVideoTracks()[0];
+    const title = track?.label && !/^(screen|window|web-contents-media-stream)/i.test(track.label) ? track.label : undefined;
+    const video = document.createElement("video");
+    video.muted = true;
+    video.srcObject = stream;
+    await video.play();
+    await new Promise((r) => setTimeout(r, 300));
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    c.getContext("2d")!.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob((b) => r(b), "image/png"));
+    return blob ? { blob, ...(title ? { title } : {}) } : null;
+  } finally {
+    stream.getTracks().forEach((t) => t.stop());
+  }
+}

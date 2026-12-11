@@ -45,11 +45,11 @@ export function Contrast() {
       let t = 500;
       TABS.forEach((_, i) => {
         t += 300 - i * 22; // the tabs close faster and faster
-        timers.push(window.setTimeout(() => (setClosed(i + 1), play("tick", 0.8)), t));
+        timers.push(window.setTimeout(() => (setClosed(i + 1), play("tick", 0.8, root.current)), t));
       });
       t += 420;
       for (let c = 1; c <= SAID.length; c++) timers.push(window.setTimeout(() => setTyped(c), t + c * 22));
-      timers.push(window.setTimeout(() => play("done"), t + SAID.length * 22 + 80));
+      timers.push(window.setTimeout(() => play("done", 1, root.current), t + SAID.length * 22 + 80));
     };
     const io = new IntersectionObserver(([e]) => {
       if (e?.isIntersecting) {

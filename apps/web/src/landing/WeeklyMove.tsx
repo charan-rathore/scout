@@ -2,16 +2,32 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
+import { Coach, coachSeen, type CoachStep } from "../lib/coach";
+import { whenSpeechIdle } from "../lib/voice";
+
+/** Scout's first walk-through, after the first answer: what to look at, that anything can be asked, then the reel. */
+const FIRST_ANSWER: CoachStep[] = [
+  { sel: '[data-ask-card="words"]', say: { en: "This is what your customers keep saying, from their reviews. Start here.", hi: "ये आपके ग्राहक बार-बार कहते हैं, उनके रिव्यू से। यहीं से शुरू कीजिए।" } },
+  { sel: '[data-ask-card="plot"]', say: { en: "Select anything on this page and ask me about it. I'll answer and point to where it came from.", hi: "इस पेज पर कुछ भी select कीजिए और मुझसे पूछिए। मैं जवाब दूँगा और दिखाऊँगा कि बात कहाँ से आई।" } },
+  { sel: ".move-actions .btn-primary", say: { en: "Tap here to turn this week's move into a reel. Signing in is one tap with Google.", hi: "इस हफ़्ते की बात की रील बनाने के लिए यहाँ दबाइए। Google से साइन-इन एक टैप में होता है।" } },
+];
 import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
 import { ScoutThinking } from "./ScoutThinking";
 import { HeroAsk } from "./HeroAsk";
 import { AskScout } from "./AskScout";
+import { MapsGuide } from "./MapsGuide";
+import { showLang } from "./street-viz";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
+/** The last answer, kept on this phone so a weak signal still shows something useful (it is public listing data). */
+const LAST_KEY = "scout.lastMove";
+type Saved = { query: string; at: number; report: StreetReport; move: Move };
+const saveLast = (v: Saved) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch { /* storage full or off */ } };
+const loadLast = (): Saved | null => { try { const v = localStorage.getItem(LAST_KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; } };
 /** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
 const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
 
@@ -19,7 +35,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move };
+  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number };
 
 
 /**
@@ -60,15 +76,29 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
       const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
       if (ctl.signal.aborted) return;
+      saveLast({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move });
       requestAnimationFrame(() => result.current?.focus({ preventScroll: false }));
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
+      // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
+      const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
+      const last = offline ? loadLast() : null;
+      if (offline) window.addEventListener("online", () => void ask(query), { once: true });
+      if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
       setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
     }
   };
 
   const done = state.kind === "done" ? state : null;
+  // the first answer in this browser: once Scout has finished saying it, walk the owner to the next step
+  const [coachOn, setCoachOn] = useState(false);
+  useEffect(() => {
+    if (!done || coachSeen("first-answer")) return;
+    let cancel = () => {};
+    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setCoachOn(true)); }, 1200);
+    return () => { clearTimeout(t); cancel(); };
+  }, [done]);
 
   return (
     <section className={`band move${primary ? " move-primary" : ""}${inApp ? " move-in-app" : ""}`} id="this-week" aria-labelledby="move-h">
@@ -132,6 +162,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p className="move-error">{state.message}</p>}
+        {done?.savedAt && (
+          <p className="move-offline" role="status">
+            Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
+          </p>
+        )}
+        {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
+        {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
@@ -157,6 +194,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         <div className="move-answer-root">
           <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+          {coachOn && <Coach id="first-answer" lang={showLang()} steps={FIRST_ANSWER} onDone={() => setCoachOn(false)} />}
         </div>
       )}
     </section>

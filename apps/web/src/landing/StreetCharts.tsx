@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StreetReport } from "@scout/contracts";
 import { speakSmart, stopSpeaking } from "../lib/voice";
 import { Bird } from "./Bird";
-import { barWidth, median, offsetMetres, reviewBars, shortCount } from "./street-viz";
+import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
 
 /**
  * The street report as pictures a shopkeeper reads at a glance, and as Scout's voice for one who would rather listen:
@@ -10,13 +10,16 @@ import { barWidth, median, offsetMetres, reviewBars, shortCount } from "./street
  * Every mark is a listing or a review Scout read; hovering one names it.
  */
 export function StreetCharts({ report }: { report: StreetReport }) {
+  const lang = useShowLang();
   return (
     <section className="sc" aria-label="Your street, in pictures">
       <div className="sc-grid">
         <StreetPlot report={report} />
         <ReviewBars report={report} />
         <RatingStrip report={report} />
-        <Phrases report={report} />
+        <CustomerSays report={report} lang={lang} />
+        {!!report.web?.photos?.length && <Photos photos={report.web.photos} lang={lang} />}
+        {report.nearby && <Nearby nearby={report.nearby} lang={lang} />}
         {report.web && <OnTheWeb web={report.web} />}
       </div>
     </section>
@@ -149,29 +152,6 @@ function RatingStrip({ report }: { report: StreetReport }) {
   );
 }
 
-function Phrases({ report }: { report: StreetReport }) {
-  if (!report.phrases.length) return (
-    <figure className="sc-card sc-words" data-ask-card="words">
-      <figcaption><b>What customers say</b><span>{report.reviewsRead} reviews read</span></figcaption>
-      <p className="sc-empty">Too few written reviews to hear a pattern yet. Asking happy customers for a line on Google is the cheapest ad you can run.</p>
-    </figure>
-  );
-  const top = Math.max(...report.phrases.map((p) => p.reviews));
-  return (
-    <figure className="sc-card sc-words" data-ask-card="words">
-      <figcaption><b>What customers say</b><span>from {report.reviewsRead} recent reviews</span></figcaption>
-      <ul>
-        {report.phrases.map((p) => (
-          <li key={p.phrase} data-ask-key={p.phrase} className={`is-${p.tone}`} style={{ fontSize: `${0.9 + (p.reviews / top) * 0.55}rem` }} title={`In ${p.reviews} reviews: “${p.example}”`}>
-            “{p.phrase}”<small>{p.reviews}</small>
-          </li>
-        ))}
-      </ul>
-      <p className="sc-note">Blue: praise. Dashed: a complaint to fix first.</p>
-    </figure>
-  );
-}
-
 const KIND_LABEL = { own: "Your site", listing: "Listing", social: "Social", news: "News", other: "Mention" } as const;
 
 /** Where the shop is found beyond Google Maps (Firecrawl): delivery and listing apps, social, news, its own site. */
@@ -193,6 +173,91 @@ function OnTheWeb({ web }: { web: NonNullable<StreetReport["web"]> }) {
         ))}
       </ul>
       {missing.length > 0 && <p className="sc-note">Not found on: {missing.join(", ")}. Customers search there too.</p>}
+    </figure>
+  );
+}
+
+/** The page's language follows the owner's (set when they speak): Hindi shows Devanagari, otherwise English. */
+function useShowLang(): ShowLang {
+  const [lang, setLang] = useState<ShowLang>(() => showLang());
+  useEffect(() => {
+    const on = (e: Event) => setLang((e as CustomEvent<ShowLang>).detail);
+    window.addEventListener("scout:lang", on);
+    return () => window.removeEventListener("scout:lang", on);
+  }, []);
+  return lang;
+}
+
+const T = {
+  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Keep in stock", stockDo: "What people ask for and buy", none: "Not enough written reviews yet. Ask happy customers for one line on Google.", inReviews: (n: number) => `${n} reviews`, listed: "on your listing", menu: "on your menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
+  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "स्टॉक में रखिए", stockDo: "जो लोग माँगते और खरीदते हैं", none: "अभी लिखे हुए रिव्यू कम हैं। खुश ग्राहकों से Google पर एक लाइन लिखने को कहिए।", inReviews: (n: number) => `${n} रिव्यू`, listed: "आपकी लिस्टिंग पर", menu: "आपके मेन्यू पर", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
+} as const;
+
+/** What customers say, as three things to do: show what they love, fix what they complain about, stock what they buy. */
+function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }) {
+  const t = T[lang];
+  const v = customerView(report);
+  const empty = !v.love.length && !v.fix.length && !v.stock.length;
+  return (
+    <figure className="sc-card sc-cust" data-ask-card="words" lang={lang === "hi" ? "hi" : "en"}>
+      <figcaption><b>{t.title}</b><span>{t.sub(report.reviewsRead)}</span></figcaption>
+      {empty ? <p className="sc-empty">{t.none}</p> : (
+        <div className="sc-cust-cols">
+          <section className="is-love">
+            <h4>{t.love}</h4><p className="sc-cust-do">{t.loveDo}</p>
+            <ul>{v.love.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
+          </section>
+          <section className="is-fix">
+            <h4>{t.fix}</h4><p className="sc-cust-do">{t.fixDo}</p>
+            <ul>{v.fix.length ? v.fix.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>) : <li className="sc-cust-ok">—</li>}</ul>
+          </section>
+          <section className="is-stock">
+            <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
+            <ul>{v.stock.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.why === "customers" ? t.inReviews(x.reviews ?? 0) : x.why === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul>
+          </section>
+        </div>
+      )}
+    </figure>
+  );
+}
+
+/** Real photos of the shop found on the web (Tavily), each credited to where it was posted. */
+function Photos({ photos, lang }: { photos: NonNullable<NonNullable<StreetReport["web"]>["photos"]>; lang: ShowLang }) {
+  const t = T[lang];
+  return (
+    <figure className="sc-card sc-photos" data-ask-card="web">
+      <figcaption><b>{t.photos}</b><span>{t.photosSub}</span></figcaption>
+      <ul>
+        {photos.map((p) => (
+          <li key={p.url}>
+            <img src={p.url} alt={p.caption ?? "Photo of the shop"} width={320} height={240} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { (e.currentTarget.closest("li") as HTMLElement | null)?.remove(); }} />
+            <span>{p.source}</span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+/** Every shop mapped within 500 m by kind (OpenStreetMap): who else the street sells to, and how crowded each trade is. */
+function Nearby({ nearby, lang }: { nearby: NonNullable<StreetReport["nearby"]>; lang: ShowLang }) {
+  const max = Math.max(...nearby.counts.map((c) => c.count));
+  return (
+    <figure className="sc-card sc-bars sc-nearby">
+      <figcaption>
+        <b>{lang === "hi" ? `${nearby.radiusM} मीटर में सारी दुकानें` : `The whole street, ${nearby.radiusM} m around you`}</b>
+        <span>{nearby.total} {lang === "hi" ? "दुकानें, OpenStreetMap से" : "mapped on OpenStreetMap"}</span>
+      </figcaption>
+      <ol>
+        {nearby.counts.slice(0, 8).map((c, i) => (
+          <li key={c.kind}>
+            <span className="sc-bar-name">{c.label}</span>
+            <span className="sc-bar-track"><i style={{ transform: `scaleX(${c.count / max})`, animationDelay: `${i * 50}ms` }} /></span>
+            <span className="sc-bar-val">{c.count}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="sc-note">{lang === "hi" ? "कम दिखें तो इसका मतलब है कम मैप हुईं, कम दुकानें नहीं।" : "Mapped by volunteers: a low count means few mapped, not few shops."} <a href={nearby.url} target="_blank" rel="noreferrer">OpenStreetMap</a></p>
     </figure>
   );
 }

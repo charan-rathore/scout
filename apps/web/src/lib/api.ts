@@ -1,4 +1,5 @@
 import type {
+  ShopsHere,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
   ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
@@ -72,13 +73,17 @@ export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (valu
     buf += dec.decode(value ?? new Uint8Array(), { stream: !done });
     let nl: number;
     while ((nl = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, nl).trim();
+      const raw = buf.slice(0, nl).trim();
       buf = buf.slice(nl + 1);
+      // Server-sent events ("data: {...}", blank separators, ":" comments) or plain NDJSON lines.
+      if (!raw || raw.startsWith(":")) continue;
+      const line = raw.startsWith("data:") ? raw.slice(5).trim() : raw;
       if (line) onLine(JSON.parse(line));
     }
     if (done) break;
   }
-  if (buf.trim()) onLine(JSON.parse(buf));
+  const rest = buf.trim().replace(/^data:\s*/, "");
+  if (rest && !rest.startsWith(":")) onLine(JSON.parse(rest));
 }
 
 /**
@@ -87,8 +92,10 @@ export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (valu
  */
 export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetProgress, { type: "step" }>) => void, signal?: AbortSignal): Promise<{ report: StreetReport; move: WeeklyMove }> {
   let res: Response;
+  const inner = new AbortController();
+  signal?.addEventListener("abort", () => inner.abort(signal.reason), { once: true });
   try {
-    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal });
+    res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal: inner.signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
@@ -101,12 +108,23 @@ export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetPr
   }
   let out: { report: StreetReport; move: WeeklyMove } | undefined;
   let failure: ScoutApiError | undefined;
-  await readNdjson(res.body, (raw) => {
+  // A stream that says nothing for 12 s is stuck (a proxy buffering it, a dropped connection): fall back to the plain answer.
+  let heard = false;
+  const stall = new Promise<"stalled">((resolve) => setTimeout(() => resolve("stalled"), 12_000));
+  const reading = readNdjson(res.body, (raw) => {
+    heard = true;
     const e = raw as StreetProgress;
     if (e.type === "step") onStep(e);
     else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
     else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
   });
+  const first = await Promise.race([reading.then(() => "read" as const), stall]);
+  if (first === "stalled" && !heard) {
+    inner.abort();
+    void reading.catch(() => undefined);
+    return call("POST", "/v1/weekly-move", { query }, signal);
+  }
+  await reading;
   if (failure) throw failure;
   if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
   return out;
@@ -235,6 +253,8 @@ export interface BusinessPhotoState {
 }
 
 export const api = {
+  /** The shops standing at the phone's GPS point, nearest first (Google Maps and OpenStreetMap). */
+  shopsHere: (lat: number, lng: number, accuracyM?: number, signal?: AbortSignal) => call<ShopsHere>("POST", "/v1/shops-here", { lat, lng, ...(accuracyM ? { accuracyM: Math.round(accuracyM) } : {}) }, signal),
   generatedReels: (before?: string, signal?: AbortSignal) =>
     call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
   renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),
