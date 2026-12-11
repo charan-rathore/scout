@@ -61,6 +61,8 @@ export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" 
 
 /** Sounds a section makes by itself (typing, chapter changes) pass `auto`: they stay quiet unless that section is on screen. */
 export function play(kind: Sound, gain = 1, auto?: Element | null) {
+  // No breathy noise: the whoosh read as "air" and felt cheap. Kept in the type so callers stay unchanged.
+  if (kind === "whoosh") return;
   if (!on) return;
   // never from a background tab, and never from a section the reader has scrolled away from
   if (typeof document !== "undefined" && document.hidden) return;
@@ -119,23 +121,6 @@ export function play(kind: Sound, gain = 1, auto?: Element | null) {
   if (kind === "print") {
     for (let i = 0; i < 3; i++) crack(0.012, 0.05, 4200, t + i * 0.035);
   }
-  if (kind === "whoosh") {
-    const n = Math.ceil(a.sampleRate * 0.32);
-    const buf = a.createBuffer(1, n, a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) ** 2;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    const f = a.createBiquadFilter();
-    f.type = "bandpass";
-    f.Q.value = 1.2;
-    f.frequency.setValueAtTime(400, t);
-    f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
-    const g = a.createGain();
-    g.gain.value = 0.1 * gain;
-    src.connect(f).connect(g).connect(out);
-    src.start(t);
-  }
   if (kind === "chirp") {
     // a small songbird: three quick upward sweeps with a falling tail, a little vibrato
     const note = (at: number, f0: number, f1: number, dur: number, vol: number) => {
@@ -176,6 +161,9 @@ export function play(kind: Sound, gain = 1, auto?: Element | null) {
 let rollGain: GainNode | null = null;
 let rollFilter: BiquadFilterNode | null = null;
 export function roll(level: number) {
+  // The wheels' noise loop is off for good (it was the "air sound" while scrolling). Silence any loop already running.
+  if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  if (level >= 0) return;
   if (!on) {
     if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     return;
