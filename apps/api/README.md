@@ -11,4 +11,4 @@ pnpm dev:api          # http://localhost:8787, replay mode without keys
 pnpm db:migrate       # apply supabase/migrations to DATABASE_URL
 ```
 
-Settings: [`.env.example`](../../.env.example). Running and deploying: [docs/operations](../../docs/operations/).
+Settings: [`.env.example`](../../.env.example). Running and deploying: [docs/operations](../../docs/operations).

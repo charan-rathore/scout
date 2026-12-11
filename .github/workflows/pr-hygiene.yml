@@ -1,6 +1,6 @@
 name: pr-hygiene
 # Enforces the team rules in .github/CONTRIBUTING.md on every pull request:
-#  1. plan.md (the single living doc) is updated in the same PR
+#  1. docs/plan.md (the single living doc) is updated in the same PR
 #  2. PRs stay small (lean code): warn above 600 changed lines, fail above 1500
 #  3. contract changes bump CONTRACTS_VERSION
 #  4. new dependencies get a licence/vulnerability review

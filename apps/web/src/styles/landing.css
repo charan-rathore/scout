@@ -499,7 +499,7 @@
   font-weight: 450;
   color: color-mix(in srgb, var(--pure) 55%, transparent);
 }
-/* haldi marks the pending moment as a ring and a dot, never a solid fill (DESIGN.md) */
+/* haldi marks the pending moment as a ring and a dot, never a solid fill (docs/design/DESIGN.md) */
 .hd-chip.c-f {
   background: color-mix(in srgb, var(--pure) 6%, transparent);
   box-shadow: inset 0 0 0 1px var(--haldi);
@@ -1887,7 +1887,7 @@
   box-shadow: inset 0 0 0 1px var(--haldi);
   color: var(--ink);
 }
-/* haldi marks the moment, as a dot, never as a wash (DESIGN.md) */
+/* haldi marks the moment, as a dot, never as a wash (docs/design/DESIGN.md) */
 .chip-forest::before {
   content: "";
   width: 7px;
@@ -3929,7 +3929,7 @@
 }
 /* headings share one row height across the three columns (subgrid), so cards always start level */
 .hd-board {
-  /* rows keep their reserved height so cards arriving never move the page (CLS budget, DESIGN.md) */
+  /* rows keep their reserved height so cards arriving never move the page (CLS budget, docs/design/DESIGN.md) */
   grid-template-rows: auto 1fr;
 }
 .hd-board .hd-col {
@@ -4423,7 +4423,7 @@
 .move-answer em {
   display: block;
   font-style: normal;
-  color: var(--ink-3); /* DESIGN.md: the second line is the same face, muted; never one italic rani phrase */
+  color: var(--ink-3); /* docs/design/DESIGN.md: the second line is the same face, muted; never one italic rani phrase */
 }
 .move-head .sec-lede {
   margin-top: 16px;

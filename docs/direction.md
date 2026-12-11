@@ -1,6 +1,6 @@
 # Scout direction: the one page every agent reads first
 
-**What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](../plan.md#8-backlog)**; verification stays in the [run log](../plan.md#16-run-log).
+**What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](plan.md#8-backlog)**; verification stays in the [run log](plan.md#16-run-log).
 
 **Started:** 6 Dec 2026, from the owner's notes, a mentor's feedback on our launch scripts/film, Harsh's finale audit ([PR #141](https://github.com/charan-rathore/scout/pull/141)) and a research pass (web, X, Reddit via search, papers). Sources are at the end. **Detailed evidence, WhatsApp/review rules and the edge-case table:** [docs/research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md).
 
@@ -22,11 +22,11 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 | Read when | Doc | Status |
 |---|---|---|
-| Always, first | **this file** → [plan.md](../plan.md) §1, §8, §16 | live |
+| Always, first | **this file** → [plan.md](plan.md) §1, §8, §16 | live |
 | You need the evidence behind a decision | [research/2026-12-07-codebase-competition-direction.md](research/2026-12-07-codebase-competition-direction.md) (what Scout's code is today, the ~1,000-team field, Meta's free WhatsApp agent, why Dukaan and JioMart didn't stick, the proposed direction and demo) · [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
 | You are building the finale | [finale-plan.md](product/finale-plan.md), [backend-plan.md](architecture/backend-plan.md), [phone.md](voice/phone.md), [voice-calls-v2.md](voice/voice-calls-v2.md), [render.md](architecture/render.md), [storyboard-media.md](architecture/storyboard-media.md), [hosted-cloud.md](operations/hosted-cloud.md) | reference; this file's §8 decides the order |
 | You want the owner's latest asks or the open problems | [roadmap/2026-12-10-owner-brief.md](roadmap/2026-12-10-owner-brief.md) (10 Dec brief as workstreams) · [reviews/2026-12-10-adversarial-review.md](reviews/2026-12-10-adversarial-review.md) (what is broken or messy, with a fix order) | live |
-| You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design/design-system.md) | live |
+| You are touching design or UI | [DESIGN.md](design/DESIGN.md), [design-system.md](design/design-system.md) | live |
 | Running or deploying | [run-locally.md](operations/run-locally.md), [hosted-cloud.md](operations/hosted-cloud.md), [accounts.md](operations/accounts.md), [verification.md](operations/verification.md) | live runbooks |
 | History only | [brief.md](archive/brief.md), [handoff.md](archive/handoff.md), [scout-v2-plan.md](archive/scout-v2-plan.md), [scout-v2-visuals.md](archive/scout-v2-visuals.md), [next-tracks.md](archive/next-tracks.md), [research.md](archive/research.md), [voice-research.md](archive/voice-research.md), [demo.md](archive/demo.md) (the old scripts/film script; superseded by §5) | superseded where this file disagrees |
 
