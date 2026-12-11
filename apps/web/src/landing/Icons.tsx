@@ -46,47 +46,6 @@ function Tile({ from, to, children, dark = false }: { from: string; to: string; 
   );
 }
 
-/** A moment in a video: play glyph with a scrubber, playhead marked in marigold. */
-export const ReelIcon = () => (
-  <Tile from="#ffb45c" to="#ff5a4e">
-    <path d="M26 20.5c0-1.6 1.7-2.5 3-1.7l13 8.3c1.2.8 1.2 2.6 0 3.4l-13 8.3c-1.3.8-3-.1-3-1.7Z" fill="#fff" />
-    <rect x="15" y="46" width="34" height="3" rx="1.5" fill="#fff" opacity=".45" />
-    <rect x="15" y="46" width="11" height="3" rx="1.5" fill="#fff" />
-    <circle cx="26" cy="47.5" r="3.4" fill="#ffc233" stroke="#fff" strokeWidth="1.6" />
-  </Tile>
-);
-
-/** Your voice: a waveform with a natural envelope. */
-export const VoiceIcon = () => (
-  <Tile from="#2b2b2b" to="#0d0d0d" dark>
-    {[10, 18, 28, 20, 34, 24, 14, 22, 12].map((h, i) => (
-      <rect key={i} x={14 + i * 4.2} y={32 - h / 2} width="2.4" height={h} rx="1.2" fill={i === 4 ? "#ffc233" : "#fff"} />
-    ))}
-  </Tile>
-);
-
-/** What customers said: two overlapping bubbles. */
-export const VoicesIcon = () => (
-  <Tile from="#6d7cff" to="#3c47d6">
-    <path d="M14 22a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7h-9l-7 6v-6a7 7 0 0 1-7-7Z" fill="#fff" opacity=".55" />
-    <path d="M24 30a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6v5l-6-5h-8a6 6 0 0 1-6-6Z" fill="#fff" />
-    <circle cx="31" cy="33.5" r="1.7" fill="#3c47d6" />
-    <circle cx="37" cy="33.5" r="1.7" fill="#3c47d6" />
-    <circle cx="43" cy="33.5" r="1.7" fill="#3c47d6" />
-  </Tile>
-);
-
-/** A verified price. */
-export const PriceIcon = () => (
-  <Tile from="#ffd75e" to="#ffb31a">
-    <path d="M17 26.5 26.5 17H46a1 1 0 0 1 1 1v28a1 1 0 0 1-1 1H26.5L17 37.5Z" fill="#fff" opacity=".92" />
-    <circle cx="25" cy="32" r="2.6" fill="#ffb31a" />
-    <text x="38" y="38.5" textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontSize="18" fontWeight="800" fill="#141414">
-      ₹
-    </text>
-  </Tile>
-);
-
 /** The brief: a page whose lines end in source marks, sealed. */
 export const BriefIcon = () => (
   <Tile from="#ffffff" to="#ecebe6">

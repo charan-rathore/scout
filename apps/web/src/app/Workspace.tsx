@@ -16,7 +16,6 @@ import {
 } from "@scout/contracts";
 import {
   aiApi,
-  AI_OFF,
   api,
   subscribe,
   ScoutApiError,

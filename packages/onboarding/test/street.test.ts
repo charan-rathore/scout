@@ -175,8 +175,10 @@ describe("buildStreetReport (replay sample)", () => {
   });
 
   it("only credits ads to a page whose name matches the listing", async () => {
+    // A live-shaped double: the ad checks charge, so this run is not a replay and must not claim to be one.
     const tools: OnboardingTools = {
       ...createReplayTools(fx),
+      mode: "live",
       async adsSearch() {
         return { ads: [{ pageName: "Brewing Supplies India" }, { pageName: "Kaapi Katte Café" }], costMicro: 1100 };
       },

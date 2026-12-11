@@ -1,0 +1,104 @@
+"""Confirm a typed shop reaches the real Scout HTTP handler, not a mocked response.
+
+Defaults to replay and its labelled fixture. Live mode is intentionally opt-in and
+requires an approved, bounded test deployment and exactly one typed lookup.
+"""
+import argparse
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("base")
+parser.add_argument("screenshots", type=Path)
+parser.add_argument("--shop", default="Masala & Co. Café, Indiranagar, Bengaluru")
+parser.add_argument("--expect-title", default="Masala & Co. Café")
+parser.add_argument("--expect-contract", required=True)
+parser.add_argument("--live", action="store_true")
+parser.add_argument("--approved-max-micro-usd", type=int)
+args = parser.parse_args()
+if args.live and (args.approved_max_micro_usd is None or args.approved_max_micro_usd < 1 or args.expect_title == "Masala & Co. Café"):
+    parser.error("live mode needs a real shop/title and an explicitly approved positive per-run cap")
+base = args.base.rstrip("/")
+mode = "live" if args.live else "replay"
+args.screenshots.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch()
+    sizes = [(1440, 900)] if args.live else [(1440, 900), (390, 844)]
+    for width, height in sizes:
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+        health = page.request.get(f"{base}/v1/health", timeout=5000)
+        assert health.ok
+        status = health.json()
+        assert status["mode"] == mode and status["contracts"] == args.expect_contract, status
+        if args.live:
+            # This is a server-side gate; do not treat the CLI flag as a cap. A target
+            # that cannot prove its per-run cap and disabled web enrichment is ineligible.
+            policy = status.get("lookupPolicy", {})
+            assert policy.get("webEnrichment") == "off" and policy.get("hardCap") is True, policy
+            assert 0 < policy.get("maxMicroUsd", 0) <= args.approved_max_micro_usd, policy
+        requests = []
+        blocked = []
+
+        def only_one_lookup(route):
+            path = urlsplit(route.request.url).path
+            if route.request.method == "POST" and path == "/v1/weekly-move/stream" and not requests:
+                requests.append(route.request.post_data_json)
+                route.continue_()
+            else:
+                blocked.append(path)
+                route.abort()
+
+        page.route(lambda url: urlsplit(url).path.startswith("/v1/weekly-move"), only_one_lookup)
+        # Tee the browser's real streaming response. No second fetch and no mocked
+        # result; the application's own reader still consumes the original stream.
+        page.add_init_script("""(() => {
+          const fetchReal = window.fetch.bind(window);
+          window.lookupEvidence = null;
+          window.fetch = async (...args) => {
+            const response = await fetchReal(...args);
+            if (new URL(response.url).pathname === '/v1/weekly-move/stream') {
+              response.clone().text().then(text => { window.lookupEvidence = text; });
+            }
+            return response;
+          };
+        })()""")
+        response = page.goto(base)
+        assert response and response.ok
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
+        page.get_by_label("Your shop's name and area, or its Google Maps link").fill(args.shop)
+        with page.expect_response(lambda r: urlsplit(r.url).path == "/v1/weekly-move/stream", timeout=95000) as lookup:
+            page.get_by_role("button", name="Ask Scout", exact=True).click()
+        assert lookup.value.ok
+        assert "text/event-stream" in lookup.value.headers.get("content-type", "")
+        expect(page.locator(".move-card").get_by_text(args.expect_title, exact=True).first).to_be_visible(timeout=95000)
+        expect(page.locator(".move-answer")).to_be_visible()
+        page.wait_for_function("typeof window.lookupEvidence === 'string'", timeout=3000)
+        events = [json.loads(line[5:]) for line in page.evaluate("window.lookupEvidence").splitlines() if line.startswith("data:")]
+        assert not any(e.get("type") == "error" for e in events), [e.get("code") for e in events if e.get("type") == "error"]
+        assert len(requests) == 1 and requests[0]["query"] == args.shop and not blocked, (requests, blocked)
+        results = [e for e in events if e.get("type") == "result"]
+        assert len(results) == 1
+        report = results[0]["report"]
+        assert report["mode"] == mode and report["shop"]["title"] == args.expect_title
+        assert report["shop"].get("mapsUrl") and report["findings"], "Missing listing source or findings"
+        if args.live:
+            assert report["cost"]["calls"] > 0, "Expected provider calls, not a cache-only or empty report"
+            assert report["cost"]["microUsd"] <= args.approved_max_micro_usd
+        else:
+            expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible()
+        page.screenshot(path=args.screenshots / f"typed-lookup-{width}.png")
+        footer = page.get_by_role("contentinfo")
+        disclosure = footer.locator("details > summary")
+        if disclosure.count():
+            disclosure.click()
+        footer.get_by_role("link", name="Under the hood", exact=True).click()
+        expect(page).to_have_url(f"{base}/how#under-the-hood")
+        expect(page.get_by_role("navigation", name="Chapters")).to_be_visible()
+        expect(page.locator("#under-the-hood")).to_be_visible()
+        page.screenshot(path=args.screenshots / f"typed-how-{width}.png")
+        page.close()
+    browser.close()

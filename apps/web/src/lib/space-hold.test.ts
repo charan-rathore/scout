@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSpaceHold } from "./space-shortcut";
 
-const key = (type: "down" | "up", extra: Partial<KeyboardEvent> = {}) =>
+const key = (_type: "down" | "up", extra: Partial<KeyboardEvent> = {}) =>
   ({ key: " ", repeat: false, isComposing: false, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, target: null, preventDefault: vi.fn(), ...extra }) as unknown as KeyboardEvent;
 
 describe("hold Space to talk", () => {
