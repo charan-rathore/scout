@@ -172,6 +172,13 @@ async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number
   // the address is the listing at it, exactly as if the owner had pasted that listing's link.
   const hit = found.places.find((p) => nameMatches(name, p.title)) ?? (looksLikeAddress(q) ? found.places[0] : undefined);
   if (!hit) {
+    // A copy of Scout without its Maps key answers from a recording: blaming the owner's spelling would be untrue.
+    if (o.tools.mode === "replay") {
+      const samples = found.places.slice(0, 3).map((p) => p.title).join(", ");
+      throw new LinkError(
+        `This copy of Scout is running without its live Google Maps key, so it can only show recorded sample shops${samples ? ` (${clip(samples, 120)})` : ""}. Your shop will work once the server's keys are on.`,
+      );
+    }
     throw new LinkError(
       found.places.length
         ? `Google Maps did not return a shop named "${clip(name, 60)}". Add its area, or paste its Google Maps link.`
