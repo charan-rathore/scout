@@ -44,6 +44,19 @@ def check(name, ok, detail=""):
     results.append((name, bool(ok), detail))
     print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
+def spoken(said, since=0):
+    """The reply as spoken. A reply is spoken sentence by sentence, so one turn
+    produces several utterances and the last one is only the last sentence."""
+    return " ".join(entry["text"] for entry in said[since:])
+
+def wait_hist(page, n, timeout=20000):
+    """Wait for the history to reach n revisions without failing the run: the
+    check below is what reports a missing revision."""
+    try:
+        page.wait_for_function("n => document.querySelectorAll('.hist').length >= n", arg=n, timeout=timeout)
+    except Exception:
+        pass
+
 def say(page, text):
     page.get_by_role("button", name="Start speaking").click()
     page.wait_for_function("() => !!window.__rec")
@@ -73,9 +86,10 @@ with sync_playwright() as p:
     page.wait_for_selector(".card", timeout=20000)
     page.wait_for_function("() => window.__said.length >= 1", timeout=20000)
     said = page.evaluate("() => window.__said")
+    reply = spoken(said)
     check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
-    check("rev 1 read aloud in Hindi", said[-1]["lang"] == "hi-IN" and "संशोधन 1 तैयार" in said[-1]["text"], said[-1]["text"])
-    check("replay data is labelled in the spoken reply", "सैंपल डेटा" in said[-1]["text"], said[-1]["text"])
+    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "संशोधन 1 तैयार" in reply, reply)
+    check("replay data is labelled in the spoken reply", "सैंपल डेटा" in reply, reply)
     check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
     n1 = page.locator(".card").count()
 
@@ -84,7 +98,8 @@ with sync_playwright() as p:
     say(page, "असल में पाँच सौ रुपये से कम वाले प्रोडक्ट दिखाओ, कस्टमर रिसर्च रहने दो")
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
     said = page.evaluate("() => window.__said")
-    check("rev 2 spoken: under ₹500 + keep customer research", "संशोधन 2 तैयार" in said[-1]["text"], said[-1]["text"])
+    reply2 = spoken(said, n_said)
+    check("rev 2 spoken: under ₹500 + keep customer research", "संशोधन 2 तैयार" in reply2, reply2)
     check("history shows two revisions", page.locator(".hist").count() == 2, str(page.locator(".hist").count()))
     diff = page.locator(".diff").inner_text() if page.locator(".diff").count() else ""
     check("customer research was kept (not re-searched)", ("Retained" in page.content() or "Kept" in page.content() or "kept" in diff.lower() or "retained" in diff.lower()), diff[:120])
@@ -94,6 +109,7 @@ with sync_playwright() as p:
     n_said = len(said)
     say(page, "पहले वाले पर वापस जाओ")
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
+    wait_hist(page, 3)
     check("restore by voice made revision 3", page.locator(".hist").count() == 3, str(page.locator(".hist").count()))
 
     # 4) English utterance after switching language (the language buttons sit behind "options" once a view is open)
@@ -106,7 +122,8 @@ with sync_playwright() as p:
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
     said = page.evaluate("() => window.__said")
     check("English recognition lang is en-IN", page.evaluate("() => window.__lang") == "en-IN")
-    check("English reply is spoken in English", said[-1]["lang"] == "en-IN" and "Revision 4 is ready" in said[-1]["text"], said[-1]["text"])
+    reply4 = spoken(said, n_said)
+    check("English reply is spoken in English", all(entry["lang"] == "en-IN" for entry in said[n_said:]) and "Revision 4 is ready" in reply4, reply4)
 
     # 5) clarification is spoken, not only shown
     page.get_by_role("button", name="New investigation").click()
