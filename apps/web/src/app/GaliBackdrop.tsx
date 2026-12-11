@@ -36,6 +36,11 @@ const MOVERS: Array<[number, number, number, Kind]> = [
   [1, 38, -6, "bus"], [1, 24, -15, "scooter"], [1, 52, -30, "walker"],
   [2, 30, -9, "car"], [2, 48, -27, "walker"],
   [3, 22, -3, "scooter"], [3, 32, -18, "auto"],
+  // the market hour: more people on foot and on two wheels, staggered so they never bunch up
+  [0, 58, -40, "walker"], [0, 30, -5, "scooter"],
+  [1, 62, -44, "walker"], [1, 40, -24, "cycle"],
+  [2, 26, -16, "auto"], [2, 56, -8, "walker"],
+  [3, 46, -36, "cycle"], [3, 28, -12, "car"],
 ];
 
 /**

@@ -373,60 +373,10 @@
 .landing .nav.is-dark.is-scrolled .nav-end .btn-quiet { color: var(--ink); }
 
 /* The street behind the hero stays a backdrop: dimmer, softer, so the question and the box lead. */
-.hero-map .gali-layer { opacity: 0.42; filter: saturate(0.7); }
-.hero-map .veh, .hero-map .gali-mover { opacity: 0.55; }
-/* ...and down the page the paper keeps a faint, still dot grid: the map's graph paper, matching the footer's dots. */
-.landing { position: relative; }
-.landing::before {
-  content: ""; position: absolute; inset: min(100vh, 980px) 0 0; z-index: 0; pointer-events: none;
-  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ochre) 28%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 12%, var(--black) 88%, transparent);
-          mask-image: linear-gradient(to bottom, transparent, var(--black) 12%, var(--black) 88%, transparent);
-  opacity: 0.55;
-}
+.hero-map .gali-layer { opacity: 0.92; }
+.hero-map .veh, .hero-map .gali-mover { opacity: 0.9; }
 
-/* ---- Receipts: each promise shown, not just told ---- */
-.receipts .controls li.ctl { position: relative; display: grid; gap: 10px; align-content: start; transition: transform var(--base) var(--out), box-shadow var(--base) var(--out); }
-.receipts .controls li.ctl:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -24px color-mix(in srgb, var(--ochre) 60%, transparent), var(--shadow-card); }
-.ctl-viz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 12px; border-radius: var(--r-control); background: color-mix(in srgb, var(--map-paper) 70%, var(--white)); border: 1px dashed color-mix(in srgb, var(--ochre) 35%, transparent); }
-.meter { position: relative; flex: 1 1 100%; height: 10px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: visible; }
-.meter-fill { position: absolute; inset: 0 auto 0 0; width: 75%; border-radius: inherit; background: linear-gradient(90deg, var(--forest), var(--haldi)); transform: scaleX(0); transform-origin: left; transition: transform 1600ms var(--out) 200ms; }
-.meter-cap { position: absolute; top: -5px; bottom: -5px; left: 75%; width: 2px; background: var(--rani); }
-.controls.is-in .meter-fill { transform: scaleX(1); }
-.meter-k { display: flex; justify-content: space-between; flex: 1 1 100%; margin: 0; font: 500 var(--t-xs, 12px) / 1.2 var(--mono); color: var(--ink-2); }
-.ctl-diff .chip { padding: 4px 10px; border-radius: var(--r-chip); font: 600 var(--t-xs, 12px) / 1.2 var(--sans); opacity: 0; transform: translateY(6px); transition: opacity var(--base) var(--out), transform var(--base) var(--out); }
-.controls.is-in .ctl-diff .chip { opacity: 1; transform: none; }
-.controls.is-in .ctl-diff .chip:nth-child(2) { transition-delay: 120ms; }
-.controls.is-in .ctl-diff .chip:nth-child(3) { transition-delay: 240ms; }
-.controls.is-in .ctl-diff .chip:nth-child(4) { transition-delay: 360ms; }
-.k-kept { background: color-mix(in srgb, var(--forest) 14%, transparent); color: var(--forest); }
-.k-new { background: color-mix(in srgb, var(--indigo) 14%, transparent); color: var(--indigo); }
-.k-ref { background: color-mix(in srgb, var(--haldi) 30%, transparent); color: var(--ink); }
-.k-off { background: color-mix(in srgb, var(--rani) 12%, transparent); color: var(--rani); }
-.sw { position: relative; width: 38px; height: 22px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 14%, transparent); }
-.sw i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-card); }
-.sw-k { font: 500 var(--t-xs, 12px) / 1.2 var(--sans); color: var(--ink-2); }
-.sw-btn { margin-left: auto; padding: 6px 12px; border-radius: var(--r-chip); background: var(--ink); color: var(--white); font: 600 var(--t-xs, 12px) / 1 var(--sans); }
-.ctl-send:hover .sw { background: var(--forest); }
-.ctl-send:hover .sw i { transform: translateX(16px); transition: transform var(--base) var(--out); }
-.ctl-send:hover .sw-k::after { content: " · you pressed it"; }
-.ctl-price { font: 500 var(--t-sm) / 1.2 var(--sans); color: var(--ink-2); }
-.stamp { margin-left: auto; padding: 4px 10px; border: 2px solid var(--rani); border-radius: var(--r-control); color: var(--rani); font: 700 var(--t-xs, 12px) / 1 var(--mono); opacity: 0; transform: rotate(-8deg) scale(1.6); transition: opacity 260ms var(--out) 900ms, transform 260ms var(--out) 900ms; }
-.controls.is-in .stamp { opacity: 1; transform: rotate(-6deg) scale(1); }
-@media (prefers-reduced-motion: reduce) {
-  .meter-fill, .ctl-diff .chip, .stamp { transition: none; }
-}
 .landing h1 .accent, .landing h2 .accent, .how h2 .accent { color: var(--rani); font-weight: 400; }
-.receipts .ctl-viz p.meter-k { flex-wrap: wrap; gap: 2px 12px; color: var(--ink-2); font: 500 var(--t-xs, 12px) / 1.3 var(--sans); }
-.receipts .ctl-viz p.meter-k span:last-child { color: var(--rani); }
-
-/* Receipt visuals, calmer: one small line of proof at the top of each card, no boxes inside boxes. */
-.receipts .ctl-viz { min-height: 28px; padding: 0; border: 0; background: none; flex-wrap: nowrap; gap: 10px; }
-.receipts .ctl-viz .meter { flex: 1 1 auto; height: 6px; }
-.receipts .viz-k { flex: none; color: var(--ink-3); font: 500 var(--t-xs, 12px) / 1 var(--sans); white-space: nowrap; }
-.receipts .ctl-diff .chip { padding: 3px 9px; }
-.receipts .stamp { margin-left: 0; }
 
 /* The pink panels sit on the page, not in it: a rani glow beneath and a soft lit edge on top. */
 .landing .hero-stage, .landing .closing {
@@ -436,5 +386,32 @@
     0 36px 70px -34px color-mix(in srgb, var(--rani) 75%, transparent),
     0 14px 30px -18px color-mix(in srgb, var(--ink) 40%, transparent);
 }
-/* The footer's sky: replaces the block-print band. */
-.foot-galaxy { display: block; width: 100%; height: clamp(180px, 22vw, 300px); margin-top: 8px; }
+
+/* ---- Real cards: a tight contact shadow and a soft ambient one, a hairline edge, and a lift you can feel on hover ---- */
+:root {
+  --card-depth:
+    0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--ochre) 45%, transparent),
+    0 24px 48px -28px color-mix(in srgb, var(--ink) 30%, transparent);
+  --card-depth-up:
+    0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+    0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 18px 36px -16px color-mix(in srgb, var(--ochre) 55%, transparent),
+    0 36px 64px -32px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.receipts .controls li, .sc-card, .move-card, .team-card, .live-map-card {
+  border-color: transparent;
+  background: var(--white);
+  box-shadow: var(--card-depth);
+  transition: transform var(--base) var(--out), box-shadow var(--base) var(--out);
+}
+.receipts .controls li:hover, .sc-card:hover, .team-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--card-depth-up);
+}
+/* the receipt is paper: a slight tilt, a curled shadow under its lower edge */
+.receipts .receipt { box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent), 0 20px 30px -22px color-mix(in srgb, var(--ink) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .receipts .controls li:hover, .sc-card:hover, .team-card:hover { transform: none; } }
+/* The street reads as a street: no fog over the whole map, only the clearing behind the words and the box. */
+.hero-map .gali { background: transparent; }

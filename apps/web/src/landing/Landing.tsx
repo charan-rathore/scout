@@ -12,7 +12,7 @@ import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
 import "../styles/landing-hero.css";
-import { FooterGalaxy } from "./FooterGalaxy";
+import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
 import { GitHubMark, MadeFor, Sayings, WhoFor } from "./Sections";
@@ -218,7 +218,7 @@ export function Landing() {
           <span>© 2026 Scout</span>
           <MadeFor compact />
         </div>
-        <FooterGalaxy />
+        <BlockPrint />
       </footer>
     </div>
   );
