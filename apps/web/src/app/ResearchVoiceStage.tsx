@@ -115,6 +115,7 @@ export default function ResearchVoiceStage({
         <label className="wispr-switch">
           <input type="checkbox" checked={wispr.on} disabled={active} onChange={(e) => wispr.onToggle(e.target.checked)} />
           <span>Start Wispr Flow with Scout</span>
+          {wispr.on && !active && <small className="wispr-tip">Browser asks once: tick “Always allow”, then click Open Wispr Flow.</small>}
         </label>
       )}
       {active && wispr?.on && (

@@ -21,14 +21,15 @@ export function wisprPossible(ua = typeof navigator === "undefined" ? "" : navig
 }
 
 /**
- * Off unless the owner turns it on. Wispr Flow already types into the focused field with its own hotkey, so the deep
- * link only adds a browser prompt ("Open Wispr Flow?") on every turn for people who never asked for it.
+ * On by default on a Mac or Windows desktop: the owner asked for Wispr Flow to start whenever Scout listens. The browser
+ * asks once ("Open Wispr Flow?"); ticking "Always allow" there makes it silent for good. The owner can switch it off.
  */
 export function wisprPreferred(): boolean {
   try {
-    return localStorage.getItem(PREF) === "on" && wisprPossible();
+    const v = localStorage.getItem(PREF);
+    return v === null ? wisprPossible() : v === "on";
   } catch {
-    return false;
+    return wisprPossible();
   }
 }
 export function setWisprPreferred(on: boolean) {
