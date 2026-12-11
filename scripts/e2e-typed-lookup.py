@@ -102,6 +102,16 @@ with sync_playwright() as playwright:
         expect(page).to_have_url(f"{base}/how#under-the-hood")
         expect(page.get_by_role("navigation", name="Chapters")).to_be_visible()
         expect(page.locator("#under-the-hood")).to_be_visible()
+        # Every chapter must be on screen without a sideways swipe: a phone that hides three of four looks broken.
+        chapters = page.get_by_role("navigation", name="Chapters").get_by_role("link")
+        assert chapters.count() == 4, chapters.count()
+        for i in range(chapters.count()):
+            box = chapters.nth(i).bounding_box()
+            assert box and box["x"] >= -0.5 and box["x"] + box["width"] <= width + 0.5, (i, box)
+        if width <= 860:  # stacked: the strip sits above the chapter, not beside it
+            toc = page.get_by_role("navigation", name="Chapters").bounding_box()
+            section = page.locator("#under-the-hood").bounding_box()
+            assert toc and section and section["y"] >= toc["y"] + toc["height"] - 1, (toc, section)
         page.screenshot(path=args.screenshots / f"typed-how-{width}.png")
         page.close()
     browser.close()
