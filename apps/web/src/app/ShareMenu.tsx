@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { FeedPost } from "@scout/contracts";
 import { feedHref } from "../lib/feed";
+import { ScoutApiError } from "../lib/api";
 import { canNativeShare, copyLink, nativeShareData, shareTargets } from "../lib/share";
 
 type Posted = { kind: "idle" } | { kind: "busy" } | { kind: "done"; href: string } | { kind: "failed"; message: string };
@@ -11,7 +12,22 @@ type Posted = { kind: "idle" } | { kind: "busy" } | { kind: "done"; href: string
  * rows. Each is a plain link the owner taps send in. Scout posts nothing itself. A native <dialog> gives the focus trap, Esc to close and the backdrop for free. With `post`, the first row puts the
  * reel on Scout's own feed (FEED-03); that is the one place Scout posts anything, and only when the owner taps it.
  */
-export function ShareMenu({ url, language, post }: { url: string; language: "hi-IN" | "en-IN"; post?: () => Promise<FeedPost> }) {
+type Insta = { kind: "idle" } | { kind: "busy" } | { kind: "done"; mediaId?: string } | { kind: "connect"; link?: string } | { kind: "failed"; message: string };
+
+export function ShareMenu({ url, language, post, instagram }: { url: string; language: "hi-IN" | "en-IN"; post?: () => Promise<FeedPost>; instagram?: () => Promise<{ mediaId?: string }> }) {
+  const [insta, setInsta] = useState<Insta>({ kind: "idle" });
+  const postInsta = () => {
+    if (!instagram) return;
+    setInsta({ kind: "busy" });
+    instagram().then(
+      (r) => setInsta({ kind: "done", ...(r.mediaId ? { mediaId: r.mediaId } : {}) }),
+      (e) => {
+        const err = e as ScoutApiError;
+        const link = (err.details as { connectLink?: string } | undefined)?.connectLink;
+        setInsta(err.status === 409 ? { kind: "connect", ...(link ? { link } : {}) } : { kind: "failed", message: err.message });
+      },
+    );
+  };
   const dialog = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const [posted, setPosted] = useState<Posted>({ kind: "idle" });
@@ -46,6 +62,21 @@ export function ShareMenu({ url, language, post }: { url: string; language: "hi-
             <a className="btn btn-primary share-primary" href={whatsapp.href} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(close, 0)}>
               Send on WhatsApp
             </a>
+          )}
+          {instagram && (
+            <div className="share-insta" aria-live="polite">
+              {insta.kind === "idle" && <button type="button" className="btn btn-quiet share-primary" onClick={postInsta}>Post on my Instagram</button>}
+              {insta.kind === "busy" && <p>Posting… Instagram takes about a minute to process a reel.</p>}
+              {insta.kind === "done" && <p>Posted on your Instagram. Scout will read how it did and use it for next week's move.</p>}
+              {insta.kind === "connect" && (
+                <p>
+                  Connect your shop's Instagram once (a Business or Creator account).{" "}
+                  {insta.link ? <a href={insta.link} target="_blank" rel="noopener noreferrer">Connect Instagram</a> : "Ask Scout's team to switch it on."} Then tap Post again.
+                  {" "}<button type="button" className="share-row" onClick={postInsta}>Post again</button>
+                </p>
+              )}
+              {insta.kind === "failed" && <p role="alert">{insta.message}</p>}
+            </div>
           )}
           <ul className="share-list">
             {canNativeShare() && (

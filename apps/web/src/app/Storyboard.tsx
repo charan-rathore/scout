@@ -44,6 +44,9 @@ function ClaimSource({ claim, view, profile }: { claim: StoryClaim; view: Invest
   );
 }
 
+/** The Instagram caption: the reel's title and idea, as the owner approved them. */
+const reelCaption = (b: { title: string; idea: string }) => [b.title, b.idea].filter(Boolean).join("\n\n").slice(0, 2200);
+
 export function StoryboardPage() {
   const requested = readResearchLocation();
   const id = requested?.id;
@@ -180,7 +183,7 @@ export function StoryboardPage() {
         body: `${length} The share link works for 7 days on WhatsApp, Instagram, X and Telegram.`,
         action: (
           <>
-            <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} />
+            <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} instagram={() => api.postInstagramReel(render.shareUrl!, reelCaption(current))} />
             <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
           </>
         ),

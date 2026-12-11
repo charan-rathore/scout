@@ -36,8 +36,21 @@ const PasswordInput = z.object({
 });
 const SupabaseError = z.object({ error_code: z.string().optional(), code: z.union([z.string(), z.number()]).optional() });
 
+function readCookie(value: string | undefined, name: string) {
+  return value?.split(/;\s*/).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
 function cookie(req: FastifyRequest, name: string) {
-  return req.headers.cookie?.split(/;\s*/).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+  return readCookie(req.headers.cookie, name);
+}
+
+const sessionCookieName = (secure: boolean) => `${secure ? "__Host-" : ""}scout-session`;
+
+export async function verifyWorkspaceSession(accounts: Accounts, origin: string, cookies: string | undefined, projectId: string | null) {
+  const userId = await accounts.identify(readCookie(cookies, sessionCookieName(origin.startsWith("https:"))));
+  if (!userId) return "unauthenticated";
+  const role = projectId ? await accounts.role(userId, projectId) : undefined;
+  return role === "owner" || role === "editor" ? "allowed" : "forbidden";
 }
 
 function destination(value: unknown, origin: string) {
@@ -141,7 +154,7 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
   const origin = config ? new URL(config.origin).origin : "";
   const secure = origin.startsWith("https:");
   const prefix = secure ? "__Host-" : "";
-  const sessionName = `${prefix}scout-session`;
+  const sessionName = sessionCookieName(secure);
   const pkceName = `${prefix}scout-pkce`;
   const emailPkceName = `${prefix}scout-email-pkce`;
   const set = (name: string, value: string, maxAge: number) =>

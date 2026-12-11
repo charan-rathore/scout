@@ -590,6 +590,30 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Keep caption fallback and order the lookup voice steps
+- A browser handshake is not provider readiness. Preserve the browser/rolling caption path when the provider rejects the session or disconnects, and queue lookup updates one at a time. Mocked regression tests cover both socket failures and verify that two waiting announcements cannot start in the same idle cycle.
+
+### 2026-12-11 · Guard paid realtime voice
+- The long-lived Sarvam relay now requires a verified workspace session, matching origin and allowance from the same AI request limits as the HTTP routes before starting an upstream connection. It stays off when account auth or limits are absent.
+- Local regression checks reject an unauthenticated upgrade and one over the daily allowance, without dialing a provider. The session verifier also checks membership and revocation. Instagram is unavailable in signed-in deployments while the Composio configuration is unresolved; the legacy unsigned deployment cannot use the Instagram endpoints. No live provider or account was used.
+
+### 2026-12-11 (11:45-12:45) · Claude (Opus 5.5) · realtime voice, OSM passers-by, Instagram via Composio, persona, prod voice test
+- **Changed (branch `claude/voice-stream-osm-composio`, contracts 0.20.0, on top of #229):** `/v1/ai/listen` relays mic
+  PCM to Sarvam's realtime STT (saaras:v4, keyterms, server VAD) with the key kept server-side; the recorder prefers it,
+  then the browser recogniser, then rolling clips. OpenStreetMap "who walks past your shop" (schools, worship, stops,
+  offices, markets, banks) from the same Overpass call. Progress steps say why they run. Footer links behind one toggle.
+  Instagram posting and results through Composio, one Composio user per workspace. Scout's persona lines and spec
+  (`docs/product/scout-persona.md`). Shop memory design (`docs/architecture/shop-memory.md`).
+- **Verified:** tests green; relay against a fake Sarvam; fake-mic Chrome run against a stand-in socket (live words in
+  under a second); Instagram flow against a fake Composio; screenshots at 1440/390 of the passers-by card, why-lines and
+  footer. Production voice regression (see `docs/research/2026-12-11-voice-regression-and-x.md`): Hindi/Hinglish right
+  under heavy noise; Indian English lost "bakery"/"ads".
+- **Not verified:** the relay against Sarvam itself and on a WebSocket-capable host; Instagram against a real account;
+  OSM drivers from Vercel. `scripts/voice-regression.mjs` needs a host the runner can reach (this workspace can't reach
+  scout-cloud).
+- **Next:** owner merges #228, #229 and this branch; deploy the API container somewhere with WebSockets for live
+  listening; keyterms on batch transcribe; decide on shop memory storage.
+
 ### 2026-12-11 · Optional nearby drivers contract
 - Adds optional `StreetReport.nearby.drivers` and bumps the contract to 0.20.0. Existing reports do not need the new field. This PR contains no changes to feature consumers.
 

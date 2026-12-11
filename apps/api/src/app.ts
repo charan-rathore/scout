@@ -25,6 +25,7 @@ import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, typ
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
+import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
@@ -401,6 +402,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   /* ------------------------------------------------------------ routes */
+
+  // The shop's own Instagram, through Composio: signed-in workspaces only, each its own Composio user.
+  const InstagramPost = z.object({ videoUrl: z.string().url().startsWith("https://"), caption: z.string().trim().min(1).max(2200) });
+  const needComposio = () => {
+    if (!browserAuth || !deps.composio) throw new HttpError(503, "provider_unavailable", "Instagram posting is not available in this deployment.");
+    return deps.composio;
+  };
+  const igFail = (e: unknown): never => {
+    if (e instanceof InstagramNotConnected) throw new HttpError(409, "validation_failed", e.message, { connectLink: e.connectLink });
+    throw new HttpError(502, "provider_unavailable", (e as Error).message);
+  };
+  app.post("/v1/share/instagram/connect", async (req) => {
+    try { return await connectInstagram(needComposio(), project(req)); } catch (e) { return igFail(e); }
+  });
+  app.post("/v1/share/instagram/reel", async (req, reply) => {
+    const body = InstagramPost.parse(req.body);
+    try { return reply.status(201).send(await postReel(needComposio(), project(req), body)); } catch (e) { return igFail(e); }
+  });
+  app.get("/v1/share/instagram/results/:mediaId", async (req) => {
+    const { mediaId } = z.object({ mediaId: z.string().regex(/^\d{5,30}$/) }).parse(req.params);
+    try {
+      const metrics = await reelResults(needComposio(), project(req), mediaId);
+      return { metrics, say: sayResults(metrics) };
+    } catch (e) { return igFail(e); }
+  });
 
   await registerAiRoutes(app, {
     ai: deps.ai,

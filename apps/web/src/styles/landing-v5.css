@@ -306,3 +306,36 @@
 
 /* the nav turns solid once this 24 px strip at the top of the page scrolls away (watched by an observer) */
 .top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }
+
+/* the footer's links live behind one toggle: the seller's page ends on the closing line, not on a sitemap */
+.foot-more { flex: 1 1 360px; }
+.foot-more > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-weight: 600;
+  transition: background-color var(--fast) var(--out);
+}
+.foot-more > summary::-webkit-details-marker { display: none; }
+.foot-more > summary:hover { background: var(--paper-2); color: var(--ink); }
+.foot-more > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.foot-chev { transition: transform var(--base) var(--out); }
+.foot-more[open] .foot-chev { transform: rotate(180deg); }
+.foot-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 20px; animation: foot-open 240ms var(--out) both; }
+@keyframes foot-open { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 640px) { .foot-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .foot-cols { animation: none; } .foot-chev { transition: none; } }
+.landing .foot-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+.foot-more > summary { white-space: nowrap; }
+.foot-cols { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
+@media (max-width: 760px) {
+  .landing .foot-top { grid-template-columns: minmax(0, 1fr); }
+  .foot-cols { grid-template-columns: minmax(0, 1fr); }
+}

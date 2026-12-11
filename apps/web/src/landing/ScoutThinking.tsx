@@ -1,7 +1,7 @@
 import "../styles/street-live.css";
 import { useEffect, useState } from "react";
 import { Bird } from "./Bird";
-import { doneFraction, shortCount, type Progress } from "./street-viz";
+import { doneFraction, shortCount, showLang, type Progress } from "./street-viz";
 
 /**
  * What Scout is doing while it reads the street, the way a thinking model shows its steps: each real call appears when
@@ -18,6 +18,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
   const secs = (now - t0) / 1000;
   const frac = doneFraction(progress);
   const running = progress.steps.find((s) => s.state === "running");
+  const lang = showLang();
 
   return (
     <section className="think" aria-label="Scout's progress" aria-busy="true">
@@ -41,6 +42,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
                 {s.state === "done" && s.at !== undefined && <span className="think-at">{(s.at / 1000).toFixed(1)}s</span>}
                 {s.state === "skip" && <span className="think-at">skipped</span>}
               </p>
+              {(s.state === "running" || s.state === "waiting") && <p className="think-why" lang={lang}>{s.why[lang]}</p>}
               {s.detail && s.state !== "waiting" && <p className="think-detail">{s.detail}</p>}
 
               {s.id === "locate" && progress.shop && (

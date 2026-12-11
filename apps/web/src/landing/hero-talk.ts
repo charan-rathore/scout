@@ -27,9 +27,9 @@ export const TRY_SHOPS = [
 ] as const;
 
 export const GREETING: Record<HeroLang, string> = {
-  hinglish: "Namaste! Apni dukaan ka naam aur area boliye. Ya Google Maps ka link paste kar dijiye.",
-  hindi: "नमस्ते! अपनी दुकान का नाम और इलाका बोलिए। या गूगल मैप्स का लिंक पेस्ट कर दीजिए।",
-  english: "Hi! Tell me your shop's name and area, or paste its Google Maps link.",
+  hinglish: "Namaste ji, main Scout hoon. Aapki gali mein kya chal raha hai, woh padhke bataata hoon. Dukaan ka naam aur area boliye.",
+  hindi: "नमस्ते जी, मैं Scout हूँ। आपकी गली में क्या चल रहा है, वो पढ़कर बताता हूँ। दुकान का नाम और इलाका बोलिए।",
+  english: "Namaste, I'm Scout. I read what's happening on your street and tell you what to do this week. Tell me your shop's name and area.",
 };
 
 export const HELP_SAID: Record<HeroLang, string> = {
@@ -39,9 +39,9 @@ export const HELP_SAID: Record<HeroLang, string> = {
 };
 
 export const SEARCHING_SAID: Record<HeroLang, (shop: string) => string> = {
-  hinglish: (s) => `Theek hai. ${s} ki gali padh raha hoon.`,
-  hindi: (s) => `ठीक है। ${s} की गली पढ़ रहा हूँ।`,
-  english: (s) => `Okay. Reading the street around ${s}.`,
+  hinglish: (s) => `Achha, ${s}. Ek minute dijiye, aas-paas ki dukaanein aur graahakon ki baatein padh raha hoon.`,
+  hindi: (s) => `अच्छा, ${s}। एक मिनट दीजिए, आसपास की दुकानें और ग्राहकों की बातें पढ़ रहा हूँ।`,
+  english: (s) => `Got it, ${s}. Give me a minute while I read the shops around you and what customers say.`,
 };
 
 export const TOO_SHORT_SAID: Record<HeroLang, string> = {
@@ -74,3 +74,20 @@ export function readHeard(said: string): Heard {
 
 /** Speech recognisers drop commas: "ajanta sweets civil lines bareilly" still searches fine, so leave it as said. */
 export const isMapsLink = (s: string) => /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(s.trim());
+
+/**
+ * Scout speaking up while it works, the way a helper beside you would: once when the shop is found, once when the
+ * customers' words are in. Only after a spoken question (someone who typed is reading, not listening).
+ */
+export const FOUND_SAID: Record<HeroLang, (shop: string, where?: string) => string> = {
+  hinglish: (s, w) => `Mil gayi${w ? `, ${w} wali` : ""} ${s}. Ab aas-paas dekh raha hoon.`,
+  hindi: (s, w) => `मिल गई${w ? `, ${w} वाली` : ""} ${s}। अब आसपास देख रहा हूँ।`,
+  english: (s, w) => `Found it: ${s}${w ? ` on ${w}` : ""}. Now looking around it.`,
+};
+export const HEARD_CUSTOMERS_SAID: Record<HeroLang, (phrase: string) => string> = {
+  hinglish: (p) => `Graahak sabse zyada "${p}" ki baat karte hain. Thodi der mein poori tasveer dikhata hoon.`,
+  hindi: (p) => `ग्राहक सबसे ज़्यादा "${p}" की बात करते हैं। थोड़ी देर में पूरी तस्वीर दिखाता हूँ।`,
+  english: (p) => `Customers talk most about "${p}". The full picture is coming.`,
+};
+/** The first part of an address, "Kali Bari Road" from "Kali Bari Road, Shyam Ganj, Bareilly 243005". */
+export const streetOf = (address?: string) => address?.split(",")[0]?.trim().replace(/^\d+[,\s]*/, "") || undefined;
