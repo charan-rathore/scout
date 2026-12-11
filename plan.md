@@ -590,6 +590,9 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Optional nearby drivers contract
+- Adds optional `StreetReport.nearby.drivers` and bumps the contract to 0.20.0. Existing reports do not need the new field. This PR contains no changes to feature consumers.
+
 ### 2026-12-11 · Browser smoke follows Inside Scout
 - The replay browser smoke now checks the footer link and the `/how#under-the-hood` destination, including the page heading and chapter navigation, at desktop and mobile widths. It opens the footer disclosure on versions that have one.
 
