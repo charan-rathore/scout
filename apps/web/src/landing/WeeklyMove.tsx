@@ -104,7 +104,12 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       if (ctl.signal.aborted) return;
       saveLast({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move });
-      requestAnimationFrame(() => result.current?.focus({ preventScroll: false }));
+      // Focus without scrolling, then scroll deliberately: focus() ignores scroll-margin, so on a phone the
+      // shop's own name and the "Replay: invented shop" label ended up under the sticky header.
+      requestAnimationFrame(() => {
+        result.current?.focus({ preventScroll: true });
+        result.current?.scrollIntoView({ block: "start" });
+      });
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       // No signal: show the last answer from this phone, and ask again by itself when the signal is back.

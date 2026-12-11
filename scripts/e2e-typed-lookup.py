@@ -90,6 +90,9 @@ with sync_playwright() as playwright:
             assert report["cost"]["microUsd"] <= args.approved_max_micro_usd
         else:
             expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible()
+        card = page.locator(".move-card").first.bounding_box()
+        header = page.locator("header").first.bounding_box() if page.locator("header").count() else None
+        assert card and card["y"] >= (header["y"] + header["height"] - 1 if header else 0), (card, header)
         page.screenshot(path=args.screenshots / f"typed-lookup-{width}.png")
         footer = page.get_by_role("contentinfo")
         disclosure = footer.locator("details > summary")

@@ -4497,6 +4497,8 @@
   color: var(--rani-deep);
 }
 .move-card {
+  /* The result is scrolled to under a sticky header: keep the shop's own name and the replay label clear of it. */
+  scroll-margin-top: 96px;
   max-width: 760px;
   margin-top: 8px;
   padding: clamp(20px, 3vw, 32px);
