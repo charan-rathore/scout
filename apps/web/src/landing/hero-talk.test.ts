@@ -22,16 +22,25 @@ describe("reading what the owner said in the hero", () => {
   });
 });
 
-import { FOUND_SAID, GREETING as G2, HEARD_CUSTOMERS_SAID, streetOf } from "./hero-talk";
+import { FOUND_SAID, GREETING as G2, HEARD_CUSTOMERS_SAID, SEARCHING_SAID, streetOf } from "./hero-talk";
 describe("Scout's persona lines", () => {
   it("introduces itself as Scout, never as a person", () => {
     for (const l of Object.values(G2)) expect(l).toMatch(/Scout/);
   });
   it("names the street the shop is on, in each language", () => {
     expect(streetOf("Kali Bari Road, Shyam Ganj, Bareilly 243005")).toBe("Kali Bari Road");
-    expect(FOUND_SAID.hinglish("Ajanta Sweets", "Kali Bari Road")).toBe("Mil gayi! Ajanta Sweets, Kali Bari Road. Ab padosiyon ko dekhta hoon.");
-    expect(FOUND_SAID.english("Ajanta Sweets")).toBe("Found you: Ajanta Sweets. Now checking the neighbours.");
-    expect(HEARD_CUSTOMERS_SAID.hindi("kaju katli")).toContain("kaju katli");
+    expect(FOUND_SAID.hinglish("Ajanta Sweets", "Kali Bari Road")).toBe("Mil gayi, Kali Bari Road wali Ajanta Sweets. Ab aas-paas dekh raha hoon.");
+    expect(FOUND_SAID.english("Ajanta Sweets")).toBe("Found it: Ajanta Sweets. Now looking around it.");
+  });
+  it("keeps the owner’s shop name and says what is being checked without promising a time", () => {
+    expect(SEARCHING_SAID.hinglish("Ajanta Sweets")).toBe("Achha, Ajanta Sweets. Aas-paas ki dukaanein aur reviews dekh raha hoon.");
+    expect(SEARCHING_SAID.hindi("अजंता स्वीट्स")).toBe("अच्छा, अजंता स्वीट्स। आसपास की दुकानें और रिव्यू देख रहा हूँ।");
+    expect(SEARCHING_SAID.english("Ajanta Sweets")).toBe("Got it, Ajanta Sweets. I'm checking nearby shops and reviews.");
+  });
+  it("attributes review phrases without claiming they are the most common", () => {
+    expect(HEARD_CUSTOMERS_SAID.hinglish("kaju katli")).toBe('Reviews mein "kaju katli" ka zikr mila.');
+    expect(HEARD_CUSTOMERS_SAID.hindi("kaju katli")).toBe('रिव्यू में "kaju katli" का ज़िक्र मिला।');
+    expect(HEARD_CUSTOMERS_SAID.english("kaju katli")).toBe('Some of the reviews mention "kaju katli".');
   });
 });
 
