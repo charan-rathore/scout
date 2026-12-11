@@ -1,0 +1,74 @@
+/* Scout's guide: a haldi ring on the real control and Scout's line beside it. Nothing outside the ring is blocked. */
+.coach {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.coach-ring {
+  position: fixed;
+  border-radius: var(--r-card);
+  border: 3px solid var(--haldi);
+  box-shadow: 0 0 0 4px var(--haldi-soft);
+  /* no transition on position: it lagged behind a scrolling page and pointed at the wrong place */
+}
+.coach-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 3px solid var(--haldi);
+  animation: coach-ping 1.6s var(--out) infinite;
+}
+@keyframes coach-ping {
+  to { transform: scale(1.12); opacity: 0; }
+}
+.is-coached {
+  position: relative;
+  z-index: 91;
+}
+.coach-say {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px 16px;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-lift);
+  pointer-events: auto;
+  animation: coach-in 280ms var(--out) both;
+}
+@keyframes coach-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.coach-say.is-above { animation-name: coach-in-up; }
+@keyframes coach-in-up {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+.coach-bird { grid-row: span 2; align-self: start; }
+.coach-say p { margin: 0; font-size: var(--t-md); line-height: 1.45; }
+.coach-say p[lang="hi"] { font-family: var(--deva); }
+.coach-foot { display: flex; align-items: center; gap: 8px; }
+.coach-n { font-size: var(--t-xs); color: color-mix(in srgb, var(--white) 60%, transparent); margin-right: auto; }
+.coach-skip,
+.coach-next {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-chip);
+  border: 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--t-sm);
+}
+.coach-skip { background: none; color: color-mix(in srgb, var(--white) 72%, transparent); }
+.coach-next { background: var(--haldi); color: var(--ink); }
+.coach-skip:focus-visible,
+.coach-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-ring, .coach-say { transition: none; animation: none; }
+  .coach-ring::after { animation: none; }
+}
