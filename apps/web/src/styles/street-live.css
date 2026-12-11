@@ -244,4 +244,5 @@
   .journey li.is-now { padding-right: 8px; min-width: 0; }
   .journey-dot { width: 20px; height: 20px; }
   .journey-next { flex: 1 1 100%; justify-content: center; padding: 7px 10px; font-size: var(--t-xs, 12px); }
+  .journey-label { white-space: nowrap; }
 }

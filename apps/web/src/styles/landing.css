@@ -4497,8 +4497,10 @@
   color: var(--rani-deep);
 }
 .move-card {
-  /* The result is scrolled to under a sticky header: keep the shop's own name and the replay label clear of it. */
-  scroll-margin-top: 96px;
+  /* The result is scrolled to under a sticky header: keep the shop's own name and the replay label clear of it.
+     The journey strip is sticky below that header, so the clearance is the header plus the strip (50px, and 69px on
+     a phone where the strip is two rows). At 96px the card's first line scrolled up behind the strip. */
+  scroll-margin-top: 146px;
   max-width: 760px;
   margin-top: 8px;
   padding: clamp(20px, 3vw, 32px);
@@ -4649,4 +4651,9 @@
 [data-offscreen] *::before,
 [data-offscreen] *::after {
   animation-play-state: paused !important;
+}
+
+@media (max-width: 640px) {
+  /* Header plus the two-row journey strip. */
+  .move-card { scroll-margin-top: 165px; }
 }
