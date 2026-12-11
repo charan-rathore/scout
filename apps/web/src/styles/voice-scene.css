@@ -370,3 +370,34 @@
   .voice-stage .voice-orb .bird { width: 210px; height: 210px; }
   .voice-stage .voice-orb { margin-bottom: 12px; }
 }
+
+/* The halo canvas draws around Scout; it must never take part in layout, or on a phone (orb 230 px, canvas 340 px)
+   it pushed the bird 55 px to the right. */
+.voice-orb { position: relative; display: grid; place-items: center; }
+.voice-orb .voice-halo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: none; }
+
+/* A clearing in the map wherever words and controls sit, so no shop, label or vehicle ever runs through the heading,
+   the subtitle or the two ways to talk. The street stays vivid around Scout and at the edges. */
+.gali::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 26% at 50% 28%, color-mix(in srgb, var(--map-paper) 96%, transparent) 0 58%, transparent 100%),
+    radial-gradient(ellipse 44% 14% at 50% 74%, color-mix(in srgb, var(--map-paper) 90%, transparent) 0 50%, transparent 100%);
+}
+@media (max-width: 640px) {
+  .gali::after {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--map-paper) 96%, transparent) 0 40%,
+      transparent 50%, transparent 64%,
+      color-mix(in srgb, var(--map-paper) 94%, transparent) 76%);
+  }
+}
+
+/* A laptop screen (about 900 px tall) must fit Scout, both ways to talk and the screen-share pill above the step bar. */
+@media (min-width: 761px) and (max-height: 960px) {
+  .voice-stage .voice-orb { width: 260px; height: 260px; }
+  .voice-stage .voice-orb .bird { width: 240px; height: 240px; }
+}

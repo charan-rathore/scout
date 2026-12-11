@@ -1601,15 +1601,17 @@ export function Workspace() {
               void submit();
             }}
           >
-            <p className="ask-live" role="status" aria-hidden={listening ? undefined : true}>
-              <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
-            </p>
+            {listening && (
+              <p className="ask-live" role="status">
+                <i aria-hidden /> Scout is listening. Bolte rahiye.
+              </p>
+            )}
             <div className="sr-only" aria-live="polite">
               {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
             </div>
             {view && !micOk && (
               <p className="voice-note" role="status">
-                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+                This browser can't record audio. You can still type here, or dictate with Wispr Flow.
               </p>
             )}
             {voice.error && (
