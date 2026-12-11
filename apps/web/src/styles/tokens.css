@@ -32,6 +32,18 @@
   --pure: #fff; /* highlights and sheen only */
   --stage-shade: #46001c; /* shadows on The Set (rani stage) */
   --stage-ink: #1d0c13; /* darkest ink on The Set */
+  /* the city map behind the voice screen (illustration only): map paper, roads, water, vehicles */
+  --map-paper: #fbf3e2;
+  --map-paper-2: #f4e8cf;
+  --map-paper-3: #eedcb8;
+  --map-road: #fffaf0;
+  --map-water: #e9eef8;
+  --map-glass: #cfe3f2;
+  --map-skin: #6b4a3a;
+  --map-walker: #8a6a52;
+  --veh-auto: #1f8a4c;
+  --veh-bus: #c8342c;
+  --veh-bus-roof: #e9e1d2;
 
   /* Type: one family. Figtree, heavy, says the headline ("Scout Display", see fonts.css); Figtree, plain, does the
      work; IBM Plex Mono prints receipts; Mukta carries Hindi in matching weights. */
