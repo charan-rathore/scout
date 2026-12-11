@@ -5,7 +5,7 @@ const business = { handle: "masala-co-cafe", name: "Masala & Co. Café", city: "
 const post = { id: `post_${"a".repeat(20)}`, business, caption: "Filter coffee, the way you remember it", language: "en-IN" as const, replay: false, publishedAt: "2026-12-06T10:00:00.000Z", videoPath: "/v1/feed/x/video", posterPath: "/v1/feed/x/poster" };
 
 describe("the Scout feed contracts (FEED-01)", () => {
-  it("is contracts 0.16.0", () => expect(CONTRACTS_VERSION).toBe("0.19.0"));
+  it("is contracts 0.20.0", () => expect(CONTRACTS_VERSION).toBe("0.20.0"));
 
   it("accepts handles of 3 to 30 lower-case letters, digits and inner hyphens", () => {
     for (const ok of ["abc", "masala-co-cafe", "a1b", "x".repeat(30)]) expect(FeedHandle.safeParse(ok).success, ok).toBe(true);
