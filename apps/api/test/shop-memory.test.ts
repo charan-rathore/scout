@@ -33,7 +33,7 @@ describe("shop memory store", () => {
     const calls: unknown[] = [];
     const coll: FactsCollection = {
       find: (q) => ({ sort: () => ({ limit: () => ({ toArray: async () => { calls.push(["find", q]); return [{ _id: "x", workspace: "a", key: "k", id: "1", kind: "note", text: "t", source: "owner", at: "2026" }]; } }) }) }),
-      findOneAndUpdate: async (q, u, o) => { calls.push(["upsert", q, o]); return null; },
+      findOneAndUpdate: async (q, _u, o) => { calls.push(["upsert", q, o]); return null; },
       deleteOne: async () => ({ deletedCount: 1 }),
       deleteMany: async () => ({ deletedCount: 3 }),
     };

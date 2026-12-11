@@ -10,7 +10,7 @@ import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
-import { pickVoiceIndex, voiceErrorMessage, type VoiceLang } from "./voice-text";
+import { voiceErrorMessage, type VoiceLang } from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
 
