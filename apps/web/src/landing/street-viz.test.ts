@@ -58,7 +58,7 @@ describe("street charts", () => {
 });
 
 describe("what customers say, as actions", () => {
-  it("sorts phrases into love, fix and stock, and adds listed products and menu", async () => {
+  it("sorts review themes separately from menu and listed products", async () => {
     const { customerView, langOfSpeech } = await import("./street-viz");
     const v = customerView({
       phrases: [
@@ -66,12 +66,19 @@ describe("what customers say, as actions", () => {
         { phrase: "fresh", reviews: 3, tone: "praise", example: "Always fresh." },
         { phrase: "quality", reviews: 4, tone: "complaint", example: "Quality bad." },
         { phrase: "milk badam", reviews: 2, tone: "neutral", example: "Milk badam." },
+        { phrase: "crowded", reviews: 2, tone: "praise", example: "Popular but crowded." },
       ],
-      web: { mentions: [], onListings: [], onSocial: [], source: "Tavily", products: ["Gulab Jamun", "Kaju Katli"], menu: [{ item: "Sambar vada", price: "₹95", source: "zomato.com" }] },
+      web: { mentions: [], onListings: [], onSocial: [], source: "Tavily", products: ["Gulab Jamun", "Kaju Katli", "  sambar  vada  "], menu: [{ item: "Sambar vada", price: "₹95", source: "zomato.com" }] },
     } as never);
-    expect(v.love.map((x) => x.phrase)).toEqual(["kaju katli", "fresh"]);
+    expect(v.love.map((x) => x.phrase)).toEqual(["kaju katli", "fresh", "crowded"]);
     expect(v.fix.map((x) => x.phrase)).toEqual(["quality"]);
-    expect(v.stock.map((x) => x.item)).toEqual(["kaju katli", "milk badam", "Sambar vada", "Gulab Jamun"]);
+    expect(v.catalogue).toEqual([
+      { item: "Sambar vada", source: "menu", price: "₹95" },
+      { item: "Gulab Jamun", source: "listing" },
+      { item: "Kaju Katli", source: "listing" },
+    ]);
+    expect(customerView({ phrases: [{ phrase: "crowded", reviews: 2, tone: "neutral", example: "Usually crowded." }] }).catalogue).toEqual([]);
+
     expect(langOfSpeech("मेरी दुकान")).toBe("hi");
     expect(langOfSpeech("meri dukaan")).toBe("en");
   });

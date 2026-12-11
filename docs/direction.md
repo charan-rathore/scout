@@ -38,6 +38,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 |---|---|---|---|
 | 2026-12-11 | Codex | Gate the typed landing lookup in packaged replay CI | The spoken demo needs a working typed fallback. This checks the same streaming route without spending or claiming live proof. |
 | 2026-12-11 | Codex | Saved weekly answers are single-shop: reuse only for the same query, and cancel old reconnect retries | A weak connection must not swap the owner’s shop or silently run superseded lookups |
+| 2026-12-11 | Codex | Reviews provide themes; menus and listings provide items to verify | No inventory or sales inference from review words. Replay is explicitly a sample, never a live lookup. |
 | 2026-12-05 | Harsh (audit, #141) | Finish **Gali Report → weekly move → cited reel → WhatsApp** before starting the website draft, lead CRM or more calling | The weekly-move reel works on the API but not as a click path in the app |
 | 2026-12-11 | Codex | Remove only styles exclusive to the retired AskBox | #233 removed the component. Keep shared animations and generic styles; confirm the packaged replay on desktop/mobile before merging. |
 | 2026-12-10 | Charan | **The free shop lookup stays in the landing hero, always.** Name and area, an address or a Maps link; the answer is real research with sources | It is the free taste that brings owners to sign up; removing it (#199) was never asked for |

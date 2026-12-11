@@ -190,15 +190,15 @@ function useShowLang(): ShowLang {
 }
 
 const T = {
-  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Keep in stock", stockDo: "What people ask for and buy", none: "Not enough written reviews yet. Ask happy customers for one line on Google.", inReviews: (n: number) => `${n} reviews`, listed: "on your listing", menu: "on your menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
-  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "स्टॉक में रखिए", stockDo: "जो लोग माँगते और खरीदते हैं", none: "अभी लिखे हुए रिव्यू कम हैं। खुश ग्राहकों से Google पर एक लाइन लिखने को कहिए।", inReviews: (n: number) => `${n} रिव्यू`, listed: "आपकी लिस्टिंग पर", menu: "आपके मेन्यू पर", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
+  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Items listed online", stockDo: "Check price and availability before promoting.", noItems: "No menu or product listings found.", none: "Not enough written reviews yet. Invite customers to leave honest feedback.", inReviews: (n: number) => `${n} reviews`, listed: "online listing", menu: "online menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
+  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "ऑनलाइन लिस्ट में दिखे आइटम", stockDo: "प्रचार से पहले दाम और उपलब्धता की पुष्टि करें।", noItems: "कोई ऑनलाइन मेन्यू या प्रोडक्ट लिस्ट नहीं मिली।", none: "अभी लिखे हुए रिव्यू कम हैं। ग्राहकों से अपनी सच्ची राय लिखने को कहें।", inReviews: (n: number) => `${n} रिव्यू`, listed: "ऑनलाइन लिस्टिंग", menu: "ऑनलाइन मेन्यू", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
 } as const;
 
-/** What customers say, as three things to do: show what they love, fix what they complain about, stock what they buy. */
+/** What reviews actually say, alongside separately sourced items to verify with the owner. */
 function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }) {
   const t = T[lang];
   const v = customerView(report);
-  const empty = !v.love.length && !v.fix.length && !v.stock.length;
+  const empty = !v.love.length && !v.fix.length && !v.catalogue.length;
   return (
     <figure className="sc-card sc-cust" data-ask-card="words" lang={lang === "hi" ? "hi" : "en"}>
       <figcaption><b>{t.title}</b><span>{t.sub(report.reviewsRead)}</span></figcaption>
@@ -214,7 +214,7 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
           </section>
           <section className="is-stock">
             <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
-            <ul>{v.stock.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.why === "customers" ? t.inReviews(x.reviews ?? 0) : x.why === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul>
+            {v.catalogue.length ? <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul> : <p className="sc-cust-do">{t.noItems}</p>}
           </section>
         </div>
       )}

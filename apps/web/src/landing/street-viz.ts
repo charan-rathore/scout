@@ -103,38 +103,29 @@ export const barWidth = (count: number, max: number) => (max > 0 ? Math.max(0.02
 /** Compact Indian count: 18,465 → "18.5k", 36 → "36". */
 export const shortCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
 
-/** Words about how a shop is, not things it sells: they never go in "keep in stock". */
-const QUALITY = new Set(["taste", "tasty", "quality", "service", "fresh", "freshness", "price", "prices", "staff", "clean", "cleanliness", "ambience",
-  "behaviour", "behavior", "packing", "packaging", "delivery", "time", "rate", "rates", "cost", "hygiene", "variety", "location", "parking", "quantity",
-  "owner", "experience", "food", "place", "worth", "value", "options", "menu", "order", "wait", "rude", "polite", "friendly", "crowd", "seating"]);
-
 export interface CustomerView {
   love: Array<{ phrase: string; reviews: number; example: string }>;
   fix: Array<{ phrase: string; reviews: number; example: string }>;
-  /** Things to keep in stock: named by customers (with counts) or listed by the shop on the web. */
-  stock: Array<{ item: string; why: "customers" | "listed" | "menu"; reviews?: number; price?: string }>;
+  /** Listed items, not verified stock or sales. Menu rows win when both sources have the item. */
+  catalogue: Array<{ item: string; source: "listing" | "menu"; price?: string }>;
 }
 
-/**
- * What customers say, sorted into what an owner can act on: what they love (put it in the reel), what they complain
- * about (fix it first) and what to keep in stock (items customers name, then items the shop lists on the web).
- * Pure, so tested.
- */
+/** Reviews supply themes only. Listed items need separate catalogue or menu evidence. */
 export function customerView(report: Pick<StreetReport, "phrases" | "web">): CustomerView {
-  const listed = (report.web?.products ?? []).map((p) => p.toLowerCase());
-  const menu = report.web?.menu ?? [];
-  const isItem = (phrase: string) => {
-    const p = phrase.toLowerCase();
-    if (listed.some((l) => l.includes(p) || p.includes(l)) || menu.some((m) => m.item.toLowerCase().includes(p))) return true;
-    return p.split(" ").every((w) => !QUALITY.has(w)) && p.split(" ").length <= 3;
-  };
   const love = report.phrases.filter((p) => p.tone === "praise").map(({ phrase, reviews, example }) => ({ phrase, reviews, example }));
   const fix = report.phrases.filter((p) => p.tone === "complaint").map(({ phrase, reviews, example }) => ({ phrase, reviews, example }));
-  const stock: CustomerView["stock"] = report.phrases.filter((p) => p.tone !== "complaint" && isItem(p.phrase)).map((p) => ({ item: p.phrase, why: "customers" as const, reviews: p.reviews }));
-  const have = (s: string) => stock.some((x) => x.item.toLowerCase() === s.toLowerCase());
-  for (const m of menu) if (stock.length < 8 && !have(m.item)) stock.push({ item: m.item, why: "menu", ...(m.price ? { price: m.price } : {}) });
-  for (const p of report.web?.products ?? []) if (stock.length < 8 && !have(p)) stock.push({ item: p, why: "listed" });
-  return { love: love.slice(0, 4), fix: fix.slice(0, 3), stock };
+  const catalogue: CustomerView["catalogue"] = [];
+  const seen = new Set<string>();
+  const add = (item: string, source: "listing" | "menu", price?: string) => {
+    const trimmed = item.trim();
+    const key = trimmed.toLowerCase().replace(/\s+/g, " ");
+    if (!key || seen.has(key) || catalogue.length >= 8) return;
+    seen.add(key);
+    catalogue.push({ item: trimmed, source, ...(price ? { price } : {}) });
+  };
+  for (const row of report.web?.menu ?? []) add(row.item, "menu", row.price);
+  for (const item of report.web?.products ?? []) add(item, "listing");
+  return { love: love.slice(0, 4), fix: fix.slice(0, 3), catalogue };
 }
 
 /** The language the owner is using, kept for the page (Hindi shows Devanagari; Hinglish and English show English). */
