@@ -590,6 +590,10 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Guard paid realtime voice
+- The long-lived Sarvam relay now requires a verified workspace session, matching origin and allowance from the same AI request limits as the HTTP routes before starting an upstream connection. It stays off when account auth or limits are absent.
+- Local regression checks reject an unauthenticated upgrade and one over the daily allowance, without dialing a provider. The session verifier also checks membership and revocation. Instagram is unavailable in signed-in deployments while the Composio configuration is unresolved; the legacy unsigned deployment cannot use the Instagram endpoints. No live provider or account was used.
+
 ### 2026-12-11 (11:45-12:45) · Claude (Opus 5.5) · realtime voice, OSM passers-by, Instagram via Composio, persona, prod voice test
 - **Changed (branch `claude/voice-stream-osm-composio`, contracts 0.20.0, on top of #229):** `/v1/ai/listen` relays mic
   PCM to Sarvam's realtime STT (saaras:v4, keyterms, server VAD) with the key kept server-side; the recorder prefers it,

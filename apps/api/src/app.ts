@@ -406,7 +406,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // The shop's own Instagram, through Composio: signed-in workspaces only, each its own Composio user.
   const InstagramPost = z.object({ videoUrl: z.string().url().startsWith("https://"), caption: z.string().trim().min(1).max(2200) });
   const needComposio = () => {
-    if (!deps.composio) throw new HttpError(503, "provider_unavailable", "Instagram posting isn't switched on here (COMPOSIO_API_KEY).");
+    if (!browserAuth || !deps.composio) throw new HttpError(503, "provider_unavailable", "Instagram posting is not available in this deployment.");
     return deps.composio;
   };
   const igFail = (e: unknown): never => {

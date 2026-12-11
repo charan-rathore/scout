@@ -8,7 +8,7 @@ import { createReplayTools, createTregTools, type OnboardingFixture, type Onboar
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
-import type { GoogleAuthConfig } from "./account-routes.js";
+import { verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
@@ -109,12 +109,13 @@ export async function bootstrap(o: BootstrapOptions) {
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
+  const accounts = sql ? new Accounts(sql.db) : undefined;
   const app = await buildApp({
     rewind,
     provider,
     captures,
     apiKey: cfg.SCOUT_API_KEY,
-    accounts: sql ? new Accounts(sql.db) : undefined,
+    accounts,
     auth,
     allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
@@ -180,7 +181,12 @@ export async function bootstrap(o: BootstrapOptions) {
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     logger: o.logger ?? true,
   });
-  return { app, kind, aiTier: aiStack.tier };
+  const relay = auth && accounts && aiStack.limits ? {
+    origin: new URL(auth.origin).origin,
+    limits: aiStack.limits,
+    verify: (req: import("node:http").IncomingMessage, projectId: string | null) => verifyWorkspaceSession(accounts, auth.origin, req.headers.cookie, projectId),
+  } : undefined;
+  return { app, kind, aiTier: aiStack.tier, relay };
 }
 
 /** Pool settings. Idle connections are dropped after 10 s and a connection attempt gives up after 8 s, so a saturated pooler fails fast instead of hanging a request. */

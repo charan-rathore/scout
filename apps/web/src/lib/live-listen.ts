@@ -1,3 +1,5 @@
+import { currentWorkspace } from "./accounts";
+
 /**
  * Live words from Sarvam's realtime model while the owner speaks: the mic is turned into 16 kHz, 16-bit mono PCM in an
  * AudioWorklet and streamed to the API's relay (`/v1/ai/listen`), which holds the key. Partials arrive in a few hundred
@@ -32,17 +34,20 @@ registerProcessor("pcm16", Pcm16);`;
 
 export interface LiveListen { stop: () => void }
 
-const wsUrl = (lang: string) => {
+const wsUrl = (lang: string, projectId: string) => {
   const u = new URL(`${BASE}/v1/ai/listen`, location.href);
   u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
   u.searchParams.set("lang", lang);
+  u.searchParams.set("project", projectId);
   return u.toString();
 };
 
 export async function openLiveListen(stream: MediaStream, lang: "hi-IN" | "en-IN", on: { partial: (t: string) => void; final: (t: string) => void }): Promise<LiveListen | null> {
   if (available === false || typeof AudioWorkletNode === "undefined" || typeof WebSocket === "undefined") return null;
+  const workspace = currentWorkspace();
+  if (!workspace) return null;
   let ws: WebSocket;
-  try { ws = new WebSocket(wsUrl(lang)); } catch { available = false; return null; }
+  try { ws = new WebSocket(wsUrl(lang, workspace.projectId)); } catch { available = false; return null; }
   ws.binaryType = "arraybuffer";
   const opened = await new Promise<boolean>((r) => {
     const t = setTimeout(() => r(false), 2500);

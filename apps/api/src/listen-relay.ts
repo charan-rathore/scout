@@ -13,6 +13,7 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, WebSocket as WsSocket, type RawData } from "ws";
+import type { Limits } from "./ai/limits.js";
 
 export const SARVAM_REALTIME = "wss://api.sarvam.ai/speech-to-text-realtime/ws";
 const LANGS = new Set(["hi-IN", "en-IN", "auto"]);
@@ -47,6 +48,8 @@ export const sarvamUrl = (lang: string) =>
 export interface RelayOpts {
   apiKey: string;
   allowOrigin: (origin: string | undefined) => boolean;
+  verify?: (req: IncomingMessage, projectId: string | null) => Promise<"allowed" | "unauthenticated" | "forbidden">;
+  limits?: Limits;
   /** Opens the upstream socket; tests pass a fake. */
   connect?: (url: string, key: string) => WebSocket | WsSocket;
   maxMs?: number;
@@ -58,22 +61,34 @@ export function attachListenRelay(server: Server, o: RelayOpts) {
   const open = new Map<string, number>();
   const recent = new Map<string, number[]>();
   const maxMs = o.maxMs ?? 90_000;
+  // Only an explicitly injected fake may run without the production admission checks.
+  if (!o.connect && (!o.verify || !o.limits)) throw new Error("Live listening requires workspace verification and AI limits.");
   const connect = o.connect ?? ((url: string, key: string) => new WsSocket(url, [`api-subscription-key.${key}`]));
 
-  server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+  async function upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname !== "/v1/ai/listen") return; // not ours: leave it to anyone else listening
-    const ip = (String(req.headers["x-forwarded-for"] ?? "").split(",")[0]!.trim() || req.socket.remoteAddress) ?? "?";
-    const now = Date.now();
-    const times = (recent.get(ip) ?? []).filter((t) => now - t < 60_000);
+    const ip = req.socket.remoteAddress ?? "?";
     const refuse = (code: number, why: string) => {
-      socket.write(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\n\r\n`);
-      socket.destroy();
+      if (!socket.destroyed) socket.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     };
     if (!o.allowOrigin(req.headers.origin)) return refuse(403, "Forbidden");
-    if ((open.get(ip) ?? 0) >= 1 || times.length >= 12) return refuse(429, "Too Many Requests");
     const lang = url.searchParams.get("lang") ?? "hi-IN";
     if (!LANGS.has(lang)) return refuse(400, "Bad Request");
+    try {
+      const verdict = await o.verify?.(req, url.searchParams.get("project"));
+      if (verdict === "unauthenticated") return refuse(401, "Unauthorized");
+      if (verdict === "forbidden") return refuse(403, "Forbidden");
+      const allowance = await o.limits?.check(ip);
+      if (allowance && !allowance.ok) return refuse(429, "Too Many Requests");
+    } catch (err) {
+      o.log?.warn({ err }, "live listening admission failed");
+      return refuse(503, "Service Unavailable");
+    }
+    if (socket.destroyed) return;
+    const now = Date.now();
+    const times = (recent.get(ip) ?? []).filter((t) => now - t < 60_000);
+    if ((open.get(ip) ?? 0) >= 1 || times.length >= 12) return refuse(429, "Too Many Requests");
     recent.set(ip, [...times, now]);
     if (recent.size > 5000) recent.clear();
 
@@ -115,6 +130,12 @@ export function attachListenRelay(server: Server, o: RelayOpts) {
       });
       client.on("close", () => close());
       client.on("error", () => close());
+    });
+  }
+  server.on("upgrade", (req, socket, head) => {
+    void upgrade(req, socket, head).catch((err) => {
+      o.log?.warn({ err }, "live listening upgrade failed");
+      socket.destroy();
     });
   });
   return wss;
