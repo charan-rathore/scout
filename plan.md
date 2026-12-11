@@ -590,6 +590,9 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Keep caption fallback and order the lookup voice steps
+- A browser handshake is not provider readiness. Preserve the browser/rolling caption path when the provider rejects the session or disconnects, and queue lookup updates one at a time. Mocked regression tests cover both socket failures and verify that two waiting announcements cannot start in the same idle cycle.
+
 ### 2026-12-11 · Guard paid realtime voice
 - The long-lived Sarvam relay now requires a verified workspace session, matching origin and allowance from the same AI request limits as the HTTP routes before starting an upstream connection. It stays off when account auth or limits are absent.
 - Local regression checks reject an unauthenticated upgrade and one over the daily allowance, without dialing a provider. The session verifier also checks membership and revocation. Instagram is unavailable in signed-in deployments while the Composio configuration is unresolved; the legacy unsigned deployment cannot use the Instagram endpoints. No live provider or account was used.

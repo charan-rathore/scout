@@ -4,6 +4,7 @@ import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen, type CoachStep } from "../lib/coach";
 import { speakSmart, whenSpeechIdle } from "../lib/voice";
+import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
 
 /** Scout's first walk-through, after the first answer: what to look at, that anything can be asked, then the reel. */
@@ -62,7 +63,11 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     return () => ctl.abort();
   }, []);
 
-  useEffect(() => () => run.current?.abort(), []);
+  const announcements = useRef(createSpeechQueue(whenSpeechIdle));
+  useEffect(() => {
+    const queue = announcements.current;
+    return () => { run.current?.abort(); queue.clear(); };
+  }, []);
 
   // Scout speaks up mid-lookup only after a spoken question: once when the shop is found, once when customers' words are in
   const voiceLang = useRef<HeroLang | null>(null);
@@ -73,16 +78,18 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     const speakIn = HERO_LANGS.find((x) => x.id === L)!.speak;
     if (progress.shop && !spoke.current.shop) {
       spoke.current.shop = true;
-      whenSpeechIdle(() => void speakSmart(FOUND_SAID[L](progress.shop!.title, streetOf(progress.shop!.address)), speakIn, true).catch(() => {}));
-    } else if (progress.phrases[0] && spoke.current.shop && !spoke.current.words) {
+      announcements.current.add(() => void speakSmart(FOUND_SAID[L](progress.shop!.title, streetOf(progress.shop!.address)), speakIn, true).catch(() => {}));
+    }
+    if (progress.phrases[0] && spoke.current.shop && !spoke.current.words) {
       spoke.current.words = true;
-      whenSpeechIdle(() => void speakSmart(HEARD_CUSTOMERS_SAID[L](progress.phrases[0]!), speakIn, true).catch(() => {}));
+      announcements.current.add(() => void speakSmart(HEARD_CUSTOMERS_SAID[L](progress.phrases[0]!), speakIn, true).catch(() => {}));
     }
   }, [progress, state.kind]);
 
   const ask = async (q: string, o?: { voice?: HeroLang }) => {
     const query = q.trim();
     if (query.length < 3) return;
+    announcements.current.clear();
     voiceLang.current = o?.voice ?? null;
     spoke.current = { shop: false, words: false };
     run.current?.abort();

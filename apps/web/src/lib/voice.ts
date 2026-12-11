@@ -431,7 +431,9 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     let captionAt = 0;
     let shadow: RecognitionLike | null = null;
     const Shadow = ctor();
-    if (Shadow) {
+    let browserCaption = "";
+    const startShadow = () => {
+      if (!Shadow || stopped || stale()) return;
       try {
         shadow = new Shadow();
         shadow.lang = handlers.current.lang;
@@ -441,7 +443,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         shadow.onresult = (e) => {
           let text = "";
           for (let i = 0; i < e.results.length; i++) text += e.results[i]![0].transcript;
-          caption = text.trim();
+          browserCaption = caption = text.trim();
           captionAt = performance.now(); // new words count as voice for the end-of-turn timer
           if (!stale() && caption) handlers.current.onInterim?.(caption);
         };
@@ -449,7 +451,13 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
         shadow.onend = () => {};
         shadow.start();
       } catch { shadow = null; }
-    }
+    };
+    const stopShadow = () => {
+      const recognizer = shadow;
+      shadow = null;
+      try { recognizer?.abort(); } catch { /* already stopped */ }
+    };
+    startShadow();
 
     // The fallback caption layer. The browser's recogniser streams to its maker's servers: on a weak village signal,
     // in Firefox, or when Wispr Flow holds it, it can stay silent. Then Scout cuts the same 16 kbps audio into 4.5 s
@@ -460,7 +468,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     const rollText: string[] = [];
     const rollAbort = new AbortController();
     const rollClip = (n: number) => {
-      if (stopped || caption) return;
+      if (stopped || browserCaption) return;
       const parts: Blob[] = [];
       const started = performance.now();
       let r: MediaRecorder;
@@ -470,10 +478,10 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       rolling = r;
       r.ondataavailable = (e) => e.data.size && parts.push(e.data);
       r.onstop = () => {
-        if (lastVoice < started || caption) return; // silence, or the browser's own captions came back
+        if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
         void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal)
           .then((x) => {
-            if (!x.text || stale() || caption || finalPending.current) return;
+            if (!x.text || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
             handlers.current.onInterim?.(rollText.filter(Boolean).join(" "));
           })
@@ -496,11 +504,22 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       captionAt = performance.now();
       handlers.current.onInterim?.(t);
     };
-    void openLiveListen(stream, handlers.current.lang, { partial: heardLive, final: heardLive }).then((l) => {
+    const startFallback = () => {
+      if (stopped || stale()) return;
+      rollStart = window.setTimeout(() => rollClip(0), shadow ? 2500 : 0);
+    };
+    const recover = () => {
+      if (stopped || stale()) return;
+      live = null;
+      browserCaption = "";
+      startShadow();
+      startFallback();
+    };
+    void openLiveListen(stream, handlers.current.lang, { partial: heardLive, final: heardLive, failed: recover }).then((l) => {
       if (stopped) { l?.stop(); return; }
       live = l;
-      if (l) { try { shadow?.abort(); } catch { /* not started */ } shadow = null; return; }
-      rollStart = window.setTimeout(() => rollClip(0), shadow ? 2500 : 0);
+      if (l) { stopShadow(); return; }
+      startFallback();
     });
 
     const finish = () => {
@@ -512,7 +531,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
       try { if (rolling && rolling.state !== "inactive") rolling.stop(); } catch { /* already stopped */ }
       cancelAnimationFrame(raf);
       handlers.current.onLevel?.(0);
-      try { shadow?.abort(); } catch { /* already stopped */ }
+      stopShadow();
       if (rec.state !== "inactive") rec.stop();
     };
     stopRef.current = finish;
@@ -584,7 +603,7 @@ export function useRecorderInput(opts: { lang: VoiceLang; onFinal: (text: string
     try {
       rec.start();
     } catch {
-      try { shadow?.abort(); } catch { /* not started */ }
+      stopShadow();
       stream.getTracks().forEach((tr) => tr.stop());
       void audioCtx.close();
       guard.current.end();
