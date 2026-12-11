@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bird } from "./Bird";
-import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
+import { recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
+import type { TurnOutcome } from "../lib/voice-session";
 import { fixScoutWords } from "../lib/turn-taking";
 import { GREETING, HERO_LANGS, SEARCHING_SAID, TOO_SHORT_SAID, TRY_SHOPS, isMapsLink, readHeard, type HeroLang } from "./hero-talk";
 import "../styles/hero-ask.css";
@@ -48,10 +49,13 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
     void speakSmart(words, L.speak, true, () => then?.()).catch(() => then?.());
   };
 
-  const voice = useVoiceInput({
+  // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
+  // browser without it, the recorder takes over: 16 kbps audio to Sarvam, with rolling captions while the owner speaks.
+  const [useRec, setUseRec] = useState(() => !recognitionSupported() && recorderSupported());
+  const ears = {
     lang: L.recognise,
-    onInterim: (t) => setText(fixScoutWords(t)),
-    onFinal: (said) => {
+    onInterim: (t: string) => setText(fixScoutWords(t)),
+    onFinal: (said: string) => {
       if (langOfSpeech(said) === "hi" && lang !== "hindi") setLang("hindi");
       const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
@@ -71,8 +75,27 @@ export function HeroAsk({ text, setText, onAsk, busy }: { text: string; setText:
       say(SEARCHING_SAID[lang](heard.query));
       onAsk(heard.query);
     },
-    onTurnEnd: (o) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },
-  });
+    onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
+  const browserEar = useVoiceInput(ears);
+  const recorderEar = useRecorderInput({ ...ears, onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => setUseRec(false) });
+  const voice = useRec ? recorderEar : browserEar;
+  // the browser's recogniser failed (no network to its servers, blocked, busy): switch ears and listen again once
+  const switched = useRef(false);
+  useEffect(() => {
+    if (!useRec && browserEar.error && recorderSupported() && !switched.current) {
+      switched.current = true;
+      setUseRec(true);
+    }
+  }, [browserEar.error, useRec]);
+  useEffect(() => {
+    if (useRec && switched.current && phase === "idle") {
+      setPhase("listening");
+      if (!recorderEar.start()) setPhase("idle");
+    }
+    // only when the switch happens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useRec]);
+
   const listen = () => {
     setPhase("listening");
     if (!voice.start()) setPhase("idle");
