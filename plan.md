@@ -590,6 +590,9 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ## 16. Run log
 
+### 2026-12-11 · Browser smoke follows Inside Scout
+- The replay browser smoke now checks the footer link and the `/how#under-the-hood` destination, including the page heading and chapter navigation, at desktop and mobile widths. It opens the footer disclosure on versions that have one.
+
 ### 2026-12-11 (10:55-12:10) · Claude (Opus 5.5) · GPS shop finder, sound, lag, /how, guided first answer, live-caption fallback
 - **Changed (branch `claude/gps-howit-sound`, contracts 0.19.0):** `POST /v1/shops-here` finds the shops at the
   phone's GPS point: Google Maps through Treg (kept within 500 m), OpenStreetMap named shops within 150 m (many are not
