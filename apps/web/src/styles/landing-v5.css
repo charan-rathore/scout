@@ -375,13 +375,15 @@
 /* The street behind the hero stays a backdrop: dimmer, softer, so the question and the box lead. */
 .hero-map .gali-layer { opacity: 0.42; filter: saturate(0.7); }
 .hero-map .veh, .hero-map .gali-mover { opacity: 0.55; }
-/* ...and the map's paper carries on down the page as still contour lines (no motion, so no cost while scrolling). */
+/* ...and down the page the paper keeps a faint, still dot grid: the map's graph paper, matching the footer's dots. */
 .landing { position: relative; }
 .landing::before {
   content: ""; position: absolute; inset: min(100vh, 980px) 0 0; z-index: 0; pointer-events: none;
-  background: var(--ochre); opacity: 0.07;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-20 120c80-40 160 30 260 0s170-60 300-10'/%3E%3Cpath d='M-20 160c90-40 170 30 270 0s160-50 290-5'/%3E%3Cpath d='M-20 200c100-30 180 35 280 5s150-45 280 0'/%3E%3Cpath d='M60 330c40-50 130-60 180-20s120 40 170-10'/%3E%3Cpath d='M80 360c40-40 120-45 165-12s115 32 160-8'/%3E%3Cpath d='M100 390c35-30 105-35 145-8s105 25 145-5'/%3E%3Cpath d='M-20 470c120-20 200 30 300 10s180-30 260 5'/%3E%3C/svg%3E") 0 0 / 520px 520px repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520' fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-20 120c80-40 160 30 260 0s170-60 300-10'/%3E%3Cpath d='M-20 160c90-40 170 30 270 0s160-50 290-5'/%3E%3Cpath d='M-20 200c100-30 180 35 280 5s150-45 280 0'/%3E%3Cpath d='M60 330c40-50 130-60 180-20s120 40 170-10'/%3E%3Cpath d='M80 360c40-40 120-45 165-12s115 32 160-8'/%3E%3Cpath d='M100 390c35-30 105-35 145-8s105 25 145-5'/%3E%3Cpath d='M-20 470c120-20 200 30 300 10s180-30 260 5'/%3E%3C/svg%3E") 0 0 / 520px 520px repeat;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ochre) 28%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 12%, var(--black) 88%, transparent);
+          mask-image: linear-gradient(to bottom, transparent, var(--black) 12%, var(--black) 88%, transparent);
+  opacity: 0.55;
 }
 
 /* ---- Receipts: each promise shown, not just told ---- */
@@ -418,3 +420,21 @@
 .landing h1 .accent, .landing h2 .accent, .how h2 .accent { color: var(--rani); font-weight: 400; }
 .receipts .ctl-viz p.meter-k { flex-wrap: wrap; gap: 2px 12px; color: var(--ink-2); font: 500 var(--t-xs, 12px) / 1.3 var(--sans); }
 .receipts .ctl-viz p.meter-k span:last-child { color: var(--rani); }
+
+/* Receipt visuals, calmer: one small line of proof at the top of each card, no boxes inside boxes. */
+.receipts .ctl-viz { min-height: 28px; padding: 0; border: 0; background: none; flex-wrap: nowrap; gap: 10px; }
+.receipts .ctl-viz .meter { flex: 1 1 auto; height: 6px; }
+.receipts .viz-k { flex: none; color: var(--ink-3); font: 500 var(--t-xs, 12px) / 1 var(--sans); white-space: nowrap; }
+.receipts .ctl-diff .chip { padding: 3px 9px; }
+.receipts .stamp { margin-left: 0; }
+
+/* The pink panels sit on the page, not in it: a rani glow beneath and a soft lit edge on top. */
+.landing .hero-stage, .landing .closing {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 20%, transparent),
+    0 2px 0 color-mix(in srgb, var(--rani) 60%, var(--ink)),
+    0 36px 70px -34px color-mix(in srgb, var(--rani) 75%, transparent),
+    0 14px 30px -18px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+/* The footer's sky: replaces the block-print band. */
+.foot-galaxy { display: block; width: 100%; height: clamp(180px, 22vw, 300px); margin-top: 8px; }
