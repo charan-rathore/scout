@@ -33,3 +33,5 @@ Implementation bb7ae0212e4d7d9bd1bac8f817bee28a4d4fbbab · [review](https://gith
 ## FN-05 · Build depth, voice fit and execution
 
 Replay suggested “Do not promote cake” as the product and asserted demand. Shared onboarding/owner-answer rules now accept an explicit replacement and ask again on unsupported input. MoveCard and WeeklyMove apply changes locally, label the source, preserve the original proof and offer undo and a WhatsApp draft. No new server request or owner text in the public cache. See finale/{orig,changed}*replay.png. 43 Vitest tests passed plus scripts/owner-correction-check.mjs at both widths, one search total per journey. Synthetic transcripts, no provider audio. Product-only grammar. Session-local edits do not transfer to signed-in reels. Next check acquisition copy.
+
+Implementation 6b362021c121b3b37fba2dd98081d1e64c578ccc · [review](https://github.com/charan-rathore/scout/pull/280) · stacked on #278, undeployed.
