@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
 import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
@@ -50,7 +50,10 @@ describe("storyboardInput: what the model is shown", () => {
     expect(i.business.customerVoice.map((t) => t.theme)).toEqual(["slow service when busy", "loved for filter coffee"]);
     expect(i.research.evidence.map((e) => e.id)).toEqual(["ev_1", "ev_2"]); // ev_3 is excluded
     expect(i.research.insights).toHaveLength(1);
-    expect(storyboardInput(profile, view, { language: "en-IN" }).idea).toBe("find cafe ads that lead with a story"); // defaults to the objective
+    // With nothing asked for, there is no idea to promote: the research question goes along for the writer to read.
+    const open = storyboardInput(profile, view, { language: "en-IN" });
+    expect(open).not.toHaveProperty("idea");
+    expect(open.research.question).toBe("find cafe ads that lead with a story");
   });
 });
 
@@ -71,6 +74,21 @@ describe("verifyClaim: a claim is kept only if its words are in what it cites", 
 });
 
 describe("buildStoryboard", () => {
+  it("keeps Scout's own concept when the owner asked for nothing, and the owner's words when they did", async () => {
+    const proposal = { ...GOOD, concept: "A regular bets the coffee can't beat home." };
+    expect((await build(proposal)).idea).toBe("A regular bets the coffee can't beat home.");
+    expect((await build(proposal, { idea: "winter menu" })).idea).toBe("winter menu");
+    expect((await build(GOOD)).idea).toBe("find cafe ads that lead with a story");
+    expect((await build({ ...GOOD, concept: "Get fair skin with coffee" })).idea).toBe("find cafe ads that lead with a story");
+  });
+
+  it("hands the business's photos to the writer", async () => {
+    const write = vi.fn(async () => GOOD);
+    const photos = [{ mimeType: "image/jpeg" as const, bytes: Buffer.from("shop") }];
+    await build(GOOD, { model: { name: "stub", write }, photos });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ language: "en-IN" }), photos);
+  });
+
   it("makes the move's hook the first line, shows it to the model, and drops the claims hung on the replaced line", async () => {
     const m = model(GOOD);
     const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, hook: "  best filter coffee  ", now: () => new Date("2026-11-30T05:00:00Z") });

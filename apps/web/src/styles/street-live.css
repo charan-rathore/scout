@@ -4,7 +4,7 @@
 .move-live { scroll-margin-top: 96px; }
 .move-stage {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(16px, 2vw, 28px);
   width: min(1240px, calc(100vw - 48px));
   /* centred on the screen even inside a narrower column (the app's 880 px lookup), so it uses the full width */

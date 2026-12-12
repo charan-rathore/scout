@@ -41,8 +41,8 @@ export function gatewayProviders(baseUrl: string, f: typeof fetch = fetch, timeo
       const j = (await res.json()) as Transcript;
       return { ...j, provider: `scout-cloud/${j.provider}` };
     },
-    async speak(text, lang: AiLang): Promise<Speech> {
-      const res = await call("/v1/ai/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang }) });
+    async speak(text, lang: AiLang, voice): Promise<Speech> {
+      const res = await call("/v1/ai/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang, voice }) });
       return { audio: new Uint8Array(await res.arrayBuffer()), mime: res.headers.get("content-type") ?? "audio/mpeg", provider: `scout-cloud/${res.headers.get("x-ai-provider") ?? "tts"}` };
     },
     understand,
