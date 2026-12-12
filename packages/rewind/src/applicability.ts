@@ -23,6 +23,13 @@ export function checkApplicability(ev: Evidence, scope: Scope): ApplicabilityRes
     return { applicability: "excluded", note: `From ${a.country}, outside ${scope.market}.` };
   }
 
+  // A search phrase has no price, and searching for a product is demand, not a brand. Only a search that names a brand from abroad
+  // is out of an Indian-brands-only scope; the trends card tags only brands it knows, so an untagged search is unbranded.
+  if (ev.taskKind === "search_trends") {
+    if (scope.brandOrigin === "indian" && a.brandOrigin === "international") return { applicability: "excluded", note: "Names a brand from abroad." };
+    return { applicability: "active" };
+  }
+
   // Price and brand constraints apply to products, not to what customers say.
   if (ev.taskKind !== "consumer_discussions") {
     if (scope.brandOrigin === "indian") {

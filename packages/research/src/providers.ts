@@ -1,5 +1,5 @@
 import type { Evidence, ExecutionMode, Scope, TaskKind } from "@scout/contracts";
-import { normaliseAds, normaliseDiscussions, normalisePrices } from "./normalize.js";
+import { normaliseAds, normaliseDiscussions, normalisePrices, normaliseTrends } from "./normalize.js";
 
 export interface ProviderCallResult {
   evidence: Evidence[];
@@ -36,7 +36,22 @@ export function queriesFor(kind: TaskKind, scope: Scope): string {
     const region = new Intl.DisplayNames(["en"], { type: "region", fallback: "code" }).of(market) ?? market;
     return `${scope.category} ${angle} ${region.toLowerCase()}`.replace(/\s+/g, " ").trim();
   }
+  // A product word on its own ("mithai", "block print") brought back real demand in the paid test; adding the angle narrowed it to nothing.
+  if (kind === "search_trends") return scope.category.toLowerCase().replace(/\s+/g, " ").trim();
   return `${scope.category} ${angle}`.trim();
+}
+
+/** The window Google Trends measures rising queries over. Three months catches a festival coming up without last year's. */
+export const TRENDS_WINDOW = "today 3-m";
+
+type NormaliseCtx = Parameters<typeof normaliseAds>[1];
+
+/** The normaliser for a task's provider body. Search trends also need the seed, region and exclusions the request was built from. */
+export function normalise(kind: TaskKind, body: unknown, ctx: NormaliseCtx, scope: Scope): Evidence[] {
+  if (kind === "comparable_ads") return normaliseAds(body, ctx, scope.topics);
+  if (kind === "consumer_discussions") return normaliseDiscussions(body, ctx, scope.topics);
+  if (kind === "price_check") return normalisePrices(body, ctx, scope.topics);
+  return normaliseTrends(body, ctx, scope.topics, { seed: queriesFor(kind, scope), geo: scope.market, exclude: scope.exclude, date: TRENDS_WINDOW });
 }
 
 /**
@@ -57,6 +72,8 @@ export function tregRequest(kind: TaskKind, scope: Scope): { endpoint: string; m
   const q = queriesFor(kind, scope);
   if (kind === "comparable_ads") return { endpoint, method: "POST", body: { query: q, country: scope.market, adType: "all" } };
   if (kind === "consumer_discussions") return { endpoint, method: "GET", query: { query: q, sort: "relevance", timeframe: "year" } };
+  // Country level, never a city: below a state, Google Trends has too little volume and returns zeros (paid test, 2026-12-13).
+  if (kind === "search_trends") return { endpoint, method: "GET", query: { engine: "google_trends", q, data_type: "RELATED_QUERIES", geo: scope.market.toUpperCase(), date: TRENDS_WINDOW } };
   return { endpoint, method: "POST", body: { keywords: q, country: scope.market.toLowerCase(), limit: 20 } };
 }
 
@@ -116,12 +133,10 @@ export class TregProvider implements ResearchProvider {
   }
 
   async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
-    if (kind === "search_trends") throw new ProviderError("Search trends are not wired up yet (TREND-01).", false);
     const req = tregRequest(kind, scope);
     const r = await this.call(req.endpoint, req, signal);
     const ctx = { provider: "treg", endpoint: req.endpoint, callId: r.callId, mode: "live" as const, retrievedAt: this.now().toISOString() };
-    const normalise = kind === "comparable_ads" ? normaliseAds : kind === "consumer_discussions" ? normaliseDiscussions : normalisePrices;
-    return { evidence: normalise(r.body, ctx, scope.topics).slice(0, 12), externalCalls: 1, costMicroUsd: r.cost ?? 0, ...(r.cost === undefined ? { costKnown: false } : {}) };
+    return { evidence: normalise(kind, r.body, ctx, scope).slice(0, 12), externalCalls: 1, costMicroUsd: r.cost ?? 0, ...(r.cost === undefined ? { costKnown: false } : {}) };
   }
 
   /** Raw body, for recording replay fixtures. */
@@ -158,7 +173,6 @@ export class ReplayProvider implements ResearchProvider {
 
   async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
     this.calls++;
-    if (kind === "search_trends") throw new ProviderError("Search trends are not wired up yet (TREND-01).", false);
     const wait = this.opts.latencyMs ?? 0;
     if (wait) {
       await new Promise<void>((resolve, reject) => {
@@ -174,12 +188,6 @@ export class ReplayProvider implements ResearchProvider {
       mode: "replay" as const,
       retrievedAt: this.fixture.capturedAt,
     };
-    const evidence =
-      kind === "comparable_ads"
-        ? normaliseAds(body, ctx, scope.topics)
-        : kind === "consumer_discussions"
-          ? normaliseDiscussions(body, ctx, scope.topics)
-          : normalisePrices(body, ctx, scope.topics);
-    return { evidence, externalCalls: 1, costMicroUsd: 0 };
+    return { evidence: normalise(kind, body, ctx, scope), externalCalls: 1, costMicroUsd: 0 };
   }
 }

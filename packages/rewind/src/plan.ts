@@ -15,7 +15,7 @@ export interface PlanInput {
   previousSources: ReadonlyMap<TaskKind, { cacheKey: string; revision: number }>;
 }
 
-const ORDER: TaskKind[] = ["comparable_ads", "consumer_discussions", "price_check"];
+const ORDER: TaskKind[] = ["comparable_ads", "consumer_discussions", "price_check", "search_trends"];
 
 /**
  * Decide, per task, whether to run, reuse or preserve. Pure and deterministic:

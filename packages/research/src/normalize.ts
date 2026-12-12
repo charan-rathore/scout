@@ -30,6 +30,12 @@ export function brandOriginOf(name?: string): Origin {
   return "unknown";
 }
 
+/** The known brand a search phrase names, as written in the table ("the derma co 1% hyaluronic sunscreen" → "the derma co"). */
+export function knownBrandIn(text: string): string | undefined {
+  const n = text.toLowerCase();
+  return [...INDIAN, ...INTERNATIONAL].find((b) => mentionsTopic(n, b));
+}
+
 /** "₹349", "Rs. 1,299.00", "349" → 349. Only INR-looking values parse; "$9.99" does not. */
 export function parseInr(v: unknown): number | undefined {
   if (typeof v === "number") return v > 0 ? v : undefined;
@@ -40,8 +46,9 @@ export function parseInr(v: unknown): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : undefined;
 }
 
-export const contentHash = (provider: string, url: string, title: string) =>
-  createHash("sha256").update(`${provider}\n${url}\n${title.trim().toLowerCase()}`).digest("hex");
+/** `measured` is set only for findings whose number changes between lookups (a search trend's growth and the day it was read). */
+export const contentHash = (provider: string, url: string, title: string, measured?: string) =>
+  createHash("sha256").update(`${provider}\n${url}\n${title.trim().toLowerCase()}${measured ? `\n${measured}` : ""}`).digest("hex");
 
 export interface EvidenceDraft {
   taskKind: TaskKind;
@@ -55,6 +62,11 @@ export interface EvidenceDraft {
   callId?: string;
   mode: ExecutionMode;
   retrievedAt: string;
+  /**
+   * What was measured, for a finding that is a reading rather than an artefact (a search trend's "+250%" on a given day). It joins the
+   * identity, so a later lookup with a new number is a new record instead of being merged into the old one (stores keep the first copy).
+   */
+  measured?: string;
 }
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -86,7 +98,7 @@ export function makeEvidence(d: EvidenceDraft, topics: string[] = []): Evidence 
   }
   const text = `${d.title} ${d.snippet ?? ""}`.toLowerCase();
   const matched = topics.filter((t) => mentionsTopic(text, t));
-  const hash = contentHash(d.provider, url.toString(), d.title);
+  const hash = contentHash(d.provider, url.toString(), d.title, d.measured);
   return Evidence.parse({
     id: `ev_${hash.slice(0, 20)}`,
     taskKind: d.taskKind,
@@ -239,4 +251,107 @@ export function normalisePrices(body: unknown, ctx: Ctx, topics: string[]): Evid
       );
     })
     .filter((e): e is Evidence => !!e);
+}
+
+/** Search phrases that are about work, not buying. */
+const JOB_WORDS = /\b(jobs?|hiring|vacanc(?:y|ies)|salary|naukri|internships?|careers?|recruitment|walk-?in)\b/i;
+/**
+ * A viral sentence or a pasted headline, not a product search: someone talking ("when my friend says...") or simply too long.
+ * Product names can be long ("the derma co 1% hyaluronic spf 50 sunscreen aqua gel" is nine words), so length alone is a loose cap.
+ */
+const TALK_WORDS = /\b(i|i'm|me|my|you|your|he|she|his|her|we|they|their|when|bro|meme|says?|said)\b/i;
+const isSentence = (q: string) => {
+  const words = q.split(" ").length;
+  return words > 12 || (words > 4 && TALK_WORDS.test(q));
+};
+
+export interface TrendOptions {
+  /** The phrase the related queries were asked for; a row that only repeats it says nothing new. */
+  seed: string;
+  /** Region code the queries were measured in, e.g. "IN" or "IN-UP". */
+  geo: string;
+  /** Terms the user asked to leave out. */
+  exclude?: string[];
+  /** The window Google Trends measured, as sent ("today 3-m"). */
+  date?: string;
+}
+
+const regionName = (geo: string) => {
+  const [country = geo] = geo.toUpperCase().split("-");
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region", fallback: "code" }).of(country) ?? country;
+  } catch {
+    return country;
+  }
+};
+const windowWords = (date: string) => {
+  const m = /today\s+(\d+)-m/i.exec(date);
+  return m ? `the last ${m[1]} months` : /today\s+12-m|today\s+1-y/i.test(date) ? "the last 12 months" : "recent weeks";
+};
+
+/**
+ * Google Trends related queries (SerpApi shape: `related_queries.rising` and `.top`). A rising query is what buyers search for more
+ * often than before ("+750%", or "Breakout" for growth Google puts above 5,000%); a top query is what they search for most alongside
+ * the seed. Both are observations of Google's own numbers, never facts about a product. Searches about jobs, sentence-length
+ * "queries" (memes, headlines), excluded terms and the seed itself are dropped: in a paid test they were most of what a broad seed returned.
+ */
+export function normaliseTrends(body: unknown, ctx: Ctx, topics: string[], o: TrendOptions): Evidence[] {
+  const rq = ((body as { related_queries?: unknown } | null)?.related_queries ?? {}) as { rising?: unknown; top?: unknown };
+  const rows = (v: unknown) => (Array.isArray(v) ? v.filter((r): r is Record<string, unknown> => !!r && typeof r === "object") : []);
+  const seed = o.seed.toLowerCase().replace(/\s+/g, " ").trim();
+  const exclude = (o.exclude ?? []).map((x) => x.toLowerCase().trim()).filter(Boolean);
+  const where = regionName(o.geo);
+  const when = windowWords(o.date ?? "today 3-m");
+  const date = o.date ?? "today 3-m";
+  const seen = new Set<string>();
+  const keep = (r: Record<string, unknown>) => {
+    const q = str(r.query).toLowerCase().replace(/\s+/g, " ").trim();
+    if (!q || q === seed || seen.has(q)) return null;
+    if (isSentence(q) || JOB_WORDS.test(q)) return null;
+    if (exclude.some((x) => mentionsTopic(q, x))) return null;
+    seen.add(q);
+    return q;
+  };
+  const card = (q: string, title: string, snippet: string, engagement: number | undefined, value: string) => {
+    const brand = knownBrandIn(q);
+    const url = `https://trends.google.com/trends/explore?${new URLSearchParams({ q, date, geo: o.geo.toUpperCase() })}`;
+    return makeEvidence(
+      {
+        ...ctx,
+        taskKind: "search_trends",
+        claimType: "observation",
+        title,
+        snippet,
+        url,
+        // the same query read on another day, or with another number, is another observation
+        measured: `${value}|${ctx.retrievedAt.slice(0, 10)}`,
+        attributes: {
+          platform: "Google Trends",
+          country: o.geo.toUpperCase(),
+          ...(brand ? { brand, brandOrigin: brandOriginOf(brand) } : {}),
+          ...(engagement !== undefined && Number.isFinite(engagement) && engagement >= 0 ? { engagement } : {}),
+        },
+      },
+      topics,
+    );
+  };
+  const out: Evidence[] = [];
+  for (const r of rows(rq.rising)) {
+    const q = keep(r);
+    if (!q) continue;
+    const value = str(r.value);
+    const growth = /breakout/i.test(value) ? "a breakout search (up more than 5,000%)" : value ? `up ${value.replace(/^\+/, "")}` : "rising";
+    const e = card(q, `Rising search in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: searches for "${q}" are ${growth}, among searches related to "${seed}".`, Number(r.extracted_value), value || "rising");
+    if (e) out.push(e);
+    if (out.length >= 6) break;
+  }
+  let top = 0;
+  for (const r of rows(rq.top)) {
+    const q = keep(r);
+    if (!q || knownBrandIn(q)) continue; // the most-searched brands are already on the ads board; keep the buyers' own words
+    const e = card(q, `Often searched in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: "${q}" is one of the most searched phrases related to "${seed}" (${str(r.value) || "?"} on Google's 0 to 100 scale).`, undefined, `top ${str(r.value)}`);
+    if (e) out.push(e);
+    if (++top >= 4) break;
+  }
+  return out;
 }

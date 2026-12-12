@@ -1,7 +1,7 @@
 {
   "origin": "synthetic",
   "capturedAt": "2026-11-29T12:00:00.000Z",
-  "note": "SYNTHETIC demo data. Brands, posts and prices are invented for exercising Rewind and the UI. Not research. Replace with a captured fixture (pnpm capture:fixtures) once a Treg token is available.",
+  "note": "SYNTHETIC demo data. Brands, posts and prices are invented for exercising Rewind and the UI. Not research. Replace with a captured fixture (pnpm capture:fixtures) once a Treg token is available. The search trends are invented too.",
   "tasks": {
     "comparable_ads": {
       "ads": [
@@ -140,6 +140,22 @@
         { "asin": "SYN0005", "title": "Tvacha Lab No-Cast Sunscreen, 50 g", "brand": "Tvacha Lab", "brandOrigin": "indian", "price": "₹399", "rating": 4.3, "reviews": 1275, "url": "https://fixtures.scout.invalid/listings/tvacha-lab" },
         { "asin": "SYN0006", "title": "Aurelia Paris Mineral Silk SPF 30, 40 ml", "brand": "Aurelia Paris", "brandOrigin": "international", "price": "₹2,400", "rating": 4.5, "reviews": 88, "url": "https://fixtures.scout.invalid/listings/aurelia-paris" }
       ]
+    },
+    "search_trends": {
+      "related_queries": {
+        "rising": [
+          { "query": "sunscreen for monsoon", "value": "Breakout", "extracted_value": 5200 },
+          { "query": "no white cast sunscreen", "value": "+320%", "extracted_value": 320 },
+          { "query": "sunscreen stick for kids", "value": "+180%", "extracted_value": 180 },
+          { "query": "gel sunscreen for oily skin", "value": "+90%", "extracted_value": 90 }
+        ],
+        "top": [
+          { "query": "best sunscreen", "value": "100", "extracted_value": 100 },
+          { "query": "sunscreen for oily skin", "value": "58", "extracted_value": 58 },
+          { "query": "spf 50 sunscreen", "value": "44", "extracted_value": 44 },
+          { "query": "sunscreen under 500", "value": "21", "extracted_value": 21 }
+        ]
+      }
     }
   }
 }
