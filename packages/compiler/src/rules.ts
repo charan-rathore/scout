@@ -237,6 +237,9 @@ export function extract(text: string): Extracted {
     out.tasks.push("consumer_discussions");
   }
   if (/\bprices?\b|\bpricing\b|kitne ka|\bcost\b|\bmrp\b/i.test(t) || out.priceMax || out.priceMin) out.tasks.push("price_check");
+  if (/\btrend(?:s|ing)?\b|\bsearch(?:es)? (?:trends?|volume|interest|data)\b|\b(?:people|buyers|customers|log) (?:are )?search(?:ing)?\b|\bwhat (?:people|buyers|customers) (?:are )?(?:searching|looking for)\b|\b(?:dhoond|dhund|khoj)\s*rahe\b|\bdemand\b|ट्रेंड|सर्च/iu.test(t)) {
+    out.tasks.push("search_trends");
+  }
 
   // ---- preservation: "keep the customer research", "customer research rehne do"
   const keep = /(keep|retain|preserve|don'?t (lose|touch|redo)|rakho|rehne do|mat badlo|same rakho)/i;
@@ -380,7 +383,8 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
       options: [],
     });
   }
-  const tasks: TaskKind[] = x.tasks.length ? x.tasks : ["comparable_ads", "consumer_discussions"];
+  // Search trends are in the default set because hooks open on what buyers are looking for now (TREND-01); they add one call.
+  const tasks: TaskKind[] = x.tasks.length ? x.tasks : ["comparable_ads", "consumer_discussions", "search_trends"];
   return ResearchOp.parse({
     operation: "create_investigation",
     scope: {

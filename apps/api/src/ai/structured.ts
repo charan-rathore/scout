@@ -29,7 +29,7 @@ Output:
 
 Rules:
 ${renderCraftRules()}
-- The research ads are INSIGHT about which hooks and angles are in use. Never copy their wording, never name their brands, never imitate their creative.
+- The research ads are INSIGHT about which hooks and angles are in use. Never copy their wording, never name their brands, never imitate their creative. A search trend card (kind search_trends) is what buyers are searching for more often right now: a strong opening, quoted with its claim, but never name a brand it mentions.
 - "direction" is fixed before you write: its "cast" and "place" are who is in every frame and where, and its "pace" is the speaking pace. Follow it in every shot; do not override it.
 - If the input has "hook", the first shot's voiceover is exactly that line, in the customers' own words: write the rest of the reel to follow it, and make its first visual show that line happening.
 - If the input has "avoid", those are other shops on the same street. They are context only: never name them, or anything that identifies them, in any voiceover, on-screen text or visual.

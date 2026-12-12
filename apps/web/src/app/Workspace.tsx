@@ -118,6 +118,7 @@ const COLUMNS: TaskKind[] = [
   "comparable_ads",
   "consumer_discussions",
   "price_check",
+  "search_trends",
 ];
 
 const host = (u?: string) => {
@@ -887,7 +888,7 @@ export function Workspace() {
   const grouped = useMemo(() => {
     const g = new Map<TaskKind, EvidenceView[]>();
     for (const k of COLUMNS) g.set(k, []);
-    for (const e of view?.evidence ?? []) g.get(e.taskKind)!.push(e);
+    for (const e of view?.evidence ?? []) g.get(e.taskKind)?.push(e);
     return g;
   }, [view]);
 
