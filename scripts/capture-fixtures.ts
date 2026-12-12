@@ -20,7 +20,7 @@ for (const kind of ["comparable_ads", "consumer_discussions", "price_check"] as 
   try {
     const r = await p.raw(kind, op.scope, AbortSignal.timeout(30_000));
     tasks[kind] = trimForFixture(kind, r.body); // only the fields Scout reads: no usernames, avatars or thumbnails
-    cost += r.cost;
+    cost += r.cost ?? 0; // undefined: Treg did not report the price
     console.log(`${kind}: ok (call ${r.callId ?? "?"}, ${r.cost} µ$)`);
   } catch (e) {
     console.log(`${kind}: FAILED ${(e as Error).message}`);

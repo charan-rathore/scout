@@ -258,7 +258,11 @@ describe("createTregTools: parses Treg's answers, reserves before spending, sett
     expect(h.calls).toHaveLength(0);
     const bad = harness(() => new Response("nope", { status: 502 }));
     await expect(bad.tools.mapsReviews("x", 5)).rejects.toMatchObject({ status: 502 });
-    expect(bad.ledger[0]!.actual).toBe(0); // settled even on failure
+    // No cost header on that failure: the price is unknown, so the reservation is kept rather than settled to zero.
+    expect(bad.ledger[0]!.actual).toBeUndefined();
+    const priced = harness(() => new Response("nope", { status: 502, headers: { "x-treg-cost-micro": "0" } }));
+    await expect(priced.tools.mapsReviews("x", 5)).rejects.toMatchObject({ status: 502 });
+    expect(priced.ledger[0]!.actual).toBe(0); // a reported price of zero is settled as zero
   });
 });
 
