@@ -1,6 +1,6 @@
 # Shop memory: what Scout keeps for a signed-in shop, and why it's worth paying for (design, 2026-12-11)
 
-Status: design only. Builds on VMEM (`voice-memory-and-agency.md` §2). Nothing here is built unless the run log says so.
+Status: stated facts and the [user memory](user-memory.md) (MEM-01) are built; the graph, rival watch and prompt caching below are design only. Builds on VMEM (`voice-memory-and-agency.md` §2).
 
 ## The question behind the request
 

@@ -22,6 +22,9 @@ export interface Exchange {
   storyboardOf?: (jobId: string) => Promise<string | undefined>;
 }
 
+/** The only reads worth remembering: what came back was not known when the owner asked for it. */
+export const RECORDED_READS: ReadonlySet<string> = new Set(["/v1/share/instagram/results/:mediaId", "/v1/outreach/calls/:id"]);
+
 export interface Entry {
   event: MemoryEventInput;
   key?: string;

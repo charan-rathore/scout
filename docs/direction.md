@@ -39,6 +39,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 | Date | Who | Decision | Why |
 |---|---|---|---|
+| 2026-12-12 | Harsh + Claude | Keep a user memory of what the owner says, asks, does and gets made, including call transcripts, as linked markdown the AI reads; no cron ([user-memory.md](architecture/user-memory.md)). This replaces "the transcript is read once and not stored" | Scout should know the shop without being told twice. Compiling on read needs no scheduled job, and the owner can read, download and delete all of it |
 | 2026-12-11 | Codex | Gate the typed landing lookup in packaged replay CI | The spoken demo needs a working typed fallback. This checks the same streaming route without spending or claiming live proof. |
 | 2026-12-11 | Codex | Saved weekly answers are single-shop: reuse only for the same query, and cancel old reconnect retries | A weak connection must not swap the owner’s shop or silently run superseded lookups |
 | 2026-12-11 | Codex | Reviews provide themes; menus and listings provide items to verify | No inventory or sales inference from review words. Replay is explicitly a sample, never a live lookup. |

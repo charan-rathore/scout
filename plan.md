@@ -202,7 +202,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### User memory (owner request 2026-12-12)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
-| MEM-01 | P1 | Remember what the owner says, does and gets made, as linked markdown the AI reads | Claude (Harsh) | VMEM | doing | Asks, voice lines, onboarding call transcript and ad work land in one log; pages link to each other; compiled on read (no cron); the owner can read, download and forget; the ad writer gets a digest. Contracts, route and compiler tests |
+| MEM-01 | P1 | Remember what the owner says, does and gets made, as linked markdown the AI reads | Claude (Harsh) | VMEM | review | Asks, voice lines, onboarding call transcript and ad work land in one log; pages link to each other; compiled on read (no cron); the owner can read, download and forget; the ad writer gets a digest. Contracts, route and compiler tests |
 
 ### Demo reliability review
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
@@ -611,6 +611,14 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-11 · health: `/v1/health` now reports the live research budget (`budget.dailyCapMicroUsd`, `budget.remainingMicroUsd`, null when unknown) and whether web enrichment is configured (`webEnrichment`), and `SpendGuard.remaining()` reads the same daily counter the cap uses. Verified: `pnpm exec tsc -p tsconfig.json --noEmit` clean; `vitest run apps/api/test/health-budget.test.ts` 3 pass (cap, settle, no-cap-is-null, floor at zero). Not verified: provider reachability and a per-run hard cap are not implemented, so the endpoint still cannot prove a lookup will stay inside a per-run cost.
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
+
+### 2026-12-12 · Claude (Sonnet 5.5) · User memory as linked markdown (MEM-01)
+- **Built:** a per-workspace log of requests, voice lines, profile and photo edits, scripts, pictures, renders, posts, shares, outreach and the onboarding call transcript; linked markdown compiled on read (no cron); a digest fed to the storyboard writer; "Scout's memory" on the profile page (follow links, download, forget). Stated facts now persist in Postgres when MongoDB is not set. Design: [user-memory.md](docs/architecture/user-memory.md).
+- **Changed behaviour:** onboarding call transcripts were read once and dropped; they are now kept (phone numbers and emails removed). The consent box and the agent's spoken line say so.
+- **Verified:** full test suite, typecheck and import check locally; replay screenshots at 1440 and 390 px. Not verified: a live Postgres or MongoDB, a live Bolna call, a live model using the digest, and the account-menu link (needs sign-in).
+- **Owner action:** re-run the onboarding agent script (`apps/api/scripts/bolna-onboarding-agent.ts`) so Bolna speaks the new disclosure.
+- **Follow-ups:** the weekly-move call and phone channel are not tied to a workspace, so they are not remembered.
+- **Seen, not changed:** `BusinessProfile.tsx` logs a React duplicate-key warning for sibling sections keyed by profile id.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Contracts for the user memory (MEM-01)
 - **Changed (contracts only, additive):** `MemoryEvent`, `MemoryEventInput`, `MemoryDidInput`, `MemoryPage`, `MemoryBook`; `ShopMemory.store` also allows `"postgres"`. `CONTRACTS_VERSION` 0.21.0 → 0.22.0. No route or behaviour change here; the code follows in its own PR.

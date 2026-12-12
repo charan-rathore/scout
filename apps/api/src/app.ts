@@ -26,7 +26,7 @@ import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
 import { registerMemoryRoutes, userMemory } from "./user-memory.js";
-import { callEntry, entriesFor } from "./memory-capture.js";
+import { RECORDED_READS, callEntry, entriesFor } from "./memory-capture.js";
 import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
@@ -317,6 +317,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const route = req.routeOptions.url;
     // phone sessions are throwaway projects with no owner behind them
     if (!route?.startsWith("/v1/") || req.headers["x-scout-phone-session"]) return payload;
+    // the app polls large views: don't parse what would never be recorded
+    if (req.method === "GET" && !RECORDED_READS.has(route)) return payload;
     try {
       const projectId = project(req);
       // signed-out visitors may look at the demo workspace; what they look at is not its owner's doing
