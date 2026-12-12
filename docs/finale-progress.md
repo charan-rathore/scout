@@ -4,7 +4,7 @@
 
 Earlier PR states below are historical. Through 03aba93, #248, #249, #251, #278, #280, #281 and #282 merged. Both health endpoints last reported a6976af, Cloud live and Gilt replay. Pending #283 and #285 tested together locally with #282 on top of a6976af. Build, web typecheck and 135 focused tests passed. Five hero and correction scripts plus signed-in fixtures and HTTP typed replay passed at 390 and 1440. Synthetic stop to track release took 98 and 84 ms including browser overhead, one sample each. No live microphone, paid provider, real login or end-to-end latency claim.
 
-Typed replay originally stopped at missing Playwright Chromium. scripts/e2e-typed-lookup.py now honors CHROME_PATH like e2e-vercel.py. Both widths passed with installed Chromium and contract 0.24.0, retaining all cost guards. Implementation 00b1377. Next check the landing below the fold.
+Typed replay originally stopped at missing Playwright Chromium. scripts/e2e-typed-lookup.py now honors CHROME_PATH like e2e-vercel.py. Both widths passed with installed Chromium and contract 0.24.0, retaining all cost guards. Implementation 00b1377 · [PR #286](https://github.com/charan-rathore/scout/pull/286). After #284 renamed the workspace mic, both smoke jobs failed on the original accessible name. Tested again locally with [#288](https://github.com/charan-rathore/scout/pull/288) restoring that name and #287 present. Both browser suites passed at both widths. Next check the landing below the fold.
 
 Both aliases served index-BtU4s6Ce.js, reproduced by building 1998259 (canonical and deploy fork HEAD). Cloud health returned live. This identifies frontend parity only. PR #247 owns matching and live-check. No production writes.
 
@@ -23,6 +23,9 @@ Center taps at both widths triggered a Haldiram’s lookup under a rotating over
 
 Implementation 087812b6b84a82e03c180592ca049c0200cb66c3 · [review](https://github.com/charan-rathore/scout/pull/249) · stacked on #248, undeployed.
 
+## FN-09 · Location reliability and privacy
+
+Same-cell requests inherited the first caller’s coordinates. The street API now caches a rounded center and ranks results for each caller. HerePicker and HeroAsk reject fixes broader than the search radius, preserve typed input and name the listing source. A simulated 2100 m fix triggered two requests before and zero after. 18 tests and six browser cases passed. See finale/{before,after}390location.png. No physical GPS tested. Implementation 4a77418f60c23d14be4eff9ddfa1c66b15fc5892 · [review](https://github.com/charan-rathore/scout/pull/285). Next verify integrated changes.
 ## FN-03 · Voice fit and reliability
 
 WeeklyMove ran speech inside a state updater and scrolled below failures. A mocked 503 requested speech twice per typed lookup in React development and offered irrelevant location help. Only validation failures now count. Focus the error, clear queued speech and use the current turn language in HeroAsk. The first synthetic English turn exposed “is” misclassified as Hinglish in hero-talk. Corrected and retested.
@@ -50,3 +53,9 @@ Implementation 6b362021c121b3b37fba2dd98081d1e64c578ccc · [review](https://gith
 FN-04 merged at 7d1a0b9. Production last observed on 0b7fab1. The restored rotating button again intercepted taps. HeroAsk now separates a stable local example from the field and keeps the bird. WeeklyMove and Landing connect discovery to the shop’s next offer. Two family accounts and Indian retail reporting underpin the new comparison. See finale/{canonical,refined}*{top,story}.png. Width matched viewport at 320, 390, 768 and 1440. Center click, slow lookup, 4 synthetic voice journeys, 68 targeted tests, web typecheck, build and taste ratchet passed. Cloud screenshots vs local with APIs intercepted. No owner preference study. Next isolate a random UUID match in memory CI.
 
 Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://github.com/charan-rathore/scout/pull/281) · undeployed.
+
+## FN-08 · Voice fit and live reliability
+
+HeroAsk said “Listening…” while permission was unresolved. Use actual recorder status, distinguish transcription and feed the existing Bird the measured audio level. Typing and Escape cancel. See finale/{before,after}390permission.png. scripts/hero-mic-check.mjs uses synthetic Web Audio and intercepted APIs. Tested denial, retry, level motion, reduced motion and late grant after typing. Stop to track release including automation was 70 ms by click and 71 ms by Escape in one run. 76 targeted tests and four simulated language/error journeys passed. No acoustic or network latency claim. Next check integrated CI.
+
+Implementation e124631d45a0a3a5bf171382b8c4b839d94ad84e · [review](https://github.com/charan-rathore/scout/pull/283) · stacked on #281, undeployed.

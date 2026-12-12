@@ -219,9 +219,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       <header className="move-head">
         {inApp ? (
           // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
-          <Heading id="move-h">
-            <span>Look up any shop, ask Scout</span>
-            <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
+          <Heading id="move-h" className="move-in-app-head">
+            <span>Any shop, by name or Google Maps link</span>
+            <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Scout reads its street, its reviews and the ads nearby."}</em>
           </Heading>
         ) : (
           <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Grow your shop. <em>Start with your street.</em></Heading>
@@ -229,8 +229,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {!inApp && <p className="sec-lede">Say your shop name and area. Find out what locals love and what to offer next.</p>}
       </header>
 
-      {primary && !inApp ? (
-        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} example={replay ? SAMPLE : undefined} />
+      {primary || inApp ? (
+        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} example={replay ? SAMPLE : undefined} spaceToTalk={!inApp} />
       ) : (
       <form
         className="move-form"

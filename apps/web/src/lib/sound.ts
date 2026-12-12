@@ -1,18 +1,16 @@
 /**
- * Tiny synthesized UI sounds (no audio files). Off until the person turns it on, because browsers
- * only allow audio after a gesture and nobody wants a page that clicks at them uninvited.
+ * Tiny synthesized UI sounds (no audio files). Always on: the device volume decides; browsers still keep them silent
+ * until the first click or key, so nothing clicks at a visitor uninvited.
  * Every sound is under 80 ms and quieter than -18 dBFS.
  */
 let ctx: AudioContext | null = null;
 let on = read();
 
 function read(): boolean {
-  try {
-    // on unless the visitor turned it off; browsers still keep it silent until their first click or key
-    return localStorage.getItem("scout.sound") !== "off";
-  } catch {
-    return false;
-  }
+  // Always on: the device's own volume and silent switch decide what is heard (owner request, 12 Dec). A web page cannot
+  // read the silent switch, so Scout has no sound switch of its own; an old "off" from the removed toggle is cleared.
+  try { localStorage.removeItem("scout.sound"); } catch { /* private mode */ }
+  return true;
 }
 
 export const soundOn = () => on;

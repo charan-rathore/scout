@@ -8,7 +8,7 @@ import "../styles/here-picker.css";
 /**
  * "Main abhi dukaan pe hoon": the phone's GPS finds the shop in one tap. Scout lists every shop standing at that spot,
  * nearest first, drawn around a "you are here" dot; the owner taps theirs. A shop that is on no map gets its name typed,
- * with the area already filled in. Nothing about the location is stored.
+ * with the area already filled in. Only an approximate search cell is shared by the lookup cache.
  */
 type State =
   | { kind: "locating" }
@@ -21,8 +21,9 @@ const T = {
   loading: { en: "Looking at the shops around you…", hi: "आसपास की दुकानें देख रहे हैं…" },
   which: { en: "Which one is your shop?", hi: "इनमें आपकी दुकान कौन सी है?" },
   none: { en: "My shop isn't here", hi: "मेरी दुकान इसमें नहीं है" },
-  empty: { en: "No mapped shops within a few hundred metres. Type your shop's name; the area is filled in.", hi: "आसपास कोई दुकान मैप पर नहीं मिली। दुकान का नाम लिखिए, जगह हम जोड़ देंगे।" },
+  empty: { en: "No shops returned. Type your shop name and area.", hi: "आसपास कोई दुकान मैप पर नहीं मिली। दुकान का नाम लिखिए, जगह हम जोड़ देंगे।" },
   denied: { en: "Location is off for this site. Allow it from the lock icon next to the address, or type the shop's name.", hi: "लोकेशन बंद है। पता-बार के ताले वाले निशान से allow कीजिए, या दुकान का नाम लिखिए।" },
+  broad: { en: "Your location is too broad to pick a shop nearby. Type the name and area instead.", hi: "आपकी सही जगह नहीं मिल पाई। दुकान का नाम और इलाका लिखें।" },
   weak: { en: "The phone couldn't get a GPS fix. Step near the door and try again, or type the shop's name.", hi: "GPS नहीं मिला। दरवाज़े के पास आकर फिर कोशिश कीजिए, या नाम लिखिए।" },
   close: { en: "Close", hi: "बंद करें" },
 } as const;
@@ -40,24 +41,34 @@ export function HerePicker({ lang, onPick, onTypeName, onClose }: { lang: ShowLa
       setS({ kind: "error", message: T.weak[lang] });
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        setS({ kind: "loading", accuracy });
-        api
-          .shopsHere(latitude, longitude, accuracy, ac.signal)
-          .then((here) => {
-            setS({ kind: "ready", here, accuracy });
-            play("done", 0.6);
-          })
-          .catch((e) => {
-            if ((e as Error).name === "AbortError") return;
-            setS({ kind: "error", message: e instanceof ScoutApiError ? e.message : T.weak[lang] });
-          });
-      },
-      (err) => setS({ kind: "error", message: err.code === err.PERMISSION_DENIED ? T.denied[lang] : T.weak[lang] }),
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
-    );
+    // React may retire this effect before a permission prompt opens.
+    queueMicrotask(() => {
+      if (ac.signal.aborted) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (ac.signal.aborted) return;
+          const { latitude, longitude, accuracy } = pos.coords;
+          if (!Number.isFinite(accuracy) || accuracy > 500) {
+            setS({ kind: "error", message: T.broad[lang] });
+            return;
+          }
+          setS({ kind: "loading", accuracy });
+          api
+            .shopsHere(latitude, longitude, accuracy, ac.signal)
+            .then((here) => {
+              if (ac.signal.aborted) return;
+              setS({ kind: "ready", here, accuracy });
+              play("done", 0.6);
+            })
+            .catch((e) => {
+              if (ac.signal.aborted || (e as Error).name === "AbortError") return;
+              setS({ kind: "error", message: e instanceof ScoutApiError ? e.message : T.weak[lang] });
+            });
+        },
+        (err) => !ac.signal.aborted && setS({ kind: "error", message: err.code === err.PERMISSION_DENIED ? T.denied[lang] : T.weak[lang] }),
+        { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
+      );
+    });
     return () => ac.abort();
     // a new language only changes the words, not the lookup
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,7 +152,7 @@ export function HerePicker({ lang, onPick, onTypeName, onClose }: { lang: ShowLa
                   <span className="here-name">{x.title}</span>
                   <span className="here-meta">
                     {x.category && <span>{x.category}</span>}
-                    <span className={`here-src${x.source === "OpenStreetMap" ? " is-osm" : ""}`}>{x.source === "OpenStreetMap" ? (lang === "hi" ? "Google पर नहीं" : "not on Google") : "Google Maps"}</span>
+                    <span className={`here-src${x.source === "OpenStreetMap" ? " is-osm" : ""}`}>{x.source}</span>
                   </span>
                   <span className="here-d num">{fmtM(x.distanceM)}</span>
                 </button>
@@ -152,7 +163,7 @@ export function HerePicker({ lang, onPick, onTypeName, onClose }: { lang: ShowLa
           <button type="button" className="here-none" onClick={() => onTypeName(here.area)}>
             {T.none[lang]} <span aria-hidden="true">→</span>
           </button>
-          <p className="here-foot">{lang === "hi" ? "स्रोत" : "Sources"}: {here.sources.join(", ") || "—"}. {lang === "hi" ? "लोकेशन सेव नहीं होती।" : "Your location is not saved."}</p>
+          <p className="here-foot">{lang === "hi" ? "स्रोत" : "Sources"}: {here.sources.join(", ") || "—"}. {lang === "hi" ? "दुकान चुनने से पहले उसका नाम जाँचें।" : "Check the name before selecting a shop."}</p>
         </div>
       )}
     </section>

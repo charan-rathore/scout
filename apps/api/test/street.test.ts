@@ -141,3 +141,41 @@ describe("weekly move API (GROW-01)", () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+describe("nearby shop accuracy and isolation", () => {
+  it("never sends the previous caller's coordinates back on a shared cell hit", async () => {
+    const searches: string[] = [];
+    const app = await make({ onboardingTools: {
+      ...createReplayTools(sample),
+      async mapsSearch(query) {
+        searches.push(query);
+        return { costMicro: 0, places: [
+          { title: "North", lat: 28.36705, lng: 79.430421 },
+          { title: "South", lat: 28.367, lng: 79.430421 },
+        ] };
+      },
+    } });
+    try {
+      const find = (lat: number) => app.inject({ method: "POST", url: "/v1/shops-here", payload: { lat, lng: 79.430421, accuracyM: 12 } });
+      const first = await find(28.367041);
+      const second = await find(28.367012);
+      expect(first.statusCode).toBe(200);
+      expect(second.headers["x-scout-cache"]).toBe("hit");
+      expect(searches).toEqual(["shops near 28.36700,79.43040"]);
+      expect(first.json().shops[0]).toMatchObject({ title: "North", distanceM: 1 });
+      expect(second.json().shops[0]).toMatchObject({ title: "South", distanceM: 1 });
+      expect(second.json().lat).toBe(28.367012);
+      expect(second.headers["cache-control"]).toContain("no-store");
+    } finally { await app.close(); }
+  });
+  it("refuses a location less precise than the entire search radius before spending", async () => {
+    let calls = 0;
+    const base = createReplayTools(sample);
+    const app = await make({ onboardingTools: { ...base, async mapsSearch(q) { calls++; return base.mapsSearch(q); } } });
+    try {
+      const res = await app.inject({ method: "POST", url: "/v1/shops-here", payload: { lat: 28.367, lng: 79.43, accuracyM: 2100 } });
+      expect(res.statusCode).toBe(400);
+      expect(calls).toBe(0);
+    } finally { await app.close(); }
+  });
+});

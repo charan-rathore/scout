@@ -155,3 +155,5 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 24px 48px -20px color-mix(in srgb, var(--ochre) 70%, transparent), var(--shadow-lift);
 }
+/* The workspace's search button: a plain "Look up", the same height as the bar (the big Scout below is for talking). */
+.ha-go { align-self: center; justify-content: center; height: 60px; padding-inline: 26px; font-size: var(--t-md); white-space: nowrap; }
