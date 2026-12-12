@@ -69,17 +69,15 @@ with sync_playwright() as playwright:
         })()""")
         response = page.goto(base)
         assert response and response.ok
-        # Copy changes often; the page is up when it has one headline and the shop box.
-        expect(page.get_by_role("heading", level=1)).to_have_count(1)
-        expect(page.get_by_label("Your shop's name and area, or its Google Maps link")).to_be_visible()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
         page.get_by_label("Your shop's name and area, or its Google Maps link").fill(args.shop)
         with page.expect_response(lambda r: urlsplit(r.url).path == "/v1/weekly-move/stream", timeout=95000) as lookup:
             page.get_by_role("button", name="Ask Scout", exact=True).click()
         assert lookup.value.ok
         assert "text/event-stream" in lookup.value.headers.get("content-type", "")
-        loading = page.locator(".move-stage:not(.is-done)")
-        # Replay can finish in milliseconds, before the loading view is ever painted; measure it only when it is there.
-        if width > 860 and loading.count():
+        if width > 860:
+            loading = page.locator(".move-stage:not(.is-done)")
+            expect(loading).to_be_visible(timeout=10_000)
             progress_box = loading.locator(".think").bounding_box()
             map_box = loading.locator(".live-map-frame").bounding_box()
             assert progress_box and map_box
