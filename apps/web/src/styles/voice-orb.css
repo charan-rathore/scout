@@ -14,6 +14,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 .voice-orb > * { grid-area: 1 / 1; }
+/* The first-run screen shows Scout at its full drawn size; the box has to match, or the 320 px bird hangs off a phone. */
+.voice-welcome .voice-orb { width: min(320px, 100%); height: auto; aspect-ratio: 1; }
+.voice-welcome .voice-orb .bird { width: 100%; height: auto; }
 .voice-orb .bird { position: relative; display: block; overflow: visible; transition: transform var(--fast) var(--out); }
 .voice-orb:hover:not([disabled]) .bird { transform: translateY(-2px); }
 .voice-orb[disabled] { opacity: 0.45; cursor: not-allowed; }
