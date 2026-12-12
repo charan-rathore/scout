@@ -67,7 +67,7 @@ export default function ResearchVoiceStage({
       ) : (
         // Scout himself is the way in: a soft halo and a speech bubble pointing at him, no separate "talk" button.
         <div className="voice-bird-call">
-          <ScoutMic listening={false} disabled={!available || busy} label="Talk to Scout" describedBy="voice-stage-direction"
+          <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
             onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
           {available && !busy && !typing && (
             <button type="button" className="voice-bird-tip" tabIndex={-1} aria-hidden="true" onClick={onStart} data-space-ok>
