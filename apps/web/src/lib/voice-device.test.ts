@@ -14,6 +14,11 @@ describe("deviceVoiceFor", () => {
   it("stays silent for Hinglish when only a US voice exists, rather than speak gibberish", () => {
     expect(deviceVoiceFor(voices("en-US", "en-GB"), "Kya bechna hai is hafte?", "hi-IN")).toBeNull();
   });
+  it("prefers a girl's voice in either language over a man's en-IN one", () => {
+    const mac = [{ lang: "en-IN", name: "Rishi" }, { lang: "hi-IN", name: "Lekha" }];
+    expect(deviceVoiceFor(mac, "Aapki dukaan ka naam boliye", "hi-IN")).toEqual({ index: 1, lang: "hi-IN" });
+    expect(deviceVoiceFor(mac, "Which shop is yours?", "en-IN")).toEqual({ index: 1, lang: "hi-IN" });
+  });
   it("reads plain English in any English voice", () => {
     expect(deviceVoiceFor(voices("en-US"), "Which shop is yours?", "en-IN")).toEqual({ index: 0, lang: "en-IN" });
   });
