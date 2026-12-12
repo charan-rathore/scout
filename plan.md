@@ -638,6 +638,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ### 2026-12-12 · Claude (Sonnet 5.5) · "Make this reel" stays on Talk to Scout (MOVE-02)
 - **Changed:** arriving from "Make this reel" (`move=1`) opened the typed research page with the question filled in while Scout worked. The owner now stays on "Talk to Scout" with "Researching…". A question link without `move=1` still opens the typed box.
 - **Fixed:** the map backdrop painted over messages on that screen, so errors were unreadable.
+- **Changed:** the line above "Create reel" no longer shows a dollar estimate (owner request).
 - **Verified:** replay build at 1440 and 390 px with and without a saved business; `e2e-vercel.py`, `e2e-typed-lookup.py`, web tests 275/275, typecheck, lint. `e2e-voice.py` fails "Type instead withdraws the readback" on this Mac with and without the change; `main`'s CI passes it. Not verified: a successful live move from this entry.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout tells the story by itself (VOICE-08)
