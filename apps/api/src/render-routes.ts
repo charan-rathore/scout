@@ -9,7 +9,7 @@ import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
 import type { RenderJob, RenderLimits, RenderRepo } from "./renders.js";
-import type { StoryboardImages } from "./storyboard-images.js";
+import { lockBoard, type StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
 
 /**
@@ -322,10 +322,16 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
 
   app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/approve`, async (req, reply) => {
     const { found, key } = await board(req);
-    const ready = new Set(await o.images.list(key));
-    const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
-    if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
-    await o.renders.approve(key);
+    const release = await lockBoard(o.images, key);
+    if (!release) return o.fail(409, "revision_conflict", "This reel is being changed. Try again in a moment.");
+    try {
+      const ready = new Set(await o.images.list(key));
+      const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
+      if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
+      await o.renders.approve(key);
+    } finally {
+      await release();
+    }
     return reply.header("Cache-Control", "private, no-store").send(await state(key, found));
   });
 

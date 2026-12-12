@@ -52,3 +52,13 @@
 /* Each card blurred the animated board behind it, so five blurs were recomposited every frame (felt as lag on
    laptops). The cards are solid now; the board looks the same. */
 .arch-node { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--ink) 92%, var(--cream)); }
+
+.move-live > .move-cancel { margin-top: 20px; min-height: 44px; }
+
+.move-correction { margin-top: 12px; overflow-wrap: anywhere; }
+.move-correction p { font-size: var(--t-sm); margin-bottom: 8px; }
+.move-correction > button { min-height: 44px; margin-right: 8px; }
+.move-top-main:has(.move-correction) { min-width: 0; }
+.move-draft { margin-block: 16px; padding-inline-start: 16px; border-inline-start: 3px solid var(--haldi); }
+.move-draft p { margin-top: 6px; user-select: text; }
+.move-draft button { min-height: 44px; }

@@ -26,3 +26,27 @@ describe("the owner's answer becomes the move", () => {
     expect(withOwnerAnswer(thin, "hm, ok")).toBe(thin);
   });
 });
+
+describe("corrections to an existing recommendation", () => {
+  const prior = { ...thin, promote: { ...thin.promote, what: "cake" } };
+  it.each([
+    ["Don't promote the cake. I have more bread left today.", "bread"],
+    ["Do not promote cake I have more bread left today", "bread"],
+    ["Cake nahi, bread promote karo", "bread"],
+    ["केक नहीं, ब्रेड बची है", "ब्रेड"],
+    ["केक नहीं, ताज़ी ब्रेड", "ताज़ी ब्रेड"],
+    ["Not cake, promote sourdough instead", "sourdough"],
+    ["Masala dosa", "Masala dosa"],
+  ])("changes only the product for %s", (said, product) => {
+    const next = withOwnerAnswer(prior, said);
+    expect(next.promote.what).toBe(product);
+    expect(next.reportId).toBe(prior.reportId);
+    expect(next.format).toEqual(prior.format);
+    expect(next.spoken).not.toContain("cake");
+    expect(next.reasons[0]?.evidence).toEqual([]);
+    expect(prior.promote.what).toBe("cake");
+  });
+  it.each(["Don't promote cake", "No bread left", "not this one", "Cake, actually no", "bread sold out", "केक नहीं", "केक खत्म है", "Not this one. My customers mostly come in the evening.", "price is ₹80", "50% off", "Bread?"])("asks again instead of guessing for %s", said => {
+    expect(withOwnerAnswer(prior, said)).toBe(prior);
+  });
+});

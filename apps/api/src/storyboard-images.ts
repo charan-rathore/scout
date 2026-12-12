@@ -18,6 +18,16 @@ export interface StoryboardImages {
   remove(key: ShotKey): Promise<void>;
 }
 
+/**
+ * One change at a time to what a reel will be made from, across server instances. Shot numbers start at 1, so the lease on
+ * "shot 0" is free to stand for the whole board. Resolves to the release, or null while someone else holds it.
+ */
+export async function lockBoard(images: StoryboardImages, board: BoardKey) {
+  const key = { ...board, shot: 0 };
+  const token = await images.claim(key);
+  return token ? () => images.release(key, token) : null;
+}
+
 export class MemoryStoryboardImages implements StoryboardImages {
   private readonly entries = new Map<string, { lease: Lease; image?: GeneratedImage }>();
   private key({ projectId, storyboardId, shot }: ShotKey) {

@@ -271,16 +271,18 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 .share-list li { border-bottom: 1px solid var(--rule); }
 /* an odd one out takes the whole row rather than leaving a gap */
 .share-list li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.share-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; transition: color 160ms var(--out); }
+.share-row { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; transition: color 160ms var(--out); }
 .share-row:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .share-row:disabled { cursor: progress; opacity: 0.7; }
 .share-row:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; }
-.share-primary { width: 100%; justify-content: center; text-decoration: none; }
+.share-primary { width: 100%; justify-content: center; gap: 10px; text-decoration: none; }
+.share-icon { flex: none; width: 20px; height: 20px; }
+.share-row > svg { flex: none; }
 .share-scout { display: grid; gap: 2px; border-top: 1px solid var(--rule); padding-top: 12px; }
 .share-scout h4 { margin: 0; color: var(--ink-2); font: 600 var(--t-sm)/1.2 var(--sans); }
 .share-scout .share-row { border-bottom: 1px solid var(--rule); }
 .share-posted { color: var(--forest); }
-.share-note { color: var(--ink-2); font-size: var(--t-sm); font-weight: 400; }
+.share-note { margin-left: auto; color: var(--ink-2); font-size: var(--t-sm); font-weight: 400; }
 .share-list .share-note { color: var(--forest); }
 .share-fallback { overflow-wrap: anywhere; font-size: var(--t-sm); }
 .share-close { justify-self: start; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }

@@ -21,3 +21,17 @@ WeeklyMove ran speech inside a state updater and scrolled below failures. A mock
 See finale/{before,after}*outage.png. Typed speech calls 4 → 0 across two widths. scripts/hero-voice-check.mjs passed typed, Hindi, Hinglish and English on mobile, one lookup each. 41 landing and privacy tests passed after replacing a numeric help URL in #249. Web typecheck and taste ratchet passed. No real recognition, latency or playback measured. Next check cancellation.
 
 Implementation f3700b6ad64f4f687ce4b27e6a6b5506aff55d08 · [review](https://github.com/charan-rathore/scout/pull/251) · stacked on #249, undeployed.
+
+## FN-04 · Reliability and truthful progress
+
+Rechecked after team merges. Both hosts reported 0b7fab1, Cloud live and Gilt ephemeral replay. FN-01 through FN-03 landed with later changes including restoration of the bird button and local suggestions. The interrupted earlier suite reported 17 failures, 4 skipped and 4 errors across a six-hour clock jump. No green full-suite claim.
+
+WeeklyMove lacked cancellation on edit, and a delayed owner answer could replace another shop. Abort both, reconnect and queued speech. Journey and ScoutThinking no longer claim “Found” before matching. A second desktop top offset in street-live.css covered mobile progress. See finale/{current,updated}*slow.png with map requests blocked. Both widths previously held obsolete work. Both now allow a fresh search and pass late-response, cancel, focus, mobile overlap and short input checks. Four synthetic voice cases, 79 targeted Vitest tests, web typecheck and build passed. No claim of stopping shared server work. Next test negative product corrections.
+
+Implementation bb7ae0212e4d7d9bd1bac8f817bee28a4d4fbbab · [review](https://github.com/charan-rathore/scout/pull/278) · undeployed.
+
+## FN-05 · Build depth, voice fit and execution
+
+Replay suggested “Do not promote cake” as the product and asserted demand. Shared onboarding/owner-answer rules now accept an explicit replacement and ask again on unsupported input. MoveCard and WeeklyMove apply changes locally, label the source, preserve the original proof and offer undo and a WhatsApp draft. No new server request or owner text in the public cache. See finale/{orig,changed}*replay.png. 43 Vitest tests passed plus scripts/owner-correction-check.mjs at both widths, one search total per journey. Synthetic transcripts, no provider audio. Product-only grammar. Session-local edits do not transfer to signed-in reels. Next check acquisition copy.
+
+Implementation 6b362021c121b3b37fba2dd98081d1e64c578ccc · [review](https://github.com/charan-rathore/scout/pull/280) · stacked on #278, undeployed.

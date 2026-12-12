@@ -164,7 +164,9 @@ export function Workspace() {
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
   const [text, setText] = useState(params.get("q") ?? "");
-  const [keyboard, setKeyboard] = useState(() => params.has("q"));
+  // A question in the address is one to read and send, so the text box opens under Scout. "Make this reel" (`move=1`) is
+  // asked for the owner, so there is nothing to show them.
+  const [keyboard, setKeyboard] = useState(() => params.has("q") && !readMoveIntent());
   const [voiceMode, setVoiceMode] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
   const voiceSession = useRef<number | null>(null);
@@ -634,6 +636,7 @@ export function Workspace() {
     }, () => undefined);
   };
   const onSaid = (said: string) => {
+    const words = said.trim();
     // Confirming a request Scout read back: "haan" starts it, "nahi" drops it, anything else becomes the new request.
     // The readback is answered by the next thing the owner says in the same voice session, or not at all: it is taken off
     // the table before these words are read, so a later "ok" can never start a request the owner has moved on from.
@@ -641,11 +644,18 @@ export function Workspace() {
     revokeConfirm();
     const pending = asked && asked.session === voiceSession.current ? asked.text : null;
     if (pending) {
-      if (YES.test(said.trim())) return void submit(pending, true);
-      if (NO.test(said.trim())) {
+      if (YES.test(words)) return void submit(pending, true);
+      if (NO.test(words)) {
         setText("");
         return void speakSmart(voiceLang === "en-IN" ? "Okay. Tell me again whenever you're ready." : "Theek hai. Jab chahein dobara boliye.", voiceLang, serverVoiceOut).catch(() => {});
       }
+    }
+    // A yes with no current readback is not a new research request. Keep genuine answers to Scout's clarification.
+    if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && YES.test(words)) {
+      const line = voiceLang === "en-IN" ? "No request is waiting for a yes. Tell me what you want to research." : "अभी कोई अनुरोध आपकी हाँ का इंतज़ार नहीं कर रहा। बताइए क्या खोजना है।";
+      setQuickLine(line);
+      setNotice({ tone: "info", text: line });
+      return void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
     }
     remember(said);
     const instant = quickReply(said, voiceLang);
@@ -656,8 +666,8 @@ export function Workspace() {
     if (session !== null) {
       const previous = voiceClarification.current;
       if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
-      // A new request: Scout reads back what it heard and asks before spending a research run. The start button glows,
-      // and "haan" / a tap starts it, so a misheard word never sends Scout off on the wrong errand.
+      // A new request is read back before spending a research run. Only "haan" in this session approves it.
+      // Leaving voice keeps an ordinary editable draft, not an outstanding approval.
       confirmAsk.current = { text: said, session };
       setConfirming(true);
       const line = voiceLang === "en-IN" ? `I heard: ${said}. Shall I start the research?` : `Maine suna: ${said}. Research shuru karoon?`;
@@ -1357,12 +1367,22 @@ export function Workspace() {
             </div>
           )}
 
-          {!view && !opening && !keyboard && !voiceMode && (
+          {!view && !opening && !voiceMode && (
             <ResearchVoiceStage
+              typing={keyboard}
               status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
-              error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
+              error={keyboard ? null : voice.error /* the text box shows it */} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
               onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
-              onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
+              onKeyboard={() => {
+                if (keyboard) {
+                  endConversation();
+                  voice.cancel();
+                  setKeyboard(false);
+                  return;
+                }
+                handleKeyboard();
+                requestAnimationFrame(() => askRef.current?.focus());
+              }}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
               onDragLeave={() => setDropping(false)}
@@ -1379,14 +1399,6 @@ export function Workspace() {
               }}
             />
           )}
-          {!view && !opening && keyboard && <div className="research-keyboard-head">
-            <h1>What would you like to research?</h1>
-            <button type="button" className="text-link" onClick={() => {
-              endConversation();
-              voice.cancel();
-              setKeyboard(false);
-            }}>Back to voice</button>
-          </div>}
 
           {view && (
             <>

@@ -31,9 +31,14 @@ The bootstrap requires SQL when both Bolna move-call settings enable real calls.
 Direct route tests and standalone local route composition can use the synchronous memory implementation.
 That implementation is explicitly per-process and is not a distributed cap.
 
-The table stores SHA-256 hashes of numbers and IPs, an opaque attempt ID and an admission time.
-These hashes are pseudonymous identifiers, not anonymous data. Do not describe hashing as proof of anonymity.
-Only namespaced move-call rows older than two days are removed by this limiter.
+The table stores domain-separated HMAC-SHA256 identifiers, an opaque attempt ID and an admission time.
+The existing server-side Bolna API key keys the HMAC; the table never stores the key.
+Rotating that key resets number/IP windows but not the shared daily count. All instances must use the same key.
+These identifiers are pseudonymous, not anonymous. An admission-table leak alone cannot verify guesses without the server key.
+The next accepted admission removes namespaced move-call rows older than two days. Rejected requests perform no cleanup writes.
+This is opportunistic cleanup, not automatic expiry: idle or disabled deployments retain rows until another accepted admission or operator cleanup.
+Transactions set a two-second lock timeout and five-second statement timeout before acquiring the admission lock.
+Timeouts fail closed as 503; real Postgres load and query plans remain unverified.
 The shared table keeps its existing row-level security with no public policies.
 
 ## Alternatives

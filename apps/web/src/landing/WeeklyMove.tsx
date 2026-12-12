@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
+import { withOwnerAnswer } from "@scout/onboarding/owner-answer";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
 import { Journey, journeyAt } from "./Journey";
 import { CallMe } from "./CallMe";
-import { speakSmart, whenSpeechIdle } from "../lib/voice";
+import { speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
 
@@ -36,7 +37,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number; query?: string; rememberedAt?: number };
+  | { kind: "done"; report: StreetReport; move: Move; original?: Move; savedAt?: number; query?: string; rememberedAt?: number };
 
 
 /**
@@ -47,7 +48,8 @@ type State =
 export function WeeklyMove({ primary = false, inApp = false }: { primary?: boolean; inApp?: boolean }) {
   const Heading = primary ? "h1" : "h2";
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setDraft] = useState("");
+  const root = useRef<HTMLElement>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   // Failed lookups in a row. Scout offers the location finder after one and opens the Maps-link guide after two:
   // help appears when the owner is struggling, not before.
@@ -111,42 +113,54 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     }
   }, [progress, state.kind]);
 
-  // The owner answered Scout's question: the same street (cached on the server, no new provider calls) with their pick.
-  const [answering, setAnswering] = useState(false);
-  const answerOwner = async (said: string) => {
-    if (state.kind !== "done") return;
-    const query = state.query ?? state.report.shop.title;
-    setAnswering(true);
-    try {
-      const { report, move } = await api.weeklyMove(query, undefined, said);
-      remember({ query, at: Date.now(), report, move });
-      setState({ kind: "done", report, move, query });
-      void speakSmart(move.spoken, "hi-IN", true).catch(() => {});
-    } catch {
-      setAnswering(false);
-      return;
-    }
-    setAnswering(false);
+  const invalidate = () => {
+    run.current?.abort();
+    run.current = null;
+    announcements.current.clear();
+    setCoachOn(false);
+  };
+  const cancelLookup = () => {
+    invalidate();
+    if (voiceLang.current) stopSpeaking();
+    voiceLang.current = null;
+    setProgress(emptyProgress());
+    setState({ kind: "idle" });
+  };
+  const setText = (value: string) => {
+    if (value !== text && (run.current || state.kind !== "idle")) cancelLookup();
+    setDraft(value);
+  };
+  const returnToField = () => {
+    cancelLookup();
+    root.current?.querySelector<HTMLInputElement>(".move-input")?.focus();
+  };
+  // Apply to the displayed report only. The public shop cache must never contain the owner's words.
+  const answerOwner = (said: string) => {
+    if (state.kind !== "done") return false;
+    const original = state.original ?? state.move;
+    const move = withOwnerAnswer(original, said);
+    if (move === original) return false;
+    invalidate();
+    stopSpeaking();
+    setState({ ...state, original, move });
+    return true;
   };
 
   const ask = async (q: string, o?: { voice?: HeroLang; fresh?: boolean }) => {
     const query = q.trim();
     if (query.length < 3) return;
-    // The same shop asked again within a day: answer at once from this device, no wait and no provider spend.
-    const known = o?.fresh ? null : recall<StreetReport, Move>(query);
-    if (known) {
-      run.current?.abort();
-      setState({ kind: "done", report: known.report, move: known.move, query, rememberedAt: known.at });
-      setStruggle(0);
-      requestAnimationFrame(() => result.current?.scrollIntoView({ block: "start" }));
-      return;
-    }
-    announcements.current.clear();
+    invalidate();
     voiceLang.current = o?.voice ?? null;
-    spoke.current = { shop: false, words: false };
-    run.current?.abort();
     const ctl = new AbortController();
     run.current = ctl;
+    const known = o?.fresh ? null : recall<StreetReport, Move>(query);
+    if (known) {
+      setState({ kind: "done", report: known.report, move: known.move, query, rememberedAt: known.at });
+      setStruggle(0);
+      requestAnimationFrame(() => { if (!ctl.signal.aborted) result.current?.scrollIntoView({ block: "start" }); });
+      return;
+    }
+    spoke.current = { shop: false, words: false };
     setProgress(emptyProgress());
     setState({ kind: "loading", query });
     try {
@@ -161,6 +175,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       // Land on what Scout is about to say, with its Stop button. Focus without scrolling, then scroll deliberately:
       // focus() ignores scroll-margin, so on a phone the card ended up under the sticky header.
       requestAnimationFrame(() => {
+        if (ctl.signal.aborted) return;
         result.current?.focus({ preventScroll: true });
         result.current?.scrollIntoView({ block: "start" });
       });
@@ -200,7 +215,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   }, [done]);
 
   return (
-    <section className={`band move${primary ? " move-primary" : ""}${inApp ? " move-in-app" : ""}`} id="this-week" aria-labelledby="move-h">
+    <section ref={root} className={`band move${primary ? " move-primary" : ""}${inApp ? " move-in-app" : ""}`} id="this-week" aria-labelledby="move-h">
       <header className="move-head">
         {inApp ? (
           // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
@@ -244,6 +259,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             Try the sample:{" "}
             <button
               type="button"
+              disabled={state.kind === "loading"}
               className="move-chip"
               onClick={() => {
                 setText(SAMPLE);
@@ -282,10 +298,10 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         <Journey
           at={journeyAt({ kind: state.kind, foundShop: !!progress.shop })}
           lang={showLang()}
-          next={state.kind === "done"
+          next={state.kind === "done" && !state.original && state.move.confidence !== "thin"
             ? { label: showLang() === "hi" ? "Is par reel banwaiye" : "Make the reel for this", href: moveReelEntry() }
             : state.kind === "error"
-              ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: () => { setState({ kind: "idle" }); document.querySelector<HTMLInputElement>(".ha-row input, .move-input")?.focus(); } }
+              ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: returnToField }
               : undefined}
         />
       )}
@@ -299,13 +315,22 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       {/* The answer comes first; the street, the charts and the map below are its proof. */}
       {done && (
         <div className="move-answer-root">
-          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} answering={answering} onAnswer={(said) => void answerOwner(said)} /></div>
-          {callOn && <CallMe report={done.report} move={done.move} />}
+          <div data-ask-card="move">
+            <MoveCard report={done.report} move={done.move} reelHref={done.original ? undefined : moveReelEntry()}
+              cardRef={result} onAnswer={answerOwner} original={done.original}
+              onUndo={() => { if (done.original) setState({ ...done, move: done.original, original: undefined }); }} />
+          </div>
+          {callOn && !done.original && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>
       )}
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
+        {state.kind === "loading" && (
+          <button type="button" className="btn btn-quiet move-cancel" onClick={returnToField}>
+            {showLang() === "hi" ? "खोज रोकें" : "Cancel search"}
+          </button>
+        )}
         {state.kind === "loading" && (
           <div className="move-stage">
             <ScoutThinking progress={progress} query={state.query} />
