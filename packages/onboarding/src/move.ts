@@ -40,11 +40,24 @@ const occasionHits = (phrase: string, o: OccasionDef) => (o.keywords ?? []).filt
 const whenSpoken = (days: number) => (days === 0 ? "aaj" : days === 1 ? "kal" : `${days} din mein`);
 const whenText = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 
+const NOT_A_PRODUCT = /\b(service|services|staff|owner|owners|uncle|aunty|bhaiya|behaviou?r|ambien[ct]e|atmosphere|parking|location|place|shop|store|outlet|experience|team|management|manager|price|prices|pricing|value|clean|cleanliness|hygiene|hygienic|quality|quantity|packing|packaging|delivery|time|wait|waiting|queue|crowd|people|family|friendly|helpful|polite|rude|good|nice|best|great|awesome|amazing|excellent|tasty|delicious|super|worth|must|visit|recommend(ed)?|very|really|too|much|money|quick|fast|for|and|the|with)\b/gi;
+/** A phrase names a product when at least one of its words is not about service, staff, place, price or plain praise. */
+export function isProductPhrase(phrase: string): boolean {
+  const words = phrase.toLowerCase().match(/[\p{L}]+/gu) ?? [];
+  if (!words.length) return false;
+  const left = words.filter((w) => !w.match(NOT_A_PRODUCT) && w.length > 2);
+  // a leftover word that is likely a person's name next to a service word ("service vikas") is still not a product
+  if (words.some((w) => /^(service|staff|owner|behaviou?r|management)$/.test(w))) return false;
+  return left.length > 0;
+}
+
 export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
   const { report } = o;
   const vertical = o.vertical ?? verticalOf(report.shop.category);
   const occasions = upcomingOccasions(vertical, o.today, HORIZON_DAYS);
-  const praise = report.phrases.filter((p) => p.tone === "praise" || (p.tone === "neutral" && (p.meanRating ?? 0) >= 3.5));
+  // Only something a customer can buy is worth a reel: praise for the service, the staff or the place ("service vikas",
+  // "nice staff", "good ambience") is real, but it is not a product to promote this week.
+  const praise = report.phrases.filter((p) => (p.tone === "praise" || (p.tone === "neutral" && (p.meanRating ?? 0) >= 3.5)) && isProductPhrase(p.phrase));
   const complaints = report.phrases.filter((p) => p.tone === "complaint");
   const complaint = complaints[0];
   const occasionConflictsWithComplaint = (occ: OccasionDef) => {

@@ -1775,3 +1775,8 @@
 .memory-kind { font-size: var(--t-xs); color: var(--ink-3); }
 .memory-text { overflow-wrap: anywhere; }
 .memory-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* "Yes, start research": Scout read the request back and is waiting for a yes. The button breathes in haldi until tapped. */
+.btn-primary.is-confirm { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 70%, transparent), var(--shadow-lift); animation: confirm-breathe 1.6s var(--out) infinite; }
+@keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
+@media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }

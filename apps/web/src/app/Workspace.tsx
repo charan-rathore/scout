@@ -146,6 +146,10 @@ const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   },
 ];
 
+/** A spoken yes or no to "Research shuru karoon?", in Hindi, Hinglish or English. */
+const YES = /^(haan|haa|han|ha|ji|ji haan|haan ji|yes|yeah|yep|ok|okay|theek hai|thik hai|shuru karo|shuru kariye|kar do|karo|start|go|chalo|bilkul|हाँ|हां|जी|ठीक है|शुरू करो)[\s.!,ji]*$/i;
+const NO = /^(nahi|nahin|na|no|nope|ruko|rehne do|cancel|stop|नहीं|रुको)[\s.!,ji]*$/i;
+
 export function Workspace() {
   const workspace = currentWorkspace();
   const account = useContext(AccountControls);
@@ -615,7 +619,24 @@ export function Workspace() {
       setTimeout(() => setRemembered([]), 6000);
     }, () => undefined);
   };
+  const confirmAsk = useRef<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const onSaid = (said: string) => {
+    // Confirming a request Scout read back: "haan" starts it, "nahi" drops it, anything else becomes the new request.
+    const pending = confirmAsk.current;
+    if (pending) {
+      if (YES.test(said.trim())) {
+        confirmAsk.current = null;
+        setConfirming(false);
+        return void submit(pending, true);
+      }
+      if (NO.test(said.trim())) {
+        confirmAsk.current = null;
+        setConfirming(false);
+        setText("");
+        return void speakSmart(voiceLang === "en-IN" ? "Okay. Tell me again whenever you're ready." : "Theek hai. Jab chahein dobara boliye.", voiceLang, serverVoiceOut).catch(() => {});
+      }
+    }
     remember(said);
     const instant = quickReply(said, voiceLang);
     if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
@@ -623,7 +644,13 @@ export function Workspace() {
     setText(said);
     if (voiceSession.current !== null) {
       const previous = voiceClarification.current;
-      void submit(previous ? answerWith(previous, said) : said, true);
+      if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
+      // A new request: Scout reads back what it heard and asks before spending a research run. The start button glows,
+      // and "haan" / a tap starts it, so a misheard word never sends Scout off on the wrong errand.
+      confirmAsk.current = said;
+      setConfirming(true);
+      const line = voiceLang === "en-IN" ? `I heard: ${said}. Shall I start the research?` : `Maine suna: ${said}. Research shuru karoon?`;
+      void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
     } else if (autoSend) void submit(said, true);
   };
   const startWispr = () => {
@@ -1658,8 +1685,12 @@ export function Workspace() {
                       : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
                   </button>
                 )}
-                <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
-                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+                <button
+                  className={`btn btn-primary${confirming ? " is-confirm" : ""}`}
+                  disabled={busy || opening || !text.trim()}
+                  onClick={() => { confirmAsk.current = null; setConfirming(false); }}
+                >
+                  {busy ? "Working" : confirming ? "Yes, start research" : view && !viewing ? "Update" : "Investigate"}
                 </button>
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}

@@ -28,8 +28,16 @@ export function StreetCharts({ report }: { report: StreetReport }) {
 }
 
 /** Scout reads the answer out loud. The owner presses Space (or the button); a pulse nudges them to, once. */
+/** The first two sentences: what the owner needs at a glance. The rest waits until they ask. */
+export function summaryOf(text: string): { short: string; rest: boolean } {
+  const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?।])\s+/);
+  return { short: parts.slice(0, 2).join(" "), rest: parts.length > 2 };
+}
+
 export function ScoutSays({ text }: { text: string }) {
   const [speaking, setSpeaking] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { short, rest } = summaryOf(text);
   const said = useRef(false);
   const toggle = () => {
     if (speaking) {
@@ -55,7 +63,14 @@ export function ScoutSays({ text }: { text: string }) {
   return (
     <div className={`sc-says${speaking ? " is-speaking" : said.current ? "" : " is-nudge"}`}>
       <Bird size={52} tile={false} pose={speaking ? "stand" : "sit"} />
-      <p className="sc-says-text" lang="hi">{text}</p>
+      <p className="sc-says-text" lang="hi">
+        {open ? text : short}
+        {rest && (
+          <button type="button" className="sc-says-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? "Kam dikhaiye" : "Aur bataiye"}
+          </button>
+        )}
+      </p>
       <button type="button" className="btn btn-primary sc-says-btn" onClick={toggle} aria-pressed={speaking}>
         {speaking ? "Stop" : "Hear Scout"} <kbd>Space</kbd>
       </button>
@@ -204,14 +219,15 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
       <figcaption><b>{t.title}</b><span>{t.sub(report.reviewsRead)}</span></figcaption>
       {empty ? <p className="sc-empty">{t.none}</p> : (
         <div className="sc-cust-cols">
-          <section className="is-love">
+          {/* an empty column is noise: show only what customers actually said */}
+          {v.love.length > 0 && <section className="is-love">
             <h4>{t.love}</h4><p className="sc-cust-do">{t.loveDo}</p>
             <ul>{v.love.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
-          </section>
-          <section className="is-fix">
+          </section>}
+          {v.fix.length > 0 && <section className="is-fix">
             <h4>{t.fix}</h4><p className="sc-cust-do">{t.fixDo}</p>
-            <ul>{v.fix.length ? v.fix.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>) : <li className="sc-cust-ok">—</li>}</ul>
-          </section>
+            <ul>{v.fix.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
+          </section>}
           <section className="is-stock">
             <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
             {v.catalogue.length ? <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul> : <p className="sc-cust-do">{t.noItems}</p>}

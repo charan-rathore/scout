@@ -23,7 +23,8 @@
     "check:health": "node scripts/check-code-health.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:migrate": "pnpm --filter @scout/api migrate",
-    "voyager:smoke": "tsx --tsconfig tsconfig.json scripts/voyager-smoke.ts"
+    "voyager:smoke": "tsx --tsconfig tsconfig.json scripts/voyager-smoke.ts",
+    "live-check": "node scripts/live-check.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
