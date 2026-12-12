@@ -80,10 +80,6 @@
   .ws-body.has-rail {
     grid-template-columns: 1fr;
   }
-  .rail {
-    border-right: 0 !important;
-    border-bottom: 1px solid var(--rule);
-  }
 }
 
 /* rail */
@@ -939,17 +935,6 @@
   }
 }
 
-/* On a phone the mic comes first; history and past investigations follow the work. */
-@media (max-width: 980px) {
-  .desk {
-    order: -1;
-  }
-  .rail {
-    border-bottom: 0 !important;
-    border-top: 1px solid var(--rule);
-  }
-}
-
 .variants {
   color: var(--ochre);
   font-weight: 600;
@@ -1663,9 +1648,6 @@
   /* phones have no Wispr Flow key; the pill only describes that desktop shortcut */
   .ask.is-dock .ask-live { display: none; }
 }
-@media (max-width: 980px) {
-  .desk.is-fresh { min-height: auto; }
-}
 @media (min-width: 981px) {
   .ws { height: 100dvh; overflow: hidden; }
   .rail { min-height: 0; overflow: auto; }
@@ -1680,10 +1662,8 @@
     z-index: 15;
     padding: 8px 12px max(12px, env(safe-area-inset-bottom));
   }
-  .desk.has-thread .desk-scroll,
-  .ws-body:has(.desk.has-thread) .rail { padding-bottom: 220px; }
+  .desk.has-thread .desk-scroll { padding-bottom: 220px; }
   .ws-top.workspace-header { position: relative; }
-  .desk.is-fresh { padding-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-orb .bird, .voice-halo { transition: none; }
@@ -1702,14 +1682,6 @@
   cursor: pointer;
 }
 
-/* The shop lookup inside the workspace: the home page's field, quieter, under Scout. */
-.move-in-app { margin: 28px auto 0; padding: 0; max-width: 880px; text-align: left; }
-.move-in-app .move-form { grid-template-columns: minmax(0, 1fr) auto; }
-.move-in-app .move-input { height: 60px; font-size: var(--t-lg); padding-inline: 18px; }
-.move-in-app .move-form .btn { height: 60px; padding-inline: 26px; font-size: var(--t-md); }
-.move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
-.move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
-.move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }
 /* After sign-in the screen is Scout alone: the bird in the middle of the page, one line of status under it, and
    nothing competing with it. Space, a click on the bird, or two quick Spaces start it. */
 .voice-stage.bird-only {
@@ -1738,6 +1710,52 @@
   .voice-stage.bird-only .voice-orb { transform: scale(1.35); margin: 40px 0 36px; }
 }
 .ws { padding-bottom: var(--workspace-dock-height); }
+
+/* The sidebar: a button by the logo hides and shows it. On a phone it is a menu that slides over the page, under the
+   header so the same button closes it. */
+.rail-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px -8px; padding: 0;
+  border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); cursor: pointer; }
+.rail-toggle:hover { background: var(--paper-2); }
+.rail-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.rail[hidden] { display: none; }
+@media (max-width: 980px) {
+  .ws .rail { position: fixed; inset: 0 auto var(--workspace-dock-height) 0; z-index: 18; width: min(300px, 84vw); overflow: auto;
+    padding-top: calc(var(--ws-top-h) + 14px); background: var(--paper); box-shadow: var(--shadow-lift);
+    animation: rail-in var(--base) var(--drawer) both; }
+  .rail-scrim { position: fixed; inset: 0 0 var(--workspace-dock-height) 0; z-index: 17; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+}
+@keyframes rail-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ws .rail { animation: none; } }
+
+/* The research screen before there is a thread, and while a voice session runs, is one screen that never scrolls: the
+   map stays inside its pane and Scout takes the height that is left. Only extra content (a message, this week's move)
+   makes the middle scroll. */
+.ws:has(.desk.is-fresh), .ws.is-voice-session { height: 100dvh; overflow: hidden; }
+/* stacked layouts: the closed details panel must not take a row of its own from the screen */
+@media (max-width: 980px) { .ws:has(.desk.is-fresh) .inspector:not(.is-open) { display: none; } }
+.ws .desk.is-fresh, .ws.is-voice-session .desk { position: relative; isolation: isolate; min-height: 0; padding: 0; }
+.ws .desk.is-fresh { container-type: size; overflow: hidden; }
+.ws .desk.is-fresh .desk-scroll { flex: 1 1 0; min-height: 0; overflow: hidden auto; align-content: safe center; padding: 0 16px; }
+.ws .desk.is-fresh .voice-stage, .ws.is-voice-session .voice-stage { position: static; isolation: auto; }
+.ws .desk.is-fresh .gali, .ws.is-voice-session .desk .gali { inset: 0; z-index: -1; }
+.ws .desk.is-fresh .voice-stage { --scout: clamp(120px, 100cqh - 370px, 300px); gap: clamp(8px, 1.6cqh, 14px); padding-block: clamp(4px, 2cqh, 32px); }
+.ws .desk.is-fresh .voice-stage-intro { margin-bottom: 0; padding-block: clamp(4px, 1.4cqh, 12px); }
+.ws .desk.is-fresh .voice-stage-intro h1 { font-size: clamp(2rem, min(1.6rem + 2.7vw, 8cqh), 3.8rem); }
+.ws .desk.is-fresh .voice-stage .voice-orb { width: var(--scout); height: var(--scout); margin-block: 0; }
+.ws .desk.is-fresh .voice-stage .voice-orb .bird { width: calc(var(--scout) * 0.92); height: calc(var(--scout) * 0.92); }
+.ws .desk.is-fresh .voice-stage.is-typing { --scout: clamp(88px, 100cqh - 540px, 168px); }
+/* with a picture or ad attached to the chat, its strip takes Scout's place; the field below has its own mic */
+.ws .desk.is-fresh:has(.context) .voice-stage.is-typing .voice-orb { display: none; }
+.ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
+/* on a desktop the "Scout is listening" line sits above the field and needs its own room */
+@media (min-width: 641px) and (pointer: fine) { .ws .desk.is-fresh .ask.is-dock { padding-top: 20px; } }
+/* with the chat open: example prompts sit two to a line on a phone, and a short screen drops the subtitle */
+@media (max-width: 640px) { .ws .desk.is-fresh .voice-tries { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin-top: 0; } }
+@container (max-height: 640px) { .voice-stage.voice-stage.is-typing .voice-direction { display: none; } }
+.voice-stage-actions .voice-capture { margin: 0; min-height: 44px; }
+.voice-stage-actions .voice-chat { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.voice-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+@media (hover: none) { .voice-stage-actions .voice-capture { display: none; } }
 .ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }

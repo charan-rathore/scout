@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
         expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
         expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
         expect(page.get_by_label("What caught your attention?")).to_be_hidden()
-        page.get_by_role("button", name="Type instead").click()
+        page.get_by_role("button", name="Chat with Scout").click()
         page.get_by_role("button", name="The sample sunscreen ad").click()
         page.get_by_label("What caught your attention?").fill(
             "Find similar Indian sunscreen ads and see if customers complain about white cast."
