@@ -16,7 +16,7 @@ Implementation 087812b6b84a82e03c180592ca049c0200cb66c3 · [review](https://gith
 
 ## FN-09 · Location reliability and privacy
 
-Same-cell requests inherited the first caller’s coordinates. The street API now caches a rounded center and ranks results for each caller. HerePicker and HeroAsk reject fixes broader than the search radius, preserve typed input and name the listing source. A simulated 2100 m fix triggered two requests before and zero after. 18 tests and six browser cases passed. See finale/{before,after}390location.png. No physical GPS tested. Next verify integrated changes.
+Same-cell requests inherited the first caller’s coordinates. The street API now caches a rounded center and ranks results for each caller. HerePicker and HeroAsk reject fixes broader than the search radius, preserve typed input and name the listing source. A simulated 2100 m fix triggered two requests before and zero after. 18 tests and six browser cases passed. See finale/{before,after}390location.png. No physical GPS tested. Implementation 4a77418f60c23d14be4eff9ddfa1c66b15fc5892 · [review](https://github.com/charan-rathore/scout/pull/285). Next verify integrated changes.
 ## FN-03 · Voice fit and reliability
 
 WeeklyMove ran speech inside a state updater and scrolled below failures. A mocked 503 requested speech twice per typed lookup in React development and offered irrelevant location help. Only validation failures now count. Focus the error, clear queued speech and use the current turn language in HeroAsk. The first synthetic English turn exposed “is” misclassified as Hinglish in hero-talk. Corrected and retested.
