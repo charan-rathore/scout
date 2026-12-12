@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tourFor } from "./tour";
+import { customerView } from "./street-viz";
 
 const report = {
   shop: { title: "Ajanta Sweets", rating: { value: 4.3, count: 2869 } },
@@ -17,5 +18,26 @@ describe("Scout's walk through an answer", () => {
     expect(t[1]!.say.en).toContain("4.3 stars; the middle shop nearby is 4.1");
     expect(t[3]!.say.en).toContain("missing from zomato.com and instagram.com");
     expect(t[4]!.say.hi).toContain("gift boxes for New Year");
+  });
+
+  it("does not call a neutral phrase praise, and agrees with the They love column", () => {
+    const neutral = {
+      ...report,
+      phrases: [
+        { phrase: "experience", reviews: 3, tone: "neutral" },
+        { phrase: "service", reviews: 4, tone: "complaint" },
+      ],
+    } as never;
+    const t = tourFor(neutral);
+    expect(t[0]!.say.en).not.toContain("praise");
+    expect(t[0]!.say.en).toContain('"service" is the complaint to fix first');
+    // the column the coach is talking about shows no praise for the same report
+    expect(customerView(neutral).love).toEqual([]);
+  });
+
+  it("still names a real praise phrase, the same one the column shows", () => {
+    const t = tourFor(report);
+    expect(customerView(report).love[0]!.phrase).toBe("kaju katli");
+    expect(t[0]!.say.en).toContain('Customers praise "kaju katli" in 3 reviews');
   });
 });
