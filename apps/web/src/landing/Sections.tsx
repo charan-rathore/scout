@@ -55,8 +55,8 @@ type Person = {
 const PEOPLE: Person[] = [
   {
     label: "Studio",
-    who: "A block-print studio, Jaipur",
-    role: "Seller on Instagram and Amazon.in",
+    who: "Block-print studio",
+    role: "Jaipur",
     said: "अगर लोग पूछें कि प्रिंट हाथ से बना है, तो क्या दिखाऊँ?",
     lang: "hi",
     langLabel: "हिन्दी",
@@ -66,8 +66,8 @@ const PEOPLE: Person[] = [
   },
   {
     label: "Café",
-    who: "A café, Bengaluru",
-    role: "Owner who runs the shop’s reels",
+    who: "Filter coffee café",
+    role: "Bengaluru",
     said: "Breakfast khatam hai. Ab filter coffee kaise dikhaun?",
     lang: "hi-Latn",
     langLabel: "Hinglish",
@@ -77,8 +77,8 @@ const PEOPLE: Person[] = [
   },
   {
     label: "Skincare",
-    who: "A skincare brand, Mumbai",
-    role: "Performance marketer",
+    who: "Skincare brand",
+    role: "Mumbai",
     said: "Find Indian sunscreen ads under ₹500 and check if people complain about white cast.",
     lang: "en",
     langLabel: "English",
@@ -113,12 +113,13 @@ function CaseArt({ art }: { art: Person["art"] }) {
 
 export function WhoFor() {
   const [selected, select] = useState(0);
+  const [rewound, setRewound] = useState(false);
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
         <h2 id="who-h">Built for the people who make <span>India’s ads</span> <em className="who-hl">on a phone.</em></h2>
         <p className="sec-lede">
-          What would you film today? See how a shopkeeper’s question becomes a shot you can take yourself. These are fictional examples.
+          Three fictional shops. One question each. See what to check before you pick up the camera.
         </p>
       </header>
       <div className="who-select" role="group" aria-label="Choose a shop example">
@@ -130,10 +131,10 @@ export function WhoFor() {
         {PEOPLE.map((p, i) => (
           <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
             <header>
-              <span className="who-av" aria-hidden><CaseArt art={p.art} /></span>
+              <span className="who-av" aria-hidden="true"><CaseArt art={p.art} /></span>
               <div>
-                <h3>{p.who}</h3>
                 <p>{p.role}</p>
+                <h3>{p.who}</h3>
               </div>
             </header>
             <figure className="who-said">
@@ -143,7 +144,7 @@ export function WhoFor() {
               </blockquote>
             </figure>
             <div className="who-receipt">
-              <p className="who-gets">A possible plan</p>
+              <p className="who-gets">What to try</p>
               <ul>
                 {p.gets.map(([big, line]) => (
                   <li key={line}><b>{big}</b><span>{line}</span></li>
@@ -153,9 +154,23 @@ export function WhoFor() {
           </article>
         ))}
       </div>
-      <div className="who-shift">
-        <p><b>Sold out of breakfast?</b> Say “Promote filter coffee.”</p>
-        <p>Select <strong>Change product</strong> on your recommendation. Keep the reviews and nearby shops. Get a new WhatsApp draft.</p>
+      <div className="who-shift" aria-label="Sunscreen research example" role="group">
+        <div className="shift-numbers">
+          <div><small>Before</small><b>9 tabs</b><a href="#why">See the example ↗</a></div>
+          <div><small>With Scout</small><b>1 sentence</b><p>“Find Indian sunscreen ads and check for complaints about white cast.”</p></div>
+          <div><small>When plans change</small><b>2 of 3</b><p>Ad and price checks ran. Scout kept the customer research.</p></div>
+        </div>
+        <div className="shift-rewind">
+          <div aria-live="polite">
+            <small>Rewind · recorded example</small>
+            <p>{rewound ? "“Go back to the original.”" : "“Only show products under ₹500.”"}</p>
+            <span>{rewound ? "Original scope restored. No new searches needed in this replay." : "The price changed. The customer question stayed the same."}</span>
+          </div>
+          <button type="button" aria-pressed={rewound} onClick={() => setRewound(!rewound)}>
+            {rewound ? "Apply ₹500 limit" : "↶  Rewind example"}
+          </button>
+        </div>
+        <a className="shift-source" href="https://github.com/charan-rathore/scout/blob/2dd8060/apps/api/test/api.test.ts">See the replay test on GitHub ↗</a>
       </div>
     </section>
   );
