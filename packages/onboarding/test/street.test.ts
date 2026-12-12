@@ -31,6 +31,16 @@ describe("areaOf / streetSearch", () => {
 });
 
 describe("customerPhrases", () => {
+  it("never offers a filler word as something to promote or to fix", () => {
+    const phrases = customerPhrases([
+      { text: "Always go there. About an hour wait.", rating: 2 },
+      { text: "I always order jalebi. Think about it.", rating: 5 },
+      { text: "Jalebi is good", rating: 5 },
+      { text: "Sorry about the queue", rating: 2 },
+    ]);
+    expect(phrases.map((p) => p.phrase)).toEqual(["jalebi"]);
+  });
+
   it("counts a phrase once per review, pairs the words that carry meaning, and marks low-rated ones as complaints", () => {
     const phrases = customerPhrases(fx.reviews);
     const by = Object.fromEntries(phrases.map((p) => [p.phrase, p]));
