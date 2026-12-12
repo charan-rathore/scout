@@ -199,6 +199,11 @@ Ownership is a proposal until Charan confirms it (§15).
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
+### User memory (owner request 2026-12-12)
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| MEM-01 | P1 | Remember what the owner says, does and gets made, as linked markdown the AI reads | Claude (Harsh) | VMEM | doing | Asks, voice lines, onboarding call transcript and ad work land in one log; pages link to each other; compiled on read (no cron); the owner can read, download and forget; the ad writer gets a digest. Contracts, route and compiler tests |
+
 ### Demo reliability review
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -611,6 +616,10 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-11 · health: `/v1/health` now reports the live research budget (`budget.dailyCapMicroUsd`, `budget.remainingMicroUsd`, null when unknown) and whether web enrichment is configured (`webEnrichment`), and `SpendGuard.remaining()` reads the same daily counter the cap uses. Verified: `pnpm exec tsc -p tsconfig.json --noEmit` clean; `vitest run apps/api/test/health-budget.test.ts` 3 pass (cap, settle, no-cap-is-null, floor at zero). Not verified: provider reachability and a per-run hard cap are not implemented, so the endpoint still cannot prove a lookup will stay inside a per-run cost.
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
+
+### 2026-12-12 · Claude (Sonnet 5.5) · Contracts for the user memory (MEM-01)
+- **Changed (contracts only, additive):** `MemoryEvent`, `MemoryEventInput`, `MemoryDidInput`, `MemoryPage`, `MemoryBook`; `ShopMemory.store` also allows `"postgres"`. `CONTRACTS_VERSION` 0.21.0 → 0.22.0. No route or behaviour change here; the code follows in its own PR.
+- **Verified:** contract tests and root typecheck pass.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout's kid voice (VOICE-07)
 - Scout's spoken replies used Bulbul v3's default speaker, a man (about 114 Hz). They now use `bulbul:v4-flash` `chhavi_hi_kids` (about 327 Hz). `/v1/ai/speak` takes `voice: scout | narrator` (default scout); reel voice-overs pass `narrator` and keep v3. The device fallback prefers a woman's voice and raises its pitch.

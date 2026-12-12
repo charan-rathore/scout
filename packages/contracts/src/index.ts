@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.21.0";
+export const CONTRACTS_VERSION = "0.22.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -516,8 +516,46 @@ export const ShopFact = z.object({
 export type ShopFact = z.infer<typeof ShopFact>;
 export const ShopFactInput = ShopFact.pick({ kind: true, text: true, source: true, said: true }).partial({ source: true, said: true });
 export type ShopFactInput = z.infer<typeof ShopFactInput>;
-export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "memory"]) });
+export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "postgres", "memory"]) });
 export type ShopMemory = z.infer<typeof ShopMemory>;
+
+/**
+ * User memory (MEM-01): a log of what the owner said, asked and did, and what Scout made for them, private to the workspace.
+ * The linked markdown pages are compiled from this log each time they are read, so nothing has to run on a schedule.
+ */
+export const MemoryEventKind = z.enum(["said", "asked", "call", "made", "did"]);
+export type MemoryEventKind = z.infer<typeof MemoryEventKind>;
+export const MemoryEvent = z.object({
+  id: z.string().min(1).max(64),
+  at: z.string(),
+  kind: MemoryEventKind,
+  title: z.string().trim().min(1).max(200),
+  /** The owner's own words: spoken, typed, or their lines on a call. */
+  words: z.string().max(8000).optional(),
+  /** What Scout made or said back (a script, both sides of a call). Never a fact about the shop. */
+  detail: z.array(z.string().max(600)).max(80).optional(),
+  /** Events about one thing share a page. `from` is the research an ad came out of. */
+  thread: z.object({ type: z.enum(["research", "ad", "call"]), id: z.string().min(1).max(80), title: z.string().max(200).optional(), from: z.string().max(80).optional() }).optional(),
+  channel: SpokenChannel.optional(),
+  /** True when it came from a recorded sample, not from this owner or a live provider. */
+  replay: z.boolean().optional(),
+});
+export type MemoryEvent = z.infer<typeof MemoryEvent>;
+export const MemoryEventInput = MemoryEvent.omit({ id: true, at: true });
+export type MemoryEventInput = z.infer<typeof MemoryEventInput>;
+
+/** An action only the browser knows about (a share or a download). Everything else is recorded by the server. */
+export const MemoryDidInput = z.object({
+  action: z.enum(["shared", "copied_link", "downloaded"]),
+  what: z.string().trim().min(1).max(160),
+});
+export type MemoryDidInput = z.infer<typeof MemoryDidInput>;
+
+/** One markdown page. Pages link to each other with `[[slug|label]]`, which Obsidian also reads. */
+export const MemoryPage = z.object({ slug: z.string().regex(/^[a-z0-9-]{1,80}$/), title: z.string().min(1).max(200), markdown: z.string() });
+export type MemoryPage = z.infer<typeof MemoryPage>;
+export const MemoryBook = z.object({ pages: z.array(MemoryPage).min(1), events: z.number().int().min(0) });
+export type MemoryBook = z.infer<typeof MemoryBook>;
 
 export const ShopsHere = z.object({
   lat: z.number(),
