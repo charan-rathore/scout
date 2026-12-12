@@ -68,7 +68,7 @@ describe("direct Sarvam providers", () => {
     const s = await sarvamProviders(sdk).speak!("नमस्ते", "hi-IN");
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
     expect(s.mime).toBe("audio/mpeg");
-    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v4-flash", speaker: "chhavi_hi_kids", language_code: "hi-IN" });
+    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v4-flash", speaker: "ritu_hi_kids", language_code: "hi-IN" });
   });
   it("keeps the adult voice for a reel's narrator", async () => {
     const { sdk, calls } = fakeSarvam();
