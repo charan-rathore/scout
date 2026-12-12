@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.22.0";
+export const CONTRACTS_VERSION = "0.23.0";
 
 /* ------------------------------------------------------------------ ids */
 
