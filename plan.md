@@ -635,6 +635,11 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
 
+### 2026-12-12 · Claude (Sonnet 5.5) · "Make this reel" stays on Talk to Scout (MOVE-02)
+- **Changed:** arriving from "Make this reel" (`move=1`) opened the typed research page with the question filled in while Scout worked. The owner now stays on "Talk to Scout" with "Researching…". A question link without `move=1` still opens the typed box.
+- **Fixed:** the map backdrop painted over messages on that screen, so errors were unreadable.
+- **Verified:** replay build at 1440 and 390 px with and without a saved business; `e2e-vercel.py`, `e2e-typed-lookup.py`, web tests 275/275, typecheck, lint. `e2e-voice.py` fails "Type instead withdraws the readback" on this Mac with and without the change; `main`'s CI passes it. Not verified: a successful live move from this entry.
+
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout tells the story by itself (VOICE-08)
 - `report.spoken` was three stat sentences joined up. It is now a short story (a flight over Google Maps, what customers said, one next step) built from the same findings, with no model call.
 - The answer card speaks by itself after about 1.2 s. The first sentence and the rest are fetched as soon as the card appears, so first sound no longer waits for the whole clip. After a lookup the page lands on this card (it used to land on the move card, which left Stop off screen); in replay the card says so.

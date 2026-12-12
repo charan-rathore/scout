@@ -414,6 +414,8 @@
   border-radius: var(--r-card);
   font-size: var(--t-sm);
 }
+/* the mic screen's map is positioned, so an unpositioned message would be painted over */
+.desk.is-fresh .banner { position: relative; z-index: 1; }
 .banner-ask {
   background: var(--plum-soft);
   color: var(--plum);

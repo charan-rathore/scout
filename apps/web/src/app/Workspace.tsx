@@ -164,7 +164,9 @@ export function Workspace() {
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
   const [text, setText] = useState(params.get("q") ?? "");
-  const [keyboard, setKeyboard] = useState(() => params.has("q"));
+  // A question in the address is one to read and send, so it opens the typed box. "Make this reel" (`move=1`) is asked
+  // for the owner, so they stay with Scout while it works.
+  const [keyboard, setKeyboard] = useState(() => params.has("q") && !readMoveIntent());
   const [voiceMode, setVoiceMode] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
   const voiceSession = useRef<number | null>(null);
