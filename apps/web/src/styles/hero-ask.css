@@ -157,3 +157,21 @@
 }
 /* The workspace's search button: a plain "Look up", the same height as the bar (the big Scout below is for talking). */
 .ha-go { align-self: center; justify-content: center; height: 60px; padding-inline: 26px; font-size: var(--t-md); white-space: nowrap; }
+
+.ha-examples, .ha-options { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ha-options { flex-basis: 100%; flex-wrap: wrap; }
+.ha-options button, .ha-next {
+  border: 1px solid var(--rule);
+  background: var(--white);
+  color: var(--ink);
+  min-height: 44px;
+  border-radius: var(--r-chip);
+  padding: 8px 14px;
+  font: 600 var(--t-sm)/1.35 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ha-next { flex: 0 0 44px; font-size: var(--t-lg); padding: 0; text-align: center; }
+.ha-next:hover, .ha-options button:hover { background: var(--map-paper); border-color: var(--ink); }
+.ha-under .ha-here { min-height: 44px; }
+.ha-examples .shop-example { overflow-wrap: anywhere; }

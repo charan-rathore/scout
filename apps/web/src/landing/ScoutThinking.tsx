@@ -24,10 +24,10 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
   return (
     <section className="think" aria-label="Scout's progress" aria-busy="true">
       <header className="think-head">
-        <Bird size={44} tile={false} look="scan" />
+        <Bird size={70} tile={false} look="scan" />
         <div>
           <p className="think-title">{running?.title ?? (started ? "Checking your results" : "Finding your shop")}<span className="think-ellipsis" aria-hidden="true" /></p>
-          <p className="think-sub"><span lang="hi">{running?.hindi ?? (started ? "नतीजों की जाँच" : "दुकान की खोज")}</span> · <span className="think-q">{query}</span></p>
+          <p className="think-sub"><span lang="hi">{running?.hindi ?? (started ? "नतीजों की जाँच" : "दुकान की खोज")}</span> · <span className="think-q">{progress.shop?.title ?? (/^https?:/i.test(query) ? "Maps link" : query)}</span></p>
         </div>
         <span className="think-clock" aria-label={`${Math.floor(secs)} seconds`}>{Math.floor(secs)}s</span>
       </header>
