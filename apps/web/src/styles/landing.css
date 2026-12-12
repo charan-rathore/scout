@@ -80,23 +80,10 @@
   align-items: center;
   gap: 24px;
   padding: 8px 8px 8px 16px;
-  border-radius: var(--r-card);
-  transition: background-color 300ms var(--out), box-shadow 300ms var(--out), color 300ms var(--out);
-}
-.nav.is-scrolled {
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
-  backdrop-filter: saturate(1.6) blur(16px);
-  -webkit-backdrop-filter: saturate(1.6) blur(16px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 18px 40px -28px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.nav.is-dark {
-  background: rgba(120, 8, 50, 0.55);
-  color: var(--cream);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 12%, transparent);
-}
-.nav.is-dark .btn-primary {
-  background: var(--cream);
-  color: var(--ink);
+  border-radius: var(--r-chip);
+  /* One state at every scroll position: solid, in the page's own ground colour. */
+  background: var(--map-paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ochre) 22%, transparent), var(--shadow-card);
 }
 .brand {
   display: inline-flex;
@@ -127,9 +114,6 @@
   opacity: 1;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.nav.is-dark .nav-links a:hover {
-  background: color-mix(in srgb, var(--cream) 10%, transparent);
-}
 .nav-end {
   display: flex;
   align-items: center;
@@ -154,11 +138,6 @@
 .sound-toggle[aria-pressed="true"] {
   color: var(--rani);
   opacity: 1;
-}
-/* rani on the dark rani bar disappears; cream matches the rest of the bar */
-.nav.is-dark .sound-toggle,
-.nav.is-dark .sound-toggle[aria-pressed="true"] {
-  color: var(--cream);
 }
 @media (max-width: 1080px) {
   .nav-links {
@@ -3570,9 +3549,6 @@
   border-radius: var(--r-card);
   background: rgba(28, 28, 30, 0.05);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 8%, transparent);
-}
-.nav.is-dark .nav-links {
-  background: color-mix(in srgb, var(--cream) 10%, transparent);
 }
 .nav-links a {
   padding: 7px 13px;
