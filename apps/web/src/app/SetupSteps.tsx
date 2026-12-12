@@ -100,6 +100,7 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
 
       {error && <p className="creative-error" role="alert">{error}</p>}
 
+      <div className="su-body">
       <div className="su-card" key={step}>
         {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} />}
 
@@ -137,6 +138,9 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
         )}
       </div>
 
+      <SetupKnows profile={profile} interviewed={interviewed} />
+      </div>
+
       <footer className="su-foot">
         {at > 0
           ? <button type="button" className="text-link" onClick={() => go(STEPS[at - 1]!.id)}>← {STEPS[at - 1]!.label}</button>
@@ -152,5 +156,45 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
         )}
       </footer>
     </div>
+  );
+}
+
+/**
+ * What Scout knows so far, beside the step: it fills in from the listing, the photos and the call, so the owner sees
+ * Scout building the profile and only has to check it, not type it.
+ */
+function SetupKnows({ profile, interviewed }: { profile: BusinessProfile; interviewed: boolean }) {
+  const rows: Array<[string, string | undefined]> = [
+    ["Sells", profile.offerings.slice(0, 4).join(", ") || undefined],
+    ["Customers", profile.audience],
+    ["Rating", profile.rating ? `${profile.rating.value.toFixed(1)}★ from ${profile.rating.count.toLocaleString("en-IN")} reviews` : undefined],
+    ["Where", profile.location?.address ?? profile.location?.city],
+    ["Languages", profile.languages.join(", ") || undefined],
+    ["Rivals", profile.competitors.slice(0, 3).join(", ") || undefined],
+  ];
+  const known = rows.filter(([, v]) => v).length;
+  const voice = profile.customerVoice[0];
+  return (
+    <aside className="su-knows" aria-label="What Scout knows so far">
+      <div className="su-knows-head">
+        <span className="su-knows-mark" aria-hidden="true">{profile.name.trim().charAt(0).toUpperCase()}</span>
+        <div>
+          <b>{profile.name}</b>
+          <small>{[profile.category, profile.location?.city].filter(Boolean).join(" · ") || "Category and city still to find"}</small>
+        </div>
+      </div>
+      <div className="su-knows-meter" role="img" aria-label={`${known} of ${rows.length} details known`}>
+        <span style={{ width: `${Math.round((known / rows.length) * 100)}%` }} />
+      </div>
+      <p className="su-knows-note">{known} of {rows.length} details found{interviewed ? ", including your call" : ". The call fills in the rest"}.</p>
+      <dl className="su-knows-list">
+        {rows.map(([k, v]) => (
+          <div key={k} className={v ? undefined : "is-missing"}><dt>{k}</dt><dd>{v ?? "Scout will ask"}</dd></div>
+        ))}
+      </dl>
+      {voice?.quotes[0] && (
+        <blockquote className="su-knows-quote">“{voice.quotes[0].text}”<cite>{voice.theme}</cite></blockquote>
+      )}
+    </aside>
   );
 }

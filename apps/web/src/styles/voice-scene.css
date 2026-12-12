@@ -353,7 +353,7 @@
 @media (prefers-reduced-motion: reduce) { .voice-spacebar, .voice-tap svg circle { animation: none; } }
 
 /* the app header reaches the corners: logo at the left edge, account at the right */
-.creative-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+.ws-top.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
 
 /* fit the bigger Scout and the two ways in: the stage uses the desktop's width, the orb is its real size */
 .voice-stage.voice-stage { width: min(100%, 1080px); }
@@ -365,7 +365,8 @@
   .voice-stage .voice-orb { width: 230px; height: 230px; }
   .voice-stage .voice-ways { display: none; }
 }
-.creative-header.creative-header, .ws-top.workspace-header.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+/* Full-bleed voice screen only: the other pages keep the header in line with their 1120 px content (workflow.css). */
+.ws-top.workspace-header.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
 
 /* the map stays a backdrop: quieter blocks and contours, narrower roads, labels never in the headline */
 .gali .gali-blocks { opacity: 0.55; }

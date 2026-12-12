@@ -5,8 +5,34 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  width: min(100%, 820px);
+  /* as wide as the header above it, so the logo, the title and "Sign out" line up */
+  width: 100%;
   margin: 0 auto;
+}
+/* The step on the left; what Scout knows so far on the right, filling in as the owner goes. */
+.su-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 24px; align-items: start; }
+.su-knows {
+  position: sticky; top: 88px; display: grid; gap: 14px; padding: 22px; border-radius: var(--r-surface);
+  background: var(--white); box-shadow: 0 1px 0 var(--rule), 0 18px 40px -26px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.su-knows-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.su-knows-head b { display: block; font-size: var(--t-lg); line-height: 1.2; }
+.su-knows-head small { color: var(--ink-2); font-size: var(--t-sm); }
+.su-knows-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-card); background: var(--haldi); color: var(--ink); font: 700 var(--t-lg) var(--sans); }
+.su-knows-meter { height: 6px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.su-knows-meter span { display: block; height: 100%; border-radius: inherit; background: var(--rani); transition: transform 400ms var(--out); }
+.su-knows-note { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.su-knows-list { display: grid; gap: 0; margin: 0; }
+.su-knows-list div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.su-knows-list dt { color: var(--ink-2); font-size: var(--t-sm); }
+.su-knows-list dd { margin: 0; font-size: var(--t-sm); line-height: 1.4; }
+.su-knows-list .is-missing dd { color: var(--ink-3); font-style: italic; }
+.su-knows-quote { margin: 0; padding: 12px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--haldi) 14%, var(--white)); font-size: var(--t-sm); line-height: 1.45; }
+.su-knows-quote cite { display: block; margin-top: 6px; color: var(--ink-2); font-style: normal; font-size: var(--t-xs, 12px); }
+@media (max-width: 1000px) {
+  .su-body { grid-template-columns: minmax(0, 1fr); }
+  .su-knows { position: static; order: -1; }
+  .su-knows-list, .su-knows-quote { display: none; }
 }
 .bp-page .su-head h1 {
   margin: 0 0 4px;
