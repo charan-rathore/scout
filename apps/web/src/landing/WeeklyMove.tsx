@@ -5,6 +5,7 @@ import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
 import { Journey, journeyAt } from "./Journey";
+import { CallMe } from "./CallMe";
 import { speakSmart, whenSpeechIdle } from "../lib/voice";
 import { createSpeechQueue } from "../lib/speech-queue";
 import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
@@ -47,6 +48,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const id = useId();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Failed lookups in a row. Scout offers the location finder after one and opens the Maps-link guide after two:
+  // help appears when the owner is struggling, not before.
+  const [struggle, setStruggle] = useState(0);
   // Nudge only after a quiet moment, so the page doesn't talk over someone already reading or typing.
   const [idleNudge, setIdleNudge] = useState(false);
   useEffect(() => {
@@ -56,6 +60,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     return () => clearTimeout(t);
   }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
+  const [callOn, setCallOn] = useState(false);
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
@@ -64,7 +69,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
   useEffect(() => {
     const ctl = new AbortController();
-    api.health(ctl.signal).then((h) => setReplay(h.mode === "replay")).catch(() => undefined);
+    api.health(ctl.signal).then((h) => { setReplay(h.mode === "replay"); setCallOn(h.moveCall === "on"); }).catch(() => undefined);
     return () => ctl.abort();
   }, []);
 
@@ -109,6 +114,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       if (ctl.signal.aborted) return;
       saveLast({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move });
+      setStruggle(0);
       // Focus without scrolling, then scroll deliberately: focus() ignores scroll-margin, so on a phone the
       // shop's own name and the "Replay: invented shop" label ended up under the sticky header.
       requestAnimationFrame(() => {
@@ -123,6 +129,15 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query));
       if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
       setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
+      setStruggle((n) => {
+        // Scout says what to try, in the owner's language, instead of leaving a red line to decode.
+        const L = voiceLang.current ?? "hinglish";
+        const say = n === 0
+          ? { hinglish: "Yeh dukaan mil nahi rahi. Area bhi boliye, ya dukaan pe hain toh location se dhoondh leta hoon.", hindi: "यह दुकान मिल नहीं रही। इलाका भी बोलिए, या दुकान पे हैं तो लोकेशन से ढूँढ लेता हूँ।", english: "I can't find that one. Add the area, or if you're at the shop, I'll find it from your location." }
+          : { hinglish: "Koi baat nahi. Google Maps ka link sabse pakka hai, main dikhata hoon kaise milega.", hindi: "कोई बात नहीं। गूगल मैप्स का लिंक सबसे पक्का है, मैं दिखाता हूँ कैसे मिलेगा।", english: "No problem. A Google Maps link is the surest way, let me show you how to get it." };
+        void speakSmart(say[L], L === "english" ? "en-IN" : "hi-IN", true).catch(() => {});
+        return n + 1;
+      });
     }
   };
 
@@ -148,13 +163,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
           </Heading>
         ) : (
-          <Heading id="move-h" className="move-one-line">{HERO_LINE}</Heading>
+          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Is hafte kya bechein? <em className="accent">Scout se poochho.</em></Heading>
         )}
         {!inApp && <p className="sec-lede">Type your shop’s name, or paste its Google Maps link.</p>}
       </header>
 
       {primary && !inApp ? (
-        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} />
+        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} />
       ) : (
       <form
         className="move-form"
@@ -206,7 +221,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </p>
         )}
         {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
-        {state.kind === "error" && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
+        {state.kind === "error" && struggle >= 2 && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
       {state.kind !== "idle" && !inApp && (
@@ -252,6 +267,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       {done && (
         <div className="move-answer-root">
           <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          {callOn && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>

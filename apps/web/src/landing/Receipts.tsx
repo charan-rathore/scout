@@ -3,7 +3,7 @@ export function Receipts() {
   return (
         <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
       <header className="sec-head">
-        <h2 id="receipts-h">Your curiosity, with receipts.</h2>
+        <h2 id="receipts-h">Your curiosity, <em className="accent">with receipts.</em></h2>
         <p className="sec-lede">What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
       </header>
       <div className="receipt-row">

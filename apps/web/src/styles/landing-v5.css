@@ -324,6 +324,8 @@
   transition: background-color var(--fast) var(--out);
 }
 .foot-more > summary::-webkit-details-marker { display: none; }
+/* Desktop keeps the two columns open, which is what he asked for; the disclosure earns its place on a phone only. */
+@media (min-width: 761px) { .foot-more > summary { display: none; } }
 .foot-more > summary:hover { background: var(--paper-2); color: var(--ink); }
 .foot-more > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .foot-chev { transition: transform var(--base) var(--out); }
@@ -365,9 +367,53 @@
 .hero-map .gali { background: radial-gradient(ellipse at 50% 40%, transparent 30%, color-mix(in srgb, var(--map-paper-2) 70%, transparent) 100%); }
 
 /* Footer: two open columns (Product, Resources) beside the brand; no toggle hiding them. */
-.landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 220px)); gap: 32px 56px; justify-content: end; margin: 0; animation: none; }
+.landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 240px)); gap: 24px 56px; justify-content: start; margin-top: 20px; }
 @media (max-width: 640px) { .landing .foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 24px; } }
 
 /* Over the pink story the bar turns paper when scrolled: its words must turn ink with it, not stay cream on cream. */
 .landing .nav.is-dark.is-scrolled, .landing .nav.is-dark.is-scrolled .brand, .landing .nav.is-dark.is-scrolled .nav-links a,
 .landing .nav.is-dark.is-scrolled .nav-end .btn-quiet { color: var(--ink); }
+
+/* The street behind the hero stays a backdrop: dimmer, softer, so the question and the box lead. */
+.hero-map .gali-layer { opacity: 0.92; }
+.hero-map .veh, .hero-map .gali-mover { opacity: 0.9; }
+
+.landing h1 .accent, .landing h2 .accent, .how h2 .accent { color: var(--rani); font-weight: 400; }
+
+/* The pink panels sit on the page, not in it: a rani glow beneath and a soft lit edge on top. */
+.landing .hero-stage, .landing .closing {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 20%, transparent),
+    0 2px 0 color-mix(in srgb, var(--rani) 60%, var(--ink)),
+    0 36px 70px -34px color-mix(in srgb, var(--rani) 75%, transparent),
+    0 14px 30px -18px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+/* ---- Real cards: a tight contact shadow and a soft ambient one, a hairline edge, and a lift you can feel on hover ---- */
+:root {
+  --card-depth:
+    0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 10px 24px -12px color-mix(in srgb, var(--ochre) 45%, transparent),
+    0 24px 48px -28px color-mix(in srgb, var(--ink) 30%, transparent);
+  --card-depth-up:
+    0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+    0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 18px 36px -16px color-mix(in srgb, var(--ochre) 55%, transparent),
+    0 36px 64px -32px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.receipts .controls li, .sc-card, .move-card, .team-card, .live-map-card {
+  border-color: transparent;
+  background: var(--white);
+  box-shadow: var(--card-depth);
+  transition: transform var(--base) var(--out), box-shadow var(--base) var(--out);
+}
+.receipts .controls li:hover, .sc-card:hover, .team-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--card-depth-up);
+}
+/* the receipt is paper: a slight tilt, a curled shadow under its lower edge */
+.receipts .receipt { box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent), 0 20px 30px -22px color-mix(in srgb, var(--ink) 45%, transparent); }
+@media (prefers-reduced-motion: reduce) { .receipts .controls li:hover, .sc-card:hover, .team-card:hover { transform: none; } }
+/* The street reads as a street: no fog over the whole map, only the clearing behind the words and the box. */
+.hero-map .gali { background: transparent; }

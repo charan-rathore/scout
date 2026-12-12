@@ -239,6 +239,11 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
   let t = 0, phase = 0, push = 0, wheel = 0, ollieAt = -1, flipKind: "ollie" | "kickflip" = "ollie";
   // gesture weights ease toward their targets, so every change of pose is a motion, not a cut
   const gw = { point: 0, headphones: 0, wave: 0, present: 0 };
+  // each gesture weight rides a critically damped spring: it accelerates in and settles out, no bounce, no snap
+  const gv = { point: 0, headphones: 0, wave: 0, present: 0 };
+  // the body pose is low-pass filtered, so a landing or a mode change flows instead of jumping between poses
+  let ks: Key | null = null;
+  let armS = 0, baS = 0, fsS = 1;
   let gWant = new Set<Gesture>();
   const str = [v(0, 0), v(0, 0)], strV = [v(0, 0), v(0, 0)]; // hoodie strings on springs
   let lastNeck = v(0, 0);
@@ -454,7 +459,12 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
     update(dt, spd) {
       dt = Math.min(dt, 0.05);
       t += dt;
-      for (const g of ["point", "headphones", "wave", "present"] as const) gw[g] += ((gWant.has(g) ? 1 : 0) - gw[g]) * Math.min(1, dt * (g === "headphones" ? 2.6 : 4));
+      for (const g of ["point", "headphones", "wave", "present"] as const) {
+        const K = g === "headphones" ? 26 : 46; // stiffness: the headphones move slower, they are handled with care
+        const D = 2 * Math.sqrt(K); // critical damping
+        gv[g] += (((gWant.has(g) ? 1 : 0) - gw[g]) * K - gv[g] * D) * dt;
+        gw[g] = clamp(gw[g] + gv[g] * dt);
+      }
       const sp = Math.abs(spd);
       wheel += (sp * dt) / 4.3;
       // push weight eases toward 1 while there's speed to keep up; a push always finishes its stroke
@@ -482,7 +492,9 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
         const p = sample(PUSH, phase, true);
         const w = ease(push);
         const mix = (a: number, b: number) => lerp(a, b, w);
-        k = { hx: mix(CRUISE.hx!, p.hx!), hy: mix(CRUISE.hy!, p.hy!) + Math.sin(t * 1.9) * 0.8 * (1 - w), lean: mix(CRUISE.lean!, p.lean!) + clamp(sp / 2400, 0, 0.08) };
+        // cruising is never frozen: a slow breath in the knees and a weight shift in the lean between pushes
+        const idle = 1 - w;
+        k = { hx: mix(CRUISE.hx!, p.hx!) + Math.sin(t * 0.7) * 0.9 * idle, hy: mix(CRUISE.hy!, p.hy!) + Math.sin(t * 1.9) * 0.8 * idle, lean: mix(CRUISE.lean!, p.lean!) + clamp(sp / 2400, 0, 0.08) + Math.sin(t * 0.7 + 1.1) * 0.018 * idle };
         // back foot: on the tail when cruising, on the ground while pushing
         const onTail = v(CRUISE.bx!, DECK - ANK);
         const pushAt = v(p.bx!, p.by!);
@@ -490,10 +502,17 @@ export function createLineSkater(parent: SVGGElement, opts: { line?: string; fil
         backOnBoard = false;
         ba = mix(0, p.ba!);
         fs = mix(CRUISE.fs!, 1);
-        arm = mix(Math.sin(t * 0.9) * 0.06, p.arm!);
+        arm = mix(Math.sin(t * 0.9) * 0.1, p.arm!); // a relaxed arm sway while cruising
         front = v(14, 0);
       }
-      draw(k, { air, pitch, tuck }, front, back, backOnBoard, ba, fs, arm, armUp, dt);
+      // filter the body (not the feet, which must stay on the deck): fast enough for an ollie, smooth across a landing
+      const a = Math.min(1, dt * 16);
+      if (!ks) ks = { ...k };
+      for (const key of Object.keys(k)) ks[key] = (ks[key] ?? k[key]!) + (k[key]! - (ks[key] ?? k[key]!)) * a;
+      armS += (arm - armS) * a;
+      baS += (ba - baS) * a;
+      fsS += (fs - fsS) * a;
+      draw(ks, { air, pitch, tuck }, front, back, backOnBoard, baS, fsS, armS, armUp, dt);
       // speed lines trail behind the board when moving fast
       const sl = clamp((sp - 260) / 500);
       speed.setAttribute("opacity", f1(sl * 0.8));
