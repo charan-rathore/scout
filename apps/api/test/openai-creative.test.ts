@@ -8,7 +8,7 @@ const input: StoryboardInput = {
   language: "hi-IN",
   direction: direction({ city: "Bengaluru", category: "café" }),
   business: { name: "Sample café", offerings: ["Filter coffee"], languages: ["Hindi"], customerVoice: [] },
-  research: { subject: "Coffee ads", angles: [], evidence: [], insights: [] },
+  research: { question: "Coffee ads that work", subject: "Coffee ads", angles: [], evidence: [], insights: [] },
 };
 const completed = (value: unknown) => Response.json({
   status: "completed",
@@ -46,6 +46,14 @@ describe("OpenAI creative prompting", () => {
     expect(requests[0].input[0].content).toContain("copied WORD FOR WORD");
     expect(requests[1].input[0].content).toContain(CASTING_LINE);
     expect(requests[2].input[0].content).toContain("one continuous take");
+  });
+
+  it("shows the storyboard writer the business's photos beside the brief", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValueOnce(completed({ title: "t", shots: [] }));
+    await openAiCreative("test-key", send).storyboard.write(input, [{ mimeType: "image/jpeg", bytes: Buffer.from("shop") }]);
+    const { content } = JSON.parse(String(send.mock.calls[0]?.[1]?.body)).input[1];
+    expect(content[0]).toEqual({ type: "input_image", detail: "low", image_url: `data:image/jpeg;base64,${Buffer.from("shop").toString("base64")}` });
+    expect(JSON.parse(content[1].text)).toEqual(input);
   });
 
   it("rejects partial responses and prompts that ask to lighten skin", async () => {
