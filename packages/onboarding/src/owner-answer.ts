@@ -6,7 +6,7 @@ const negative = /\b(no|not|don't|avoid|skip|nahi|nahin|mat|sold out|out of stoc
 
 export function ownerProduct(input: string): string | null {
   const said = input.trim().normalize("NFC").replace(/’/g, "'").replace(/\s+/g, " ");
-  if (!said || said.length > 300 || /[?₹%]|\d/u.test(said)) return null;
+  if (!said || said.length > 300 || /[?₹%]|\p{N}/u.test(said)) return null;
   // Dictation can omit the stop between the veto and the replacement.
   const clauses = said.replace(/\s+(?=I have (?:more|extra) )/i, ". ");
   const parts = clauses.split(/[,.;!।]+\s*|\s+(?:but|lekin|instead of|लेकिन)\s+/iu).filter(Boolean);
@@ -28,7 +28,8 @@ export function ownerProduct(input: string): string | null {
 
 /** Only the choice changes. Review evidence stays on the original report, never as proof of the new item. */
 export function withOwnerAnswer(move: WeeklyMove, ownerSays: string): WeeklyMove {
-  const item = ownerProduct(ownerSays);
+  const offer = ownerOffer(ownerSays);
+  const item = offer?.product ?? ownerProduct(ownerSays);
   if (!item) return move;
   return WeeklyMove.parse({
     ...move,
@@ -38,6 +39,23 @@ export function withOwnerAnswer(move: WeeklyMove, ownerSays: string): WeeklyMove
     confidence: "fair",
     confidenceWhy: "You chose this product. The reviews have not verified demand for it.",
     askOwner: undefined,
-    spoken: `Aapne ${item} chuna. Iski ek photo ke saath aaj ki availability batayein.`,
+    spoken: offer ? `Aapne kaha, ${offer.said}. Post karne se pehle daam aur stock dekh lijiye.` : `Aapne ${item} chuna. Iski ek photo ke saath aaj ki availability batayein.`,
   });
+}
+
+/** One item, explicit count and rupees. Preserve the owner's wording for readback.
+ * A weekend or "today" has no safe durable expiry, so these terms stay in the turn. */
+export function ownerOffer(input: string) {
+  const said = input.trim().replace(/\s+/gu, " ");
+  if (said.length > 200) return null;
+  // Accept spoken currency after the number without changing the owner's readback.
+  const normalized = said.replace(/[०-९]/gu, d => String(d.charCodeAt(0) - 0x966))
+    .replace(/(\d[\d,]*) +(rupees?|rupaye|rupaiye|रुपये|रुपए)(?![\p{L}\p{M}])/iu, "₹$1");
+  const match = /^(?:(?:I have|we have|mere paas|मेरे पास) )?([1-9]\d{0,4}) ([\p{L}\p{M} '-]{3,72}?)(?: hai| hain| हैं)?[, ]+?(?:at |for |ka |के )?(?:₹|rs\.?|INR)\s*([1-9]\d{0,6}|[1-9]\d{0,2},\d{3})(?: (?:each|apiece|per piece|प्रति पीस))?(?:[, ]+((?:until |through |this )?(?:weekend|today|Sunday|Saturday)|(?:aaj|रविवार|आज|वीकेंड|weekend) (?:tak|तक)))?[.!।]?$/iu.exec(normalized);
+  if (!match) return null;
+  const [, count, name, amount, until] = match;
+  if (/\b(and|aur|or|ya|to|for|only|from|at|per|kg|off|about|around|roughly)\b|और|या |से |लगभग/iu.test(name!)) return null;
+  const product = ownerProduct(name!);
+  if (!product || product !== name!.trim().normalize("NFC")) return null;
+  return { product, count: count!, price: amount!.replace(",", ""), until, said };
 }

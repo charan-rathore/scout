@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-13 · Codex · VF-FACTS · Keep owner terms together in corrections and scripts. Temporary stock stays out of durable prices.
 - 2026-12-13 · Codex · VF-TRACE · Measure speech and explain streamed shop findings without accepting late steps
 - 2026-12-13 · Codex · VF-PLAY · Cancel stale audio, prefetch one clip and move the bird on playback. Typed searches stay quiet.
 - 2026-12-12 · Owner + ChatGPT · Keep the monorepo and root tool paths stable; make the reviewer README a short product/demo/architecture entry point. [Ashwin comparison](reviews/2026-12-12-ashwin-voice-review.md) records source-observed audio and interaction lessons for existing voice workstreams; no runtime measurements or stack migration.

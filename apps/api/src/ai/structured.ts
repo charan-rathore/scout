@@ -29,6 +29,7 @@ Output:
 
 Rules:
 ${renderCraftRules()}
+- When the entire idea is a stock count, product and rupee price with an optional deadline, put that exact phrase together in one onScreenText field. Translate only the surrounding copy. Use no other figures or deadlines. Never turn a past request into current stock. If citing a remembered price, keep the item, ₹ amount and per-unit wording together exactly as recorded. Respect the owner’s exclusions.
 - The research ads are INSIGHT about which hooks and angles are in use. Never copy their wording, never name their brands, never imitate their creative. A search trend card (kind search_trends) is what buyers are searching for more often right now: a strong opening, quoted with its claim, but never name a brand it mentions.
 - "direction" is fixed before you write: its "cast" and "place" are who is in every frame and where, and its "pace" is the speaking pace. Follow it in every shot; do not override it.
 - If the input has "hook", the first shot's voiceover is exactly that line, in the customers' own words: write the rest of the reel to follow it, and make its first visual show that line happening.

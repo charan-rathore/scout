@@ -1,3 +1,4 @@
+import { respectsTerms } from "./owner-terms.js";
 import { randomUUID } from "node:crypto";
 import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
@@ -515,6 +516,10 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const hookOptions = !hook && opening.beat === "hook" ? usableHooks(draft.hookOptions, opening, rivals, o.memory?.usedHooks ?? []) : [];
   const otherIdeas = usableIdeas(draft.otherIdeas, idea, rivals);
 
+  const copy = draft.shots.flatMap(s => [s.voiceover, s.onScreenText ?? ""]);
+  if (!respectsTerms(copy, o.idea ?? "", o.memory?.told ?? [], o.memory?.avoid ?? [])) {
+    throw new StoryboardError("The script changed your offer. Check the price, quantity and deadline before trying again.");
+  }
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
     projectId: o.projectId,

@@ -50,3 +50,26 @@ describe("corrections to an existing recommendation", () => {
     expect(withOwnerAnswer(prior, said)).toBe(prior);
   });
 });
+
+it.each([
+  ["40 kurtis, ₹1,200 each, weekend", "kurtis"],
+  ["mere paas 40 kurtis hain ₹1200 weekend tak", "kurtis"],
+  ["मेरे पास 40 कुर्तियां हैं ₹1200 आज तक", "कुर्तियां"],
+])("reads back the owner's terms together for %s", (said, product) => {
+  const next = withOwnerAnswer(thin, said);
+  expect(next.promote.what).toBe(product.normalize("NFC"));
+  expect(next.spoken).toContain(said);
+  expect(next.askOwner).toBeUndefined();
+  expect(next.reasons[0]!.evidence).toEqual([]);
+});
+
+it.each(["40 kurtis, ₹1200 or ₹900", "40 kurtis nahi ₹1200", "40 kurtis aur shirts ₹900", "40 kurtis ₹1200?", "40 kurtis ₹1,20", "40 kurtis ₹1200 sold out"])("keeps the prior move for %s", said => {
+  expect(withOwnerAnswer(thin, said)).toBe(thin);
+});
+
+it("recognizes spoken rupees and preserves native numerals", () => {
+  const said = "मेरे पास ४० कुर्तियां हैं १२०० रुपये आज तक";
+  const next = withOwnerAnswer(thin, said);
+  expect(next.spoken).toContain(said);
+  expect(next.promote.what).toBe("कुर्तियां");
+});

@@ -8,6 +8,7 @@
  * workspace), else Postgres when the API has a database, else an in-process map (local runs and tests). Atlas also gives
  * vector search for the next step: retrieving past facts and enrichment pages by meaning.
  */
+import { ownerOffer } from "@scout/onboarding";
 import { randomUUID } from "node:crypto";
 import type { ShopFact, ShopFactInput } from "@scout/contracts";
 import type { SqlClient } from "@scout/rewind";
@@ -150,7 +151,26 @@ export function sqlStore(db: SqlClient): MemoryStore {
 
 /* ------------------------------------------------------------ facts from what the owner says */
 
-const PRICE = /([\p{L}][\p{L}\s]{1,40}?)\s*(?:₹\s*|rs\.?\s*|रु\.?\s*)?(\d{2,6})\s*(?:rupaye|rupaiye|rupees|rupee|rs|₹|रुपये|रुपए)?\s*(?:ka|ki|ke|का|की|के|per|प्रति)?\s*(kilo|kg|किलो|piece|pc|dozen|darjan|दर्जन|plate|प्लेट|packet|pack)\b/iu;
+// Require a currency marker or explicit per-unit wording. "Bread 40 packets" is stock.
+const PRICE = /([\p{L}\p{M}][\p{L}\p{M} ]{1,40}?) +((?:₹|rs\.?|रु\.?) *)?([1-9]\d{0,6}|[1-9]\d{0,2},\d{3}) *(rupaye|rupaiye|rupees|rupee|rs|₹|रुपये|रुपए)? *(ka|ki|ke|का|की|के|per|प्रति)? *(kilo|kg|किलो|piece|pc|dozen|darjan|दर्जन|plate|प्लेट|packet|pack)(?![\p{L}\p{M}\p{N}])/giu;
+
+function prices(said: string): ShopFactInput[] {
+  if (/[?？]/u.test(said)) return [];
+  const byItem = new Map<string, string | null>();
+  const normalized = said.replace(/[०-९]/gu, d => String(d.charCodeAt(0) - 0x966));
+  for (const clause of normalized.split(/[,;।](?!\d)|\s+(?:aur|and|और)\s+/iu)) {
+    if (/[?%]|\b(?:no|not|nahi|nahin|maybe|if|kya|or|ya|from|was|about)\b|नहीं|क्या|या |शायद/iu.test(clause)) continue;
+    for (const m of clause.matchAll(PRICE)) {
+      if (!m[2] && !m[4] && !/^(per|प्रति)$/iu.test(m[5] ?? "")) continue;
+      const item = m[1]!.trim().replace(/ (?:ab|now|अब)$/iu, "");
+      const unit = m[6]!.toLowerCase();
+      const key = item.toLowerCase() + ":" + unit;
+      const value = `${item}: ₹${m[3]!.replace(",", "")} per ${unit}`;
+      byItem.set(key, byItem.has(key) && byItem.get(key) !== value ? null : value);
+    }
+  }
+  return [...byItem.values()].flatMap(text => text ? [{ kind: "price" as const, text, said }] : []).slice(0, 4);
+}
 const TIMING = /(subah|shaam|raat|सुबह|शाम|रात|morning|evening)?\s*(\d{1,2})\s*(?:baje|बजे|am|pm|o'?clock)\s*(?:se|tak|से|तक)?.{0,20}?(khul|band|खुल|बंद|open|close)/iu;
 const CLOSED_DAY = /(somvaar|mangalvaar|budhvaar|guruvaar|shukravaar|shanivaar|ravivaar|sunday|monday|tuesday|wednesday|thursday|friday|saturday|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)\s*(?:ko)?\s*(?:band|बंद|closed|chutti|छुट्टी)/iu;
 const OCCASION = /(diwali|holi|navratri|eid|rakhi|raksha bandhan|christmas|new year|shaadi|wedding|dussehra|karva chauth|दिवाली|होली|नवरात्रि|ईद|राखी|शादी)/iu;
@@ -162,9 +182,10 @@ const SELL = /(?:hum|ham|we|हम)\s+(.{3,60}?)\s+(?:bechte|banate|sell|make|�
 export function factsFromSaid(said: string): ShopFactInput[] {
   const s = said.replace(/\s+/g, " ").trim();
   if (s.length < 6) return [];
-  const out: ShopFactInput[] = [];
-  const p = s.match(PRICE);
-  if (p) out.push({ kind: "price", text: `${p[1]!.trim()}: ₹${p[2]} per ${p[3]!.toLowerCase()}`, said: s });
+  const offer = ownerOffer(s);
+  // A voice observation is not a permanent promise of stock or a per-unit price.
+  if (offer) return [{ kind: "product", text: offer.product, said: s }];
+  const out = prices(s);
   const t = s.match(TIMING);
   if (t) out.push({ kind: "timing", text: `${/band|बंद|close/i.test(t[3]!) ? "closes" : "opens"} at ${t[2]}${t[1] ? ` (${t[1]})` : ""}`, said: s });
   const d = s.match(CLOSED_DAY);

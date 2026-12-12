@@ -87,3 +87,7 @@ describe("confirmLines", () => {
     expect(confirmLines.heard("en-IN", said)).toContain(said);
   });
 });
+
+it("cannot approve the previous terms while supplying a new amount", () => {
+  expect(confirmAnswer("Yes start the research for ₹900")).toBe("new");
+});
