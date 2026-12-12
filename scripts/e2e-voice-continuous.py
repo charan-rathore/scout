@@ -36,7 +36,7 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
 def open_opts(page):
-    keyboard = page.get_by_role("button", name="Type instead")
+    keyboard = page.get_by_role("button", name="Chat with Scout")
     if keyboard.is_visible():
         keyboard.click()
     box = page.get_by_label("Keep talking")
@@ -147,7 +147,7 @@ with sync_playwright() as p:
     p2 = ctx2.new_page()
     p2.route("**/v1/ai/capabilities", lambda r: r.fulfill(json={"transcribe": "direct", "speak": "off", "understand": "off", "label": "test"}))
     p2.goto(f"{BASE}/app"); p2.wait_for_selector(".voice-orb, .mic")
-    p2.get_by_role("button", name="Type instead").click()
+    p2.get_by_role("button", name="Chat with Scout").click()
     p2.get_by_role("button", name="Start speaking").click()
     p2.wait_for_function("() => window.__gum === 1")
     check("pending: the button turns into Stop while the permission prompt is open", p2.get_by_role("button", name="Stop listening").count() == 1)

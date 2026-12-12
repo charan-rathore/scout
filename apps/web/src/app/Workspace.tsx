@@ -4,7 +4,7 @@ import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-re
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import { bindSpaceHold } from "../lib/space-shortcut";
-import { WeeklyMove as ShopLookup } from "../landing/WeeklyMove";
+import { RailToggle, useRail } from "./rail";
 
 import {
   TASK_LABEL,
@@ -203,6 +203,7 @@ export function Workspace() {
   const [expanded, setExpanded] = useState<Set<TaskKind>>(new Set());
   const [optsOpen, setOptsOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
+  const rail = useRail();
   const askRef = useRef<HTMLTextAreaElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
   // the panel scrolls by itself, so each new finding starts at its heading
@@ -776,7 +777,7 @@ export function Workspace() {
     if (session === null) return;
     voiceSession.current = null;
     voiceClarification.current = "";
-    revokeConfirm(); // "Type instead", End voice, Escape or a hidden tab: the readback is no longer waiting for a yes
+    revokeConfirm(); // "Chat with Scout", End voice, Escape or a hidden tab: the readback is no longer waiting for a yes
     if (speakNext.current?.session === session) speakNext.current = null;
     cancelReplyWait.current();
     endConversation();
@@ -1093,10 +1094,13 @@ export function Workspace() {
     </span>
   );
 
+  const hasRail = !!view || list.length > 0;
+
   return (
     <div className={`ws${voiceMode ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
+        {hasRail && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <AppBrand className="ws-brand" />
         <div className="ws-actions">
           <CallsInvite />
@@ -1118,17 +1122,19 @@ export function Workspace() {
 
       <WorkspaceNav page="research" research={research ?? lastResearch()} />
 
-      <div className={!voiceMode && (view || list.length) ? "ws-body has-rail" : "ws-body"}>
+      <div className={!voiceMode && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (
           <div className="banner banner-error" role="alert">
             {healthErr}
           </div>
         )}
-        {(view || list.length > 0) && <aside className="rail" aria-label="Investigations and history">
+        {rail.drawer && <div className="rail-scrim" aria-hidden="true" onClick={rail.close} />}
+        {hasRail && <aside id="ws-rail" className="rail" hidden={!rail.open} aria-label="Investigations and history">
           <button
             className="rail-new"
             disabled={opening}
             onClick={() => {
+              rail.close();
               setView(null);
               setViewing(null);
               setSelected(null);
@@ -1146,9 +1152,10 @@ export function Workspace() {
                   key={i.id}
                   disabled={opening}
                   className={`rail-item ${i.id === id ? "is-on" : ""}`}
-                  onClick={() =>
-                    void refresh(i.id).then(() => setViewing(null))
-                  }
+                  onClick={() => {
+                    rail.close();
+                    void refresh(i.id).then(() => setViewing(null));
+                  }}
                 >
                   {i.title}
                 </button>
@@ -1168,7 +1175,10 @@ export function Workspace() {
                       className={`hist ${active ? "is-active" : ""} ${shown ? "is-shown" : ""}`}
                     >
                       <button
-                        onClick={() => void openRevision(r.number)}
+                        onClick={() => {
+                          rail.close();
+                          void openRevision(r.number);
+                        }}
                         aria-current={shown ? "true" : undefined}
                       >
                         <span className="hist-node" aria-hidden />
@@ -1366,9 +1376,6 @@ export function Workspace() {
             </div>
           )}
 
-          {/* The shop search comes first and big, Scout's voice after it (owner request, 12 Dec): below the stage, the
-              street drawn behind Scout covered it. */}
-          {!view && !busy && !opening && !voiceMode && <ShopLookup inApp />}
           {!view && !opening && !voiceMode && (
             <ResearchVoiceStage
               typing={keyboard}
