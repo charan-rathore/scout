@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { api, type BusinessPhotoState, type PhotoSlot, type PhotoSource } from "../lib/api";
 import { photoData } from "../lib/photo-data";
+import { writeQueue } from "../lib/write-queue";
 
 const SLOTS: Array<{ kind: PhotoSlot; label: string }> = [
   { kind: "shopfront", label: "Shopfront" },
@@ -52,6 +53,10 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   const [note, setNote] = useState("");
   const search = useRef(0);
   const saving = useRef(0);
+  /** The owner's picks not yet saved. They win over anything loaded meanwhile, such as during an online search. */
+  const [wanted, setWanted] = useState<string[]>();
+  const [writes] = useState(writeQueue);
+  const gone = useRef(new Set<string>());
   const order = useRef({ photos: "", picks: "", ids: [] as string[] });
 
   function find() {
@@ -133,12 +138,13 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   if (!state) return error ? <p className="creative-error" role="alert">{error}</p> : null;
 
   const busy = Boolean(working);
+  const all = wanted ? state.photos.map((photo) => ({ ...photo, reference: wanted.includes(photo.id) })) : state.photos;
   const own = state.photos.filter((photo) => !FOUND.includes(photo.source)).length;
   const full = own >= state.limit;
-  const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: state.photos.find((photo) => photo.source === slot.kind) })) : [];
+  const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: all.find((photo) => photo.source === slot.kind) })) : [];
   const inSlot = new Set(slots.map((slot) => slot.photo?.id));
-  const unslotted = state.photos.filter((photo) => !inSlot.has(photo.id));
-  const picked = state.photos.filter((photo) => photo.reference).map((photo) => photo.id);
+  const unslotted = all.filter((photo) => !inSlot.has(photo.id));
+  const picked = all.filter((photo) => photo.reference).map((photo) => photo.id);
   // Picked ones go first when photos arrive or leave, and when Scout picks. Never when the owner taps: a tile
   // must not jump away from under their finger.
   const photos = unslotted.map((photo) => photo.id).sort().join();
@@ -151,7 +157,6 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   const visible = showAll ? rest : rest.filter((photo, i) => i < SHOWN || photo.reference);
 
   function toggle(id: string) {
-    if (!state) return;
     if (!picked.includes(id) && picked.length >= PICKS) {
       setNote(`Your reel can use ${PICKS} photos. Tap a picked one to drop it first.`);
       return;
@@ -160,16 +165,25 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
     const mine = ++saving.current;
     setNote("");
     setError("");
-    setState({ ...state, photos: state.photos.map((photo) => ({ ...photo, reference: ids.includes(photo.id) })) });
-    api.choosePhotos(ids).then((next) => {
-      if (saving.current === mine) setState(next);
-    }, (e: Error) => {
+    setWanted(ids);
+    const settle = (next?: BusinessPhotoState) => {
+      if (saving.current !== mine) return;
+      if (next) setState(next);
+      setWanted(undefined);
+    };
+    // The server refuses a list that names a removed photo, so those are left out when it is sent.
+    writes.latest(() => api.choosePhotos(ids.filter((other) => !gone.current.has(other)))).then((next) => {
+      if (next) settle(next);
+    }, async (e: Error) => {
       setError(e.message);
-      void api.photos().then(setState, () => undefined);
+      settle(await api.photos().catch(() => undefined));
     });
   }
 
-  const remove = (id: string) => void run("Removing…", async () => setState(await api.removePhoto(id)));
+  const remove = (id: string) => void run("Removing…", () => writes.inTurn(async () => {
+    setState(await api.removePhoto(id));
+    gone.current.add(id);
+  }));
   const card = (id: string, reference: boolean, label: string) => (
     <div className="bp-photo-tile" data-reference={reference || undefined}>
       <button type="button" className="bp-photo-pick" aria-pressed={reference} aria-label={`Use in your reel: ${label}`} onClick={() => toggle(id)}>
