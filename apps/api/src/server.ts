@@ -1,10 +1,16 @@
-import { readFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { coreMigrationSql, pgliteClient, type SqlClient } from "@scout/rewind";
 import { type ReplayFixture } from "@scout/research";
 import type { OnboardingFixture } from "@scout/onboarding";
 import { bootstrap } from "./bootstrap.js";
 import { loadConfig } from "./config.js";
+
+// Load repo-root .env files for direct `pnpm dev` / `pnpm start` runs without overriding shell vars.
+for (const file of ["../../../.env.local", "../../../.env"]) {
+  const path = new URL(file, import.meta.url);
+  if (existsSync(path)) process.loadEnvFile?.(path);
+}
 
 const cfg = loadConfig();
 

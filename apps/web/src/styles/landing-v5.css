@@ -267,6 +267,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 560px) {
+  .landing .calls-rows li {
+    flex-wrap: wrap;
+  }
+  .inside-link {
+    margin-bottom: 36px;
+    padding: 18px 16px;
+  }
+  .landing .move-primary .move-head {
+    padding: 8px 4px;
+  }
+}
 
 /* the doorway from the landing to /how: the machinery lives one click away, not on the seller's page */
 .inside-link {

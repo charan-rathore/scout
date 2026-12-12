@@ -34,10 +34,14 @@
 .welcome-hear, .welcome-manual { display: inline-flex; align-items: center; min-height: 44px; }
 .welcome-hear { border: 0; background: none; font: inherit; cursor: pointer; }
 .welcome-main h1 { font: 500 clamp(1.8rem, 4vw, 2.8rem)/1.15 var(--serif); text-wrap: balance; }
-.welcome-lang { display: flex; gap: 8px; }
+.welcome-lang { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .welcome-lang [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--ink); }
 .welcome-status, .welcome-hint, .welcome-manual { color: var(--ink-2); font-size: var(--t-sm); }
 .welcome-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; }
 .welcome-form input { min-width: 0; padding: 14px; border: 1px solid var(--rule); border-radius: var(--r-control); background: var(--white); color: var(--ink); font: inherit; }
+@media (max-width: 480px) {
+  .welcome-form { grid-template-columns: minmax(0, 1fr); }
+  .welcome-form .btn { justify-content: center; min-height: 44px; }
+}
 .welcome-match { display: grid; gap: 12px; justify-items: center; }
 .interview-bird { display: grid; place-items: center; }
