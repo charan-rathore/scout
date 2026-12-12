@@ -413,7 +413,7 @@ function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): Voice
 
 /** What to say when neither ear can work: the browser has no usable recogniser and the server has no speech key. */
 export const NO_EAR_MESSAGE =
-  "I can't hear in this browser right now: voice needs Scout's speech service, which isn't switched on here. Type instead, it works the same.";
+  "I can't hear in this browser right now: voice needs Scout's speech service, which isn't switched on here. Chat with Scout instead, it works the same.";
 
 /**
  * One ear for every screen. The browser's recogniser where it really works (live words, no upload); otherwise, or the
