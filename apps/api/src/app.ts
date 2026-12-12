@@ -31,7 +31,7 @@ import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
-import { registerMoveCall } from "./move-call.js";
+import { registerMoveCall, type MoveCallOptions } from "./move-call.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
@@ -133,7 +133,7 @@ export interface AppDeps {
   /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
   phoneSecret?: string;
   /** "Scout, call me" (Bolna). Absent = the route does not exist and the page hides the button. */
-  moveCall?: { apiKey: string; agentId: string; from?: string; perDay: number };
+  moveCall?: Pick<MoveCallOptions, "apiKey" | "agentId" | "from" | "perDay" | "limits">;
   storeKind: string;
   background?: (work: Promise<unknown>) => void;
   logger?: boolean;

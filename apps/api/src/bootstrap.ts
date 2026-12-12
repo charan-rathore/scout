@@ -24,6 +24,7 @@ import { openAiCreative } from "./ai/openai-creative.js";
 import { openAiIntentModel } from "./ai/openai-intent.js";
 import { openAiPhotoPicker } from "./ai/openai-photos.js";
 import { SqlBusinessPhotos } from "./business-photos.js";
+import { sqlMoveCallLimits } from "./move-call-limits.js";
 
 /**
  * One place that turns config into a running app, shared by the long-lived server (server.ts)
@@ -59,6 +60,7 @@ export async function bootstrap(o: BootstrapOptions) {
   if (auth && !sql) throw new Error("Google sign-in needs a SQL database with the workspace accounts migration.");
   if (cfg.SCOUT_VIDEO_CLIPS === "on" && !sql) throw new Error("AI motion clips need a database for the shared daily spending cap.");
   if (cfg.SCOUT_STORYBOARD_IMAGES === "on" && !sql) throw new Error("Storyboard image generation needs a database for saved stills and the shared daily cap.");
+  if (cfg.BOLNA_API_KEY && cfg.BOLNA_MOVE_AGENT_ID && !sql) throw new Error("Outbound move calls need a SQL database for shared call admission.");
   if (sql) {
     rewind = new Rewind(new SqlStore(sql.db));
     captures = new SqlCaptures(sql.db);
@@ -190,7 +192,7 @@ export async function bootstrap(o: BootstrapOptions) {
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     ...(cfg.BOLNA_API_KEY && cfg.BOLNA_MOVE_AGENT_ID
-      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY } }
+      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY, limits: sqlMoveCallLimits(sql!.db, cfg.MOVE_CALLS_PER_DAY) } }
       : {}),
     logger: o.logger ?? true,
   });

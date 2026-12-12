@@ -197,6 +197,11 @@ Ownership is a proposal until Charan confirms it (§15).
 
 ## 8. Backlog
 
+### Voice-first reliability audit (Harsh request, 12 Dec 2026)
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| VF-AUDIT | P1 | Audit engineering, product and voice; verify research; deliver bounded reliability fixes and a measured roadmap | Vorflux | canonical a4f01a7 | in progress | Shared findings with reproduction and coverage boundaries; no provider spend, merge or deployment; independent review and replay/browser regressions before delivery |
+
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
 Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
@@ -604,6 +609,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+- 2026-12-12 · VF-AUDIT / call admission (Vorflux): ten concurrent synthetic move-call requests bypassed a daily cap of one on canonical a4f01a7. Admission now reserves before dispatch in the existing private SQL usage table, with exact sliding number/IP windows and a shared UTC daily attempt cap. Database failure stops dispatch; uncertain provider failures keep their reservation. No new infrastructure or contract. Verified: 19 focused tests pass, root typecheck and lint pass; the same ten-request fake-dialer reproduction now returns one 201 and nine 429s, with one fake call. **Not verified:** live Postgres concurrency, Bolna calls, recipient ownership and production behavior. Hosted health reported moveCall off; no flags, merge or deployment changed. The broader audit remains in progress.
 - 2026-12-12 · STORY-04 contract (Claude, Sonnet 5.5; written by scout-20, merged by scout-18): contracts 0.24.0 adds optional `Storyboard.hookOptions` and `otherIdeas`, and `HookChoice` for swapping the opening. Storyboards saved earlier still parse. Renumbered from 0.23.0, which `main` had taken for `WeeklyMoveInput.ownerSays`.
 - 2026-12-12 · REEL-04 (Claude, Sonnet 5.5): shots no longer hard-cut. Each scene opens by dissolving, or sliding into product and offer shots, from ten still-moving frames of the previous one, inside its own length, so frame counts, beat cuts, captions and voice-over are unchanged. Stills push in or pull back; clip prompts ask for continuous motion; the storyboard preview does the same and stays still under reduced motion. Verified with real ffmpeg: a new test samples the pixels of a join, frames of two joins were inspected, and a 28 s seven-shot reel took 12.8 s to render on an M-series laptop against 10.1 s before. Preview checked at 1440 and 390 px. **Not verified:** real pictures or AI clips, and render time on Vercel's slower CPU.
 - 2026-12-12 · STORY-03 (Claude, Sonnet 5.5): storyboards pick one story format, keep a hook open to the end, hook again mid-reel, give the viewer something to pick or guess, and end on a real question (an `engage` check flags like/share/tag bait). With no idea from the owner the writer invents one and it is saved as `idea`; the brief box no longer prefills the research question. The writer now sees the business's reference photos, and each still gets the first and previous frames so people and place carry across. Writer limits raised to 16,000 output tokens and 100 s. No contract change. Verified with stubbed providers: new tests for the concept, photos, frames and check; see the PR for the full run. **Not verified:** no live OpenAI or Gemini call (none was cleared for this session), so draft quality, writer latency and picture consistency are untested; Voyager ignores photos and frames.
