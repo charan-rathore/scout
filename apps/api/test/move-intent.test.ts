@@ -157,7 +157,7 @@ describe("the street research kept with the move (STREET-03)", () => {
   });
 });
 
-describe("a reel like another brand's is researched for the owner's own shop (RES-02)", () => {
+describe("a reel like another brand's is researched for the owner's own shop (RES-BIZ)", () => {
   const said = "मुझे Cadbury की reels अच्छी लगी, जब वो रक्षाबंधन और दिवाली पर family को gift दे रहे थे, तो क्या वैसी reel बना सकते हैं?";
 
   it("reads the business from the profile, so the search is the shop's category and the festivals in English", async () => {

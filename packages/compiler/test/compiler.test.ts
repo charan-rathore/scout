@@ -560,7 +560,7 @@ describe("a revision that names something to model the work on", () => {
   });
 });
 
-describe("a reel like another brand's, for the owner's own shop (RES-02)", () => {
+describe("a reel like another brand's, for the owner's own shop (RES-BIZ)", () => {
   // The owner's words from a live run: the research searched "cadbury की ad reels" with the Hindi sentence as its angle and found nothing.
   const said = "मुझे Cadbury की reels अच्छी लगी, ads उसके, जब वो अपना रक्षाबंधन और दिवाली के time family girlfriend को gift दे रहे थे, तो क्या वैसी reel बना सकते हैं?";
   const business = { name: "Ajanta Sweets", category: "sweet shop", offerings: ["kaju katli"], city: "Bareilly" };

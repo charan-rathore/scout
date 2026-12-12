@@ -28,7 +28,8 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
-import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { ResearchNext } from "./ResearchNext";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { keepsListening, quickIntent, quickReply, fixScoutWords } from "../lib/turn-taking";
 import { confirmAnswer, confirmLines, spokenLanguage } from "../lib/voice-confirm";
@@ -54,6 +55,7 @@ import {
   spokenAck,
   spokenSummary,
   spokenFinding,
+  spokenNextStep,
   VOICE_LANGS,
   type VoiceLang,
 } from "../lib/voice-text";
@@ -192,6 +194,7 @@ export function Workspace() {
   /** This week's move with its street report, shown as the same card as the home page (kept on the move's revision). */
   const [moveCard, setMoveCard] = useState<{ move: WeeklyMove; report: StreetReport; reelHref?: string } | null>(null);
   const moveCardRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (moveCard) moveCardRef.current?.focus({ preventScroll: false });
   }, [moveCard]);
@@ -425,7 +428,8 @@ export function Workspace() {
     if (readAloud) void speakSmart(line, langNow.current, serverVoiceOut);
   };
 
-  const speakInSession = (reply: string, session: number, next?: string) => {
+  /** Speaks a reply in the voice session; afterwards opens `next`, or with `land` closes the voice screen and calls it. */
+  const speakInSession = (reply: string, session: number, next?: string, land?: () => void) => {
     if (voiceSession.current !== session) return;
     const cue = langNow.current === "hi-IN" ? "अब स्टोरीबोर्ड खोल रही हूँ।" : "I’ll open the storyboard now.";
     let playedToEnd = false;
@@ -436,6 +440,11 @@ export function Workspace() {
     cancelReplyWait.current = whenSpeechIdle(() => {
       if (voiceSession.current !== session) return;
       setVoiceSpeaking(false);
+      if (land) {
+        leaveVoiceMode();
+        land();
+        return;
+      }
       if (!next) {
         if (!convRef.current) leaveVoiceMode();
         return;
@@ -906,10 +915,15 @@ export function Workspace() {
       void speakSmart(summary, voiceLang, serverVoiceOut);
       return;
     }
-    const next = voiceStoryboardHref(view);
-    // spokenFinding is silent for a stopped or failed run, so an unfinished pattern is never read out as the result
-    const line = [summary, spokenFinding(view, voiceLang)].filter(Boolean).join(" ");
-    speakInSession(line, target.session, next);
+    // spokenFinding and spokenNextStep are silent for a stopped or failed run, so an unfinished result is never offered as done
+    const line = [summary, spokenFinding(view, voiceLang), spokenNextStep(view, voiceLang)].filter(Boolean).join(" ");
+    // The owner lands on the research itself; the storyboard is one tap away on the card, never opened for them.
+    speakInSession(line, target.session, undefined, () => requestAnimationFrame(() => {
+      const card = nextRef.current;
+      if (!card) return;
+      card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+      card.focus({ preventScroll: true });
+    }));
     // target pins this reply to the result of the voice request, independent of later UI changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, voiceLang, replay, serverVoiceOut]);
@@ -1191,12 +1205,12 @@ export function Workspace() {
               <h1>{view.investigation.title}</h1>
               <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
             </div>
-            {research && !running && (
-              <a className={workspace ? "btn btn-primary" : "btn btn-quiet"} href={workflowHref("/app/storyboard", research)}>
-                Continue to storyboard <span aria-hidden="true">→</span>
-              </a>
-            )}
           </header>}
+          {view && research && !running && !viewing && (
+            <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
+              onCreate={() => askForReel(research.id)}
+              onAskAgain={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />
+          )}
           {capture && (
             <section className="context" aria-label="What you were looking at">
               {capture.image ? (
