@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { compile, compileRules, extract, guardModelOp, normalizeSpeech, subjectFrom, tidySubject, type CompileContext, type IntentModel } from "@scout/compiler";
+import { compile, compileRules, extract, guardModelOp, normalizeSpeech, occasionTopics, subjectFrom, tidySubject, type CompileContext, type IntentModel } from "@scout/compiler";
 import { Scope, type ResearchOp } from "@scout/contracts";
 
 const suite = JSON.parse(readFileSync(new URL("../../../evals/intent/cases.json", import.meta.url), "utf8"));
@@ -557,5 +557,71 @@ describe("a revision that names something to model the work on", () => {
     const m: IntentModel = { name: "m", propose: async () => ({ operation: "revise_investigation", baseRevision: 1, scopePatch: { topics: ["Cadbury Diwali gifting campaign"] }, preserve: [], requestedTasks: [] }) };
     const r = await compile("Make it similar to Cadbury Diwali gifting.", rev1, m);
     expect(r.source).toBe("model");
+  });
+});
+
+describe("a reel like another brand's, for the owner's own shop (RES-BIZ)", () => {
+  // The owner's words from a live run: the research searched "cadbury की ad reels" with the Hindi sentence as its angle and found nothing.
+  const said = "मुझे Cadbury की reels अच्छी लगी, ads उसके, जब वो अपना रक्षाबंधन और दिवाली के time family girlfriend को gift दे रहे थे, तो क्या वैसी reel बना सकते हैं?";
+  const business = { name: "Ajanta Sweets", category: "sweet shop", offerings: ["kaju katli"], city: "Bareilly" };
+
+  it("reads festivals in either script as English search angles", () => {
+    expect(occasionTopics(said)).toEqual(["Diwali gifting", "Raksha Bandhan gifting"]);
+    expect(occasionTopics("rakhi pe kya bechein")).toEqual(["Raksha Bandhan"]);
+    expect(occasionTopics("summer sale")).toEqual([]);
+  });
+
+  it("researches the owner's business with the occasion as the angle, and every task a reel needs", () => {
+    const op = compileRules(said, { business });
+    expect(op).toMatchObject({
+      operation: "create_investigation",
+      scope: { category: "sweet shop", topics: ["Diwali gifting", "Raksha Bandhan gifting"], objective: said },
+      requestedTasks: ["comparable_ads", "consumer_discussions", "search_trends"],
+    });
+    // Without a business there is nothing to research it for, so Scout still asks.
+    expect(compileRules(said).operation).toBe("clarify");
+  });
+
+  it("never lets a model's Hindi phrase become the search, and adds the customer and trend research a reel needs", async () => {
+    const model: IntentModel = {
+      name: "live-like",
+      async propose() {
+        return {
+          operation: "create_investigation",
+          scope: { objective: said, market: "IN", category: "cadbury की ad reels", topics: ["रक्षाबंधन और दिवाली पर family और girlfriend को gifts देना"], brandOrigin: "any", currency: "INR", exclude: [] },
+          requestedTasks: ["comparable_ads"],
+        };
+      },
+    };
+    const { op, repairs } = await compile(said, { business }, model);
+    expect(op).toMatchObject({ scope: { category: "sweet shop", topics: ["Diwali gifting", "Raksha Bandhan gifting"] } });
+    expect(op.operation === "create_investigation" && op.requestedTasks).toEqual(["comparable_ads", "consumer_discussions", "search_trends"]);
+    expect(repairs).toContain("topics in Devanagari dropped");
+  });
+
+  it("keeps a model's English subject and angle as they are", async () => {
+    const model: IntentModel = {
+      name: "good",
+      async propose() {
+        return { operation: "create_investigation", scope: { objective: said, market: "IN", category: "sweets", topics: ["Cadbury festive gifting"], brandOrigin: "any", currency: "INR", exclude: [] }, requestedTasks: ["comparable_ads", "consumer_discussions", "search_trends"] };
+      },
+    };
+    const { op } = await compile(said, { business }, model);
+    expect(op).toMatchObject({ scope: { category: "sweets", topics: ["Cadbury festive gifting", "Diwali gifting", "Raksha Bandhan gifting"] } });
+  });
+
+  it("still asks which ad when the owner points at one Scout has not been shown, with or without a model", async () => {
+    for (const text of ["find more like this ad", "make a reel like this", "is ad jaisa reel banao"]) {
+      expect(compileRules(text, { business })).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+      const guesser: IntentModel = {
+        name: "guesser",
+        async propose() {
+          return { operation: "create_investigation", scope: { objective: text, market: "IN", category: "sweet shop", topics: [], brandOrigin: "any", currency: "INR", exclude: [] }, requestedTasks: ["comparable_ads"] };
+        },
+      };
+      expect((await compile(text, { business }, guesser)).op).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+    }
+    // with the ad captured, "like this" is the capture's subject, not a question
+    expect(compileRules("make a reel like this", { business, capture: { id: "cap_1", title: "Kaju katli Diwali box ad" } }).operation).toBe("create_investigation");
   });
 });
