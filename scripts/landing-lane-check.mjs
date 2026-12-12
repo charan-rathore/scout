@@ -48,7 +48,7 @@ try {
       }
     } else assert.equal(await page.locator(".who-card:visible").count(), 3);
     assert(await page.locator(".market-lane").evaluate(el =>
-      getComputedStyle(el).pointerEvents === "none" && el.getBoundingClientRect().bottom >= document.querySelector(".folds").getBoundingClientRect().bottom));
+      getComputedStyle(el).pointerEvents === "none" && el.getBoundingClientRect().bottom >= document.querySelector(".closing").getBoundingClientRect().bottom));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.deepEqual(errors, []);
     console.log(width, "questions, cases, street coverage, overflow and page errors passed");
