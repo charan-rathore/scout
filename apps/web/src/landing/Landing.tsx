@@ -67,8 +67,6 @@ export function Landing() {
   const active = useActiveSection();
   usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
-  const [onStage, setOnStage] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
   // The footer columns stay open on a desktop, the way he decided; the disclosure is for a phone, where it saves a scroll.
   const [footOpen, setFootOpen] = useState(false);
@@ -78,26 +76,12 @@ export function Landing() {
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-  useEffect(() => {
-    // Observers, not a scroll handler: reading scrollY while the story writes its camera forced a layout per event.
-    const el = document.querySelector(".story-pin");
-    const top = document.querySelector(".top-sentinel");
-    const seen = new IntersectionObserver(([e]) => setScrolled(!!e && !e.isIntersecting));
-    if (top) seen.observe(top);
-    const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
-    if (el) io.observe(el);
-    return () => {
-      io.disconnect();
-      seen.disconnect();
-    };
-  }, [narrow]);
   return (
     <div className="landing">
-      <div className="top-sentinel" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className={`nav ${onStage ? "is-dark" : ""} ${scrolled ? "is-scrolled" : ""}`}>
+      <header className="nav">
         <a href="/" className="brand" aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}>
           <Mark />
           <span>Scout</span>

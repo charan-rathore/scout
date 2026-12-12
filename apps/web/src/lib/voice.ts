@@ -121,6 +121,16 @@ export function stopSpeaking() {
   if (idleWaiters.size) scheduleIdle();
 }
 
+/** Audio asked for ahead of time, so a line Scout is about to say starts without the wait for it to be made. */
+const ahead = new Map<string, Promise<Blob>>();
+export function prefetchSpeech(text: string, lang: VoiceLang) {
+  const key = `${lang}\n${text}`;
+  if (ahead.has(key)) return;
+  const audio = aiApi.speak(text, lang);
+  audio.catch(() => undefined); // speakSmart sees the same failure and falls back to the device voice
+  ahead.set(key, audio);
+}
+
 /**
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
@@ -135,7 +145,10 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
     let release: (() => void) | undefined;
     let completed = false;
     try {
-      const blob = await aiApi.speak(text, lang);
+      const key = `${lang}\n${text}`;
+      const early = ahead.get(key);
+      ahead.delete(key);
+      const blob = await (early ?? aiApi.speak(text, lang));
       if (generation !== speechGeneration) return;
       url = URL.createObjectURL(blob);
       const audio = new Audio(url);

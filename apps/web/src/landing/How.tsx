@@ -52,7 +52,7 @@ export function How() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="nav is-scrolled">
+      <header className="nav">
         <a href="/" className="brand" aria-label="Scout home">
           <Mark />
           <span>Scout</span>

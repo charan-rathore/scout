@@ -153,12 +153,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
       const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
       if (ctl.signal.aborted) return;
+      announcements.current.clear(); // a "still looking" line has no place once the answer is in
       saveLast({ query, at: Date.now(), report, move });
       remember({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move, query });
       setStruggle(0);
-      // Focus without scrolling, then scroll deliberately: focus() ignores scroll-margin, so on a phone the
-      // shop's own name and the "Replay: invented shop" label ended up under the sticky header.
+      // Land on what Scout is about to say, with its Stop button. Focus without scrolling, then scroll deliberately:
+      // focus() ignores scroll-margin, so on a phone the card ended up under the sticky header.
       requestAnimationFrame(() => {
         result.current?.focus({ preventScroll: true });
         result.current?.scrollIntoView({ block: "start" });
@@ -193,7 +194,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     if (!done) return;
     setOfferTour(false);
     let cancel = () => {};
-    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setOfferTour(!coachSeen("first-answer"))); }, 1200);
+    // after Scout has started on the answer (ScoutSays), so the glow waits for it to finish
+    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setOfferTour(!coachSeen("first-answer"))); }, 2500);
     return () => { clearTimeout(t); cancel(); };
   }, [done]);
 
@@ -316,7 +318,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         )}
         {done && (
           <div className="move-stage is-done">
-            <ScoutSays text={done.report.spoken} />
+            <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} />
             <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>
