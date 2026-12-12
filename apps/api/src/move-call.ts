@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { isE164, isQuietHours, placeAgentCall } from "./bolna.js";
+import { memoryMoveCallLimits, type MoveCallLimits } from "./move-call-limits.js";
 
 /**
  * "Scout, call me": the owner reads this week's move on screen, taps once, and Scout rings their phone to talk it through
@@ -23,6 +24,7 @@ export interface MoveCallOptions {
   agentId: string;
   from?: string;
   perDay: number;
+  limits?: MoveCallLimits;
   now?: () => Date;
   place?: typeof placeAgentCall;
   fail: (status: number, code: "validation_failed" | "budget_exceeded" | "provider_unavailable", message: string) => never;
@@ -31,10 +33,7 @@ export interface MoveCallOptions {
 export async function registerMoveCall(app: FastifyInstance, o: MoveCallOptions) {
   const now = o.now ?? (() => new Date());
   const place = o.place ?? placeAgentCall;
-  const byNumber = new Map<string, number>();
-  const byIp = new Map<string, number[]>();
-  let day = "";
-  let today = 0;
+  const limits = o.limits ?? memoryMoveCallLimits(o.perDay);
 
   app.post("/v1/move/call", async (req, reply) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
@@ -45,14 +44,16 @@ export async function registerMoveCall(app: FastifyInstance, o: MoveCallOptions)
     if (!shop || !promote) o.fail(400, "validation_failed", "Look up your shop first, then Scout can call you about it.");
     const t = now();
     if (isQuietHours(t)) o.fail(400, "validation_failed", "Scout doesn't call between 10 pm and 8 am. Try again in the morning, or read the plan on screen.");
-    const key = t.toISOString().slice(0, 10);
-    if (key !== day) { day = key; today = 0; }
-    if (today >= o.perDay) o.fail(429, "budget_exceeded", "Scout has made all of today's calls. Read the plan on screen, or try tomorrow.");
-    const last = byNumber.get(to!) ?? 0;
-    if (t.getTime() - last < 10 * 60_000) o.fail(429, "budget_exceeded", "Scout called this number a few minutes ago. Try again in ten minutes.");
-    const ip = req.ip;
-    const recent = (byIp.get(ip) ?? []).filter((x) => t.getTime() - x < 3_600_000);
-    if (recent.length >= 3) o.fail(429, "budget_exceeded", "Too many calls from here this hour. Try again later.");
+    let limit;
+    try {
+      limit = await limits.reserve(to!, req.ip, t);
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, "move call admission failed");
+      return o.fail(503, "provider_unavailable", "Scout couldn't check the call limit. Read the plan on screen and try again later.");
+    }
+    if (limit === "daily") o.fail(429, "budget_exceeded", "Scout has used all of today's call attempts. Read the plan on screen, or try tomorrow.");
+    if (limit === "number") o.fail(429, "budget_exceeded", "Scout tried this number a few minutes ago. Try again in ten minutes.");
+    if (limit === "ip") o.fail(429, "budget_exceeded", "Too many call attempts from here this hour. Try again later.");
     try {
       const r = await place(o.apiKey, {
         agentId: o.agentId,
@@ -68,9 +69,6 @@ export async function registerMoveCall(app: FastifyInstance, o: MoveCallOptions)
           street: clip(b.street, 300) || "aas-paas ki dukaanein",
         },
       });
-      byNumber.set(to!, t.getTime());
-      byIp.set(ip, [...recent, t.getTime()]);
-      today++;
       return reply.code(201).send({ status: r.status, executionId: r.execution_id, to: `${to!.slice(0, 5)}•••••${to!.slice(-2)}` });
     } catch (e) {
       req.log.warn({ err: (e as Error).message }, "move call failed");

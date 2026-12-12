@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.23.0";
+export const CONTRACTS_VERSION = "0.24.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -853,6 +853,22 @@ export const StoryShot = z.object({
 });
 export type StoryShot = z.infer<typeof StoryShot>;
 
+/**
+ * Another way to open the same reel: it replaces the first shot's picture and words, and nothing else (added in 0.24.0).
+ * The writer's options are creative copy with no claims; `seconds` and `claims` are set on an opening the owner swapped out,
+ * so switching back restores it as it was.
+ */
+export const HookOption = z.object({
+  /** The kind of hook, in plain words ("a doubt said out loud"). */
+  lever: z.string().min(1).max(60),
+  voiceover: z.string().min(1).max(300),
+  visual: z.string().min(1).max(400),
+  onScreenText: z.string().max(80).optional(),
+  seconds: z.number().min(1).max(15).optional(),
+  claims: z.array(StoryClaim).max(3).optional(),
+});
+export type HookOption = z.infer<typeof HookOption>;
+
 export const Storyboard = z.object({
   id: Id,
   projectId: Id,
@@ -863,6 +879,10 @@ export const Storyboard = z.object({
   language: z.enum(["hi-IN", "en-IN"]),
   idea: z.string().max(400),
   shots: z.array(StoryShot).min(3).max(8),
+  /** Other openings the owner can swap in for the first shot (added in 0.24.0). */
+  hookOptions: z.array(HookOption).max(3).optional(),
+  /** Other stories Scout could tell for this shop, one sentence each, to write instead of this one (added in 0.24.0). */
+  otherIdeas: z.array(z.string().min(1).max(400)).max(3).optional(),
   /** How many factual claims survived the check, and how many the model offered that were thrown away. */
   grounding: z.object({ verified: z.number().int().nonnegative(), dropped: z.number().int().nonnegative() }),
   createdAt: z.string(),
@@ -878,6 +898,10 @@ export const StoryboardInput = z.object({
   fromMove: z.boolean().optional(),
 });
 export type StoryboardInput = z.infer<typeof StoryboardInput>;
+
+/** Open the reel with one of its `hookOptions` instead (added in 0.24.0). The opening it replaces takes that place in the list. */
+export const HookChoice = z.object({ option: z.number().int().min(0).max(2) });
+export type HookChoice = z.infer<typeof HookChoice>;
 
 /* ------------------------------------------------------------------ the Scout feed (added in 0.16.0, FEED-01) */
 

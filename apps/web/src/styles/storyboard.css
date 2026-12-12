@@ -675,3 +675,51 @@
     border-radius: 0 0 var(--r-surface) var(--r-surface);
   }
 }
+
+/* ---- other ways to tell it: one tappable line each, openings beside ideas */
+.sbx-alts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: clamp(16px, 3vw, 32px);
+}
+.sbx .sbx-alts h2 {
+  margin: 0 0 8px;
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.sbx-alts ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sbx-alts button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--fast) var(--out), transform var(--fast) var(--out);
+}
+.sbx-alts button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.sbx-alts button:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.sbx-alts button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sbx-alts small {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+}
