@@ -74,6 +74,13 @@ At 390px the default section now measures 940px. Desktop went from 1075 to 796px
 
 [PR #287](https://github.com/charan-rathore/scout/pull/287) · Both smoke jobs failed on the workspace mic label after #284. Both suites passed locally alongside the team’s [#288](https://github.com/charan-rathore/scout/pull/288) fix and [#286](https://github.com/charan-rathore/scout/pull/286). Vercel reported a 24-hour deployment rate limit on 37f4ef1. At this check main was ad420bc and both health endpoints and the deploy fork reported a6976af. No production changes made.
 
+## FN-12 · Reliable discovery and Maps feedback · 1fcfb4b
+
+A pasted URL returned no map frame at 390 and 1440 and the workspace blank lookup ran an example. HeroAsk now focuses on empty input, offers explicit examples and retains the picked GPS query for retry. LiveMap draws the search until resolution. ScoutThinking enlarges the bird. 76 tests, typecheck, build, taste, typed HTTP replay, six GPS fixtures, four synthetic speech cases, mic, cancellation and shop-suggestions-check passed. See finale/sc12{before,after}{map,search}*.png. Live paid lookup awaiting a cap. Next test voice Rewind.
+
+Show the match only after resolution. Keep example taps stable. Do not request GPS on entry or cover the Google attribution with results.
+ · [PR #292](https://github.com/charan-rathore/scout/pull/292)
+
 ## FN-13 · Voice Rewind and execution safety · ddb5d3f
 
 Spoken version words and Hindi plan targets failed 10 of 14 new cases. Compiler rules now bind explicit numbered versions, original or parent and clarify mixed commands before export. All 14 passed after, 199 compiler, API and Rewind tests passed including PGlite. API replay restored prior scope with evidence, zero run tasks and no duplicate revision after retry. Transcript fixtures only. Physical mic separately opened in Brave in 975 ms at 48 kHz with signal, one local sample, no recording. Chromium shell reported NotSupportedError. Next polish the example interaction.
