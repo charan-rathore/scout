@@ -75,6 +75,13 @@ with sync_playwright() as playwright:
             page.get_by_role("button", name="Ask Scout", exact=True).click()
         assert lookup.value.ok
         assert "text/event-stream" in lookup.value.headers.get("content-type", "")
+        if width > 860:
+            loading = page.locator(".move-stage:not(.is-done)")
+            expect(loading).to_be_visible(timeout=10_000)
+            progress_box = loading.locator(".think").bounding_box()
+            map_box = loading.locator(".live-map-frame").bounding_box()
+            assert progress_box and map_box
+            assert abs(progress_box["width"] - map_box["width"]) <= 1, (progress_box, map_box)
         expect(page.locator(".move-card").get_by_text(args.expect_title, exact=True).first).to_be_visible(timeout=95000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.wait_for_function("typeof window.lookupEvidence === 'string'", timeout=3000)
