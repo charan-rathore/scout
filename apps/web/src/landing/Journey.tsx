@@ -5,10 +5,10 @@
 export type JourneyStepId = "shop" | "found" | "street" | "move";
 
 export const JOURNEY: Array<{ id: JourneyStepId; hi: string; en: string }> = [
-  { id: "shop", hi: "Dukaan", en: "Your shop" },
-  { id: "found", hi: "Mil gayi", en: "Found" },
-  { id: "street", hi: "Gali padhi", en: "Street read" },
-  { id: "move", hi: "Is hafte ka kaam", en: "This week's move" },
+  { id: "shop", hi: "आपकी दुकान", en: "Your shop" },
+  { id: "found", hi: "दुकान की खोज", en: "Shop search" },
+  { id: "street", hi: "आसपास का बाज़ार", en: "Nearby market" },
+  { id: "move", hi: "इस हफ़्ते का सुझाव", en: "This week's move" },
 ];
 
 /** The step Scout is on now. Pure, so it is tested. */
@@ -21,7 +21,7 @@ export function journeyAt(o: { kind: "idle" | "loading" | "error" | "done"; foun
 export function Journey({ at, lang, next }: { at: JourneyStepId; lang: "hi" | "en"; next?: { label: string; onClick?: () => void; href?: string } }) {
   const now = JOURNEY.findIndex((s) => s.id === at);
   return (
-    <nav className="journey" aria-label={lang === "hi" ? "Aap kahan tak pahunche" : "Where you are"}>
+    <nav className="journey" aria-label={lang === "hi" ? "आप कहाँ तक पहुँचे" : "Where you are"}>
       <ol>
         {JOURNEY.map((s, i) => (
           <li key={s.id} className={i < now ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>

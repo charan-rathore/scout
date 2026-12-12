@@ -283,7 +283,7 @@
 /* The report, laid out on one grid: the map holds the left column, every chart card lines up in the right one. */
 .move-answer-root { width: min(1240px, 100% - 32px); margin: 12px auto 0; }
 .move-answer-root .move-card { max-width: none; scroll-margin-top: 88px; }
-.move-stage .live-map { top: 88px; }
+@media (min-width: 861px) { .move-stage .live-map { top: 88px; } }
 .move-stage.is-done .live-map-frame { height: clamp(300px, 52vh, 460px); }
 /* Our caption sits under the map: over it, it covered Google's own place card. */
 .move-stage.is-done .live-map-card { position: static; margin-top: 12px; max-width: none; box-shadow: var(--shadow-card); }
