@@ -17,8 +17,23 @@ const KIND_HI: Record<string, string> = {
 };
 
 /**
- * What Scout says out loud when a run finishes. Short on purpose: counts, what was
- * reused, and, when the data is recorded, an honest label.
+ * Where this revision's own run stands, for anything said out loud. "pending", "stopped" and "failed" must never be worded
+ * as a finished result. A revision with no run of its own (a restore, or a change that reused everything) is settled.
+ */
+type SpokenRunState = "settled" | "pending" | "stopped" | "failed";
+function spokenRunState(view: Pick<SpokenView, "revision" | "run">): SpokenRunState {
+  // A restore starts no run, and the view then still carries the previous revision's run. Only trust a run for THIS revision.
+  if (view.run?.revisionNumber !== view.revision.number) return "settled";
+  const status = view.run.status;
+  if (status === "queued" || status === "running") return "pending";
+  if (status === "cancelled") return "stopped";
+  return status === "failed" ? "failed" : "settled";
+}
+
+/**
+ * What Scout says out loud about a revision. Short on purpose: counts, what was reused, and, when the data is recorded,
+ * an honest label. Only a finished run is called ready; a run that is still going, was stopped or failed says so, and
+ * never claims that nothing was found.
  */
 export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay: boolean }): string {
   const live = view.evidence.filter((e) => e.applicability !== "excluded");
@@ -26,17 +41,20 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
   for (const e of live) counts.set(e.taskKind, (counts.get(e.taskKind) ?? 0) + 1);
   const kinds = ["comparable_ads", "consumer_discussions", "price_check"].filter((k) => (counts.get(k) ?? 0) > 0);
   const rev = view.revision.number;
-  // A restore starts no run, and the view then still carries the previous revision's run. Only trust a run for THIS revision.
+  const state = spokenRunState(view);
   const ranHere = view.run?.revisionNumber === rev;
   const stats = ranHere ? view.run?.stats : undefined;
-  const partial = ranHere && (view.run?.status === "partial" || view.run?.status === "failed");
+  const partial = ranHere && view.run?.status === "partial";
   const noRun = rev > 1 && !ranHere;
 
   if (lang === "hi-IN") {
     const parts = kinds.map((k) => `${counts.get(k)} ${KIND_HI[k]}`);
+    const label = opts.replay ? "ये रिकॉर्ड किया हुआ सैंपल डेटा है, लाइव खोज नहीं।" : "";
+    if (state === "pending") return [`संशोधन ${rev} पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।`, label].filter(Boolean).join(" ");
+    if (state === "stopped") return [`संशोधन ${rev} पूरा होने से पहले रोक दिया गया।`, label].filter(Boolean).join(" ");
+    if (state === "failed") return [`संशोधन ${rev} पूरा नहीं हो सका।`, parts.length ? `अब तक ${parts.join(", ")} मिले।` : "", label].filter(Boolean).join(" ");
     const found = parts.length ? `${parts.join(", ")} मिले।` : "इस बार कुछ नहीं मिला।";
     const reuse = noRun ? "कोई नई खोज नहीं करनी पड़ी, पहले का काम वही रखा।" : rev > 1 && stats ? (stats.externalCalls === 0 ? "कोई नई खोज नहीं करनी पड़ी, पहले का काम वही रखा।" : `${stats.externalCalls} नई खोज हुई, बाकी पहले से मौजूद था।`) : "";
-    const label = opts.replay ? "ये रिकॉर्ड किया हुआ सैंपल डेटा है, लाइव खोज नहीं।" : "";
     const miss = partial ? "कुछ हिस्से पूरे नहीं हो सके।" : "";
     return [`संशोधन ${rev} तैयार।`, found, reuse, miss, label].filter(Boolean).join(" ");
   }
@@ -46,11 +64,23 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
     const [one, many] = KIND_EN[k] ?? [k, k];
     return `${n} ${n === 1 ? one : many}`;
   });
+  const label = opts.replay ? "This is recorded sample data, not a live search." : "";
+  if (state === "pending") return [`I'm still working on revision ${rev}. The search has not finished yet.`, label].filter(Boolean).join(" ");
+  if (state === "stopped") return [`Revision ${rev} was stopped before it finished.`, label].filter(Boolean).join(" ");
+  if (state === "failed") return [`Revision ${rev} could not finish.`, parts.length ? `So far I have ${parts.join(", ")}.` : "", label].filter(Boolean).join(" ");
   const found = parts.length ? `Found ${parts.join(", ")}.` : "Nothing came back this time.";
   const reuse = noRun ? "No new searches needed; I kept your earlier work." : rev > 1 && stats ? (stats.externalCalls === 0 ? "No new searches needed; I kept your earlier work." : `${stats.externalCalls} new ${stats.externalCalls === 1 ? "search" : "searches"}, the rest was reused.`) : "";
-  const label = opts.replay ? "This is recorded sample data, not a live search." : "";
   const miss = partial ? "Some parts could not finish." : "";
   return [`Revision ${rev} is ready.`, found, reuse, miss, label].filter(Boolean).join(" ");
+}
+
+/**
+ * The strongest pattern, in the spoken language, or nothing while this revision's own run is unfinished, stopped or failed:
+ * a pattern counted over incomplete evidence must not be read out as the finding.
+ */
+export function spokenFinding(view: Pick<InvestigationView, "revision" | "run" | "insights">, lang: SpokenLang): string | undefined {
+  const top = view.insights[0]?.text;
+  return top && spokenRunState(view) === "settled" ? spokenInsight(top, lang) : undefined;
 }
 
 /** Short spoken acknowledgements for operations that don't produce new research. */
@@ -61,12 +91,12 @@ export function spokenAck(kind: "export" | "restore", lang: SpokenLang): string 
 
 /**
  * The reply for a phone call: the summary plus the strongest pattern, because on a call the caller cannot glance at the cards.
- * Never reads links; says out loud when the data is a recording.
+ * Never reads links; says out loud when the data is a recording. The pattern is left out until the run has settled.
  */
 export function phoneReply(view: SpokenView & Pick<InvestigationView, "insights">, lang: SpokenLang, opts: { replay: boolean }): string {
-  const top = view.insights[0]?.text;
+  const top = spokenFinding(view, lang);
   const lead = spokenSummary(view, lang, opts);
-  return top ? `${lead} ${lang === "hi-IN" ? "सबसे अहम बात:" : "The main thing:"} ${spokenInsight(top, lang)}` : lead;
+  return top ? `${lead} ${lang === "hi-IN" ? "सबसे अहम बात:" : "The main thing:"} ${top}` : lead;
 }
 
 /**

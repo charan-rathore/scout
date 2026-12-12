@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Vorflux · Keep the existing voice cascade, Rewind and typed operations. Fix truthful spoken status, session-bound approval and caption cancellation first. Literature does not establish a Scout-specific reason for a new voice or workflow framework. Use isolated synthetic replay; real acoustic quality, provider latency and cost remain unmeasured. The call-admission fix stays in a separate PR.
 - 2026-12-12 · Vorflux · Count accepted outbound move-call attempts before dispatch, across instances in existing SQL. Keep uncertain provider attempts counted and stop on admission-store failure. A fake-dialer reproduction bypassed every process-local limit; no new queue or framework is needed ([admission decision](architecture/call-admission.md)). Recipient verification remains separate, and this does not enable the hosted call feature.
 - 2026-12-12 · Harsh + Vorflux (VF-AUDIT, in progress) · Audit Scout toward conversational orchestration before choosing new infrastructure. Keep Rewind and typed, server-authorized operations. Use isolated replay for this review; no paid provider calls, production writes, automatic publishing, merge or deployment. The deploy fork is behind canonical main; validate fixes on canonical and do not duplicate changes already merged there.
 - 2026-12-12 · Codex · FN-03. Only ask for more shop details after a validation failure. Keep typed errors quiet and speak in the language detected on this turn.

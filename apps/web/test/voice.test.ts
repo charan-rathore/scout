@@ -69,6 +69,57 @@ describe("spokenSummary", () => {
   it("is honest when part of the run failed", () => {
     expect(spokenSummary(view({ run: { revisionNumber: 2, status: "partial", stats: { externalCalls: 1, cacheHits: 0, reusedEvidence: 0 } } }), "en-IN", { replay: false })).toContain("could not finish");
   });
+  // SCOUT-004: only a finished run is called ready, and an unfinished one never claims that nothing was found.
+  const run = (status: string, revisionNumber = 2) => ({ revisionNumber, status, stats: { externalCalls: 3, cacheHits: 0, reusedEvidence: 0 } });
+  const READY = /\bready\b|तैयार/i;
+  const NOTHING = /Nothing came back|कुछ नहीं मिला/;
+  const matrix: Array<[status: string, en: RegExp, hi: RegExp]> = [
+    ["queued", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
+    ["running", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
+    ["cancelled", /Revision 2 was stopped before it finished/, /संशोधन 2 पूरा होने से पहले रोक दिया गया/],
+    ["failed", /Revision 2 could not finish/, /संशोधन 2 पूरा नहीं हो सका/],
+  ];
+  for (const [status, en, hi] of matrix) {
+    it(`never calls a ${status} run ready or empty, in English or Hindi`, () => {
+      for (const evidence of [[], [ev("comparable_ads"), ev("consumer_discussions")]]) {
+        for (const replay of [false, true]) {
+          const english = spokenSummary(view({ run: run(status), evidence }), "en-IN", { replay });
+          const hindi = spokenSummary(view({ run: run(status), evidence }), "hi-IN", { replay });
+          expect(english).toMatch(en);
+          expect(hindi).toMatch(hi);
+          for (const said of [english, hindi]) {
+            expect(said).not.toMatch(READY);
+            expect(said).not.toMatch(NOTHING);
+            expect(said).not.toMatch(/search(es)?, the rest was reused|No new searches|नई खोज/);
+          }
+          // a recording is still labelled as one, whatever the run did
+          expect(english.includes("recorded sample data")).toBe(replay);
+          expect(hindi.includes("रिकॉर्ड किया हुआ सैंपल डेटा")).toBe(replay);
+        }
+      }
+    });
+  }
+  it("counts are only read for a run that is not going any further", () => {
+    const evidence = [ev("comparable_ads"), ev("comparable_ads")];
+    for (const status of ["queued", "running", "cancelled"]) expect(spokenSummary(view({ run: run(status), evidence }), "en-IN", { replay: false })).not.toMatch(/comparable ad/);
+    expect(spokenSummary(view({ run: run("failed"), evidence }), "en-IN", { replay: false })).toBe("Revision 2 could not finish. So far I have 2 comparable ads.");
+    expect(spokenSummary(view({ run: run("failed"), evidence }), "hi-IN", { replay: false })).toBe("संशोधन 2 पूरा नहीं हो सका। अब तक 2 मिलते-जुलते विज्ञापन मिले।");
+  });
+  it("keeps the finished wording: completed and partial are ready, and a restore ignores the earlier revision's run", () => {
+    for (const status of ["completed", "partial"]) {
+      expect(spokenSummary(view({ run: run(status) }), "en-IN", { replay: false })).toMatch(/^Revision 2 is ready\. Found 2 comparable ads, 1 customer post\. 3 new searches, the rest was reused\./);
+      expect(spokenSummary(view({ run: run(status) }), "hi-IN", { replay: false })).toMatch(/^संशोधन 2 तैयार। 2 मिलते-जुलते विज्ञापन, 1 ग्राहकों की पोस्ट मिले। 3 नई खोज हुई/);
+      expect(spokenSummary(view({ run: run(status), evidence: [] }), "en-IN", { replay: false })).toMatch(NOTHING);
+    }
+    expect(spokenSummary(view({ run: run("partial") }), "en-IN", { replay: false })).toMatch(/Some parts could not finish\.$/);
+    expect(spokenSummary(view({ run: run("completed") }), "en-IN", { replay: false })).not.toMatch(/could not finish/);
+    // revision 3 is a restore: the view still carries revision 2's run, whatever state that run was left in
+    for (const status of ["queued", "running", "cancelled", "failed", "partial", "completed"]) {
+      const restored = view({ revision: { number: 3, summary: [] }, run: run(status, 2) });
+      expect(spokenSummary(restored, "en-IN", { replay: false })).toBe("Revision 3 is ready. Found 2 comparable ads, 1 customer post. No new searches needed; I kept your earlier work.");
+      expect(spokenSummary(restored, "hi-IN", { replay: false })).toMatch(/^संशोधन 3 तैयार।.*कोई नई खोज नहीं करनी पड़ी/);
+    }
+  });
   it("speaks Hindi in Devanagari, including the replay label", () => {
     const s = spokenSummary(view(), "hi-IN", { replay: true });
     expect(s).toContain("संशोधन 2 तैयार");
