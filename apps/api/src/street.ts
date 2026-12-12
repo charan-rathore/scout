@@ -27,27 +27,50 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   const cacheMs = o.cacheMs ?? 30 * 60_000;
   const now = o.now ?? Date.now;
   const cache = new Map<string, { at: number; report: StreetReport }>();
+  /** One build per set of words at a time: two tabs (or a phone and a laptop) asking the same thing pay once. */
+  const reportPending = new Map<string, Promise<StreetReport>>();
   const lookupCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof lookupStreetShop>> }>();
   const lookupPending = new Map<string, Promise<Awaited<ReturnType<typeof lookupStreetShop>>>>();
   const keyOf = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
 
+  /** One failure path for a report, whether this request built it or joined someone else's. */
+  const reportFailure = (e: unknown): never => {
+    if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
+    if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+    app.log.error(e);
+    return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
+  };
+
   /** The report for these words: from the cache when fresh (no spend, no rate-limit slot), otherwise built and cached. */
   const getReport = async (req: FastifyRequest, query: string, onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void): Promise<{ report: StreetReport; cached: boolean }> => {
     if (!o.tools) return o.fail(503, "provider_unavailable", "The street report needs live research (TREG_TOKEN) or the replay sample.");
-    const key = `${o.tools.mode}:${keyOf(query)}`;
+    const tools = o.tools;
+    const key = `${tools.mode}:${keyOf(query)}`;
     const hit = cache.get(key);
     if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
-    try {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: o.tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: o.tools.mode === "live" ? o.tavilyKey : undefined, osm: o.tools.mode === "live" }));
+    // Join a build already running for the same words instead of paying for a second one.
+    const running = reportPending.get(key);
+    if (running) {
+      try {
+        return { report: await running, cached: false };
+      } catch (e) {
+        return reportFailure(e);
+      }
+    }
+    const build = (async () => {
+      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
-      return { report, cached: false };
+      return report;
+    })();
+    reportPending.set(key, build);
+    try {
+      return { report: await build, cached: false };
     } catch (e) {
-      if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
-      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
-      app.log.error(e);
-      return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
+      return reportFailure(e);
+    } finally {
+      if (reportPending.get(key) === build) reportPending.delete(key);
     }
   };
 

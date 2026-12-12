@@ -5,6 +5,8 @@ export interface ProviderCallResult {
   evidence: Evidence[];
   externalCalls: number;
   costMicroUsd: number;
+  /** False when the provider did not say what the call cost. The reservation must then be kept, not settled to zero. */
+  costKnown?: boolean;
 }
 
 /** A research provider turns one task + scope into evidence. It never touches state. */
@@ -93,13 +95,23 @@ export class TregProvider implements ResearchProvider {
       body: init.body ? JSON.stringify(init.body) : undefined,
       signal,
     });
-    const cost = Number(res.headers.get("x-treg-cost-micro") ?? 0);
+    // A missing or non-numeric header is an unknown price, not a free call: the spend guard keeps its reservation for it.
+    const costHeader = res.headers.get("x-treg-cost-micro");
+    const cost = costHeader === null ? undefined : Number(costHeader);
+    const known = cost !== undefined && Number.isFinite(cost) ? cost : undefined;
     const callId = res.headers.get("x-treg-call-id") ?? undefined;
     if (!res.ok) {
       const detail = (await res.text().catch(() => "")).slice(0, 300);
       throw new ProviderError(`Treg ${endpoint} → ${res.status} ${detail}`, res.status >= 500 || res.status === 429, res.status);
     }
-    return { body: (await res.json()) as unknown, cost: Number.isFinite(cost) ? cost : 0, callId };
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      // A CDN interstitial or a truncated body is not something the owner can act on, and its parse error must not reach them.
+      throw new ProviderError("Treg sent a response Scout could not read. Try again in a moment.", true, 502);
+    }
+    return { body, cost: known, callId };
   }
 
   async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
@@ -107,7 +119,7 @@ export class TregProvider implements ResearchProvider {
     const r = await this.call(req.endpoint, req, signal);
     const ctx = { provider: "treg", endpoint: req.endpoint, callId: r.callId, mode: "live" as const, retrievedAt: this.now().toISOString() };
     const normalise = kind === "comparable_ads" ? normaliseAds : kind === "consumer_discussions" ? normaliseDiscussions : normalisePrices;
-    return { evidence: normalise(r.body, ctx, scope.topics).slice(0, 12), externalCalls: 1, costMicroUsd: r.cost };
+    return { evidence: normalise(r.body, ctx, scope.topics).slice(0, 12), externalCalls: 1, costMicroUsd: r.cost ?? 0, ...(r.cost === undefined ? { costKnown: false } : {}) };
   }
 
   /** Raw body, for recording replay fixtures. */

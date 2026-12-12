@@ -19,6 +19,8 @@ export interface WebMention {
 }
 export interface WebPresence {
   mentions: WebMention[];
+  /** The search service did not answer: this is "not read", not "nothing found". Kept off the report. */
+  failed?: boolean;
   /** The shop's own website, read once. */
   site?: { url: string; title?: string; description?: string; excerpt?: string };
   /** Where the shop appears, by kind of site, for the chart. */
@@ -65,10 +67,21 @@ export function statOf(text = ""): string | undefined {
   return m ? m[0].replace(/\s+/g, " ").trim() : undefined;
 }
 
+/**
+ * Words that say nothing about which shop a page is about. A shop called "New Krishna Store" must be matched on
+ * "krishna", not on "new": otherwise every page with "new" in it becomes a page about this shop.
+ */
+export const GENERIC_NAME_WORDS = new Set([
+  "the", "and", "new", "old", "shri", "sri", "sree", "shree", "jai", "om", "best", "super", "big", "small", "little",
+  "city", "royal", "modern", "classic", "grand", "star", "popular", "famous", "hotel", "cafe", "restaurant", "general",
+  "kirana", "bakery", "sweets", "sweet", "store", "shop", "mart", "point", "center", "centre", "house", "home", "foods",
+  "food", "family", "daily", "fresh", "quality", "standard", "national", "international", "india", "indian",
+]);
+
 /** Group raw results into mentions of this shop. Keeps only results that name it. Pure, so tested. */
 export function toPresence(results: ReturnType<typeof readSearch>, shopName: string, ownDomain?: string): Omit<WebPresence, "site" | "source"> {
-  const words = shopName.toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !["the", "and", "shop", "store", "sweets", "bakery"].includes(w));
-  const key = words[0] ?? shopName.toLowerCase();
+  const words = shopName.toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !GENERIC_NAME_WORDS.has(w));
+  const key = words[0] ?? shopName.toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g, " ").replace(/\s+/g, " ").trim();
   const seen = new Set<string>();
   const mentions: WebMention[] = [];
   for (const r of results) {
@@ -105,6 +118,7 @@ export async function webPresence(o: {
     post("/v2/search", o.key, { query, limit: 10, country: "IN" }, f, signal),
     o.website ? post("/v2/scrape", o.key, { url: o.website, formats: ["markdown"], onlyMainContent: true, timeout: 12_000 }, f, signal) : Promise.resolve(undefined),
   ]);
+  const searchFailed = searchR.status === "rejected";
   const results = searchR.status === "fulfilled" ? readSearch(searchR.value) : [];
   const presence = toPresence(results, o.shopName, ownDomain);
   let site: WebPresence["site"];
@@ -118,6 +132,6 @@ export async function webPresence(o: {
       ...(excerpt ? { excerpt: clip(excerpt, 360) } : {}),
     };
   }
-  if (!presence.mentions.length && !site) return undefined;
+  if (!presence.mentions.length && !site) return searchFailed ? { ...presence, source: "Firecrawl", failed: true } : undefined;
   return { ...presence, ...(site ? { site } : {}), source: "Firecrawl" };
 }

@@ -261,6 +261,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   // The open web, in parallel with the Maps calls: Firecrawl (listing apps, social, news, the shop's own site) and
   // Tavily (real photos, what it sells, more pages). Either is enough; both are merged.
   const readsWeb = !!(o.firecrawlKey || o.tavilyKey);
+  let webFailed = false;
   policy.web = readsWeb;
   if (readsWeb) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
   const webP: Promise<StreetReport["web"]> = readsWeb
@@ -268,10 +269,14 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
         webPresence({ key: o.firecrawlKey, shopName: shop.title, area: areaOf(shop), website: shop.website, fetchImpl: o.fetchImpl, signal: o.signal }),
         tavilyShop({ key: o.tavilyKey, shopName: shop.title, area: areaOf(shop), fetchImpl: o.fetchImpl, signal: o.signal }),
       ]).then(([fc, tv]) => {
+        // A service that did not answer is not a shop that is not on the web: say which one happened.
+        webFailed = Boolean(fc?.failed || tv?.failed);
         const w = mergeWeb(fc, tv);
         emit(w
           ? { step: "web", state: "done", detail: [`${w.mentions.length} pages name the shop`, w.photos?.length ? `${w.photos.length} real photos` : "", w.products?.length ? `${w.products.length} products listed` : ""].filter(Boolean).join(", "), sites: w.mentions.map((m) => m.site) }
-          : { step: "web", state: "skip", detail: "Nothing on the web named this shop" });
+          : webFailed
+            ? { step: "web", state: "skip", detail: "The web could not be read this time" }
+            : { step: "web", state: "skip", detail: "Nothing on the web named this shop" });
         return w;
       })
     : Promise.resolve(undefined);
@@ -353,10 +358,21 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const phrases = customerPhrases(reviews, 6, shop.title);
   const web = await webP.catch(() => undefined);
   const osmNearby = await nearbyP;
-  if (readsWeb && !web) notes.push("The open web was searched and no page named this shop.");
+  if (readsWeb && !web) {
+    notes.push(webFailed
+      ? "The open web could not be read this time (the search service did not answer), so this report does not say whether the shop appears online."
+      : "The open web was searched and no page named this shop.");
+  }
   if (readsWeb) {
     const pages = web?.mentions.length ?? 0;
-    stages.record({ stage: "web", outcome: pages > 0 ? "ran" : "short", ...(pages > 0 ? {} : { reason: "the web was searched and no page named the shop" }), calls: 0, microUsd: 0, found: pages });
+    stages.record({
+      stage: "web",
+      outcome: pages > 0 ? "ran" : webFailed ? "skipped" : "short",
+      ...(pages > 0 ? {} : { reason: webFailed ? "the web search service did not answer" : "the web was searched and no page named the shop" }),
+      calls: 0,
+      microUsd: 0,
+      found: pages,
+    });
   } else {
     stages.record({ stage: "web", outcome: "skipped", reason: "no Firecrawl or Tavily key is configured", calls: 0, microUsd: 0, found: 0 });
   }
@@ -474,6 +490,9 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
 
 /** Firecrawl's pages and Tavily's photos, products and pages, as one "on the web" block. Pure, so tested. */
 export function mergeWeb(fc: WebPresence | undefined, tv: Awaited<ReturnType<typeof tavilyShop>>): StreetReport["web"] {
+  // A failed read contributes nothing: it must not turn into an empty "we found nothing" block.
+  if (fc?.failed) fc = undefined;
+  if (tv?.failed) tv = undefined;
   if (!fc && !tv) return undefined;
   // one entry per site: a shop's Swiggy or Justdial page often comes back twice under different URLs. A count
   // ("6,312 followers") found on any of them is kept.
