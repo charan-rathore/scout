@@ -18,6 +18,8 @@ interface Opts {
   storyboards: StoryboardRepo;
   /** The shots of a storyboard that already have a saved picture. */
   videoApproved: (projectId: string, storyboardId: string) => Promise<boolean>;
+  /** Held while the opening changes, so an approval cannot land in between. Null while another change holds it. */
+  lockBoard: (projectId: string, storyboardId: string) => Promise<(() => Promise<void>) | null>;
   forgetPicture: (projectId: string, storyboardId: string, shot: number) => Promise<void>;
   /** The project's newest weekly move (MOVE-02), kept as a Rewind revision, and the street report it came from when kept (STREET-03). */
   /** What the owner told Scout and did before (MEM-01), so the script fits them and does not repeat itself. */
@@ -87,16 +89,26 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
   app.post<{ Params: { id: string; storyboardId: string } }>("/v1/investigations/:id/storyboards/:storyboardId/hook", async (req) => {
     const projectId = o.project(req);
     const { option } = HookChoice.parse(req.body ?? {});
-    const board = await o.storyboards.get(projectId, req.params.id, req.params.storyboardId);
-    if (!board) return o.fail(404, "not_found", "That storyboard draft could not be found.");
-    // A video is made from exactly what was approved, so the opening is fixed from then on.
-    if (await o.videoApproved(projectId, board.id)) return o.fail(409, "revision_conflict", "This reel is already approved for video. Rewrite the script to open it differently.");
-    const changed = chooseHook(board, option);
-    if (!changed) return o.fail(404, "not_found", "That opening is not one of this reel's options.");
-    await o.storyboards.put(changed);
-    // The first shot's picture was drawn for the old words. The other shots are unchanged and keep theirs.
-    await o.forgetPicture(projectId, board.id, changed.shots[0]!.n);
-    return changed;
+    const find = () => o.storyboards.get(projectId, req.params.id, req.params.storyboardId);
+    const gone = () => o.fail(404, "not_found", "That storyboard draft could not be found.");
+    if (!(await find())) return gone();
+    const release = await o.lockBoard(projectId, req.params.storyboardId);
+    if (!release) return o.fail(409, "revision_conflict", "This reel is being changed. Try again in a moment.");
+    try {
+      // read under the lock, so two swaps cannot both start from the same opening
+      const board = await find();
+      if (!board) return gone();
+      // A video is made from exactly what was approved, so the opening is fixed from then on.
+      if (await o.videoApproved(projectId, board.id)) return o.fail(409, "revision_conflict", "This reel is already approved for video. Rewrite the script to open it differently.");
+      const changed = chooseHook(board, option);
+      if (!changed) return o.fail(404, "not_found", "That opening is not one of this reel's options.");
+      await o.storyboards.put(changed);
+      // The first shot's picture was drawn for the old words. The other shots are unchanged and keep theirs.
+      await o.forgetPicture(projectId, board.id, changed.shots[0]!.n);
+      return changed;
+    } finally {
+      await release();
+    }
   });
 
   app.get<{ Params: { id: string }; Querystring: { optional?: string; revision?: string } }>("/v1/investigations/:id/storyboard", async (req, reply) => {

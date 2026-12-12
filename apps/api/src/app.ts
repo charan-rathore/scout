@@ -48,7 +48,7 @@ import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./bu
 import { registerPhotoRoutes } from "./photo-routes.js";
 import type { PublicGet } from "./website-photos.js";
 import type { PhotoPicker } from "./ai/openai-photos.js";
-import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
+import { MemoryStoryboardImages, lockBoard, type StoryboardImages } from "./storyboard-images.js";
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import { MemoryFeed, registerFeedRoutes, type FeedRepo } from "./feed.js";
@@ -576,6 +576,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
     videoApproved: async (projectId, storyboardId) => Boolean(await renders.approvedAt({ projectId, storyboardId })),
+    lockBoard: (projectId, storyboardId) => lockBoard(stills, { projectId, storyboardId }),
     forgetPicture: (projectId, storyboardId, shot) => stills.remove({ projectId, storyboardId, shot }),
     memory: memory.digest,
     latestMove: async (projectId) => {

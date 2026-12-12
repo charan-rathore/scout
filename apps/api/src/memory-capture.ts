@@ -98,7 +98,7 @@ export async function entriesFor(x: Exchange): Promise<Entry[]> {
     case "POST /v1/investigations/:id/storyboards/:storyboardId/hook": {
       const line = str(list(out.shots)[0]?.voiceover);
       return line
-        ? did("Chose another opening for the ad", { detail: [`${HOOK_PREFIX}${line}`], thread: ad(x.params.storyboardId!, x.params.id, str(out.title)) }, `hook:${x.params.storyboardId}`)
+        ? did("Chose another opening for the ad", { detail: [`${HOOK_PREFIX}${line}`], thread: ad(x.params.storyboardId!, x.params.id, str(out.title)), replay: x.sampleWriting || undefined }, `hook:${x.params.storyboardId}`)
         : [];
     }
     case "POST /v1/investigations/:id/storyboards/:storyboardId/images/:shot":

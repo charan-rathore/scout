@@ -232,7 +232,7 @@ export function StoryboardPage() {
     if (!render.state) return { title: "Checking the video…" };
     if (!render.state.available) return { title: "Your pictures are ready", note: "Video rendering isn’t set up on this server yet." };
     const create = (label: string) => (
-      <button className="btn btn-primary btn-lg" type="button" disabled={render.busy} onClick={render.create}>{render.busy ? "Starting…" : label}</button>
+      <button className="btn btn-primary btn-lg" type="button" disabled={render.busy || busy} onClick={render.create}>{render.busy ? "Starting…" : label}</button>
     );
     if (job?.status === "failed") return {
       title: "The video didn’t finish",
