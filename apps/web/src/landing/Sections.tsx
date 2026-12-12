@@ -116,7 +116,7 @@ export function WhoFor() {
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
-        <h2 id="who-h">Built for the people who make <span>India’s ads</span> <em>on a phone.</em></h2>
+        <h2 id="who-h">Built for the people who make <span>India’s ads</span> <em className="who-hl">on a phone.</em></h2>
         <p className="sec-lede">
           What would you film today? See how a shopkeeper’s question becomes a shot you can take yourself. These are fictional examples.
         </p>

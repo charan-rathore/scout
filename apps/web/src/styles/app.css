@@ -1782,3 +1782,5 @@
   .move-in-app .ha-go { width: 100%; height: 56px; }
 }
 .move-in-app .move-status:empty { display: none; } /* reserved only when there is a message to show */
+/* After sign-in the Scout mark is bigger and the name reads at a glance. */
+.ws-brand, .creative-brand { gap: 10px; font-size: var(--t-lg); font-weight: 700; }
