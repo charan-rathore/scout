@@ -35,7 +35,7 @@ type SignedIn = Extract<AccountSession, { signedIn: true }>;
 export const AccountControls = createContext<ReactNode>(null);
 
 export function AppBrand({ className = "creative-brand" }: { className?: string }) {
-  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={26} /> Scout</a>;
+  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={38} /> Scout</a>;
 }
 
 const roles = {

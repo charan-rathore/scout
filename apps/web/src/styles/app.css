@@ -1718,6 +1718,7 @@
 .rail-toggle:hover { background: var(--paper-2); }
 .rail-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .rail[hidden] { display: none; }
+@media (max-width: 360px) { .ws-top.workspace-header.workspace-header { column-gap: 8px; padding-inline: 10px; } }
 @media (max-width: 980px) {
   .ws .rail { position: fixed; inset: 0 auto var(--workspace-dock-height) 0; z-index: 18; width: min(300px, 84vw); overflow: auto;
     padding-top: calc(var(--ws-top-h) + 14px); background: var(--paper); box-shadow: var(--shadow-lift);
@@ -1787,3 +1788,5 @@
 .btn-primary.is-confirm { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 70%, transparent), var(--shadow-lift); animation: confirm-breathe 1.6s var(--out) infinite; }
 @keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
 @media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }
+/* After sign-in the Scout mark is bigger and the name reads at a glance. */
+.ws-brand, .creative-brand { gap: 10px; font-size: var(--t-lg); font-weight: 700; }
