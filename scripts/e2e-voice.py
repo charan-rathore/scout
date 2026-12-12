@@ -22,9 +22,9 @@ MOCK = """
   window.__said = [];
   class FakeRec {
     constructor(){ window.__rec = this; this.lang=''; }
-    start(){ window.__lang = this.lang; this.onstart && this.onstart(); }
-    stop(){ this.onend && this.onend(); }
-    abort(){ this.onerror && this.onerror({error:'aborted'}); this.onend && this.onend(); }
+    start(){ this.active = true; window.__starts = (window.__starts || 0) + 1; window.__lang = this.lang; this.onstart && this.onstart(); }
+    stop(){ this.active = false; this.onend && this.onend(); }
+    abort(){ this.active = false; this.onerror && this.onerror({error:'aborted'}); this.onend && this.onend(); }
     _emit(text, fin){ this.onresult && this.onresult({resultIndex:0, results:[{isFinal:fin, 0:{transcript:text}}]}); }
     _fail(code){ this.onerror && this.onerror({error:code}); this.onend && this.onend(); }
   }
@@ -33,6 +33,38 @@ MOCK = """
     speak(u){ window.__said.push({text:u.text, lang:u.lang}); setTimeout(()=>u.onend&&u.onend(), 10); },
     cancel(){}, getVoices(){ return []; } }});
   window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+})();
+"""
+
+# A scripted microphone for the server-speech path: a steady loud signal, so every clip counts as speech, no browser
+# recogniser and no realtime relay, so captions come from rolling clips. /v1/ai/transcribe never leaves the page: each
+# upload is recorded with whether its request was aborted, and stays unanswered until the test answers it.
+RECORDER = """
+(() => {
+  delete window.SpeechRecognition; delete window.webkitSpeechRecognition; delete window.AudioWorkletNode;
+  window.__recorders = 0; window.__clips = [];
+  const track = { stop(){} };
+  Object.defineProperty(navigator, 'mediaDevices', { configurable:true, value:{ getUserMedia(){ return Promise.resolve({ getTracks(){ return [track]; } }); } } });
+  window.MediaRecorder = class {
+    constructor(){ this.state = 'inactive'; this.mimeType = 'audio/webm'; window.__recorders++; }
+    static isTypeSupported(){ return true; }
+    start(){ this.state = 'recording'; }
+    stop(){ if (this.state === 'inactive') return; this.state = 'inactive';
+      setTimeout(() => { this.ondataavailable && this.ondataavailable({ data: new Blob(['speech']) }); this.onstop && this.onstop(); }, 0); }
+  };
+  window.AudioContext = class {
+    createAnalyser(){ return { fftSize:1024, getByteTimeDomainData(b){ for (let i = 0; i < b.length; i++) b[i] = i % 2 ? 208 : 48; } }; }
+    createMediaStreamSource(){ return { connect(){} }; } close(){ return Promise.resolve(); } };
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, init) => {
+    if (!String(url).includes('/v1/ai/transcribe')) return realFetch(url, init);
+    const clip = { aborted: false }; window.__clips.push(clip);
+    return new Promise((resolve, reject) => {
+      const stop = () => { clip.aborted = true; reject(new DOMException('aborted', 'AbortError')); };
+      window.__answer = (text) => resolve(new Response(JSON.stringify({ text, provider:'test', tier:'direct' }), { status:200, headers:{ 'content-type':'application/json' } }));
+      if (init && init.signal) { if (init.signal.aborted) stop(); else init.signal.addEventListener('abort', stop); }
+    });
+  };
 })();
 """
 
@@ -201,6 +233,130 @@ with sync_playwright() as p:
     u.get_by_role("button", name="Type instead").click()
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
+
+    # ---------- SCOUT-005: a readback nobody answered cannot be approved later ----------
+    # Every request to start or change research is recorded and refused here, so this part starts no research at all.
+    ASK = "Find sunscreen ads about white cast in India"
+    cctx = b.new_context(viewport={"width": 390, "height": 844})
+    cctx.add_init_script(MOCK)
+    c = cctx.new_page()
+    posts = []
+    def refuse(route):
+        if route.request.method != "POST":
+            return route.continue_()
+        posts.append(json.loads(route.request.post_data or "{}").get("text"))
+        route.fulfill(status=500, content_type="application/json", body=json.dumps({"error": {"code": "internal", "message": "Refused by the test."}}))
+    c.route(lambda url: "/v1/investigations" in url, refuse)
+    def starts(): return c.evaluate("() => window.__starts || 0")
+    def speak(text, opened):
+        """One finished turn on the mic that opened after `opened` starts."""
+        c.wait_for_function("n => (window.__starts || 0) > n && window.__rec?.active", arg=opened, timeout=10000)
+        turn = starts()
+        c.evaluate("t => { if (!window.__rec.active) throw new Error('No active recognition turn'); window.__rec._emit(t, true); window.__rec.stop(); }", text)
+        return turn
+    def settle(want=None):
+        for _ in range(30):
+            if want is not None and want in posts: break
+            c.wait_for_timeout(100)
+    def read_back():
+        opened = starts()
+        c.get_by_role("button", name="Start voice research", exact=True).click()
+        turn = speak(ASK, opened)
+        c.wait_for_selector(".ask .is-confirm", state="attached", timeout=5000)
+        return turn
+
+    c.goto(f"{BASE}/app")
+    read_back()
+    check("voice: a spoken request is read back before any research starts", posts == [], str(posts))
+    c.get_by_role("button", name="Type instead", exact=True).click()
+    check("Type instead withdraws the readback", c.locator(".ask .is-confirm").count() == 0 and c.get_by_role("button", name="Yes, start research").count() == 0)
+    check("Type instead keeps the heard words as a draft", c.locator("#ask").input_value() == ASK, c.locator("#ask").input_value())
+    opened = starts()
+    c.get_by_role("button", name="Start speaking", exact=True).click()
+    speak("ok", opened)
+    settle()
+    check("a later 'ok' with no readback starts no research", posts == [], str(posts))
+    c.locator(".ask button.btn-primary:not([disabled])").wait_for(timeout=5000)
+    c.locator("#ask").fill(ASK)
+    c.locator(".ask button.btn-primary").click()
+    settle(ASK)
+    check("the typed draft can still be sent on purpose, once", posts.count(ASK) == 1, str(posts))
+
+    posts.clear()
+    c.reload()
+    read_back()
+    c.keyboard.press("Escape")
+    c.wait_for_selector(".ask .is-confirm", state="detached", timeout=5000)
+    opened = starts()
+    c.get_by_role("button", name="Start voice research", exact=True).click()
+    speak("ok", opened)
+    settle()
+    check("Escape withdraws the readback: 'ok' in a new voice session starts nothing", posts == [], str(posts))
+
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    first_yes = speak("haan", opened)  # the mic reopens for the answer once the readback has been spoken
+    settle(ASK)
+    check("a spoken yes to the readback on the table starts it", posts == [ASK], str(posts))
+    second_yes = speak("haan", first_yes)
+    settle()
+    check("the duplicate yes reached a new active recognition turn", second_yes > first_yes)
+    check("the same yes is not an approval twice", posts == [ASK], str(posts))
+
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    replacement = "Find shampoo ads about hair fall in India"
+    second = speak(replacement, opened)
+    c.wait_for_function("t => (window.__said || []).some(x => x.text.includes(t))", arg=replacement)
+    speak("हाँ", second)
+    settle(replacement)
+    check("replacement speech replaces the old approval and accepts Hindi yes", posts == [replacement], str(posts))
+
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    second = speak("hello", opened)
+    c.wait_for_selector(".ask .is-confirm", state="detached", timeout=5000)
+    speak("haan", second)
+    settle()
+    check("small talk withdraws the old approval", posts == [], str(posts))
+    cctx.close()
+
+    # ---------- SCOUT-006: caption clips stop with the turn ----------
+    rctx = b.new_context(viewport={"width": 1440, "height": 900})
+    rctx.add_init_script(MOCK + RECORDER)
+    r = rctx.new_page()
+    r.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "direct", "speak": "off", "understand": "off", "label": "test"}))
+    def clips(): return r.evaluate("() => window.__clips.map(c => c.aborted)")
+    def recording(button):
+        """Open the mic and wait until the turn's recorder and its first caption clip are both running and have heard speech."""
+        made = r.evaluate("() => window.__recorders")
+        r.get_by_role("button", name=button, exact=True).click()
+        r.wait_for_function("n => window.__recorders >= n + 2", arg=made, timeout=5000)
+        r.wait_for_timeout(700)
+    r.goto(f"{BASE}/app")
+    recording("Start voice research")
+    r.get_by_role("button", name="End voice", exact=True).click()
+    r.wait_for_timeout(700)
+    check("recorder: ending voice uploads nothing, neither a caption clip nor the full clip", clips() == [], str(clips()))
+
+    recording("Start voice research")
+    r.wait_for_function("() => window.__clips.length === 1", timeout=10000)  # the first 4.5 s caption clip is on its way
+    r.get_by_role("button", name="End voice", exact=True).click()
+    r.wait_for_timeout(700)
+    check("recorder: ending voice aborts the caption clip in flight and sends no other", clips() == [True], str(clips()))
+
+    r.evaluate("() => { window.__clips = []; }")
+    r.get_by_role("button", name="Type instead", exact=True).click()
+    recording("Start speaking")
+    r.get_by_role("button", name="Stop listening", exact=True).click()
+    r.wait_for_function("() => window.__clips.length >= 1", timeout=5000)
+    r.wait_for_timeout(500)
+    check("recorder: a turn the owner finishes sends its full clip once, and no caption clip after the stop", clips() == [False], str(clips()))
+    r.evaluate("() => window.__answer('')")
+    rctx.close()
     b.close()
 
 failed = [r for r in results if not r[1]]
