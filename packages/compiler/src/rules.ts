@@ -249,13 +249,21 @@ export function extract(text: string): Extracted {
   }
 
   // ---- restore / export
-  if (/\b(?:go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
+  if (/\b(?:rewind|go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
     const command = t.trim().replace(/[.!?]+$/, "").trim().replace(/^please\s+/i, "");
-    const numbered = /^(?:restore|revert(?: to)?|go back to) (?:revision|version|v)\s*(\d+)$/i.exec(command);
-    const first = /^(?:restore|revert to|go back to) (?:the )?first (?:version|revision)$/i.test(command);
-    if (numbered) out.restore = Number(numbered[1]);
-    else if (first) out.restore = "original";
-    else if (/^(?:undo|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
+    // Spoken numbers belong to the version slot only. In ordinary Hindi "do" can also be a verb.
+    const version = /^(?:rewind to|restore|revert(?: to)?|go back to) (?:revision|version|v)\s*([a-z]+|\d+)$/i.exec(command)
+      ?? /^(?:version|वर्जन|revision) ([^ ]+) (?:par|pe|पर) wapas (?:jao|जाओ)$/i.exec(command);
+    const first = /^(?:rewind to|restore|revert to|go back to) (?:the )?(?:original|first) (?:plan|version|revision)$/i.test(command);
+    const back = /^(pehle wala|pichle|pichla) (?:plan|प्लान|version|वर्जन) (?:par|pe|पर) wapas (?:jao|जाओ)$/i.exec(command);
+    if (version) {
+      const word = version[1]!.toLowerCase();
+      const slot = [["one", "ek", "एक"], ["two", "do", "दो"], ["three", "teen", "तीन"], ["four", "chaar", "चार"], ["five", "paanch", "पांच"]]
+        .findIndex(words => words.includes(word));
+      out.restore = /^\d+$/.test(word) ? Number(word) : slot >= 0 ? slot + 1 : "ambiguous";
+    } else if (back) out.restore = back[1]!.toLowerCase() === "pehle wala" ? "original" : "previous";
+    else if (first || /^rewind to (?:the )?original$/i.test(command)) out.restore = "original";
+    else if (/^(?:undo|rewind|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
     else if (/^(?:(?:go back to|restore|revert to) (?:the )?original|(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
     else out.restore = "ambiguous";
   }
@@ -321,20 +329,21 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
     });
   }
 
+  // Resolve or clarify mixed rewind requests before routing any export or research action.
+  if (x.restore !== undefined && cur) {
+    const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
+    if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target >= cur.revision) {
+      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: restoreOptions(cur.revision) });
+    }
+    return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
+  }
+
   // The weekly-move ask routes to the move, not to an investigation (MOVE-02). Deterministic: a model may propose it
   // only when the rules heard it too, and may never turn it into something else.
   if (x.weeklyMove) return ResearchOp.parse({ operation: "weekly_move" });
 
   if (x.exportFormat && cur) {
     return ResearchOp.parse({ operation: "export_investigation", revision: cur.revision, format: x.exportFormat });
-  }
-
-  if (x.restore !== undefined && cur) {
-    const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
-    if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target > cur.revision) {
-      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: restoreOptions(cur.revision) });
-    }
-    return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
   }
 
   if (cur) {
