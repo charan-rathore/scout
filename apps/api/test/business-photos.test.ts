@@ -77,6 +77,33 @@ describe("business photos", () => {
     }
   });
 
+  it("keeps the owner's own pick, even when more photos arrive", async () => {
+    const pick = vi.fn(async () => [0]);
+    const app = await buildApp({ ...base(), photoPicker: pick });
+    try {
+      const upload = (label: string) => app.inject({
+        method: "POST", url: "/v1/business/photos", headers: A, payload: { data: jpeg(label).bytes.toString("base64") },
+      });
+      const choose = (ids: string[]) => app.inject({ method: "POST", url: "/v1/business/photos/references", headers: A, payload: { ids } });
+      const [one, two, three, four] = ["one", "two", "three", "four"].map((label) => photoId(jpeg(label).bytes));
+      for (const label of ["one", "two", "three"]) await upload(label);
+
+      expect(chosen((await choose([two!, three!])).json<State>()).sort()).toEqual([two, three].sort());
+      pick.mockClear();
+      expect(chosen((await upload("four")).json<State>()).sort()).toEqual([two, three].sort());
+      expect(pick).not.toHaveBeenCalled();
+
+      expect((await choose([one!, two!, three!, four!])).statusCode).toBe(400);
+      expect((await choose(["0".repeat(32)])).statusCode).toBe(404);
+
+      // choosing nothing hands the choice back to Scout
+      expect(chosen((await choose([])).json<State>())).toEqual([]);
+      expect(chosen((await upload("five")).json<State>())).toHaveLength(1);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("refuses files that are not photos", async () => {
     const app = await buildApp(base());
     try {
@@ -207,6 +234,8 @@ describe("business photos", () => {
     expect(await photos.list(key)).toHaveLength(2);
     expect((await photos.list(key)).filter((p) => p.reference).map((p) => p.id)).toEqual([second]);
     expect(await photos.get(key, second)).toEqual(jpeg("two"));
+    await photos.setReferences(key, [second], true);
+    expect((await photos.list(key)).filter((p) => p.pinned).map((p) => p.id)).toEqual([second]);
     expect(await photos.list({ ...key, profileId: "bp-2" })).toEqual([]);
     await photos.remove(key, second);
     expect(objects.objects.size).toBe(1);

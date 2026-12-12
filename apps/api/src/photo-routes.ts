@@ -45,6 +45,7 @@ const Upload = z.object({
   more: z.boolean().optional(),
 });
 const PhotoId = z.string().regex(/^[a-f0-9]{32}$/);
+const References = z.object({ ids: z.array(PhotoId).max(MAX_REFERENCES) });
 const path = "/v1/business/photos";
 
 type Imported = { found: number; failed: number; searched: number };
@@ -63,6 +64,7 @@ export async function registerPhotoRoutes(app: FastifyInstance, o: Options) {
 
   async function rank(key: BusinessKey, profile: StoredBusinessProfile) {
     const all = (await o.photos.list(key)).sort((a, b) => PHOTO_SOURCES.indexOf(a.source) - PHOTO_SOURCES.indexOf(b.source));
+    if (all.some((photo) => photo.pinned)) return;
     let chosen = all.slice(0, MAX_REFERENCES).map(({ id }) => id);
     if (o.pick && all.length) {
       try {
@@ -82,14 +84,16 @@ export async function registerPhotoRoutes(app: FastifyInstance, o: Options) {
     await o.photos.setReferences(key, chosen);
   }
 
-  // One ranking at a time for a business, so an upload made during an import is not overwritten by an older choice.
-  const ranking = new Map<string, Promise<void>>();
-  function chooseReferences(key: BusinessKey, profile: StoredBusinessProfile) {
+  // One choice at a time for a business, so an upload made during an import is not overwritten by an older choice,
+  // and neither is the owner's.
+  const choosing = new Map<string, Promise<void>>();
+  function inTurn(key: BusinessKey, choose: () => Promise<void>) {
     const id = JSON.stringify(key);
-    const next = (ranking.get(id) ?? Promise.resolve()).catch(() => undefined).then(() => rank(key, profile));
-    ranking.set(id, next);
+    const next = (choosing.get(id) ?? Promise.resolve()).catch(() => undefined).then(choose);
+    choosing.set(id, next);
     return next;
   }
+  const chooseReferences = (key: BusinessKey, profile: StoredBusinessProfile) => inTurn(key, () => rank(key, profile));
 
   /** Looks everywhere at once, saving each place's photos as soon as they arrive. */
   async function runImport(key: BusinessKey, profile: StoredBusinessProfile, wanted: Array<PhotoFinder & { room: number }>): Promise<Imported> {
@@ -160,6 +164,16 @@ export async function registerPhotoRoutes(app: FastifyInstance, o: Options) {
     const { found, failed, searched } = await work;
     if (!found && failed === searched) return o.fail(502, "provider_unavailable", "Scout couldn’t look for photos just now. Try again, or upload them.");
     if (!found) return o.fail(404, "not_found", "Scout found no usable photos online. Upload them instead.");
+    return state(key, profile);
+  });
+
+  /** The owner's own pick of the photos that guide their reels. An empty list hands the choice back to Scout. */
+  app.post(`${path}/references`, async (req) => {
+    const { key, profile } = await business(req);
+    const { ids } = References.parse(req.body);
+    const have = new Set((await o.photos.list(key)).map((photo) => photo.id));
+    if (ids.some((id) => !have.has(id))) return o.fail(404, "not_found", "That photo could not be found.");
+    await inTurn(key, () => o.photos.setReferences(key, ids, true));
     return state(key, profile);
   });
 

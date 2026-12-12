@@ -1387,33 +1387,6 @@
   border-radius: var(--r-surface);
   box-shadow: 0 0 0 2px var(--haldi);
 }
-/* The voice button is Scout itself, with no tile behind it. Waiting, it sits with its legs tucked and keeps watch;
-   listening, it stands and the owner's voice flows around it as a ring of strokes (VoiceHalo, a canvas). */
-.voice-orb {
-  position: relative;
-  width: 208px;
-  height: 208px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.voice-orb > * { grid-area: 1 / 1; }
-.voice-orb .bird { position: relative; display: block; overflow: visible; transition: transform var(--fast) var(--out); }
-.voice-orb:hover:not([disabled]) .bird { transform: translateY(-2px); }
-.voice-orb[disabled] { opacity: 0.45; cursor: not-allowed; }
-.voice-orb:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
-.voice-halo { pointer-events: none; opacity: 0; transition: opacity var(--base) var(--out); }
-.voice-orb.is-live .voice-halo { opacity: 1; }
-/* Waiting: the legs tuck in and the body settles over them. Standing up is a little spring. */
-.bird .bird-pose { transition: transform 380ms cubic-bezier(0.34, 1.5, 0.64, 1); }
-.bird.is-sitting .bird-pose { transform: translateY(3.8px); }
-.bird .bird-legs { transform-box: fill-box; transform-origin: 50% 0; transition: transform 220ms var(--out), opacity 180ms var(--out); }
-.bird.is-sitting .bird-legs { transform: scaleY(0.15); opacity: 0; }
 .voice-stage-intro {
   display: grid;
   justify-items: center;

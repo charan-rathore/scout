@@ -3,14 +3,17 @@ import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
 import { ShareMenu } from "./ShareMenu";
 import { DownloadStoryboard, useStills, useStoryboardImages } from "./StoryboardImages";
 import { dollars, RenderProgress, useReelRender } from "./RenderPanel";
-import { ReelStage, type PathStep } from "./StoryboardPlayer";
+import { ReelStage } from "./StoryboardPlayer";
+import { PhotoTrail } from "./PhotoTrail";
+import { SnakeGame } from "./SnakeGame";
 import "../styles/storyboard.css";
+import "../styles/reel.css";
 
 type Context = { health: Health; profile: BusinessProfile | null; view: InvestigationView };
 
@@ -41,6 +44,16 @@ function ClaimSource({ claim, view, profile }: { claim: StoryClaim; view: Invest
       {sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer">Open research source</a>}
       {listingUrl && <a href={listingUrl} target="_blank" rel="noreferrer">Open Google Maps listing</a>}
     </li>
+  );
+}
+
+/** The reel sits on a phone, the way the people who watch it will see it. */
+function Phone({ children }: { children: ReactNode }) {
+  return (
+    <div className="iphone">
+      <div className="iphone-screen">{children}</div>
+      <span className="iphone-island" aria-hidden="true" />
+    </div>
   );
 }
 
@@ -102,6 +115,9 @@ export function StoryboardPage() {
 
   const seconds = current?.shots.reduce((total, shot) => total + shot.seconds, 0);
 
+  // A script written on this visit gets its pictures made straight away; an old one waits to be asked.
+  const toPaint = useRef<string>(undefined);
+
   async function generate(input: Record<string, unknown>) {
     if (!research?.revision) return;
     const result = StoryboardInput.safeParse({ revision: research.revision, ...(move ? { fromMove: true } : {}), ...input });
@@ -113,7 +129,9 @@ export function StoryboardPage() {
     setError("");
     play("whoosh", 0.6);
     try {
-      setBoard(await api.createStoryboard(research.id, result.data));
+      const written = await api.createStoryboard(research.id, result.data);
+      toPaint.current = written.id;
+      setBoard(written);
       play("flip");
     } catch (e) {
       setError((e as Error).message);
@@ -128,15 +146,28 @@ export function StoryboardPage() {
     return generate({ idea: String(form.get("idea") ?? "").trim() || undefined, language: form.get("language") });
   }
 
-  // The owner already tapped "Make this reel": write it once the research view, the profile and the saved storyboards have loaded.
-  const autoWrite = useRef(fromMove);
+  // The owner already asked for this reel, by voice or by tapping "Make this reel": write it once the research view,
+  // the profile and the saved storyboards have loaded.
+  const autoWrite = useRef(fromMove || reelAskedFor(id));
   useEffect(() => {
     if (!autoWrite.current || !context || !profile || runPending || !research?.revision || busy) return;
     autoWrite.current = false;
-    if (!current) void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN" });
+    reelRequestTaken();
+    if (current) return;
+    // no `idea` here: the writer reads what the owner asked from the research question
+    void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN" });
     // runs once when everything has loaded; `generate` reads that render's state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context, profile, runPending, research?.revision, busy]);
+  const writing = busy || (autoWrite.current && !!profile && !runPending && !error);
+
+  useEffect(() => {
+    if (!current || toPaint.current !== current.id || !images.status) return;
+    toPaint.current = undefined;
+    if (images.status.available && images.missing.length) void images.generateMissing();
+    // once per newly written script, as soon as its picture status is known
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id, images.status]);
 
   const languageName = (language: string) => language === "hi-IN" ? "Hindi" : "English";
   const form = (rewrite: boolean) => profile && !runPending && (
@@ -158,92 +189,52 @@ export function StoryboardPage() {
     </form>
   );
 
-  // The path from research to a video. Research is done by the time this page has a view; each later step opens when the one before it is done.
-  // Saved pictures count even if this server can no longer make new ones (`available` is about generating, not about what is saved).
-  const imagesReady = !!images.status && images.missing.length === 0;
   const job = render.job;
-  const steps: PathStep[] = [
-    { key: "research", label: "Research", state: "done", href: workflowHref("/app", research) },
-    { key: "script", label: "Script", state: current ? "done" : "now" },
-    { key: "images", label: "Pictures", state: imagesReady ? "done" : current && images.status?.available ? "now" : "locked" },
-    { key: "approve", label: "Approve", state: render.approved ? "done" : render.allReady ? "now" : "locked" },
-    { key: "video", label: "Video", state: job?.status === "done" ? "done" : render.approved && render.state?.available ? "now" : "locked" },
-  ];
+  const rendering = !!job && render.active;
+  const made = job?.status === "done";
 
-  /** The one thing to do next, with its one button. Everything else on the page is a link. */
-  function nextStep(): { title: string; body?: ReactNode; action?: ReactNode; belowScript?: boolean } | null {
-    if (!current) return null;
-    const total = current.shots.length;
-    // A video that is made, or being made, comes first: sharing and progress need neither picture nor render tools to be set up now.
-    if (job?.status === "done") {
-      if (!render.finished) return { title: "Loading your video…" };
-      const length = job.durationSeconds ? `${job.durationSeconds.toFixed(0)} s, vertical 9:16.` : "Vertical 9:16.";
-      return render.shareUrl ? {
-        title: "Your reel is ready",
-        body: `${length} The share link works for 7 days on WhatsApp, Instagram, X and Telegram.`,
-        action: (
-          <>
-            <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} instagram={() => api.postInstagramReel(render.shareUrl!, reelCaption(current))} />
-            <a className="text-link" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: `the reel “${current.title}”`.slice(0, 160) })}>Download video</a>
-          </>
-        ),
-      } : {
-        title: "Your reel is ready",
-        body: length,
-        action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: "the reel video" })}>Download video</a>,
-      };
-    }
-    if (job && render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state?.motion)} /> };
-    if (!images.status) return { title: "Checking your pictures…", belowScript: true };
-    if (!imagesReady && !images.status.available) return {
+  /** What is left before the video, and the one button that does it. */
+  function nextStep(total: number): { title: string; note?: ReactNode; done?: number; action?: ReactNode } {
+    const painted = total - images.missing.length;
+    if (!images.status) return { title: "Checking your pictures…" };
+    if (images.batch?.busy) return { title: `Making picture ${Math.min(painted + 1, total)} of ${total}…`, done: painted / total };
+    if (images.missing.length && !images.status.available) return {
       title: "Pictures aren’t set up here",
-      belowScript: true,
-      body: "This server can’t make stills yet, so the video stays closed. Download the storyboard to shoot it yourself.",
+      note: "This server can’t make pictures yet, so the video stays closed. Download the storyboard to shoot it yourself.",
     };
-    if (!imagesReady) {
-      const { batch, missing } = images;
-      const made = total - missing.length;
-      return {
-        title: "Make a picture for every shot",
-        belowScript: true,
-        body: <>{made} of {total} shots have a picture. Scout makes one still per shot from its visual direction, so you can check the reel before it is made.</>,
-        action: (
-          <button className="btn btn-primary" type="button" disabled={batch?.busy} onClick={() => void images.generateMissing()}>
-            {batch?.busy ? `Making shot ${batch.painting ?? ""}…` : made ? `Make the other ${missing.length}` : `Make ${total} pictures`}
-          </button>
-        ),
-      };
-    }
+    if (images.missing.length) return {
+      title: painted ? `${painted} of ${total} pictures made` : "Now the pictures",
+      note: painted ? undefined : "One for every shot, made to look like your business.",
+      action: (
+        <button className="btn btn-primary btn-lg" type="button" onClick={() => void images.generateMissing()}>
+          {painted ? `Make the other ${images.missing.length}` : `Make ${total} pictures`}
+        </button>
+      ),
+    };
     if (!render.state) return { title: "Checking the video…" };
-    if (!render.approved) return {
-      title: "Approve the storyboard",
-      body: "Every shot has a picture. Play it through once; the video is made from exactly what you see here.",
-      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.approve}>{render.busy ? "Approving…" : "Approve storyboard"}</button>,
-    };
-    if (!render.state.available) return { title: "Approved", body: "Video rendering isn’t set up on this server yet." };
-    if (!job) return {
-      title: "Make the video",
-      body: render.state.motion
-        ? `Each shot is animated by AI into a short clip, then joined with your voice-over and captions. It takes a few minutes and costs about ${dollars(render.state.motion.estimateMicroUsd)}.`
-        : "Each picture holds while the voice-over plays, with captions. It takes about a minute.",
-      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Make the video"}</button>,
+    if (!render.state.available) return { title: "Your pictures are ready", note: "Video rendering isn’t set up on this server yet." };
+    const create = (label: string) => (
+      <button className="btn btn-primary btn-lg" type="button" disabled={render.busy} onClick={render.create}>{render.busy ? "Starting…" : label}</button>
+    );
+    if (job?.status === "failed") return {
+      title: "The video didn’t finish",
+      note: <span className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</span>,
+      action: create("Try again"),
     };
     return {
-      title: "The video didn’t finish",
-      body: <span className="creative-error" role="alert">{job.error ?? "The video couldn’t be made."}</span>,
-      action: <button className="btn btn-primary" type="button" disabled={render.busy} onClick={render.start}>{render.busy ? "Starting…" : "Try again"}</button>,
+      title: "Happy with these?",
+      note: render.state.motion
+        ? `Scout animates each picture and adds the voice-over and captions. A few minutes, about ${dollars(render.state.motion.estimateMicroUsd)}.`
+        : "Scout adds the voice-over and captions. About a minute.",
+      action: create("Create reel"),
     };
   }
-  const next = nextStep();
+  const next = current && !rendering && !made ? nextStep(current.shots.length) : undefined;
+  // The button was at the foot of the pictures; the phone that replaces them is at the top.
+  useEffect(() => {
+    if (rendering) scrollTo({ top: 0, behavior: "smooth" });
+  }, [rendering]);
   const nextError = render.error || images.batch?.error;
-  const nextPanel = next && (
-    <div className="sbx-next" aria-live="polite">
-      <h2>{next.title}</h2>
-      {next.body && <div className="sbx-next-body">{next.body}</div>}
-      {next.action && <div className="sbx-next-action">{next.action}</div>}
-      {nextError && <p className="creative-error" role="alert">{nextError}</p>}
-    </div>
-  );
 
   const accountType = currentAccountType();
   const empty: ReactNode = !profile ? (
@@ -275,18 +266,17 @@ export function StoryboardPage() {
       <div className="sbx">
         <header className="sbx-head">
           <div className="sbx-title">
-            {/* the replay tag on the reel's window already says it is a sample, so the title does not repeat it */}
-            <h1>{title ?? "Storyboard"}{current && <span>{current.shots.length} shots · {seconds} s · {languageName(current.language)}</span>}</h1>
+            <h1>{title ?? (writing ? "Writing your reel…" : "Storyboard")}{current && <span>{current.shots.length} shots · {seconds} s · {languageName(current.language)}</span>}</h1>
             {context && current && (
               <p className="sbx-meta">
                 From <a href={workflowHref("/app", research)}>{context.view.investigation.title}</a>
                 <span aria-hidden="true"> · </span>Revision {context.view.revision.number}
+                {tag && <><span aria-hidden="true"> · </span>{tag}</>}
                 <span aria-hidden="true"> · </span><DownloadStoryboard key={`download:${current.id}`} board={current} ready={images.status?.ready} />
               </p>
             )}
             {replay && <p className="sr-only">{context?.health.creativeReplay ? "Replay sample: a scripted storyboard and replay sources." : "Replay research: the evidence comes from a saved dataset."}</p>}
           </div>
-          {!next?.belowScript && nextPanel}
         </header>
 
         {!!error && <p className="creative-error" role="alert">{error}</p>}
@@ -302,8 +292,8 @@ export function StoryboardPage() {
 
         {context && (
           <>
-            <p className="sr-only" role="status">{busy ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
-            {!current ? (
+            <p className="sr-only" role="status">{writing ? "Writing storyboard" : current ? "Storyboard ready" : ""}</p>
+            {!current && (writing ? <PhotoTrail /> : (
               <section className="sbx-setup" aria-label="Prepare the storyboard">
                 {empty}
                 <aside className="sbx-research" aria-label="Research behind this reel">
@@ -317,21 +307,75 @@ export function StoryboardPage() {
                   )}
                 </aside>
               </section>
-            ) : <ReelStage
-              board={current}
-              label={`scout · reel · ${profile?.name ?? context.view.investigation.title}`}
-              tag={tag}
-              stills={stills}
-              images={images}
-              video={render.finished}
-              steps={steps}
-              writing={busy}
-              empty={empty}
-              afterScript={next?.belowScript ? nextPanel : undefined}
-              claims={(shot) => shot.claims.map((claim, i) => (
-                <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current?.profileId ? profile ?? null : null} />
-              ))}
-            />}
+            ))}
+
+            {current && next && (
+              <>
+                <PhotoTrail shots={current.shots} stills={stills} lang={current.language}
+                  painting={images.batch?.busy ? images.batch.painting : undefined} />
+                <div className="reel-next" aria-live="polite">
+                  <div>
+                    <h2>{next.title}</h2>
+                    {next.note && <p>{next.note}</p>}
+                    {next.done !== undefined && <progress max={1} value={next.done} aria-label="Pictures made" />}
+                    {nextError && <p className="creative-error" role="alert">{nextError}</p>}
+                  </div>
+                  {next.action}
+                </div>
+              </>
+            )}
+
+            {current && rendering && job && (
+              <section className="reel" aria-label="Making your reel">
+                <Phone><SnakeGame /></Phone>
+                <div className="reel-side">
+                  <h2>Making your reel</h2>
+                  <RenderProgress job={job} slow={Boolean(render.state?.motion)} />
+                  <p>Play some snake while you wait. Swipe on the phone, or use your arrow keys.</p>
+                </div>
+              </section>
+            )}
+
+            {current && made && (
+              <section className="reel" aria-label="Your reel">
+                <Phone>
+                  {render.finished
+                    ? <video controls playsInline preload="metadata" poster={render.finished.poster} src={render.finished.reel} aria-label="Your finished reel" />
+                    : <p className="iphone-wait" role="status">Loading your video…</p>}
+                </Phone>
+                <div className="reel-side">
+                  <h2>Your reel is ready</h2>
+                  <p>
+                    {job?.durationSeconds ? `${job.durationSeconds.toFixed(0)} seconds, ` : ""}vertical, with voice-over and captions.
+                    {render.shareUrl && " The share link works for 7 days."}
+                  </p>
+                  {render.finished && (render.shareUrl ? (
+                    <>
+                      <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job!.id })} instagram={() => api.postInstagramReel(render.shareUrl!, reelCaption(current))} />
+                      <a className="text-link" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: `the reel “${current.title}”`.slice(0, 160) })}>Download video</a>
+                    </>
+                  ) : <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: "the reel video" })}>Download video</a>)}
+                  <a className="text-link" href="/app">Make another reel</a>
+                  {nextError && <p className="creative-error" role="alert">{nextError}</p>}
+                </div>
+              </section>
+            )}
+
+            {current && (
+              <details className="sbx-more" key={`script:${current.id}`}>
+                <summary>Script and sources</summary>
+                <ReelStage
+                  board={current}
+                  label={`scout · reel · ${profile?.name ?? context.view.investigation.title}`}
+                  tag={tag}
+                  stills={stills}
+                  images={images}
+                  claims={(shot) => shot.claims.map((claim, i) => (
+                    <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current.profileId ? profile ?? null : null} />
+                  ))}
+                />
+              </details>
+            )}
             {current && profile && !runPending && (
               <details className="sbx-brief" key={current.id}>
                 <summary>

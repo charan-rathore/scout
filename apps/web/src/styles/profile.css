@@ -174,12 +174,6 @@
   }
 }
 
-/* An unchecked draft can be someone else's shop (an old test, a shared browser): say how to leave it */
-.bp-page .bp-not-yours {
-  margin: -8px 0 24px;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
 .bp-page .interview .interview-key {
   align-self: center;
   color: var(--ink-3);
@@ -198,57 +192,44 @@
   font-size: var(--t-sm);
 }
 
-.bp-actions {
-  margin-bottom: clamp(20px, 4vw, 40px);
+/* making a reel starts by talking: Scout is the button */
+.bp-talk {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+  margin-bottom: clamp(20px, 4vw, 32px);
+  padding: clamp(8px, 2vw, 16px) clamp(16px, 3vw, 32px);
   border: 1px solid var(--rule);
   border-radius: var(--r-surface);
-  background: var(--white);
+  background: color-mix(in srgb, var(--rani) 6%, var(--white));
 }
-.bp-action-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+/* Scout is drawn 320 px for the mic screen; in this card he is a button beside a sentence, and never listens here */
+.bp-talk > .voice-orb {
+  flex: none;
+  width: 168px;
+  height: 168px;
 }
-.bp-action-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-.bp-research, .bp-outreach {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 12px;
-  padding: clamp(16px, 3vw, 32px);
+.bp-talk > .voice-orb .bird {
+  width: 160px;
+  height: 160px;
 }
-.bp-outreach {
-  border-inline-start: 1px solid var(--rule);
+.bp-talk .voice-halo {
+  display: none;
 }
-.bp-actions h2 {
-  margin: 0;
-  font: 500 var(--t-xl) / 1.1 var(--serif);
+.bp-page .bp-talk h2 {
+  margin: 0 0 6px;
+  font: 500 var(--t-2xl) / 1.15 var(--serif);
   letter-spacing: -0.02em;
 }
-.bp-actions p { margin: 0; color: var(--ink-2); }
-.bp-actions .creative-field { width: 100%; }
-.bp-actions .creative-actions { margin: 0; }
-.bp-voice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.bp-voice .text-link, .bp-voice select { min-height: 44px; font-size: var(--t-sm); }
-.bp-voice select {
-  max-width: 100%;
-  padding-inline: 8px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-control);
-  background: var(--paper);
-  color: var(--ink);
-}
-.bp-actions .creative-error { color: var(--plum); }
-#bp-calls:not([hidden]) {
-  padding: clamp(16px, 3vw, 32px);
-  border-top: 1px solid var(--rule);
-  background: var(--paper);
-  border-radius: 0 0 var(--r-surface) var(--r-surface);
+.bp-page .bp-talk p {
+  margin: 0;
+  color: var(--ink-2);
 }
 @media (max-width: 680px) {
-  .bp-action-grid { grid-template-columns: 1fr; }
-  .bp-outreach {
-    border-inline-start: 0;
-    border-top: 1px solid var(--rule);
+  .bp-talk {
+    flex-direction: column;
+    padding-bottom: 20px;
+    text-align: center;
   }
 }
 
@@ -337,7 +318,7 @@
 .bp-memory-page a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--haldi); text-decoration-thickness: 2px; }
 .bp-memory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
 
-/* ---- business photos: the owner's pictures in a plain grid, each saying where it came from; the ones Scout uses are outlined */
+/* ---- business photos: the owner's pictures in a plain grid, each saying where it came from. Tapping one puts it in the reel. */
 .bp-page .bp-photos {
   padding: 24px 0;
   border-bottom: 1px solid var(--rule);
@@ -393,8 +374,56 @@
   outline-offset: 2px;
 }
 .bp-page .bp-photo-tile[data-reference] {
-  outline: 2px solid var(--forest);
+  outline: 3px solid var(--forest);
   outline-offset: 2px;
+}
+.bp-page .bp-photo-pick {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bp-page .bp-photo-pick:focus-visible {
+  outline: 3px solid var(--haldi);
+  outline-offset: -3px;
+}
+.bp-page .bp-photo-pick img {
+  transition: transform var(--base) var(--out);
+}
+@media (hover: hover) {
+  .bp-page .bp-photo-pick:hover img {
+    transform: scale(1.05);
+  }
+}
+/* an empty ring says "you can pick me"; a green tick says picked */
+.bp-page .bp-photo-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  color: transparent;
+  font-size: var(--t-sm);
+  pointer-events: none;
+}
+.bp-page .bp-photo-tile[data-reference] .bp-photo-check {
+  background: var(--forest);
+  color: var(--white);
+}
+.bp-page .bp-photo-count {
+  margin: -6px 0 14px;
+  font-size: var(--t-sm);
+}
+.bp-page .bp-photo-count b {
+  color: var(--forest);
 }
 .bp-page .bp-photo-from {
   display: block;
@@ -417,6 +446,7 @@
   color: var(--paper);
   font-size: var(--t-xs);
   text-align: center;
+  pointer-events: none;
 }
 .bp-page .bp-photo-remove {
   position: absolute;
