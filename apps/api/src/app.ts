@@ -41,6 +41,7 @@ import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type 
 import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
+import { shopBrief } from "./shot-context.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import type { GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
@@ -568,6 +569,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
   const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
+  const shop = async (projectId: string) => shopBrief(await (deps.profiles ?? defaultProfiles).latest(projectId));
   await registerCreativeRoutes(app, {
     project,
     enterRun,
@@ -613,6 +615,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     generation: deps.imageGeneration,
     writePrompt: deps.creativePrompting?.writeShot,
     references,
+    shop,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -641,6 +644,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     motion: deps.render?.motion,
     references,
     writePrompt: deps.creativePrompting?.writeShot,
+    shop,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,

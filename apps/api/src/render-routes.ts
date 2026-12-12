@@ -7,6 +7,7 @@ import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
+import { reelBrief, type ShopBrief } from "./shot-context.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
 import type { RenderJob, RenderLimits, RenderRepo } from "./renders.js";
 import { lockBoard, type StoryboardImages } from "./storyboard-images.js";
@@ -52,6 +53,8 @@ interface Options {
   /** The business's reference photos, if the owner added any. */
   references?: (projectId: string, profileId: string) => Promise<Still[]>;
   writePrompt?: ShotPromptWriter;
+  /** The business and its casting direction, for the prompt writer. */
+  shop?: (projectId: string) => Promise<ShopBrief>;
   limits: RenderLimits;
   /** Test seams. */
   tools?: RenderTools;
@@ -78,7 +81,8 @@ const MIN_REEL_SECONDS = 30;
 const MEDIA_BUDGET_MS = 200_000;
 /** An optional call is not started with less than this left. */
 const MIN_ATTEMPT_MS = 20_000;
-const MAX_PROMPT_MS = 30_000;
+/** The prompt writer reads the whole script and looks at the stills and the owner's photos, so it gets a minute. */
+const MAX_PROMPT_MS = 60_000;
 /** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
 /**
  * With `line`, the clip also narrates it. Every shot is generated separately, so the narrator is described the same way each time
@@ -167,7 +171,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
   }
 
   /** One shot's clip: reuse a finished one from storage, otherwise reserve the spend, ask for it and keep it. A failed clip leaves the still. */
-  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number) {
+  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number, stills: Map<number, Still>) {
     const { motion, objects } = o;
     if (!motion || !objects) return undefined;
     let loading: Promise<Still[]> | undefined;
@@ -189,7 +193,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
       let visual: string;
       try {
-        visual = await motionVisual({ ...shot, seconds: length }, sceneLink(sb, shot.n), timeLeft);
+        visual = await motionVisual(sb, { ...shot, seconds: length }, timeLeft, { job, stills, owner: await references() });
       } catch (error) {
         app.log.warn({ shot: shot.n, error }, "AI clip prompt failed; keeping the still");
         await ticket.settle(0);
@@ -229,11 +233,29 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     };
   }
 
-  async function motionVisual(shot: Storyboard["shots"][number], link: SceneLink, timeLeft: () => number): Promise<string> {
+  /**
+   * The clip's prompt, written by the prompt model when there is one. It reads the whole script, the business and its casting direction,
+   * and looks at this shot's still (the clip's first frame), the next shot's still (where the story goes) and the owner's photos.
+   */
+  async function motionVisual(
+    sb: Storyboard, shot: Storyboard["shots"][number], timeLeft: () => number,
+    seen: { job: RenderJob; stills: Map<number, Still>; owner?: Still[] },
+  ): Promise<string> {
     if (!o.writePrompt) return shot.visual;
     const budget = Math.min(MAX_PROMPT_MS, timeLeft() - MIN_ATTEMPT_MS);
     if (budget <= 0) throw new Error("The video prompt ran out of time.");
-    return o.writePrompt("video", { ...shot, ...link }, AbortSignal.timeout(budget));
+    const order = [...sb.shots].sort((a, b) => a.n - b.n);
+    const next = order[order.findIndex((s) => s.n === shot.n) + 1];
+    const opening = seen.stills.get(shot.n);
+    const following = next && seen.stills.get(next.n);
+    const shop = await o.shop?.(seen.job.projectId).catch(() => ({})) ?? {};
+    return o.writePrompt("video", { ...shot, ...sceneLink(sb, shot.n) }, AbortSignal.timeout(budget), {
+      reel: reelBrief(sb), ...shop, owner: seen.owner ?? [],
+      frames: [
+        ...(opening ? [{ role: "opening" as const, shot: shot.n, image: opening }] : []),
+        ...(next && following ? [{ role: "next" as const, shot: next.n, image: following }] : []),
+      ],
+    });
   }
 
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
@@ -260,11 +282,12 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       // `motion` (every shot, capped, cached) replaces this lighter hook-and-proof motion: a shot is never animated, or paid for, twice.
       if (o.media?.video && !o.motion && (o.media.motionShots ?? 0) > 0) {
         const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
+        const owner = await o.references?.(job.projectId, sb.profileId).catch(() => []);
         for (const [i, shot] of order.entries()) {
           if (timeLeft() < MIN_ATTEMPT_MS) break;
           await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
           try {
-            const visual = await motionVisual(shot, sceneLink(sb, shot.n), timeLeft);
+            const visual = await motionVisual(sb, shot, timeLeft, { job, stills, owner });
             const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, sceneLink(sb, shot.n)), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
             if (clip) clips.set(shot.n, { bytes: clip.bytes });
           } catch (error) {
@@ -274,7 +297,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       }
       let silentShots = 0;
       const result = await (o.renderer ?? renderReel)({
-        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft),
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft, stills),
         clipSpeaks: o.motion?.nativeVoice,
         async voice(text, language) {
           const voice = await o.speak?.(text, language).catch(() => {

@@ -8,7 +8,9 @@ import { buildApp, MemoryCaptures } from "../src/app.js";
 import { createMemorySpendGuard } from "../src/live-guard.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
 import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
-import { SqlStoryboardImages } from "../src/storyboard-images.js";
+import { MemoryStoryboardImages, SqlStoryboardImages } from "../src/storyboard-images.js";
+import { MemoryBusinessPhotos, photoId } from "../src/business-photos.js";
+import type { ProfileRepo } from "../src/profiles.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yWnkAAAAASUVORK5CYII=";
 const image = { mimeType: "image/png" as const, bytes: Buffer.from(png, "base64") };
@@ -39,10 +41,50 @@ describe("storyboard stills", () => {
       expect((await start()).statusCode).toBe(502);
       expect(generate).not.toHaveBeenCalled();
       expect((await start()).statusCode).toBe(201);
-      expect(writeShot).toHaveBeenCalledWith("image", board.shots[0]);
+      expect(writeShot).toHaveBeenCalledWith("image", board.shots[0], expect.any(AbortSignal), expect.objectContaining({
+        reel: expect.objectContaining({ title: board.title, shots: expect.arrayContaining([expect.objectContaining({ n: 1, voiceover: board.shots[0]!.voiceover })]) }),
+        owner: [], frames: [],
+      }));
       expect(generate).toHaveBeenCalledWith("A close-up of the brass tray", expect.any(AbortSignal));
       expect((await start()).statusCode).toBe(200);
       expect(writeShot).toHaveBeenCalledTimes(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("shows the prompt writer the whole script, the business, the owner's photos and the earlier stills, and gives the image model the same pictures", async () => {
+    const storyboards = new MemoryStoryboards();
+    await storyboards.put(board);
+    const shop = { mimeType: "image/jpeg" as const, bytes: Buffer.from("the shop counter") };
+    const photos = new MemoryBusinessPhotos();
+    const key = { projectId: "project-a", profileId: "bp-1" };
+    await photos.add(key, "upload", shop);
+    await photos.setReferences(key, [photoId(shop.bytes)], true);
+    const stills = new MemoryStoryboardImages();
+    const first = { mimeType: "image/png" as const, bytes: Buffer.from("frame of shot 1") };
+    const lease = await stills.claim({ projectId: "project-a", storyboardId: "sb-1", shot: 1 });
+    await stills.save({ projectId: "project-a", storyboardId: "sb-1", shot: 1 }, lease!, first);
+    const profiles = { latest: async () => ({ id: "bp-1", name: "Ajanta Sweets", category: "sweet shop", offerings: ["Kaju katli"], location: { city: "Bareilly" } }) } as unknown as ProfileRepo;
+    const generate = vi.fn(async () => image);
+    const writeShot = vi.fn().mockResolvedValue("The same brass tray of kaju katli, now held out to the camera");
+    const app = await buildApp({
+      rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+      provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
+      storyboards, storyboardImages: stills, businessPhotos: photos, profiles,
+      imageGeneration: { provider: { generate }, spend: createMemorySpendGuard(100_000) },
+      creativePrompting: { storyboard: { name: "test", write: vi.fn() }, writeShot },
+    });
+    try {
+      expect((await app.inject({ method: "POST", url: `${path}/2`, headers: A })).statusCode).toBe(201);
+      const [, shot, , context] = writeShot.mock.calls[0]!;
+      expect(shot).toMatchObject({ n: 2, voiceover: "A line" });
+      expect(context.reel.shots.map((s: { n: number }) => s.n)).toEqual([1, 2, 3]);
+      expect(context.business).toMatchObject({ name: "Ajanta Sweets", city: "Bareilly", offerings: ["Kaju katli"] });
+      expect(context.direction.place).toBe("Bareilly, India");
+      expect(context.owner).toEqual([shop]);
+      expect(context.frames).toEqual([{ role: "earlier", shot: 1, image: first }]);
+      expect(generate).toHaveBeenCalledWith("The same brass tray of kaju katli, now held out to the camera", expect.any(AbortSignal), [shop], [first]);
     } finally {
       await app.close();
     }
