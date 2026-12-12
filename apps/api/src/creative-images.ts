@@ -6,6 +6,7 @@ import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { SpendGuard } from "./live-guard.js";
 import type { StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
+import { reelBrief, type ShopBrief } from "./shot-context.js";
 
 // Conservative per-call reservation, kept even if Gemini returns an error after dispatch.
 export const IMAGE_RESERVATION_MICRO_USD = 100_000;
@@ -27,7 +28,13 @@ interface Options {
   writePrompt?: ShotPromptWriter;
   /** The business's reference photos, if the owner added any. */
   references?: (projectId: string, profileId: string) => Promise<GeneratedImage[]>;
+  /** The business behind this storyboard's profile and its casting direction, for the prompt writer. */
+  shop?: (projectId: string, profileId: string) => Promise<ShopBrief>;
 }
+/** The prompt writer looks at the photos and frames before it writes, so it gets longer than a text-only prompt. */
+export const PROMPT_MS = 60_000;
+/** The image model's limit with pictures attached (35 s without). The lease in storyboard-images.ts covers both steps. */
+export const GENERATE_MS = 75_000;
 
 type BoardParams = { id: string; storyboardId: string };
 type ShotParams = BoardParams & { shot: string };
@@ -46,7 +53,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
     const number = ShotNumber.parse(req.params.shot);
     const shot = board.shots.find(({ n }) => n === number);
     if (!shot) return o.fail(404, "not_found", "That shot could not be found.");
-    return { key: { ...key, shot: shot.n }, shot, profileId: board.profileId };
+    return { key: { ...key, shot: shot.n }, shot, board, profileId: board.profileId };
   }
 
   /**
@@ -56,13 +63,13 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
   async function earlierFrames(key: { projectId: string; storyboardId: string; shot: number }, photos: GeneratedImage[]) {
     const before = (await o.images.list(key)).filter((n) => n < key.shot).sort((a, b) => a - b);
     let room = MAX_INPUT_BYTES - photos.reduce((total, photo) => total + photo.bytes.length, 0);
-    const frames: GeneratedImage[] = [];
+    const frames: Array<{ shot: number; image: GeneratedImage }> = [];
     for (const shot of new Set([before[0], before.at(-1)])) {
       if (shot === undefined) continue;
       const frame = await o.images.get({ ...key, shot });
       if (!frame || frame.bytes.length > room) continue;
       room -= frame.bytes.length;
-      frames.push(frame);
+      frames.push({ shot, image: frame });
     }
     return frames;
   }
@@ -82,7 +89,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
       .type(image.mimeType).send(image.bytes);
   });
   app.post<{ Params: ShotParams }>(`${path}/:shot`, async (req, reply) => {
-    const { key, shot, profileId } = await shotFor(req);
+    const { key, shot, board, profileId } = await shotFor(req);
     if (await o.images.get(key)) return { shot: shot.n };
     if (!o.generation) return o.fail(503, "provider_unavailable", "Image generation is off for this Scout server.");
     const token = await o.images.claim(key);
@@ -96,27 +103,33 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
       if (!ticket) {
         return o.fail(429, "budget_exceeded", "The daily image-generation cap has been reached.");
       }
+      // The owner's photos and the frames already made are loaded first: the prompt writer looks at them, and so does the image model.
+      // A picture without them is still useful, so a storage hiccup does not stop it.
+      const references = await o.references?.(key.projectId, profileId).catch((error) => {
+        req.log.warn(error, "Could not load reference photos");
+        return [];
+      });
+      const frames = await earlierFrames(key, references ?? []).catch((error) => {
+        req.log.warn(error, "Could not load the earlier frames");
+        return [];
+      });
+      const earlier = frames.map(({ image }) => image);
       let visual = shot.visual;
       if (o.writePrompt) {
         try {
-          visual = await o.writePrompt("image", shot);
+          const shop = await o.shop?.(key.projectId, profileId).catch(() => ({})) ?? {};
+          visual = await o.writePrompt("image", shot, AbortSignal.timeout(PROMPT_MS), {
+            reel: reelBrief(board), ...shop, owner: references ?? [],
+            frames: frames.map(({ shot: n, image }) => ({ role: "earlier" as const, shot: n, image })),
+          });
         } catch {
           await ticket.settle(0);
           return o.fail(502, "provider_unavailable", "Scout could not write the image prompt. Try again.");
         }
       }
-      // A picture without the references is still useful, so a storage hiccup does not stop it.
-      const references = await o.references?.(key.projectId, profileId).catch((error) => {
-        req.log.warn(error, "Could not load reference photos");
-        return [];
-      });
-      const earlier = await earlierFrames(key, references ?? []).catch((error) => {
-        req.log.warn(error, "Could not load the earlier frames");
-        return [];
-      });
       let image;
       try {
-        const signal = AbortSignal.timeout(references?.length || earlier.length ? 75_000 : 35_000);
+        const signal = AbortSignal.timeout(references?.length || earlier.length ? GENERATE_MS : 35_000);
         image = earlier.length ? await o.generation.provider.generate(visual, signal, references ?? [], earlier)
           : references?.length ? await o.generation.provider.generate(visual, signal, references)
           : await o.generation.provider.generate(visual, signal);
