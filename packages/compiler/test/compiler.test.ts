@@ -398,6 +398,23 @@ describe("spoken restore targets", () => {
   const rev2 = { current: { ...current, revision: 2, parentRevision: 1 } };
   const guessed: IntentModel = { name: "stub", propose: async () => ({ operation: "restore_revision", baseRevision: 2, targetRevision: 1 }) };
 
+  const branched = { current: { ...current, revision: 5, parentRevision: 2 } };
+  it.each([
+    ["Rewind to version two.", 2], ["Go back to version three", 3],
+    ["वर्ज़न दो पर वापस जाओ।", 2], ["version teen par wapas jao", 3],
+    ["पिछले प्लान पर वापस जाओ", 2], ["pichle plan pe wapas jao", 2],
+    ["rewind to the original plan", 1], ["पहले वाले प्लान पर वापस जाओ।", 1],
+  ] as const)("resolves a whole spoken rewind command %s", async (text, targetRevision) => {
+    const op = { operation: "restore_revision", baseRevision: 5, targetRevision };
+    expect(compileRules(text, branched)).toMatchObject(op);
+    expect((await compile(text, branched, guessed)).op).toMatchObject(op);
+  });
+  it.each(["don't rewind", "rewind to version two and export to Google Docs", "rewind to version six",
+    "version two par wapas mat jao", "rewind to the original but under ₹500", "rewind to version 5"])(
+    "does not guess a revision or export on %s", async text => {
+      expect((await compile(text, branched, guessed)).op.operation).toBe("clarify");
+    },
+  );
   it.each(["go back to the version with the higher price", "undo two", "restore revision 0", "don't undo"])(
     "asks before applying an ambiguous or unsafe restore: %s",
     async (text) => {

@@ -88,6 +88,18 @@ describe("API: the full demo journey (replay mode)", () => {
     expect(restore.statusCode).toBe(201);
     expect(restore.json().revision.number).toBe(3);
 
+    const spoken = { text: "पिछले प्लान पर वापस जाओ।", baseRevision: 3, idempotencyKey: "spoken-rewind-03" };
+    const rewind = () => app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: H, payload: spoken });
+    const back = await rewind();
+    expect(back.statusCode).toBe(201);
+    const restored = back.json() as InvestigationView;
+    expect(restored.revision.number).toBe(4);
+    expect(restored.revision.scope).toEqual(v2.revision.scope);
+    expect(restored.revision.plan.some(d => d.action === "run")).toBe(false);
+    expect(restored.evidence.length).toBeGreaterThan(0);
+    expect((await rewind()).statusCode).toBe(200);
+    expect((await app.inject({method: "GET", url: `/v1/investigations/${id}`, headers: H})).json().investigation.activeRevision).toBe(4);
+
     const ex = await app.inject({ method: "POST", url: `/v1/investigations/${id}/export`, headers: H, payload: { revision: 2, format: "google_docs" } });
     const out = ex.json().export;
     expect(out.fallbackFrom).toBe("google_docs");
