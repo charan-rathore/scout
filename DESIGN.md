@@ -91,7 +91,8 @@ Signed-in pages (owner review, 12 Dec 2026):
 - Use the width. Workflow pages (setup, profile, storyboard) fill the 1120 px column: the step or main content on the left, a live summary on the right (setup's "What Scout knows so far"). A single centred column under a full-width header wastes half the screen and makes the logo look misplaced.
 - The header lines up with the page: on 1120 px pages the logo and Sign out sit on the column's edges (`.creative-header.workspace-header`); only the full-bleed voice screen puts them at the screen's corners.
 - After sign-in the shop search comes first and big (the home page's bar, Scout as its button), on its own white surface; Scout's voice stage follows. Nothing interactive sits under the street drawing, which bleeds past the stage.
-- One way to start talking per screen: one "Tap to talk" button, with "or hold Space" beside it on a computer. Two cards for the same action read as two different features.
+- Scout is the only way to start talking: tap the bird. A soft halo breathes behind him and a small bubble points at him ("Tap me and speak", plus "or hold Space" on a computer). No separate talk button or cards: they read as a second feature and look like a bug. One bird per screen; where a search sits beside him, its button is a plain "Look up".
+- Edges line up and are measured, not eyeballed: on setup the logo, title, steps, card and Next share the column's edges (160 and 908 px at 1440; 16 and 374 at 390).
 - No sound switch. Scout's sounds are always on and the device's own volume and silent switch decide.
 - Wherever Scout asks the owner something, they can answer by typing or by voice in the same place (`AnswerBox`).
 

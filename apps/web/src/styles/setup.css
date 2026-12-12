@@ -10,9 +10,13 @@
   margin: 0 auto;
 }
 /* The step on the left; what Scout knows so far on the right, filling in as the owner goes. */
-.su-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 24px; align-items: start; }
+.su-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 32px; align-items: start; }
+/* The steps, the card and Next share the left column's two edges. */
+.su-main { display: grid; gap: 20px; min-width: 0; }
+/* In setup the three photo slots fill the card's width instead of a 480 px strip. */
+.bp-page .su-card .bp-photo-slots { max-width: none; gap: 16px; }
 .su-knows {
-  position: sticky; top: 88px; display: grid; gap: 14px; padding: 22px; border-radius: var(--r-surface);
+  display: grid; gap: 14px; padding: 22px; border-radius: var(--r-surface);
   background: var(--white); box-shadow: 0 1px 0 var(--rule), 0 18px 40px -26px color-mix(in srgb, var(--ink) 45%, transparent);
 }
 .su-knows-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
@@ -31,7 +35,7 @@
 .su-knows-quote cite { display: block; margin-top: 6px; color: var(--ink-2); font-style: normal; font-size: var(--t-xs, 12px); }
 @media (max-width: 1000px) {
   .su-body { grid-template-columns: minmax(0, 1fr); }
-  .su-knows { position: static; order: -1; }
+  .su-knows { order: -1; }
   .su-knows-list, .su-knows-quote { display: none; }
 }
 .bp-page .su-head h1 {
@@ -45,41 +49,41 @@
 }
 
 /* the three steps, joined by a stitched line */
+/* One row, edge to edge with the card below: the first step starts on its left edge, the last ends on its right,
+   the dashed lines stretch between them. */
 .bp-page .su-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  align-items: center;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .bp-page .su-steps li {
-  position: relative;
-  display: grid;
-  justify-items: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
+.bp-page .su-steps li + li { flex: 1; padding-left: 12px; }
 .bp-page .su-steps li + li::before {
   content: "";
-  position: absolute;
-  top: 18px;
-  right: calc(50% + 28px);
-  width: calc(100% - 56px);
+  flex: 1;
   border-top: 2px dashed var(--rule);
 }
 .bp-page .su-steps li[data-done] + li::before {
   border-color: var(--rani);
 }
 .bp-page .su-steps button {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink-2);
   font-size: var(--t-sm);
   cursor: pointer;
 }
-.bp-page .su-steps button span {
+.bp-page .su-steps button > span {
   display: grid;
   place-items: center;
   width: 36px;
@@ -196,3 +200,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bp-page .su-card { animation: none; }
 }
+/* On a phone only the current step keeps its label beside the number; the others are numbers on the line. */
+@media (max-width: 560px) {
+  .bp-page .su-steps button:not([aria-current]) .su-step-label { display: none; }
+}
+.bp-page .su-steps .su-step-label { font-weight: inherit; }

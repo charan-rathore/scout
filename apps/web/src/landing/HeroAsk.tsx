@@ -239,11 +239,19 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             </button>
           )}
         </div>
-        <button ref={birdRef} type="submit" className={`ha-bird${talking ? " is-talking" : ""}`} disabled={busy}
-          aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
-          <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} look={phase === "thinking" ? "scan" : undefined} />
-          <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
-        </button>
+        {spaceToTalk ? (
+          <button ref={birdRef} type="submit" className={`ha-bird${talking ? " is-talking" : ""}`} disabled={busy}
+            aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
+            <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} look={phase === "thinking" ? "scan" : undefined} />
+            <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
+          </button>
+        ) : (
+          // In the workspace the big Scout below is the one you talk to; here a plain button looks the shop up.
+          <button type="button" className="btn btn-primary ha-go" disabled={busy}
+            onClick={() => { if (text.trim()) onBird(); else { setText(example); onAsk(example); } }}>
+            Look up <span aria-hidden="true">→</span>
+          </button>
+        )}
       </form>
 
       <div className="ha-under">

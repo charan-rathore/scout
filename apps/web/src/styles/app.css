@@ -1751,3 +1751,11 @@
 @keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
 @media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }
 .move-in-app .ha-under .ha-nudge { display: none; } /* Space belongs to the voice stage in the workspace */
+/* The workspace search: the bar starts on the heading's edge and spans the card; no empty hint row under it. */
+.move-in-app .hero-ask { width: 100%; margin: 0; }
+.move-in-app .ha-under:not(:has(> :not(.ha-nudge))) { display: none; }
+@media (max-width: 640px) {
+  .move-in-app .ha-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .move-in-app .ha-go { width: 100%; height: 56px; }
+}
+.move-in-app .move-status:empty { display: none; } /* reserved only when there is a message to show */

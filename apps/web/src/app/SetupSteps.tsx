@@ -88,11 +88,13 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
         <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p>
       </header>
 
+      <div className="su-body">
+      <div className="su-main">
       <ol className="su-steps" aria-label="Setup steps">
         {STEPS.map(({ id, label }, i) => (
           <li key={id} data-done={i < at || undefined}>
             <button type="button" aria-current={id === step ? "step" : undefined} onClick={() => go(id)}>
-              <span aria-hidden="true">{i < at ? "✓" : i + 1}</span>{label}
+              <span aria-hidden="true">{i < at ? "✓" : i + 1}</span><b className="su-step-label">{label}</b>
             </button>
           </li>
         ))}
@@ -100,7 +102,6 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
 
       {error && <p className="creative-error" role="alert">{error}</p>}
 
-      <div className="su-body">
       <div className="su-card" key={step}>
         {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} />}
 
@@ -138,9 +139,6 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
         )}
       </div>
 
-      <SetupKnows profile={profile} interviewed={interviewed} />
-      </div>
-
       <footer className="su-foot">
         {at > 0
           ? <button type="button" className="text-link" onClick={() => go(STEPS[at - 1]!.id)}>← {STEPS[at - 1]!.label}</button>
@@ -155,6 +153,9 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
           </button>
         )}
       </footer>
+      </div>
+      <SetupKnows profile={profile} interviewed={interviewed} />
+      </div>
     </div>
   );
 }
