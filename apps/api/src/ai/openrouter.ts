@@ -39,7 +39,7 @@ const Usage = (u: unknown) => (u && typeof u === "object" ? (u as { prompt_token
 export function openrouterProviders(o: OpenRouterOptions): AiProviders {
   const send = o.fetch ?? fetch;
   const model = o.model || OPENROUTER_DEFAULT_MODEL;
-  async function complete(task: string, system: string, user: string, maxTokens: number): Promise<string> {
+  async function complete(task: string, system: string, user: string, maxTokens: number, temperature = 0): Promise<string> {
     const started = Date.now();
     let trace: BrainTrace = { task, ms: 0, ok: false };
     try {
@@ -53,7 +53,7 @@ export function openrouterProviders(o: OpenRouterOptions): AiProviders {
           "X-Title": `Scout · ${task}`,
         },
         body: JSON.stringify({
-          model, temperature: 0, max_tokens: maxTokens,
+          model, temperature, max_tokens: maxTokens,
           response_format: { type: "json_object" },
           usage: { include: true },
           // Passed through to OpenRouter Broadcast destinations (Langfuse, Grafana, ...) set up in the owner's account.
@@ -77,7 +77,7 @@ export function openrouterProviders(o: OpenRouterOptions): AiProviders {
       const problem = checkStructuredInput(task, input);
       if (problem) throw new Error(problem);
       const spec = STRUCTURED_TASKS[task];
-      return extractJson(await complete(task, spec.system, JSON.stringify(input), spec.maxTokens));
+      return extractJson(await complete(task, spec.system, JSON.stringify(input), spec.maxTokens, spec.temperature));
     },
   };
   const understand: IntentModel = {

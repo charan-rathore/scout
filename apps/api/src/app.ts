@@ -575,6 +575,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: deps.creativePrompting?.storyboard ?? (replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai)),
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
+    pictures: (projectId, storyboardId) => stills.list({ projectId, storyboardId }),
     memory: memory.digest,
     latestMove: async (projectId) => {
       const rev = await latestMoveRevision(projectId);

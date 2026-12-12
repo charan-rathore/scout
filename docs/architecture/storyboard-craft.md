@@ -20,7 +20,10 @@ The project skill is [`.claude/skills/scout-storyboards/SKILL.md`](../../.claude
 - **Story shape.** One format per reel (mini-drama, this-or-that, guess-the-reveal, countdown, POV, expectation against reality, one object's journey), then hook, rising tension, a turn, the payoff, a call to action. One person and one detail carry through and the voice-over reads as one story.
 - **Hooks all the way.** The first shot's question is answered only near the end, each shot pulls into the next, there is a second hook mid-reel, and the viewer is given something to pick or guess. The call to action asks a real question and never asks for likes, shares or tags, which Instagram demotes.
 - **The business's photos.** The writer sees the reference photos (low detail) and builds visuals around what is in them.
-- **Hook levers**, one per opening and chosen to fit the evidence: absurd harmless gag, a this-or-that choice, a guess, a customer's doubt said aloud, a number or price from the sources, result first, a numbered promise, an everyday question, envy of an unnamed rival, a direct "if you also…". A hook that states a fact is a claim and needs its quote; a gag or a question is copy and does not.
+- **Hook levers**, one per opening. Copy hooks (gag, talking object, question, choice, guess, friendly warning, something held back, confession, daily annoyance, envy of an unnamed rival, direct address) need no source. Fact hooks (a customer's doubt, a number or price, result first, numbered promise) need their quote.
+- **Variety.** Twelve story formats, including talking shop objects, a playful complaint that turns to praise, a detective trail, a warm elder's tip and a rewind. Each request draws three `sparks` (format plus copy hook) at random; the writer sketches one concept from each and builds the best. The fallback writers (OpenRouter, Sarvam) now write storyboards at temperature 0.9 instead of 0; fact extraction stays at 0.
+- **Choice for the owner.** Two other openings and two other ideas come with each script. An opening swaps the first shot only, with no model call, while the reel has no pictures. An idea writes a new script. Suggestions with a number, an offer, a rival's name, fairness wording or engagement bait are dropped in code.
+- **Name the thing.** The trade's own objects and habits, never "quality" or "best service".
 - **One line, one shot.** The visual is literal to the words at that moment. Past tense gets a flashback visual. A dull moment is a pause on a plain frame, not slapstick.
 - **Pace.** About 2.6 spoken words a second, so a 4 s shot holds about 10 words. The checker warns above 3.2.
 - **Spoken Hindi.** Short clauses, everyday shop words, English words people really say.
@@ -45,7 +48,6 @@ Each still is drawn on its own, so `creative-images.ts` sends the image model th
 
 - The fixed prices, agency-versus-app money contrast, feature list and "download" call to action: Scout never invents a price or an offer (`Never invent a price…` stays in the prompt).
 - Formats that need a fixed cast or a second voice (dialogue skit, three-character comparison). The storyboard contract has one voice-over per shot.
-- Three hook variations per script. That needs an additive contract field and a picker in the page, so it is a separate PR (contract changes land on their own).
 
 ## The checks
 
@@ -62,4 +64,4 @@ A warning does not block anything; the owner decides. The preview marks the affe
 
 ## Not verified
 
-The 2026-12-12 rules, the photos sent to the writer and the frames sent to the image model are tested with stubbed providers only. Run a live draft and compare before relying on their effect on quality or on how long the writer takes.
+The 2026-12-12 rules, sparks, hook options, the photos sent to the writer and the frames sent to the image model are tested with stubbed providers only. No live model has written with these rules, so whether the reels are more creative is not yet shown. Run a live draft and compare before relying on their effect on quality or on how long the writer takes.

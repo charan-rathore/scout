@@ -122,6 +122,20 @@ export function StoryboardPage() {
     }
   }
 
+  async function openWith(option: number) {
+    if (!current) return;
+    setBusy(true);
+    setError("");
+    try {
+      setBoard(await api.chooseHook(current.investigationId, current.id, option));
+      play("flip");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function write(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -245,6 +259,10 @@ export function StoryboardPage() {
     </div>
   );
 
+  // A new opening is offered only while nothing has been drawn for the old one.
+  const openings = current && images.status && images.status.ready.length === 0 && !images.batch?.busy ? current.hookOptions ?? [] : [];
+  const ideas = current && profile && !runPending ? current.otherIdeas ?? [] : [];
+
   const accountType = currentAccountType();
   const empty: ReactNode = !profile ? (
     <div className="sbx-ask">
@@ -332,6 +350,40 @@ export function StoryboardPage() {
                 <ClaimSource key={i} claim={claim} view={context.view} profile={profile?.id === current?.profileId ? profile ?? null : null} />
               ))}
             />}
+            {current && openings.length + ideas.length > 0 && (
+              <section className="sbx-alts" aria-label="Other ways to tell it">
+                {openings.length > 0 && (
+                  <div>
+                    <h2>Open it another way</h2>
+                    <ul>
+                      {openings.map((hook, i) => (
+                        <li key={hook.voiceover}>
+                          <button type="button" disabled={busy} onClick={() => void openWith(i)}>
+                            <span lang={current.language}>“{hook.voiceover}”</span>
+                            <small>{hook.lever}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {ideas.length > 0 && (
+                  <div>
+                    <h2>Or tell a different story</h2>
+                    <ul>
+                      {ideas.map((idea) => (
+                        <li key={idea}>
+                          <button type="button" disabled={busy} onClick={() => void generate({ idea, language: current.language })}>
+                            <span>{idea}</span>
+                            <small>Writes a new script</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
             {current && profile && !runPending && (
               <details className="sbx-brief" key={current.id}>
                 <summary>

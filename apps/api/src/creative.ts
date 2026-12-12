@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { StoryboardInput, type ApiError, type InvestigationView, type StreetReport, type WeeklyMove } from "@scout/contracts";
-import { StoryboardError, buildStoryboard, type GeneratedImage, type ShopContext, type StoryboardModel } from "@scout/creative";
+import { HookChoice, StoryboardInput, type ApiError, type InvestigationView, type StreetReport, type WeeklyMove } from "@scout/contracts";
+import { StoryboardError, buildStoryboard, chooseHook, type GeneratedImage, type ShopContext, type StoryboardModel } from "@scout/creative";
 import type { Ai } from "./ai/index.js";
 import type { ProfileRepo } from "./profiles.js";
 import type { StoryboardRepo } from "./storyboards.js";
@@ -16,6 +16,8 @@ interface Opts {
   model?: StoryboardModel;
   profiles: ProfileRepo;
   storyboards: StoryboardRepo;
+  /** The shots of a storyboard that already have a saved picture. */
+  pictures: (projectId: string, storyboardId: string) => Promise<number[]>;
   /** The project's newest weekly move (MOVE-02), kept as a Rewind revision, and the street report it came from when kept (STREET-03). */
   /** What the owner told Scout and did before (MEM-01), so the script fits them and does not repeat itself. */
   memory?: (projectId: string) => Promise<ShopContext | undefined>;
@@ -78,6 +80,20 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
       if (e instanceof StoryboardError) o.fail(502, "provider_unavailable", e.message);
       throw e;
     }
+  });
+
+  /** Open the reel with one of its other hooks. No model call: the options came with the script. */
+  app.post<{ Params: { id: string; storyboardId: string } }>("/v1/investigations/:id/storyboards/:storyboardId/hook", async (req) => {
+    const projectId = o.project(req);
+    const { option } = HookChoice.parse(req.body ?? {});
+    const board = await o.storyboards.get(projectId, req.params.id, req.params.storyboardId);
+    if (!board) return o.fail(404, "not_found", "That storyboard draft could not be found.");
+    // Saved pictures, and any video made from them, belong to the opening they were drawn for.
+    if ((await o.pictures(projectId, board.id)).length) return o.fail(409, "revision_conflict", "This reel already has pictures. Rewrite the script to open it differently.");
+    const changed = chooseHook(board, option);
+    if (!changed) return o.fail(404, "not_found", "That opening is not one of this reel's options.");
+    await o.storyboards.put(changed);
+    return changed;
   });
 
   app.get<{ Params: { id: string }; Querystring: { optional?: string; revision?: string } }>("/v1/investigations/:id/storyboard", async (req, reply) => {

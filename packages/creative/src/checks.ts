@@ -89,12 +89,18 @@ const BAIT = new RegExp(
   "iu",
 );
 
+/** Does the text ask for the engagement itself? */
+export const asksForEngagement = (text: string): boolean => BAIT.test(text);
+
 /** Words as a listener hears them: runs of letters or digits, in any script. "₹500" and "30,000" are one word each. */
 export function spokenWords(text: string): number {
   return text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
 const HAS_NUMBER = /[0-9०-९]|₹|\b(?:rs\.?|rupees?|rupaye|hazaar|hazar|lakh)\b|रुपये|हज़ार|हजार|लाख|प्रतिशत|%/iu;
+
+/** Does the text state a number or a price? */
+export const statesNumber = (text: string): boolean => HAS_NUMBER.test(text);
 
 const list = (ns: number[]) => ns.map((n) => `shot ${n}`).join(", ").replace(/shot (\d+), shot (\d+)$/, "shots $1 and $2");
 
