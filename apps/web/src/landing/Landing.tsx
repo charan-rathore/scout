@@ -13,6 +13,7 @@ import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
 import "../styles/landing-hero.css";
+import { MarketLane } from "./MarketLane";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
@@ -107,6 +108,7 @@ export function Landing() {
       <main id="main">
         {/* the hero opens on a living street map, the owner's kind of gali: shops, an auto, a bus, people walking */}
         <div className="hero-map" aria-hidden="true"><GaliBackdrop phase="idle" /></div>
+        <MarketLane />
         <div className="hero-badge">
           <MadeFor compact />
         </div>

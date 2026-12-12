@@ -4,32 +4,36 @@ import { play } from "../lib/sound";
 /* ------------------------------------------------------------------ things you could say */
 
 const SAYINGS: Array<[lang: string, text: string]> = [
-  ["Hinglish", "Yeh opening interesting hai, similar ads dhoondo"],
+  ["Hinglish", "Meri bakery ke liye reel kaise shuru karun?"],
   ["हिन्दी", "ग्राहक हमारी फ़िल्टर कॉफ़ी के बारे में क्या कहते हैं?"],
   ["English", "Do buyers complain about white cast under ₹500?"],
-  ["Hinglish", "Sirf Indian brands, aur Himalaya nahi"],
-  ["English", "Go back to the first version"],
-  ["हिन्दी", "असल में, सिर्फ़ ₹1,500 से कम वाले दिखाओ"],
-  ["Hinglish", "Customer research rakhna, ads dobara dekho"],
+  ["Hinglish", "Mithai ki dukaan ke liye gift ideas dhoondo"],
+  ["English", "How do other cafes show their coffee?"],
   ["English", "What do people hate about sticky moisturisers?"],
-  ["हिन्दी", "इस रील की पहली तीन सेकंड जैसे विज्ञापन ढूँढो"],
   ["Hinglish", "Diwali wale gifting ads kaise open karte hain?"],
 ];
 
-/** Two rows of sentences drifting in opposite directions. Hover pauses; a click starts that question. */
+/** Let owners browse at their own pace with Tab and touch. */
 export function Sayings() {
-  const rows = [SAYINGS.slice(0, 5), SAYINGS.slice(5)];
+  const rows = [SAYINGS.slice(0, 4), SAYINGS.slice(4)];
   return (
     <section className="say" aria-labelledby="say-h">
       <h2 id="say-h" className="say-h">
-        No prompts. <em>Say it the way you'd tell a colleague.</em>
+        No prompts. <em>Start with a question.</em>
       </h2>
       {rows.map((row, r) => (
-        <div key={r} className={`say-row ${r ? "is-rev" : ""}`}>
+        <div key={r} className="say-row">
           <ul>
-            {[...row, ...row].map(([lang, text], i) => (
-              <li key={i} aria-hidden={i >= row.length}>
-                <a href={`/app/sign-in?q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
+            {row.map(([lang, text]) => (
+              <li key={text}>
+                <a
+                  href={`/app/sign-in?q=${encodeURIComponent(text)}`}
+                  onFocus={({ currentTarget }) => {
+                    if (currentTarget.matches(":focus-visible")) {
+                      currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+                    }
+                  }}
+                  lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
                   <i>{lang}</i>
                   {text}
                 </a>
@@ -45,37 +49,40 @@ export function Sayings() {
 /* ------------------------------------------------------------------ who it's for */
 
 type Person = {
-  who: string; role: string; said: string; lang: string; langLabel: string;
+  label: string; who: string; role: string; said: string; lang: string; langLabel: string;
   gets: Array<[string, string]>; tone: "rani" | "haldi" | "indigo"; art: "block" | "cafe" | "tube";
 };
 const PEOPLE: Person[] = [
   {
+    label: "Studio",
     who: "A block-print studio, Jaipur",
     role: "Seller on Instagram and Amazon.in",
-    said: "Yeh opening interesting hai. Buyers kis baat pe shak karte hain?",
-    lang: "hi-Latn",
-    langLabel: "Said in Hinglish",
-    gets: [["3", "rival ads that open on the block"], ["5 of 8", "buyer posts doubt it’s really hand block"], ["3 sec", "the brief: prove it in the first shot"]],
+    said: "अगर लोग पूछें कि प्रिंट हाथ से बना है, तो क्या दिखाऊँ?",
+    lang: "hi",
+    langLabel: "हिन्दी",
+    gets: [["Check", "Look for questions about the printing process."], ["Show", "Press the block, then lift it in one uncut shot."], ["Verify", "Only call it handmade if that’s how you print it."]],
     tone: "rani",
     art: "block",
   },
   {
+    label: "Café",
     who: "A café, Bengaluru",
     role: "Owner who runs the shop’s reels",
-    said: "ग्राहक हमारी फ़िल्टर कॉफ़ी और ब्रेकफ़ास्ट के बारे में क्या कहते हैं?",
-    lang: "hi",
-    langLabel: "Said in हिन्दी",
-    gets: [["1 link", "a Google Maps link becomes the shop’s profile"], ["Verbatim", "customer quotes, each tied to its review"], ["6 shots", "a storyboard with sourced lines"]],
+    said: "Breakfast khatam hai. Ab filter coffee kaise dikhaun?",
+    lang: "hi-Latn",
+    langLabel: "Hinglish",
+    gets: [["Keep", "Use the café’s own photos and menu."], ["Change", "Leave breakfast out of today’s post."], ["Show", "Film the coffee pour. Check stock before posting."]],
     tone: "haldi",
     art: "cafe",
   },
   {
+    label: "Skincare",
     who: "A skincare brand, Mumbai",
     role: "Performance marketer",
     said: "Find Indian sunscreen ads under ₹500 and check if people complain about white cast.",
     lang: "en",
-    langLabel: "Said in English",
-    gets: [["Indian", "brands’ comparable ads, nobody else’s"], ["Counted", "what customers actually say, with links"], ["₹ checked", "prices verified, or marked “needs a check”"]],
+    langLabel: "English",
+    gets: [["Compare", "Check the pack size and listed price."], ["Read", "Look for reviews that mention a white cast."], ["Show", "Film a real application in daylight, without a filter."]],
     tone: "indigo",
     art: "tube",
   },
@@ -105,18 +112,23 @@ function CaseArt({ art }: { art: Person["art"] }) {
 }
 
 export function WhoFor() {
+  const [selected, select] = useState(0);
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
-        <h2 id="who-h">Built for the people who make India's ads on a phone.</h2>
+        <h2 id="who-h">Built for the people who make <span>India’s ads</span> <em>on a phone.</em></h2>
         <p className="sec-lede">
-          Sellers, café owners and small-brand marketers notice what works while they scroll, and lose it to screenshots and tabs. Scout turns that moment
-          into research they can act on before the next shoot. The three cases below are illustrations, built from Scout's own sample data.
+          What would you film today? See how a shopkeeper’s question becomes a shot you can take yourself. These are fictional examples.
         </p>
       </header>
+      <div className="who-select" role="group" aria-label="Choose a shop example">
+        {PEOPLE.map((p, i) => (
+          <button key={p.art} type="button" aria-pressed={i === selected} aria-controls={`case-${p.art}`} onClick={() => select(i)}>{p.label}</button>
+        ))}
+      </div>
       <div className="who-grid">
         {PEOPLE.map((p, i) => (
-          <article key={p.who} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
+          <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
             <header>
               <span className="who-av" aria-hidden><CaseArt art={p.art} /></span>
               <div>
@@ -131,7 +143,7 @@ export function WhoFor() {
               </blockquote>
             </figure>
             <div className="who-receipt">
-              <p className="who-gets">Scout brings back</p>
+              <p className="who-gets">A possible plan</p>
               <ul>
                 {p.gets.map(([big, line]) => (
                   <li key={line}><b>{big}</b><span>{line}</span></li>
@@ -142,17 +154,8 @@ export function WhoFor() {
         ))}
       </div>
       <div className="who-shift">
-        {[
-          ["Before", "9 tabs", "Screenshots, Ad Library, Reddit, two chats, Amazon, notes, two drafts of a brief."],
-          ["With Scout", "1 sentence", "Said once, in your language. Every finding comes back with its source."],
-          ["When plans change", "2 of 3", "searches re-run on a spoken change in our recorded walkthrough. Going back costs 0."],
-        ].map(([k, big, line]) => (
-          <div key={k}>
-            <small>{k}</small>
-            <b>{big}</b>
-            <p>{line}</p>
-          </div>
-        ))}
+        <p><b>Sold out of breakfast?</b> Say “Promote filter coffee.”</p>
+        <p>Select <strong>Change product</strong> on your recommendation. Keep the reviews and nearby shops. Get a new WhatsApp draft.</p>
       </div>
     </section>
   );
