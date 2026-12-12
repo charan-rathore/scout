@@ -115,10 +115,14 @@ export function Landing() {
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
           {/* The pain and the use case in one glance, before the demo plays it out. */}
           <div className="demo-why">
-            <p className="demo-before"><b>Today</b> Two hours across nine tabs of rival ads, reviews and prices, and still a guess.</p>
+            <p className="demo-before"><b>Today</b> Milk sells every day, but leaves little profit. What else would regulars come back for?</p>
             <span className="demo-arrow" aria-hidden="true">→</span>
-            <p className="demo-after"><b>With Scout</b> Say one sentence in your language. Get the ads, what buyers say and a reel, every claim with its source.</p>
+            <p className="demo-after"><b>With Scout</b> Check what customers praise nearby. Pick something you have in stock, then plan a reel around it.</p>
           </div>
+          <details className="shop-sources">
+            <summary>Why this example?</summary>
+            <p>Two families describe <a href="https://www.reddit.com/r/mumbai/comments/1rlke1x/subject_advice_needed_how_to_revivepivot_my_dads/">thin margins in Parel</a> and <a href="https://www.reddit.com/r/IndiaBusiness/comments/1popxo5/need_ideas_to_upgrade_my_fathers_kirane_ki_dukan/">nearby competition in Madhya Pradesh</a>. These are personal accounts. For a broader view, see <a href="https://economictimes.indiatimes.com/tech/technology/kirana-stores-see-dip-in-business-as-consumers-shift-to-quick-commerce-report/articleshow/130085941.cms">reporting on Grant Thornton Bharat’s research</a> into changing shopping habits.</p>
+          </details>
           <div className="hero-stage">
             <HeroDemo />
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
@@ -128,10 +132,10 @@ export function Landing() {
               <b>Your language</b> in the browser or on a phone call
             </li>
             <li>
-              <b>Every claim sourced</b> no link, no claim
+              <b>Check the evidence</b> open a finding to see its source
             </li>
             <li>
-              <b>Change your mind</b> going back is free
+              <b>Change your mind</b> revisit an earlier research version
             </li>
           </ul>
         </section>

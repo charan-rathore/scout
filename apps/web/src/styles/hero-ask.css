@@ -117,8 +117,16 @@
   .ha-bird { width: 88px; height: 88px; }
   .ha-bird svg { width: 66px; height: 66px; }
   .ha-row { align-items: start; }
+  .ha-under { justify-content: center; gap: 8px; }
+  .ha-langs { flex-wrap: wrap; justify-content: center; }
+  .ha-nudge:not(:has(.ha-live)) { display: none; }
   .ha-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ha-help-close { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .ha-help { grid-template-columns: minmax(0, 1fr); }
+  .ha-help li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+  .ha-phone { grid-row: span 2; margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ha-bird::after, .ha-nudge kbd, .ha-try-v i, .ha-live i, .ha-help { animation: none; }
