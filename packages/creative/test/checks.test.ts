@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoryShot } from "@scout/contracts";
-import { castingProblems, checkStoryboard, spokenWords } from "@scout/creative";
+import { castingProblems, checkStoryboard, namesBusiness, spokenWords } from "@scout/creative";
 
 const shot = (n: number, beat: StoryShot["beat"], seconds: number, voiceover: string, over: Partial<StoryShot> = {}): StoryShot =>
   ({ n, beat, seconds, visual: "a frame", voiceover, claims: [], ...over });
@@ -72,6 +72,27 @@ describe("checkStoryboard", () => {
     expect(numbers.level).toBe("warn");
     expect(numbers.shots).toEqual([2, 3]);
     expect(numbers.text).toMatch(/shots 2 and 3 mention/);
+  });
+
+  it("flags shots too short for an action to finish, and too many shots", () => {
+    const choppy = [GOOD[0]!, { ...GOOD[1]!, seconds: 3, voiceover: "Two chairs, one queue." }, ...GOOD.slice(2)];
+    const flow = checkStoryboard({ shots: choppy }).checks.find((c) => c.id === "flow")!;
+    expect(flow.level).toBe("warn");
+    expect(flow.shots).toEqual([2]);
+    // The hook is meant to be short; it is not a fragment.
+    expect(level(checkStoryboard({ shots: GOOD }), "flow")).toBe("pass");
+    const seven = [...GOOD, shot(6, "offer", 5, "Order now."), shot(7, "cta", 5, "Which first?")].map((s, i) => ({ ...s, n: i + 1 }));
+    expect(checkStoryboard({ shots: seven }).checks.find((c) => c.id === "flow")!.text).toMatch(/slideshow/);
+  });
+
+  it("checks that the closing band names the business, only when the name is known", () => {
+    expect(checkStoryboard({ shots: GOOD }).checks.some((c) => c.id === "brand")).toBe(false);
+    expect(level(checkStoryboard({ shots: GOOD }, { business: "Masala & Co." }), "brand")).toBe("warn");
+    const named = [...GOOD.slice(0, 4), { ...GOOD[4]!, onScreenText: "masala & co. · Indiranagar" }];
+    expect(level(checkStoryboard({ shots: named }, { business: "Masala & Co." }), "brand")).toBe("pass");
+    expect(namesBusiness("Ajanta  SWEETS, Civil Lines", "Ajanta Sweets")).toBe(true);
+    expect(namesBusiness("अजंता स्वीट्स", "Ajanta Sweets")).toBe(false);
+    expect(namesBusiness(undefined, "Ajanta Sweets")).toBe(false);
   });
 
   it("reads shots in order even when they arrive shuffled", () => {

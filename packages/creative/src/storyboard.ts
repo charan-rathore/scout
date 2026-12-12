@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
-import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, spokenWords, statesNumber } from "./checks.js";
+import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, namesBusiness, spokenWords, statesNumber } from "./checks.js";
 import type { GeneratedImage } from "./images.js";
 import { direction, sparks, type Direction, type Spark } from "./craft.js";
 
@@ -262,6 +262,18 @@ function withoutRivals(draft: Draft, names: readonly string[], hookVisual?: stri
   return { ...draft, verified, dropped, shots: kept.map((s, k) => ({ ...s, n: k + 1 })) };
 }
 
+/**
+ * The reel advertises this business, so its closing band always carries the name as the profile writes it: a muted viewer has to know
+ * whom to visit. The writer is asked to do this; when it did not, the name goes in front of its band, or replaces a band too long to share.
+ */
+export function withBusinessName(shots: StoryShot[], name: string): StoryShot[] {
+  const brand = name.trim().replace(/\s+/g, " ").slice(0, 80);
+  const last = shots.at(-1);
+  if (!brand || !last || namesBusiness(last.onScreenText, brand)) return shots;
+  const joined = last.onScreenText ? `${brand} · ${last.onScreenText}` : brand;
+  return [...shots.slice(0, -1), { ...last, onScreenText: joined.length <= 80 ? joined : brand }];
+}
+
 /** Are the hook's words in the review, in order? Phrases are word pairs with filler words dropped ("service ... slow"). */
 export function hookInReview(hook: string, review: string): boolean {
   if (quoteIndex(hook, [review]) >= 0) return true;
@@ -488,6 +500,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const asked = input.idea ?? "";
   draft = withoutColourism(draft, asked);
   draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${safeIdea(asked || "the offering", "the offering")}, served in the shop, warm natural light`, 400) : undefined);
+  draft = { ...draft, shots: withBusinessName(draft.shots, o.profile.name) };
 
   // With nothing asked for, the storyboard keeps Scout's own concept, so the owner can read it, change it or clear it for a new one.
   const concept = draft.concept && !castingProblems(draft.concept).length && !namedRival([draft.concept], rivals) ? draft.concept : undefined;
