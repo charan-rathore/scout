@@ -88,52 +88,25 @@ type VoiceProfile = VoiceTuning & {
 };
 
 /**
- * Scout's birdish voice (`scout` / `kavya_hi`) uses Bulbul v4 Flash `kavya_hi_conversational` lifted slightly in pitch
- * and pace for a light, agile bird mascot feel, with preprocessing enabled and per-language tuning for Hindi/Hinglish
- * and Indian English. Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
+ * Scout's voice (`scout`) uses Bulbul v4 Flash `kavya_hi_conversational` tuned for a warm, expressive,
+ * convincing creator/influencer tone in Hindi/Hinglish and Indian English, with preprocessing enabled.
+ * Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
  * Persona ids are model-specific: v3 rejects a v4 id and v4-flash rejects a v3 speaker name.
  */
-const KAVYA_BIRDISH_PROFILE: VoiceProfile = {
+const KAVYA_WARM_INFLUENCER_PROFILE: VoiceProfile = {
   model: SARVAM_MODELS.tts,
   speaker: "kavya_hi_conversational",
-  loudness: 1.05,
+  loudness: 1.1,
   speech_sample_rate: 24000,
   enable_preprocessing: true,
   byLang: {
-    "hi-IN": { pitch: 0.18, pace: 1.08, temperature: 0.72 },
-    "en-IN": { pitch: 0.14, pace: 1.03, temperature: 0.65 },
+    "hi-IN": { pitch: 0.05, pace: 1.0, temperature: 0.82 },
+    "en-IN": { pitch: 0.04, pace: 0.98, temperature: 0.78 },
   },
 };
 
 const VOICES: Record<AiVoice, VoiceProfile> = {
-  kavya_hi: KAVYA_BIRDISH_PROFILE,
-  scout: KAVYA_BIRDISH_PROFILE,
-  ishita_expressive: {
-    model: SARVAM_MODELS.tts,
-    speaker: "ishita_enhi_customer_expressive",
-    pitch: 0.08,
-    pace: 1.09,
-    loudness: 1.05,
-    temperature: 0.78,
-    speech_sample_rate: 24000,
-    enable_preprocessing: true,
-  },
-  simran_companion: {
-    model: SARVAM_MODELS.tts,
-    speaker: "simran_enhi_companion",
-    pitch: 0.06,
-    pace: 1.07,
-    loudness: 1.05,
-    temperature: 0.74,
-    speech_sample_rate: 24000,
-    enable_preprocessing: true,
-  },
-  simran_enhi: { model: SARVAM_MODELS.tts, speaker: "simran_enhi_customer", enable_preprocessing: true },
-  ritu_kids: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids", enable_preprocessing: true },
-  chhavi_kids: { model: SARVAM_MODELS.tts, speaker: "chhavi_hi_kids", enable_preprocessing: true },
-  nupur_en_kids: { model: SARVAM_MODELS.tts, speaker: "nupur_en_kids", enable_preprocessing: true },
-  shubh_enhi: { model: SARVAM_MODELS.tts, speaker: "shubh_enhi_ads", enable_preprocessing: true },
-  v3_simran: { model: SARVAM_MODELS.narratorTts, speaker: "simran", enable_preprocessing: true },
+  scout: KAVYA_WARM_INFLUENCER_PROFILE,
   narrator: { model: SARVAM_MODELS.narratorTts },
 };
 

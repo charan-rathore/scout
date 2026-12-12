@@ -1,13 +1,6 @@
 import { Bilingual } from "../lib/Bilingual";
 import { useEffect, useRef, type DragEventHandler, type ReactNode, type RefObject } from "react";
-import {
-  VOICE_LANGS,
-  VOICE_MODELS,
-  isVoiceLang,
-  isVoiceModelId,
-  type VoiceLang,
-  type VoiceModelId,
-} from "../lib/voice-text";
+import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
 import { chirp } from "../lib/feel";
 import { ScoutMic } from "./ScoutMic";
 import { ListeningScene } from "./ListeningScene";
@@ -15,7 +8,7 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, voiceModel, onVoiceModel, onTestVoice, onStart, onCaptureTalk, onEnd,
+  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
   onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
@@ -31,9 +24,6 @@ export default function ResearchVoiceStage({
   busy: boolean;
   language: VoiceLang;
   onLanguage: (languageIgnore: VoiceLang) => void;
-  voiceModel?: VoiceModelId;
-  onVoiceModel?: (modelIgnore: VoiceModelId) => void;
-  onTestVoice?: () => void;
   onStart: () => void;
   /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
   onCaptureTalk?: () => void;
@@ -116,24 +106,10 @@ export default function ResearchVoiceStage({
         {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
         <button className="text-link" type="button" onClick={onKeyboard}>Type instead</button>
         {!active && (
-          <>
-            <select aria-label="Speech language" value={language} disabled={busy}
-              onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
-              {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-            </select>
-            {voiceModel && onVoiceModel && (
-              <select className="voice-model-select" aria-label="Voice model" value={voiceModel} disabled={busy}
-                title={VOICE_MODELS.find((m) => m.id === voiceModel)?.hint}
-                onChange={(event) => { if (isVoiceModelId(event.target.value)) onVoiceModel(event.target.value); }}>
-                {VOICE_MODELS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            )}
-            {onTestVoice && (
-              <button className="text-link" type="button" disabled={busy} onClick={onTestVoice}>
-                Test voice
-              </button>
-            )}
-          </>
+          <select aria-label="Speech language" value={language} disabled={busy}
+            onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
+            {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          </select>
         )}
       </div>
       {wispr && (
