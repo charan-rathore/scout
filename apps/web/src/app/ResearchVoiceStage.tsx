@@ -9,7 +9,7 @@ import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
   active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
-  onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
+  onKeyboard, typing, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
   phase?: "connecting" | "listening" | "thinking" | "speaking";
@@ -28,7 +28,10 @@ export default function ResearchVoiceStage({
   /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
   onCaptureTalk?: () => void;
   onEnd: () => void;
+  /** Opens the text box under Scout, or closes it again. */
   onKeyboard: () => void;
+  /** The text box is open: Scout makes room for it and the other ways in step aside. */
+  typing?: boolean;
   orb: RefObject<HTMLDivElement | null>;
   sourceMode?: ReactNode;
   dropping?: boolean;
@@ -48,7 +51,7 @@ export default function ResearchVoiceStage({
   }, [active, wispr?.on]);
 
   return (
-    <section className={`voice-stage${dropping ? " is-drop" : ""}`} aria-labelledby="voice-stage-title"
+    <section className={`voice-stage${dropping ? " is-drop" : ""}${typing ? " is-typing" : ""}`} aria-labelledby="voice-stage-title"
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
         <div className="voice-stage-intro">
@@ -65,7 +68,7 @@ export default function ResearchVoiceStage({
         <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
-      {!active && available && !busy && (
+      {!active && !typing && available && !busy && (
         <div className="voice-ways" role="group" aria-label="Two ways to talk to Scout">
           {/* two ways in, side by side: hold the long key and talk like a walkie-talkie, or tap and let Scout ask */}
           <button type="button" className="voice-way is-hold" onClick={onStart} data-space-ok>
@@ -85,12 +88,12 @@ export default function ResearchVoiceStage({
           </button>
         </div>
       )}
-      {!active && available && !busy && (
+      {!active && !typing && available && !busy && (
         <button type="button" className="voice-phone-talk" onClick={onStart}>
           <span aria-hidden="true" className="voice-phone-dot" /> <Bilingual en="Tap to talk" hi="बोलने के लिए टैप कीजिए" />
         </button>
       )}
-      {!active && available && !busy && onCaptureTalk && (
+      {!active && !typing && available && !busy && onCaptureTalk && (
         <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
           <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
@@ -104,7 +107,7 @@ export default function ResearchVoiceStage({
       {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
       <div className="voice-stage-actions">
         {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
-        <button className="text-link" type="button" onClick={onKeyboard}>Type instead</button>
+        <button className="text-link" type="button" onClick={onKeyboard}>{typing ? "Hide the text box" : "Type instead"}</button>
         {!active && (
           <select aria-label="Speech language" value={language} disabled={busy}
             onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>

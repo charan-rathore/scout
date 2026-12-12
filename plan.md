@@ -636,6 +636,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
 
+### 2026-12-12 · Claude (Sonnet 5.5) · One first screen: Talk to Scout (MOVE-02, VOICE)
+- **Changed:** the separate typed research page ("What would you like to research?") is gone (owner request). "Type instead", a pasted or dropped picture, and a landing sample question open the text box under Scout on "Talk to Scout". "Make this reel" (`move=1`) shows no box: Scout stays on screen with "Researching…".
+- **Fixed:** the map backdrop painted over messages on that screen, so errors were unreadable.
+- **Changed:** the line above "Create reel" no longer shows a dollar estimate, and the share sheet shows each platform's mark (Simple Icons, CC0, one ink colour) and Scout's bird for its feed (owner requests).
+- **Verified:** replay build at 1440 and 390 px; `e2e-vercel.py`, `e2e-typed-lookup.py`, `e2e-voice.py` 37/37 with a Linux user agent (on a Mac the app launches Wispr Flow, which stops the scripted taps), web tests 275/275, typecheck, lint, taste-lint. Not verified: a successful live research from "Make this reel".
+
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout tells the story by itself (VOICE-08)
 - `report.spoken` was three stat sentences joined up. It is now a short story (a flight over Google Maps, what customers said, one next step) built from the same findings, with no model call.
 - The answer card speaks by itself after about 1.2 s. The first sentence and the rest are fetched as soon as the card appears, so first sound no longer waits for the whole clip. After a lookup the page lands on this card (it used to land on the move card, which left Stop off screen); in replay the card says so.

@@ -108,9 +108,6 @@ export function useReelRender(board: Storyboard | null, ready: number[] | undefi
   };
 }
 
-
-export const dollars = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(2)}`;
-
 export function RenderProgress({ job, slow }: { job: RenderJobView; slow: boolean }) {
   return (
     <div className="sbx-progress" role="status">
