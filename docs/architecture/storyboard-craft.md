@@ -44,6 +44,8 @@ Not covered: whether the generated stills really show a range of skin tones. The
 
 Each still is drawn on its own, so `creative-images.ts` sends the image model the business's photos plus the reel's first frame and the frame just before (within a 14 MB budget), and tells it to keep the same people, place and light. Gemini only: the Voyager provider takes neither.
 
+Each clip is also generated on its own, so the clip prompt and the prompt writer get the shot's neighbours (`sceneLink` in `reel-plan.ts`): the clip opens a moment after the previous scene ended, with every object in the same state, and ends on the moment that leads into the next one. The opening clip is told never to show the payoff its hook holds back. All clips ask for handheld phone footage at real speed with solid objects (`MOTION_REALISM`) instead of a cinematic grade.
+
 ## What was left out on purpose
 
 - The fixed prices, agency-versus-app money contrast, feature list and "download" call to action: Scout never invents a price or an offer (`Never invent a price…` stays in the prompt).
@@ -55,8 +57,10 @@ Each still is drawn on its own, so `creative-images.ts` sends the image model th
 | --- | --- | --- |
 | hook | first shot is a `hook`, 3 s or less, 8 words or fewer | the decision to keep watching is made in the first seconds ([reel playbook](reel-playbook.md)) |
 | length | 15 to 30 s (over 44 s the renderer refuses) | short wins; the renderer stretches under 15 |
+| flow | at most 6 shots, and every shot after the hook is 4 s or longer | each shot is one generated clip; a 2 to 3 s clip has no room for an action to finish, so the reel plays as fragments |
 | pace | no line has more than 3.2 words a second | a line that cannot be said in its shot gets cut or rushed |
 | cta | last shot is a `cta` | the viewer is told what to do next |
+| brand | the last shot's on-screen text carries the business name (only checked when the name is known) | the reel is an ad for this business; a muted viewer has to know whom to visit. `buildStoryboard` adds the name when the writer left it out |
 | engage | a question is asked somewhere, and no shot asks for likes, shares, follows or tags | a question gets answered in the comments; bait gets the reel shown to fewer people |
 | numbers | any shot that says a number or price has a claim behind it | an unsourced number is an invented fact until the owner confirms it |
 

@@ -15,10 +15,18 @@ export const HOOK_MAX_WORDS = 8;
 export const REEL_MIN_SECONDS = 15;
 export const REEL_TARGET_SECONDS = 30;
 export const REEL_MAX_SECONDS = 44;
+/**
+ * Fewer, longer shots. Each shot becomes one generated clip; a clip of 2 to 3 seconds has no room for an action to start and finish,
+ * so a reel of seven of them plays as a run of fragments. Every shot after the hook holds one whole action.
+ */
+export const SHOTS_MIN = 4;
+export const SHOTS_MAX = 6;
+export const SCENE_MIN_SECONDS = 4;
+export const SCENE_MAX_SECONDS = 8;
 
 export type CheckLevel = "pass" | "warn";
 export interface StoryCheck {
-  id: "hook" | "engage" | "length" | "pace" | "cta" | "numbers" | "casting";
+  id: "hook" | "engage" | "length" | "flow" | "pace" | "cta" | "brand" | "numbers" | "casting";
   level: CheckLevel;
   /** One plain sentence for the owner. */
   text: string;
@@ -104,7 +112,14 @@ export const statesNumber = (text: string): boolean => HAS_NUMBER.test(text);
 
 const list = (ns: number[]) => ns.map((n) => `shot ${n}`).join(", ").replace(/shot (\d+), shot (\d+)$/, "shots $1 and $2");
 
-export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
+/** Lower-case letters and digits only, so "Ajanta Sweets" matches "AJANTA  sweets!" in a band. */
+const squash = (s: string) => s.toLocaleLowerCase("en-IN").replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Does the closing band name the business? A name in another script than the band's is not matched; the band uses the name as written. */
+export const namesBusiness = (text: string | undefined, name: string): boolean => Boolean(text && squash(name) && squash(text).includes(squash(name)));
+
+/** `business` is the shop's name as written in its profile; without it the brand check is skipped. */
+export function checkStoryboard(board: Pick<Storyboard, "shots">, o: { business?: string } = {}): StoryReport {
   const shots: StoryShot[] = [...board.shots].sort((a, b) => a.n - b.n);
   const checks: StoryCheck[] = [];
   const first = shots[0];
@@ -141,6 +156,14 @@ export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
     : { id: "length", level: "pass", text: `${totalSeconds} s in ${shots.length} shots.` },
   );
 
+  // Flow: each shot after the hook is long enough for one action to start and finish, and there are not so many that it plays as fragments.
+  const brief = shots.slice(1).filter((s) => s.seconds < SCENE_MIN_SECONDS).map((s) => s.n);
+  if (shots.length) checks.push(
+    shots.length > SHOTS_MAX ? { id: "flow", level: "warn", text: `${shots.length} shots is a lot for one reel; it will feel like a slideshow. Merge some into ${SHOTS_MAX} or fewer longer takes.` }
+    : brief.length ? { id: "flow", level: "warn", text: `${list(brief)} ${brief.length === 1 ? "is" : "are"} under ${SCENE_MIN_SECONDS} s, too short for an action to finish, so the cut feels abrupt. Give ${brief.length === 1 ? "it" : "them"} more time or merge with the next shot.`, shots: brief }
+    : { id: "flow", level: "pass", text: `Every shot after the hook holds one whole action (${SCENE_MIN_SECONDS} s or more).` },
+  );
+
   // Pace: every line has to be sayable inside its shot.
   const pace: ShotPace[] = shots.map((s) => {
     const words = spokenWords(s.voiceover);
@@ -156,6 +179,12 @@ export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
   if (last) checks.push(last.beat === "cta"
     ? { id: "cta", level: "pass", text: "It ends on a call to action.", shots: [last.n] }
     : { id: "cta", level: "warn", text: `It ends on a ${last.beat} shot; the viewer is never told what to do next.`, shots: [last.n] });
+
+  // Brand: the last shot's band names the business, so the reel advertises someone a muted viewer can find.
+  const business = o.business?.trim();
+  if (last && business) checks.push(namesBusiness(last.onScreenText, business)
+    ? { id: "brand", level: "pass", text: `The last shot shows the name ${business}.`, shots: [last.n] }
+    : { id: "brand", level: "warn", text: `The last shot never shows the name ${business}, so a viewer with the sound off does not know whom to visit.`, shots: [last.n] });
 
   // A number or price spoken or shown with no source behind it is an invented fact unless the owner gave it.
   const unsourced = shots.filter((s) => !s.claims.length && HAS_NUMBER.test(`${s.voiceover} ${s.onScreenText ?? ""}`)).map((s) => s.n);

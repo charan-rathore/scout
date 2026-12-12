@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
-import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, withBusinessName, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
 const profile = BusinessProfile.parse({
   id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
@@ -109,8 +109,20 @@ describe("buildStoryboard", () => {
     expect(Storyboard.safeParse(sb).success).toBe(true);
     expect(sb).toMatchObject({ projectId: "p", investigationId: "inv_1", revision: 1, profileId: "bp_1", title: "The slow-service fix", language: "hi-IN", idea: "fix the Sunday wait", grounding: { verified: 3, dropped: 0 } });
     expect(sb.shots.map((s) => [s.n, s.beat])).toEqual([[1, "hook"], [2, "problem"], [3, "product"], [4, "cta"]]);
-    expect(sb.shots[3]!.onScreenText).toBe("Order ahead on WhatsApp");
+    // The closing band always names the business, so a muted viewer knows whom to visit.
+    expect(sb.shots[3]!.onScreenText).toBe("Masala & Co. Café · Order ahead on WhatsApp");
     expect(m.seen[0]!.language).toBe("hi-IN");
+  });
+
+  it("puts the business name on the closing band only when the writer left it out", () => {
+    const shots = [
+      { n: 1, beat: "hook" as const, seconds: 3, visual: "v", voiceover: "a", claims: [] },
+      { n: 2, beat: "cta" as const, seconds: 5, visual: "v", voiceover: "b", claims: [], onScreenText: "MASALA & CO. CAFE, Indiranagar" },
+    ];
+    expect(withBusinessName(shots, "Masala & Co. Cafe")).toBe(shots);
+    expect(withBusinessName([shots[0]!, { ...shots[1]!, onScreenText: undefined }], "Masala & Co. Cafe").at(-1)!.onScreenText).toBe("Masala & Co. Cafe");
+    expect(withBusinessName([shots[0]!, { ...shots[1]!, onScreenText: "x".repeat(70) }], "Masala & Co. Cafe").at(-1)!.onScreenText).toBe("Masala & Co. Cafe");
+    expect(withBusinessName(shots, "  ")).toBe(shots);
   });
 
   it("throws away a claim it cannot verify, and says so", async () => {

@@ -282,25 +282,73 @@ export function musicBrief(board: Pick<Storyboard, "language" | "shots" | "title
   return { prompt, bpm, dropBar, seconds };
 }
 
-/** A shot prompt for a video model in camera language, with the hook's first-frame rule on shot 1. */
-export function shotPrompt(shot: Pick<StoryShot, "n" | "beat" | "visual" | "seconds">, hook?: HookChoice): string {
+/** What a shot sits between: the scene it continues from and the scene it leads into. Each clip is generated alone, so it is told both. */
+export interface SceneLink {
+  /** The previous shot's visual: this shot opens a step after where that one ended. */
+  before?: string;
+  /** The next shot's visual: this shot ends on the moment that leads into it. */
+  after?: string;
+}
+
+/** Visuals are written "starts on ..., ends on ..."; the split point is the "ends" clause. A visual without one is used whole. */
+const ENDS = /[,;.]?\s*\b(?:and\s+)?ends?\s+(?:on|with|as|close\s+on|when)?\s*/i;
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** How a visual ends: the clause after "ends on", or the whole visual. */
+export function visualEnd(visual: string): string {
+  const m = ENDS.exec(visual);
+  const tail = m ? visual.slice(m.index + m[0].length).trim() : "";
+  return tail ? capital(tail) : visual.trim();
+}
+
+/** How a visual starts: the part before "ends on", without a leading "starts on", or the whole visual. */
+export function visualStart(visual: string): string {
+  const m = ENDS.exec(visual);
+  const head = (m ? visual.slice(0, m.index) : visual).replace(/^\s*starts?\s+(?:on|with)\s+/i, "").trim();
+  return head ? capital(head) : visual.trim();
+}
+
+export function sceneLink(board: Pick<Storyboard, "shots">, n: number): SceneLink {
+  const shots = [...board.shots].sort((a, b) => a.n - b.n);
+  const i = shots.findIndex((s) => s.n === n);
+  if (i < 0) return {};
+  return { ...(i > 0 ? { before: visualEnd(shots[i - 1]!.visual) } : {}), ...(i < shots.length - 1 ? { after: visualStart(shots[i + 1]!.visual) } : {}) };
+}
+
+/**
+ * How a scene follows on from its neighbours, as lines for a video model. The opening shot also hears that it must not give away what
+ * the hook holds back: a "guess what is inside" reel whose first frame shows the open box has spent its reason to watch.
+ */
+export function continuityLines(n: number, link: SceneLink = {}): string[] {
+  const sentence = (t: string) => (/[.!?।]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+  return [
+    n === 1 ? "This is the opening: the first frame already shows the person's expression and action from the scene, in motion. Show only what the hook sets up; never reveal its answer or payoff in this shot." : "",
+    link.before ? `It continues straight on from the previous scene, which ended on: ${sentence(link.before)} Open a moment later in that same place, with the same people, clothes, objects (in the same state) and light.` : "",
+    link.after ? `End on the moment that leads into the next scene: ${sentence(link.after)}` : "",
+  ].filter(Boolean);
+}
+
+/** The realism every clip is held to: phone footage of a real shop, at real speed, with nothing that gives away a generated video. */
+export const MOTION_REALISM =
+  "Shot handheld on a modern phone in a real shop: natural and practical light, real skin and fabric texture, slight natural camera sway, true colours (no cinematic grade, no glossy CGI look). Real-time speed, never slow motion. Objects have real weight and stay solid: no morphing, melting, extra fingers or things appearing from nowhere.";
+
+/** A shot prompt for a video model in camera language: the scene, how it joins its neighbours, and the realism rules. */
+export function shotPrompt(shot: Pick<StoryShot, "n" | "beat" | "visual" | "seconds">, link: SceneLink = {}): string {
   const camera: Record<StoryShot["beat"], string> = {
-    hook: "Handheld, already moving in the first frame, a fast push-in, 35mm, shallow depth of field.",
-    problem: "Static medium shot, natural window light, slight handheld breathing.",
-    product: "Slow orbit around the product, 50mm macro detail, soft key light, crisp texture.",
-    proof: "Locked-off close-up of the proof moment, high shutter, every detail sharp.",
-    offer: "Clean hero shot, product centred, gentle dolly-in, soft shadows.",
-    cta: "Hands handing the product toward camera, a smile, ends on a still frame.",
+    hook: "Close to medium framing on the person's face and hands, the camera already moving in the first frame, a small push toward them as they speak.",
+    problem: "Medium shot, the camera drifting slowly with the action.",
+    product: "Close-up on the product in hands, the camera following the hands as they move it.",
+    proof: "Medium close-up on the moment of proof, the camera steady and close enough to see detail.",
+    offer: "The product held toward the lens, the camera easing in.",
+    cta: "The person turns to the lens with the product or the shop behind them and smiles; the camera keeps drifting gently to the last frame.",
   };
   return [
-    "Vertical 9:16, photoreal, shot on a modern phone with cinematic colour. One continuous shot, no cuts.",
-    shot.n === 1 && hook ? `First frame: ${hook.spec.firstFrame}` : "",
+    `Vertical 9:16, photoreal, ${shot.seconds} seconds. One continuous take, no cuts, one action that starts and finishes inside the shot.`,
+    ...continuityLines(shot.n, link),
     camera[shot.beat],
     `Scene: ${shot.visual}`,
+    MOTION_REALISM,
     CASTING_LINE,
-    "Believable hands.",
     "No on-screen text, no logos, no brand names, no watermarks; captions are added later. Ambient sound only, no music, no speech.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].join("\n");
 }
