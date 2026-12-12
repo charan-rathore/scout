@@ -2,6 +2,9 @@
 
 Both aliases served index-BtU4s6Ce.js, reproduced by building 1998259 (canonical and deploy fork HEAD). Cloud health returned live. This identifies frontend parity only. PR #247 owns matching and live-check. No production writes.
 
+## FN-07 · Memory and reliability
+
+CI 48999237233 matched 900 in an event UUID after the actual price was removed. In apps/api/test/user-memory.test.ts exclude generated record IDs and timestamps, keep all content and rendered pages, assert a successful response and prove the price exists before deletion. 9 of 9 memory tests passed. No runtime change. Implementation 1d64e9b · [review](https://github.com/charan-rathore/scout/pull/282). Next verify CI.
 ## FN-01 · Reliability and voice fit
 
 HeroAsk sent one or two characters through the empty-field voice branch. Enter on RK cleared it and requested speech at both widths. Keep the input, focus and show a linked area hint. See scripts/hero-check.mjs and finale/{live,fix}*short.png. Chromium with mocked 503s passed 4/4 (RK and श, 390×844 and 1440×900), zero non-health requests. Typecheck and taste ratchet passed. Parallel Vitest hit database timeouts. No live audio tested. Next isolate the tappable example.
@@ -44,3 +47,9 @@ Implementation 6b362021c121b3b37fba2dd98081d1e64c578ccc · [review](https://gith
 FN-04 merged at 7d1a0b9. Production last observed on 0b7fab1. The restored rotating button again intercepted taps. HeroAsk now separates a stable local example from the field and keeps the bird. WeeklyMove and Landing connect discovery to the shop’s next offer. Two family accounts and Indian retail reporting underpin the new comparison. See finale/{canonical,refined}*{top,story}.png. Width matched viewport at 320, 390, 768 and 1440. Center click, slow lookup, 4 synthetic voice journeys, 68 targeted tests, web typecheck, build and taste ratchet passed. Cloud screenshots vs local with APIs intercepted. No owner preference study. Next isolate a random UUID match in memory CI.
 
 Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://github.com/charan-rathore/scout/pull/281) · undeployed.
+
+## FN-08 · Voice fit and live reliability
+
+HeroAsk said “Listening…” while permission was unresolved. Use actual recorder status, distinguish transcription and feed the existing Bird the measured audio level. Typing and Escape cancel. See finale/{before,after}390permission.png. scripts/hero-mic-check.mjs uses synthetic Web Audio and intercepted APIs. Tested denial, retry, level motion, reduced motion and late grant after typing. Stop to track release including automation was 70 ms by click and 71 ms by Escape in one run. 76 targeted tests and four simulated language/error journeys passed. No acoustic or network latency claim. Next check integrated CI.
+
+Implementation e124631d45a0a3a5bf171382b8c4b839d94ad84e · [review](https://github.com/charan-rathore/scout/pull/283) · stacked on #281, undeployed.

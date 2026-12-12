@@ -19,6 +19,8 @@
   gap: 4px clamp(12px, 2vw, 28px);
   padding-inline: max(20px, calc((100% - 1200px) / 2));
 }
+/* Pages with a 1120 px column (setup, profile, storyboard): the logo and "Sign out" line up with its edges. */
+.creative-header.workspace-header { padding-inline: max(20px, calc((100% - 1120px) / 2)); }
 html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 .workspace-dock {
   position: fixed;

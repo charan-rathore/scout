@@ -165,9 +165,20 @@ describe("what the owner does ends up in their memory (MEM-01)", () => {
       const fact = (await facts.list("ajanta")).find((f) => f.text === text)!;
       expect((await app.inject({ method: "DELETE", url: `/v1/memory/${fact.id}`, headers: H() })).statusCode).toBe(204);
     };
-    const everything = async () => JSON.stringify([await log.list("ajanta"), await facts.list("ajanta"), (await app.inject({ method: "GET", url: "/v1/memory/pages", headers: H() })).json()]);
+    // An event UUID containing “900” tripped CI. Keep all owner content and rendered
+    // Markdown in the check, excluding only generated row IDs and timestamps.
+    const everything = async () => {
+      const pages = await app.inject({ method: "GET", url: "/v1/memory/pages", headers: H() });
+      expect(pages.statusCode).toBe(200);
+      return JSON.stringify([
+        (await log.list("ajanta")).map(({ id, at, ...event }) => event),
+        (await facts.list("ajanta")).map(({ id, at, ...fact }) => fact),
+        pages.json(),
+      ]);
+    };
 
     await ask("Show sunscreen ads. Kaju  katli\t900 rupaye   kilo hai", "forget-spaced");
+    expect(await everything()).toContain("₹900");
     await forget("Kaju katli: ₹900 per kilo");
     expect(await everything()).not.toMatch(/900/);
 

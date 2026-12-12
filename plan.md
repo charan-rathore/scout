@@ -197,6 +197,19 @@ Ownership is a proposal until Charan confirms it (§15).
 
 ## 8. Backlog
 
+### Signed-in screens and onboarding (owner review, 12 Dec 2026 night)
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| UI-APP-01 | P0 | First screen after sign-in: shop search first and big, one talk button, no sound switch | Claude | | review | Screenshots at 1440/390; lookup never under the street drawing; Space only starts the voice stage |
+| UI-SETUP-01 | P0 | Setup uses the full column with "What Scout knows so far"; header aligned with content | Claude | | review | Logo and title share an edge at 1440 and 390 |
+| UP-01 | P0 | Uploads take any image or video, refuse PDFs/documents/SVG | Claude | | review | `photo-data.test.ts` (types and names), API test for PDF/Word/zip/text bytes |
+| UP-02 | P1 | Keep whole videos, not just a still: compress in the browser (WebCodecs, or ffmpeg.wasm as fallback), store in R2, use clips in the reel | | UP-01 | todo | A 60 MB phone MP4 uploads under 10 MB; a PDF renamed .mp4 is refused by bytes |
+| ONB-CALL | P1 | Build the profile from the call: Bolna **web call** in the browser (no phone number), Scout fills "What Scout knows" live, the owner only checks photos and details | | UI-SETUP-01 | todo | A call transcript fills ≥4 of 6 rows; photos from the confirmed listing only |
+| ONB-SYL | P2 | Ask Bolna sales to turn on Syl (short-reply ASR: haan/nahi/theek hai) for the move agent | owner | | todo | Fewer repeats on the yes/no confirm |
+| GEN-01 | P1 | Poster and image generation for real (reuse storyboard scene images; the move's words on the strongest one) | | | todo | Poster PNG at 1080×1350 and 1080×1920, downloadable and shareable |
+| DATA-01 | P0 | Profile name and photos from different shops (live: "Asha Tiffins" with Ajanta Sweets photos) | | | todo | Reproduce on live; photos come from the profile's own website/Maps link only |
+| PROFILE-01 | P1 | Profile page: two columns like setup; the pink "Tap Scout" panel and photo grid use the width | | UI-SETUP-01 | todo | Screenshots at 1440/390 |
+
 ### Voice-first reliability audit (Harsh request, 12 Dec 2026)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -219,8 +232,10 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | FN-05 | P0 | Change a recommended product without another search | Codex | FN-04 | done | Synthetic voice, undo, stable cache |
+| FN-08 | P0 | Tell the truth about microphone state | Codex | FN-06 | done | Pending, denied, real analyser, Stop, Escape |
 | FN-06 | P1 | Connect shop discovery to a real retail decision | Codex | FN-04 | done | Editable center tap and 4 widths |
 | FN-04 | P0 | Cancel stale shop research and owner answers | Codex | FN-03 | done | Switch shop or cancel in Chromium |
+| FN-07 | P0 | Distinguish forgotten prices from generated IDs | Codex | | done | Real deletion, pages and positive control |
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
 | FN-09 | P0 | Accuracy-aware nearby lookup | Codex | | done | Caller isolation, denied, coarse and precise |
@@ -2279,3 +2294,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
 - 2026-12-12 · FN-09 · Codex · GPS fallback preserves typed name. Verified per-request distance ordering and zero searches for a poor fix, with synthetic coordinates only.
 - 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.
+- 2026-12-12 · FN-07 · Codex · Random metadata contained the price in CI. Check all content before and after deleting. Nine memory tests passed.
+- 2026-12-12 · FN-08 · Codex · Hero waits for microphone and responds to actual recorder level. Simulated permissions, oscillator and late-grant cancellation passed at both widths.
+- 2026-12-12 night · signed-in screens (claude/app-screens-polish) · Claude · The shop search is first after sign-in, on its own surface with the home page's big bar (it sat under the voice stage, under the street drawing, with blank space below). One "Tap to talk" button replaces the two voice cards. Sound is always on (device volume decides); the sound switch is gone. Setup fills the 1120 px column with a "What Scout knows so far" card; the header lines up with the content (logo and title both at 160 px at 1440, 16 px at 390). Uploads take any image or video (a video gives a still drawn in the browser) and refuse PDFs, documents and SVG on the page and by bytes on the server. Research: Wispr Flow's Canto-2 (names and specialised terms), Bolna's Syl (one-word replies, enabled through sales) and Bolna web calls (talk to the agent from the website). Jellykit is a consumer site with no API to connect; Scout already compresses photos in the browser, and video needs WebCodecs (UP-02). Verified locally in replay: typecheck, web 278 tests, API photo tests, screenshots at 1440 and 390. Not verified: live site, the Asha Tiffins/Ajanta photo mix (DATA-01).
+- 2026-12-12 night, follow-up · Claude · Owner: no 'Tap to talk' button, drive people to tap the bird; alignment. The pill is gone: a halo and a bubble point at Scout (beside him on a computer, above-right on a phone so the step bar never covers it). The workspace search uses a plain 'Look up' (one bird per screen) that spans the card on the heading's edges; its empty status line is hidden. Setup: steps in one row from the card's left edge to its right, card and Next share those edges, panel beside them from the steps down (measured: 160/908 at 1440, 16/374 at 390). 278 web tests, lint 0.
