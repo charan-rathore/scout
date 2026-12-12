@@ -69,29 +69,13 @@ export default function ResearchVoiceStage({
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
       {!active && !typing && available && !busy && (
-        <div className="voice-ways" role="group" aria-label="Two ways to talk to Scout">
-          {/* two ways in, side by side: hold the long key and talk like a walkie-talkie, or tap and let Scout ask */}
-          <button type="button" className="voice-way is-hold" onClick={onStart} data-space-ok>
-            <span className="voice-spacebar" aria-hidden="true"><span>Space</span></span>
-            <span className="voice-way-text">
-              <Bilingual as="b" en="Hold Space and speak" hi="स्पेस दबाकर रखिए और बोलिए" />
-              <Bilingual as="small" en="Let go, and Scout gets to work" hi="छोड़ते ही Scout काम पर लग जाता है" />
-            </span>
+        // One way to start talking: a single big button. On a computer, holding Space does the same, said quietly beside it.
+        <div className="voice-talk-row">
+          <button type="button" className="voice-phone-talk" onClick={onStart} data-space-ok>
+            <span aria-hidden="true" className="voice-phone-dot" /> <Bilingual en="Tap to talk" hi="बोलने के लिए टैप कीजिए" />
           </button>
-          <span className="voice-ways-or" aria-hidden="true">or</span>
-          <button type="button" className="voice-way is-tap" onClick={onStart} data-space-ok>
-            <span className="voice-tap" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" /><circle cx="16" cy="12" r="11" /><path d="M14 13v12l-3-3M14 25h7l3-6v-4a2 2 0 0 0-4 0" /></svg></span>
-            <span className="voice-way-text">
-              <Bilingual as="b" en="Tap Scout once" hi="Scout पर एक बार टैप कीजिए" />
-              <Bilingual as="small" en="Scout asks, you just answer" hi="Scout पूछेगा, आप बस जवाब दीजिए" />
-            </span>
-          </button>
+          <span className="voice-talk-hint">or hold <kbd>Space</kbd></span>
         </div>
-      )}
-      {!active && !typing && available && !busy && (
-        <button type="button" className="voice-phone-talk" onClick={onStart}>
-          <span aria-hidden="true" className="voice-phone-dot" /> <Bilingual en="Tap to talk" hi="बोलने के लिए टैप कीजिए" />
-        </button>
       )}
       {!active && !typing && available && !busy && onCaptureTalk && (
         <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>

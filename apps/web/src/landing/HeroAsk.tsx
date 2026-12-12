@@ -25,7 +25,7 @@ type Phase = "idle" | "greeting" | "listening" | "thinking";
  * it. "How do I get my Maps link?" is answered only when asked, in words and in three small pictures.
  */
 /** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
-export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample, spaceToTalk = true }: { /** false where another control already owns Space (the workspace's voice stage) */ spaceToTalk?: boolean; text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -160,7 +160,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   // Space anywhere outside a field: start talking (the same as tapping Scout).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || busy || text.trim()) return;
+      if (!spaceToTalk || e.code !== "Space" || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || busy || text.trim()) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, button, a, [contenteditable='true']")) return;
       // Only while the hero is on screen.
