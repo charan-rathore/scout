@@ -134,7 +134,9 @@ export function withSpendGuard(inner: ResearchProvider, guard: SpendGuard): Rese
         throw new ProviderError("Today's live research budget for this site is used up. Try again tomorrow, or run Scout with your own Treg key.", false, 429);
       }
       const result = await inner.run(kind, scope, signal);
-      await ticket.settle(result.costMicroUsd);
+      // A call whose price the provider did not report keeps its reservation: unknown cost is never treated as zero,
+      // or the daily cap would silently stop counting the moment the cost header went missing.
+      if (result.costKnown !== false) await ticket.settle(result.costMicroUsd);
       return result;
     },
   };

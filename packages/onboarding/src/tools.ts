@@ -184,9 +184,12 @@ export function createTregTools(opts: TregToolsOptions): OnboardingTools {
       ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
-    const costMicro = Number(res.headers.get("x-treg-cost-micro") ?? 0) || 0;
+    // Unknown price (header missing or not a number) keeps the reservation instead of settling it to zero.
+    const costHeader = res.headers.get("x-treg-cost-micro");
+    const reported = costHeader === null ? NaN : Number(costHeader);
+    const costMicro = Number.isFinite(reported) ? reported : 0;
     const callId = res.headers.get("x-treg-call-id") ?? undefined;
-    await ticket.settle(costMicro);
+    if (Number.isFinite(reported)) await ticket.settle(costMicro);
     if (!res.ok) throw new ToolError(`Treg ${endpoint} -> ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`, res.status);
     const json = (await res.json()) as Record<string, unknown>;
     return { root: (json.result ?? json) as Record<string, unknown>, costMicro, callId };
