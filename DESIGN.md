@@ -87,6 +87,15 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 - One demo per screen. Never name the same three things three times in one viewport.
 - Sections follow the story: notice, say it, Scout checks, change your mind, get the reel. A section that does not move that story belongs on `/how` or in the README.
 
+Signed-in pages (owner review, 12 Dec 2026):
+- Use the width. Workflow pages (setup, profile, storyboard) fill the 1120 px column: the step or main content on the left, a live summary on the right (setup's "What Scout knows so far"). A single centred column under a full-width header wastes half the screen and makes the logo look misplaced.
+- The header lines up with the page: on 1120 px pages the logo and Sign out sit on the column's edges (`.creative-header.workspace-header`); only the full-bleed voice screen puts them at the screen's corners.
+- After sign-in the shop search comes first and big (the home page's bar, Scout as its button), on its own white surface; Scout's voice stage follows. Nothing interactive sits under the street drawing, which bleeds past the stage.
+- Scout is the only way to start talking: tap the bird. A soft halo breathes behind him and a small bubble points at him ("Tap me and speak", plus "or hold Space" on a computer). No separate talk button or cards: they read as a second feature and look like a bug. One bird per screen; where a search sits beside him, its button is a plain "Look up".
+- Edges line up and are measured, not eyeballed: on setup the logo, title, steps, card and Next share the column's edges (160 and 908 px at 1440; 16 and 374 at 390).
+- No sound switch. Scout's sounds are always on and the device's own volume and silent switch decide.
+- Wherever Scout asks the owner something, they can answer by typing or by voice in the same place (`AnswerBox`).
+
 ## Elevation & Depth
 
 - Cards sit on paper with `--shadow-card`; a lifted or active card uses `--shadow-lift`. No other shadows in interface components.
@@ -136,8 +145,11 @@ Perception (why the rules above work):
 - People remember the most intense moment and the end. The peak is the reel arriving; the end is the closing CTA. Spend polish there.
 - Curiosity is a gap between what someone knows and what they want to know. Open the gap in the headline ("Get a reel that sells.") and close it in the demo.
 
+Uploads:
+- Take any image or video (`image/*,video/*`), compress in the browser before anything is sent, and refuse PDFs, documents and SVGs with a plain sentence before reading them. The server checks the bytes again.
+
 Copy:
-- Do write in sentence case, with active verbs and the seller's words (Hinglish is welcome).
+- Do write in sentence case, with active verbs and the seller's words. Written UI is English or Hindi, never mixed (use `<Bilingual>` for both); Scout's spoken lines may be Hinglish (owner rule, 12 Dec 2026).
 - Do price in ₹ on the landing page. Provider costs in US dollars appear only on `/how`, labelled as billed.
 - Don't put a number on the page without a source in code, a test or the live `/v1/stats`.
 - Don't present replay or illustration as live.

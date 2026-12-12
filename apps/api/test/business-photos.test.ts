@@ -107,8 +107,12 @@ describe("business photos", () => {
   it("refuses files that are not photos", async () => {
     const app = await buildApp(base());
     try {
-      const res = await app.inject({ method: "POST", url: "/v1/business/photos", headers: A, payload: { data: Buffer.from("<svg/>").toString("base64") } });
-      expect(res.statusCode).toBe(400);
+      // judged by the bytes, not a name or a type: an SVG, a PDF, a Word file, a zip and plain text all fail
+      const fakes = ["<svg/>", "%PDF-1.7\n1 0 obj<<>>endobj", "PK\u0003\u0004word/document.xml", "PK\u0003\u0004", "just text, named photo.jpg"];
+      for (const fake of fakes) {
+        const res = await app.inject({ method: "POST", url: "/v1/business/photos", headers: A, payload: { data: Buffer.from(fake).toString("base64") } });
+        expect(res.statusCode, fake).toBe(400);
+      }
     } finally {
       await app.close();
     }

@@ -1703,11 +1703,18 @@
 }
 
 /* The shop lookup inside the workspace: the home page's field, quieter, under Scout. */
-.move-in-app { margin: 28px auto 0; padding: 0; max-width: 880px; text-align: left; }
+.move-in-app {
+  /* The shop search is the first thing after sign-in: a solid surface above the street drawn behind Scout. */
+  position: relative; z-index: 2; width: min(100% - 32px, 1080px); max-width: none; margin: clamp(16px, 3vw, 28px) auto 0;
+  padding: clamp(18px, 2.4vw, 28px); border-radius: var(--r-surface); background: var(--white); text-align: left;
+  box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.move-in-app .move-in-app-head { margin: 0 0 14px; }
+.move-in-app .move-in-app-head span { font-size: var(--t-lg); }
 .move-in-app .move-form { grid-template-columns: minmax(0, 1fr) auto; }
 .move-in-app .move-input { height: 60px; font-size: var(--t-lg); padding-inline: 18px; }
 .move-in-app .move-form .btn { height: 60px; padding-inline: 26px; font-size: var(--t-md); }
-.move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
+.move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-lg); line-height: 1.2; }
 .move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
 .move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }
 /* After sign-in the screen is Scout alone: the bird in the middle of the page, one line of status under it, and
@@ -1766,3 +1773,12 @@
 .btn-primary.is-confirm { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 70%, transparent), var(--shadow-lift); animation: confirm-breathe 1.6s var(--out) infinite; }
 @keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
 @media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }
+.move-in-app .ha-under .ha-nudge { display: none; } /* Space belongs to the voice stage in the workspace */
+/* The workspace search: the bar starts on the heading's edge and spans the card; no empty hint row under it. */
+.move-in-app .hero-ask { width: 100%; margin: 0; }
+.move-in-app .ha-under:not(:has(> :not(.ha-nudge))) { display: none; }
+@media (max-width: 640px) {
+  .move-in-app .ha-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .move-in-app .ha-go { width: 100%; height: 56px; }
+}
+.move-in-app .move-status:empty { display: none; } /* reserved only when there is a message to show */

@@ -37,7 +37,6 @@ import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
-import { SoundToggle } from "../landing/SoundToggle";
 import { chirp, useCue } from "../lib/feel";
 import { play } from "../lib/sound";
 import "../styles/app.css";
@@ -1101,7 +1100,7 @@ export function Workspace() {
         <AppBrand className="ws-brand" />
         <div className="ws-actions">
           <CallsInvite />
-          <SoundToggle />
+          
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">
@@ -1367,6 +1366,9 @@ export function Workspace() {
             </div>
           )}
 
+          {/* The shop search comes first and big, Scout's voice after it (owner request, 12 Dec): below the stage, the
+              street drawn behind Scout covered it. */}
+          {!view && !busy && !opening && !voiceMode && <ShopLookup inApp />}
           {!view && !opening && !voiceMode && (
             <ResearchVoiceStage
               typing={keyboard}
@@ -1807,8 +1809,6 @@ export function Workspace() {
               </ul>
             )}
           </form>
-          {/* The free shop lookup from the home page, under the composer on the first screen after sign-in (owner decision, 10 Dec). */}
-          {!view && !busy && !opening && !voiceMode && <ShopLookup inApp />}
         </main>
 
         <aside
