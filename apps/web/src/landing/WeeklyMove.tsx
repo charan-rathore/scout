@@ -145,7 +145,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
           <Heading id="move-h">
             <span>Look up any shop, ask Scout</span>
-            <em>Scout reads its street, its reviews and who runs ads nearby, live</em>
+            <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
           </Heading>
         ) : (
           <Heading id="move-h" className="move-one-line">{HERO_LINE}</Heading>
