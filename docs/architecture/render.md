@@ -1,6 +1,8 @@
 # Video rendering: owner setup guide
 
-Approving a storyboard unlocks **Generate video**. The video is made by a background job inside the Scout API (no separate service yet): it records a voice-over for each shot, builds one scene per shot, burns in captions, evens out the sound, and stores a vertical 720x1280 reel of 30 to 44 seconds in your private R2 bucket. The page shows progress, then plays the video and offers a download.
+Approving a storyboard unlocks **Generate video**. The video is made by a background job inside the Scout API (no separate service yet): it records a voice-over for each shot, builds one scene per shot, burns in captions, evens out the sound, and stores a vertical 720x1280 reel of 30 to 44 seconds in your private R2 bucket.
+
+Shots hand over to each other instead of cutting: each one opens with a third-of-a-second dissolve (or a slide, into the product and offer shots) from the one before, and a still pushes in or pulls back slowly while it is on screen. The blend sits inside the incoming shot, so lengths, captions and voice-over do not move. A music bed (`SCOUT_REEL_MUSIC=on`) also helps the reel feel like one piece. The page shows progress, then plays the video and offers a download.
 
 ## What you need first
 

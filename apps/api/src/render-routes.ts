@@ -89,6 +89,7 @@ const clipPrompt = (visual: string, line?: string, references = 0) => [
     ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
     : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
   "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
+  "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion gentle and continuous through the last frame, with no hard stop, fade or cut.",
   line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout." : "No text, captions, logos or speech. Keep the same products throughout.",
   CASTING_LINE,
   `Scene description: ${visual}`,
