@@ -11,7 +11,6 @@ import { recallWhere, remember } from "../landing/shop-memory";
 import { SourceMark } from "../landing/SourceMark";
 import { StreetCards } from "../landing/StreetCharts";
 import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
-import "../styles/street-live.css";
 import "../styles/move-card.css";
 import "../styles/setup.css";
 
@@ -175,7 +174,7 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
       </div>
 
       {street && step !== "photos" && !editing && (
-        <div className="su-street" aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
+        <div className="su-street sc-sheet" aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
           <StreetCards report={street} show={step === "call" ? "customers" : "place"} />
         </div>
       )}

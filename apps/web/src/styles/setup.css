@@ -208,13 +208,9 @@
 }
 .bp-page .su-steps .su-step-label { font-weight: inherit; }
 
-/* The shop's street under steps 2 and 3: the home page's chart cards, one column wide. Empty when nothing was found. */
-.bp-page .su-street { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.bp-page .su-street:empty { display: none; }
-.bp-page .su-street .sc-cust-cols { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-/* the profile page draws every figure as a quote (indigo rule, indent); a chart card and a map are not quotes */
-.bp-page .su-street .sc-card { margin: 0; padding: 18px 20px; border: 1px solid var(--rule); }
-.bp-page .su-street .sc-card > figcaption { margin: 0; color: var(--ink); font-size: var(--t-md); }
+/* The shop's street under steps 2 and 3: the home page's ruled sheet, one column wide. Empty when nothing was found. */
+.bp-page .su-street { grid-template-columns: minmax(0, 1fr); }
+.bp-page .su-street > .sc-card { grid-column: auto; grid-row: auto; }
 .bp-page .su-map { display: grid; gap: 8px; margin: 12px 0 20px; padding: 0; border: 0; }
 .bp-page .su-map figcaption { margin: 0; }
 .bp-page .su-map iframe { width: 100%; height: clamp(200px, 26vw, 260px); border: 0; border-radius: var(--r-card); background: var(--paper); }

@@ -1,5 +1,5 @@
 /* The research card (MoveCard, on the home page and in the workspace): the shop and where it was read, the pick beside its
-   numbers, then one tile per reason headed by its source's mark. */
+   numbers, then one ruled column per reason headed by its source's mark. No boxes inside the card. */
 .src-mark { flex: none; vertical-align: -3px; }
 .src-mark[data-source="zomato"] { vertical-align: -1px; }
 
@@ -7,37 +7,45 @@
 .move-card .move-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
 .move-card .move-address { margin-top: 2px; color: var(--ink-2); font-size: var(--t-sm); }
 .move-card .move-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font: 400 var(--t-xs) var(--mono); color: var(--ink-3); }
-.move-card .move-read { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: var(--r-chip); color: var(--ink); font: 600 var(--t-xs) var(--sans); }
+.move-card .move-read { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font: 600 var(--t-xs) var(--sans); }
 
-/* Reasons as tiles across the card: they use the width that a single narrow list left empty. */
-.move-card .move-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
-.move-card .move-reasons li, .move-card .move-avoid { min-width: 0; padding: 16px 18px; border-radius: var(--r-card); background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); overflow-wrap: anywhere; }
+/* The three numbers, set as type with a rule between them. */
+.move-card .move-stats { gap: 0; }
+.move-card .move-stats li { min-width: 120px; padding: 2px 20px; border-radius: 0; border-left: 1px solid var(--rule); background: none; box-shadow: none; }
+.move-card .move-stats li:first-child { border-left: 0; padding-left: 0; }
+.move-card .move-stats b { font-size: var(--t-3xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Reasons side by side across the card, each ruled off: they use the width that a single narrow list left empty. */
+.move-card .move-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); column-gap: 48px; margin: 28px 0 0; padding: 0; list-style: none; border-block: 1px solid var(--rule); overflow: hidden; }
+.move-card .move-reasons li { position: relative; min-width: 0; padding: 20px 0; overflow-wrap: anywhere; }
+/* The rules sit in the gap, so text stays flush with the card and the outer rules are clipped away. */
+.move-card .move-reasons li::before { content: ""; position: absolute; inset: 0 auto 0 -24px; border-left: 1px solid var(--rule); }
+.move-card .move-reasons li::after { content: ""; position: absolute; inset: -1px -24px auto; border-top: 1px solid var(--rule); }
 .move-card .move-source { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--ink); font-size: var(--t-sm); font-weight: 650; }
 .move-card .move-proof { margin-top: 10px; }
 .move-card .move-ev { display: grid; justify-items: start; gap: 8px; margin-top: 8px; font: 400 var(--t-xs) / 1.5 var(--mono); color: var(--ink-3); }
 .move-card .move-ev a { display: flex; align-items: flex-start; gap: 6px; color: var(--ink-2); text-underline-offset: 3px; }
 .move-card .move-ev .src-mark { width: 14px; height: 14px; margin-top: 1px; }
 
-.move-card .move-avoid { margin-top: 12px; background: color-mix(in srgb, var(--haldi) 12%, var(--white)); box-shadow: none; color: var(--ink-2); }
+.move-card .move-avoid { margin-top: 20px; color: var(--ink-2); overflow-wrap: anywhere; }
 .move-card .move-avoid b { color: var(--ink); }
 
 .move-card .move-hear { min-height: 44px; margin-inline: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 var(--t-sm) var(--sans); cursor: pointer; }
-.move-card .move-conf { padding: 5px 10px; border: 1px solid var(--rule); border-radius: var(--r-chip); font: 500 var(--t-xs) var(--mono); color: var(--ink-3); }
+.move-card .move-conf { margin-left: 8px; font: 500 var(--t-xs) var(--mono); color: var(--ink-3); }
 .move-card .move-conf.is-strong { color: var(--forest); }
 
 .move-card .move-street summary .src-mark, .move-card .move-street th .src-mark { margin-right: 7px; }
 .move-card .move-draft b .src-mark { margin-right: 7px; }
 
-/* The chart cards under it name their sources the same way. */
-.sc-card figcaption b .src-mark { margin-right: 7px; }
-.sc-web a b .src-mark { margin-right: 6px; }
 
-/* A phone reads it top to bottom, so the tiles close up and the whole answer stays short. */
+/* A phone reads it top to bottom, so the entries close up and the whole answer stays short. */
 @media (max-width: 560px) {
   .move-card .move-meta { gap: 6px 10px; margin-top: 8px; }
-  .move-card .move-reasons { gap: 8px; margin-top: 16px; }
-  .move-card .move-reasons li, .move-card .move-avoid { padding: 12px 14px; }
+  .move-card .move-stats li { min-width: 0; padding: 2px 10px; }
+  .move-card .move-stats b { font-size: var(--t-xl); }
+  .move-card .move-reasons { margin-top: 18px; }
+  .move-card .move-reasons li { padding: 14px 0; }
   .move-card .move-source { margin-bottom: 4px; }
   .move-card .move-proof { margin-top: 6px; }
-  .move-card .move-avoid { margin-top: 8px; }
+  .move-card .move-avoid { margin-top: 14px; }
 }
