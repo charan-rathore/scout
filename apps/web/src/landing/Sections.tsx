@@ -108,7 +108,7 @@ export function WhoFor() {
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
-        <h2 id="who-h">Built for the people who make India's ads on a phone.</h2>
+        <h2 id="who-h">Built for the people who make India's ads <em className="who-hl">on a phone.</em></h2>
         <p className="sec-lede">
           Sellers, café owners and small-brand marketers notice what works while they scroll, and lose it to screenshots and tabs. Scout turns that moment
           into research they can act on before the next shoot. The three cases below are illustrations, built from Scout's own sample data.

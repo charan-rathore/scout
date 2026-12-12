@@ -4558,3 +4558,8 @@
 .demo-after { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
 .demo-arrow { align-self: center; color: var(--rani); font-size: var(--t-xl, 28px); }
 @media (max-width: 720px) { .demo-why { grid-template-columns: minmax(0, 1fr); } .demo-arrow { justify-self: center; transform: rotate(90deg); } }
+/* Who it's for: the key phrase in rani; cards with layered depth and a tone bar instead of a hairline border. */
+.who-hl { font-style: normal; color: var(--rani); }
+.who-card { border: 0; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--ink) 40%, transparent); }
+.who-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--t); }
+.who-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent), 0 26px 50px -24px color-mix(in srgb, var(--ink) 45%, transparent); }
