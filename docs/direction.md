@@ -48,6 +48,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 - 2026-12-12 · Codex · FN-02. Keep the search field clear for typing and dictation. A tap on the overlaid example launched an unrelated lookup. [Apple search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [Flow dictation](https://docs.wisprflow.ai/) informed the separate voice control. [Google Maps](https://support.google.com/maps/answer/4610185) accepts a place or address. [Predis](https://predis.ai/ai-social-media-post-generator/) offers prompt or image to post. Our opportunity is helping choose what to promote before asking for a brief.
 - 2026-12-12 · Codex · FN-01. A short typed name needs an area hint. Two browser widths reproduced accidental speech on Enter.
 - 2026-12-12 · Codex · FN-09. Check accuracy against the 500 m provider search radius before querying. Keep only a rounded lookup center and calculate distances per caller.
+- 2026-12-12 · Codex · FN-11. Let owners browse at their pace. Use an illustrative lane in the margins and a specific filming decision for each fictional shop. Competitor sources and measurements in docs/finale-progress.md.
 
 | Date | Who | Decision | Why |
 |---|---|---|---|
