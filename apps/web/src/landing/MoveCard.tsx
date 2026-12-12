@@ -1,6 +1,8 @@
 import { useEffect, useState, type Ref } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { speakSmart, stopSpeaking } from "../lib/voice";
+import { Bilingual } from "../lib/Bilingual";
+import { median, reviewBars, shortCount } from "./street-viz";
 
 /**
  * This week's move with its receipts: what to promote, why (each reason linked to where it came from), what not to lead with, and the
@@ -22,6 +24,18 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
     void speakSmart(move.spoken, "hi-IN", true, () => setSpeaking(false));
   };
 
+  // Three numbers the owner can say back to a customer: their stars, how far ahead they are, how crowded the street is.
+  const bars = reviewBars(report);
+  const me = bars.find((b) => b.self);
+  const mid = median(bars.filter((b) => !b.self).map((b) => b.count));
+  const stats = [
+    report.shop.rating && { big: `${report.shop.rating.value.toFixed(1)}★`, en: `from ${shortCount(report.shop.rating.count)} ratings`, hi: `${shortCount(report.shop.rating.count)} रेटिंग से` },
+    me && mid ? (me.count >= mid
+      ? { big: `${me.count / mid >= 10 ? Math.round(me.count / mid) : Math.round((me.count / mid) * 10) / 10}×`, en: "reviews vs. a typical shop nearby", hi: "रिव्यू, आस-पास की आम दुकान से" }
+      : { big: shortCount(Math.round(mid - me.count)), en: "reviews behind a typical shop nearby", hi: "रिव्यू कम, आस-पास की आम दुकान से" }) : null,
+    report.rivals.length > 0 && { big: String(report.rivals.length), en: "similar shops nearby", hi: "मिलती-जुलती दुकानें पास में" },
+  ].filter(Boolean) as Array<{ big: string; en: string; hi: string }>;
+
   return (
     <div className="move-card" ref={cardRef} tabIndex={-1} aria-labelledby="move-answer">
       <p className="move-meta">
@@ -33,6 +47,8 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
       </p>
 
       {report.shop.address && <p className="move-address">{report.shop.address}{report.shop.rating && ` · ${report.shop.rating.value.toFixed(1)} / 5 (${report.shop.rating.count} ratings)`}</p>}
+      <div className="move-top">
+      <div className="move-top-main">
       {move.confidence === "thin" ? (
         <h3 id="move-answer" className="move-answer">
           <span>Pehle ek sawaal.</span>
@@ -44,6 +60,13 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
           <em>{move.promote.what}</em>
         </h3>
       )}
+      </div>
+      {stats.length > 0 && (
+        <ul className="move-stats" aria-label="Your shop in numbers">
+          {stats.map((x) => <li key={x.en}><b className="num">{x.big}</b><Bilingual en={x.en} hi={x.hi} as="small" /></li>)}
+        </ul>
+      )}
+      </div>
 
       {move.promote.basis === "customer_phrase" && move.promote.what !== move.promote.hook && (
         <p className="move-hook">
@@ -65,7 +88,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
                     {r.evidence.map((e, i) =>
                       e.url ? (
                         <a key={i} href={e.url} target="_blank" rel="noreferrer">
-                          {e.label}
+                          {e.label?.trim() || (() => { try { return new URL(e.url).hostname.replace(/^www\./, ""); } catch { return "Source"; } })()}
                         </a>
                       ) : (
                         <span key={i}>{e.label}</span>
@@ -79,7 +102,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
         ))}
       </ol>
 
-      {move.avoid && (
+      {move.avoid && /\p{L}{3}/u.test(move.avoid.spoken || move.avoid.text) && (
         <p className="move-avoid">
           <b>Don't lead with this.</b> {move.avoid.spoken || move.avoid.text}
         </p>

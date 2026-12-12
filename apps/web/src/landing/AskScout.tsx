@@ -1,3 +1,4 @@
+import { Bilingual } from "../lib/Bilingual";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { StreetReport } from "@scout/contracts";
 import { speakSmart, stopSpeaking } from "../lib/voice";
@@ -88,7 +89,7 @@ export function AskScout({ root, report, moveSpoken }: { root: RefObject<HTMLEle
           <button type="button" onClick={close} aria-label="Close">×</button>
         </div>
       )}
-      <p className="ask-tip">Kuch samajh na aaye? Kisi bhi shabd ko select kariye, ya card pe tap kariye, aur Scout se poochhiye.</p>
+      <p className="ask-tip"><Bilingual en="Something unclear? Select any word or tap a card, and ask Scout." hi="कुछ समझ न आए? कोई भी शब्द चुनिए या कार्ड पर टैप कीजिए, और Scout से पूछिए।" /></p>
     </>
   );
 }

@@ -232,9 +232,8 @@
 .journey-next:hover { background: color-mix(in srgb, var(--ink) 85%, var(--rani)); }
 @media (max-width: 640px) { .journey li + li::before { display: none; } .journey-label { font-size: var(--t-xs, 12px); } .journey li:not(.is-now) .journey-label { display: none; } }
 @media (prefers-reduced-motion: reduce) { .journey li.is-now .journey-dot { animation: none; } }
-/* Stays in view under the nav while the owner reads the answer, so "where am I, what next" is always one glance away. */
-.journey { position: sticky; top: 76px; z-index: 5; backdrop-filter: blur(8px); }
-@media (max-width: 640px) { .journey { top: 64px; margin-inline: 12px; } }
+/* In the flow above the answer, not stuck over it: a sticky strip sat on the move card and the map. */
+@media (max-width: 640px) { .journey { margin-inline: 12px; } }
 @media (max-width: 640px) {
   /* Two rows: the steps, then the action. On one row the current step's label was
      squeezed to "T..." beside a full-width button at 390px. */
@@ -276,3 +275,28 @@
 .tour-replay.is-offer { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 60%, transparent); animation: tour-offer 1.8s var(--out) 3; border-color: var(--haldi); }
 @keyframes tour-offer { 60% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--haldi) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tour-replay.is-offer { animation: none; } }
+
+/* The report, laid out on one grid: the map holds the left column, every chart card lines up in the right one. */
+.move-answer-root { width: min(1240px, 100% - 32px); margin: 12px auto 0; }
+.move-answer-root .move-card { max-width: none; scroll-margin-top: 88px; }
+.move-stage .live-map { top: 88px; }
+.move-stage.is-done .live-map-frame { height: clamp(300px, 52vh, 460px); }
+/* Our caption sits under the map: over it, it covered Google's own place card. */
+.move-stage.is-done .live-map-card { position: static; margin-top: 12px; max-width: none; box-shadow: var(--shadow-card); }
+.sc-grid { grid-auto-flow: row dense; align-items: stretch; }
+.sc-grid > .sc-stars, .sc-grid > .sc-cust, .sc-grid > .sc-web, .sc-grid > .sc-photos { grid-column: 1 / -1; }
+@media (max-width: 1080px) { .sc-grid > * { grid-column: auto; } }
+.move-remembered { margin: 8px auto 0; text-align: center; color: var(--muted); font-size: var(--t-sm); }
+.move-remembered button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* The answer on the left, three numbers the owner can say to a customer on the right. */
+.move-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: end; }
+.move-stats { display: grid; grid-auto-flow: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.move-stats li { display: grid; align-content: start; gap: 4px; min-width: 128px; max-width: 168px; padding: 14px 16px; border-radius: var(--r-card); background: color-mix(in srgb, var(--haldi) 12%, var(--white)); box-shadow: var(--card-depth, var(--shadow-card)); }
+.move-stats b { font-size: var(--t-xl, 28px); font-weight: 700; line-height: 1; color: var(--ink); }
+.move-stats small { color: var(--muted); font-size: var(--t-sm); line-height: 1.35; }
+@media (max-width: 900px) {
+  .move-top { grid-template-columns: minmax(0, 1fr); }
+  .move-stats { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .move-stats li { min-width: 0; padding: 10px; }
+  .move-stats b { font-size: var(--t-lg, 22px); }
+}

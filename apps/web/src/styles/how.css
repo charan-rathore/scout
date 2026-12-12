@@ -109,9 +109,9 @@
   .how-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* on a phone the chapters become a swipeable strip pinned under the nav */
+  /* on a phone the chapters sit in the flow above the content: pinned, their two rows covered what was being read */
   .how-toc {
-    top: 64px;
+    position: static;
     z-index: 5;
     background: var(--paper);
     margin: 0 calc(-1 * clamp(16px, 4vw, 56px));

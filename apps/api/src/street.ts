@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, shopsHere, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, shopsHere, nearMe, type Near, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -24,7 +24,7 @@ interface Opts {
  * data (see the contract), so nothing is stored beyond a short in-process cache.
  */
 export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
-  const cacheMs = o.cacheMs ?? 30 * 60_000;
+  const cacheMs = o.cacheMs ?? 24 * 60 * 60_000; // a day: the street changes with festivals and rivals, not by the minute
   const now = o.now ?? Date.now;
   const cache = new Map<string, { at: number; report: StreetReport }>();
   /** One build per set of words at a time: two tabs (or a phone and a laptop) asking the same thing pay once. */
@@ -114,6 +114,31 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     } finally {
       if (lookupPending.get(key) === pending) lookupPending.delete(key);
     }
+  });
+
+  /**
+   * The street behind the page, drawn from where the visitor is: the host's IP location (city level, no prompt, nothing
+   * kept) and OpenStreetMap's road and shop names around it. Cached a day per ~1 km cell; replay and tests stay offline.
+   */
+  const nearCache = new Map<string, { at: number; value: Near }>();
+  app.get("/v1/near-me", async (req, reply) => {
+    const h = req.headers;
+    const lat = Number(h["x-vercel-ip-latitude"]), lng = Number(h["x-vercel-ip-longitude"]);
+    const raw = String(h["x-vercel-ip-city"] ?? "");
+    let city: string | null = null;
+    try { city = raw ? decodeURIComponent(raw) : null; } catch { city = raw || null; }
+    const empty: Near = { city, roads: [], shops: [] };
+    reply.header("cache-control", "private, max-age=86400");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0) || o.tools?.mode !== "live") return reply.send(empty);
+    const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    const hit = nearCache.get(key);
+    if (hit && now() - hit.at < cacheMs) return reply.send({ ...hit.value, city });
+    const value = await nearMe({ lat, lng, city, fetchImpl: o.fetchImpl });
+    if (value.roads.length || value.shops.length) {
+      if (nearCache.size >= 500) nearCache.delete(nearCache.keys().next().value!);
+      nearCache.set(key, { at: now(), value });
+    }
+    return reply.send(value);
   });
 
   /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
