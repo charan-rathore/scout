@@ -25,4 +25,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/live-check.mjs "${{ github.event.inputs.base || vars.SCOUT_BASE || 'https://scout-cloud.vercel.app' }}"
+      - env:
+          EXPECT_COMMIT: ${{ github.sha }}
+        run: node scripts/live-check.mjs "${{ github.event.inputs.base || vars.SCOUT_BASE || 'https://scout-cloud.vercel.app' }}"

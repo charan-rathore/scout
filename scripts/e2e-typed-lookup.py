@@ -69,7 +69,9 @@ with sync_playwright() as playwright:
         })()""")
         response = page.goto(base)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
+        # Copy changes often; the page is up when it has one headline and the shop box.
+        expect(page.get_by_role("heading", level=1)).to_have_count(1)
+        expect(page.get_by_label("Your shop's name and area, or its Google Maps link")).to_be_visible()
         page.get_by_label("Your shop's name and area, or its Google Maps link").fill(args.shop)
         with page.expect_response(lambda r: urlsplit(r.url).path == "/v1/weekly-move/stream", timeout=95000) as lookup:
             page.get_by_role("button", name="Ask Scout", exact=True).click()
