@@ -20,11 +20,36 @@ with sync_playwright() as pw:
         Object.defineProperty(window,'SpeechSynthesisUtterance',{value:undefined});""")
         page.goto(base)
         field = page.locator(".hero-ask input").first
+        # A delayed producer deliberately ignores AbortSignal. The replacement search
+        # must stay independent even if the first response keeps emitting events.
+        page.evaluate("""() => {
+          const real = window.fetch.bind(window);
+          window.fetch = (url, opts) => {
+            if (!String(url).endsWith('/weekly-move/stream') || window.oldStream) return real(url, opts);
+            return Promise.resolve(new Response(new ReadableStream({
+              start(c) {
+                window.oldStream = e => c.enqueue(new TextEncoder().encode(JSON.stringify(e)+'\\n'));
+                oldStream({type:'step',step:'locate',state:'done',shop:{title:'Example Shop',address:'Test Street'}});
+                oldStream({type:'step',step:'locate',state:'start',shop:{title:'Wrong Shop'}});
+              }
+            })));
+          };
+        }""")
+        field.fill("Example Shop, Test Street")
+        field.press("Enter")
+        expect(page.locator(".think [role=status]")).to_contain_text("Example Shop")
+        page.evaluate("oldStream({type:'step',step:'reviews',state:'done',phrases:['fresh bread']})")
+        expect(page.locator(".think [role=status]")).to_contain_text("fresh bread")
+        page.locator(".move-cancel").click()
+        expect(page.locator(".think")).to_have_count(0)
         field.fill("Masala & Co. Café, Indiranagar, Bengaluru")
         field.press("Enter")
         button = page.locator(".sc-says-btn")
         expect(button).to_be_visible(timeout=20000)
+        page.evaluate("oldStream({type:'error',code:'internal',message:'stale failure'})")
         page.wait_for_timeout(1800)
+        expect(page.locator(".move-error")).to_have_count(0)
+        expect(button).to_be_visible()
         assert not calls
         button.click()
         page.wait_for_timeout(500)
