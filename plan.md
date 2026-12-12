@@ -2190,3 +2190,4 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · FN-01 · Codex · Four short-name cases passed on Chromium. Full suite hit database timeouts. Next check the example tap target.
 - 2026-12-12 · FN-02 · Codex · Center taps focus at both widths, 31 landing tests passed. Next check outage speech.
 - 2026-12-12 · FN-03 · Codex · 41 tests and four synthetic browser turns passed. Next check cancellation.
+- 2026-12-12 · move-stage layout (PR #259): updated `.move-stage` in `apps/web/src/styles/street-live.css` to `repeat(2, minmax(0, 1fr))` and added matching desktop width check in `scripts/e2e-typed-lookup.py`. Verified: `check-pr-policy.mjs`, `pnpm lint`, `pnpm typecheck`, `pnpm build`.
