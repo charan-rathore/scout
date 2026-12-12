@@ -45,3 +45,5 @@ Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://gith
 ## FN-08 · Voice fit and live reliability
 
 HeroAsk said “Listening…” while permission was unresolved. Use actual recorder status, distinguish transcription and feed the existing Bird the measured audio level. Typing and Escape cancel. See finale/{before,after}390permission.png. scripts/hero-mic-check.mjs uses synthetic Web Audio and intercepted APIs. Tested denial, retry, level motion, reduced motion and late grant after typing. Stop to track release including automation was 70 ms by click and 71 ms by Escape in one run. 76 targeted tests and four simulated language/error journeys passed. No acoustic or network latency claim. Next check integrated CI.
+
+Implementation e124631d45a0a3a5bf171382b8c4b839d94ad84e · [review](https://github.com/charan-rathore/scout/pull/283) · stacked on #281, undeployed.
