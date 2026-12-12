@@ -218,6 +218,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Demo reliability review
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| FN-06 | P1 | Connect shop discovery to a real retail decision | Codex | FN-04 | done | Editable center tap and 4 widths |
 | FN-04 | P0 | Cancel stale shop research and owner answers | Codex | FN-03 | done | Switch shop or cancel in Chromium |
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
@@ -2261,3 +2262,4 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · merging the opening choice with the guided journey (#269): pictures now start by themselves, which would have closed "Open it another way" at once. An opening can be swapped until the video is approved; the server drops only the first shot's picture and the page makes it again. Script, picture and video models were faked or replayed; no live call was made.
 - 2026-12-12 · review fixes for the opening choice (follow-up to #271, which merged before them): the hook swap and video approval now take one database-backed lease on the reel, "Create reel" is off while a swap is in flight, and a sample reel's choice is labelled replay in memory.
 - 2026-12-12 · FN-04 · Codex · 79 targeted tests and two widths passed. Server report builds can be shared and continue after disconnection. Next verify owner corrections.
+- 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.

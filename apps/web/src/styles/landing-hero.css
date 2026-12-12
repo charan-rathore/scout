@@ -54,3 +54,41 @@
 .arch-node { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--ink) 92%, var(--cream)); }
 
 .move-live > .move-cancel { margin-top: 20px; min-height: 44px; }
+
+/* A real input from edge to edge. Keep local suggestions outside its hit area. */
+.landing .move-primary h1.move-one-line em {
+  display: block; font: inherit; letter-spacing: inherit; color: var(--ink-2);
+}
+.landing .move-primary .ha-input {
+  padding-inline: 18px; border-color: var(--rule); box-shadow: var(--shadow-card);
+}
+.landing .move-primary .ha-input:focus, .landing .move-primary .is-live .ha-input {
+  border-color: var(--ink); box-shadow: 0 0 0 3px var(--haldi), var(--shadow-card);
+}
+.shop-example, .shop-paste {
+  min-height: 44px; background: none; border: 0; padding: 0; font: inherit;
+  color: var(--ink); cursor: pointer; text-underline-offset: 4px; font-size: var(--t-sm);
+}
+.shop-example span { color: var(--ink-2); }
+.shop-example:hover, .shop-paste:hover { color: var(--rani-deep); }
+.landing .demo-stage { row-gap: 12px; }
+.landing .demo-why { margin-bottom: 0; }
+.landing .demo-why .demo-after b { color: var(--rani-deep); }
+.shop-sources { color: var(--ink-2); width: min(100%, 1040px); margin: 0 auto 16px; font-size: var(--t-sm); }
+.shop-sources summary { cursor: pointer; line-height: 44px; }
+.shop-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.shop-sources p { max-width: 68ch; padding-block: 0 12px; }
+@media (max-width: 640px) {
+  .landing .move-primary h1.move-one-line { font-size: clamp(1.75rem, 7.8vw, 2.35rem); line-height: 1.08; }
+  .landing .move-primary .move-head .sec-lede { margin-bottom: 14px; }
+  .landing .move-primary .ha-input { font-size: var(--t-md); padding-inline: 12px; }
+  .landing .move-primary .ha-row { align-items: center; gap: 12px; }
+  .landing .move-primary .ha-under { justify-content: center; gap: 4px 16px; padding: 0; }
+  .landing .ha-under .ha-desk { display: none; }
+  .landing .ha-under:has(.shop-example) .ha-nudge { display: none; }
+  .landing .demo-why { gap: 0; }
+  .landing .demo-why .demo-arrow { display: none; }
+  .landing .demo-why p { text-align: left; padding: 14px 16px; }
+  .landing .demo-why .demo-before { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .landing .demo-why .demo-after { border-radius: 0 0 var(--r-card) var(--r-card); }
+}

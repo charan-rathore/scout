@@ -18,12 +18,6 @@ const localExamples = (n: NearInfo): string[] =>
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
-/**
- * The hero's one control, made for someone who has never used an AI tool. One wide field with a "Try: ..." example that
- * changes every few seconds, a Paste button for a Maps link, and Scout himself as the button: with words in the field
- * he looks them up; with an empty field he starts talking, and what the owner says is typed into the field as they say
- * it. "How do I get my Maps link?" is answered only when asked, in words and in three small pictures.
- */
 /** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
 export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
   const id = useId();
@@ -33,15 +27,11 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   const [help, setHelp] = useState(false);
   const [here, setHere] = useState(false);
   const [line, setLine] = useState("");
-  const [focused, setFocused] = useState(false);
   const [pasteNote, setPasteNote] = useState("");
   // Hindi shows Devanagari; Hinglish and English show English (an owner who speaks Hinglish reads English).
   const show = lang === "hindi" ? "hi" : "en";
   useEffect(() => { setShowLang(show); }, [show]);
 
-  // "Try: Haldiram's, Chandni Chowk, Delhi", then the next shop, typed out letter by letter.
-  const [tryIdx, setTryIdx] = useState(0);
-  const [typed, setTyped] = useState(0);
   // Examples from the visitor's own city when the backdrop found real shops around them ("Iyengar Bakery, Bengaluru").
   const [localTry, setLocalTry] = useState<string[]>(() => localExamples(sessionNear()));
   useEffect(() => {
@@ -49,15 +39,9 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     addEventListener("scout:near", on);
     return () => removeEventListener("scout:near", on);
   }, []);
-  const tries = fixedExample ? [fixedExample] : localTry.length >= 2 ? localTry : TRY_SHOPS;
-  const example = tries[tryIdx % tries.length]!;
-  const showExample = !text && !focused && phase === "idle";
-  useEffect(() => {
-    if (!showExample || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setTyped(example.length); return; }
-    if (typed < example.length) { const t = setTimeout(() => setTyped((n) => n + 1), 38); return () => clearTimeout(t); }
-    const t = setTimeout(() => { setTryIdx((i) => i + 1); setTyped(0); }, 2600);
-    return () => clearTimeout(t);
-  }, [showExample, typed, example]);
+  // Keep the target stable while the owner reads or focuses it.
+  const example = fixedExample ?? localTry[0] ?? TRY_SHOPS[0]!;
+  const showExample = !text && phase === "idle" && !busy;
 
   const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
@@ -175,12 +159,14 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   });
 
   const paste = async () => {
+    const draft = input.current?.value;
     setPasteNote("");
     try {
       const got = (await navigator.clipboard.readText()).trim();
+      if (!input.current || input.current.value !== draft) return;
       if (!got) return setPasteNote("Nothing copied yet. Copy your shop's Maps link first.");
       setText(got.slice(0, 500));
-      if (isMapsLink(got)) onAsk(got);
+      if (isMapsLink(got)) onAsk(got.slice(0, 500));
       else input.current?.focus();
     } catch {
       setPasteNote("Press and hold in the box, then tap Paste.");
@@ -220,24 +206,10 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             onChange={(e) => { setNeedsArea(false); setText(e.target.value); }}
             aria-invalid={needsArea || undefined}
             aria-describedby={needsArea ? id + "-area" : undefined}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder={phase === "listening" ? "Listening… bolte jaiye" : showExample ? "" : "Shop name and area, or Maps link"}
+            placeholder={phase === "listening" ? "Listening…" : show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
             autoComplete="off"
             enterKeyHint="go"
           />
-          {showExample && (
-            <button type="button" className="ha-try" onClick={() => { setText(example); onAsk(example); }} aria-label={`Try ${example}`}>
-              <span className="ha-try-k">Try</span>
-              <span className="ha-try-v">{example.slice(0, typed)}<i aria-hidden="true" /></span>
-            </button>
-          )}
-          {!text && phase === "idle" && (
-            <button type="button" className="ha-paste" onClick={() => void paste()}>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="3" width="10" height="14" rx="2" /><path d="M8 3.5h4v2H8z" /></svg>
-              Paste link
-            </button>
-          )}
         </div>
         <button ref={birdRef} type="submit" className={`ha-bird${talking ? " is-talking" : ""}`} disabled={busy}
           aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
@@ -247,20 +219,26 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
       </form>
 
       <div className="ha-under">
+        {showExample && (
+          <button type="button" className="shop-example" onClick={() => { setText(example); onAsk(example); }}>
+            <span>{fixedExample ? "Try the demo" : "Try"}</span> <u>{example}</u>
+          </button>
+        )}
         <p className="ha-nudge">
           {talking ? (
-            <span className="ha-live"><i aria-hidden="true" /> {phase === "greeting" ? "Scout is speaking…" : "Listening. Bolte jaiye, words appear above."}</span>
+            <span className="ha-live"><i aria-hidden="true" /> {phase === "greeting" ? "Scout is speaking…" : "Listening…"}</span>
           ) : (
-            <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
+            text.trim() ? (busy ? "Looking up your shop…" : "Tap Scout or press Enter to search") : <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
           )}
         </p>
         {(struggle > 0 || here || help) && (<>
+        <button type="button" className="shop-paste" disabled={busy} onClick={() => void paste()}>Paste Maps link</button>
         <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
           {show === "hi" ? "दुकान पे हैं? लोकेशन से ढूँढिए" : "At the shop? Use my location"}
         </button>
         <button type="button" className="ha-help-link" onClick={() => { setHere(false); setHelp((h) => !h); }} aria-expanded={help}>
-          Maps link kaise milega?
+          {show === "hi" ? "मैप्स का लिंक कैसे मिलेगा?" : "How do I find a Maps link?"}
         </button>
         </>)}
       </div>
