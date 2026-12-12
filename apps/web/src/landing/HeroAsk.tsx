@@ -221,7 +221,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
       <div className="ha-under">
         {showExample && (
           <button type="button" className="shop-example" onClick={() => { setText(example); onAsk(example); }}>
-            <span>{fixedExample ? "Try the demo" : "Try"}</span> <u>{example}</u>
+            <span>Try</span> <u>{example}</u>
           </button>
         )}
         <p className="ha-nudge">

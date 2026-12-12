@@ -55,6 +55,14 @@
 
 .move-live > .move-cancel { margin-top: 20px; min-height: 44px; }
 
+.move-correction { margin-top: 12px; overflow-wrap: anywhere; }
+.move-correction p { font-size: var(--t-sm); margin-bottom: 8px; }
+.move-correction > button { min-height: 44px; margin-right: 8px; }
+.move-top-main:has(.move-correction) { min-width: 0; }
+.move-draft { margin-block: 16px; padding-inline-start: 16px; border-inline-start: 3px solid var(--haldi); }
+.move-draft p { margin-top: 6px; user-select: text; }
+.move-draft button { min-height: 44px; }
+
 /* A real input from edge to edge. Keep local suggestions outside its hit area. */
 .landing .move-primary h1.move-one-line em {
   display: block; font: inherit; letter-spacing: inherit; color: var(--ink-2);

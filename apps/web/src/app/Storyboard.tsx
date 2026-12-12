@@ -8,7 +8,7 @@ import { readFromMove } from "../lib/move-reel";
 import { WorkflowShell } from "./WorkflowShell";
 import { ShareMenu } from "./ShareMenu";
 import { DownloadStoryboard, useStills, useStoryboardImages } from "./StoryboardImages";
-import { dollars, RenderProgress, useReelRender } from "./RenderPanel";
+import { RenderProgress, useReelRender } from "./RenderPanel";
 import { ReelStage } from "./StoryboardPlayer";
 import { PhotoTrail } from "./PhotoTrail";
 import { SnakeGame } from "./SnakeGame";
@@ -242,7 +242,7 @@ export function StoryboardPage() {
     return {
       title: "Happy with these?",
       note: render.state.motion
-        ? `Scout animates each picture and adds the voice-over and captions. A few minutes, about ${dollars(render.state.motion.estimateMicroUsd)}.`
+        ? "Scout animates each picture and adds the voice-over and captions. A few minutes."
         : "Scout adds the voice-over and captions. About a minute.",
       action: create("Create reel"),
     };

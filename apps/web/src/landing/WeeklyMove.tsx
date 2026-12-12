@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
+import { withOwnerAnswer } from "@scout/onboarding/owner-answer";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
@@ -36,7 +37,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number; query?: string; rememberedAt?: number };
+  | { kind: "done"; report: StreetReport; move: Move; original?: Move; savedAt?: number; query?: string; rememberedAt?: number };
 
 
 /**
@@ -112,19 +113,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     }
   }, [progress, state.kind]);
 
-  // The owner answered Scout's question: the same street (cached on the server, no new provider calls) with their pick.
-  const [answering, setAnswering] = useState(false);
-  const correction = useRef<AbortController | null>(null);
-  const [answerError, setAnswerError] = useState(false);
-  useEffect(() => () => correction.current?.abort(), []);
-
   const invalidate = () => {
     run.current?.abort();
     run.current = null;
-    correction.current?.abort();
-    correction.current = null;
-    setAnswering(false);
-    setAnswerError(false);
     announcements.current.clear();
     setCoachOn(false);
   };
@@ -143,27 +134,16 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     cancelLookup();
     root.current?.querySelector<HTMLInputElement>(".move-input")?.focus();
   };
-  const answerOwner = async (said: string) => {
-    if (state.kind !== "done" || correction.current) return;
-    const query = state.query ?? state.report.shop.title;
-    const ctl = new AbortController();
-    correction.current = ctl;
-    setAnswerError(false);
-    setAnswering(true);
-    try {
-      const { report, move } = await api.weeklyMove(query, ctl.signal, said);
-      if (ctl.signal.aborted) return;
-      remember({ query, at: Date.now(), report, move });
-      setState({ kind: "done", report, move, query });
-      void speakSmart(move.spoken, "hi-IN", true).catch(() => {});
-    } catch {
-      if (!ctl.signal.aborted) setAnswerError(true);
-    } finally {
-      if (correction.current === ctl) {
-        correction.current = null;
-        setAnswering(false);
-      }
-    }
+  // Apply to the displayed report only. The public shop cache must never contain the owner's words.
+  const answerOwner = (said: string) => {
+    if (state.kind !== "done") return false;
+    const original = state.original ?? state.move;
+    const move = withOwnerAnswer(original, said);
+    if (move === original) return false;
+    invalidate();
+    stopSpeaking();
+    setState({ ...state, original, move });
+    return true;
   };
 
   const ask = async (q: string, o?: { voice?: HeroLang; fresh?: boolean }) => {
@@ -318,7 +298,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         <Journey
           at={journeyAt({ kind: state.kind, foundShop: !!progress.shop })}
           lang={showLang()}
-          next={state.kind === "done"
+          next={state.kind === "done" && !state.original && state.move.confidence !== "thin"
             ? { label: showLang() === "hi" ? "Is par reel banwaiye" : "Make the reel for this", href: moveReelEntry() }
             : state.kind === "error"
               ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: returnToField }
@@ -335,9 +315,12 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       {/* The answer comes first; the street, the charts and the map below are its proof. */}
       {done && (
         <div className="move-answer-root">
-          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} answering={answering} onAnswer={(said) => void answerOwner(said)} /></div>
-          {answerError && <p role="alert">Scout couldn’t update the suggestion. Your previous answer is still shown. Try again.</p>}
-          {callOn && <CallMe report={done.report} move={done.move} />}
+          <div data-ask-card="move">
+            <MoveCard report={done.report} move={done.move} reelHref={done.original ? undefined : moveReelEntry()}
+              cardRef={result} onAnswer={answerOwner} original={done.original}
+              onUndo={() => { if (done.original) setState({ ...done, move: done.original, original: undefined }); }} />
+          </div>
+          {callOn && !done.original && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>

@@ -218,6 +218,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Demo reliability review
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| FN-05 | P0 | Change a recommended product without another search | Codex | FN-04 | done | Synthetic voice, undo, stable cache |
 | FN-06 | P1 | Connect shop discovery to a real retail decision | Codex | FN-04 | done | Editable center tap and 4 widths |
 | FN-04 | P0 | Cancel stale shop research and owner answers | Codex | FN-03 | done | Switch shop or cancel in Chromium |
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
@@ -636,6 +637,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-11 · health: `/v1/health` now reports the live research budget (`budget.dailyCapMicroUsd`, `budget.remainingMicroUsd`, null when unknown) and whether web enrichment is configured (`webEnrichment`), and `SpendGuard.remaining()` reads the same daily counter the cap uses. Verified: `pnpm exec tsc -p tsconfig.json --noEmit` clean; `vitest run apps/api/test/health-budget.test.ts` 3 pass (cap, settle, no-cap-is-null, floor at zero). Not verified: provider reachability and a per-run hard cap are not implemented, so the endpoint still cannot prove a lookup will stay inside a per-run cost.
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
+
+### 2026-12-12 · Claude (Sonnet 5.5) · One first screen: Talk to Scout (MOVE-02, VOICE)
+- **Changed:** the separate typed research page ("What would you like to research?") is gone (owner request). "Type instead", a pasted or dropped picture, and a landing sample question open the text box under Scout on "Talk to Scout". "Make this reel" (`move=1`) shows no box: Scout stays on screen with "Researching…".
+- **Fixed:** the map backdrop painted over messages on that screen, so errors were unreadable.
+- **Changed:** the line above "Create reel" no longer shows a dollar estimate, and the share sheet shows each platform's mark (Simple Icons, CC0, one ink colour) and Scout's bird for its feed (owner requests).
+- **Verified:** replay build at 1440 and 390 px; `e2e-vercel.py`, `e2e-typed-lookup.py`, `e2e-voice.py` 37/37 with a Linux user agent (on a Mac the app launches Wispr Flow, which stops the scripted taps), web tests 275/275, typecheck, lint, taste-lint. Not verified: a successful live research from "Make this reel".
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout tells the story by itself (VOICE-08)
 - `report.spoken` was three stat sentences joined up. It is now a short story (a flight over Google Maps, what customers said, one next step) built from the same findings, with no model call.
@@ -2262,4 +2269,5 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · merging the opening choice with the guided journey (#269): pictures now start by themselves, which would have closed "Open it another way" at once. An opening can be swapped until the video is approved; the server drops only the first shot's picture and the page makes it again. Script, picture and video models were faked or replayed; no live call was made.
 - 2026-12-12 · review fixes for the opening choice (follow-up to #271, which merged before them): the hook swap and video approval now take one database-backed lease on the reel, "Create reel" is off while a swap is in flight, and a sample reel's choice is labelled replay in memory.
 - 2026-12-12 · FN-04 · Codex · 79 targeted tests and two widths passed. Server report builds can be shared and continue after disconnection. Next verify owner corrections.
+- 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
 - 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.
