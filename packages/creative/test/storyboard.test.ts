@@ -57,6 +57,26 @@ describe("storyboardInput: what the model is shown", () => {
   });
 });
 
+describe("storyboardInput: rising searches reach the writer (TREND-01)", () => {
+  it("keeps up to six search-trend cards even when ads and posts fill the 24 places, in the original order", () => {
+    const ads = Array.from({ length: 30 }, (_, n) => ev(`ev_a${n}`, `Ad ${n}`, "copy"));
+    const trend = (n: number) =>
+      ev(`ev_t${n}`, `Rising search in India: "cold brew ${n}"`, `Google Trends, India, the last 3 months: searches for "cold brew ${n}" are up 90%, among searches related to "cafe".`, {
+        taskKind: "search_trends",
+        attributes: { platform: "Google Trends", country: "IN" },
+      });
+    const many = { ...view, evidence: [...ads, ...Array.from({ length: 8 }, (_, n) => trend(n))] } as unknown as InvestigationView;
+    const shown = storyboardInput(profile, many, { language: "en-IN" }).research.evidence;
+    expect(shown).toHaveLength(24);
+    expect(shown.filter((e) => e.kind === "search_trends").map((e) => e.id)).toEqual(["ev_t0", "ev_t1", "ev_t2", "ev_t3", "ev_t4", "ev_t5"]);
+    expect(shown.slice(0, 18).every((e) => e.kind === "comparable_ads")).toBe(true);
+    expect(shown[18]).toMatchObject({ kind: "search_trends", platform: "Google Trends" });
+    // a hook that quotes the rising search verifies against its card
+    const byId = new Map(many.evidence.map((e) => [e.id, e]));
+    expect(verifyClaim({ text: "Cold brew searches are rising", source: "evidence", evidenceId: "ev_t0", quote: 'searches for "cold brew 0" are up 90%' }, byId, profile)).toMatchObject({ evidenceId: "ev_t0" });
+  });
+});
+
 describe("verifyClaim: a claim is kept only if its words are in what it cites", () => {
   const byId = new Map(view.evidence.map((e) => [e.id, e]));
   it("accepts evidence and customer-voice quotes that are really there", () => {

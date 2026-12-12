@@ -9,11 +9,13 @@ const KIND_EN: Record<string, [string, string]> = {
   comparable_ads: ["comparable ad", "comparable ads"],
   consumer_discussions: ["customer post", "customer posts"],
   price_check: ["price listing", "price listings"],
+  search_trends: ["rising search", "rising searches"],
 };
 const KIND_HI: Record<string, string> = {
   comparable_ads: "मिलते-जुलते विज्ञापन",
   consumer_discussions: "ग्राहकों की पोस्ट",
   price_check: "कीमत वाली लिस्टिंग",
+  search_trends: "बढ़ती गूगल खोजें",
 };
 
 /**
@@ -39,24 +41,27 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
   const live = view.evidence.filter((e) => e.applicability !== "excluded");
   const counts = new Map<string, number>();
   for (const e of live) counts.set(e.taskKind, (counts.get(e.taskKind) ?? 0) + 1);
-  const kinds = ["comparable_ads", "consumer_discussions", "price_check"].filter((k) => (counts.get(k) ?? 0) > 0);
+  const kinds = ["comparable_ads", "consumer_discussions", "price_check", "search_trends"].filter((k) => (counts.get(k) ?? 0) > 0);
   const rev = view.revision.number;
   const state = spokenRunState(view);
   const ranHere = view.run?.revisionNumber === rev;
   const stats = ranHere ? view.run?.stats : undefined;
   const partial = ranHere && view.run?.status === "partial";
   const noRun = rev > 1 && !ranHere;
+  // The first answer is just "the research"; revision numbers only mean something once the owner has changed it.
+  const first = rev === 1;
 
   if (lang === "hi-IN") {
+    const name = first ? "रिसर्च" : `संशोधन ${rev}`;
     const parts = kinds.map((k) => `${counts.get(k)} ${KIND_HI[k]}`);
     const label = opts.replay ? "ये रिकॉर्ड किया हुआ सैंपल डेटा है, लाइव खोज नहीं।" : "";
-    if (state === "pending") return [`संशोधन ${rev} पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।`, label].filter(Boolean).join(" ");
-    if (state === "stopped") return [`संशोधन ${rev} पूरा होने से पहले रोक दिया गया।`, label].filter(Boolean).join(" ");
-    if (state === "failed") return [`संशोधन ${rev} पूरा नहीं हो सका।`, parts.length ? `अब तक ${parts.join(", ")} मिले।` : "", label].filter(Boolean).join(" ");
-    const found = parts.length ? `${parts.join(", ")} मिले।` : "इस बार कुछ नहीं मिला।";
+    if (state === "pending") return [`${name} पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।`, label].filter(Boolean).join(" ");
+    if (state === "stopped") return [`${name} पूरा होने से पहले रोक दिया गया।`, label].filter(Boolean).join(" ");
+    if (state === "failed") return [`${name} पूरा नहीं हो सका।`, parts.length ? `अब तक ${parts.join(", ")} मिले।` : "", label].filter(Boolean).join(" ");
+    const found = parts.length ? `${parts.join(", ")} मिले।` : "इस खोज से कुछ मेल खाता नहीं मिला। आप क्या बेचते हैं, वो बताकर फिर से पूछिए।";
     const reuse = noRun ? "कोई नई खोज नहीं करनी पड़ी, पहले का काम वही रखा।" : rev > 1 && stats ? (stats.externalCalls === 0 ? "कोई नई खोज नहीं करनी पड़ी, पहले का काम वही रखा।" : `${stats.externalCalls} नई खोज हुई, बाकी पहले से मौजूद था।`) : "";
     const miss = partial ? "कुछ हिस्से पूरे नहीं हो सके।" : "";
-    return [`संशोधन ${rev} तैयार।`, found, reuse, miss, label].filter(Boolean).join(" ");
+    return [first ? "रिसर्च तैयार है।" : `संशोधन ${rev} तैयार।`, found, reuse, miss, label].filter(Boolean).join(" ");
   }
 
   const parts = kinds.map((k) => {
@@ -65,13 +70,13 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
     return `${n} ${n === 1 ? one : many}`;
   });
   const label = opts.replay ? "This is recorded sample data, not a live search." : "";
-  if (state === "pending") return [`I'm still working on revision ${rev}. The search has not finished yet.`, label].filter(Boolean).join(" ");
-  if (state === "stopped") return [`Revision ${rev} was stopped before it finished.`, label].filter(Boolean).join(" ");
-  if (state === "failed") return [`Revision ${rev} could not finish.`, parts.length ? `So far I have ${parts.join(", ")}.` : "", label].filter(Boolean).join(" ");
-  const found = parts.length ? `Found ${parts.join(", ")}.` : "Nothing came back this time.";
+  if (state === "pending") return [`I'm still working on ${first ? "the research" : `revision ${rev}`}. The search has not finished yet.`, label].filter(Boolean).join(" ");
+  if (state === "stopped") return [`${first ? "The research" : `Revision ${rev}`} was stopped before it finished.`, label].filter(Boolean).join(" ");
+  if (state === "failed") return [`${first ? "The research" : `Revision ${rev}`} could not finish.`, parts.length ? `So far I have ${parts.join(", ")}.` : "", label].filter(Boolean).join(" ");
+  const found = parts.length ? `Found ${parts.join(", ")}.` : "Nothing matched this search. Ask again and name what you sell.";
   const reuse = noRun ? "No new searches needed; I kept your earlier work." : rev > 1 && stats ? (stats.externalCalls === 0 ? "No new searches needed; I kept your earlier work." : `${stats.externalCalls} new ${stats.externalCalls === 1 ? "search" : "searches"}, the rest was reused.`) : "";
   const miss = partial ? "Some parts could not finish." : "";
-  return [`Revision ${rev} is ready.`, found, reuse, miss, label].filter(Boolean).join(" ");
+  return [first ? "Your research is ready." : `Revision ${rev} is ready.`, found, reuse, miss, label].filter(Boolean).join(" ");
 }
 
 /**
@@ -81,6 +86,17 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
 export function spokenFinding(view: Pick<InvestigationView, "revision" | "run" | "insights">, lang: SpokenLang): string | undefined {
   const top = view.insights[0]?.text;
   return top && spokenRunState(view) === "settled" ? spokenInsight(top, lang) : undefined;
+}
+
+/**
+ * What to do next, said after a voice research has landed on the research page: the storyboard button. Silent while the
+ * run is unfinished, stopped or failed. With nothing found the storyboard can still be written from the shop's profile.
+ */
+export function spokenNextStep(view: Pick<SpokenView, "revision" | "run" | "evidence">, lang: SpokenLang): string | undefined {
+  if (spokenRunState(view) !== "settled") return undefined;
+  const found = view.evidence.some((e) => e.applicability !== "excluded");
+  if (lang === "hi-IN") return found ? "स्टोरीबोर्ड बनाना हो तो स्क्रीन पर Create storyboard दबाइए।" : "या फिर अपनी दुकान की जानकारी से ही स्टोरीबोर्ड बनवा लीजिए, Create storyboard दबाकर।";
+  return found ? "When you're ready, tap Create storyboard." : "Or tap Create storyboard to write one from your shop profile.";
 }
 
 /** Short spoken acknowledgements for operations that don't produce new research. */

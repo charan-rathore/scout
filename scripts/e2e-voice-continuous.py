@@ -180,7 +180,7 @@ with sync_playwright() as p:
     p2.wait_for_function("() => window.__gum === 2")
     check("orb: microphone can restart after the cancelled request settles", True)
     ctx2.close()
-    # The full-screen voice session asks a clarification, reopens, and advances only after the findings were spoken.
+    # The full-screen voice session asks a clarification, reopens, and lands on the research after the findings were spoken.
     voice_ctx = b.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
     voice_ctx.add_init_script(MOCK + """
     window.speechSynthesis.speak = (u) => { window.__said.push(u.text); window.__reply = u; };
@@ -196,15 +196,19 @@ with sync_playwright() as p:
     voice_page.wait_for_function("() => window.__starts === 2")
     voice_page.evaluate("() => { window.__rec._emit('sunscreen ads for India and customer reviews', true); window.__rec.stop(); }")
     voice_page.wait_for_function("() => window.__said.length === 2")
-    check("orb: story opens only after the research summary", voice_page.url == f"{BASE}/app" and starts(voice_page) == 2)
+    check("orb: the summary is spoken before the voice screen closes", voice_page.url == f"{BASE}/app" and starts(voice_page) == 2)
+    check("orb: the summary ends with the storyboard offer", "Create storyboard" in voice_page.evaluate("() => window.__said[1]"))
     voice_page.evaluate("() => window.__reply.onend()")
+    voice_page.get_by_role("link", name="Create storyboard").wait_for()
+    check("orb: lands on the research with the storyboard one tap away", voice_page.url == f"{BASE}/app" and voice_page.get_by_role("region", name="Turn this research into a reel").is_visible())
+    voice_page.get_by_role("link", name="Create storyboard").click()
     voice_page.wait_for_url("**/app/storyboard?investigation=*&revision=1")
     voice_page.goto(f"{BASE}/app")
     voice_page.get_by_role("button", name="Start voice research").click()
     voice_page.evaluate("() => { window.__rec._emit('sunscreen ads for India', true); window.__rec.stop(); }")
     voice_page.wait_for_function("() => window.__said.length === 1")
     voice_page.evaluate("() => window.__reply.onerror()")
-    voice_page.get_by_role("link", name="Continue to storyboard").wait_for()
+    voice_page.get_by_role("link", name="Create storyboard").wait_for()
     check("orb: audio failure keeps the research and its manual storyboard link", voice_page.url == f"{BASE}/app")
     voice_ctx.close()
 

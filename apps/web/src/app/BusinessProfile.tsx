@@ -174,7 +174,7 @@ export function BusinessProfilePage() {
         <div className="bp-page">
           {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
           {!!error && <p className="creative-error" role="alert">{error}</p>}
-          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} nextPage={nextPage}
+          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} readStreet={replay || !sampleProfile} nextPage={nextPage}
             onProfile={setProfile} onRefresh={refreshProfile} />
         </div>
       </WorkflowShell>

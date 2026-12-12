@@ -1,11 +1,17 @@
-import { useCallback, useState, type FormEvent } from "react";
-import { ProfileEditInput, type BusinessProfile } from "@scout/contracts";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ProfileEditInput, type BusinessProfile, type StreetReport, type WeeklyMove } from "@scout/contracts";
 import { currentWorkspace } from "../lib/accounts";
 import { api } from "../lib/api";
 import { play } from "../lib/sound";
 import BusinessPhotos from "./BusinessPhotos";
 import { Interview } from "./Interview";
+import { sameShop, streetQuery } from "./setup-street";
+import { mapEmbedUrl } from "../landing/LiveMap";
+import { recallWhere, remember } from "../landing/shop-memory";
+import { SourceMark } from "../landing/SourceMark";
+import { StreetCards } from "../landing/StreetCharts";
 import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import "../styles/move-card.css";
 import "../styles/setup.css";
 
 const STEPS = [
@@ -18,11 +24,37 @@ type Step = (typeof STEPS)[number]["id"];
 /** The step is kept in the address, so a reload comes back to it. */
 const stepFromAddress = (): Step => STEPS.find(({ id }) => id === new URLSearchParams(location.search).get("step"))?.id ?? "photos";
 
+/**
+ * The shop's street, for the cards under steps 2 and 3. A lookup made on the home page before signing up is used as it is;
+ * otherwise the shop is read once, in the background, while the owner picks photos. Anything that fails, or comes back for
+ * a different shop, shows nothing: setup never waits on it.
+ */
+function useShopStreet(profile: BusinessProfile, enabled: boolean): StreetReport | undefined {
+  const [report, setReport] = useState<StreetReport>();
+  const query = enabled ? streetQuery(profile) : undefined;
+  useEffect(() => {
+    if (!query) return;
+    const kept = recallWhere<StreetReport, WeeklyMove>((r) => sameShop(r, profile));
+    if (kept) { setReport(kept.report); return; }
+    let live = true;
+    api.weeklyMove(query).then((found) => {
+      if (!live || !sameShop(found.report, profile)) return;
+      remember({ query, at: Date.now(), report: found.report, move: found.move });
+      setReport(found.report);
+    }, () => undefined);
+    return () => { live = false; };
+    // The call adds to the profile, not to where the shop is: only a new place is worth a new read.
+  }, [query, profile.mapsUrl]);
+  return report;
+}
+
 /** A new business, one thing at a time: its photos, a short call, then a check of what Scout has. */
-export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRefresh }: {
+export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onProfile, onRefresh }: {
   profile: BusinessProfile;
   /** Look online for photos without being asked. */
   lookNow: boolean;
+  /** Read the shop's street for the cards under steps 2 and 3. Off for a sample profile on a live server. */
+  readStreet: boolean;
   /** Where confirming the details leads. */
   nextPage: string;
   onProfile: (profile: BusinessProfile) => void;
@@ -34,6 +66,7 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [callAvailable, setCallAvailable] = useState<boolean>();
+  const street = useShopStreet(profile, readStreet);
   const interviewed = profile.sources.some(({ kind }) => kind === "interview");
   const at = STEPS.findIndex(({ id }) => id === step);
 
@@ -124,6 +157,7 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
               {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => setEditing(true)}>Edit details</button>}
             </div>
             <p className="su-why">{interviewed ? "Includes what you told Scout on the call. " : ""}Your reels are written from these, so fix anything that’s off.</p>
+            {!editing && profile.location?.address && <ShopMap name={profile.name} address={profile.location.address} mapsUrl={profile.mapsUrl} />}
             {editing ? (
               <form onSubmit={saveEdits}>
                 <fieldset className="creative-edit" disabled={busy}>
@@ -138,6 +172,12 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
           </section>
         )}
       </div>
+
+      {street && step !== "photos" && !editing && (
+        <div className="su-street sc-sheet" aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
+          <StreetCards report={street} show={step === "call" ? "customers" : "place"} />
+        </div>
+      )}
 
       <footer className="su-foot">
         {at > 0
@@ -157,6 +197,16 @@ export default function SetupSteps({ profile, lookNow, nextPage, onProfile, onRe
       <SetupKnows profile={profile} interviewed={interviewed} />
       </div>
     </div>
+  );
+}
+
+/** Where Scout thinks the shop is, so a wrong listing is caught before any reel is made from it. */
+function ShopMap({ name, address, mapsUrl }: { name: string; address: string; mapsUrl?: string }) {
+  return (
+    <figure className="su-map">
+      <iframe title={`Map of ${name}`} src={mapEmbedUrl(`${name}, ${address}`, 17)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+      {mapsUrl && <figcaption><SourceMark of="maps" /><a href={mapsUrl} target="_blank" rel="noreferrer">Open in Google Maps</a></figcaption>}
+    </figure>
   );
 }
 

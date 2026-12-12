@@ -530,7 +530,13 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
+export function useRecorderInput(opts: {
+  script?: "roman";
+  lang: VoiceLang;
+  /** Let the speech service detect the language (Hindi, English or both mixed) instead of being told the picker's. */
+  detect?: boolean;
+  /** `language` is what the speech service detected, when it says. */
+  onFinal: (text: string, language?: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -682,7 +688,7 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
         // the owner let finish is transcribed after that.
         if (stopped) return;
         if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
-        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal, handlers.current.script)
+        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, rollAbort.signal, handlers.current.script)
           .then((x) => {
             if (!x.text || stopped || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
@@ -785,10 +791,10 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
       transcription.current = controller;
       let outcome: TurnOutcome = "error";
       try {
-        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang, controller.signal, handlers.current.script);
+        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, controller.signal, handlers.current.script);
         if (stale()) return;
         if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
-        else { handlers.current.onFinal(r.text); outcome = "said"; }
+        else { handlers.current.onFinal(r.text, r.language); outcome = "said"; }
       } catch (e) {
         if (stale()) return;
         const err = e as ScoutApiError;

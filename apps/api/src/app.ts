@@ -41,6 +41,7 @@ import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type 
 import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
+import { shopBrief } from "./shot-context.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
 import type { GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
@@ -406,6 +407,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { id: c.id, title: c.title, selectedText: c.selectedText };
   };
 
+  /**
+   * The owner's own business, so "make a reel like Cadbury's" researches what they sell. A profile that cannot be read leaves it out:
+   * understanding still works from the words alone.
+   */
+  const businessCtx = async (projectId: string): Promise<CompileContext["business"]> => {
+    const p = await (deps.profiles ?? defaultProfiles).latest(projectId).catch(() => null);
+    if (!p) return undefined;
+    return {
+      name: p.name,
+      ...(p.category ? { category: p.category } : {}),
+      ...(p.offerings.length ? { offerings: p.offerings.slice(0, 6) } : {}),
+      ...(p.location?.city ? { city: p.location.city } : {}),
+    };
+  };
+
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
   /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
   const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
@@ -568,6 +584,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
   const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
+  // The business behind the storyboard's own profile. Profiles are read by latest only, so after the owner sets up another business the
+  // older storyboard gets no business brief rather than the new one's, which would contradict its photos.
+  const shop = async (projectId: string, profileId: string) => {
+    const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
+    return shopBrief(profile?.id === profileId ? profile : null);
+  };
   await registerCreativeRoutes(app, {
     project,
     enterRun,
@@ -613,6 +635,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     generation: deps.imageGeneration,
     writePrompt: deps.creativePrompting?.writeShot,
     references,
+    shop,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -641,6 +664,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     motion: deps.render?.motion,
     references,
     writePrompt: deps.creativePrompting?.writeShot,
+    shop,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,
@@ -758,7 +782,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const projectId = project(req);
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
-    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId) });
+    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId), business: await businessCtx(projectId) });
     if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
@@ -789,6 +813,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const op = await compileFor(body.text, {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
+      business: await businessCtx(projectId),
     });
     return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply, budgetFor(body.budget), saidFrom(body));
   });

@@ -38,7 +38,7 @@ const extFor = (mime: string) => EXT.find(([re]) => re.test(mime))?.[1] ?? "webm
 export const INTENT_SYSTEM_PROMPT = `You convert ONE spoken instruction from an Indian small-business owner (Hindi, English or Hinglish; it may be transcribed in Devanagari) into ONE JSON object. Output JSON only: no prose, no code fences.
 
 Operations:
-- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<what the user is asking about, in plain words: a product, a service, an app, a brand, a topic>","topics":["<the angle or customer concern the user named, if any>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"]}  (requestedTasks default: comparable_ads and consumer_discussions)
+- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<what the user is asking about, in plain words: a product, a service, an app, a brand, a topic>","topics":["<the angle or customer concern the user named, if any>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"|"search_trends"]}  (requestedTasks default: comparable_ads, consumer_discussions and search_trends)
 - revise_investigation (only if "current" is given): {"operation":"revise_investigation","baseRevision":<current.revision>,"scopePatch":{<only fields that change; null removes priceMax/priceMin>},"preserve":[<tasks the user said to keep>],"requestedTasks":[<tasks to run>]}
 - restore_revision: {"operation":"restore_revision","baseRevision":<current.revision>,"targetRevision":<n>}   ("go back to the original" = 1)
 - export_investigation: {"operation":"export_investigation","revision":<current.revision>,"format":"markdown"|"obsidian"|"google_docs"}
@@ -51,9 +51,12 @@ Rules:
 - If "current" is given, the user is continuing that investigation: use revise_investigation (or restore/export). Use create_investigation only if "current" is null.
 - "preserve" lists tasks ONLY when the user explicitly says to keep them ("keep", "rehne do", "same rakho"). Otherwise use [].
 - "exclude" holds brands/terms the user wants removed ("not X", "X nahi", "X hata do"). In a revise, scopePatch.exclude is the FULL new list.
-- Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check.
+- Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check, trends/what people search for/demand -> search_trends.
 - If they say "this"/"yeh"/"isi" and no capture is given, use clarify, and write the question in the user's language.
 - If you cannot tell what they are asking about, use clarify with reason "missing_category" and no options.
+- "business" is the owner's own shop. When they name another brand's ad or campaign as the inspiration and want something like it for themselves ("I liked Cadbury's Diwali reels, make one like that"), that brand is NOT the subject: "category" is what the owner sells (from business.category), and the occasion or idea goes in "topics" ("Diwali gifting", "Raksha Bandhan gifting"). Without a business, use the product category of that ad ("chocolate gifting"). This is the one case where "category" may come from "business" rather than the words.
+- Write "category", "topics" and "exclude" as short plain English search words, even when the user speaks Hindi or Devanagari ("मिठाई" -> "sweets", "रक्षाबंधन" -> "Raksha Bandhan"): they are typed into ad libraries and search engines. "objective" keeps the user's own words.
+- When the user asks for a reel, ad or video to be made, requestedTasks is comparable_ads, consumer_discussions and search_trends.
 
 Examples (utterance + current -> output):
 "only under 500, keep the customer research" + current rev 1 -> {"operation":"revise_investigation","baseRevision":1,"scopePatch":{"priceMax":500},"preserve":["consumer_discussions"],"requestedTasks":["price_check"]}
@@ -61,7 +64,18 @@ Examples (utterance + current -> output):
 "show me ads for running shoes and what customers say about sizing" + current null -> {"operation":"create_investigation","scope":{"objective":"show me ads for running shoes and what customers say about sizing","market":"IN","category":"running shoes","topics":["sizing"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
 "I liked the Zomato ad, find similar food delivery ads" + current null -> {"operation":"create_investigation","scope":{"objective":"I liked the Zomato ad, find similar food delivery ads","market":"IN","category":"food delivery","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads"]}
 "find more like this" + current null + capture {"title":"Kesari Skin sunscreen ad"} -> {"operation":"create_investigation","scope":{"objective":"find more like this","market":"IN","category":"sunscreen","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
+"मुझे Cadbury की reels अच्छी लगी जब वो दिवाली पर family को gift दे रहे थे, वैसी reel बना सकते हैं?" + current null + business {"category":"sweet shop"} -> {"operation":"create_investigation","scope":{"objective":"मुझे Cadbury की reels अच्छी लगी जब वो दिवाली पर family को gift दे रहे थे, वैसी reel बना सकते हैं?","market":"IN","category":"sweet shop","topics":["Diwali gifting","family gifting"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions","search_trends"]}
 "find moisturiser ads, customers say sticky" + current null -> {"operation":"create_investigation","scope":{"objective":"find moisturiser ads, customers say sticky","market":"IN","category":"moisturiser","topics":["sticky feel"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}`;
+
+/** What every intent model is shown: the words, the open investigation, the capture and the owner's business. */
+export function intentInput(text: string, ctx: CompileContext): string {
+  return JSON.stringify({
+    utterance: text,
+    current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
+    capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
+    business: ctx.business ?? null,
+  });
+}
 
 /** Pull the first JSON object out of a model reply (tolerates code fences and <think> blocks). */
 export function extractJson(reply: string): unknown {
@@ -114,11 +128,7 @@ export function sarvamIntentModel(client: SarvamLike): IntentModel {
   return {
     name: `sarvam:${SARVAM_MODELS.chat}`,
     async propose(text: string, ctx: CompileContext) {
-      const user = JSON.stringify({
-        utterance: text,
-        current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
-        capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
-      });
+      const user = intentInput(text, ctx);
       const r = await client.chat.completions({
         model: SARVAM_MODELS.chat,
         temperature: 0,

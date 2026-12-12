@@ -43,7 +43,7 @@ describe("POST /v1/phone/ask (what Bolna's agent calls mid-call)", () => {
 
     const first = (await ask(a, s, "Find similar Indian sunscreen ads and check whether customers complain about white cast")).json();
     expect(first.lang).toBe("en-IN");
-    expect(first.speak).toMatch(/Revision 1 is ready/);
+    expect(first.speak).toMatch(/Your research is ready/);
     expect(first.speak).toMatch(/recorded sample data/);
     expect(first.speak).toMatch(/The main thing:/);
     expect(first.revision).toBe(1);
@@ -61,7 +61,7 @@ describe("POST /v1/phone/ask (what Bolna's agent calls mid-call)", () => {
     const a = await app(SECRET);
     const r = (await ask(a, signSession(SECRET), "भारतीय सनस्क्रीन के विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")).json();
     expect(r.lang).toBe("hi-IN");
-    expect(r.speak).toMatch(/संशोधन 1 तैयार/);
+    expect(r.speak).toMatch(/रिसर्च तैयार है/);
   });
 
   it("asks a clarifying question out loud instead of guessing", async () => {
@@ -77,7 +77,7 @@ describe("POST /v1/phone/ask (what Bolna's agent calls mid-call)", () => {
     await ask(a, s, "Find sunscreen ads for white cast");
     const r = (await ask(a, s, "Now find moisturiser ads and see what customers say about sticky", { start_new: true })).json();
     expect(r.revision).toBe(1);
-    expect(r.speak).toMatch(/Revision 1 is ready/);
+    expect(r.speak).toMatch(/Your research is ready/);
   });
 
   it("keeps one caller's investigation private from another's", async () => {

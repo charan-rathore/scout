@@ -52,7 +52,8 @@ describe("spokenSummary", () => {
   });
   it("says nothing about reuse on the first revision, and nothing about replay when live", () => {
     const s = spokenSummary(view({ revision: { number: 1, summary: [] } }), "en-IN", { replay: false });
-    expect(s).not.toMatch(/search/);
+    expect(s).toMatch(/^Your research is ready\./); // the first answer is "the research", not "revision 1"
+    expect(s).not.toMatch(/searches|new search/);
     expect(s).not.toMatch(/recorded/);
   });
   it("reads a zero-search revision as reuse", () => {
@@ -72,7 +73,7 @@ describe("spokenSummary", () => {
   // SCOUT-004: only a finished run is called ready, and an unfinished one never claims that nothing was found.
   const run = (status: string, revisionNumber = 2) => ({ revisionNumber, status, stats: { externalCalls: 3, cacheHits: 0, reusedEvidence: 0 } });
   const READY = /\bready\b|तैयार/i;
-  const NOTHING = /Nothing came back|कुछ नहीं मिला/;
+  const NOTHING = /Nothing matched|मेल खाता नहीं मिला/;
   const matrix: Array<[status: string, en: RegExp, hi: RegExp]> = [
     ["queued", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
     ["running", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],

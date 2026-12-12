@@ -3,12 +3,13 @@ import { Architecture } from "./Architecture";
 import { Faq } from "./Faq";
 import { Receipts } from "./Receipts";
 import { Stack } from "./Stack";
-import { Mark } from "./Landing";
-import { GitHubMark, Roadmap, Team } from "./Sections";
+import { SiteFooter, SiteNav } from "./SiteChrome";
+import { Roadmap, Team } from "./Sections";
 import { play } from "../lib/sound";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
+import "../styles/landing-hero.css";
 import "../styles/how.css";
 
 /**
@@ -52,20 +53,7 @@ export function How() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="nav">
-        <a href="/" className="brand" aria-label="Scout home">
-          <Mark />
-          <span>Scout</span>
-        </a>
-        <nav aria-label="Back to the shop lookup" className="nav-links">
-          <a href="/">Try Scout on your shop</a>
-        </nav>
-        <div className="nav-end">
-          <a className="btn btn-primary" href="/app/sign-in">
-            Talk to Scout
-          </a>
-        </div>
-      </header>
+      <SiteNav page="how" />
       <main id="main" className="how-main">
         <header className="how-head">
           <p className="how-k">Inside Scout</p>
@@ -101,20 +89,7 @@ export function How() {
           </div>
         </div>
       </main>
-      <footer className="foot">
-        <div className="foot-l">
-          <a href="/" className="brand" aria-label="Scout home">
-            <Mark size={22} />
-            <span>Scout</span>
-          </a>
-          <p>Turn what you notice into what you know.</p>
-        </div>
-        <div className="foot-r">
-          <a href="https://github.com/charan-rathore/scout">
-            <GitHubMark /> Source
-          </a>
-        </div>
-      </footer>
+      <SiteFooter page="how" />
     </div>
   );
 }

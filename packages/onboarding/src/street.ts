@@ -96,6 +96,8 @@ const STOP = new Set(
   `a an the and or but if so to of in on at by for with from as is are was were be been being it its this that these those i me my we our you your he she they them
    their his her there here very really just also too much more most many some any all no not only than then when what which who how why can could will would should
    shall may might must do does did done have has had get got go went come came one two three time times day days visit visited place shop store
+   always about after before again ever never even still every each other another because while during over into out up down off such same both few lot lots
+   quite rather actually totally overall definitely especially specially sure please thank thanks
    good nice great best awesome excellent amazing superb wonderful fantastic perfect lovely love loved like liked ok okay fine well
    hai hain ka ki ke ko se me mein bhi aur ya par pe tha thi the toh to bahut bohot accha acha achha bhot ek kuch nahi nhi na jo yeh ye woh wo
    staff people guys sir mam customer customers owner food items item thing things`

@@ -120,7 +120,7 @@ with sync_playwright() as p:
     said = page.evaluate("() => window.__said")
     reply = spoken(said)
     check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
-    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "संशोधन 1 तैयार" in reply, reply)
+    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "रिसर्च तैयार" in reply, reply)
     check("replay data is labelled in the spoken reply", "सैंपल डेटा" in reply, reply)
     check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
     n1 = page.locator(".card").count()
@@ -165,9 +165,13 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))
     say(page, "find more like this")
-    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
-    said = page.evaluate("() => window.__said")
-    check("clarifying question is read aloud", "capture the ad first" in said[-1]["text"].lower() or "category" in said[-1]["text"].lower(), said[-1]["text"])
+    # The reply is spoken a sentence at a time, so wait for the question itself, not just the first sentence.
+    try:
+        page.wait_for_function("n => window.__said.slice(n).some(x => /capture the ad first|category/i.test(x.text))", arg=n_said, timeout=20000)
+    except Exception:
+        pass
+    heard = " ".join(x["text"] for x in page.evaluate("() => window.__said")[n_said:])
+    check("clarifying question is read aloud", "capture the ad first" in heard.lower() or "category" in heard.lower(), heard)
 
     # 6) mic permission denied -> friendly message, typing still possible
     page.get_by_role("button", name="Start speaking").click()
@@ -309,10 +313,58 @@ with sync_playwright() as p:
     opened = read_back()
     replacement = "Find shampoo ads about hair fall in India"
     second = speak(replacement, opened)
-    c.wait_for_function("t => (window.__said || []).some(x => x.text.includes(t))", arg=replacement)
+    c.wait_for_function("() => (window.__said || []).filter(x => x.text.includes('Shall I start the research')).length >= 2")
+    check("Scout asks about the replacement without reading the owner's sentence back aloud",
+          not c.evaluate("t => (window.__said || []).some(x => x.text.includes(t))", replacement), str(c.evaluate("() => window.__said")))
     speak("हाँ", second)
     settle(replacement)
     check("replacement speech replaces the old approval and accepts Hindi yes", posts == [replacement], str(posts))
+
+    # The owner's own words from the report that looped forever: a full-sentence go-ahead starts the research first time.
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    speak("Start the research.", opened)
+    settle(ASK)
+    check("'Start the research.' starts the research it was asked about", posts == [ASK], str(posts))
+
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    again = speak("hmm", opened)
+    c.wait_for_function("() => (window.__said || []).some(x => x.text.startsWith('Sorry, shall I start'))")
+    speak("haan shuru karo", again)
+    settle(ASK)
+    check("an unclear answer asks once more, then a Hinglish go-ahead starts it", posts == [ASK], str(posts))
+    # Language follows the owner: a Hinglish request is asked about in Hindi, and a short English "Start the research"
+    # approving it does not flip Scout back to English.
+    posts.clear()
+    c.reload()
+    c.evaluate("() => { window.__said = []; }")
+    HINGLISH = "Mujhe Diwali ke liye mithai gifting wali reel chahiye"
+    opened = starts()
+    c.get_by_role("button", name="Start voice research", exact=True).click()
+    turn = speak(HINGLISH, opened)
+    c.wait_for_selector(".ask .is-confirm", state="attached", timeout=5000)
+    c.wait_for_function("() => (window.__said || []).some(x => x.text.includes('रिसर्च शुरू करूँ'))", timeout=5000)
+    check("a Hinglish request is asked about in Hindi", True)
+    c.evaluate("() => { window.__said = []; }")
+    speak("Start the research", turn)
+    settle(HINGLISH)
+    c.wait_for_function("() => (window.__said || []).length > 0", timeout=5000)
+    said = c.evaluate("() => window.__said")
+    check("an English go-ahead starts it and Scout stays in Hindi", posts == [HINGLISH] and all(x["lang"] == "hi-IN" for x in said), f"{posts} {said}")
+
+    posts.clear()
+    c.reload()
+    opened = read_back()
+    speak("nahi, ruko", opened)
+    settle()
+    check("a spoken no drops the request", posts == [] and c.locator(".ask .is-confirm").count() == 0, str(posts))
+
+    # Nothing in voice mode opens another app (no wispr-flow:// or other deeplink).
+    links = c.evaluate("() => [...document.querySelectorAll('iframe, a')].map(e => e.src || e.href || '').filter(u => /^[a-z-]+:\\/\\//.test(u) && !/^(https?|blob|data|about):/.test(u))")
+    check("voice mode opens no outside app link", links == [], str(links))
 
     posts.clear()
     c.reload()

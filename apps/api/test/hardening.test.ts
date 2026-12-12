@@ -96,7 +96,7 @@ describe("API hardening", () => {
 
 describe("live research spend guard", () => {
   /** What Treg really charged on 2026-11-30. */
-  const REAL: Record<TaskKind, number> = { comparable_ads: 1_100, consumer_discussions: 1_880, price_check: 13_500 };
+  const REAL: Record<TaskKind, number> = { comparable_ads: 1_100, consumer_discussions: 1_880, price_check: 13_500, search_trends: 15_000 };
   const provider = (fail = false) => {
     const p: ResearchProvider & { calls: number } = {
       name: "treg",

@@ -12,7 +12,9 @@
 /* The step on the left; what Scout knows so far on the right, filling in as the owner goes. */
 .su-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 32px; align-items: start; }
 /* The steps, the card and Next share the left column's two edges. */
-.su-main { display: grid; gap: 20px; min-width: 0; }
+/* One column no wider than the left track: an implicit `auto` column grows to its widest child's minimum, and the photo grid's
+   auto-fill (capped at 860 px) asks for seven tiles, which pushed the card and Next under the panel beside it. */
+.su-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 /* In setup the three photo slots fill the card's width instead of a 480 px strip. */
 .bp-page .su-card .bp-photo-slots { max-width: none; gap: 16px; }
 .su-knows {
@@ -205,3 +207,12 @@
   .bp-page .su-steps button:not([aria-current]) .su-step-label { display: none; }
 }
 .bp-page .su-steps .su-step-label { font-weight: inherit; }
+
+/* The shop's street under steps 2 and 3: the home page's ruled sheet, one column wide. Empty when nothing was found. */
+.bp-page .su-street { grid-template-columns: minmax(0, 1fr); }
+.bp-page .su-street > .sc-card { grid-column: auto; grid-row: auto; }
+.bp-page .su-map { display: grid; gap: 8px; margin: 12px 0 20px; padding: 0; border: 0; }
+.bp-page .su-map figcaption { margin: 0; }
+.bp-page .su-map iframe { width: 100%; height: clamp(200px, 26vw, 260px); border: 0; border-radius: var(--r-card); background: var(--paper); }
+.bp-page .su-map figcaption { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); }
+.bp-page .su-map figcaption a { color: var(--ink); text-underline-offset: 3px; }

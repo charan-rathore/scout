@@ -94,9 +94,14 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 /** Trim the profile and the research to what the model needs. Exported so the prompt's input is testable. */
 export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string; memory?: ShopContext; random?: () => number }): StoryboardInput {
-  const evidence = view.evidence
-    .filter((e) => VISIBLE.has(e.applicability))
-    .slice(0, 24)
+  const visible = view.evidence.filter((e) => VISIBLE.has(e.applicability));
+  // Rising searches are what a hook opens on (TREND-01), but they come last in the plan: keep up to six of them in the 24 the
+  // writer sees, ahead of the 25th ad or post, and leave everything else in its order.
+  const trends = new Set(visible.filter((e) => e.taskKind === "search_trends").slice(0, 6));
+  const others = visible.filter((e) => !trends.has(e)).slice(0, 24 - trends.size);
+  const shown = new Set([...trends, ...others]);
+  const evidence = visible
+    .filter((e) => shown.has(e))
     .map((e) => ({ id: e.id, kind: e.taskKind, title: clip(e.title, 140), snippet: clip(e.snippet, 260), brand: e.attributes.brand, platform: e.attributes.platform }));
   return {
     language: opts.language,

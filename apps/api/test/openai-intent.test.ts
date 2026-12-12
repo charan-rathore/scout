@@ -18,7 +18,17 @@ describe("OpenAI intent understanding", () => {
     expect(await openAiIntentModel("test-key", send).propose("ads dikhao", {})).toEqual(op);
     const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     expect(body).toMatchObject({ model: "gpt-6.2-sol", reasoning: { effort: "low" }, store: false });
-    expect(JSON.parse(body.input[1].content)).toEqual({ utterance: "ads dikhao", current: null, capture: null });
+    expect(JSON.parse(body.input[1].content)).toEqual({ utterance: "ads dikhao", current: null, capture: null, business: null });
+  });
+
+  it("shows the model the owner's business, and tells it another brand's ad is the inspiration, not the subject", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(completed(op));
+    const business = { name: "Ajanta Sweets", category: "sweet shop", city: "Bareilly" };
+    await openAiIntentModel("test-key", send).propose("Cadbury jaisi Diwali reel banao", { business });
+    const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+    expect(JSON.parse(body.input[1].content).business).toEqual(business);
+    expect(body.input[0].content).toMatch(/that brand is NOT the subject/);
+    expect(body.input[0].content).toMatch(/plain English search words/);
   });
 
   it("goes ahead of Sarvam, and hands over to it when OpenAI fails", async () => {
