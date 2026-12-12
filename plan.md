@@ -222,6 +222,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | FN-04 | P0 | Cancel stale shop research and owner answers | Codex | FN-03 | done | Switch shop or cancel in Chromium |
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
+| FN-09 | P0 | Accuracy-aware nearby lookup | Codex | | done | Caller isolation, denied, coarse and precise |
 | FN-01 | P0 | Keep short shop names out of voice mode | Codex | | done | Browser regression for RK and श |
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | done | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Merged in #34 (30 Nov); DEMO-MIT below later removed its client retry. |
 
@@ -2275,3 +2276,4 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · review fixes for the opening choice (follow-up to #271, which merged before them): the hook swap and video approval now take one database-backed lease on the reel, "Create reel" is off while a swap is in flight, and a sample reel's choice is labelled replay in memory.
 - 2026-12-12 · FN-04 · Codex · 79 targeted tests and two widths passed. Server report builds can be shared and continue after disconnection. Next verify owner corrections.
 - 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
+- 2026-12-12 · FN-09 · Codex · GPS fallback preserves typed name. Verified per-request distance ordering and zero searches for a poor fix, with synthetic coordinates only.

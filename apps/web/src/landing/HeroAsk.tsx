@@ -277,8 +277,12 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
           onPick={(q, title) => { setHere(false); setText(title); onAsk(q); }}
           onTypeName={(area) => {
             setHere(false);
-            setText(area ? `, ${area}` : "");
-            requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(0, 0); });
+            const name = text.trim();
+            if (area && !name.includes(",") && !isMapsLink(name)) setText(`${name}, ${area}`);
+            requestAnimationFrame(() => {
+              input.current?.focus();
+              input.current?.setSelectionRange(name.length, name.length);
+            });
           }}
         />
       )}
