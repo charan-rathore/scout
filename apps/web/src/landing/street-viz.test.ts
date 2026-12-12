@@ -83,3 +83,9 @@ describe("what customers say, as actions", () => {
     expect(langOfSpeech("meri dukaan")).toBe("en");
   });
 });
+
+it("keeps a completed listing when an old start or duplicate finish arrives", () => {
+  const done = applyStep(emptyProgress(), { type: "step", step: "locate", state: "done", shop: { title: "Here" } });
+  for (const state of ["start", "done", "skip"] as const)
+    expect(applyStep(done, { type: "step", step: "locate", state, shop: { title: "Elsewhere" } })).toBe(done);
+});

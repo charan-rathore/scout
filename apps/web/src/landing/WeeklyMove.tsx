@@ -1,3 +1,4 @@
+import type { Turn } from "../lib/turn-clock";
 import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
@@ -101,6 +102,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
   }, []);
 
   // Scout speaks up mid-lookup only after a spoken question: once when the shop is found, once when customers' words are in
+  const clock = useRef<Turn | undefined>(undefined);
   const voiceLang = useRef<HeroLang | null>(null);
   const spoke = useRef({ shop: false, words: false });
   useEffect(() => {
@@ -124,8 +126,11 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
     setCoachOn(false);
   };
   const cancelLookup = () => {
+    clock.current?.("interrupt");
     invalidate();
     if (voiceLang.current) stopSpeaking();
+    clock.current?.("stopped");
+    clock.current = undefined;
     voiceLang.current = null;
     setProgress(emptyProgress());
     setState({ kind: "idle" });
@@ -150,15 +155,17 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
     return true;
   };
 
-  const ask = async (q: string, o?: { voice?: HeroLang; fresh?: boolean }) => {
+  const ask = async (q: string, o?: { voice?: HeroLang; turn?: Turn; fresh?: boolean }) => {
     const query = q.trim();
     if (query.length < 3) return;
     invalidate();
+    clock.current = o?.turn;
     voiceLang.current = o?.voice ?? null;
     const ctl = new AbortController();
     run.current = ctl;
     const known = o?.fresh ? null : recall<StreetReport, Move>(query);
     if (known) {
+      o?.turn?.("memory");
       setState({ kind: "done", report: known.report, move: known.move, query, rememberedAt: known.at });
       setStruggle(0);
       requestAnimationFrame(() => { if (!ctl.signal.aborted) result.current?.scrollIntoView({ block: "start" }); });
@@ -169,8 +176,15 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
     setState({ kind: "loading", query });
     try {
       // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
-      const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
+      o?.turn?.("research");
+      const { report, move } = await weeklyMoveLive(query, (e) => {
+        if (ctl.signal.aborted) return;
+        if (e.state === "done" && (e.shop || e.phrases?.length)) o?.turn?.("evidence");
+        setProgress(p => applyStep(p, e));
+      }, ctl.signal);
       if (ctl.signal.aborted) return;
+      o?.turn?.("evidence"); // a cached report can arrive without steps
+      o?.turn?.("result");
       announcements.current.clear(); // a "still looking" line has no place once the answer is in
       saveLast({ query, at: Date.now(), report, move });
       remember({ query, at: Date.now(), report, move });
@@ -185,13 +199,14 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
       });
     } catch (e) {
       if (ctl.signal.aborted || (e as Error).name === "AbortError") return;
+      o?.turn?.("failed");
+      announcements.current.clear();
       // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
       const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
       const last = offline ? savedMoveFor(loadLast(), query) : null;
       if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query, o));
       if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
       setState({ kind: "error", message: e instanceof ScoutApiError && e.message ? e.message : "Something went wrong. Try again in a moment." });
-      announcements.current.clear();
       const language = voiceLang.current;
       const recovery = lookupRecovery(e instanceof ScoutApiError ? e.code : undefined, language, struggle);
       setStruggle(recovery.attempts);
@@ -339,7 +354,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         )}
         {done && (
           <div className="move-stage is-done">
-            <ScoutSays key={done.report.spoken} auto={!!voiceLang.current && !done.savedAt} text={done.report.spoken} replay={done.report.mode === "replay"} />
+            <ScoutSays turn={clock.current} key={done.report.spoken} auto={!!voiceLang.current && !done.savedAt} text={done.report.spoken} replay={done.report.mode === "replay"} />
             <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>

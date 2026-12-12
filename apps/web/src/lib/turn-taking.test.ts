@@ -65,3 +65,7 @@ describe("Scout's own words, misheard", () => {
     expect(fixScoutWords("real estate")).toBe("real estate");
   });
 });
+
+it.each(["mithai aur.", "दुकान और।", "mera matlab..."])("waits through dictated punctuation in %s", text => {
+  expect(endOfTurnDelay(text)).toBe(PATIENT_END_MS);
+});

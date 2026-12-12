@@ -1,3 +1,4 @@
+import { StreetProgress as ProgressSchema, WeeklyMove as MoveSchema } from "@scout/contracts";
 import type {
   ShopFact, ShopMemory, ShopsHere, MemoryBook, MemoryDidInput,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
@@ -64,7 +65,7 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
 }
 
 /** Read an NDJSON stream line by line. Pure over a ReadableStream, so tested. */
-export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (value: unknown) => void) {
+export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (value: unknown) => void, terminal?: () => boolean) {
   const reader = body.getReader();
   const dec = new TextDecoder();
   let buf = "";
@@ -79,6 +80,10 @@ export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (valu
       if (!raw || raw.startsWith(":")) continue;
       const line = raw.startsWith("data:") ? raw.slice(5).trim() : raw;
       if (line) onLine(JSON.parse(line));
+      if (terminal?.()) {
+        void reader.cancel().catch(() => undefined);
+        return;
+      }
     }
     if (done) break;
   }
@@ -109,11 +114,17 @@ export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetPr
     let failure: ScoutApiError | undefined;
     await readNdjson(res.body, (raw) => {
       if (inner.signal.aborted) return;
-      const e = raw as StreetProgress;
+      const parsed = ProgressSchema.safeParse(raw);
+      if (!parsed.success) throw new ScoutApiError(502, "provider_unavailable", "Incomplete search data. Please try again.");
+      const e = parsed.data;
       if (e.type === "step") onStep(e);
-      else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
+      else if (e.type === "result") {
+        const move = MoveSchema.safeParse(e.move);
+        if (!move.success || move.data.reportId !== e.report.id) throw new ScoutApiError(502, "provider_unavailable", "The answer did not match this search.");
+        out = { report: e.report, move: move.data };
+      }
       else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
-    });
+    }, () => !!out || !!failure);
     if (failure) throw failure;
     if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
     return out;

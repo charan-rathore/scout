@@ -49,4 +49,39 @@ with sync_playwright() as pw:
         expect(button).to_have_attribute("aria-pressed", "false")
         print(width, "replay speech checks passed")
         page.close()
+        page = browser.new_page(viewport=dict(width=width, height=height))
+        page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort())
+        page.route("**/v1/ai/speak", lambda r: r.fulfill(body="fake"))
+        page.add_init_script("""window.marks=[];
+        addEventListener("scout:turn", e=>marks.push(e.detail));
+        window.MediaRecorder=undefined;
+        window.SpeechRecognition=class {
+          start(){window.ear=this; this.onstart()}
+          stop(){this.onend()}
+          abort(){}
+        };
+        window.Audio=class {
+          play(){
+            setTimeout(()=>this.onplaying?.(),100);
+            setTimeout(()=>this.onended?.(),400);
+            return Promise.resolve()
+          }
+          pause(){}
+        };""")
+        page.goto(base)
+        page.locator(".ha-bird").click()
+        page.wait_for_function("!!window.ear")
+        page.evaluate("""ear.onresult({results:[{isFinal:false,0:{transcript:'meri dukaan aur.'}}]})""")
+        page.wait_for_timeout(1100)
+        assert not page.evaluate("marks.some(m=>m.stage==='final')")
+        page.evaluate("""ear.onresult({results:[{isFinal:true,0:{transcript:'Masala & Co. Café, Indiranagar, Bengaluru.'}}]})""")
+        page.wait_for_function("marks.some(m=>m.stage==='audio')", timeout=15000)
+        page.locator(".sc-says-btn").evaluate("el=>el.click()")
+        events = page.evaluate("marks")
+        stages = {e["stage"]: round(e["ms"], 1) for e in events}
+        assert stages["capture"] <= stages["end"] <= stages["final"] <= stages["intent"] <= stages["research"] <= stages["result"] <= stages["audio"]
+        assert stages["stopped"] >= stages["interrupt"]
+        assert len({e["turn"] for e in events}) == 1 and "Masala" not in str(events)
+        print(width, stages)
+        page.close()
     browser.close()
