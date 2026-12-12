@@ -20,7 +20,7 @@ const localExamples = (n: NearInfo): string[] =>
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
 /** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
-export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample, spaceToTalk = true }: { /** false where another control already owns Space (the workspace's voice stage) */ spaceToTalk?: boolean; text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -156,14 +156,12 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     else if (q) {
       setNeedsArea(true);
       input.current?.focus();
-    } else if (spaceToTalk) startTalk();
-    else { setNeedsArea(true); input.current?.focus(); }
+    } else startTalk();
   };
 
   // Space anywhere outside a field: start talking (the same as tapping Scout).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!spaceToTalk) return;
       if (e.key === "Escape" && (phase === "listening" || phase === "greeting")) {
         stopTalk();
         return;
@@ -243,19 +241,11 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             enterKeyHint="go"
           />
         </div>
-        {spaceToTalk ? (
-          <button ref={birdRef} type="submit" className={`ha-bird${hearing ? " is-talking" : ""}`} disabled={busy}
-            aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
-            <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
-            <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
-          </button>
-        ) : (
-          // In the workspace the big Scout below is the one you talk to; here a plain button looks the shop up.
-          <button type="button" className="btn btn-primary ha-go" disabled={busy}
-            onClick={onBird}>
-            Look up <span aria-hidden="true">→</span>
-          </button>
-        )}
+        <button ref={birdRef} type="submit" className={`ha-bird${hearing ? " is-talking" : ""}`} disabled={busy}
+          aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
+          <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
+          <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
+        </button>
       </form>
 
       <div className="ha-under">
@@ -276,7 +266,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
           {talking ? (
             <span className="ha-live" role="status">{hearing && <i aria-hidden="true" />} {status}</span>
           ) : (
-            !spaceToTalk && !text.trim() ? "Type a shop name and area" : text.trim() ? (busy ? "Looking up your shop…" : spaceToTalk ? "Tap Scout or press Enter to search" : "Press Enter to look up your shop") : <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
+            text.trim() ? (busy ? "Looking up your shop…" : "Tap Scout or press Enter to search") : <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
           )}
         </p>
         {!talking && !busy && (!text.trim() || struggle > 0 || here || help) && (<>

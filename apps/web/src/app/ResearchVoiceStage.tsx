@@ -77,12 +77,6 @@ export default function ResearchVoiceStage({
           )}
         </div>
       )}
-      {!active && !typing && available && !busy && onCaptureTalk && (
-        <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
-          <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
-        </button>
-      )}
       <p className="voice-status" role="status">{status}</p>
       {active && phase === "listening" && !reply && !heard && (
         <p className="voice-direction">Say hi, or tell Scout what you want to sell this week.</p>
@@ -91,13 +85,23 @@ export default function ResearchVoiceStage({
       {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
       <div className="voice-stage-actions">
         {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
-        <button className="text-link" type="button" onClick={onKeyboard}>{typing ? "Hide the text box" : "Type instead"}</button>
+        {!active && !typing && available && !busy && onCaptureTalk && (
+          <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
+            <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
+          </button>
+        )}
+        <button className="text-link voice-chat" type="button" onClick={onKeyboard}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" /></svg>
+          {typing ? <Bilingual en="Hide chat" hi="चैट बंद कीजिए" /> : <Bilingual en="Chat with Scout" hi="Scout से चैट कीजिए" />}
+        </button>
         {!active && (
           <select aria-label="Speech language" value={language} disabled={busy}
             onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
             {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
           </select>
         )}
+        {sourceMode}
       </div>
       {wispr && (
         <label className="wispr-switch">
@@ -112,7 +116,6 @@ export default function ResearchVoiceStage({
           // A tap on Scout or a button moves focus; Wispr types into whatever is focused, so keep the cursor here.
           onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { const a = document.activeElement; if (box.isConnected && !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement)) box.focus({ preventScroll: true }); }, 0); }} />
       )}
-      {sourceMode}
     </section>
   );
 }
