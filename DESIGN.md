@@ -90,7 +90,7 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 ## Elevation & Depth
 
 - Cards sit on paper with `--shadow-card`; a lifted or active card uses `--shadow-lift`. No other shadows in interface components.
-- The demo window is the only floating object above the fold.
+- The demo window is the only floating object above the fold, apart from the nav pill.
 
 ## Shapes
 
@@ -100,7 +100,8 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 
 - **Buttons:** one primary per view (ink fill on paper, cream fill on The Set). Press feedback `scale(0.97)`. `btn-lg` only for the hero and the closing.
 - **Receipt card:** front shows the claim; click flips to source, via, and when. Labelled *Illustration* or *Replay* whenever it is not live.
-- **Nav:** the logo, plain section links with no box around them, and one pill (Sign in). "See the demo" is a plain link. The nav's Sign in + demo pair stays the one two-action exception.
+- **Nav:** one floating pill on `/`, `/how` and `/doubts`: solid `map-paper`, a hairline ring and `--shadow-card`, identical at every scroll position (never transparent, blurred or recoloured over The Set). Inside it, the logo, plain section links with no box around them, and one pill (Sign in). "See the demo" is a plain link. The nav's Sign in + demo pair stays the one two-action exception.
+  <!-- 2026-12-12, owner: a header that was see-through at the top and solid further down read as two headers; he asked for one solid floating bar, as venture-backed product sites do. -->
 - **Demo stage:** one hero per page. The demo is the headline's product shot, not a second introduction with its own headline and button. Below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
 - **Footer:** the tagline and three link columns (Product, Company, Resources), a hairline, then the copyright line with the made-for badge, over a band of block-print flowers drawn in code. Only real links; no invented social accounts.
 - **Built with strip:** under the hero, a slow strip of the services Scout really calls (Treg, Gemini, Sarvam, Bolna, Vercel, Supabase and the rest, each with a three-word role). It is the honest answer to a "trusted by" row: no customer logos, no endorsements. Each name sits beside its own mark in `/public/brand/stack/`, all in one ink colour so the strip reads as a set: Simple Icons (CC0) where it has one, otherwise the icon file the service publishes on its own site. Marks are there only to say "we use this", never redrawn or recoloured per brand; a service without a real mark stays in plain type. It drifts at 70 s a loop, pauses under the pointer, and with reduced motion becomes a wrapped static list. Add a name only when the repo calls that service.

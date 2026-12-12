@@ -50,6 +50,24 @@ const adsLibraryUrl = (name: string) =>
 const fmtInt = (n: number) => n.toLocaleString("en-IN");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+/** The speech route's limit (MAX_SPEAK_CHARS): a longer line is refused and Scout loses its own voice. */
+const STORY_MAX = 400;
+
+/**
+ * The report told aloud as a short story: Scout's flight over the street, what it noticed, one next step. A beat only
+ * says what a finding says, so nothing is added for effect. Beats that do not fit are dropped from the back.
+ */
+export function tellStory(rivals: number, beats: string[], ending: string): string {
+  if (!rivals && !beats.length) return "";
+  const opening = !rivals
+    ? "Maine Google Maps pe aapke ilaake ki ek udaan bhari."
+    : `Maine Google Maps pe aapke ilaake ki ek udaan bhari, toh aap jaisi ${rivals === 1 ? "ek aur dukaan dikhi" : `${rivals} dukaanein dikhin`}.`;
+  const middle = beats.slice(0, 3);
+  const told = () => [opening, ...middle, ending].join(" ");
+  while (told().length > STORY_MAX && middle.length) middle.pop();
+  return told();
+}
+
 /**
  * The area to search, from a listing's address: the last two parts before the state and PIN, e.g.
  * "12, 12th Main Rd, Indiranagar, Bengaluru, Karnataka 560038" -> "Indiranagar, Bengaluru". Falls back to the city.
@@ -381,11 +399,15 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const audit = stages.finish();
   o.onStages?.(audit);
   const findings: StreetFinding[] = [];
+  const beats: Partial<Record<StreetFinding["kind"], string>> = {}; // each finding, as a line of the story
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };
 
   // 1. Where the shop shows up.
   if (shopRank) {
+    beats.rank = shopRank <= 3
+      ? `Search mein aap ${shopRank} number pe aate hain, yeh jagah bachani hai.`
+      : `Search mein aap ${shopRank} number pe hain, aapse pehle ${shopRank - 1} dukaanein dikhti hain.`;
     findings.push({
       kind: "rank",
       text: `${shop.title} is #${shopRank} of ${streetR.value.places.length} returned Google Maps results for "${search}".`,
@@ -395,6 +417,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
       evidence: [searchLink],
     });
   } else if ((shop.placeId || shop.cid) && streetR.value.places.length) {
+    beats.rank = "Bas, is search mein mujhe aapki dukaan pakki tarah nahi mili.";
     findings.push({
       kind: "rank",
       text: `No exact listing ID match for ${shop.title} in the ${streetR.value.places.length} returned Google Maps results for "${search}".`,
@@ -415,6 +438,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     const st = standing(count, rivals.flatMap(p => p.rating && Number.isSafeInteger(p.rating.count) && p.rating.count >= 0 ? [p.rating.count] : []));
     const where = st ? ` More than ${st.beats} of ${st.of} peers${st.toMedian ? `; ${fmtInt(st.toMedian)} more reviews would reach the median` : ""}.` : "";
     const index = countMedian > 0 ? ` (index ${(count / countMedian * 100).toFixed(0)}; peer median = 100)` : "";
+    beats.reviews = `Google pe aapke ${fmtInt(count)} reviews hain, aur baaki dukaanon ka beech ka aankda ${fmtInt(countMedian)} hai${count > countMedian ? ". Aap aage hain!" : count < countMedian ? ". Thoda aur chalna hai." : ", yaani barabari."}`;
     findings.push({
       kind: "reviews",
       text: `${shop.title} has ${fmtInt(count)} Google reviews, ${position} the sample median of ${fmtInt(countMedian)} across ${benchmark.countCoverage} peers${index}.${where}`,
@@ -423,6 +447,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     });
   }
   if (shop.rating && count !== undefined && count > 0 && shop.rating.value >= 1 && shop.rating.value <= 5 && ratingMedian !== undefined) {
+    beats.rating = `Aapki rating ${shop.rating.value.toFixed(1)} hai, aur aas-paas ka beech ka aankda ${ratingMedian.toFixed(1)}.`;
     findings.push({
       kind: "rating",
       text: `Rated ${shop.rating.value.toFixed(1)}; sample median ${ratingMedian.toFixed(1)} across ${benchmark.ratingCoverage} peers with reviews.`,
@@ -436,6 +461,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   if (checkedRivals.length) {
     const advertisers = checkedRivals.filter((r) => r.runsMetaAds);
     const shopAds = shopOut.runsMetaAds;
+    beats.ads = `Maine ${checkedRivals.length} dukaanon ke naam Meta ke ads mein bhi dhoondhe: ${advertisers.length ? `${advertisers.length} ke naam se ad mila.` : "kisi ka ad nahi mila."}`;
     findings.push({
       kind: "ads",
       text: `${advertisers.length} of ${checkedRivals.length} checked peers had a name-matched Meta Ad Library result${advertisers.length ? ` (${advertisers.map(a => a.title).join(", ")})` : ""}. Shop: ${shopAds === undefined ? "not verified" : shopAds ? "name match found" : "no name match found"}. This does not establish local spend or reach cost.`,
@@ -448,6 +474,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const withText = reviews.length;
   const praise = phrases.find((p) => p.tone === "praise") ?? phrases.find((p) => p.tone === "neutral");
   if (praise) {
+    beats.voice = `Phir maine aapke graahakon ki suni: ${withText} mein se ${praise.reviews} reviews mein ek hi baat, "${praise.phrase}".`;
     findings.push({
       kind: "voice",
       text: `Customers say "${praise.phrase}" in ${praise.reviews} of ${withText} recent reviews. That is the reel's hook, in their words.`,
@@ -457,6 +484,7 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   }
   const complaint = phrases.find((p) => p.tone === "complaint");
   if (complaint) {
+    beats.complaint = `Haan, ek kaanta bhi hai: ${complaint.reviews} reviews mein "${complaint.phrase}" ki shikayat.`;
     findings.push({
       kind: "complaint",
       text: `"${complaint.phrase}" comes up in ${complaint.reviews} reviews averaging ${complaint.meanRating?.toFixed(1)} stars. Worth fixing before paying for reach.`,
@@ -466,9 +494,11 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   }
 
   const order: StreetFinding["kind"][] = ["voice", "ads", "rank", "reviews", "complaint", "rating"];
-  const firstThree = [...findings].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).slice(0, 3);
-  const nearby = rivalsRaw.length ? `Search mein ${rivalsRaw.length} milti-julti ${rivalsRaw.length === 1 ? "dukaan" : "dukaanein"} mili. ` : "";
-  const spoken = `${nearby}${firstThree.map((f) => f.spoken).join(" ")}`.trim();
+  const told = order.flatMap((kind) => beats[kind] ?? []);
+  const ending = praise
+    ? `Toh chaliye, is hafte ki reel "${praise.phrase}" se hi shuru karte hain!`
+    : complaint ? "Toh pehle yeh kaanta nikaalte hain, phir reel." : "Chaliye, ab is hafte ki reel banate hain.";
+  const spoken = tellStory(rivalsRaw.length, told, ending);
 
   return StreetReport.parse({
     id: `gr_${randomUUID().slice(0, 12)}`,
