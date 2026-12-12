@@ -418,4 +418,4 @@
 /* The street reads as a street: no fog over the whole map, only the clearing behind the words and the box. */
 .hero-map .gali { background: transparent; }
 /* Behind the hero only the street: no park block cut off at the corner, no contour ovals or rings competing with it. */
-.hero-map .gali-park, .hero-map .gali-contours, .hero-map .gali-rings, .hero-map .gali-river { display: none; }
+.hero-map .gali-contours, .hero-map .gali-rings, .hero-map .gali-river { display: none; }

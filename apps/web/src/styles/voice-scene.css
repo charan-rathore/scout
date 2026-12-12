@@ -403,3 +403,6 @@
 }
 .wispr-switch { flex-wrap: wrap; justify-content: center; }
 .wispr-tip { flex-basis: 100%; text-align: center; color: var(--ink-3); font: 400 var(--t-xs, 12px) / 1.3 var(--sans); }
+
+/* The park sat cut off in a corner on every screen it appeared on: gone, with its label. */
+.gali-park, .gali .mark-park { display: none; }
