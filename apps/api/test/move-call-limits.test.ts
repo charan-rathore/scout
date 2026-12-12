@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { pgliteClient } from "@scout/rewind";
+import { pgliteClient, type SqlClient } from "@scout/rewind";
 import { describe, expect, it } from "vitest";
 import { memoryMoveCallLimits, sqlMoveCallLimits, type MoveCallLimits } from "../src/move-call-limits.js";
 
@@ -11,7 +12,7 @@ for (const kind of ["memory", "SQL"] as const) {
     const host = async (perDay = 30) => {
       if (kind === "memory") return { limits: memoryMoveCallLimits(perDay), close: async () => {} };
       const lite = new PGlite();
-      return { limits: sqlMoveCallLimits(pgliteClient(lite), perDay), close: () => lite.close() };
+      return { limits: sqlMoveCallLimits(pgliteClient(lite), perDay, "test-admission-key"), close: () => lite.close() };
     };
 
     it("reserves before concurrent work and counts only accepted attempts", async () => {
@@ -47,11 +48,11 @@ for (const kind of ["memory", "SQL"] as const) {
   });
 }
 
-it("shares admission across independently constructed SQL limiters and stores only hashed identifiers", async () => {
+it("shares admission across independently constructed SQL limiters and stores keyed pseudonymous identifiers", async () => {
   const lite = new PGlite();
   const db = pgliteClient(lite);
-  const first = sqlMoveCallLimits(db, 2);
-  const second = sqlMoveCallLimits(db, 2);
+  const first = sqlMoveCallLimits(db, 2, "test-admission-key");
+  const second = sqlMoveCallLimits(db, 2, "test-admission-key");
   try {
     expect(await first.reserve("+919876543210", "203.0.113.77", at())).toBeNull();
     expect(await second.reserve("+919876543210", "different", at())).toBe("number");
@@ -68,7 +69,60 @@ it("shares admission across independently constructed SQL limiters and stores on
 
 it("does not silently switch a failed shared database to per-process admission", async () => {
   const dead = { query: async () => { throw new Error("offline"); }, transaction: async () => { throw new Error("offline"); } };
-  const limits: MoveCallLimits = sqlMoveCallLimits(dead, 30);
+  const limits: MoveCallLimits = sqlMoveCallLimits(dead, 30, "test-admission-key");
   await expect(limits.reserve("number", "ip", at())).rejects.toThrow("offline");
   await expect(limits.reserve("number", "ip", at())).rejects.toThrow("offline");
+});
+
+
+it("keys identifiers with a server secret while preserving the daily cap across rotation", async () => {
+  const lite = new PGlite();
+  const db = pgliteClient(lite);
+  try {
+    const number = "+919876543210";
+    const ip = "203.0.113.77";
+    expect(await sqlMoveCallLimits(db, 2, "first-key").reserve(number, ip, at())).toBeNull();
+    expect(await sqlMoveCallLimits(db, 2, "rotated-key").reserve(number, ip, at())).toBeNull();
+    expect(await sqlMoveCallLimits(db, 2, "third-key").reserve("other", "other", at())).toBe("daily");
+    const { rows } = await db.query<{ bucket: string }>("select bucket from ai_usage");
+    const tokens = rows.map((row) => row.bucket.split(":"));
+    expect(tokens[0]?.[1]).not.toBe(tokens[1]?.[1]);
+    expect(tokens[0]?.[2]).not.toBe(tokens[1]?.[2]);
+    for (const value of [number, ip]) {
+      expect(JSON.stringify(rows)).not.toContain(createHash("sha256").update(value).digest("hex"));
+    }
+    expect(() => sqlMoveCallLimits(db, 2, "")).toThrow("server key");
+  } finally { await lite.close(); }
+});
+
+it("bounds lock waits and acquires the lock before reading or writing admissions", async () => {
+  const lite = new PGlite();
+  const db = pgliteClient(lite);
+  const statements: string[] = [];
+  const tracked: SqlClient = {
+    ...db,
+    transaction: (fn) => db.transaction((tx) => fn({
+      ...tx,
+      query: <T>(statement: string, params?: unknown[]) => {
+        statements.push(statement);
+        return tx.query<T>(statement, params);
+      },
+    })),
+  };
+  try {
+    const limits = sqlMoveCallLimits(tracked, 1, "test-admission-key");
+    expect(await limits.reserve("number", "ip", at())).toBeNull();
+    expect(statements.slice(0, 3)).toEqual([
+      "set local lock_timeout = '2s'",
+      "set local statement_timeout = '5s'",
+      "select pg_advisory_xact_lock(547904565)",
+    ]);
+    const insert = statements.findIndex((s) => s.startsWith("insert into ai_usage"));
+    expect(insert).toBeGreaterThan(3);
+    expect(statements.findIndex((s) => s.startsWith("delete from ai_usage"))).toBeGreaterThan(insert);
+    statements.length = 0;
+    expect(await limits.reserve("other", "other", at())).toBe("daily");
+    expect(statements).toHaveLength(4);
+    expect(statements.some((s) => /^(insert|delete)/.test(s))).toBe(false);
+  } finally { await lite.close(); }
 });
