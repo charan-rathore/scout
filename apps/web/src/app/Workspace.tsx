@@ -647,6 +647,12 @@ export function Workspace() {
         return void speakSmart(voiceLang === "en-IN" ? "Okay. Tell me again whenever you're ready." : "Theek hai. Jab chahein dobara boliye.", voiceLang, serverVoiceOut).catch(() => {});
       }
     }
+    // A yes with no current readback is not a new research request. Keep genuine answers to Scout's clarification.
+    if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && YES.test(said.trim())) {
+      const line = voiceLang === "en-IN" ? "No request is waiting for a yes. Tell me what you want to research." : "अभी कोई अनुरोध आपकी हाँ का इंतज़ार नहीं कर रहा। बताइए क्या खोजना है।";
+      setQuickLine(line);
+      return void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
+    }
     remember(said);
     const instant = quickReply(said, voiceLang);
     if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
@@ -656,8 +662,8 @@ export function Workspace() {
     if (session !== null) {
       const previous = voiceClarification.current;
       if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
-      // A new request: Scout reads back what it heard and asks before spending a research run. The start button glows,
-      // and "haan" / a tap starts it, so a misheard word never sends Scout off on the wrong errand.
+      // A new request is read back before spending a research run. Only "haan" in this session approves it.
+      // Leaving voice keeps an ordinary editable draft, not an outstanding approval.
       confirmAsk.current = { text: said, session };
       setConfirming(true);
       const line = voiceLang === "en-IN" ? `I heard: ${said}. Shall I start the research?` : `Maine suna: ${said}. Research shuru karoon?`;
