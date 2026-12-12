@@ -15,13 +15,20 @@ export function streetQuery(p: Pick<BusinessProfile, "name" | "location">): stri
 }
 
 const placeId = (url?: string) => url?.match(/(?:place_id(?::|%3A|=))([\w-]+)/i)?.[1];
+const cid = (url?: string) => url?.match(/[?&]cid=(\d+)/)?.[1];
 const plain = (s?: string) => s?.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "") || undefined;
 
-/** The same listing by Google's place ID when both sides carry one, otherwise by the very same street address. */
-export function sameShop(report: Pick<StreetReport, "shop">, p: Pick<BusinessProfile, "mapsUrl" | "location">): boolean {
-  const want = placeId(p.mapsUrl);
-  const got = placeId(report.shop.mapsUrl);
-  if (want && got) return want === got;
-  const address = plain(p.location?.address);
-  return address !== undefined && address === plain(report.shop.address);
+/**
+ * The same listing by Google's place ID or CID when both sides carry one. Otherwise by the very same street address and a
+ * matching name, since one building can hold several shops.
+ */
+export function sameShop(report: Pick<StreetReport, "shop">, p: Pick<BusinessProfile, "name" | "mapsUrl" | "location">): boolean {
+  for (const id of [placeId, cid]) {
+    const want = id(p.mapsUrl);
+    const got = id(report.shop.mapsUrl);
+    if (want && got) return want === got;
+  }
+  const [address, name, title] = [plain(p.location?.address), plain(p.name), plain(report.shop.title)];
+  if (!address || !name || !title) return false;
+  return address === plain(report.shop.address) && (name.includes(title) || title.includes(name));
 }
