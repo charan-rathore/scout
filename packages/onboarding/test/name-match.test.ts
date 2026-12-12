@@ -21,3 +21,16 @@ describe("nameMatches, as owners really type", () => {
     expect(sameWord("sweet", "sweets")).toBe(true);
   });
 });
+
+import { findListing } from "../src/profile.js";
+describe("findListing picks the branch the link points at", () => {
+  it("takes the nearest same-name listing", async () => {
+    const places = [
+      { title: "Karachi Bakery & Cafe - Himayat Nagar", lat: 17.401, lng: 78.488 },
+      { title: "Karachi Bakery - Banjara Hills", lat: 17.4125, lng: 78.4480 },
+    ];
+    const tools = { mapsSearch: async () => ({ places, costMicro: 0 }) } as never;
+    const { place } = await findListing(tools, { kind: "maps", url: "x", short: false, name: "Karachi Bakery", at: { lat: 17.4126, lng: 78.4482 } });
+    expect(place.title).toBe("Karachi Bakery - Banjara Hills");
+  });
+});

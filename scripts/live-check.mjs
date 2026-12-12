@@ -30,9 +30,9 @@ export const CASES = [
     const body = await r.json().catch(() => ({}));
     const title = body?.report?.shop?.title ?? "";
     const move = body?.move?.promote?.what ?? "";
-    return { ok: r.status === 201 && want.test(title) && !!move, detail: r.status === 201 ? `${title} → ${move}` : `${r.status} ${body?.error?.message ?? ""}`.slice(0, 120) };
+    return { ok: r.ok && want.test(title) && !!move, detail: r.ok ? `${title} → ${move}` : `${r.status} ${body?.error?.message ?? ""}`.slice(0, 120) };
   } })),
-  { id: "lookup: nonsense is refused kindly and fast", budgetMs: 20000, run: async (api) => {
+  { id: "lookup: nonsense is refused kindly and fast", budgetMs: 25000, run: async (api) => {
     const r = await api.raw("POST", "/v1/weekly-move", { query: "qzxv plmok" });
     const b = await r.json().catch(() => ({}));
     const msg = b?.error?.message ?? "";

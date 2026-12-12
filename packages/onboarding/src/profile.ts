@@ -202,7 +202,10 @@ export async function findListing(
   const found = await tools.mapsSearch(m.name ?? m.placeId ?? m.cid!, signal);
   const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
   const hasId = Boolean(m.placeId || m.cid);
-  const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;
+  // Chains have many branches with the same name: when the link says where the place is, take the nearest one.
+  const named = !hasId && m.name ? found.places.filter((p) => nameMatches(m.name!, p.title)) : [];
+  const far = (p: PlaceRow) => (m.at && typeof p.lat === "number" && typeof p.lng === "number" ? (p.lat - m.at.lat) ** 2 + ((p.lng - m.at.lng) * Math.cos((m.at.lat * Math.PI) / 180)) ** 2 : Infinity);
+  const byName = m.at ? [...named].sort((a, b) => far(a) - far(b))[0] : named[0];
   const hit = byId ?? byName;
   if (!hit) {
     throw new LinkError(
