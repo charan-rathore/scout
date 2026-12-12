@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { ApiError, Storyboard } from "@scout/contracts";
-import { CASTING_LINE, gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
+import { CASTING_LINE, MOTION_REALISM, continuityLines, gridFromBpm, musicBrief, sceneLink, shotPrompt, type MusicProvider, type SceneLink, type VideoProvider } from "@scout/creative";
 import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
@@ -84,12 +84,14 @@ const MAX_PROMPT_MS = 30_000;
  * With `line`, the clip also narrates it. Every shot is generated separately, so the narrator is described the same way each time
  * to keep the voice as close as possible across the reel.
  */
-const clipPrompt = (visual: string, line?: string, references = 0) => [
+const clipPrompt = (visual: string, line?: string, references = 0, n = 2, link: SceneLink = {}) => [
   references
     ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
     : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
-  "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
-  "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion gentle and continuous through the last frame, with no hard stop, fade or cut.",
+  "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action that starts and finishes inside the shot, with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
+  "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion continuous through the last frame, with no hard stop, fade or cut.",
+  ...continuityLines(n, link),
+  MOTION_REALISM,
   line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout." : "No text, captions, logos or speech. Keep the same products throughout.",
   CASTING_LINE,
   `Scene description: ${visual}`,
@@ -187,7 +189,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
       let visual: string;
       try {
-        visual = await motionVisual({ ...shot, seconds: length }, timeLeft);
+        visual = await motionVisual({ ...shot, seconds: length }, sceneLink(sb, shot.n), timeLeft);
       } catch (error) {
         app.log.warn({ shot: shot.n, error }, "AI clip prompt failed; keeping the still");
         await ticket.settle(0);
@@ -209,7 +211,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
           counts.fallbacks += 1;
           return null;
         }
-        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length);
+        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length, shot.n, sceneLink(sb, shot.n));
         const clip = await motion.provider.generate({
           image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, attemptBudget)),
           ...(photos.length ? { references: photos } : {}),
@@ -227,11 +229,11 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     };
   }
 
-  async function motionVisual(shot: Storyboard["shots"][number], timeLeft: () => number): Promise<string> {
+  async function motionVisual(shot: Storyboard["shots"][number], link: SceneLink, timeLeft: () => number): Promise<string> {
     if (!o.writePrompt) return shot.visual;
     const budget = Math.min(MAX_PROMPT_MS, timeLeft() - MIN_ATTEMPT_MS);
     if (budget <= 0) throw new Error("The video prompt ran out of time.");
-    return o.writePrompt("video", shot, AbortSignal.timeout(budget));
+    return o.writePrompt("video", { ...shot, ...link }, AbortSignal.timeout(budget));
   }
 
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
@@ -257,14 +259,13 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const clips = new Map<number, { bytes: Buffer }>();
       // `motion` (every shot, capped, cached) replaces this lighter hook-and-proof motion: a shot is never animated, or paid for, twice.
       if (o.media?.video && !o.motion && (o.media.motionShots ?? 0) > 0) {
-        const hook = pickHook(sb);
         const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
         for (const [i, shot] of order.entries()) {
           if (timeLeft() < MIN_ATTEMPT_MS) break;
           await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
           try {
-            const visual = await motionVisual(shot, timeLeft);
-            const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, hook), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
+            const visual = await motionVisual(shot, sceneLink(sb, shot.n), timeLeft);
+            const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, sceneLink(sb, shot.n)), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
             if (clip) clips.set(shot.n, { bytes: clip.bytes });
           } catch (error) {
             app.log.warn(error, "Shot animation skipped");

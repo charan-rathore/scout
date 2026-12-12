@@ -100,3 +100,48 @@
   .landing .demo-why .demo-before { border-radius: var(--r-card) var(--r-card) 0 0; }
   .landing .demo-why .demo-after { border-radius: 0 0 var(--r-card) var(--r-card); }
 }
+
+/* The lanes meet the first map as it fades, then run along the margins to the footer. */
+.landing #main > .market-lane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .32;
+  mask-image: linear-gradient(transparent min(55vh, 520px), black min(92vh, 920px)),
+    linear-gradient(to right, black, transparent 15%, transparent 85%, black);
+  mask-composite: intersect;
+}
+.market-lane .lane-return { transform: translate(100%, -320px) scaleX(-1); }
+.landing .say { background: transparent; padding-block: 28px; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+.landing .who { padding-top: clamp(40px, 5vw, 72px); }
+.landing .who .sec-head { max-width: none; margin-bottom: 26px; }
+.landing #who-h { max-width: 20ch; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.06; }
+.landing #who-h span { color: var(--indigo); white-space: nowrap; }
+.landing #who-h em { color: var(--rani-deep); font-style: normal; white-space: nowrap; }
+.landing .who-card li { grid-template-columns: 84px 1fr; }
+@media (min-width: 901px) {
+  .landing .who .sec-head { grid-template-columns: 3fr 2fr; align-items: center; gap: 5%; }
+  .landing .who .sec-lede { max-width: 35ch; }
+}
+@media (max-width: 900px) {
+  .landing #main > .market-lane { opacity: .38; }
+  .landing .who .sec-head { margin-bottom: 16px; }
+  .landing .who-card { gap: 0; }
+  .landing .who-card li { grid-template-columns: 78px 1fr; gap: 8px; }
+}
+
+@media (max-width: 640px) {
+  .market-lane > rect:first-of-type { transform: translateX(-34px); }
+  .market-lane .lane-return { transform: translate(calc(100% + 32px), -320px) scaleX(-1); }
+  .landing .closing { margin-top: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .who-card:hover, .landing .who-card:hover .who-av, .landing .say-row a:hover { transform: none; }
+}
+.landing .say-row a { scroll-margin-top: 88px; }
+@media (max-width: 900px) {
+  .landing .who .sec-head, .landing .say-h {
+    background: linear-gradient(to right, var(--white), transparent 90%);
+  }
+}
