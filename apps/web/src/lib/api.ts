@@ -148,6 +148,8 @@ export interface AiCapabilities {
   understand: AiTier;
   /** For the badge: "Sarvam", "Scout cloud" or "Offline (browser speech and rules)". */
   label: string;
+  /** A live Talk to Scout call can be started (VOICE-RT). Older servers don't say, which means off. */
+  realtime?: "on" | "off";
 }
 export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
 

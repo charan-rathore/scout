@@ -11,6 +11,8 @@ const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.recor
 interface Opts {
   ai?: Ai;
   limits?: Limits;
+  /** Whether a live Talk to Scout call can be started (POST /v1/ai/realtime). */
+  realtime?: boolean;
   /** Called first on every route (shared-secret auth). */
   guard?: (req: FastifyRequest) => void;
   /** Throws an HTTP error; supplied by app.ts so errors use the same envelope. */
@@ -30,7 +32,8 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
 
   app.get("/v1/ai/capabilities", async (req) => {
     o.guard?.(req);
-    return ai ? ai.capabilities() : { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
+    const caps = ai ? await ai.capabilities() : { transcribe: "off" as const, speak: "off" as const, understand: "off" as const, label: "Offline (browser speech and rules)" };
+    return { ...caps, realtime: o.realtime ? "on" : "off" };
   });
 
   await app.register(async (r) => {

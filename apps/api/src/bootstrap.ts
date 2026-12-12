@@ -1,3 +1,4 @@
+import { mintRealtimeSecret } from "./ai/realtime.js";
 import { Rewind, MemoryStore, SqlStore, pgPoolClient, type SqlClient } from "@scout/rewind";
 import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, type ReplayFixture, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
@@ -140,6 +141,7 @@ export async function bootstrap(o: BootstrapOptions) {
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
     creativePrompting: cfg.OPENAI_API_KEY ? openAiCreative(cfg.OPENAI_API_KEY) : undefined,
+    realtime: cfg.OPENAI_API_KEY ? (c) => mintRealtimeSecret(cfg.OPENAI_API_KEY!, c) : undefined,
     publicAi: cfg.AI_GATEWAY_PUBLIC === "on",
     demoProject: cfg.SCOUT_DEMO_PROJECT,
     runLimits,
