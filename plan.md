@@ -215,6 +215,7 @@ Ownership is a proposal until Charan confirms it (§15).
 |---|---|---|---|---|---|---|
 | VF-PLAY | P1 | Bound speech requests and align the answer bird with playback | Codex | #294 | review | Replay browser and regression checks |
 | VF-TRACE | P1 | Measure the first spoken search and explain ordered findings | Codex | #294 | review | Replay browser and regression checks |
+| VF-FACTS | P1 | Capture grouped owner facts and reject changed offer terms in scripts | Codex | #294 | doing | Replay browser and regression checks |
 | VF-AUDIT | P1 | Audit engineering, product and voice; verify research; deliver bounded reliability fixes and a measured roadmap | Vorflux | canonical a4f01a7 | in progress | Shared findings with reproduction and coverage boundaries; no provider spend, merge or deployment; independent review and replay/browser regressions before delivery |
 
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
