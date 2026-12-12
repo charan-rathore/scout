@@ -202,9 +202,15 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       }, HEARTBEAT_MS);
       try {
         const photos = await references();
+        const attemptBudget = timeLeft();
+        if (attemptBudget < MIN_ATTEMPT_MS) {
+          await ticket.settle(0);
+          counts.fallbacks += 1;
+          return null;
+        }
         const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length);
         const clip = await motion.provider.generate({
-          image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, timeLeft())),
+          image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, attemptBudget)),
           ...(photos.length ? { references: photos } : {}),
         });
         await objects.put(key, clip, "video/mp4");

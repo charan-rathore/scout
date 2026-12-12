@@ -274,6 +274,29 @@ describe("AI motion in a render job", () => {
     }
   });
 
+  it.each([185_000, 205_000])("keeps the still and refunds motion after a slow prompt (%ims)", async (elapsed) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const generate = vi.fn(async () => Buffer.from("clip-bytes"));
+    const refund = vi.fn(async () => undefined);
+    const spend: SpendGuard = { reserve: async () => ({ settle: refund }), remaining: async () => null };
+    const writeShot = vi.fn<ShotPromptWriter>().mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + elapsed);
+      return "Steam rises.";
+    });
+    const { app, post, settled } = await make({ provider: clipProvider(generate), spend, writeShot });
+    try {
+      await post("/approve");
+      const job = await settled((await post("/render")).json().job.id);
+      expect(writeShot).toHaveBeenCalledTimes(1);
+      expect(generate).not.toHaveBeenCalled();
+      expect(refund).toHaveBeenCalledExactlyOnceWith(0);
+      expect(job).toMatchObject({ status: "done", step: expect.stringMatching(/3 of 3 shots stayed still images/) });
+    } finally {
+      vi.useRealTimers();
+      await app.close();
+    }
+  });
+
   it("skips the music and the hook-and-proof clips when the budget is already spent", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const compose = vi.fn(async () => {
