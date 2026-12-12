@@ -13,6 +13,20 @@ try {
     await page.goto(url);
     await page.locator("#who-h").waitFor();
     await page.evaluate(() => document.fonts.ready);
+    if (width <= 860) {
+      const trigger = page.locator(".nav-browse");
+      await trigger.click();
+      await page.locator("#shop-sections").waitFor();
+      await page.keyboard.press("Escape");
+      assert(await trigger.evaluate(el => el === document.activeElement));
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+    }
+    const rewind = page.locator(".shift-rewind button");
+    await rewind.click();
+    assert.match(await page.locator(".shift-rewind").innerText(), /Original scope restored/);
+    await rewind.click();
+    assert.match(await page.locator(".shift-rewind").innerText(), /customer question stayed/);
+    assert.equal(await page.locator(".who-card").first().evaluate(el => getComputedStyle(el, "::before").content), "none");
     const links = page.locator(".say-row a");
     assert.equal(await links.count(), 7);
     await links.first().focus();

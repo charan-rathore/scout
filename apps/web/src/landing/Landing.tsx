@@ -1,5 +1,5 @@
 import { Fold } from "./Fold";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
@@ -26,6 +26,7 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 
 const SECTIONS: Array<[string, string]> = [
+  ["this-week", "Find a shop"],
   ["story", "How it works"],
   ["impact", "Who it's for"],
   ["/how", "Inside Scout"],
@@ -37,14 +38,21 @@ function useActiveSection() {
   useEffect(() => {
     const ids = SECTIONS.map(([id]) => id).filter((id) => !id.startsWith("/"));
     const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-45% 0px -54% 0px" },
-    );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    // Observer percentages resolve against width. Use the actual viewport height, including after rotation.
+    let io: IntersectionObserver;
+    const observe = () => {
+      io?.disconnect();
+      const edge = Math.floor(innerHeight * 0.35);
+      io = new IntersectionObserver(entries => {
+        for (const e of entries) {
+          setActive(previous => e.isIntersecting ? e.target.id : previous === e.target.id ? "" : previous);
+        }
+      }, { rootMargin: `-${edge}px 0px -${Math.max(0, innerHeight - edge - 8)}px 0px` });
+      els.forEach(el => io.observe(el));
+    };
+    observe();
+    window.addEventListener("resize", observe);
+    return () => { io.disconnect(); window.removeEventListener("resize", observe); };
   }, []);
   return active;
 }
@@ -66,6 +74,20 @@ function usePauseOffscreen() {
 
 export function Landing() {
   const active = useActiveSection();
+  const [menu, setMenu] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const dismiss = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest(".nav"))) setMenu(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menu]);
   usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
@@ -82,14 +104,19 @@ export function Landing() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="nav">
+      <header className="nav" onKeyDown={e => {
+        if (menu && e.key === "Escape") { setMenu(false); trigger.current?.focus(); }
+      }}>
         <a href="/" className="brand" aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}>
           <Mark />
           <span>Scout</span>
         </a>
-        <nav aria-label="Sections" className="nav-links">
+        <button type="button" className="nav-browse" ref={trigger} aria-controls="shop-sections" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          Menu <span aria-hidden="true">⌄</span>
+        </button>
+        <nav id="shop-sections" aria-label="Sections" className="nav-links" data-open={menu}>
           {SECTIONS.map(([id, label]) => (
-            <a key={id} href={id.startsWith("/") ? id : `#${id}`} className={active === id ? "is-on" : ""} aria-current={active === id ? "true" : undefined}>
+            <a key={id} onClick={() => setMenu(false)} href={id.startsWith("/") ? id : `#${id}`} className={active === id ? "is-on" : ""} aria-current={active === id ? "true" : undefined}>
               {label}
             </a>
           ))}

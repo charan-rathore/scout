@@ -67,6 +67,9 @@ describe("API: the full demo journey (replay mode)", () => {
     const v2 = await settle(app, id, 2);
     expect(v2.revision.summary).toContain("Customer research retained.");
     expect(v2.run!.stats.externalCalls).toBe(2);
+    // The landing comparison describes this one replay, never a guarantee across shops.
+    expect(v2.revision.plan).toHaveLength(3);
+    expect(v2.revision.plan.filter(d => d.action === "run").map(d => d.kind).sort()).toEqual(["comparable_ads", "price_check"]);
     // every revision keeps the words that made it (VGIT-01)
     expect(v2.revisions.map((r) => r.said?.text)).toEqual([
       "Yeh opening interesting hai. Find similar Indian sunscreen ads and check whether customers actually complain about white cast.",
@@ -87,6 +90,7 @@ describe("API: the full demo journey (replay mode)", () => {
     const restore = await app.inject({ method: "POST", url: `/v1/investigations/${id}/restore`, headers: H, payload: { baseRevision: 2, targetRevision: 1, idempotencyKey: "demo-restore-01" } });
     expect(restore.statusCode).toBe(201);
     expect(restore.json().revision.number).toBe(3);
+    expect(restore.json().revision.plan).not.toContainEqual(expect.objectContaining({action: "run"}));
 
     const spoken = { text: "पिछले प्लान पर वापस जाओ।", baseRevision: 3, idempotencyKey: "spoken-rewind-03" };
     const rewind = () => app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: H, payload: spoken });

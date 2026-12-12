@@ -49,6 +49,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 - 2026-12-12 · Codex · FN-01. A short typed name needs an area hint. Two browser widths reproduced accidental speech on Enter.
 - 2026-12-12 · Codex · FN-09. Check accuracy against the 500 m provider search radius before querying. Keep only a rounded lookup center and calculate distances per caller.
 - 2026-12-12 · Codex · FN-11. Let owners browse at their pace. Use an illustrative lane in the margins and a specific filming decision for each fictional shop. Competitor sources and measurements in docs/finale-progress.md.
+- 2026-12-13 · Codex · FN-14. The [Sequoia navigation](https://sequoiacap.com/) uses direct destination labels. Expose the shop search as a section and keep evidence beside the comparison. This example illustrates the replay test, not a claim about every shop.
 - 2026-12-12 · Codex · FN-12. Show the match only after resolution. Keep example taps stable. Do not request GPS on entry or cover the Google attribution with results.
 - 2026-12-12 · Codex · FN-13. Only interpret spoken numbers inside a complete version command. Restore against the stored parent for previous, never revision minus one. Reject mixed rewind and export requests.
 

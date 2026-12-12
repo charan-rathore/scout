@@ -1,5 +1,16 @@
+import { useEffect, useState } from "react";
+
 /** Decorative continuation of the hero drawing. No location, tiles or second map subscription. */
 export function MarketLane() {
+  const [area, setArea] = useState("");
+  useEffect(() => {
+    const update = (event: Event) => {
+      const name = (event as CustomEvent).detail;
+      setArea(typeof name === "string" ? name.trim().split(",")[0]!.slice(0, 26) : "");
+    };
+    window.addEventListener("scout:street-area", update);
+    return () => window.removeEventListener("scout:street-area", update);
+  }, []);
   const road = "M75 -1C75 120 158 128 158 220S45 353 45 460S155 586 155 655S75 725 75 811M-5 225Q112 232 205 200M-5 632L205 662";
   return (
     <svg className="market-lane" aria-hidden="true" focusable="false" width="100%" height="100%">
@@ -16,7 +27,7 @@ export function MarketLane() {
         </g>
         <pattern id="lane-print" width="200" height="810" patternUnits="userSpaceOnUse">
           <path d={road} fill="none" stroke="var(--haldi)" strokeWidth="22" strokeOpacity=".45"/>
-          <path d={road} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="8 7" />
+          <path className="lane-trace" d={road} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="8 7" />
           <use href="#lane-shop" x="52" y="123" color="var(--rani)" />
           <use href="#lane-tree" x="82" y="178" />
           <use href="#lane-shop" x="98" y="270" color="var(--indigo)" />
@@ -26,9 +37,16 @@ export function MarketLane() {
           <use href="#lane-shop" x="66" y="693" color="var(--haldi)" />
           <use href="#lane-tree" x="155" y="763" />
         </pattern>
+        {area && <pattern id="street-label" width="104" height="810" patternUnits="userSpaceOnUse">
+          <g transform="translate(34 452) rotate(-90)">
+            <rect x="-6" y="-21" width="196" height="30" rx="10" fill="var(--white)" />
+            <text fill="var(--ink)" fontSize="14" fontWeight="650">{area}</text>
+          </g>
+        </pattern>}
       </defs>
       <rect width="200" height="100%" fill="url(#lane-print)" />
       <rect className="lane-return" width="200" height="120%" fill="url(#lane-print)" />
+      {area && <rect className="lane-label" width="88" height="100%" fill="url(#street-label)" />}
     </svg>
   );
 }

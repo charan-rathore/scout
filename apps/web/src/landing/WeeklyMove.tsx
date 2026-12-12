@@ -59,13 +59,17 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
   useEffect(() => {
     // Once per browser, like the first-answer coach: a returning owner is not rung again.
     if (!primary || coachSeen("hero-start")) return;
-    // Only someone who has done nothing at all for 20 s gets the hint; scrolling, typing or moving the pointer means
-    // they are finding their own way, so the wait starts over.
-    let t = setTimeout(() => setIdleNudge(true), 20_000);
-    const busy = () => { clearTimeout(t); t = setTimeout(() => setIdleNudge(true), 20_000); };
-    const evs = ["pointermove", "scroll", "keydown", "touchstart"] as const;
-    evs.forEach((e) => addEventListener(e, busy, { passive: true }));
-    return () => { clearTimeout(t); evs.forEach((e) => removeEventListener(e, busy)); };
+    // A visitor reading a case has already found their way. Never pull them back to the hero.
+    const timer = setTimeout(() => {
+      const field = root.current?.querySelector<HTMLInputElement>(".hero-ask.is-idle input");
+      const box = field?.getBoundingClientRect();
+      if (!box || box.top < 88 || box.bottom > innerHeight || document.hidden || document.activeElement !== document.body) return;
+      setIdleNudge(true);
+    }, 20_000);
+    const dismiss = () => clearTimeout(timer);
+    const evs = ["pointerdown", "scroll", "keydown", "touchstart", "focusin"] as const;
+    evs.forEach(e => window.addEventListener(e, dismiss, { passive: true, once: true }));
+    return () => { dismiss(); evs.forEach(e => window.removeEventListener(e, dismiss)); };
   }, [primary]);
   const [replay, setReplay] = useState(false);
   const [callOn, setCallOn] = useState(false);

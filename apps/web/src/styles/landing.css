@@ -1338,166 +1338,87 @@
 }
 
 /* ---------------------------------------------------------------- who it's for */
-.who-grid {
-  display: grid;
-  row-gap: 16px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
+/* A signboard and a tear-off action list for each shop. */
+.who-grid { display: grid; gap: 16px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .who-card {
-  --t: var(--rani);
-  --t-soft: #fde8ef;
+  position: relative;
+  transition: transform var(--base) var(--out);
+  --t: var(--rani-deep);
+  --wash: color-mix(in srgb, var(--t) 10%, var(--white));
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: 18px;
-  padding: 22px;
-  border-radius: var(--r-surface);
   background: var(--white);
+  border-radius: var(--r-surface);
   border: 1px solid var(--rule);
-  position: relative;
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-  transition: transform 280ms var(--out), box-shadow 300ms, border-color 300ms;
+  min-width: 0;
 }
-@media (min-width: 901px) {
-  .who-grid { grid-template-rows: auto 1fr auto; row-gap: 0; }
-  .who-card { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.who-card.t-haldi { --t: var(--haldi); --wash: var(--map-paper); }
+.who-card.t-indigo { --t: var(--indigo); }
+.who-card header {
+  display: flex;
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 24px 20px 16px;
+  background: var(--wash);
+  position: relative;
 }
-.who-card::before {
+.who-card header::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 4px;
-  background: var(--t);
+  height: 8px;
+  background: repeating-linear-gradient(90deg,var(--t) 0 18px,var(--white) 18px 36px);
 }
-.who-card:hover {
-  transform: translateY(-4px) rotate(calc((var(--i) - 1) * 0.5deg));
-  border-color: var(--ink-3);
-  box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--ink) 50%, transparent);
+.who-av { flex: none; transition: transform var(--base) var(--out); }
+.who-av svg { width: 62px; height: 62px; }
+.who-card:hover .who-av { transform: rotate(-6deg) translateY(-3px); }
+.who-card h3 { font-size: clamp(1.2rem,1.6vw,1.55rem); line-height: 1.1; }
+.who-card header p { font-size: var(--t-sm); margin-bottom: 4px; color: var(--ink-2); }
+.who-said { margin: 0; padding: 18px 20px; }
+.who-said figcaption { display: flex; align-items: center; gap: 7px; font: 600 var(--t-sm)/1.4 var(--sans); color: var(--ink-2); }
+.who-mic { height: 14px; width: 3px; background: var(--t); border-radius: var(--r-chip); box-shadow: 5px 0 var(--t), -5px 0 var(--t); margin-inline: 5px; }
+.who-card blockquote { margin: 8px 0 0; font: 550 1.15rem/1.45 var(--sans); text-wrap: pretty; }
+.who-card blockquote.is-deva { font-family: var(--deva),var(--sans); line-height: 1.55; }
+.who-receipt { padding: 16px 20px; border-top: 1.5px dashed var(--rule); background: var(--paper); }
+.who-gets { font: 600 var(--t-sm)/1.4 var(--sans); margin-bottom: 4px; }
+.who-card ul { margin: 0; padding: 0; }
+.who-card li { display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: baseline; font-size: var(--t-sm); line-height: 1.4; padding-block: 8px; color: var(--ink-2); }
+.who-card li + li { border-top: 1px dotted var(--rule); }
+.who-card li b { color: var(--ink); font-weight: 650; }
+@media (min-width: 901px) {
+  .who-grid { grid-template-rows: auto 1fr auto; row-gap: 0; }
+  .who-card { grid-row: span 3; grid-template-rows: subgrid; }
 }
-.who-card.t-haldi { --t: var(--haldi); --t-soft: #fff4d6; }
-.who-card.t-indigo { --t: var(--indigo); --t-soft: #e9eeff; }
-.who-card header {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding-bottom: 18px;
-}
-.who-av {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r-card);
-  background: var(--t-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 30%, transparent);
-  transition: transform 280ms var(--out);
-}
-.who-card:hover .who-av { transform: rotate(-6deg) scale(1.04); }
-.who-card h3 {
-  font: 600 1.02rem/1.2 var(--sans);
-}
-.who-card header p {
-  margin-top: 3px;
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-}
-.who-said { display: grid; gap: 8px; align-content: start; margin: 0; padding-bottom: 20px; }
-.who-said figcaption {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: var(--t-xs); font-weight: 600; color: var(--ink-3);
-}
-.who-mic {
-  width: 18px; height: 18px; border-radius: 50%; background: var(--t);
-  -webkit-mask: radial-gradient(circle, var(--black) 34%, transparent 36%), radial-gradient(circle, transparent 54%, var(--black) 56%);
-  mask: radial-gradient(circle, var(--black) 34%, transparent 36%), radial-gradient(circle, transparent 54%, var(--black) 56%);
-}
-.who-card blockquote {
-  margin: 0;
-  font: 400 1.32rem/1.3 var(--serif);
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
-}
-.who-card blockquote.is-deva {
-  font-family: var(--deva);
-  font-size: var(--t-lg);
-  line-height: 1.6;
-}
-/* what came back, printed like a receipt */
-.who-receipt {
-  position: relative;
-  margin: 0 -22px -22px;
-  padding: 18px 22px 22px;
-  background: var(--paper);
-  border-top: 1.5px dashed var(--rule);
-}
-.who-receipt::before {
-  content: "";
-  position: absolute;
-  top: -9px; left: 0; right: 0; height: 16px;
-  background: radial-gradient(circle at 0 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat,
-              radial-gradient(circle at 100% 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat;
-}
-.who-gets {
-  margin-bottom: 10px;
-  font: 500 var(--t-xs)/1.3 var(--sans);
-  color: var(--ink-3);
-}
-.who-card ul { display: grid; gap: 0; }
-.who-card li {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 12px;
-  padding: 9px 0;
-  font-size: var(--t-sm);
-  line-height: 1.4;
-  color: var(--ink-2);
-}
-.who-card li + li { border-top: 1px dotted color-mix(in srgb, var(--ink-3) 45%, transparent); }
-.who-card li b {
-  font: 600 1.05rem/1 var(--serif);
-  color: var(--ink);
-  white-space: nowrap;
-}
-.who-card li b::after {
-  content: "";
-  display: inline-block;
-  width: 6px; height: 6px; margin-left: 7px; vertical-align: 2px;
-  border-radius: var(--r-tiny);
-  background: var(--t);
-}
-.who-shift {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 16px;
-  margin-top: 16px;
-  padding: 24px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--r-surface);
-  line-height: 1.45;
-}
-.who-shift p:first-child { font-size: clamp(1.2rem, 2vw, 1.6rem); }
-.who-shift b { color: var(--haldi); }
+.who-shift { margin-top: 20px; padding: clamp(20px,3vw,36px); background: var(--ink); color: var(--white); border-radius: var(--r-surface); line-height: 1.45; }
+.shift-numbers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; }
+.shift-numbers > div + div { border-inline-start: 1px solid color-mix(in srgb, var(--white) 24%,transparent); padding-inline-start: 28px; }
+.who-shift small { display: block; color: var(--haldi); font: 600 var(--t-sm)/1.4 var(--sans); }
+.shift-numbers b { display: block; font-size: clamp(2rem,3.2vw,3rem); letter-spacing: -.035em; line-height: 1.15; margin-block: 6px 10px; }
+.who-shift a { color: inherit; text-underline-offset: 4px; }
+.shift-rewind { border-top: 1px dashed color-mix(in srgb,var(--white) 32%,transparent); padding-top: 20px; margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.shift-rewind p { font-size: var(--t-lg); font-weight: 600; margin-block: 4px; }
+.shift-rewind button { min-height: 48px; padding: 12px 22px; border: none; border-radius: var(--r-chip); background: var(--haldi); color: var(--ink); font-weight: 650; cursor: pointer; }
+.shift-rewind button:active { transform: translateY(2px); }
+.shift-rewind button[aria-pressed=true] { background: var(--white); }
+.shift-source { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-sm); }
 .who-select { display: none; }
 @media (max-width: 900px) {
-  .who-grid, .who-shift { grid-template-columns: 1fr; }
+  .who-grid { grid-template-columns: 1fr; }
   .who-card[data-selected="false"] { display: none; }
-  .who-select { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-  .who-select button {
-    min-height: 44px;
-    flex: 1;
-    background: var(--white);
-    color: var(--ink);
-    border: 1px solid var(--rule);
-    border-radius: var(--r-chip);
-    font-weight: 600;
-  }
-  .who-select button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
-  .who-select button:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
-  .who-shift { gap: 6px; padding: 18px; }
+  .who-select { display: flex; gap: 4px; padding: 4px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--r-chip); margin-bottom: 12px; }
+  .who-select button { min-height: 44px; flex: 1; border: 0; font: 600 var(--t-sm)/1.3 var(--sans); cursor: pointer; background: transparent; color: var(--ink-2); border-radius: inherit; }
+  .who-select button[aria-pressed=true] { color: var(--ink); background: var(--white); box-shadow: var(--shadow-card); }
+  .shift-numbers { grid-template-columns: 1fr; gap: 12px; }
+  .shift-numbers > div { display: grid; grid-template-columns: 35% 1fr; column-gap: 12px; align-items: center; }
+  .shift-numbers > div + div { border: 0; padding: 0; }
+  .shift-numbers b { font-size: 1.5rem; margin: 0; }
+  .shift-numbers p,.shift-numbers a { grid-column: 2; grid-row: 1 / 3; font-size: var(--t-sm); }
+  .shift-numbers b { grid-column: 1; }
+  .shift-rewind { align-items: start; flex-direction: column; }
 }
 
 /* ---------------------------------------------------------------- roadmap */
@@ -4542,5 +4463,4 @@
 /* Who it's for: the key phrase in rani; cards with layered depth and a tone bar instead of a hairline border. */
 .who-hl { font-style: normal; color: var(--rani); }
 .who-card { border: 0; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--ink) 40%, transparent); }
-.who-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--t); }
 .who-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent), 0 26px 50px -24px color-mix(in srgb, var(--ink) 45%, transparent); }

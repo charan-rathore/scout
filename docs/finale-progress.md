@@ -87,3 +87,11 @@ Spoken version words and Hindi plan targets failed 10 of 14 new cases. Compiler 
 
 Only interpret spoken numbers inside a complete version command. Restore against the stored parent for previous, never revision minus one. Reject mixed rewind and export requests.
  · [PR #293](https://github.com/charan-rathore/scout/pull/293)
+
+## FN-14 · Street, navigation and Rewind interaction · 5f23b08
+
+Desktop section tracking used width-relative observer margins and the mobile nav hid all sections. Corrected observer dimensions, added a keyboard menu, restyled the three case receipts, continued the street with a scroll-linked trail and a temporary area label from explicit GPS. The comparison switches between a price cap and the original strategy. Verified the 2 of 3 plan and no rerun at restore against apps/api/test/api.test.ts. 56 tests, five responsive widths, six GPS fixtures, web typecheck, build and taste ratchet passed. Static fallback for reduced motion. See finale/sc14 screenshots. Next check signed-in session.
+
+The [Sequoia navigation](https://sequoiacap.com/) uses direct destination labels. Expose the shop search as a section and keep evidence beside the comparison. This example illustrates the replay test, not a claim about every shop.
+
+[PR #295](https://github.com/charan-rathore/scout/pull/295) · 213f15f fixes the 20-second idle guide returning a reader to the hero. See finale/sc14beforeIdle390.png and sc14rewind390.png. Both widths passed scripts/landing-idle-check.mjs at 21 seconds. Main included #292 and #293 at 8ed6ecf while both deployment health endpoints still reported a6976af.
