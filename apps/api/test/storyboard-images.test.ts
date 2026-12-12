@@ -201,6 +201,19 @@ describe("storyboard stills in object storage", () => {
     expect(objects.objects.size).toBe(1);
   }));
 
+  it("removes a replaced still and its object, and voids a lease still in flight", () => withDb(async (db) => {
+    const objects = new MemoryObjectStore();
+    const images = new SqlStoryboardImages(db, objects);
+    await saved(images);
+    await images.remove(key);
+    expect(await images.list(key)).toEqual([]);
+    expect(objects.objects.size).toBe(0);
+    const token = (await images.claim(key))!;
+    await images.remove(key);
+    expect(await images.save(key, token, image)).toBe(false);
+    expect(objects.objects.size).toBe(0);
+  }));
+
   it("clears a pointer whose object has gone so the shot can be generated again", () => withDb(async (db) => {
     const warn = vi.fn();
     const objects = new MemoryObjectStore();

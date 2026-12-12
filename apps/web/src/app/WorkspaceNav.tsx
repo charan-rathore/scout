@@ -1,7 +1,6 @@
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
 import { inDemo } from "./AccountGate";
 import { LockIcon } from "./LockIcon";
-import { businessCallsShown } from "../lib/features";
 
 export type WorkspacePage = "research" | "storyboard" | "profile" | "outreach" | "offer";
 
@@ -23,14 +22,14 @@ export function WorkspaceNav({ page, research }: { page: WorkspacePage; research
             </span>
           )}</li>
         </ol>
-        {(businessCallsShown || !inDemo()) && <>
+        {!inDemo() && <>
         <button type="button" className="workspace-tools" popoverTarget="workspace-tools"
           data-active={onTool || undefined} aria-label={onTool ? `Tools · ${page === "outreach" ? "Business calls" : "Price & stock offer"}` : "Tools"}>
           Tools <span aria-hidden="true">⌃</span>
         </button>
         <div id="workspace-tools" className="workspace-tools-menu" popover="auto">
-          {businessCallsShown && <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>}
-          {!inDemo() && <a href="/app/offer" aria-current={page === "offer" ? "page" : undefined}>Price &amp; stock offer</a>}
+          <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>
+          <a href="/app/offer" aria-current={page === "offer" ? "page" : undefined}>Price &amp; stock offer</a>
         </div>
         </>}
       </nav>

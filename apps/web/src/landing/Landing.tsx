@@ -1,3 +1,4 @@
+import { Fold } from "./Fold";
 import { useEffect, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
@@ -66,8 +67,6 @@ export function Landing() {
   const active = useActiveSection();
   usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
-  const [onStage, setOnStage] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
   // The footer columns stay open on a desktop, the way he decided; the disclosure is for a phone, where it saves a scroll.
   const [footOpen, setFootOpen] = useState(false);
@@ -77,26 +76,12 @@ export function Landing() {
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-  useEffect(() => {
-    // Observers, not a scroll handler: reading scrollY while the story writes its camera forced a layout per event.
-    const el = document.querySelector(".story-pin");
-    const top = document.querySelector(".top-sentinel");
-    const seen = new IntersectionObserver(([e]) => setScrolled(!!e && !e.isIntersecting));
-    if (top) seen.observe(top);
-    const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
-    if (el) io.observe(el);
-    return () => {
-      io.disconnect();
-      seen.disconnect();
-    };
-  }, [narrow]);
   return (
     <div className="landing">
-      <div className="top-sentinel" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className={`nav ${onStage ? "is-dark" : ""} ${scrolled ? "is-scrolled" : ""}`}>
+      <header className="nav">
         <a href="/" className="brand" aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}>
           <Mark />
           <span>Scout</span>
@@ -128,6 +113,12 @@ export function Landing() {
         {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
         <WeeklyMove primary />
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
+          {/* The pain and the use case in one glance, before the demo plays it out. */}
+          <div className="demo-why">
+            <p className="demo-before"><b>Today</b> Two hours across nine tabs of rival ads, reviews and prices, and still a guess.</p>
+            <span className="demo-arrow" aria-hidden="true">→</span>
+            <p className="demo-after"><b>With Scout</b> Say one sentence in your language. Get the ads, what buyers say and a reel, every claim with its source.</p>
+          </div>
           <div className="hero-stage">
             <HeroDemo />
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
@@ -147,11 +138,6 @@ export function Landing() {
 
         <Sayings />
 
-        <Contrast />
-
-        <div id="story">
-          {narrow ? <StoryMobile /> : <CameraStory />}
-        </div>
 
 
         {businessCallsShown && <BusinessCalls />}
@@ -179,6 +165,15 @@ export function Landing() {
             </a>
           </div>
         </section>
+        {/* The longer explanations wait behind one line each, at the very end, next to the footer's own toggles. */}
+        <div className="folds">
+          <Fold id="why" title="Nine tabs, or one sentence" teaser="What a shop owner does today, and what Scout does instead">
+            <Contrast />
+          </Fold>
+          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
+            {narrow ? <StoryMobile /> : <CameraStory />}
+          </Fold>
+        </div>
       </main>
 
       <footer className="foot">

@@ -305,7 +305,6 @@
 }
 
 /* the nav turns solid once this 24 px strip at the top of the page scrolls away (watched by an observer) */
-.top-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }
 
 /* the footer's links live behind one toggle: the seller's page ends on the closing line, not on a sitemap */
 .foot-more { flex: 1 1 360px; }
@@ -342,7 +341,7 @@
   .foot-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---- warm landing (2026-12-11): map-paper ground, the street map behind the hero, a quieter full-width nav ---- */
+/* ---- warm landing (2026-12-11): map-paper ground, the street map behind the hero, a floating pill nav ---- */
 .landing { background: linear-gradient(180deg, var(--map-paper) 0%, var(--map-paper-2) 38%, var(--paper) 100%); }
 .landing #main { position: relative; }
 .hero-map { position: absolute; inset: 0 0 auto; height: min(100vh, 980px); pointer-events: none; z-index: 0;
@@ -354,9 +353,8 @@
 .landing .move-primary .move-head { padding: 16px 24px 8px; border-radius: var(--r-surface);
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--map-paper) 94%, transparent) 50%, transparent 78%); }
 
-/* the nav: a plain full-width bar with the mark in the corner, text links with an underline that draws in */
-.landing .nav { inset: 0 0 auto; width: 100%; border-radius: 0; padding: 12px clamp(16px, 2.6vw, 40px); background: transparent; box-shadow: none; }
-.landing .nav.is-scrolled { background: color-mix(in srgb, var(--map-paper) 86%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 22%, transparent); }
+/* the nav: one floating pill (the base .nav), plain text links with an underline that draws in */
+.landing .nav { padding: 8px 8px 8px 20px; }
 .landing .nav-links a { position: relative; padding: 8px 2px; margin: 0 10px; border-radius: 0; background: none; }
 .landing .nav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--rani);
   transform: scaleX(0); transform-origin: left; transition: transform var(--base) var(--out); }
@@ -369,10 +367,6 @@
 /* Footer: two open columns (Product, Resources) beside the brand; no toggle hiding them. */
 .landing .foot-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(160px, 240px)); gap: 24px 56px; justify-content: start; margin-top: 20px; }
 @media (max-width: 640px) { .landing .foot-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 24px; } }
-
-/* Over the pink story the bar turns paper when scrolled: its words must turn ink with it, not stay cream on cream. */
-.landing .nav.is-dark.is-scrolled, .landing .nav.is-dark.is-scrolled .brand, .landing .nav.is-dark.is-scrolled .nav-links a,
-.landing .nav.is-dark.is-scrolled .nav-end .btn-quiet { color: var(--ink); }
 
 /* The street behind the hero stays a backdrop: dimmer, softer, so the question and the box lead. */
 .hero-map .gali-layer { opacity: 0.92; }

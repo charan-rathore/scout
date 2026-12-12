@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aiApi } from "../src/lib/api";
-import { speakSmart, stopSpeaking } from "../src/lib/voice";
+import { prefetchSpeech, speakSmart, stopSpeaking } from "../src/lib/voice";
 
 vi.mock("../src/lib/api", () => ({
   aiApi: { speak: vi.fn() },
@@ -51,6 +51,17 @@ afterEach(() => {
 });
 
 describe("speech playback ownership", () => {
+  it("plays audio asked for ahead of time without asking again, once", async () => {
+    speech.mockResolvedValue(clip);
+    prefetchSpeech("Ek udaan bhari.", "hi-IN");
+    prefetchSpeech("Ek udaan bhari.", "hi-IN");
+    await speakSmart("Ek udaan bhari.", "hi-IN", true);
+    expect(speech).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledTimes(1);
+    await speakSmart("Ek udaan bhari.", "hi-IN", true);
+    expect(speech).toHaveBeenCalledTimes(2);
+  });
+
   it("does not play a late cloud response after the microphone stops speech", async () => {
     const pending = deferred<Blob>();
     speech.mockReturnValueOnce(pending.promise);

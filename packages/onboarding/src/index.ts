@@ -14,4 +14,5 @@ export * from "./web-enrich.js";
 export * from "./tavily.js";
 export * from "./nearby.js";
 export * from "./here.js";
+export * from "./near.js";
 export * from "./fundamentals.js";

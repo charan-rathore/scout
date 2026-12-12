@@ -61,6 +61,18 @@ export function weeklyMoveStoryboardHref({ investigation, revision }: Investigat
   return `${workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number })}&fromMove=1`;
 }
 
+const REEL_REQUEST = "scout.make-reel";
+/** The owner asked for a reel by voice, so the storyboard page writes it and makes its pictures without more taps. */
+export function askForReel(investigationId: string) {
+  try { sessionStorage.setItem(REEL_REQUEST, investigationId); } catch { /* they can still tap "Write the script" */ }
+}
+export function reelAskedFor(investigationId: string | undefined) {
+  try { return !!investigationId && sessionStorage.getItem(REEL_REQUEST) === investigationId; } catch { return false; }
+}
+export function reelRequestTaken() {
+  try { sessionStorage.removeItem(REEL_REQUEST); } catch { /* nothing to clear */ }
+}
+
 export function businessSetupHref() {
   const params = new URLSearchParams(location.search);
   const path = location.pathname.replace(/\/$/, "");
@@ -77,7 +89,7 @@ export function setupDestination() {
   const params = new URLSearchParams(location.search);
   const next = params.get("next");
   const path = next === "storyboard" && readResearchLocation(params) ? "/app/storyboard" : next === "outreach" ? "/app/outreach" : "/app";
-  for (const key of ["next", "signin", "sourceError"]) params.delete(key);
+  for (const key of ["next", "signin", "sourceError", "step"]) params.delete(key);
   return params.size ? `${path}?${params}` : path;
 }
 

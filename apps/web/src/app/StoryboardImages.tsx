@@ -52,6 +52,11 @@ export function useStoryboardImages(board: Storyboard | null) {
     markReady,
     generateMissing: () => paint(missing),
     generateOne: (n: number) => paint([n]),
+    /** The server dropped this shot's picture (its words changed), so forget it here and make a new one. */
+    redraw: (n: number) => {
+      setImages((state) => state && state.draft === draft ? { ...state, ready: state.ready.filter((shot) => shot !== n) } : state);
+      return paint([n]);
+    },
   };
 }
 

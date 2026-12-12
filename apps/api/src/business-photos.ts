@@ -14,6 +14,8 @@ export interface BusinessPhoto {
   source: PhotoSource;
   /** One of the few chosen to guide generated images and video. */
   reference: boolean;
+  /** The owner chose it as a reference themselves, so Scout's picker leaves the choice alone. */
+  pinned: boolean;
 }
 
 export interface BusinessPhotos {
@@ -23,7 +25,8 @@ export interface BusinessPhotos {
   /** Saving the same bytes twice keeps one copy. */
   add(key: BusinessKey, source: BusinessPhoto["source"], image: GeneratedImage): Promise<void>;
   remove(key: BusinessKey, id: string): Promise<void>;
-  setReferences(key: BusinessKey, ids: string[]): Promise<void>;
+  /** Replaces the references. `byOwner` pins them. */
+  setReferences(key: BusinessKey, ids: string[], byOwner?: boolean): Promise<void>;
 }
 
 export const photoId = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex").slice(0, 32);
@@ -44,20 +47,23 @@ export class MemoryBusinessPhotos implements BusinessPhotos {
     return found;
   }
   async list(key: BusinessKey) {
-    return [...this.business(key).values()].map(({ id, source, reference }) => ({ id, source, reference }));
+    return [...this.business(key).values()].map(({ id, source, reference, pinned }) => ({ id, source, reference, pinned }));
   }
   async get(key: BusinessKey, id: string) {
     return this.business(key).get(id)?.image ?? null;
   }
   async add(key: BusinessKey, source: BusinessPhoto["source"], image: GeneratedImage) {
     const id = photoId(image.bytes);
-    if (!this.business(key).has(id)) this.business(key).set(id, { id, source, reference: false, image });
+    if (!this.business(key).has(id)) this.business(key).set(id, { id, source, reference: false, pinned: false, image });
   }
   async remove(key: BusinessKey, id: string) {
     this.business(key).delete(id);
   }
-  async setReferences(key: BusinessKey, ids: string[]) {
-    for (const photo of this.business(key).values()) photo.reference = ids.includes(photo.id);
+  async setReferences(key: BusinessKey, ids: string[], byOwner = false) {
+    for (const photo of this.business(key).values()) {
+      photo.reference = ids.includes(photo.id);
+      photo.pinned = byOwner && photo.reference;
+    }
   }
 }
 
@@ -76,6 +82,7 @@ export class SqlBusinessPhotos implements BusinessPhotos {
         is_reference boolean not null default false, created_at timestamptz not null default now(),
         primary key (project_id, profile_id, id)
       )`);
+      await this.db.query("alter table business_photos add column if not exists pinned boolean not null default false");
       await this.db.query("alter table business_photos enable row level security");
     })().catch((error) => {
       this.ready = undefined;
@@ -84,9 +91,9 @@ export class SqlBusinessPhotos implements BusinessPhotos {
   }
   async list(key: BusinessKey) {
     await this.ensure();
-    const { rows } = await this.db.query<{ id: string; source: BusinessPhoto["source"]; is_reference: boolean }>(
-      `select id, source, is_reference from business_photos where ${OWN} order by created_at, id`, values(key));
-    return rows.map(({ id, source, is_reference }) => ({ id, source, reference: is_reference }));
+    const { rows } = await this.db.query<{ id: string; source: BusinessPhoto["source"]; is_reference: boolean; pinned: boolean }>(
+      `select id, source, is_reference, pinned from business_photos where ${OWN} order by created_at, id`, values(key));
+    return rows.map(({ id, source, is_reference, pinned }) => ({ id, source, reference: is_reference, pinned }));
   }
   async get(key: BusinessKey, id: string) {
     await this.ensure();
@@ -112,8 +119,9 @@ export class SqlBusinessPhotos implements BusinessPhotos {
       `delete from business_photos where ${OWN} and id = $3 returning object_key`, [...values(key), id]);
     if (rows[0]?.object_key) await this.objects?.delete(rows[0].object_key);
   }
-  async setReferences(key: BusinessKey, ids: string[]) {
+  async setReferences(key: BusinessKey, ids: string[], byOwner = false) {
     await this.ensure();
-    await this.db.query(`update business_photos set is_reference = (id = any($3::text[])) where ${OWN}`, [...values(key), ids]);
+    await this.db.query(`update business_photos set is_reference = (id = any($3::text[])), pinned = ($4::boolean and id = any($3::text[]))
+      where ${OWN}`, [...values(key), ids, byOwner]);
   }
 }

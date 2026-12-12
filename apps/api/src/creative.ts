@@ -17,7 +17,8 @@ interface Opts {
   profiles: ProfileRepo;
   storyboards: StoryboardRepo;
   /** The shots of a storyboard that already have a saved picture. */
-  pictures: (projectId: string, storyboardId: string) => Promise<number[]>;
+  videoApproved: (projectId: string, storyboardId: string) => Promise<boolean>;
+  forgetPicture: (projectId: string, storyboardId: string, shot: number) => Promise<void>;
   /** The project's newest weekly move (MOVE-02), kept as a Rewind revision, and the street report it came from when kept (STREET-03). */
   /** What the owner told Scout and did before (MEM-01), so the script fits them and does not repeat itself. */
   memory?: (projectId: string) => Promise<ShopContext | undefined>;
@@ -88,11 +89,13 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
     const { option } = HookChoice.parse(req.body ?? {});
     const board = await o.storyboards.get(projectId, req.params.id, req.params.storyboardId);
     if (!board) return o.fail(404, "not_found", "That storyboard draft could not be found.");
-    // Saved pictures, and any video made from them, belong to the opening they were drawn for.
-    if ((await o.pictures(projectId, board.id)).length) return o.fail(409, "revision_conflict", "This reel already has pictures. Rewrite the script to open it differently.");
+    // A video is made from exactly what was approved, so the opening is fixed from then on.
+    if (await o.videoApproved(projectId, board.id)) return o.fail(409, "revision_conflict", "This reel is already approved for video. Rewrite the script to open it differently.");
     const changed = chooseHook(board, option);
     if (!changed) return o.fail(404, "not_found", "That opening is not one of this reel's options.");
     await o.storyboards.put(changed);
+    // The first shot's picture was drawn for the old words. The other shots are unchanged and keep theirs.
+    await o.forgetPicture(projectId, board.id, changed.shots[0]!.n);
     return changed;
   });
 

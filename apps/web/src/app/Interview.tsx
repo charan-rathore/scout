@@ -12,9 +12,13 @@ const GIVE_UP_MS = 8 * 60_000;
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: InterviewCall; started: number } | { kind: "ended"; call: InterviewCall };
 
 /** A 3-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
-export function Interview({ onApplied, onAvailability }: {
+export function Interview({ onApplied, onAvailability, onFinished, primary }: {
   onApplied: () => void;
   onAvailability?: (available: boolean) => void;
+  /** A call made on this screen has just finished with notes. */
+  onFinished?: () => void;
+  /** Starting the call is the main thing to do on this screen. */
+  primary?: boolean;
 }) {
   const [info, setInfo] = useState<InterviewInfo>();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -59,7 +63,10 @@ export function Interview({ onApplied, onAvailability }: {
           web.current?.stop();
           web.current = undefined;
           setPhase({ kind: "ended", call });
-          if (call.status === "done") onApplied();
+          if (call.status === "done") {
+            onApplied();
+            onFinished?.();
+          }
         } else if (call.status !== live.call.status) {
           setPhase({ kind: "live", call, started: live.started });
         }
@@ -74,7 +81,7 @@ export function Interview({ onApplied, onAvailability }: {
       clearInterval(timer);
       controller.abort();
     };
-  }, [live?.call.id, live?.call.status, live?.started, onApplied]);
+  }, [live?.call.id, live?.call.status, live?.started, onApplied, onFinished]);
 
   useEffect(() => () => web.current?.stop(), []);
 
@@ -100,7 +107,7 @@ export function Interview({ onApplied, onAvailability }: {
   }, []);
 
   if (!info) return error && onAvailability ? <p role="alert" className="creative-error">{error}</p> : null;
-  if (!info.available) return onAvailability ? <p role="status">The Bolna interview is unavailable. You can review the website profile and continue.</p> : null;
+  if (!info.available) return onAvailability ? <p role="status">The call isn’t available right now. Check your details and carry on.</p> : null;
   const replay = info.mode === "replay";
   const idle = phase.kind === "idle" || phase.kind === "ended";
 
@@ -159,7 +166,7 @@ export function Interview({ onApplied, onAvailability }: {
             </label>
             {spaceHint && <p className="interview-hint" role="status">Tick the box first, then talk to Scout.</p>}
             <div className="creative-actions">
-              <button className="btn btn-quiet" type="button" onClick={() => {
+              <button className={primary ? "btn btn-primary btn-lg" : "btn btn-quiet"} type="button" onClick={() => {
                 if (consent) { void start("web"); return; }
                 setSpaceHint(true);
                 consentRef.current?.focus();

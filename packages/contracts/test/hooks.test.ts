@@ -7,10 +7,10 @@ const board = {
   shots: [shot(1), shot(2), shot(3)], grounding: { verified: 0, dropped: 0 }, createdAt: "2026-12-12T00:00:00.000Z",
 };
 
-describe("hook options and other ideas (0.23.0)", () => {
+describe("hook options and other ideas (0.24.0)", () => {
   it("is at least the version that added them", () => {
     const [major, minor] = CONTRACTS_VERSION.split(".").map(Number);
-    expect(major! > 0 || minor! >= 23).toBe(true);
+    expect(major! > 0 || minor! >= 24).toBe(true);
   });
 
   it("still reads a storyboard saved before them", () => {

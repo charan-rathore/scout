@@ -62,14 +62,38 @@ describe("choosing another opening", () => {
     await app.close();
   });
 
-  it("is closed once a picture exists, since it was drawn for the first opening", async () => {
-    const { app, images, board, swap, saved } = await reel();
-    const key = { projectId: board.projectId, storyboardId: board.id, shot: 2 };
-    expect(await images.save(key, (await images.claim(key))!, { mimeType: "image/png", bytes: Buffer.from("x") })).toBe(true);
+  const draw = async (images: MemoryStoryboardImages, key: { projectId: string; storyboardId: string; shot: number }) =>
+    images.save(key, (await images.claim(key))!, { mimeType: "image/png", bytes: Buffer.from("x") });
+
+  it("drops only the first shot's picture, since that one was drawn for the old words", async () => {
+    const { app, images, board, swap } = await reel();
+    const key = { projectId: board.projectId, storyboardId: board.id };
+    for (const { n } of board.shots) expect(await draw(images, { ...key, shot: n })).toBe(true);
+    expect((await swap(0)).statusCode).toBe(200);
+    expect(await images.list(key)).toEqual(board.shots.slice(1).map(({ n }) => n));
+    await app.close();
+  });
+
+  it("does not let a painting already under way save the old opening", async () => {
+    const { app, images, board, swap } = await reel();
+    const key = { projectId: board.projectId, storyboardId: board.id, shot: board.shots[0]!.n };
+    const token = (await images.claim(key))!;
+    expect((await swap(0)).statusCode).toBe(200);
+    expect(await images.save(key, token, { mimeType: "image/png", bytes: Buffer.from("x") })).toBe(false);
+    await app.close();
+  });
+
+  it("is closed once the reel is approved for video", async () => {
+    const { app, images, inv, board, swap, saved } = await reel();
+    const key = { projectId: board.projectId, storyboardId: board.id };
+    for (const { n } of board.shots) await draw(images, { ...key, shot: n });
+    const approved = await app.inject({ method: "POST", url: `/v1/investigations/${inv}/storyboards/${board.id}/approve`, headers: H() });
+    expect(approved.statusCode).toBe(200);
     const res = await swap(0);
     expect(res.statusCode).toBe(409);
-    expect(res.json().error.message).toContain("already has pictures");
+    expect(res.json().error.message).toContain("approved for video");
     expect(await saved()).toEqual(board);
+    expect(await images.list(key)).toHaveLength(board.shots.length);
     await app.close();
   });
 });

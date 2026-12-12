@@ -80,23 +80,10 @@
   align-items: center;
   gap: 24px;
   padding: 8px 8px 8px 16px;
-  border-radius: var(--r-card);
-  transition: background-color 300ms var(--out), box-shadow 300ms var(--out), color 300ms var(--out);
-}
-.nav.is-scrolled {
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
-  backdrop-filter: saturate(1.6) blur(16px);
-  -webkit-backdrop-filter: saturate(1.6) blur(16px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 18px 40px -28px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.nav.is-dark {
-  background: rgba(120, 8, 50, 0.55);
-  color: var(--cream);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cream) 12%, transparent);
-}
-.nav.is-dark .btn-primary {
-  background: var(--cream);
-  color: var(--ink);
+  border-radius: var(--r-chip);
+  /* One state at every scroll position: solid, in the page's own ground colour. */
+  background: var(--map-paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ochre) 22%, transparent), var(--shadow-card);
 }
 .brand {
   display: inline-flex;
@@ -127,9 +114,6 @@
   opacity: 1;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.nav.is-dark .nav-links a:hover {
-  background: color-mix(in srgb, var(--cream) 10%, transparent);
-}
 .nav-end {
   display: flex;
   align-items: center;
@@ -154,11 +138,6 @@
 .sound-toggle[aria-pressed="true"] {
   color: var(--rani);
   opacity: 1;
-}
-/* rani on the dark rani bar disappears; cream matches the rest of the bar */
-.nav.is-dark .sound-toggle,
-.nav.is-dark .sound-toggle[aria-pressed="true"] {
-  color: var(--cream);
 }
 @media (max-width: 1080px) {
   .nav-links {
@@ -3571,9 +3550,6 @@
   background: rgba(28, 28, 30, 0.05);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--black) 8%, transparent);
 }
-.nav.is-dark .nav-links {
-  background: color-mix(in srgb, var(--cream) 10%, transparent);
-}
 .nav-links a {
   padding: 7px 13px;
   border-radius: var(--r-control);
@@ -4526,3 +4502,27 @@
   /* Header plus the two-row journey strip. */
   .move-card { scroll-margin-top: 165px; }
 }
+
+/* Folds: the longer explanations open on click. */
+.folds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; width: min(1120px, 100% - 32px); margin: clamp(24px, 4vw, 48px) auto clamp(16px, 3vw, 32px); }
+.fold.is-open { grid-column: 1 / -1; }
+.fold { border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-card); }
+.fold-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; width: 100%; padding: clamp(18px, 2.4vw, 28px); border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.fold-title { font-size: var(--t-lg, 22px); font-weight: 700; letter-spacing: -0.01em; }
+.fold-teaser { grid-column: 1; color: var(--muted); font-size: var(--t-md); }
+.fold-icon { grid-row: 1 / span 2; grid-column: 2; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--haldi) 24%, var(--white)); font-size: var(--t-lg, 22px); font-weight: 600; transition: transform 200ms var(--out); }
+.fold-head:hover .fold-icon { transform: scale(1.06); }
+.fold-head:focus-visible { outline: 2px solid var(--rani); outline-offset: -4px; border-radius: var(--r-surface); }
+.fold.is-open { background: transparent; box-shadow: none; }
+.fold-body { padding-top: 8px; }
+
+/* Before and after, above the demo. */
+.demo-why { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 14px; width: min(1040px, 100%); margin: 0 auto clamp(18px, 3vw, 28px); }
+.demo-why p { margin: 0; padding: 16px 18px; border-radius: var(--r-card); font-size: var(--t-md); line-height: 1.45; }
+.demo-why b { display: block; margin-bottom: 4px; font-size: var(--t-sm); }
+.demo-before { background: color-mix(in srgb, var(--ink) 5%, var(--white)); color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
+.demo-before b { color: var(--ink); }
+.demo-after b { color: var(--rani); }
+.demo-after { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
+.demo-arrow { align-self: center; color: var(--rani); font-size: var(--t-xl, 28px); }
+@media (max-width: 720px) { .demo-why { grid-template-columns: minmax(0, 1fr); } .demo-arrow { justify-self: center; transform: rotate(90deg); } }

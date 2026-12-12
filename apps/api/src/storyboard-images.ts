@@ -14,6 +14,8 @@ export interface StoryboardImages {
   claim(key: ShotKey): Promise<string | null>;
   save(key: ShotKey, token: string, image: GeneratedImage): Promise<boolean>;
   release(key: ShotKey, token: string): Promise<void>;
+  /** Drop a shot's picture and any lease on it, so a painting already under way cannot save the old one. */
+  remove(key: ShotKey): Promise<void>;
 }
 
 export class MemoryStoryboardImages implements StoryboardImages {
@@ -51,6 +53,9 @@ export class MemoryStoryboardImages implements StoryboardImages {
     const k = this.key(key);
     const entry = this.entries.get(k);
     if (entry?.lease.token === token && !entry.image) this.entries.delete(k);
+  }
+  async remove(key: ShotKey) {
+    this.entries.delete(this.key(key));
   }
 }
 
@@ -163,5 +168,12 @@ export class SqlStoryboardImages implements StoryboardImages {
     await this.ensure();
     await this.db.query(`delete from storyboard_images
       where project_id = $1 and storyboard_id = $2 and shot = $3 and lease = $4 and ${UNSAVED}`, [...values(key), token]);
+  }
+  async remove(key: ShotKey) {
+    await this.ensure();
+    const { rows } = await this.db.query<{ object_key: string | null }>(`delete from storyboard_images
+      where project_id = $1 and storyboard_id = $2 and shot = $3 returning object_key`, values(key));
+    const objectKey = rows[0]?.object_key;
+    if (objectKey) await this.objects?.delete(objectKey).catch((error) => this.warn(error, "Could not remove a replaced still from object storage"));
   }
 }

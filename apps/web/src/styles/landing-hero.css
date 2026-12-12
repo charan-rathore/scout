@@ -38,7 +38,7 @@
 @media (max-width: 640px) {
   .move-primary h1 { font-size: clamp(2.1rem, 9.4vw, 2.6rem); }
   .move-primary .move-head .sec-lede { font-size: 1.0625rem; }
-  .landing .hero-badge { padding-top: 76px; }
+  .landing .hero-badge { padding-top: 84px; }
 }
 
 /* /how pipeline: real marks for the inputs and sources, and a credit for Treg, which runs every search. */

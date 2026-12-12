@@ -1,6 +1,7 @@
 import { forwardRef, useRef, type MouseEvent } from "react";
 import { Bird } from "../landing/Bird";
 import { VoiceHalo } from "./VoiceHalo";
+import "../styles/voice-orb.css";
 
 /** Scout's voice button: 264 px, the bird in the middle and the voice ring around it. */
 export const SCOUT_MIC_SIZE = 340;
