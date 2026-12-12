@@ -47,8 +47,8 @@ describe("what the web says about a shop (Firecrawl)", () => {
     expect(w?.site?.excerpt).not.toContain("![");
     expect(w?.mentions.length).toBe(6);
   });
-  it("never throws when Firecrawl fails", async () => {
+  it("never throws when Firecrawl fails, and says the web was not read rather than that nothing was found", async () => {
     const f = (async () => new Response("no", { status: 500 })) as unknown as typeof fetch;
-    expect(await webPresence({ key: "k", shopName: "Ajanta Sweets", fetchImpl: f })).toBeUndefined();
+    expect(await webPresence({ key: "k", shopName: "Ajanta Sweets", fetchImpl: f })).toMatchObject({ mentions: [], failed: true });
   });
 });

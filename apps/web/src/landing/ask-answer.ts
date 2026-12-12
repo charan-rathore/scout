@@ -73,7 +73,10 @@ function cardAnswer(report: StreetReport, card: CardId | undefined, moveSpoken?:
     }
     case "web": {
       const w = report.web;
-      if (!w) return { say: "Internet pe is dukaan ke baare mein kuch nahi mila.", keys: [] };
+      // No web block means the web was not read for this report (no key, or the service did not answer). That is not
+      // the same as "the internet has nothing about you", which would be a claim about the shop that nothing supports.
+      if (!w) return { say: "Is report mein internet ki jaanch ka koi nateeja nahi hai.", keys: [] };
+      if (!w.mentions.length) return { say: "Internet pe is dukaan ka naam kahin nahi mila.", keys: [] };
       const missing = ["zomato.com", "swiggy.com", "justdial.com", "instagram.com"].filter((s) => !w.mentions.some((m) => m.site === s));
       return { say: `Internet pe ${w.mentions.length} jagah aapka naam hai: ${w.mentions.map((m) => m.site).slice(0, 4).join(", ")}.${missing.length ? ` ${missing.join(", ")} pe nahi mile.` : ""}`, keys: w.mentions.map((m) => m.site) };
     }
