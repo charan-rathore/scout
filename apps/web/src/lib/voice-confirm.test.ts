@@ -43,6 +43,21 @@ describe("confirmAnswer: the owner's reply to “Shall I start the research?”"
     expect(confirmAnswer("Haan but make it about kaju katli boxes for corporate Diwali gifting")).toBe("new");
     expect(confirmAnswer("I saw Cadbury ads where people gift sweets to family at Diwali, I want a similar reel")).toBe("new");
   });
+
+  it("never treats short substantive requests or corrections as yes/no", () => {
+    for (const said of [
+      "Please research Ajanta Sweets in Jaipur",
+      "Yes but use Mumbai instead",
+      "No, use Mumbai instead",
+      "Start sunscreen ads in Jaipur",
+      "Use Mumbai instead",
+      "Not good, make it Mumbai",
+      "Haan par Mumbai ke liye",
+      "Do not promote cake",
+    ]) expect(confirmAnswer(said), said).toBe("new");
+    expect(confirmAnswer("please")).toBe("unclear");
+    expect(confirmAnswer("Not good")).toBe("unclear");
+  });
 });
 
 describe("spokenLanguage: reply in the language the owner spoke", () => {

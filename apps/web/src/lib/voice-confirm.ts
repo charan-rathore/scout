@@ -14,10 +14,35 @@ const squash = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-const YES_WORDS =
-  /\b(yes|yeah|yea|yep|yup|ya|sure|ok|okay|okk|alright|right|correct|go|proceed|continue|start|begin|please|do it|haan|han|haa|ha|hanji|ji|theek|thik|bilkul|zaroor|zarur|jaroor|jarur|shuru|karo|kar do|kardo|kariye|kijiye|chalo|chaliye|sahi)\b|हाँ|हां|हा|जी|ठीक|बिलकुल|बिल्कुल|ज़रूर|जरूर|शुरू|करो|करिए|कीजिए|चलो|चलिए|सही/u;
-const NO_WORDS =
-  /\b(no|nope|nah|nahi|nahin|nai|mat|ruko|rukiye|rehne do|cancel|stop|dont|don't|wait|not now|later)\b|नहीं|नही|मत|रुको|रुकिए|रहने दो/u;
+const YES_CORE =
+  /\b(yes|yeah|yea|yep|yup|ya|sure|ok|okay|okk|alright|right|correct|fine|good|go|go ahead|proceed|continue|start|begin|do it|haan|han|haa|ha|hanji|haanji|theek|thik|bilkul|zaroor|zarur|jaroor|jarur|shuru|karo|kar do|kardo|kariye|kijiye|chalo|chaliye|sahi)\b|हाँ|हां|हा|ठीक|बिलकुल|बिल्कुल|ज़रूर|जरूर|शुरू|करो|करिए|कीजिए|चलो|चलिए|सही/u;
+
+const YES_TOKENS = new Set([
+  "yes", "yeah", "yea", "yep", "yup", "ya", "sure", "ok", "okay", "okk", "alright", "all", "right",
+  "correct", "fine", "good", "please", "go", "ahead", "proceed", "continue", "start", "begin",
+  "do", "it", "this", "that", "now", "the", "a", "research", "search", "reel", "run", "shall", "i",
+  "haan", "han", "haa", "ha", "hanji", "haanji", "ji", "theek", "thik", "hai", "bilkul",
+  "zaroor", "zarur", "jaroor", "jarur", "shuru", "karo", "kar", "kardo", "kariye", "kijiye",
+  "chalo", "chaliye", "sahi", "abhi", "isko", "yeh", "ye",
+  "हाँ", "हां", "हा", "जी", "ठीक", "है", "बिलकुल", "बिल्कुल", "ज़रूर", "जरूर",
+  "शुरू", "करो", "कर", "दो", "करिए", "कीजिए", "चलो", "चलिए", "सही", "अभी", "यह", "रिसर्च", "सर्च", "रील",
+]);
+
+const NO_CORE =
+  /\b(no|nope|nah|nahi|nahin|nai|mat|ruko|rukiye|rehne do|cancel|stop|dont|don't|wait|not|later)\b|नहीं|नही|मत|रुको|रुकिए|रहने दो/u;
+
+const NO_TOKENS = new Set([
+  "no", "nope", "nah", "nahi", "nahin", "nai", "mat", "ruko", "rukiye", "rehne", "do",
+  "cancel", "stop", "dont", "don't", "wait", "not", "now", "later", "please", "ji", "karo", "kar",
+  "it", "this", "that",
+  "नहीं", "नही", "मत", "रुको", "रुकिए", "रहने", "दो", "जी", "करो", "कर", "अभी",
+]);
+
+const CORRECTION_WORDS =
+  /\b(but|instead|rather|except|change|switch|replace|update|edit|modify|use|make|create|find|check|focus|only|under|below|above|over|lekin|par|magar|bajaaye|bajaye|badal|badlo|sirf)\b|लेकिन|मगर|बजाय|बदल|सिर्फ/u;
+
+const YES_START_FOR =
+  /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|okk|sure|alright|haan|han|haa|ha|haanji|hanji|हाँ|हां|हा)(?:\s+(?:please|ji|जी))*\s+(?:start|begin|proceed(?:\s+with)?|run|shuru\s+kar(?:o|do|iye)?|शुरू\s+कर(?:ो|िए)?)\s+(?:the\s+|this\s+|that\s+|ye\s+|yeh\s+|यह\s+)?(?:research|search|reel|रिसर्च)(?:\s+(?:for|on|about|ka|ki|ke|के\s+लिए)\s+.+)?$/u;
 
 /**
  * The instructions at the end of Scout's own question. Nobody says them back, and they contain "yes", so a speaker leaking the
@@ -38,22 +63,23 @@ export type ConfirmAnswer ="yes" | "no" | "unclear" | "new";
 
 /**
  * What the owner's words mean while a request is waiting for a yes:
- *  - "yes": a short go-ahead in any of the ways people say it ("Start the research.", "haan shuru karo", "हाँ जी", "go ahead");
- *  - "no": a short no ("nahi", "ruko", "cancel");
- *  - "unclear": a few words that are neither ("hmm", "kya?"): ask again, keep the request waiting;
- *  - "new": anything longer is a fresh or corrected request.
+ *  - "yes": a complete go-ahead phrase ("Start the research.", "haan shuru karo", "हाँ जी", "go ahead");
+ *  - "no": a complete short rejection ("nahi", "ruko", "cancel");
+ *  - "unclear": a couple of words that are neither ("hmm", "kya?"), or conflicting ("haan nahi"): ask again;
+ *  - "new": a substantive request or correction ("Please research Ajanta Sweets in Jaipur", "Yes but use Mumbai instead").
  */
 export function confirmAnswer(text: string): ConfirmAnswer {
   const t = withoutEcho(squash(text));
   if (!t) return "unclear";
-  const words = t.split(" ").length;
-  const yes = YES_WORDS.test(t);
-  const no = NO_WORDS.test(t);
-  // "Start the research" / "research shuru karo" is a go-ahead even when it runs a little long.
-  const goResearch = /\b(research|search|reel)\b|रिसर्च/u.test(t) && yes && !no;
-  if (no && !yes && words <= 6) return "no";
-  if (yes && !no && (words <= 6 || (goResearch && words <= 10))) return "yes";
-  if (words <= 3) return "unclear";
+  const tokens = t.split(" ");
+  const words = tokens.length;
+  const hasYes = YES_CORE.test(t);
+  const hasNo = NO_CORE.test(t);
+  if (hasYes && hasNo) return words <= 3 ? "unclear" : "new";
+  if (CORRECTION_WORDS.test(t)) return words <= 2 ? "unclear" : "new";
+  if (hasNo && !hasYes && tokens.every((w) => NO_TOKENS.has(w))) return "no";
+  if (hasYes && !hasNo && (tokens.every((w) => YES_TOKENS.has(w)) || (YES_START_FOR.test(t) && words <= 10))) return "yes";
+  if (words <= 2) return "unclear";
   return "new";
 }
 

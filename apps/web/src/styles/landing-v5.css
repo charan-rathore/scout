@@ -387,7 +387,7 @@
 .landing h1 .accent, .landing h2 .accent, .how h2 .accent { color: var(--rani); font-weight: 400; }
 
 /* The pink panels sit on the page, not in it: a rani glow beneath and a soft lit edge on top. */
-.landing .hero-stage, .landing .closing {
+.landing .hero-stage, .landing .closing, .landing .story-pin, .landing .sm {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--white) 20%, transparent),
     0 2px 0 color-mix(in srgb, var(--rani) 60%, var(--ink)),
@@ -425,3 +425,25 @@
 .hero-map .gali { background: transparent; }
 /* Behind the hero only the street: no park block cut off at the corner, no contour ovals or rings competing with it. */
 .hero-map .gali-contours, .hero-map .gali-rings, .hero-map .gali-river { display: none; }
+
+/* A small mark on each nav tab (owner, 13 Dec). */
+.landing .nav-links a { gap: 7px; white-space: nowrap; }
+.nav-icon { flex: none; }
+
+/* "How it works" is a section of the page: give it air, and land its link with the stage already under the nav. */
+.landing #story { margin-block: clamp(40px, 6vw, 80px) 0; scroll-margin-top: 96px; }
+
+/* Questions and "Built with" on the landing page: one card on the page column, like the other surfaces. */
+.landing .ask-card {
+  width: calc(min(100%, var(--max)) - 2 * var(--gutter));
+  margin: clamp(72px, 9vw, 128px) auto 0;
+  overflow: hidden;
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  scroll-margin-top: 96px;
+}
+.landing .ask-card .faq2 { padding: clamp(24px, 4vw, 56px); }
+.landing .ask-card .stack { max-width: none; border-block-end: 0; padding-inline: clamp(24px, 4vw, 56px); }
+.landing .ask-card .inside-link { max-width: none; margin: 0; padding-inline: clamp(24px, 4vw, 56px); border-bottom: 0; }
+.landing .ask-card .inside-link:focus-visible { outline-offset: -4px; }
