@@ -11,3 +11,5 @@ Implementation [de1ec23](https://github.com/charan-rathore/scout/commit/de1ec23)
 ## FN-02 · UX and adoption
 
 Center taps at both widths triggered a Haldiram’s lookup under a rotating overlay. HeroAsk, hero-talk, WeeklyMove and hero-ask.css now separate search, example and speech. The field accepts pasted links. See finale/{before,after}*home.png. Playwright hero-check verified 2/2 center taps focus, no requests beyond health, no overflow and four short-name cases. 31 landing tests passed. Taste ratchet clean. Copy comparison was visual only. Next fix outage speech.
+
+Implementation 087812b6b84a82e03c180592ca049c0200cb66c3 · [review](https://github.com/charan-rathore/scout/pull/249) · stacked on #248, undeployed.
