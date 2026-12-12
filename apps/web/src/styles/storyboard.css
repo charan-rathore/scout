@@ -205,6 +205,27 @@
   background: linear-gradient(transparent, color-mix(in srgb, var(--black) 70%, transparent));
   pointer-events: none;
 }
+/* The preview moves like the video it stands for: a dissolve from the shot before, then a slow push in or pull back that
+   lasts the whole shot (long on purpose: it is the camera, not a response to a tap) and holds still while paused. */
+.sbx-still.is-push {
+  animation: sbx-arrive 280ms ease-out both, sbx-push var(--shot) linear both paused;
+}
+.sbx-still.is-pull {
+  animation: sbx-arrive 280ms ease-out both, sbx-push var(--shot) linear both reverse paused;
+}
+.sbx-still.is-playing {
+  animation-play-state: running, running;
+}
+@keyframes sbx-arrive {
+  from { opacity: 0; }
+}
+@keyframes sbx-push {
+  to { transform: scale(1.09); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sbx-still.is-push,
+  .sbx-still.is-pull { animation: none; }
+}
 .sbx-segs {
   position: absolute;
   z-index: 2;

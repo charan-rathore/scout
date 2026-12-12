@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -86,6 +86,34 @@ describe.skipIf(!ffmpeg || !fontsDir)("renderReel with a real ffmpeg", () => {
       const out = await renderReel({ ...input(sb, png, wav), music: { bytes: music, grid }, clips: new Map([[2, { bytes: clip }]]) });
       expect(out.durationSeconds % 2).toBeCloseTo(0, 1); // ends on a bar line
       expect(out.durationSeconds).toBeGreaterThanOrEqual(15);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("hands each shot over to the next with a blend, not a cut, without moving the voice-over", async () => {
+    const { dir, wav } = await assets();
+    try {
+      const colour = async (name: string, c: string) => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", `color=c=${c}:s=720x1280`, "-frames:v", "1", join(dir, name)]);
+        return { bytes: await readFile(join(dir, name)), mimeType: "image/png" as const };
+      };
+      const sb = board("चाय");
+      const stills = new Map<number, Still>([[1, await colour("red.png", "red")], [2, await colour("blue.png", "blue")], [3, await colour("red2.png", "red")]]);
+      const out = await renderReel({ ...input(sb, Buffer.alloc(0), wav), stills });
+      expect(out.durationSeconds).toBeCloseTo(15, 1); // the blend lives inside a shot, so the reel is no longer
+      await writeFile(join(dir, "reel.mp4"), out.reel);
+      // The middle of the top quarter of one frame, clear of captions, as red and blue amounts. Shots are 150 frames each.
+      const pixel = async (frame: number) => {
+        await exec(ffmpeg!, ["-hide_banner", "-loglevel", "error", "-y", "-i", join(dir, "reel.mp4"), "-vf", `select=eq(n\\,${frame}),crop=2:2:360:320`, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", join(dir, "px.rgb")]);
+        const [r, , b] = await readFile(join(dir, "px.rgb"));
+        return { r: r!, b: b! };
+      };
+      expect((await pixel(149)).b).toBeLessThan(40); // still the first shot
+      const middle = await pixel(155);
+      expect(middle.r).toBeGreaterThan(60);
+      expect(middle.b).toBeGreaterThan(60);
+      expect((await pixel(165)).r).toBeLessThan(40); // the second shot has arrived
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
