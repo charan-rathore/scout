@@ -49,12 +49,16 @@ export const threadSlug = (t: NonNullable<MemoryEvent["thread"]>) => `${t.type}-
 const newestFirst = (a: { at: string }, b: { at: string }) => b.at.localeCompare(a.at);
 const DUPLICATE_MS = 10 * 60_000;
 
+/** Whether a spoken line and a request are one utterance: the line is sent on as the request a moment later. */
+export const isSpokenTwin = (said: MemoryEvent, request: MemoryEvent) =>
+  said.kind === "said" && request.kind === "asked" && !!said.words && !!request.words &&
+  norm(said.words) === norm(request.words) && Math.abs(Date.parse(request.at) - Date.parse(said.at)) <= DUPLICATE_MS;
+
 /** A spoken line is also sent as a request a moment later: keep the request. */
 function dedupe(events: readonly MemoryEvent[]): MemoryEvent[] {
   const sorted = [...events].sort(newestFirst);
-  const requests = sorted.filter((e) => e.kind === "asked" && e.words);
-  return sorted.filter((e) => e.kind !== "said" || !e.words ||
-    !requests.some((r) => norm(r.words!) === norm(e.words!) && Math.abs(Date.parse(r.at) - Date.parse(e.at)) <= DUPLICATE_MS));
+  const requests = sorted.filter((e) => e.kind === "asked");
+  return sorted.filter((e) => !requests.some((r) => isSpokenTwin(e, r)));
 }
 
 interface Thread {

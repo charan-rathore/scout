@@ -6,10 +6,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { MemoryBook, MemoryDidInput, MemoryEventInput, ShopFactInput, ShopMemory, type ApiError, type MemoryEvent, type ShopFact } from "@scout/contracts";
-import { compileMemory, memoryDigest, threadSlug, type MemoryDigest } from "@scout/exports";
+import { compileMemory, isSpokenTwin, memoryDigest, threadSlug, type MemoryDigest } from "@scout/exports";
 import type { Entry } from "./memory-capture.js";
 import { redact, type MemoryLog } from "./memory-log.js";
-import { factsFromSaid, type MemoryStore as FactStore } from "./shop-memory.js";
+import { factKey, factsFromSaid, type MemoryStore as FactStore } from "./shop-memory.js";
 import type { ProfileRepo } from "./profiles.js";
 
 export interface UserMemoryOptions {
@@ -58,6 +58,30 @@ export function userMemory(o: UserMemoryOptions) {
       }
     },
   };
+}
+
+/** The facts an entry's words state, with the sentence each came from. Only the owner's requests, voice lines and calls state facts. */
+const statedIn = (event: MemoryEvent) =>
+  event.replay || (event.kind !== "said" && event.kind !== "asked" && event.kind !== "call")
+    ? []
+    : (event.words ?? "").split("\n").flatMap((line) => factsFromSaid(redact(line)));
+
+/**
+ * Forgetting entries also forgets what they taught. A fact that the remaining entries state too is kept, quoting one of those
+ * instead; a fact typed in directly has no sentence behind it and is left alone.
+ */
+async function forgetDerived(store: FactStore, workspace: string, forgotten: readonly MemoryEvent[], kept: readonly MemoryEvent[]) {
+  const taught = new Set(forgotten.flatMap(statedIn).map(factKey));
+  if (!taught.size) return;
+  // oldest first, so the newest surviving sentence for each fact is the one left in the map
+  const support = new Map(kept.flatMap((event) => statedIn(event).map((fact) => [factKey(fact), { fact, at: event.at }] as const)));
+  for (const known of await store.list(workspace)) {
+    const key = factKey(known);
+    if (!known.said || !taught.has(key)) continue;
+    const other = support.get(key);
+    if (other) await store.add(workspace, other.fact, other.at);
+    else await store.remove(workspace, known.id);
+  }
 }
 
 /** Take a forgotten sentence out of an entry, wherever it was kept. */
@@ -132,8 +156,14 @@ export async function registerMemoryRoutes(app: FastifyInstance, o: RouteOptions
   app.delete("/v1/memory/pages/:slug", async (req, reply) => {
     const { slug } = z.object({ slug: z.string().regex(/^(call|ad|research)-[a-z0-9-]{1,70}$/) }).parse(req.params);
     const ws = o.project(req);
-    const ids = (await o.log.list(ws)).filter((e) => e.thread && threadSlug(e.thread) === slug).map((e) => e.id);
-    return ids.length ? { removed: await o.log.remove(ws, ids) } : gone(reply, "There is nothing left to forget on that page.");
+    const events = await o.log.list(ws);
+    const onPage = events.filter((e) => e.thread && threadSlug(e.thread) === slug);
+    if (!onPage.length) return gone(reply, "There is nothing left to forget on that page.");
+    // the spoken line that became one of these requests is hidden behind it, and goes with it
+    const forgotten = events.filter((e) => onPage.includes(e) || onPage.some((request) => isSpokenTwin(e, request)));
+    // facts first: if their store is unreachable nothing is removed, and the owner can try again
+    if (o.facts) await forgetDerived(await store(), ws, forgotten, events.filter((e) => !forgotten.includes(e)));
+    return { removed: await o.log.remove(ws, forgotten.map((e) => e.id)) };
   });
 
   app.delete("/v1/memory/:id", async (req, reply) => {

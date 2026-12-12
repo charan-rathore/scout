@@ -110,6 +110,54 @@ describe("what the owner does ends up in their memory (MEM-01)", () => {
     await app.close();
   });
 
+  it("forgets the facts a page taught, its spoken twin included, and nothing said elsewhere", async () => {
+    const calls: Record<string, string> = {
+      one: "assistant: Kya bechte hain?\nuser: Kaju katli 900 rupaye kilo hai\nuser: Mangalvaar ko band",
+    };
+    const { app, facts, log } = await make({ interview: {
+      provider: { mode: "live", startPhone: async () => ({ executionId: "one" }), startWeb: async () => ({ session: {}, executionId: "one" }), execution: async (id) => ({ status: "completed", transcript: calls[id] }) },
+      model: { extract: async () => ({}) },
+      limits: { perProjectPerDay: 0, perDay: 0 },
+    } });
+    const slugOf = (type: string, id: string) => `${type}-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const forget = (slug: string) => app.inject({ method: "DELETE", url: `/v1/memory/pages/${slug}`, headers: H() });
+    const ask = async (text: string, key: string) => (await app.inject({ method: "POST", url: "/v1/investigations", headers: H(), payload: { text, idempotencyKey: key } })).json().investigation.id as string;
+    const texts = async () => (await facts.list("ajanta")).map((f) => f.text).sort();
+
+    await app.inject({ method: "POST", url: "/v1/business/profile", headers: H(), payload: { link: "https://masalaandco.example/" } });
+    const call = (await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: H(), payload: { consent: true } })).json();
+    await app.inject({ method: "POST", url: `/v1/onboarding/call/${call.id}/session`, headers: H() });
+    await app.inject({ method: "GET", url: `/v1/onboarding/call/${call.id}`, headers: H() });
+    // a newer price from a voice line, and a fact the owner typed in themselves
+    await app.inject({ method: "POST", url: "/v1/memory/said", headers: H(), payload: { text: "Kaju katli ab 950 rupaye kilo" } });
+    await app.inject({ method: "POST", url: "/v1/memory", headers: H(), payload: { kind: "note", text: "Gift boxes on order" } });
+    expect(await texts()).toContain("Kaju katli: ₹900 per kilo");
+
+    expect((await forget(slugOf("call", call.id))).statusCode).toBe(200);
+    expect(await texts()).not.toContain("Kaju katli: ₹900 per kilo");
+    expect(await texts()).not.toContain("closed on Mangalvaar");
+    expect(await texts()).toContain("Gift boxes on order");
+    expect(await texts()).toHaveLength(2);
+
+    // said aloud, then sent as a request: one thing to the owner, so forgetting the page forgets both
+    const spoken = "Sunscreen ads dikhao, hum herbal sunscreen bechte hain";
+    await app.inject({ method: "POST", url: "/v1/memory/said", headers: H(), payload: { text: spoken } });
+    const inv = await ask(spoken, "forget-twin");
+    expect((await forget(slugOf("research", inv))).json()).toEqual({ removed: 2 });
+    expect(JSON.stringify(await log.list("ajanta"))).not.toContain("herbal");
+    expect((await texts()).join()).not.toContain("herbal");
+
+    // the same thing also said in another request stays, quoting the words that are still there
+    const first = await ask("Show sunscreen ads. Sunday ko band rehta hai", "forget-kept-1");
+    const second = await ask("Sunscreen ads again, and Sunday ko chutti", "forget-kept-2");
+    expect(second).not.toBe(first);
+    await forget(slugOf("research", second));
+    const kept = (await facts.list("ajanta")).find((f) => f.text === "closed on Sunday")!;
+    expect(kept.said).toContain("Sunday ko band rehta hai");
+    expect(JSON.stringify(await facts.list("ajanta"))).not.toContain("chutti");
+    await app.close();
+  });
+
   it("does not fail the request when the memory cannot be written", async () => {
     const broken = new InProcessMemoryLog();
     broken.add = async () => { throw new Error("database is gone"); };
@@ -154,6 +202,8 @@ describe("the memory in Postgres", () => {
     expect(await facts.list("a")).toEqual([newer]);
     expect(await facts.list("b")).toEqual([]);
     expect(await facts.remove("b", newer.id)).toBe(false);
+    const dated = await facts.add("a", { kind: "price", text: "Kaju katli: ₹900 per kilo", said: "first time" }, "2026-12-01T00:00:00.000Z");
+    expect((await facts.list("a"))[0]).toEqual(dated);
     expect(await facts.clear("a")).toBe(1);
     await pg.close();
   }, 60_000);

@@ -44,7 +44,7 @@ and the other side of a call are left out.
 
 - Private to the workspace; the same access check as the rest of the workspace, with row-level security on the tables.
 - Phone numbers and email addresses are removed before anything is written. A number spoken as words ("nine eight...") is not caught.
-- The owner can forget one fact (with the sentence it came from), one call, ad or research page, or everything. Research, reels
+- The owner can forget one fact (with the sentence it came from), one call, ad or research page (with the facts only it stated), or everything. Research, reels
   and the business profile are separate records and stay.
 - Capped at 2,000 entries per workspace, oldest dropped first. There is no time limit otherwise.
 
