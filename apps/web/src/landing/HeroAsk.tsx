@@ -43,7 +43,20 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     return () => removeEventListener("scout:near", on);
   }, []);
   // Keep the target stable while the owner reads or focuses it.
-  const example = fixedExample ?? localTry[0] ?? TRY_SHOPS[0]!;
+  const examples = fixedExample ? [fixedExample] : [...new Set([...localTry, ...TRY_SHOPS])];
+  const [index, setIndex] = useState(0);
+  const example = examples[index % examples.length]!;
+  const picked = useRef<{ title: string; query: string } | null>(null);
+  const [focused, setFocused] = useState(false);
+  const matching = !fixedExample && text.trim().length >= 2 && focused && !busy && phase === "idle"
+    ? examples.filter(item => item.toLowerCase().includes(text.trim().toLowerCase()) && item !== text.trim()).slice(0, 3)
+    : [];
+  const tryShop = (query: string) => {
+    picked.current = null;
+    setNeedsArea(false);
+    setText(query);
+    onAsk(query);
+  };
   const showExample = !text && phase === "idle" && !busy;
 
   const say = (words: string, then?: () => void, language = lang) => {
@@ -138,6 +151,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     if (busy) return;
     if (phase === "listening" || phase === "greeting") return stopTalk();
     const q = text.trim();
+    if (picked.current?.title === q) return onAsk(picked.current.query);
     if (q.length >= 3) { setLang((cur) => heroLangOf(q, cur)); onAsk(q); }
     else if (q) {
       setNeedsArea(true);
@@ -216,7 +230,10 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             ref={input}
             className="move-input ha-input"
             value={text}
-            onChange={(e) => { if (talking) stopTalk(); setNeedsArea(false); setText(e.target.value); }}
+            onFocus={() => setFocused(true)}
+            onBlur={(e) => { if (!e.relatedTarget?.closest(".ha-options")) setFocused(false); }}
+            onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
+            onChange={(e) => { picked.current = null; setFocused(true); if (talking) stopTalk(); setNeedsArea(false); setText(e.target.value); }}
             aria-invalid={needsArea || undefined}
             aria-describedby={needsArea ? id + "-area" : undefined}
             placeholder={show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
@@ -233,10 +250,18 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
 
       <div className="ha-under">
         {showExample && (
-          <button type="button" className="shop-example" onClick={() => { setText(example); onAsk(example); }}>
-            <span>Try</span> <u>{example}</u>
-          </button>
+          <div className="ha-examples">
+            <button type="button" className="shop-example" onClick={() => tryShop(example)}>
+              <span>Try</span> <u>{example}</u>
+            </button>
+            {examples.length > 1 && <button type="button" className="ha-next" aria-label="Show another shop example"
+              onClick={() => setIndex(i => i + 1)}>↻</button>}
+          </div>
         )}
+        {matching.length > 0 && <div className="ha-options" role="group" aria-label="Shop examples"
+          onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
+          {matching.map(item => <button key={item} type="button" onClick={() => tryShop(item)}>{item}</button>)}
+        </div>}
         <p className="ha-nudge">
           {talking ? (
             <span className="ha-live" role="status">{hearing && <i aria-hidden="true" />} {status}</span>
@@ -244,15 +269,17 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             text.trim() ? (busy ? "Looking up your shop…" : "Tap Scout or press Enter to search") : <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
           )}
         </p>
-        {(struggle > 0 || here || help) && (<>
-        <button type="button" className="shop-paste" disabled={busy} onClick={() => void paste()}>Paste Maps link</button>
+        {!talking && !busy && (!text.trim() || struggle > 0 || here || help) && (<>
         <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>
           {show === "hi" ? "दुकान पे हैं? लोकेशन से ढूँढिए" : "At the shop? Use my location"}
         </button>
+        {(struggle > 0 || help) && <>
+        <button type="button" className="shop-paste" onClick={() => void paste()}>Paste Maps link</button>
         <button type="button" className="ha-help-link" onClick={() => { setHere(false); setHelp((h) => !h); }} aria-expanded={help}>
           {show === "hi" ? "मैप्स का लिंक कैसे मिलेगा?" : "How do I find a Maps link?"}
         </button>
+        </>}
         </>)}
       </div>
 
@@ -265,11 +292,11 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
         <HerePicker
           lang={show}
           onClose={() => setHere(false)}
-          onPick={(q, title) => { setHere(false); setText(title); onAsk(q); }}
+          onPick={(q, title) => { setHere(false); picked.current = { title, query: q }; setText(title); onAsk(q); }}
           onTypeName={(area) => {
             setHere(false);
             const name = text.trim();
-            if (area && !name.includes(",") && !isMapsLink(name)) setText(`${name}, ${area}`);
+            if (name && area && !name.includes(",") && !isMapsLink(name)) setText(`${name}, ${area}`);
             requestAnimationFrame(() => {
               input.current?.focus();
               input.current?.setSelectionRange(name.length, name.length);
