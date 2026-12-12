@@ -79,3 +79,4 @@ At 390px the default section now measures 940px. Desktop went from 1075 to 796px
 A pasted URL returned no map frame at 390 and 1440 and the workspace blank lookup ran an example. HeroAsk now focuses on empty input, offers explicit examples and retains the picked GPS query for retry. LiveMap draws the search until resolution. ScoutThinking enlarges the bird. 76 tests, typecheck, build, taste, typed HTTP replay, six GPS fixtures, four synthetic speech cases, mic, cancellation and shop-suggestions-check passed. See finale/sc12{before,after}{map,search}*.png. Live paid lookup awaiting a cap. Next test voice Rewind.
 
 Show the match only after resolution. Keep example taps stable. Do not request GPS on entry or cover the Google attribution with results.
+ · [PR #292](https://github.com/charan-rathore/scout/pull/292)
