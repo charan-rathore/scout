@@ -297,7 +297,7 @@
 .move-remembered { margin: 8px auto 0; text-align: center; color: var(--muted); font-size: var(--t-sm); }
 .move-remembered button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* The answer on the left, three numbers the owner can say to a customer on the right. */
-.move-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: end; }
+.move-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; }
 .move-stats { display: grid; grid-auto-flow: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .move-stats li { display: grid; align-content: start; gap: 4px; min-width: 128px; max-width: 168px; padding: 14px 16px; border-radius: var(--r-card); background: color-mix(in srgb, var(--haldi) 12%, var(--white)); box-shadow: var(--card-depth, var(--shadow-card)); }
 .move-stats b { font-size: var(--t-xl, 28px); font-weight: 700; line-height: 1; color: var(--ink); }

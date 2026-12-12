@@ -4,6 +4,9 @@ import { speakSmart, stopSpeaking } from "../lib/voice";
 import { Bilingual } from "../lib/Bilingual";
 import { AnswerBox } from "../lib/AnswerBox";
 import { median, reviewBars, shortCount } from "./street-viz";
+import { SourceMark } from "./SourceMark";
+import { reasonSource, sourceOf } from "./sources";
+import "../styles/move-card.css";
 
 /**
  * This week's move with its receipts: what to promote, why (each reason linked to where it came from), what not to lead with, and the
@@ -42,20 +45,24 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
     me && mid ? (me.count >= mid
       ? { big: `${me.count / mid >= 10 ? Math.round(me.count / mid) : Math.round((me.count / mid) * 10) / 10}×`, en: "reviews vs. a typical shop nearby", hi: "रिव्यू, आस-पास की आम दुकान से" }
       : { big: shortCount(Math.round(mid - me.count)), en: "reviews behind a typical shop nearby", hi: "रिव्यू कम, आस-पास की आम दुकान से" }) : null,
-    report.rivals.length > 0 && { big: String(report.rivals.length), en: "similar shops nearby", hi: "मिलती-जुलती दुकानें पास में" },
+    report.rivals.length > 0 && { big: String(report.rivals.length), ...(report.rivals.length === 1 ? { en: "similar shop nearby", hi: "मिलती-जुलती दुकान पास में" } : { en: "similar shops nearby", hi: "मिलती-जुलती दुकानें पास में" }) },
   ].filter(Boolean) as Array<{ big: string; en: string; hi: string }>;
 
   return (
     <div className="move-card" ref={cardRef} tabIndex={-1} aria-labelledby="move-answer">
-      <p className="move-meta">
-        <span>{report.shop.title}</span>
-        <span aria-hidden>·</span>
-        <span>{report.search}</span>
-        <span>· {report.reviewsRead} reviews read</span>
-        {report.mode === "replay" && <span className="move-label">Replay: invented shop</span>}
-      </p>
-
-      {report.shop.address && <p className="move-address">{report.shop.address}{report.shop.rating && ` · ${report.shop.rating.value.toFixed(1)} / 5 (${report.shop.rating.count} ratings)`}</p>}
+      {/* The shop first, with where all of it was read. The exact stars sit in the numbers beside the answer. */}
+      <div className="move-shop">
+        <p className="move-name">
+          <span>{report.shop.title}</span>
+          {report.mode === "replay" && <span className="move-label">Replay: invented shop</span>}
+        </p>
+        {report.shop.address && <p className="move-address">{report.shop.address}</p>}
+        <p className="move-meta">
+          <span className="move-read"><SourceMark of="maps" />Google Maps</span>
+          <span>{report.search}</span>
+          <span>{report.reviewsRead} reviews read</span>
+        </p>
+      </div>
       <div className="move-top">
       <div className="move-top-main">
       {move.confidence === "thin" ? (
@@ -80,7 +87,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
           }}>Undo</button>}
           {original && !editing && (
             <div className="move-draft">
-              <b>WhatsApp Status draft</b>
+              <b><SourceMark of="whatsapp" />WhatsApp Status draft</b>
               <p>{draft}</p>
               <button type="button" className="btn btn-primary" onClick={async () => {
                 try { await navigator.clipboard.writeText(draft); setCopy("done"); }
@@ -113,36 +120,42 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
 
       {/* Plain words first, as Scout would say them; the analyst's detail and the links wait behind "See the proof". */}
       <ol className="move-reasons">
-        {move.reasons.map((r) => (
-          <li key={r.kind + r.text}>
-            <p>{original ? r.text : r.spoken || r.text}</p>
-            {!original && (r.evidence.length > 0 || (r.spoken && r.spoken !== r.text)) && (
-              <details className="move-proof">
-                <summary>See the proof</summary>
-                {r.spoken && r.spoken !== r.text && <p className="move-proof-text">{r.text}</p>}
-                {r.evidence.length > 0 && (
-                  <p className="move-ev">
-                    {r.evidence.map((e, i) =>
-                      e.url ? (
-                        <a key={i} href={e.url} target="_blank" rel="noreferrer">
-                          {e.label?.trim() || (() => { try { return new URL(e.url).hostname.replace(/^www\./, ""); } catch { return "Source"; } })()}
-                        </a>
-                      ) : (
-                        <span key={i}>{e.label}</span>
-                      ),
-                    )}
-                  </p>
-                )}
-              </details>
-            )}
-          </li>
-        ))}
+        {move.reasons.map((r) => {
+          const from = reasonSource(r);
+          return (
+            <li key={r.kind + r.text}>
+              <p className="move-source"><SourceMark of={from.mark} />{from.name}</p>
+              <p>{original ? r.text : r.spoken || r.text}</p>
+              {!original && (r.evidence.length > 0 || (r.spoken && r.spoken !== r.text)) && (
+                <details className="move-proof">
+                  <summary>See the proof</summary>
+                  {r.spoken && r.spoken !== r.text && <p className="move-proof-text">{r.text}</p>}
+                  {r.evidence.length > 0 && (
+                    <p className="move-ev">
+                      {r.evidence.map((e, i) =>
+                        e.url ? (
+                          <a key={i} href={e.url} target="_blank" rel="noreferrer">
+                            <SourceMark of={sourceOf(e.url)} />
+                            {e.label?.trim() || (() => { try { return new URL(e.url).hostname.replace(/^www\./, ""); } catch { return "Source"; } })()}
+                          </a>
+                        ) : (
+                          <span key={i}>{e.label}</span>
+                        ),
+                      )}
+                    </p>
+                  )}
+                </details>
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       {move.avoid && /\p{L}{3}/u.test(move.avoid.spoken || move.avoid.text) && (
-        <p className="move-avoid">
-          <b>Don't lead with this.</b> {move.avoid.spoken || move.avoid.text}
-        </p>
+        <div className="move-avoid">
+          <p className="move-source"><SourceMark of="maps" />Google reviews</p>
+          <p><b>Don't lead with this.</b> {move.avoid.spoken || move.avoid.text}</p>
+        </div>
       )}
 
       {original && <details className="move-proof">
@@ -159,7 +172,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
             Make this reel
           </a>
         )}
-        <button type="button" className="btn btn-quiet" onClick={hear} aria-pressed={speaking}>
+        <button type="button" className="text-link move-hear" onClick={hear} aria-pressed={speaking}>
           {speaking ? "Stop" : "Hear Scout say it"}
         </button>
         <span className={`move-conf is-${move.confidence}`} title={move.confidenceWhy}>
@@ -174,7 +187,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
 
       <details className="move-street">
         <summary>
-          Local peer sample: {report.rivals.length} {report.rivals.length === 1 ? "shop" : "shops"}
+          <SourceMark of="maps" />Local peer sample: {report.rivals.length} {report.rivals.length === 1 ? "shop" : "shops"}
         </summary>
         {report.findings.filter((f) => f.kind === "reviews" || f.kind === "rating").map((f) => <p key={f.kind}>{f.text}</p>)}
         <table>
@@ -184,7 +197,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
               <th scope="col">Shop</th>
               <th scope="col">Rating</th>
               <th scope="col">Reviews</th>
-              <th scope="col">Meta ad name match</th>
+              <th scope="col"><SourceMark of="meta" />Meta ad name match</th>
             </tr>
           </thead>
           <tbody>

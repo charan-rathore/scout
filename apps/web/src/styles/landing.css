@@ -4123,13 +4123,6 @@
 .move-card:focus-visible {
   box-shadow: var(--shadow-card), var(--focus);
 }
-.move-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  font: 400 var(--t-xs) var(--mono);
-  color: var(--ink-3);
-}
 .move-answer {
   margin-top: 14px;
   font: 500 clamp(1.8rem, 1.2rem + 2vw, 2.6rem) / 1.08 var(--serif);
@@ -4144,52 +4137,12 @@
   color: var(--indigo);
   font-weight: 550;
 }
-.move-reasons {
-  display: grid;
-  gap: 14px;
-  margin: 22px 0 0;
-  padding: 0 0 0 1.2em;
-  max-width: 62ch;
-}
-.move-reasons li::marker {
-  font: 500 var(--t-sm) var(--mono);
-  color: var(--ink-3);
-}
-.move-ev {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 4px;
-  font: 400 var(--t-xs) var(--mono);
-  color: var(--ink-3);
-}
-.move-ev a {
-  color: var(--ink-2);
-  text-underline-offset: 3px;
-}
-.move-avoid {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-  max-width: 62ch;
-  color: var(--ink-2);
-}
-.move-avoid b {
-  color: var(--ink);
-}
 .move-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-top: 22px;
-}
-.move-conf {
-  font: 500 var(--t-xs) var(--mono);
-  color: var(--ink-3);
-}
-.move-conf.is-strong {
-  color: var(--forest);
 }
 .move-street {
   margin-top: 22px;

@@ -3,6 +3,8 @@ import type { StreetReport } from "@scout/contracts";
 import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { Bird } from "./Bird";
 import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
+import { SourceMark } from "./SourceMark";
+import { sourceOf } from "./sources";
 
 /**
  * The street report as pictures a shopkeeper reads at a glance, and as Scout's voice for one who would rather listen:
@@ -171,7 +173,7 @@ function ReviewBars({ report }: { report: StreetReport }) {
   return (
     <figure className="sc-card sc-bars" data-ask-card="bars">
       <figcaption>
-        <b>Google reviews</b>
+        <b><SourceMark of="maps" />Google reviews</b>
         <span>{me && mid !== undefined ? (me.count >= mid ? `You have ${Math.round(me.count / Math.max(1, mid) * 10) / 10}× the middle shop` : `${shortCount(Math.round(mid - me.count))} more to reach the middle shop`) : "Shops nearby"}</span>
       </figcaption>
       <ol>
@@ -225,7 +227,7 @@ function OnTheWeb({ web }: { web: NonNullable<StreetReport["web"]> }) {
           <li key={m.url} data-ask-key={m.site} className={`is-${m.kind}`}>
             <a href={m.url} target="_blank" rel="noreferrer">
               <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
-              <b>{m.site}</b>
+              <b><SourceMark of={sourceOf(m.url)} />{m.site}</b>
               {m.stat && <span className="sc-web-stat">{m.stat}</span>}
             </a>
           </li>
