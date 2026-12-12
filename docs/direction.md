@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Owner + ChatGPT · Keep the monorepo and root tool paths stable; make the reviewer README a short product/demo/architecture entry point. [Ashwin comparison](reviews/2026-12-12-ashwin-voice-review.md) records source-observed audio and interaction lessons for existing voice workstreams; no runtime measurements or stack migration.
 - 2026-12-12 · Codex · FN-08. Separate requesting access from actual listening. The bird uses measured recorder energy only, with no signal motion under reduced motion.
 - 2026-12-12 · Owner + Antigravity · Removed the temporary voice-model comparison presets (`kavya_hi`, `ritu_influencer`, `simran_influencer`, `ishita_expressive`, `simran_companion`, `simran_enhi`, `ritu_kids`, `chhavi_kids`, `nupur_en_kids`, `shubh_enhi`, `v3_simran`), the `Voice model` dropdown, and the `Test voice` UI control, leaving tuned `kavya_hi_conversational` (`scout`) as Scout's sole conversational voice and `bulbul:v3` (`narrator`) for reel voice-overs.
 - 2026-12-12 · Owner + Antigravity · Tuned Scout's final `kavya_hi` / `scout` voice (`kavya_hi_conversational`) to a warmer, more expressive influencer cadence (`loudness: 1.1`, `temperature: 0.82/0.78`, `pitch: 0.05/0.04`, `pace: 1.0/0.98`) and added `ritu_influencer` (`ritu_hi_social_lively`) and `simran_influencer` (`simran_hi_social_energetic`) for direct creator comparison. Supersedes the sharper `pitch: 0.18, pace: 1.08` birdish lift above.
