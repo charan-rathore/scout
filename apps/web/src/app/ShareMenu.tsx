@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { FeedPost } from "@scout/contracts";
+import { Bird } from "../landing/Bird";
+import { ShareIcon } from "./ShareIcon";
 import { feedHref } from "../lib/feed";
 import { api, ScoutApiError } from "../lib/api";
 import { canNativeShare, copyLink, nativeShareData, shareTargets } from "../lib/share";
@@ -60,12 +62,13 @@ export function ShareMenu({ url, language, post, instagram }: { url: string; lan
           {/* WhatsApp is where a shop owner sends a reel first, so it is the one filled action; the rest are quiet rows */}
           {whatsapp && (
             <a className="btn btn-primary share-primary" href={whatsapp.href} target="_blank" rel="noopener noreferrer" onClick={() => { api.memoryDid({ action: "shared", what: "a reel on WhatsApp" }); setTimeout(close, 0); }}>
+              <ShareIcon name="whatsapp" />
               Send on WhatsApp
             </a>
           )}
           {instagram && (
             <div className="share-insta" aria-live="polite">
-              {insta.kind === "idle" && <button type="button" className="btn btn-quiet share-primary" onClick={postInsta}>Post on my Instagram</button>}
+              {insta.kind === "idle" && <button type="button" className="btn btn-quiet share-primary" onClick={postInsta}><ShareIcon name="instagram" />Post on my Instagram</button>}
               {insta.kind === "busy" && <p>Posting… Instagram takes about a minute to process a reel.</p>}
               {insta.kind === "done" && <p>Posted on your Instagram. Scout will read how it did and use it for next week's move.</p>}
               {insta.kind === "connect" && (
@@ -89,6 +92,7 @@ export function ShareMenu({ url, language, post, instagram }: { url: string; lan
                     void navigator.share(nativeShareData(url, language)).then(() => { api.memoryDid({ action: "shared", what: "a reel" }); close(); }, () => undefined);
                   }}
                 >
+                  <ShareIcon name="apps" />
                   More apps
                 </button>
               </li>
@@ -101,12 +105,14 @@ export function ShareMenu({ url, language, post, instagram }: { url: string; lan
                   {...(t.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   onClick={() => { api.memoryDid({ action: "shared", what: `a reel: ${t.label}` }); setTimeout(close, 0); }}
                 >
+                  <ShareIcon name={t.id} />
                   {t.label}
                 </a>
               </li>
             ))}
             <li>
               <button type="button" className="share-row" onClick={() => void copyLink(url).then((ok) => { setCopied(ok ? "done" : "failed"); if (ok) api.memoryDid({ action: "copied_link", what: "a reel" }); })}>
+                <ShareIcon name="link" />
                 Copy link
                 <span className="share-note" role="status">{copied === "done" ? "Copied" : copied === "failed" ? "Not copied" : ""}</span>
               </button>
@@ -135,6 +141,7 @@ export function ShareMenu({ url, language, post, instagram }: { url: string; lan
                     );
                   }}
                 >
+                  <Bird size={20} />
                   Post on Scout feed
                   <span className="share-note" role="status">{posted.kind === "busy" ? "Posting…" : "Public"}</span>
                 </button>
