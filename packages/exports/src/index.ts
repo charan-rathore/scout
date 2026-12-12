@@ -18,6 +18,7 @@ const SOURCE_LABEL: Record<EvidenceView["taskKind"], string> = {
   comparable_ads: "Ad",
   consumer_discussions: "Customer discussion",
   price_check: "Price listing",
+  search_trends: "Search trend",
 };
 /**
  * A file and wikilink name from a title. Keeps letters, numbers and combining marks in any script, so a Hindi title stays
