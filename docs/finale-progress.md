@@ -33,3 +33,5 @@ Implementation bb7ae0212e4d7d9bd1bac8f817bee28a4d4fbbab · [review](https://gith
 ## FN-06 · UX, acquisition and market fit
 
 FN-04 merged at 7d1a0b9. Production last observed on 0b7fab1. The restored rotating button again intercepted taps. HeroAsk now separates a stable local example from the field and keeps the bird. WeeklyMove and Landing connect discovery to the shop’s next offer. Two family accounts and Indian retail reporting underpin the new comparison. See finale/{canonical,refined}*{top,story}.png. Width matched viewport at 320, 390, 768 and 1440. Center click, slow lookup, 4 synthetic voice journeys, 68 targeted tests, web typecheck, build and taste ratchet passed. Cloud screenshots vs local with APIs intercepted. No owner preference study. Next isolate a random UUID match in memory CI.
+
+Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://github.com/charan-rathore/scout/pull/281) · undeployed.
