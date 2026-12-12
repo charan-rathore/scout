@@ -158,7 +158,7 @@ export async function bootstrap(o: BootstrapOptions) {
       // WhatsApp share links (WA-01) must verify on any instance, so the key comes from a server secret, kept apart by its prefix.
       shareKey: objects && r2 ? `reel-share:${r2.secretAccessKey}` : undefined,
       speak: aiStack.ai && (async (text, language) => {
-        const spoken = await aiStack.ai!.speak(text, language);
+        const spoken = await aiStack.ai!.speak(text, language, "narrator");
         return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
       }),
       silentVoice: cfg.SCOUT_MODE === "replay",

@@ -566,6 +566,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
+  const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
   await registerCreativeRoutes(app, {
     project,
     enterRun,
@@ -578,13 +580,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       const rev = await latestMoveRevision(projectId);
       return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
     },
+    references,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
   });
 
-  const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
-  const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
   await registerPhotoRoutes(app, {
     project,
     enterRun,

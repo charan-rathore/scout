@@ -125,7 +125,7 @@ export function StoryboardPage() {
   function write(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    return generate({ idea: form.get("idea"), language: form.get("language") });
+    return generate({ idea: String(form.get("idea") ?? "").trim() || undefined, language: form.get("language") });
   }
 
   // The owner already tapped "Make this reel": write it once the research view, the profile and the saved storyboards have loaded.
@@ -143,7 +143,7 @@ export function StoryboardPage() {
     <form className="sbx-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         What should the reel say?
-        <textarea name="idea" rows={4} maxLength={400} disabled={busy} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
+        <textarea name="idea" rows={4} maxLength={400} disabled={busy} placeholder="Leave it empty and Scout comes up with the idea" defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language

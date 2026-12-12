@@ -89,6 +89,7 @@ export async function entriesFor(x: Exchange): Promise<Entry[]> {
       if (!id) return [];
       const detail = [
         ...(str(shots[0]?.voiceover) ? [`${HOOK_PREFIX}${str(shots[0]!.voiceover)}`] : []),
+        ...(str(out.concept) ? [`Story: ${str(out.concept)}`] : []),
         ...shots.map((s) => `Shot ${String(s.n)} (${String(s.beat)}): “${str(s.voiceover) ?? ""}”${str(s.onScreenText) ? ` [on screen: ${str(s.onScreenText)}]` : ""} · ${str(s.visual) ?? ""}`),
       ];
       return one({ kind: "made", title: "Wrote an ad script", words: str(body.idea), detail, thread: ad(id, x.params.id, str(out.title)), replay: x.sampleWriting || undefined }, `script:${id}`);

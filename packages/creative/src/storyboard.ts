@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
 import { castingProblems } from "./checks.js";
+import type { GeneratedImage } from "./images.js";
 import { direction, type Direction } from "./craft.js";
 
 export class StoryboardError extends Error {}
@@ -20,7 +21,8 @@ export interface StoryboardInput {
   /** What the owner told Scout and did before. */
   memory?: ShopContext;
   language: "hi-IN" | "en-IN";
-  idea: string;
+  /** What the owner asked this ad to be, in their words. Absent when they did not say: the writer then invents the concept. */
+  idea?: string;
   /** The reel's first line, fixed by this week's move: write the rest to follow it. */
   hook?: string;
   /** Fixed before the model writes (craft.ts `direction`): who is in the frame, where, and how fast they speak. Every request carries it. */
@@ -42,6 +44,8 @@ export interface StoryboardInput {
   /** Present only on the second try: the first draft's factual claims that could not be verified, and the draft itself, so the model edits instead of starting over. */
   repair?: { dropped: Array<{ shot: number; claim: string }>; previous: Array<{ n: number; beat: string; visual: string; voiceover: string; onScreenText?: string }> };
   research: {
+    /** What the owner asked Scout to research. A spoken ad direction arrives here, so the writer reads it when there is no `idea`. */
+    question: string;
     subject: string;
     angles: string[];
     evidence: Array<{ id: string; kind: string; title: string; snippet: string; brand?: string; platform?: string }>;
@@ -50,7 +54,8 @@ export interface StoryboardInput {
 }
 export interface StoryboardModel {
   readonly name: string;
-  write(input: StoryboardInput): Promise<unknown>;
+  /** `photos` are the business's own reference photos; a writer that cannot see pictures ignores them. */
+  write(input: StoryboardInput, photos?: GeneratedImage[]): Promise<unknown>;
 }
 
 interface RawClaim { text: string; source: string; evidenceId?: string; quote: string }
@@ -64,7 +69,7 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
  * discard a whole storyboard (strict validation did exactly that to a complete profile on the live site). Shots and claims are read one by one;
  * a claim that is not even shaped like a claim is counted as dropped.
  */
-export function readProposal(raw: unknown): { title?: string; shots: RawShot[] } | undefined {
+export function readProposal(raw: unknown): { title?: string; concept?: string; shots: RawShot[] } | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.shots)) return undefined;
   const shots: RawShot[] = [];
   for (const s of raw.shots.slice(0, 40)) {
@@ -78,7 +83,7 @@ export function readProposal(raw: unknown): { title?: string; shots: RawShot[] }
     const seconds = typeof s.seconds === "number" ? s.seconds : typeof s.seconds === "string" && Number.isFinite(Number(s.seconds)) ? Number(s.seconds) : undefined;
     shots.push({ beat: s.beat as string, seconds, visual: str(s.visual)?.trim(), voiceover: str(s.voiceover)?.trim(), onScreenText: str(s.onScreenText)?.trim(), claims, malformedClaims });
   }
-  return { title: str(raw.title)?.trim().slice(0, 120), shots };
+  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), shots };
 }
 
 const VISIBLE = new Set(["active", "reused", "preserved"]);
@@ -93,7 +98,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
   return {
     language: opts.language,
     direction: direction({ city: profile.location?.city, category: profile.category, audience: profile.audience }),
-    idea: clip(opts.idea?.trim() || view.revision.scope.objective, 400),
+    ...(opts.idea?.trim() ? { idea: clip(opts.idea.trim(), 400) } : {}),
     business: {
       name: profile.name,
       category: profile.category,
@@ -106,7 +111,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
       languages: profile.languages,
       customerVoice: profile.customerVoice.map((t) => ({ theme: t.theme, sentiment: t.sentiment, quotes: t.quotes.map((q) => q.text) })),
     },
-    research: { subject: view.revision.scope.category, angles: view.revision.scope.topics, evidence, insights: view.insights.map((i) => i.text) },
+    research: { question: clip(view.revision.scope.objective, 400), subject: view.revision.scope.category, angles: view.revision.scope.topics, evidence, insights: view.insights.map((i) => i.text) },
     ...(opts.memory ? { memory: opts.memory } : {}),
   };
 }
@@ -141,6 +146,8 @@ export interface BuildStoryboardOptions {
   model: StoryboardModel;
   language?: "hi-IN" | "en-IN";
   idea?: string;
+  /** The business's own reference photos, for the writer to build its visuals around. */
+  photos?: GeneratedImage[];
   /** This week's move hook (MOVE-02): becomes the first line of the first shot, whatever the model wrote. */
   hook?: string;
   /**
@@ -163,6 +170,7 @@ export interface BuildStoryboardOptions {
 
 interface Draft {
   title?: string;
+  concept?: string;
   shots: StoryShot[];
   verified: number;
   dropped: number;
@@ -174,7 +182,7 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
   if (!read) throw new StoryboardError("The model did not return a storyboard.");
   // Only evidence the investigation currently shows can back a claim: a card the user excluded (over the price cap, say) cannot.
   const byId = new Map(view.evidence.filter((e) => VISIBLE.has(e.applicability)).map((e) => [e.id, e]));
-  const draft: Draft = { title: read.title, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
+  const draft: Draft = { title: read.title, concept: read.concept, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
   for (const s of read.shots) {
     const claims: StoryClaim[] = [];
     const lost: string[] = [];
@@ -316,7 +324,7 @@ function castingHits(draft: Draft): Array<{ shot: number; claim: string }> {
  * passes the same casting check as everything else; otherwise the picture is described without it. A fallback must never put back the
  * wording it was written to remove.
  */
-const safeIdea = (idea: string, otherwise: string) => (castingProblems(idea).length ? otherwise : idea);
+const safeIdea = (idea: string, otherwise: string) => (!idea || castingProblems(idea).length ? otherwise : idea);
 
 /**
  * The last guard on casting, after the repair. A flagged on-screen text is dropped and a flagged visual is replaced with a neutral one;
@@ -356,7 +364,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   };
   const ask = async (i: StoryboardInput) => {
     try {
-      return await o.model.write(i);
+      return await (o.photos?.length ? o.model.write(i, o.photos) : o.model.write(i));
     } catch {
       throw new StoryboardError("The writing model could not be reached.");
     }
@@ -393,8 +401,13 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     draft = withHook(draft, hook, quote);
   }
   // A neutral picture for the hook shot if its own visual names a rival: the product, in the shop, no names.
-  draft = withoutColourism(draft, input.idea);
-  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${safeIdea(input.idea, "the offering")}, served in the shop, warm natural light`, 400) : undefined);
+  const asked = input.idea ?? "";
+  draft = withoutColourism(draft, asked);
+  draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${safeIdea(asked || "the offering", "the offering")}, served in the shop, warm natural light`, 400) : undefined);
+
+  // With nothing asked for, the storyboard keeps Scout's own concept, so the owner can read it, change it or clear it for a new one.
+  const concept = draft.concept && !castingProblems(draft.concept).length && !namedRival([draft.concept], rivals) ? draft.concept : undefined;
+  const idea = input.idea ?? concept ?? input.research.question;
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
@@ -402,9 +415,9 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     investigationId: o.view.investigation.id,
     revision: o.view.revision.number,
     profileId: o.profile.id,
-    title: draft.title || `${o.profile.name}: ${input.idea}`.slice(0, 120),
+    title: draft.title || `${o.profile.name}: ${idea}`.slice(0, 120),
     language,
-    idea: input.idea,
+    idea,
     shots: draft.shots,
     grounding: { verified: draft.verified, dropped: draft.dropped },
     createdAt: (o.now ?? (() => new Date()))().toISOString(),

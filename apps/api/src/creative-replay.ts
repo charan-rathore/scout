@@ -37,7 +37,7 @@ export const replayStoryboard: StoryboardModel = {
           onScreenText: business.name,
         },
         {
-          beat: "product", seconds: 6, visual: `Show the offering in use. Creative direction: ${idea}`.slice(0, 400),
+          beat: "product", seconds: 6, visual: `Show the offering in use. Creative direction: ${idea ?? research.question}`.slice(0, 400),
           voiceover: hindi ? "आराम से बैठिए। अपने लिए कुछ चुनिए।" : "Take a seat and find something for yourself.",
         },
         {

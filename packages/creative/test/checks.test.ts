@@ -11,7 +11,7 @@ const GOOD = [
   shot(2, "problem", 5, "Two chairs, one queue, and the coffee goes cold."),
   shot(3, "product", 6, "Filter coffee, made fresh while you stand there."),
   shot(4, "proof", 6, "Customers say it is the best in the city.", { claims: [claim] }),
-  shot(5, "cta", 5, "Order ahead on WhatsApp, skip the line."),
+  shot(5, "cta", 5, "Filter coffee or masala chai first? Order on WhatsApp."),
 ];
 const level = (r: ReturnType<typeof checkStoryboard>, id: string) => r.checks.find((c) => c.id === id)!.level;
 
@@ -48,6 +48,18 @@ describe("checkStoryboard", () => {
     expect(level(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 8 })) }), "length")).toBe("warn");
     expect(level(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 2 })) }), "length")).toBe("warn");
     expect(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 10 })) }).checks.find((c) => c.id === "length")!.text).toMatch(/past the 44 s/);
+  });
+
+  it("wants a real question for the viewer, and no engagement bait", () => {
+    const quiet = GOOD.map((s) => ({ ...s, voiceover: s.voiceover.replace(/\?/g, ".") }));
+    expect(level(checkStoryboard({ shots: quiet }), "engage")).toBe("warn");
+    for (const line of ["Like and share this reel?", "Tag 3 friends who love coffee", "Comment YES for the menu", "वीडियो को लाइक करें"]) {
+      const r = checkStoryboard({ shots: [...GOOD.slice(0, 4), shot(5, "cta", 5, line)] });
+      expect(r.checks.find((c) => c.id === "engage"), line).toMatchObject({ level: "warn", shots: [5] });
+    }
+    for (const line of ["Which would you pick, filter coffee or chai?", "Share a table with us, or follow the smell?"]) {
+      expect(level(checkStoryboard({ shots: [...GOOD.slice(0, 4), shot(5, "cta", 5, line)] }), "engage"), line).toBe("pass");
+    }
   });
 
   it("flags a reel that does not end on a call to action", () => {
