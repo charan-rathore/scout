@@ -1,5 +1,11 @@
 # Finale checks · 12 December
 
+## FN-10 · Reliability · integration checkpoint
+
+Earlier PR states below are historical. Through 03aba93, #248, #249, #251, #278, #280, #281 and #282 merged. Both health endpoints last reported a6976af, Cloud live and Gilt replay. Pending #283 and #285 tested together locally with #282 on top of a6976af. Build, web typecheck and 135 focused tests passed. Five hero and correction scripts plus signed-in fixtures and HTTP typed replay passed at 390 and 1440. Synthetic stop to track release took 98 and 84 ms including browser overhead, one sample each. No live microphone, paid provider, real login or end-to-end latency claim.
+
+Typed replay originally stopped at missing Playwright Chromium. scripts/e2e-typed-lookup.py now honors CHROME_PATH like e2e-vercel.py. Both widths passed with installed Chromium and contract 0.24.0, retaining all cost guards. Implementation 00b1377 · [PR #286](https://github.com/charan-rathore/scout/pull/286). After #284 renamed the workspace mic, both smoke jobs failed on the original accessible name. Tested again locally with [#288](https://github.com/charan-rathore/scout/pull/288) restoring that name and #287 present. Both browser suites passed at both widths. Next check the landing below the fold.
+
 Both aliases served index-BtU4s6Ce.js, reproduced by building 1998259 (canonical and deploy fork HEAD). Cloud health returned live. This identifies frontend parity only. PR #247 owns matching and live-check. No production writes.
 
 ## FN-07 · Memory and reliability
@@ -53,3 +59,17 @@ Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://gith
 HeroAsk said “Listening…” while permission was unresolved. Use actual recorder status, distinguish transcription and feed the existing Bird the measured audio level. Typing and Escape cancel. See finale/{before,after}390permission.png. scripts/hero-mic-check.mjs uses synthetic Web Audio and intercepted APIs. Tested denial, retry, level motion, reduced motion and late grant after typing. Stop to track release including automation was 70 ms by click and 71 ms by Escape in one run. 76 targeted tests and four simulated language/error journeys passed. No acoustic or network latency claim. Next check integrated CI.
 
 Implementation e124631d45a0a3a5bf171382b8c4b839d94ad84e · [review](https://github.com/charan-rathore/scout/pull/283) · stacked on #281, undeployed.
+
+## FN-11 · UX and voice fit · 25185f1
+
+The hero drawing faded after one viewport. The phone cases filled 2382px on a 390px phone and the moving questions hid focused choices. MarketLane, Landing, Sections and landing styles now carry an original decorative street to the folds, use indigo and rani emphasis, keep all three examples on desktop and let owners pick one on mobile. Replaced unsupported performance figures with fictional decisions. No maps calls or claims of live evidence. Team merged #283 and #285 before this patch.
+
+At 390px the default section now measures 940px. Desktop went from 1075 to 796px. See finale/fn11{before,final}{phone,samples,end}{390,1440}.png. Local Chromium, APIs stubbed. scripts/landing-lane-check.mjs passed all five widths after catching a clipped Hindi link and receipt overflow. 75 tests including privacy, web typecheck, build and taste ratchet passed. No conversion claim. Next verify real devices and signed-in continuation.
+
+### Competitor evidence, 12 December
+
+- [Munshi](https://github.com/Navneshwar/Munshi/tree/21cac3538e3a25d42ece8bf7dec24d17a135a680) had a December 12 commit. Its [public loading view](https://munshi-web.onrender.com) paired an unavailable bolt with a proposed reminder. Pair each Scout question with a concrete shot and a constraint.
+- [Bol-Khata](https://github.com/sahilgupta145sg-coder/bol-khata/tree/6d42ca246b0148d7c84e07acf30576e25a2f12c0) had a December 12 commit. Its [public shell](https://bol-khata-olq8.onrender.com) showed three short Hindi choices. Keep the mobile selector to three labelled shops.
+- [Kirana Khata](https://github.com/RuthiKode/kirana-khata/tree/e3329c9afb2e9109a853f7bef4fd35a92e3cc045) last changed December 10. Its [public home](https://kirana-khata-eta.vercel.app) paired speaking with typing. Allow touch and keyboard browsing without a microphone. These are first-screen observations only.
+
+[PR #287](https://github.com/charan-rathore/scout/pull/287) · Both smoke jobs failed on the workspace mic label after #284. Both suites passed locally alongside the team’s [#288](https://github.com/charan-rathore/scout/pull/288) fix and [#286](https://github.com/charan-rathore/scout/pull/286). Vercel reported a 24-hour deployment rate limit on 37f4ef1. At this check main was ad420bc and both health endpoints and the deploy fork reported a6976af. No production changes made.

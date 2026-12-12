@@ -849,7 +849,7 @@
   }
 }
 
-/* ---------------------------------------------------------------- sayings marquee */
+/* ---------------------------------------------------------------- example questions */
 .say {
   display: grid;
   gap: 14px;
@@ -870,42 +870,38 @@
   font-weight: 400;
 }
 .say-row {
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, var(--black) 8%, var(--black) 92%, transparent);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: thin;
+  max-width: var(--max);
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
 }
 .say-row ul {
   display: flex;
   gap: 10px;
   width: max-content;
-  animation: say 48s linear infinite;
+  padding: 6px var(--gutter);
 }
-.say-row.is-rev ul {
-  animation-direction: reverse;
-  animation-duration: 56s;
-}
-.say-row:hover ul {
-  animation-play-state: paused;
-}
-@keyframes say {
-  to {
-    transform: translateX(-50%);
-  }
-}
+.say-row li { scroll-snap-align: start; }
 .say-row a {
-  display: inline-flex;
+  display: flex;
+  height: 100%;
+  max-width: min(24rem, 80vw);
   align-items: center;
   gap: 10px;
-  padding: 11px 18px 11px 11px;
+  padding: 12px 16px;
   border-radius: var(--r-card);
-  background: var(--paper);
+  background: var(--white);
   box-shadow: inset 0 0 0 1px var(--rule);
-  font: 400 1.02rem/1.2 var(--serif);
-  font-variation-settings: "opsz" 18;
+  font: 500 1rem/1.4 var(--sans);
   color: var(--ink);
   text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--fast) var(--out), transform var(--fast) var(--out), box-shadow var(--fast);
+  transition: background-color var(--fast), transform var(--fast) var(--out);
 }
+.say-row a:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
 .say-row a[lang="hi"] {
   font-family: var(--deva);
 }
@@ -1438,9 +1434,9 @@
 .who-receipt::before {
   content: "";
   position: absolute;
-  top: -9px; left: -9px; right: -9px; height: 16px;
-  background: radial-gradient(circle at 9px 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat,
-              radial-gradient(circle at calc(100% - 9px) 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat;
+  top: -9px; left: 0; right: 0; height: 16px;
+  background: radial-gradient(circle at 0 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat,
+              radial-gradient(circle at 100% 8px, var(--white) 7.5px, transparent 8px) 0 0 / 100% 16px no-repeat;
 }
 .who-gets {
   margin-bottom: 10px;
@@ -1473,50 +1469,35 @@
 }
 .who-shift {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 16px;
   margin-top: 16px;
-  border-radius: var(--r-surface);
+  padding: 24px;
   background: var(--ink);
   color: var(--paper);
-  overflow: hidden;
+  border-radius: var(--r-surface);
+  line-height: 1.45;
 }
-.who-shift div {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 26px 26px 28px;
-}
-.who-shift div + div {
-  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--pure) 10%, transparent);
-}
-.who-shift small {
-  font-size: var(--t-xs);
-  color: color-mix(in srgb, var(--pure) 55%, transparent);
-}
-.who-shift b {
-  font: 500 clamp(2.2rem, 1.6rem + 2vw, 3.4rem) / 1 var(--serif);
-  letter-spacing: -0.03em;
-  color: var(--haldi);
-}
-.who-shift div:first-child b {
-  color: color-mix(in srgb, var(--pure) 50%, transparent);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--rani);
-}
-.who-shift p {
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--pure) 72%, transparent);
-}
+.who-shift p:first-child { font-size: clamp(1.2rem, 2vw, 1.6rem); }
+.who-shift b { color: var(--haldi); }
+.who-select { display: none; }
 @media (max-width: 900px) {
-  .who-grid,
-  .who-shift {
-    grid-template-columns: 1fr;
+  .who-grid, .who-shift { grid-template-columns: 1fr; }
+  .who-card[data-selected="false"] { display: none; }
+  .who-select { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .who-select button {
+    min-height: 44px;
+    flex: 1;
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-chip);
+    font-weight: 600;
   }
-  .who-shift div + div {
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pure) 10%, transparent);
-  }
+  .who-select button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  .who-select button:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+  .who-shift { gap: 6px; padding: 18px; }
 }
 
 /* ---------------------------------------------------------------- roadmap */

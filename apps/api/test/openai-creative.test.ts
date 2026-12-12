@@ -17,6 +17,18 @@ const completed = (value: unknown) => Response.json({
 });
 
 describe("OpenAI creative prompting", () => {
+  it("tells a video prompt where its scene sits between the others, and leaves the still prompt alone", async () => {
+    const send = vi.fn<typeof fetch>().mockImplementation(async () => completed({ prompt: "p" }));
+    const model = openAiCreative("test-key", send);
+    const link = { before: "A hand rests on the closed box.", after: "The open box, a bite taken." };
+    await model.writeShot("video", { ...shot, ...link });
+    await model.writeShot("image", { ...shot, ...link });
+    const sent = send.mock.calls.map(([, request]) => JSON.parse(String(request?.body)));
+    expect(JSON.parse(sent[0].input[1].content)).toEqual({ ...shot, ...link });
+    expect(sent[0].input[0].content).toMatch(/never slow motion/);
+    expect(JSON.parse(sent[1].input[1].content)).toEqual(shot);
+  });
+
   it("sends all three tasks to Sol with high reasoning, scoped directions and strict JSON", async () => {
     const proposal = { title: "First pour", shots: [{ ...shot, voiceover: "कॉफ़ी तैयार?", onScreenText: null, claims: [] }] };
     const prompt = { prompt: "Frame the steel tumbler as the coffee pours." };
