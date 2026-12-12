@@ -241,6 +241,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
 | FN-09 | P0 | Accuracy-aware nearby lookup | Codex | | done | Caller isolation, denied, coarse and precise |
 | FN-11 | P1 | Continue the street through shop examples | Codex | FN-06 | done | Five viewport checks and keyboard |
+| FN-12 | P1 | Reliable discovery and Maps feedback | Codex | FN-11 | done | See finale ledger |
 | FN-01 | P0 | Keep short shop names out of voice mode | Codex | | done | Browser regression for RK and श |
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | done | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Merged in #34 (30 Nov); DEMO-MIT below later removed its client retry. |
 
@@ -2300,6 +2301,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
 - 2026-12-12 · FN-09 · Codex · GPS fallback preserves typed name. Verified per-request distance ordering and zero searches for a poor fix, with synthetic coordinates only.
 - 2026-12-12 · FN-11 · Codex · Keyboard, mobile picker, illustrated street and receipts verified. See docs/finale-progress.md.
+- 2026-12-12 · FN-12 · Codex · A pasted URL returned no map frame at 390 and 1440 and the workspace blank lookup ran an example. HeroAsk now focuses on empty input, offers explicit examples and retains the picked GPS query for retry. LiveMap draws the search until resolution. ScoutThinking enlarges the bird. 76 tests, typecheck, build, taste, typed HTTP replay, six GPS fixtures, four synthetic speech cases, mic, cancellation and shop-suggestions-check passed. See finale/sc12{before,after}{map,search}*.png. Live paid lookup awaiting a cap. Next test voice Rewind.
 - 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.
 - 2026-12-12 · FN-10 · Codex · Replay works with CHROME_PATH, integrated evidence in docs/finale-progress.md.
 - 2026-12-12 · FN-07 · Codex · Random metadata contained the price in CI. Check all content before and after deleting. Nine memory tests passed.

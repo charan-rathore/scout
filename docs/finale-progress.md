@@ -73,3 +73,9 @@ At 390px the default section now measures 940px. Desktop went from 1075 to 796px
 - [Kirana Khata](https://github.com/RuthiKode/kirana-khata/tree/e3329c9afb2e9109a853f7bef4fd35a92e3cc045) last changed December 10. Its [public home](https://kirana-khata-eta.vercel.app) paired speaking with typing. Allow touch and keyboard browsing without a microphone. These are first-screen observations only.
 
 [PR #287](https://github.com/charan-rathore/scout/pull/287) · Both smoke jobs failed on the workspace mic label after #284. Both suites passed locally alongside the team’s [#288](https://github.com/charan-rathore/scout/pull/288) fix and [#286](https://github.com/charan-rathore/scout/pull/286). Vercel reported a 24-hour deployment rate limit on 37f4ef1. At this check main was ad420bc and both health endpoints and the deploy fork reported a6976af. No production changes made.
+
+## FN-12 · Reliable discovery and Maps feedback · 1fcfb4b
+
+A pasted URL returned no map frame at 390 and 1440 and the workspace blank lookup ran an example. HeroAsk now focuses on empty input, offers explicit examples and retains the picked GPS query for retry. LiveMap draws the search until resolution. ScoutThinking enlarges the bird. 76 tests, typecheck, build, taste, typed HTTP replay, six GPS fixtures, four synthetic speech cases, mic, cancellation and shop-suggestions-check passed. See finale/sc12{before,after}{map,search}*.png. Live paid lookup awaiting a cap. Next test voice Rewind.
+
+Show the match only after resolution. Keep example taps stable. Do not request GPS on entry or cover the Google attribution with results.
