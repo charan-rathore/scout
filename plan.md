@@ -239,6 +239,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
 | FN-09 | P0 | Accuracy-aware nearby lookup | Codex | | done | Caller isolation, denied, coarse and precise |
+| FN-11 | P1 | Continue the street through shop examples | Codex | FN-06 | done | Five viewport checks and keyboard |
 | FN-01 | P0 | Keep short shop names out of voice mode | Codex | | done | Browser regression for RK and श |
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | done | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Merged in #34 (30 Nov); DEMO-MIT below later removed its client retry. |
 
@@ -2293,6 +2294,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · FN-04 · Codex · 79 targeted tests and two widths passed. Server report builds can be shared and continue after disconnection. Next verify owner corrections.
 - 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
 - 2026-12-12 · FN-09 · Codex · GPS fallback preserves typed name. Verified per-request distance ordering and zero searches for a poor fix, with synthetic coordinates only.
+- 2026-12-12 · FN-11 · Codex · Keyboard, mobile picker, illustrated street and receipts verified. See docs/finale-progress.md.
 - 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.
 - 2026-12-12 · FN-07 · Codex · Random metadata contained the price in CI. Check all content before and after deleting. Nine memory tests passed.
 - 2026-12-12 · FN-08 · Codex · Hero waits for microphone and responds to actual recorder level. Simulated permissions, oscillator and late-grant cancellation passed at both widths.
