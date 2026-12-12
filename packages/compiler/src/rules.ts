@@ -412,7 +412,9 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
   // The user's own words name the subject. The attached capture only fills it in when they point at it ("like this", "yeh opening").
   const fromCapture = ctx.capture && x.refersToCapture ? captureSubject(ctx.capture) : undefined;
   // Asked for a reel or an ad without naming a subject ("Cadbury jaisi Diwali reel banao"): it is for the owner's own business.
-  const forShop = ctx.business?.category && (MAKE_CUE.test(text) || x.topics.length) ? ctx.business.category : undefined;
+  // Not when they point at an ad Scout has not been shown ("make a reel like this"): that asks which ad, not a search of the shop.
+  const unseen = x.refersToCapture && !ctx.capture;
+  const forShop = !unseen && ctx.business?.category && (MAKE_CUE.test(text) || x.topics.length) ? ctx.business.category : undefined;
   const named = x.category ?? x.subject;
   const category = (named && !DEVANAGARI.test(named) ? named : undefined) ?? fromCapture ?? forShop ?? named;
   if (!category) {

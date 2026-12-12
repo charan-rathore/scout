@@ -609,4 +609,19 @@ describe("a reel like another brand's, for the owner's own shop (RES-BIZ)", () =
     const { op } = await compile(said, { business }, model);
     expect(op).toMatchObject({ scope: { category: "sweets", topics: ["Cadbury festive gifting", "Diwali gifting", "Raksha Bandhan gifting"] } });
   });
+
+  it("still asks which ad when the owner points at one Scout has not been shown, with or without a model", async () => {
+    for (const text of ["find more like this ad", "make a reel like this", "is ad jaisa reel banao"]) {
+      expect(compileRules(text, { business })).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+      const guesser: IntentModel = {
+        name: "guesser",
+        async propose() {
+          return { operation: "create_investigation", scope: { objective: text, market: "IN", category: "sweet shop", topics: [], brandOrigin: "any", currency: "INR", exclude: [] }, requestedTasks: ["comparable_ads"] };
+        },
+      };
+      expect((await compile(text, { business }, guesser)).op).toMatchObject({ operation: "clarify", reason: "ambiguous_reference" });
+    }
+    // with the ad captured, "like this" is the capture's subject, not a question
+    expect(compileRules("make a reel like this", { business, capture: { id: "cap_1", title: "Kaju katli Diwali box ad" } }).operation).toBe("create_investigation");
+  });
 });

@@ -136,6 +136,8 @@ async function compileUntidied(text: string, ctx: CompileContext, model?: Intent
     if (!open && proposed.operation !== "create_investigation" && proposed.operation !== "clarify") return byRules;
     if (open && proposed.operation === "create_investigation") return byRules;
     if (proposed.operation === "clarify") return ruled.operation === "clarify" ? { op: proposed, source: "model", repairs: [] } : byRules;
+    // "Find more like this ad" with nothing captured: a model may word the question, but not guess the ad and spend searches on it.
+    if (ruled.operation === "clarify" && ruled.reason === "ambiguous_reference" && !ctx.capture) return byRules;
 
     const { op, repairs } = guardModelOp(text, proposed, ctx);
     return { op, source: repairs.length ? "model+guard" : "model", repairs };
