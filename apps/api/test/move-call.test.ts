@@ -84,8 +84,8 @@ describe("POST /v1/move/call", () => {
   it("holds the daily cap across two app instances sharing SQL", async () => {
     const lite = new PGlite();
     const db = pgliteClient(lite);
-    const first = await app(undefined, 1, sqlMoveCallLimits(db, 1));
-    const second = await app(undefined, 1, sqlMoveCallLimits(db, 1));
+    const first = await app(undefined, 1, sqlMoveCallLimits(db, 1, "test-admission-key"));
+    const second = await app(undefined, 1, sqlMoveCallLimits(db, 1, "test-admission-key"));
     try {
       const results = await Promise.all([first.a, second.a].map((a, i) => a.inject({ method: "POST", url: "/v1/move/call", payload: { ...body, phone: `987654321${i}` } })));
       expect(results.map((r) => r.statusCode).sort()).toEqual([201, 429]);

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { SqlClient } from "@scout/rewind";
 import { ensureUsageTable } from "./ai/limits.js";
 
@@ -42,21 +42,23 @@ export function memoryMoveCallLimits(perDay: number): MoveCallLimits {
 /**
  * Reuse the private usage table and the render-admission transaction pattern. The short lock spans all three checks and
  * one reservation, never the dialer. Sliding windows stay exact across instances and UTC midnight. SQL failures propagate:
- * a per-process fallback cannot protect a shared phone budget. Only hashes of numbers and IPs enter the table.
+ * a per-process fallback cannot protect a shared phone budget. Only keyed pseudonymous identifiers enter the table; the server key is never stored there.
  */
-export function sqlMoveCallLimits(db: SqlClient, perDay: number): MoveCallLimits {
+export function sqlMoveCallLimits(db: SqlClient, perDay: number, secret: string): MoveCallLimits {
   let ready: Promise<void> | undefined;
-  const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+  if (!secret) throw new Error("Move-call admission needs a server key");
+  const hash = (kind: "number" | "ip", value: string) => createHmac("sha256", secret).update(`scout-move-call:${kind}:`).update(value).digest("hex");
   return {
     async reserve(number, ip, at) {
       await (ready ??= ensureUsageTable(db).catch((error) => { ready = undefined; throw error; }));
       return db.transaction(async (tx) => {
+        await tx.query("set local lock_timeout = '2s'");
+        await tx.query("set local statement_timeout = '5s'");
         await tx.query("select pg_advisory_xact_lock(547904565)");
         const t = at.getTime();
         const day = `${at.toISOString().slice(0, 10)}T00:00:00.000Z`;
-        const numberKey = hash(number);
-        const ipKey = hash(ip);
-        await tx.query("delete from ai_usage where bucket like 'move-call:%' and created_at < $1::timestamptz", [new Date(t - 2 * 86_400_000).toISOString()]);
+        const numberKey = hash("number", number);
+        const ipKey = hash("ip", ip);
         const { rows } = await tx.query<{ daily: string; phone: string; ip: string }>(`select
           count(*) filter (where created_at >= $1::timestamptz and created_at < $6::timestamptz) as daily,
           count(*) filter (where bucket like $2 and created_at > $3::timestamptz) as phone,
@@ -69,6 +71,8 @@ export function sqlMoveCallLimits(db: SqlClient, perDay: number): MoveCallLimits
         if (Number(counts.phone)) return "number";
         if (Number(counts.ip) >= 3) return "ip";
         await tx.query("insert into ai_usage (bucket, n, created_at) values ($1, 1, $2::timestamptz)", [`move-call:${numberKey}:${ipKey}:${randomUUID()}`, at.toISOString()]);
+        // Rejected requests do no cleanup writes. The next accepted attempt removes identifiers older than two days.
+        await tx.query("delete from ai_usage where bucket like 'move-call:%' and created_at < $1::timestamptz", [new Date(t - 2 * 86_400_000).toISOString()]);
         return null;
       });
     },
