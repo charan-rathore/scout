@@ -8,15 +8,13 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
+  active, phase, heard = "", status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
   onKeyboard, typing, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
   phase?: "connecting" | "listening" | "thinking" | "speaking";
   /** What the owner has said so far this turn, live. */
   heard?: string;
-  /** Wispr Flow beside Scout (desktop): the switch, and the inbox field Wispr types into. */
-  wispr?: { on: boolean; waiting: boolean; onToggle: (on: boolean) => void; onText: (text: string) => void };
   status: string;
   reply?: string;
   error?: string | null;
@@ -40,15 +38,10 @@ export default function ResearchVoiceStage({
   onDrop?: DragEventHandler<HTMLElement>;
 }) {
   const endButton = useRef<HTMLButtonElement>(null);
-  const inbox = useRef<HTMLTextAreaElement>(null);
-  // While Scout listens with Wispr Flow, the cursor waits in the inbox so Wispr's text lands there; otherwise on End voice.
+  // Once Scout is listening, focus waits on End voice.
   useEffect(() => {
-    if (!active) return;
-    if (wispr?.on && inbox.current) {
-      inbox.current.value = "";
-      inbox.current.focus({ preventScroll: true });
-    } else endButton.current?.focus({ preventScroll: true });
-  }, [active, wispr?.on]);
+    if (active) endButton.current?.focus({ preventScroll: true });
+  }, [active]);
 
   return (
     <section className={`voice-stage${dropping ? " is-drop" : ""}${typing ? " is-typing" : ""}`} aria-labelledby="voice-stage-title"
@@ -103,19 +96,6 @@ export default function ResearchVoiceStage({
         )}
         {sourceMode}
       </div>
-      {wispr && (
-        <label className="wispr-switch">
-          <input type="checkbox" checked={wispr.on} disabled={active} onChange={(e) => wispr.onToggle(e.target.checked)} />
-          <span>Start Wispr Flow with Scout</span>
-          {wispr.on && !active && <small className="wispr-tip">Browser asks once: tick “Always allow”, then click Open Wispr Flow.</small>}
-        </label>
-      )}
-      {active && wispr?.on && (
-        <textarea ref={inbox} className="wispr-inbox" data-space-ok aria-label="Wispr Flow types your words here"
-          onInput={(e) => wispr.onText(e.currentTarget.value)}
-          // A tap on Scout or a button moves focus; Wispr types into whatever is focused, so keep the cursor here.
-          onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { const a = document.activeElement; if (box.isConnected && !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement)) box.focus({ preventScroll: true }); }, 0); }} />
-      )}
     </section>
   );
 }

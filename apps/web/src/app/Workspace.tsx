@@ -31,7 +31,7 @@ import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { keepsListening, quickIntent, quickReply, fixScoutWords } from "../lib/turn-taking";
-import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
+import { confirmAnswer, confirmLines, spokenLanguage } from "../lib/voice-confirm";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
@@ -148,8 +148,6 @@ const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
 ];
 
 /** A spoken yes or no to "Research shuru karoon?", in Hindi, Hinglish or English. */
-const YES = /^(haan|haa|han|ha|ji|ji haan|haan ji|yes|yeah|yep|ok|okay|theek hai|thik hai|shuru karo|shuru kariye|kar do|karo|start|go|chalo|bilkul|हाँ|हां|जी|ठीक है|शुरू करो)[\s.!,ji]*$/i;
-const NO = /^(nahi|nahin|na|no|nope|ruko|rehne do|cancel|stop|नहीं|रुको)[\s.!,ji]*$/i;
 
 export function Workspace() {
   const workspace = currentWorkspace();
@@ -224,6 +222,10 @@ export function Workspace() {
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
   );
+  // The language Scout speaks in right now. A switch made while handling the words just heard (pickLang) applies to replies in
+  // the same tick, before React re-renders with the new state.
+  const langNow = useRef(voiceLang);
+  langNow.current = voiceLang;
   const [autoSend, setAutoSend] = useState(() =>
     pref("scout.autoSend", true, isBool),
   );
@@ -237,11 +239,8 @@ export function Workspace() {
   const [keepTalking, setKeepTalking] = useState(false);
   const convRef = useRef<Conversation | null>(null);
   const [reopenWanted, setReopenWanted] = useState(false);
-  /** Wispr Flow runs beside Scout: started from the owner's tap or Space, its text wins when it arrives in time. */
-  const [wisprOn, setWisprOn] = useState(() => wisprPreferred());
-  const [awaitingWispr, setAwaitingWispr] = useState(false);
-  const wisprLive = useRef(false);
-  const wisprInbox = useRef("");
+  /** What the speech service said the last turn was spoken in, read with the words to pick the reply language. */
+  const heardLanguage = useRef<string | undefined>(undefined);
   /** Scout's instant answer to small talk, shown on the voice screen while it is spoken. */
   const [quickLine, setQuickLine] = useState("");
   const [heard, setHeard] = useState<{
@@ -423,16 +422,16 @@ export function Workspace() {
     !!caps && caps.transcribe !== "off" && recorderSupported() && !serverFailed;
   const serverVoiceOut = !!caps && caps.speak !== "off" && !serverFailed;
   const tell = (line: string) => {
-    if (readAloud) void speakSmart(line, voiceLang, serverVoiceOut);
+    if (readAloud) void speakSmart(line, langNow.current, serverVoiceOut);
   };
 
   const speakInSession = (reply: string, session: number, next?: string) => {
     if (voiceSession.current !== session) return;
-    const cue = voiceLang === "hi-IN" ? "अब स्टोरीबोर्ड खोल रही हूँ।" : "I’ll open the storyboard now.";
+    const cue = langNow.current === "hi-IN" ? "अब स्टोरीबोर्ड खोल रही हूँ।" : "I’ll open the storyboard now.";
     let playedToEnd = false;
     setVoiceSpeaking(true);
     cancelReplyWait.current();
-    void speakSmart(next ? `${reply} ${cue}` : reply, voiceLang, serverVoiceOut, (played) => { playedToEnd = played; })
+    void speakSmart(next ? `${reply} ${cue}` : reply, langNow.current, serverVoiceOut, (played) => { playedToEnd = played; })
       .catch(() => { if (voiceSession.current === session) stopSpeaking(); });
     cancelReplyWait.current = whenSpeechIdle(() => {
       if (voiceSession.current !== session) return;
@@ -447,7 +446,7 @@ export function Workspace() {
         if (asked) askForReel(asked.id);
         location.assign(next);
       }
-      else setNotice({ tone: "info", text: voiceLang === "hi-IN" ? "रिसर्च तैयार है।" : "Research is ready." });
+      else setNotice({ tone: "info", text: langNow.current === "hi-IN" ? "रिसर्च तैयार है।" : "Research is ready." });
     });
   };
 
@@ -532,7 +531,7 @@ export function Workspace() {
         } else if ("export" in r) {
           setExported(r.export);
           setShowOut(true);
-          reply(spokenAck("export", voiceLang));
+          reply(spokenAck("export", langNow.current));
         } else {
           if (canReply())
             speakNext.current = {
@@ -559,7 +558,7 @@ export function Workspace() {
         reply([
           err.message,
           d?.options?.length
-            ? voiceLang === "hi-IN"
+            ? langNow.current === "hi-IN"
               ? `विकल्प: ${d.options.join(", ")}।`
               : `For example: ${d.options.join(", ")}.`
             : "",
@@ -611,13 +610,13 @@ export function Workspace() {
   };
   // Small talk ("hi", "namaste, aap mere liye kya kar sakte ho?") gets an instant spoken answer, with no research run,
   // and the conversation stays open so the owner can go straight on to what they want to sell.
-  const answerInstantly = (said: string, line: string) => {
+  const answerInstantly = (said: string, line: string, lang: VoiceLang = voiceLang) => {
     const keep = keepsListening(quickIntent(said));
     setText("");
     setQuickLine(line);
     setVoiceSpeaking(true);
     cancelReplyWait.current();
-    void speakSmart(line, voiceLang, serverVoiceOut).catch(() => stopSpeaking());
+    void speakSmart(line, lang, serverVoiceOut).catch(() => stopSpeaking());
     cancelReplyWait.current = whenSpeechIdle(() => {
       setVoiceSpeaking(false);
       if (keep) return;
@@ -638,99 +637,71 @@ export function Workspace() {
   };
   const onSaid = (said: string) => {
     const words = said.trim();
-    // Confirming a request Scout read back: "haan" starts it, "nahi" drops it, anything else becomes the new request.
-    // The readback is answered by the next thing the owner says in the same voice session, or not at all: it is taken off
+    // Answer in the language the owner spoke, whatever the picker says.
+    const lang = spokenLanguage(words, heardLanguage.current, voiceLang);
+    heardLanguage.current = undefined;
+    // Confirming a request Scout asked about: a go-ahead in any wording starts it ("Start the research", "haan shuru karo"),
+    // a no drops it, a few unclear words ask again, and anything longer is the new or corrected request.
+    // The question is answered by the next thing the owner says in the same voice session, or not at all: it is taken off
     // the table before these words are read, so a later "ok" can never start a request the owner has moved on from.
     const asked = confirmAsk.current;
     revokeConfirm();
     const pending = asked && asked.session === voiceSession.current ? asked.text : null;
+    const answer = confirmAnswer(words);
     if (pending) {
-      if (YES.test(words)) return void submit(pending, true);
-      if (NO.test(words)) {
+      // A short answer keeps the request's language: a Hindi request approved with "Start the research" is still answered in Hindi.
+      if (answer === "yes") return void submit(pending, true);
+      if (answer === "no") {
         setText("");
-        return void speakSmart(voiceLang === "en-IN" ? "Okay. Tell me again whenever you're ready." : "Theek hai. Jab chahein dobara boliye.", voiceLang, serverVoiceOut).catch(() => {});
+        setQuickLine("");
+        return void speakSmart(confirmLines.dropped(lang), lang, serverVoiceOut).catch(() => {});
+      }
+      // Small talk ("hello") moves on and withdraws the question; only a few words that are neither are asked about again.
+      if (answer === "unclear" && !quickReply(said, lang)) {
+        confirmAsk.current = asked;
+        setConfirming(true);
+        setQuickLine(confirmLines.heard(lang, pending));
+        return void speakSmart(confirmLines.again(lang), lang, serverVoiceOut).catch(() => {});
       }
     }
-    // A yes with no current readback is not a new research request. Keep genuine answers to Scout's clarification.
-    if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && YES.test(words)) {
-      const line = voiceLang === "en-IN" ? "No request is waiting for a yes. Tell me what you want to research." : "अभी कोई अनुरोध आपकी हाँ का इंतज़ार नहीं कर रहा। बताइए क्या खोजना है।";
+    // A new request or small talk in another language moves the picker, so Scout listens and replies in it from now on.
+    if (lang !== voiceLang) pickLang(lang, { keepListening: true });
+    // A yes with no request waiting is not a new research request. Keep genuine answers to Scout's clarification.
+    if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && answer === "yes") {
+      const line = confirmLines.nothingWaiting(lang);
       setQuickLine(line);
       setNotice({ tone: "info", text: line });
-      return void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
+      return void speakSmart(line, lang, serverVoiceOut).catch(() => {});
     }
     remember(said);
-    const instant = quickReply(said, voiceLang);
-    if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
+    const instant = quickReply(said, lang);
+    if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant, lang);
     setQuickLine("");
     setText(said);
     const session = voiceSession.current;
     if (session !== null) {
       const previous = voiceClarification.current;
       if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
-      // A new request is read back before spending a research run. Only "haan" in this session approves it.
+      // A new request is checked before spending a research run. Scout does not read the sentence back aloud (the owner said it
+      // a moment ago); it shows what it heard and asks one short question. Only a go-ahead in this session approves it.
       // Leaving voice keeps an ordinary editable draft, not an outstanding approval.
       confirmAsk.current = { text: said, session };
       setConfirming(true);
-      const line = voiceLang === "en-IN" ? `I heard: ${said}. Shall I start the research?` : `Maine suna: ${said}. Research shuru karoon?`;
-      void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
+      setQuickLine(confirmLines.heard(lang, said));
+      void speakSmart(confirmLines.ask(lang), lang, serverVoiceOut).catch(() => {});
     } else if (autoSend) void submit(said, true);
   };
-  const startWispr = () => {
-    if (!wisprOn || !wisprPossible()) return;
-    wisprInbox.current = "";
-    wisprLive.current = true;
-    openAppLink(WISPR_START);
-  };
-  const stopWispr = () => {
-    if (wisprLive.current) openAppLink(WISPR_STOP);
-  };
-  // The turn ended: ask Wispr to stop (it then pastes into the inbox), wait briefly for its text, otherwise use Scout's own.
-  const onHeard = (rawSaid: string, ifNothing?: () => void) => {
-    const said = fixScoutWords(rawSaid);
-    if (!wisprLive.current) return onSaid(said);
-    stopWispr();
-    setAwaitingWispr(true);
-    const t0 = performance.now();
-    let seenAt = 0;
-    const check = () => {
-      const got = wisprInbox.current.trim();
-      if (got && !seenAt) seenAt = performance.now();
-      const settled = seenAt && performance.now() - seenAt > 200; // let a paste finish
-      if (settled || performance.now() - t0 > WISPR_WAIT_MS) {
-        const pick = pickTranscript(fixScoutWords(wisprInbox.current), said);
-        wisprLive.current = false;
-        wisprInbox.current = "";
-        setAwaitingWispr(false);
-        if (pick.text) {
-          onSaid(pick.text);
-          if (ifNothing) handleTurnEnd("said"); // a silent turn: the recorder did not report this one itself
-        } else ifNothing?.();
-        return;
-      }
-      setTimeout(check, 100);
-    };
-    check();
-  };
-  /** Scout's own mic heard silence. With Wispr Flow running, its text is the turn: wait for it before calling the turn quiet. */
-  const onSilent = () => {
-    if (!wisprLive.current) return false;
-    onHeard("", () => {
-      setNotice({ tone: "info", text: "Neither Scout nor Wispr Flow heard anything. Check that Wispr Flow is running and its mic is on, then tap Scout." });
-      handleTurnEnd("quiet");
-    });
-    return true;
-  };
+  const onHeard = (rawSaid: string) => onSaid(fixScoutWords(rawSaid));
   const browserVoice = useVoiceInput({
     lang: voiceLang,
     onInterim: setText,
-    onFinal: (t) => onHeard(t),
+    onFinal: (t) => { heardLanguage.current = undefined; onHeard(t); },
     onTurnEnd: handleTurnEnd,
-    onSilent,
   });
   const recorder = useRecorderInput({
     lang: voiceLang,
-    onFinal: (t) => onHeard(t),
-    onSilent,
+    detect: true,
+    onFinal: (t, language) => { heardLanguage.current = language; onHeard(t); },
     onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
     onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
@@ -769,7 +740,6 @@ export function Workspace() {
     setText("");
     setVoiceMode(true);
     setQuickLine("");
-    startWispr(); // from the owner's own tap or Space, so the browser lets Scout open Wispr Flow
     if (!voice.start(o)) leaveVoiceMode();
   };
 
@@ -785,9 +755,6 @@ export function Workspace() {
     browserVoice.cancel();
     recorder.cancel();
     stopSpeaking();
-    stopWispr();
-    wisprLive.current = false;
-    setAwaitingWispr(false);
     setVoiceMode(false);
     setVoiceSpeaking(false);
   }
@@ -808,9 +775,9 @@ export function Workspace() {
     convRef.current = null; // a held turn is one deliberate sentence: no automatic follow-up turn
     voice.start({ hold: true });
   };
-  const finishHeld = () => { stopWispr(); if (voice.listening || voice.pending) voice.stop(); }; // a key release may open the stop link
+  const finishHeld = () => { if (voice.listening || voice.pending) voice.stop(); };
   // A quick press toggles Scout's voice session or mic. Two quick presses also put the cursor in the composer,
-  // so Wispr Flow dictates into it while Scout listens. Holding Space is push-to-talk.
+  // so a dictation app can type into it while Scout listens. Holding Space is push-to-talk.
   const lastTap = useRef<number | undefined>(undefined);
   const spaceHandlers = useRef({ onHoldStart: startHeld, onHoldEnd: finishHeld, onTap: (_now: number) => {} });
   spaceHandlers.current = {
@@ -819,7 +786,7 @@ export function Workspace() {
     onTap: (now: number) => {
       const canListen = micOk && !busy && !(useServer && recorder.transcribing);
       if (lastTap.current !== undefined && now - lastTap.current <= 350) {
-        // Double Space: Scout listens (if it is not already) and the composer takes focus for Wispr Flow.
+        // Double Space: Scout listens (if it is not already) and the composer takes focus.
         lastTap.current = undefined;
         if (canListen && !voiceMode && !voice.listening && !voice.pending) {
           if (!view && !keyboard) handleKeyboard();
@@ -837,14 +804,16 @@ export function Workspace() {
   };
   useEffect(() => bindSpaceHold(spaceHandlers), []);
 
-  const pickLang = (l: VoiceLang) => {
+  /** `keepListening`: the owner's own speech switched the language mid-conversation; the next turn simply listens in it. */
+  function pickLang(l: VoiceLang, o: { keepListening?: boolean } = {}) {
+    langNow.current = l;
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
-    if (voice.listening) {
+    if (!o.keepListening && voice.listening) {
       endConversation();
       voice.stop();
     }
-  };
+  }
 
   const openRevision = async (n: number) => {
     if (!view) return;
@@ -955,7 +924,7 @@ export function Workspace() {
   useEffect(() => {
     if (!reopenWanted) return;
     if (!convRef.current) return setReopenWanted(false);
-    if (busy || opening || awaitingWispr || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
+    if (busy || opening || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
     return whenSpeechIdle(() => {
       if (!convRef.current) return setReopenWanted(false);
       if (!mayReopen({ visible: document.visibilityState === "visible", busy: false, listening: false, transcribing: false, replyPending: !!speakNext.current })) return;
@@ -964,7 +933,7 @@ export function Workspace() {
     });
     // voice.start is stable per hook instance; the listed values are what decide whether it is safe to reopen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reopenWanted, busy, opening, awaitingWispr, view, voice.listening, recorder.transcribing, voiceSpeaking]);
+  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing, voiceSpeaking]);
   // Leaving the tab or the screen closes the mic and ends the conversation.
   const micStops = useRef<() => void>(() => {});
   micStops.current = () => {
@@ -995,7 +964,7 @@ export function Workspace() {
       ? "Understanding…"
       : busy
         ? "Working"
-        : "Tap Scout, press Space, or press Space twice to dictate with Wispr Flow too";
+        : "Tap Scout or press Space";
   const micDisabled = !micOk || busy || (useServer && recorder.transcribing);
   const micControl = (
     <button
@@ -1209,9 +1178,8 @@ export function Workspace() {
           )}
           {voiceMode && <ResearchVoiceStage active
             phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
-            status={voiceSpeaking ? "Scout is speaking" : awaitingWispr ? "Getting your words from Wispr Flow…" : voice.listening ? (wisprLive.current ? "Listening, with Wispr Flow" : "Listening") : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
+            status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
             heard={voice.listening ? text : ""}
-            wispr={wisprPossible() ? { on: wisprOn, waiting: awaitingWispr, onToggle: (on) => { setWisprOn(on); setWisprPreferred(on); }, onText: (t) => { if (wisprLive.current) wisprInbox.current = t; } } : undefined}
             reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : quickLine || undefined}
             available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
             onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
