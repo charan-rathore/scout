@@ -39,11 +39,14 @@ export function ShopMemoryPanel() {
       )}
       {facts.length > 0 && (
         <button type="button" className="account-text-action" onClick={() => {
-          if (confirm("Forget everything Scout remembers about this shop? This can't be undone.")) void api.forgetAll().then(() => setFacts([]), () => undefined);
+          if (confirm("Forget everything Scout remembers about this shop? Your research and reels stay. This can't be undone.")) void api.forgetAll().then(() => setFacts([]), () => undefined);
         }}>
           Forget everything
         </button>
       )}
+      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>
+        Open Scout's memory
+      </a>
     </section>
   );
 }

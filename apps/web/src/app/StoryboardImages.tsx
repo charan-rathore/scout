@@ -100,6 +100,7 @@ export function DownloadStoryboard({ board, ready }: { board: Storyboard; ready?
         if (!ext) throw new Error(`Shot ${n} has an unsupported image format.`);
         return { path: `shot-${n}.${ext}`, content: new Uint8Array(await blob.arrayBuffer()) };
       }));
+      api.memoryDid({ action: "downloaded", what: "a storyboard with its pictures" });
       download(`storyboard-revision-${board.revision}.zip`, zip([{ path: "storyboard.json", content: JSON.stringify(board, null, 2) }, ...frames]));
     } catch (error) {
       setError((error as Error).message);

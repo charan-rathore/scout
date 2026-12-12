@@ -13,6 +13,8 @@ export interface MemoryLog {
   /** Oldest first. */
   list(workspace: string): Promise<MemoryEvent[]>;
   remove(workspace: string, ids: readonly string[]): Promise<number>;
+  /** Rewrite one entry in place (forgetting a sentence). */
+  replace(workspace: string, id: string, input: MemoryEventInput): Promise<void>;
   clear(workspace: string): Promise<number>;
 }
 
@@ -57,6 +59,10 @@ export class InProcessMemoryLog implements MemoryLog {
     const kept = rows.filter((r) => !ids.includes(r.event.id));
     this.byWs.set(ws, kept);
     return rows.length - kept.length;
+  }
+  async replace(ws: string, id: string, input: MemoryEventInput) {
+    const row = this.byWs.get(ws)?.find((r) => r.event.id === id);
+    if (row) row.event = { ...clean(input), id, at: row.event.at };
   }
   async clear(ws: string) {
     const n = this.byWs.get(ws)?.length ?? 0;
@@ -106,6 +112,10 @@ export class SqlMemoryLog implements MemoryLog {
       n += rows.length;
     }
     return n;
+  }
+  async replace(ws: string, id: string, input: MemoryEventInput) {
+    await this.ensure();
+    await this.db.query("update memory_events set payload = $3 where project_id = $1 and id = $2", [ws, id, JSON.stringify(clean(input))]);
   }
   async clear(ws: string) {
     await this.ensure();

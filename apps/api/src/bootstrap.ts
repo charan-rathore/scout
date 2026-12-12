@@ -6,6 +6,7 @@ import { sslFor } from "./db-ssl.js";
 import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
 import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
+import { SqlMemoryLog } from "./memory-log.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
 import { verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
@@ -123,11 +124,12 @@ export async function bootstrap(o: BootstrapOptions) {
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
     firecrawlKey: cfg.FIRECRAWL_API_KEY?.trim() || undefined,
     tavilyKey: cfg.TAVILY_API_KEY?.trim() || undefined,
-    // shop memory: Atlas when configured (connected on first use, so a slow cluster never blocks boot), else in-process
+    memoryLog: sql ? new SqlMemoryLog(sql.db) : undefined,
+    // shop memory: Atlas when configured (connected on first use, so a slow cluster never blocks boot), else Postgres, else in-process
     memory: (() => {
       let p: Promise<import("./shop-memory.js").MemoryStore> | undefined;
       const uri = cfg.MONGODB_URI?.trim();
-      return () => (p ??= import("./shop-memory.js").then((m) => (uri ? m.connectMongoStore(uri).catch((e) => { p = undefined; throw e; }) : m.memoryStore())));
+      return () => (p ??= import("./shop-memory.js").then((m) => (uri ? m.connectMongoStore(uri).catch((e) => { p = undefined; throw e; }) : sql ? m.sqlStore(sql.db) : m.memoryStore())));
     })(),
     composio: !auth && cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
     storeKind: kind,

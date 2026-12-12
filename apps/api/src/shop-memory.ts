@@ -5,14 +5,15 @@
  * its source. The owner can see every fact and delete one, or all.
  *
  * Storage: MongoDB Atlas when MONGODB_URI is set (one document per fact, collection `shop_facts`, indexed by
- * workspace), an in-process map otherwise (local runs and tests). Atlas also gives vector search for the next step:
- * retrieving past facts and enrichment pages by meaning.
+ * workspace), else Postgres when the API has a database, else an in-process map (local runs and tests). Atlas also gives
+ * vector search for the next step: retrieving past facts and enrichment pages by meaning.
  */
 import { randomUUID } from "node:crypto";
 import type { ShopFact, ShopFactInput } from "@scout/contracts";
+import type { SqlClient } from "@scout/rewind";
 
 export interface MemoryStore {
-  readonly kind: "mongodb" | "memory";
+  readonly kind: "mongodb" | "postgres" | "memory";
   list(workspace: string): Promise<ShopFact[]>;
   add(workspace: string, input: ShopFactInput): Promise<ShopFact>;
   remove(workspace: string, id: string): Promise<boolean>;
@@ -103,6 +104,45 @@ export async function connectMongoStore(uri: string, dbName = "scout"): Promise<
   await coll.createIndex({ workspace: 1, key: 1 }, { unique: true }).catch(() => undefined);
   await coll.createIndex({ workspace: 1, at: -1 }).catch(() => undefined);
   return mongoStore(coll as unknown as FactsCollection);
+}
+
+/** Same DDL as supabase/migrations/0015_memory_events.sql, created on first use. */
+export function sqlStore(db: SqlClient): MemoryStore {
+  let ready: Promise<void> | undefined;
+  const ensure = () =>
+    (ready ??= (async () => {
+      await db.query(`create table if not exists shop_facts (project_id text not null references projects (id) on delete cascade, key text not null,
+        id text not null, at timestamptz not null, payload jsonb not null, primary key (project_id, key))`);
+      await db.query("alter table shop_facts enable row level security");
+    })().catch((e) => {
+      ready = undefined;
+      throw e;
+    }));
+  return {
+    kind: "postgres",
+    async list(ws) {
+      await ensure();
+      const { rows } = await db.query<{ payload: unknown }>("select payload from shop_facts where project_id = $1 order by at desc limit 500", [ws]);
+      return rows.map((r) => (typeof r.payload === "string" ? JSON.parse(r.payload) : r.payload) as ShopFact);
+    },
+    async add(ws, input) {
+      await ensure();
+      const fact = make(input);
+      await db.query("insert into projects (id, name) values ($1, $1) on conflict (id) do nothing", [ws]);
+      await db.query(`insert into shop_facts (project_id, key, id, at, payload) values ($1, $2, $3, $4, $5)
+        on conflict (project_id, key) do update set id = excluded.id, at = excluded.at, payload = excluded.payload`,
+        [ws, `${fact.kind}:${norm(fact.text)}`, fact.id, fact.at, JSON.stringify(fact)]);
+      return fact;
+    },
+    async remove(ws, id) {
+      await ensure();
+      return (await db.query("delete from shop_facts where project_id = $1 and id = $2 returning id", [ws, id])).rows.length > 0;
+    },
+    async clear(ws) {
+      await ensure();
+      return (await db.query("delete from shop_facts where project_id = $1 returning id", [ws])).rows.length;
+    },
+  };
 }
 
 /* ------------------------------------------------------------ facts from what the owner says */

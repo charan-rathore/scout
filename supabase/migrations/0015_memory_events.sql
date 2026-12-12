@@ -10,3 +10,14 @@ create table if not exists memory_events (
 );
 create index if not exists memory_events_project_idx on memory_events (project_id, at desc);
 alter table memory_events enable row level security;
+
+-- Stated facts (prices, timings, plans) when MongoDB is not configured.
+create table if not exists shop_facts (
+  project_id text not null references projects (id) on delete cascade,
+  key text not null,
+  id text not null,
+  at timestamptz not null,
+  payload jsonb not null,
+  primary key (project_id, key)
+);
+alter table shop_facts enable row level security;

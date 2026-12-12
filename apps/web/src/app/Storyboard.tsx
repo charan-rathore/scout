@@ -184,13 +184,13 @@ export function StoryboardPage() {
         action: (
           <>
             <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job.id })} instagram={() => api.postInstagramReel(render.shareUrl!, reelCaption(current))} />
-            <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
+            <a className="text-link" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: `the reel “${current.title}”`.slice(0, 160) })}>Download video</a>
           </>
         ),
       } : {
         title: "Your reel is ready",
         body: length,
-        action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4">Download video</a>,
+        action: <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: "the reel video" })}>Download video</a>,
       };
     }
     if (job && render.active) return { title: "Making your video", body: <RenderProgress job={job} slow={Boolean(render.state?.motion)} /> };

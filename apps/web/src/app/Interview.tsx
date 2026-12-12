@@ -155,7 +155,7 @@ export function Interview({ onApplied, onAvailability }: {
         <div className="account-form">
           <fieldset disabled={phase.kind === "starting"}>
             <label className="account-bring">
-              <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setSpaceHint(false); }} /> I agree that this call is recorded by Scout’s calling provider, Bolna, and that notes from it are added to my profile.
+              <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setSpaceHint(false); }} /> I agree that this call is recorded by Scout’s calling provider, Bolna, that notes from it are added to my profile, and that Scout keeps what I say in this workspace’s memory, which I can read and delete.
             </label>
             {spaceHint && <p className="interview-hint" role="status">Tick the box first, then talk to Scout.</p>}
             <div className="creative-actions">

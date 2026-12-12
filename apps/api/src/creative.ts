@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { StoryboardInput, type ApiError, type InvestigationView, type StreetReport, type WeeklyMove } from "@scout/contracts";
-import { StoryboardError, buildStoryboard, type StoryboardModel } from "@scout/creative";
+import { StoryboardError, buildStoryboard, type ShopContext, type StoryboardModel } from "@scout/creative";
 import type { Ai } from "./ai/index.js";
 import type { ProfileRepo } from "./profiles.js";
 import type { StoryboardRepo } from "./storyboards.js";
@@ -17,6 +17,8 @@ interface Opts {
   profiles: ProfileRepo;
   storyboards: StoryboardRepo;
   /** The project's newest weekly move (MOVE-02), kept as a Rewind revision, and the street report it came from when kept (STREET-03). */
+  /** What the owner told Scout and did before (MEM-01), so the script fits them and does not repeat itself. */
+  memory?: (projectId: string) => Promise<ShopContext | undefined>;
   latestMove?: (projectId: string) => Promise<{ move: WeeklyMove; street?: StreetReport } | undefined>;
   fail: (status: number, code: Code, message: string, details?: unknown) => never;
 }
@@ -60,8 +62,9 @@ export async function registerCreativeRoutes(app: FastifyInstance, o: Opts) {
     if (!profile) o.fail(422, "clarification_needed", "Tell me about your business first: paste a website or Google Maps link and I will build your profile.");
     const avoidNames = body.fromMove ? [...(street?.rivals.map((r) => r.title) ?? []), ...profile!.competitors] : undefined;
     if (!o.model) o.fail(503, "provider_unavailable", "Writing a storyboard needs the AI (a Sarvam key, or the Scout cloud).");
+    const memory = await o.memory?.(projectId);
     try {
-      const sb = await buildStoryboard({ projectId, profile: profile!, view, model: o.model!, language: body.language, idea, hook, hookQuote, avoidNames, onWarn: (m) => app.log.warn(m) });
+      const sb = await buildStoryboard({ projectId, profile: profile!, view, model: o.model!, language: body.language, idea, hook, hookQuote, avoidNames, memory, onWarn: (m) => app.log.warn(m) });
       await o.storyboards.put(sb);
       return reply.status(201).send(sb);
     } catch (e) {
