@@ -19,3 +19,5 @@ Implementation 087812b6b84a82e03c180592ca049c0200cb66c3 · [review](https://gith
 WeeklyMove ran speech inside a state updater and scrolled below failures. A mocked 503 requested speech twice per typed lookup in React development and offered irrelevant location help. Only validation failures now count. Focus the error, clear queued speech and use the current turn language in HeroAsk. The first synthetic English turn exposed “is” misclassified as Hinglish in hero-talk. Corrected and retested.
 
 See finale/{before,after}*outage.png. Typed speech calls 4 → 0 across two widths. scripts/hero-voice-check.mjs passed typed, Hindi, Hinglish and English on mobile, one lookup each. 41 landing and privacy tests passed after replacing a numeric help URL in #249. Web typecheck and taste ratchet passed. No real recognition, latency or playback measured. Next check cancellation.
+
+Implementation f3700b6ad64f4f687ce4b27e6a6b5506aff55d08 · [review](https://github.com/charan-rathore/scout/pull/251) · stacked on #249, undeployed.
