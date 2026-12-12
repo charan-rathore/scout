@@ -1,3 +1,4 @@
+import { Bilingual } from "../lib/Bilingual";
 import { useEffect, useRef, type DragEventHandler, type ReactNode, type RefObject } from "react";
 import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
 import { chirp } from "../lib/feel";
@@ -51,9 +52,9 @@ export default function ResearchVoiceStage({
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
         <div className="voice-stage-intro">
-          <h1 id="voice-stage-title">Scout se baat kariye</h1>
+          <h1 id="voice-stage-title"><Bilingual en="Talk to Scout" hi="Scout से बात कीजिए" /></h1>
           <p id="voice-stage-direction" className="voice-direction">
-            Is hafte kya bechna hai, ya koi ad jo pasand aaya, bas bata dijiye. Hindi, Hinglish ya English.
+            <Bilingual en="What to sell this week, or an ad you liked: just say it, in any language." hi="इस हफ़्ते क्या बेचना है, या कोई विज्ञापन जो पसंद आया: बस बता दीजिए, किसी भी भाषा में।" ms={5200} />
           </p>
         </div>
       )}
@@ -70,29 +71,29 @@ export default function ResearchVoiceStage({
           <button type="button" className="voice-way is-hold" onClick={onStart} data-space-ok>
             <span className="voice-spacebar" aria-hidden="true"><span>Space</span></span>
             <span className="voice-way-text">
-              <b>Space dabaaye rakhiye, bolte rahiye</b>
-              <small>Chhodte hi Scout sunke kaam pe lag jaata hai</small>
+              <Bilingual as="b" en="Hold Space and speak" hi="स्पेस दबाकर रखिए और बोलिए" />
+              <Bilingual as="small" en="Let go, and Scout gets to work" hi="छोड़ते ही Scout काम पर लग जाता है" />
             </span>
           </button>
-          <span className="voice-ways-or" aria-hidden="true">ya</span>
+          <span className="voice-ways-or" aria-hidden="true">or</span>
           <button type="button" className="voice-way is-tap" onClick={onStart} data-space-ok>
             <span className="voice-tap" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" /><circle cx="16" cy="12" r="11" /><path d="M14 13v12l-3-3M14 25h7l3-6v-4a2 2 0 0 0-4 0" /></svg></span>
             <span className="voice-way-text">
-              <b>Ya Scout ko ek tap kariye</b>
-              <small>Woh khud poochhega, aap bas jawab dijiye</small>
+              <Bilingual as="b" en="Tap Scout once" hi="Scout पर एक बार टैप कीजिए" />
+              <Bilingual as="small" en="Scout asks, you just answer" hi="Scout पूछेगा, आप बस जवाब दीजिए" />
             </span>
           </button>
         </div>
       )}
       {!active && available && !busy && (
         <button type="button" className="voice-phone-talk" onClick={onStart}>
-          <span aria-hidden="true" className="voice-phone-dot" /> Bolne ke liye tap kariye
+          <span aria-hidden="true" className="voice-phone-dot" /> <Bilingual en="Tap to talk" hi="बोलने के लिए टैप कीजिए" />
         </button>
       )}
       {!active && available && !busy && onCaptureTalk && (
         <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
-          Reel dekh rahe hain? Screen dikha ke poochhiye
+          <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
         </button>
       )}
       <p className="voice-status" role="status">{status}</p>

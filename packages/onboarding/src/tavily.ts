@@ -5,12 +5,16 @@
  * face is kept. Optional: without TAVILY_API_KEY nothing is fetched. Never throws.
  */
 
+import { GENERIC_NAME_WORDS } from "./web-enrich.js";
+
 export const TAVILY_API = "https://api.tavily.com/search";
 
 export interface ShopPhoto { url: string; caption?: string; source: string; page?: string }
 export interface MenuItem { item: string; price?: string; source: string }
 export interface TavilyFind {
   photos: ShopPhoto[];
+  /** The service did not answer: this is "not read", not "nothing found". Kept off the report. */
+  failed?: boolean;
   menu: MenuItem[];
   /** What the shop sells, as listed on a page about it ("Gulab Jamun, Malai Laddoo, ..."). */
   products: string[];
@@ -21,7 +25,9 @@ const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./,
 const PRIVATE = /owner name|owned by|@gmail|@yahoo|email|e-mail|\b\d{10}\b|\+91|phone:/i;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 /** Words that must appear for a result to be about this shop. */
-const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).find((w) => w.length > 3 && !["sweets", "bakery", "store", "shop", "kirana", "general"].includes(w)) ?? name.toLowerCase();
+const keyOf = (name: string) =>
+  name.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).find((w) => w.length > 3 && !GENERIC_NAME_WORDS.has(w))
+  ?? name.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 /** "Sambar vada (4 pieces). ₹95.24 ; Plain uttapam. ₹104.76" -> items with prices. Pure, so tested. */
 export function menuFrom(text: string, source: string): MenuItem[] {
@@ -82,10 +88,10 @@ export async function tavilyShop(o: { key?: string; shopName: string; area?: str
       body: JSON.stringify({ query: `${o.shopName}${o.area ? ` ${o.area}` : ""}`, max_results: 8, include_images: true, include_image_descriptions: true, country: "india", search_depth: "basic" }),
       signal,
     });
-    if (!res.ok) return undefined;
+    if (!res.ok) return { photos: [], menu: [], products: [], pages: [], failed: true };
     const found = readTavily(await res.json(), o.shopName);
     return found.photos.length || found.menu.length || found.products.length || found.pages.length ? found : undefined;
   } catch {
-    return undefined;
+    return { photos: [], menu: [], products: [], pages: [], failed: true };
   }
 }

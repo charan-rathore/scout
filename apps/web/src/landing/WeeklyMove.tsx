@@ -146,10 +146,14 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const [coachOn, setCoachOn] = useState(false);
   const [tourRun, setTourRun] = useState(0);
   const replayTour = () => { setTourRun((n) => n + 1); setCoachOn(true); };
+  // The walkthrough is offered, never pushed: once Scout has finished speaking, the "walk me through it" button glows.
+  // It opens only when the owner taps it, so Scout steps in when someone wants help, not before.
+  const [offerTour, setOfferTour] = useState(false);
   useEffect(() => {
-    if (!done || coachSeen("first-answer")) return;
+    if (!done) return;
+    setOfferTour(false);
     let cancel = () => {};
-    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setCoachOn(true)); }, 1200);
+    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setOfferTour(!coachSeen("first-answer"))); }, 1200);
     return () => { clearTimeout(t); cancel(); };
   }, [done]);
 
@@ -256,7 +260,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {done && (
           <div className="move-stage is-done">
             <ScoutSays text={done.report.spoken} />
-            <button type="button" className="tour-replay" onClick={replayTour}>
+            <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>
             <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />

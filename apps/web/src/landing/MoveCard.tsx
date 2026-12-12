@@ -51,22 +51,29 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
         </p>
       )}
 
+      {/* Plain words first, as Scout would say them; the analyst's detail and the links wait behind "See the proof". */}
       <ol className="move-reasons">
         {move.reasons.map((r) => (
           <li key={r.kind + r.text}>
-            <p>{r.text}</p>
-            {r.evidence.length > 0 && (
-              <p className="move-ev">
-                {r.evidence.map((e, i) =>
-                  e.url ? (
-                    <a key={i} href={e.url} target="_blank" rel="noreferrer">
-                      {e.label}
-                    </a>
-                  ) : (
-                    <span key={i}>{e.label}</span>
-                  ),
+            <p>{r.spoken || r.text}</p>
+            {(r.evidence.length > 0 || (r.spoken && r.spoken !== r.text)) && (
+              <details className="move-proof">
+                <summary>See the proof</summary>
+                {r.spoken && r.spoken !== r.text && <p className="move-proof-text">{r.text}</p>}
+                {r.evidence.length > 0 && (
+                  <p className="move-ev">
+                    {r.evidence.map((e, i) =>
+                      e.url ? (
+                        <a key={i} href={e.url} target="_blank" rel="noreferrer">
+                          {e.label}
+                        </a>
+                      ) : (
+                        <span key={i}>{e.label}</span>
+                      ),
+                    )}
+                  </p>
                 )}
-              </p>
+              </details>
             )}
           </li>
         ))}
@@ -74,7 +81,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
 
       {move.avoid && (
         <p className="move-avoid">
-          <b>Don't lead with this.</b> {move.avoid.text}
+          <b>Don't lead with this.</b> {move.avoid.spoken || move.avoid.text}
         </p>
       )}
 

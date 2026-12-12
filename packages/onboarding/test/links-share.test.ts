@@ -22,3 +22,10 @@ describe("Maps share links", () => {
     expect(parseLink("https://www.google.com/maps?q=12.96,77.71")).not.toHaveProperty("name");
   });
 });
+
+describe("where a Maps link points", () => {
+  it("reads the pin from data=, else the map centre", () => {
+    expect(parseLink("https://www.google.com/maps/place/Karachi+Bakery/@17.40,78.40,17z/data=!4m6!3m5!1s0x1:0x2!8m2!3d17.4126!4d78.4482")).toMatchObject({ at: { lat: 17.4126, lng: 78.4482 } });
+    expect(parseLink("https://www.google.com/maps/place/Karachi+Bakery/@17.4126,78.4482,17z")).toMatchObject({ at: { lat: 17.4126, lng: 78.4482 } });
+  });
+});
