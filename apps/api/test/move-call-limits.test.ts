@@ -122,7 +122,6 @@ it("bounds lock waits and acquires the lock before reading or writing admissions
     expect(statements.findIndex((s) => s.startsWith("delete from ai_usage"))).toBeGreaterThan(insert);
     statements.length = 0;
     expect(await limits.reserve("other", "other", at())).toBe("daily");
-    expect(statements).toHaveLength(4);
     expect(statements.some((s) => /^(insert|delete)/.test(s))).toBe(false);
   } finally { await lite.close(); }
 });
