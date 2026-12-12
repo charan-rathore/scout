@@ -8,13 +8,13 @@
 .move-primary .move-head .sec-lede { margin-bottom: 22px; }
 
 .hero-ask { width: min(880px, 100%); margin-inline: auto; display: grid; gap: 12px; text-align: left; }
-.ha-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.ha-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; }
 
 .ha-field { position: relative; }
 .hero-ask .ha-input {
   width: 100%;
-  height: 76px;
-  padding: 0 150px 0 24px;
+  height: 60px;
+  padding-inline: 20px;
   font-size: var(--t-lg);
   border-radius: var(--r-surface);
   border: 1.5px solid var(--rule);
@@ -25,39 +25,21 @@
 .hero-ask .ha-input:focus-visible { border-color: var(--ink); outline: none; box-shadow: var(--shadow-lift); }
 .ha-field.is-live .ha-input { border-color: var(--haldi); box-shadow: 0 0 0 4px var(--haldi-soft), var(--shadow-card); }
 
-/* "Try: Haldiram's, Chandni Chowk, Delhi" typed inside the empty field; a tap runs it. */
-.ha-try {
-  position: absolute; left: 24px; right: 150px; top: 50%; transform: translateY(-50%);
-  display: flex; gap: 10px; align-items: baseline; overflow: hidden; white-space: nowrap;
-  border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-size: var(--t-lg); color: var(--ink-3);
+.ha-row .ha-search { justify-content: center; font-size: var(--t-md); min-height: 68px; padding-inline: 24px; white-space: nowrap; }
+.ha-example {
+  background: none; border: 0; color: var(--ink); font-size: var(--t-sm);
+  min-height: 44px; padding: 0; cursor: pointer; text-underline-offset: 4px;
 }
-.ha-try-k {
-  flex: none; font-size: var(--t-xs); font-weight: 650; color: var(--ochre); background: var(--haldi-soft);
-  padding: 3px 8px; border-radius: var(--r-chip); transform: translateY(-2px);
-}
-.ha-try-v { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
-.ha-try-v i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.15em; background: var(--ink-3); animation: ha-caret 1s steps(2) infinite; }
-@keyframes ha-caret { 50% { opacity: 0; } }
-.ha-try:hover .ha-try-v { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-
-.ha-paste {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; gap: 6px; align-items: center; height: 44px; padding: 0 14px;
-  border-radius: var(--r-chip); border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent);
-  background: var(--paper); color: var(--ink); font-weight: 600; font-size: var(--t-sm); cursor: pointer;
-  transition: background var(--fast) var(--out), transform var(--fast) var(--out);
-}
-.ha-paste svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.ha-paste:hover { background: var(--haldi-soft); border-style: solid; }
-.ha-paste:active { transform: translateY(-50%) scale(0.97); }
+.ha-example:hover { color: var(--rani-deep); }
+.ha-search:focus-visible, .ha-example:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 /* Scout is the button: he sits until tapped, stands and listens while the owner talks. */
 .ha-bird {
-  position: relative; width: 112px; height: 112px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  position: relative; width: 88px; height: 88px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
   display: grid; place-items: center; background: var(--white); border: 2px solid var(--ink); box-shadow: var(--shadow-lift);
   transition: transform var(--fast) var(--out), background var(--base) var(--out);
 }
-.ha-bird svg { transform: translateY(-2px); }
+.ha-bird svg { width: 66px; height: 66px; }
 .ha-bird:hover { transform: translateY(-2px) rotate(-3deg); }
 .ha-bird:active { transform: scale(0.95); }
 .ha-bird:disabled { opacity: 0.8; cursor: progress; }
@@ -110,18 +92,20 @@
 .hp-on { fill: var(--haldi); }
 .ha-help-close button { border: 0; background: var(--ink); color: var(--paper); border-radius: var(--r-chip); padding: 8px 14px; font-weight: 600; cursor: pointer; }
 
-@media (max-width: 640px) {
-  .hero-ask .ha-input { height: 64px; padding-right: 20px; font-size: var(--t-md); }
-  .ha-try { right: 20px; top: 32px; font-size: var(--t-md); }
-  .ha-paste { position: static; transform: none; margin-top: 8px; }
-  .ha-bird { width: 88px; height: 88px; }
-  .ha-bird svg { width: 66px; height: 66px; }
-  .ha-row { align-items: start; }
+@media (max-width: 800px) {
+  .ha-row { grid-template-columns: minmax(0, 1fr) 72px; gap: 14px; }
+  .ha-field { grid-column: 1 / -1; }
+  .move-primary .hero-ask .ha-input { font-size: var(--t-md); padding-inline: 14px; }
+  .ha-row .ha-search { padding-inline: 10px; }
+  .ha-bird { width: 68px; height: 68px; }
+  .ha-bird svg { width: 52px; height: 52px; }
+  .ha-under { justify-content: center; gap: 0; }
+  .ha-nudge:not(:has(.ha-live)) { display: none; }
   .ha-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ha-help-close { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ha-bird::after, .ha-nudge kbd, .ha-try-v i, .ha-live i, .ha-help { animation: none; }
+  .ha-bird::after, .ha-nudge kbd, .ha-live i, .ha-help { animation: none; }
 }
 
 /* ---- Scout's circle glows as the pointer comes near (--near 0..1, set from the pointer's distance) ---- */
@@ -137,13 +121,8 @@
 .ha-bird:focus-visible { --near: 1; outline: 3px solid var(--ink); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .ha-bird::before { transition: none; } }
 
-/* ---- the search box is the one thing to look at: a warm ring at rest, a deeper one in use ---- */
-.hero-ask .ha-input {
-  border-color: color-mix(in srgb, var(--ochre) 40%, var(--rule));
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 14%, transparent), 0 18px 40px -18px color-mix(in srgb, var(--ochre) 55%, transparent), var(--shadow-card);
-}
 .hero-ask .ha-input:hover { border-color: color-mix(in srgb, var(--ochre) 70%, var(--rule)); }
 .hero-ask .ha-input:focus-visible {
   border-color: var(--ink);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 24px 48px -20px color-mix(in srgb, var(--ochre) 70%, transparent), var(--shadow-lift);
+  box-shadow: 0 0 0 3px var(--haldi), var(--shadow-card);
 }
