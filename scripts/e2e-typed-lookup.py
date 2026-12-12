@@ -97,15 +97,16 @@ with sync_playwright() as playwright:
         page.screenshot(path=args.screenshots / f"typed-lookup-{width}.png")
         footer = page.get_by_role("contentinfo")
         disclosure = footer.locator("details > summary")
-        if disclosure.count():
-            disclosure.click()
-        footer.get_by_role("link", name="Under the hood", exact=True).click()
-        expect(page).to_have_url(f"{base}/how#under-the-hood")
+        # The disclosure is a phone thing: on a desktop the columns are already open and the summary is hidden.
+        if disclosure.count() and disclosure.first.is_visible():
+            disclosure.first.click()
+        footer.get_by_role("link", name="Inside Scout", exact=True).click()
+        expect(page).to_have_url(f"{base}/how")
         expect(page.get_by_role("navigation", name="Chapters")).to_be_visible()
         expect(page.locator("#under-the-hood")).to_be_visible()
         # Every chapter must be on screen without a sideways swipe: a phone that hides three of four looks broken.
         chapters = page.get_by_role("navigation", name="Chapters").get_by_role("link")
-        assert chapters.count() == 4, chapters.count()
+        assert chapters.count() == 5, chapters.count()  # under the hood, roadmap, team, receipts, questions
         for i in range(chapters.count()):
             box = chapters.nth(i).bounding_box()
             assert box and box["x"] >= -0.5 and box["x"] + box["width"] <= width + 0.5, (i, box)
