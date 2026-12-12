@@ -1,3 +1,4 @@
+import { Fold } from "./Fold";
 import { useEffect, useState } from "react";
 import { onFirstGesture } from "../lib/sound";
 import { chirp } from "../lib/feel";
@@ -128,6 +129,12 @@ export function Landing() {
         {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
         <WeeklyMove primary />
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
+          {/* The pain and the use case in one glance, before the demo plays it out. */}
+          <div className="demo-why">
+            <p className="demo-before"><b>Today</b> Two hours across nine tabs of rival ads, reviews and prices, and still a guess.</p>
+            <span className="demo-arrow" aria-hidden="true">→</span>
+            <p className="demo-after"><b>With Scout</b> Say one sentence in your language. Get the ads, what buyers say and a reel, every claim with its source.</p>
+          </div>
           <div className="hero-stage">
             <HeroDemo />
             <p className="hero-hint">Illustration with an invented shop. Pick a language, click a step, flip a card for its receipt.</p>
@@ -147,10 +154,14 @@ export function Landing() {
 
         <Sayings />
 
-        <Contrast />
-
-        <div id="story">
-          {narrow ? <StoryMobile /> : <CameraStory />}
+        {/* The longer explanations wait behind one line each, so the page leads with the use case. */}
+        <div className="folds">
+          <Fold id="why" title="Nine tabs, or one sentence" teaser="What a shop owner does today, and what Scout does instead">
+            <Contrast />
+          </Fold>
+          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
+            {narrow ? <StoryMobile /> : <CameraStory />}
+          </Fold>
         </div>
 
 
