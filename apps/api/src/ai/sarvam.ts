@@ -63,7 +63,7 @@ export function extractJson(reply: string): unknown {
  * shop, not for Scout, so it keeps the model's adult default. Persona ids are model-specific: v3 rejects a v4 id.
  */
 const VOICES: Record<AiVoice, { model: string; speaker?: string }> = {
-  scout: { model: SARVAM_MODELS.tts, speaker: "chhavi_hi_kids" },
+  scout: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids" },
   narrator: { model: SARVAM_MODELS.narratorTts },
 };
 
