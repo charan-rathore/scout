@@ -27,9 +27,13 @@ const markSeen = (id: string) => {
 export function Coach({ id, steps, lang, onDone, voice = true }: { id: string; steps: CoachStep[]; lang: "en" | "hi"; onDone?: () => void; voice?: boolean }) {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const step = steps[i];
+  // Closed by its own buttons whatever the page does: a page that passed no onDone kept the coach on screen for good
+  // (sign-in on a phone: "Skip" and "Got it" did nothing and covered the email field).
+  const [closed, setClosed] = useState(false);
+  const step = closed ? undefined : steps[i];
 
   const end = () => {
+    setClosed(true);
     markSeen(id);
     stopSpeaking();
     onDone?.();

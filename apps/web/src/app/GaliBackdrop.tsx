@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { api } from "../lib/api";
 
 /**
  * The research screen's backdrop: the owner's gali (street), alive. Lanes with scooters and people moving along them,
@@ -111,6 +112,25 @@ export function GaliBackdrop({ phase }: { phase: "idle" | "connecting" | "listen
   }, []);
   const k = narrow ? 0.36 : 1;
 
+  // The visitor's own neighbourhood: real road and shop names around their city, once per visit. A miss keeps the drawn street.
+  const [near, setNear] = useState<{ roads: string[]; shops: Array<{ name: string; hi: string }> } | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem("scout.near") ?? "null"); } catch { return null; }
+  });
+  useEffect(() => {
+    if (near) return;
+    const ctl = new AbortController();
+    api.nearMe(ctl.signal).then((n) => {
+      if (!n.roads.length && !n.shops.length) return;
+      const v = { city: n.city, roads: n.roads, shops: n.shops };
+      try { sessionStorage.setItem("scout.near", JSON.stringify(v)); } catch { /* private mode */ }
+      setNear(v);
+      dispatchEvent(new CustomEvent("scout:near", { detail: v })); // the search box offers these shops as examples
+    }).catch(() => {});
+    return () => ctl.abort();
+  }, [near]);
+  const roadNames = ROAD_NAMES.map((n, i) => near?.roads[i] ?? n);
+  const shopList = SHOPS.map((s, i) => (near?.shops[i] ? { ...s, name: near.shops[i]!.name, hi: near.shops[i]!.hi } : s));
+
   // The pointer: the street leans towards it (parallax by depth), a light follows it, the nearest shop lifts.
   useEffect(() => {
     const el = root.current;
@@ -181,8 +201,8 @@ export function GaliBackdrop({ phase }: { phase: "idle" | "connecting" | "listen
           </g>
           <g className="gali-centre">{LANES.map((d, i) => <path key={i} d={d} />)}</g>
           <g className="gali-roadnames">
-            {ROAD_NAMES.map((n, i) => (
-              <text key={n} dy="-16"><textPath href={`#gali-lane-${i}`} startOffset={i < 2 ? "62%" : "72%"}>{n}</textPath></text>
+            {roadNames.map((n, i) => (
+              <text key={i} dy="-16"><textPath href={`#gali-lane-${i}`} startOffset={i < 2 ? "62%" : "72%"}>{n}</textPath></text>
             ))}
           </g>
           {/* landmarks that bring people past a shop (the same kinds Scout counts from OpenStreetMap) */}
@@ -217,8 +237,8 @@ export function GaliBackdrop({ phase }: { phase: "idle" | "connecting" | "listen
           <g className="gali-sweep"><path d="M0 0 L 0 -330 A 330 330 0 0 1 233 -233 Z" /></g>
         </g>
         <g className="gali-layer gali-near">
-          {SHOPS.map((s, i) => (
-            <g key={s.name} transform={`translate(${s.x * k} ${s.y * (narrow ? 1.12 : 1)})`}>
+          {shopList.map((s, i) => (
+            <g key={i} transform={`translate(${s.x * k} ${s.y * (narrow ? 1.12 : 1)})`}>
               <g className={`gali-shop is-${s.tone}`} style={{ ["--i" as string]: i }} ref={(n) => { shops.current[i] = n; }}>
                 <circle className="gali-ping" r="16" />
                 <rect className="gali-front" x="-17" y="-8" width="34" height="22" rx="3" />

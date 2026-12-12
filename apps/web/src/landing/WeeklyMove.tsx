@@ -20,6 +20,7 @@ import { showLang } from "./street-viz";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
 import { lookupRecovery, retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
+import { ageOf, recall, remember } from "./shop-memory";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
@@ -29,13 +30,13 @@ type Saved = { query: string; at: number; report: StreetReport; move: Move };
 const saveLast = (v: Saved) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch { /* storage full or off */ } };
 const loadLast = (): Saved | null => { try { const v = localStorage.getItem(LAST_KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; } };
 /** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
-const HERO_LINE = "Your shop. Through your customers’ eyes.";
+const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
 
 type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number };
+  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number; query?: string; rememberedAt?: number };
 
 
 /**
@@ -56,8 +57,13 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   useEffect(() => {
     // Once per browser, like the first-answer coach: a returning owner is not rung again.
     if (!primary || inApp || coachSeen("hero-start")) return;
-    const t = setTimeout(() => setIdleNudge(true), 9000);
-    return () => clearTimeout(t);
+    // Only someone who has done nothing at all for 20 s gets the hint; scrolling, typing or moving the pointer means
+    // they are finding their own way, so the wait starts over.
+    let t = setTimeout(() => setIdleNudge(true), 20_000);
+    const busy = () => { clearTimeout(t); t = setTimeout(() => setIdleNudge(true), 20_000); };
+    const evs = ["pointermove", "scroll", "keydown", "touchstart"] as const;
+    evs.forEach((e) => addEventListener(e, busy, { passive: true }));
+    return () => { clearTimeout(t); evs.forEach((e) => removeEventListener(e, busy)); };
   }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
   const [callOn, setCallOn] = useState(false);
@@ -105,9 +111,36 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     }
   }, [progress, state.kind]);
 
-  const ask = async (q: string, o?: { voice?: HeroLang }) => {
+  // The owner answered Scout's question: the same street (cached on the server, no new provider calls) with their pick.
+  const [answering, setAnswering] = useState(false);
+  const answerOwner = async (said: string) => {
+    if (state.kind !== "done") return;
+    const query = state.query ?? state.report.shop.title;
+    setAnswering(true);
+    try {
+      const { report, move } = await api.weeklyMove(query, undefined, said);
+      remember({ query, at: Date.now(), report, move });
+      setState({ kind: "done", report, move, query });
+      void speakSmart(move.spoken, "hi-IN", true).catch(() => {});
+    } catch {
+      setAnswering(false);
+      return;
+    }
+    setAnswering(false);
+  };
+
+  const ask = async (q: string, o?: { voice?: HeroLang; fresh?: boolean }) => {
     const query = q.trim();
     if (query.length < 3) return;
+    // The same shop asked again within a day: answer at once from this device, no wait and no provider spend.
+    const known = o?.fresh ? null : recall<StreetReport, Move>(query);
+    if (known) {
+      run.current?.abort();
+      setState({ kind: "done", report: known.report, move: known.move, query, rememberedAt: known.at });
+      setStruggle(0);
+      requestAnimationFrame(() => result.current?.scrollIntoView({ block: "start" }));
+      return;
+    }
     announcements.current.clear();
     voiceLang.current = o?.voice ?? null;
     spoke.current = { shop: false, words: false };
@@ -122,7 +155,8 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       if (ctl.signal.aborted) return;
       announcements.current.clear(); // a "still looking" line has no place once the answer is in
       saveLast({ query, at: Date.now(), report, move });
-      setState({ kind: "done", report, move });
+      remember({ query, at: Date.now(), report, move });
+      setState({ kind: "done", report, move, query });
       setStruggle(0);
       // Land on what Scout is about to say, with its Stop button. Focus without scrolling, then scroll deliberately:
       // focus() ignores scroll-margin, so on a phone the card ended up under the sticky header.
@@ -175,9 +209,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
           </Heading>
         ) : (
-          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Your shop. <em className="accent">Through your customers’ eyes.</em></Heading>
+          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Is hafte kya bechein? <em className="accent">Scout se poochho.</em></Heading>
         )}
-        {!inApp && <p className="sec-lede">Find your shop. Discover what customers want and what to promote next.</p>}
+        {!inApp && <p className="sec-lede">Type your shop’s name, or paste its Google Maps link.</p>}
       </header>
 
       {primary && !inApp ? (
@@ -227,6 +261,14 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p ref={failure} tabIndex={-1} className="move-error">{state.message}</p>}
+        {done?.rememberedAt && done.query && (
+          <p className="move-remembered">
+            {showLang() === "hi" ? `यह जवाब ${ageOf(done.rememberedAt).hi} की खोज से है।` : `From your search ${ageOf(done.rememberedAt).en}.`}{" "}
+            <button type="button" className="link-btn" onClick={() => void ask(done.query!, { fresh: true })}>
+              {showLang() === "hi" ? "फिर से देखिए" : "Look again"}
+            </button>
+          </p>
+        )}
         {done?.savedAt && (
           <p className="move-offline" role="status">
             Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
@@ -254,6 +296,15 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leta hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
         ]} />
       )}
+      {/* The answer comes first; the street, the charts and the map below are its proof. */}
+      {done && (
+        <div className="move-answer-root">
+          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} answering={answering} onAnswer={(said) => void answerOwner(said)} /></div>
+          {callOn && <CallMe report={done.report} move={done.move} />}
+          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+          {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
+        </div>
+      )}
       <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
         {state.kind === "loading" && (
           <div className="move-stage">
@@ -267,7 +318,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         )}
         {done && (
           <div className="move-stage is-done">
-            <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} cardRef={result} />
+            <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} />
             <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>
@@ -276,14 +327,6 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </div>
         )}
       </div>
-      {done && (
-        <div className="move-answer-root">
-          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} /></div>
-          {callOn && <CallMe report={done.report} move={done.move} />}
-          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
-          {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
-        </div>
-      )}
     </section>
   );
 }

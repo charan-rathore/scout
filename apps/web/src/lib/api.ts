@@ -277,6 +277,8 @@ export const api = {
   /** Post a finished reel to the shop's own Instagram (Composio). A 409 carries `details.connectLink` to link it first. */
   postInstagramReel: (videoUrl: string, caption: string) => call<{ mediaId?: string }>("POST", "/v1/share/instagram/reel", { videoUrl, caption }),
   instagramResults: (mediaId: string) => call<{ metrics: Record<string, number>; say: string }>("GET", `/v1/share/instagram/results/${encodeURIComponent(mediaId)}`),
+  /** Road and shop names around the visitor's city (IP location, no prompt), for the street drawn behind the page. */
+  nearMe: (signal?: AbortSignal) => call<{ city: string | null; roads: string[]; shops: Array<{ name: string; kind: string; hi: string }> }>("GET", "/v1/near-me", undefined, signal),
   /** The shops standing at the phone's GPS point, nearest first (Google Maps and OpenStreetMap). */
   shopsHere: (lat: number, lng: number, accuracyM?: number, signal?: AbortSignal) => call<ShopsHere>("POST", "/v1/shops-here", { lat, lng, ...(accuracyM ? { accuracyM: Math.round(accuracyM) } : {}) }, signal),
   generatedReels: (before?: string, signal?: AbortSignal) =>
@@ -312,7 +314,7 @@ export const api = {
     call<{ status: string; executionId: string; to: string }>("POST", "/v1/move/call", body),
   shopLookup: (query: string, signal?: AbortSignal) => call<{ mode: StreetReport["mode"]; shop: StreetReport["shop"] }>("POST", "/v1/shop-lookup", { query }, signal),
   /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
-  weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),
+  weeklyMove: (query: string, signal?: AbortSignal, ownerSays?: string) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query, ...(ownerSays ? { ownerSays } : {}) }, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   websiteContacts: (signal?: AbortSignal) => call<WebsiteContacts | null>("GET", "/v1/business/contacts", undefined, signal),
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),

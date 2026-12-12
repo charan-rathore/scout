@@ -15,7 +15,10 @@
 export const CASES = [
   { id: "health", budgetMs: 4000, run: async (api) => {
     const h = await api.json("GET", "/v1/health");
-    return { ok: h.ok === true && h.mode === "live", detail: `mode=${h.mode} provider=${h.provider} store=${String(h.store).slice(0, 12)} web=${h.webEnrichment ?? "-"} call=${h.moveCall ?? "-"}` };
+    // EXPECT_COMMIT (CI sets it to main's head) turns a stale deploy into a failure instead of a silent mismatch.
+    const want = (globalThis.process?.env?.EXPECT_COMMIT ?? "").slice(0, 7);
+    const fresh = !want || h.commit === want;
+    return { ok: h.ok === true && h.mode === "live" && fresh, detail: `commit=${h.commit ?? "?"}${want && !fresh ? ` (main is ${want}: live is stale)` : ""} mode=${h.mode} provider=${h.provider} store=${String(h.store).slice(0, 12)} web=${h.webEnrichment ?? "-"} call=${h.moveCall ?? "-"}` };
   } },
   ...[
     ["lookup: name + area", "Ajanta Sweets, Civil Lines, Bareilly", /ajanta/i],

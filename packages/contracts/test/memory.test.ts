@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONTRACTS_VERSION, MemoryBook, MemoryDidInput, MemoryEvent, MemoryEventInput } from "../src/index.js";
 
 describe("the user memory contracts (MEM-01)", () => {
-  it("is contracts 0.22.0", () => expect(CONTRACTS_VERSION).toBe("0.22.0"));
+  it("is at least contracts 0.22.0 (the memory contracts)", () => expect(CONTRACTS_VERSION.split(".").map(Number)[1]).toBeGreaterThanOrEqual(22));
 
   it("keeps the owner's words apart from what Scout made", () => {
     const e = MemoryEvent.parse({ id: "m1", at: "2026-12-12T10:00:00.000Z", kind: "made", title: "Wrote an ad script", words: "Diwali gift box", detail: ["hook: Ghar jaisa swaad"], thread: { type: "ad", id: "sb_1", from: "inv_1" } });
