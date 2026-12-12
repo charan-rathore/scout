@@ -79,3 +79,4 @@ At 390px the default section now measures 940px. Desktop went from 1075 to 796px
 Spoken version words and Hindi plan targets failed 10 of 14 new cases. Compiler rules now bind explicit numbered versions, original or parent and clarify mixed commands before export. All 14 passed after, 199 compiler, API and Rewind tests passed including PGlite. API replay restored prior scope with evidence, zero run tasks and no duplicate revision after retry. Transcript fixtures only. Physical mic separately opened in Brave in 975 ms at 48 kHz with signal, one local sample, no recording. Chromium shell reported NotSupportedError. Next polish the example interaction.
 
 Only interpret spoken numbers inside a complete version command. Restore against the stored parent for previous, never revision minus one. Reject mixed rewind and export requests.
+ · [PR #293](https://github.com/charan-rathore/scout/pull/293)
