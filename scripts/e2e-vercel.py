@@ -20,11 +20,10 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Through your customers’ eyes.")
         expect(page.locator(".move-primary .move-input")).to_be_visible()
-        # The hero offers one rotating sample shop; "Try" is the stable part of its label, and the replay label below proves
-        # it was the invented shop.
-        page.get_by_role("button").filter(has_text="Try").first.click()
+        # This build has no Maps key, so "Try" must offer the recorded sample shop (it is the only one the server can answer).
+        page.get_by_role("button", name="Try Masala & Co. Café, Indiranagar", exact=True).click()
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
