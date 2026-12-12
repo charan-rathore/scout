@@ -109,14 +109,14 @@
   .how-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* on a phone the chapters become a swipeable strip pinned under the nav */
+  /* on a phone the chapters become a swipeable strip pinned under the nav, a second floating card like it */
   .how-toc {
-    top: 64px;
+    top: 78px;
     z-index: 5;
-    background: var(--paper);
-    margin: 0 calc(-1 * clamp(16px, 4vw, 56px));
-    padding: 8px clamp(16px, 4vw, 56px);
-    border-bottom: 1px solid var(--rule);
+    background: var(--map-paper);
+    padding: 8px;
+    border: 1px solid color-mix(in srgb, var(--ochre) 22%, transparent);
+    border-radius: var(--r-surface);
   }
   .how-toc ol {
     grid-auto-flow: column;
@@ -129,6 +129,13 @@
   }
   .how-t {
     display: none;
+  }
+  .landing .how-body > section,
+  .landing #under-the-hood,
+  .landing #roadmap,
+  .landing #team,
+  .landing #faq {
+    scroll-margin-top: 144px;
   }
 }
 @media (max-width: 560px) {
@@ -149,7 +156,7 @@
   .landing #roadmap,
   .landing #team,
   .landing #faq {
-    scroll-margin-top: 168px;
+    scroll-margin-top: 232px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

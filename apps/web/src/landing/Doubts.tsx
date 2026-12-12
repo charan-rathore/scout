@@ -31,7 +31,7 @@ export function Doubts() {
   };
   return (
     <div className="landing doubts">
-      <header className="nav is-scrolled">
+      <header className="nav">
         <a href="/" className="brand" aria-label="Scout home">
           <Mark />
           <span>Scout</span>
