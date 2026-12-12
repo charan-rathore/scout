@@ -79,7 +79,7 @@ export const streetOf = (address?: string) => address?.split(",")[0]?.trim().rep
  * Devanagari is Hindi. Roman letters with everyday Hindi words ("meri dukaan", "kya", "hai") are Hinglish. Otherwise
  * English. A bare shop name and area says nothing either way: keep the language Scout was already using.
  */
-const HINGLISH_WORDS = /\b(hai|hain|hoon|hu|kya|kaise|kahan|mera|meri|mere|apna|apni|dukaan|dukan|ka|ki|ke|ko|se|mein|aur|bhi|ji|bhai|wala|wali|wale|nahi|nahin|haan|achha|accha|batao|bataiye|boliye|chahiye|is|hafte|kuch|yahan|wahan)\b/gi;
+const HINGLISH_WORDS = /\b(hai|hain|hoon|hu|kya|kaise|kahan|mera|meri|mere|apna|apni|dukaan|dukan|ka|ki|ke|ko|se|mein|aur|bhi|ji|bhai|wala|wali|wale|nahi|nahin|haan|achha|accha|batao|bataiye|boliye|chahiye|hafte|kuch|yahan|wahan)\b/gi;
 export function heroLangOf(said: string, current: HeroLang = "hinglish"): HeroLang {
   if (/[ऀ-ॿ]/.test(said)) return "hindi";
   const words = said.toLowerCase().match(/[a-z]+/g) ?? [];

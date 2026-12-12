@@ -20,14 +20,14 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
   const [help, setHelp] = useState(false);
   const [here, setHere] = useState(false);
   const [line, setLine] = useState("");
-  const L = HERO_LANGS.find((l) => l.id === lang)!;
+
   // Hindi shows Devanagari; Hinglish and English show English (an owner who speaks Hinglish reads English).
   const show = lang === "hindi" ? "hi" : "en";
   useEffect(() => { setShowLang(show); }, [show]);
 
-  const say = (words: string, then?: () => void) => {
+  const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
-    void speakSmart(words, L.speak, true, () => then?.()).catch(() => then?.());
+    void speakSmart(words, HERO_LANGS.find(l => l.id === language)!.speak, true, () => then?.()).catch(() => then?.());
   };
 
   // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
@@ -39,7 +39,8 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
     lang: "hi-IN" as const, // Sarvam codemix hears Hindi, Hinglish and English in one turn: no switch needed
     onInterim: (t: string) => setText(fixScoutWords(t)),
     onFinal: (said: string) => {
-      setLang((cur) => heroLangOf(said, cur)); // no language switch: Scout follows how the owner speaks
+      const language = heroLangOf(said, lang);
+      setLang(language);
       const heard = readHeard(fixScoutWords(said));
       if (heard.kind === "help") {
         // The guide speaks each step itself; Scout stops listening until the owner comes back with a link.
@@ -51,12 +52,12 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
       }
       if (heard.kind === "short" || heard.kind === "empty") {
         setPhase("greeting");
-        return say(TOO_SHORT_SAID[lang], () => listen());
+        return say(TOO_SHORT_SAID[language], listen, language);
       }
       setText(heard.query);
       setPhase("thinking");
-      say(SEARCHING_SAID[lang](heard.query));
-      onAsk(heard.query, { voice: lang });
+      say(SEARCHING_SAID[language](heard.query), undefined, language);
+      onAsk(heard.query, { voice: language });
     },
     onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);
@@ -102,11 +103,12 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
     say(GREETING[lang], () => listen());
   };
   const stopTalk = () => {
+    setLine("");
     voice.cancel();
     stopSpeaking();
     setPhase("idle");
   };
-  useEffect(() => { if (!busy && phase === "thinking") setPhase("idle"); }, [busy, phase]);
+  useEffect(() => { if (!busy && phase === "thinking") { setLine(""); setPhase("idle"); } }, [busy, phase]);
 
   const [needsArea, setNeedsArea] = useState(false);
   const onBird = () => {

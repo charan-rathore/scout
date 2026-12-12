@@ -202,6 +202,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 ### Demo reliability review
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
 | FN-02 | P1 | Separate search, example and speech | Codex | FN-01 | done | Center tap focuses field |
 | FN-01 | P0 | Keep short shop names out of voice mode | Codex | | done | Browser regression for RK and श |
 | DEMO-REL | P0 | Publication ownership, safe brief links, response-loss retry identity | Instinct | | done | Both-store ownership controls; safe HTTP(S) Markdown rendering; retry key/input boundaries; 260 tests pass locally. Merged in #34 (30 Nov); DEMO-MIT below later removed its client retry. |
@@ -2180,3 +2181,4 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · landing and "Scout, call me": the hero drops the language switch and follows how the owner speaks (`heroLangOf`), the location finder and the Maps-link guide appear only after a lookup fails, the story is silent while it scrolls and each scene holds longer, the skater's gestures ride damped springs with a low-pass filtered body, the footer keeps its two open columns on a desktop and sits behind a "Product and resources" disclosure on a phone, and a new `POST /v1/move/call` lets the page ring the owner to talk this week's move through (Bolna; Indian mobiles only, quiet hours 22:00 to 08:00 IST, one call per number per 10 minutes, three per IP per hour, `MOVE_CALLS_PER_DAY` default 30). Verified: CI on the head is green for node, python, compose-smoke, vercel-smoke, dependencies and review; a local pass at 390 and 1440 checked the hero, the collapsed and opened footer, and the receipts band. Not verified: the call itself, which needs the Bolna key and would spend a real call, so its guards rest on the five route tests; and the Vercel preview, which sits behind deployment protection, so the pass ran against the local dev server.
 - 2026-12-12 · FN-01 · Codex · Four short-name cases passed on Chromium. Full suite hit database timeouts. Next check the example tap target.
 - 2026-12-12 · FN-02 · Codex · Center taps focus at both widths, 31 landing tests passed. Next check outage speech.
+- 2026-12-12 · FN-03 · Codex · 41 tests and four synthetic browser turns passed. Next check cancellation.
