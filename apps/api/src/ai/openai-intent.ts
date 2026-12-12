@@ -1,6 +1,6 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import { z } from "zod";
-import { INTENT_SYSTEM_PROMPT, extractJson } from "./sarvam.js";
+import { INTENT_SYSTEM_PROMPT, extractJson, intentInput } from "./sarvam.js";
 
 const MODEL = "gpt-6.2-sol";
 // The owner is waiting mid-conversation, so reasoning stays low and a slow call gives way to the next model.
@@ -31,11 +31,7 @@ export function openAiIntentModel(apiKey: string, send: typeof fetch = fetch): I
             { role: "developer", content: INTENT_SYSTEM_PROMPT },
             {
               role: "user",
-              content: JSON.stringify({
-                utterance: text,
-                current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
-                capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
-              }),
+              content: intentInput(text, ctx),
             },
           ],
           text: { format: { type: "json_object" } },

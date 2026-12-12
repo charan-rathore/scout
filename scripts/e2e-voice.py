@@ -120,7 +120,7 @@ with sync_playwright() as p:
     said = page.evaluate("() => window.__said")
     reply = spoken(said)
     check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
-    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "संशोधन 1 तैयार" in reply, reply)
+    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "रिसर्च तैयार" in reply, reply)
     check("replay data is labelled in the spoken reply", "सैंपल डेटा" in reply, reply)
     check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
     n1 = page.locator(".card").count()

@@ -66,6 +66,43 @@
 }
 .research-heading p { margin: 8px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
 .research-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+/* The research page's one next step: write the storyboard from what was found. */
+.research-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-top: 16px;
+  padding: 20px 24px;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-card);
+  animation: rise 260ms var(--out) both;
+}
+.research-next:focus { outline: none; }
+.research-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
+.research-next-copy { flex: 1 1 320px; min-width: 0; }
+.research-next-step {
+  margin: 0 0 4px;
+  color: var(--forest);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.research-next h2 {
+  margin: 0;
+  font: 500 var(--t-xl) / 1.15 var(--serif);
+  letter-spacing: -0.02em;
+}
+.research-next-copy > p:last-child { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); max-width: 60ch; }
+.research-next[data-empty] .research-next-step { color: var(--ochre); }
+.research-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.research-next button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+@media (max-width: 640px) {
+  .research-next { padding: 16px; }
+  .research-next-actions { width: 100%; }
+  .research-next-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
 .ws-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
