@@ -650,10 +650,13 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
       rolling = r;
       r.ondataavailable = (e) => e.data.size && parts.push(e.data);
       r.onstop = () => {
+        // The turn is over (finished, cancelled, the tab hidden): this clip is never sent. Only the full clip of a turn
+        // the owner let finish is transcribed after that.
+        if (stopped) return;
         if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
         void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal, handlers.current.script)
           .then((x) => {
-            if (!x.text || stale() || browserCaption || finalPending.current) return;
+            if (!x.text || stopped || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
             handlers.current.onInterim?.(rollText.filter(Boolean).join(" "));
           })
@@ -700,6 +703,7 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
       clearTimeout(rollStart);
       (live as LiveListen | null)?.stop();
       clearTimeout(rollTimer);
+      rollAbort.abort(); // however the turn ends, caption clips still on their way are dropped, not transcribed
       try { if (rolling && rolling.state !== "inactive") rolling.stop(); } catch { /* already stopped */ }
       cancelAnimationFrame(raf);
       handlers.current.onLevel?.(0);
@@ -749,7 +753,6 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
       }
       setTranscribing(true);
       finalPending.current = true;
-      rollAbort.abort(); // the full clip is on its way: rolling captions would only arrive after it
       const controller = new AbortController();
       transcription.current = controller;
       let outcome: TurnOutcome = "error";

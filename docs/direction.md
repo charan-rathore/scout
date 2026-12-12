@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Vorflux · Keep the existing voice cascade, Rewind and typed operations. Fix truthful spoken status, session-bound approval and caption cancellation first. Literature does not establish a Scout-specific reason for a new voice or workflow framework. Use isolated synthetic replay; real acoustic quality, provider latency and cost remain unmeasured. The call-admission fix stays in a separate PR.
 - 2026-12-12 · Codex · FN-03. Only ask for more shop details after a validation failure. Keep typed errors quiet and speak in the language detected on this turn.
 - 2026-12-12 · Codex · FN-02. Keep the search field clear for typing and dictation. A tap on the overlaid example launched an unrelated lookup. [Apple search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [Flow dictation](https://docs.wisprflow.ai/) informed the separate voice control. [Google Maps](https://support.google.com/maps/answer/4610185) accepts a place or address. [Predis](https://predis.ai/ai-social-media-post-generator/) offers prompt or image to post. Our opportunity is helping choose what to promote before asking for a brief.
 - 2026-12-12 · Codex · FN-01. A short typed name needs an area hint. Two browser widths reproduced accidental speech on Enter.

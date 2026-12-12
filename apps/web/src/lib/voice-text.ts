@@ -1,5 +1,5 @@
 /** Pure voice helpers (no DOM), so they can be unit-tested. Browser glue lives in voice.ts. */
-export { spokenAck, spokenInsight, spokenSummary } from "@scout/exports";
+export { spokenAck, spokenFinding, spokenInsight, spokenSummary } from "@scout/exports";
 
 export type VoiceLang = "hi-IN" | "en-IN";
 
