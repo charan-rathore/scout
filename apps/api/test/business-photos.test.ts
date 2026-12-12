@@ -176,7 +176,7 @@ describe("business photos", () => {
       createdAt: "2026-12-10T00:00:00Z", grounding: { verified: 0, dropped: 0 }, shots: [1, 2, 3].map((n) => ({ n, beat: "hook", seconds: 3, visual: "The sweet box", voiceover: "A line" })),
     }));
     const generate = vi.fn(async () => jpeg("still"));
-    const app = await buildApp({ ...base(), storyboards, photoPicker: async () => [1], imageGeneration: { provider: { generate }, spend: createMemorySpendGuard(100_000) } });
+    const app = await buildApp({ ...base(), storyboards, photoPicker: async () => [1], imageGeneration: { provider: { generate }, spend: createMemorySpendGuard(1_000_000) } });
     try {
       for (const [label, more] of [["shelf", true], ["box", false]] as const) {
         await app.inject({ method: "POST", url: "/v1/business/photos", headers: A, payload: { data: jpeg(label).bytes.toString("base64"), more } });
@@ -184,6 +184,11 @@ describe("business photos", () => {
       const res = await app.inject({ method: "POST", url: "/v1/investigations/inv-1/storyboards/sb-1/images/1", headers: A });
       expect(res.statusCode).toBe(201);
       expect(generate).toHaveBeenCalledWith("The sweet box", expect.any(AbortSignal), [jpeg("box")]);
+
+      // Later shots also carry on from the frames already made: the first one, and the one just before.
+      for (const shot of [2, 3]) await app.inject({ method: "POST", url: `/v1/investigations/inv-1/storyboards/sb-1/images/${shot}`, headers: A });
+      expect(generate).toHaveBeenNthCalledWith(2, "The sweet box", expect.any(AbortSignal), [jpeg("box")], [jpeg("still")]);
+      expect(generate).toHaveBeenNthCalledWith(3, "The sweet box", expect.any(AbortSignal), [jpeg("box")], [jpeg("still"), jpeg("still")]);
     } finally {
       await app.close();
     }
@@ -228,6 +233,16 @@ describe("what the models are sent", () => {
     const parts = JSON.parse(String(send.mock.calls[0]?.[1]?.body)).contents[0].parts;
     expect(parts[0].text).toContain("real photos of this business");
     expect(parts[1].inlineData.data).toBe(jpeg("shop").bytes.toString("base64"));
+  });
+
+  it("tells Gemini which attached images are earlier frames of the same ad", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/jpeg", data: jpeg("out").bytes.toString("base64") } }] } }],
+    }));
+    await geminiImageProvider("k", send).generate("A counter", new AbortController().signal, [jpeg("shop")], [jpeg("first")]);
+    const parts = JSON.parse(String(send.mock.calls[0]?.[1]?.body)).contents[0].parts;
+    expect(parts[0].text).toContain("earlier frame of this same ad");
+    expect(parts.slice(1).map((p: { inlineData: { data: string } }) => p.inlineData.data)).toEqual([jpeg("shop"), jpeg("first")].map((i) => i.bytes.toString("base64")));
   });
 
   it("gives Omni the opening frame first, then the references, without the one-picture task", async () => {

@@ -9,6 +9,8 @@ import type { StoryboardRepo } from "./storyboards.js";
 
 // Conservative per-call reservation, kept even if Gemini returns an error after dispatch.
 export const IMAGE_RESERVATION_MICRO_USD = 100_000;
+/** Gemini takes about 20 MB of inline data a request, and base64 adds a third: this is the raw room for photos and frames together. */
+const MAX_INPUT_BYTES = 14 * 1024 * 1024;
 
 export interface ImageGeneration {
   provider: ImageProvider;
@@ -45,6 +47,24 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
     const shot = board.shots.find(({ n }) => n === number);
     if (!shot) return o.fail(404, "not_found", "That shot could not be found.");
     return { key: { ...key, shot: shot.n }, shot, profileId: board.profileId };
+  }
+
+  /**
+   * The frames a new picture should carry on from: the reel's first (it sets the person and the place) and the one just before it (the
+   * handover), when they are saved and fit beside the business's photos.
+   */
+  async function earlierFrames(key: { projectId: string; storyboardId: string; shot: number }, photos: GeneratedImage[]) {
+    const before = (await o.images.list(key)).filter((n) => n < key.shot).sort((a, b) => a - b);
+    let room = MAX_INPUT_BYTES - photos.reduce((total, photo) => total + photo.bytes.length, 0);
+    const frames: GeneratedImage[] = [];
+    for (const shot of new Set([before[0], before.at(-1)])) {
+      if (shot === undefined) continue;
+      const frame = await o.images.get({ ...key, shot });
+      if (!frame || frame.bytes.length > room) continue;
+      room -= frame.bytes.length;
+      frames.push(frame);
+    }
+    return frames;
   }
 
   app.get<{ Params: BoardParams }>(path, async (req, reply) => {
@@ -90,11 +110,15 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
         req.log.warn(error, "Could not load reference photos");
         return [];
       });
+      const earlier = await earlierFrames(key, references ?? []).catch((error) => {
+        req.log.warn(error, "Could not load the earlier frames");
+        return [];
+      });
       let image;
       try {
-        const signal = AbortSignal.timeout(references?.length ? 75_000 : 35_000);
-        image = references?.length
-          ? await o.generation.provider.generate(visual, signal, references)
+        const signal = AbortSignal.timeout(references?.length || earlier.length ? 75_000 : 35_000);
+        image = earlier.length ? await o.generation.provider.generate(visual, signal, references ?? [], earlier)
+          : references?.length ? await o.generation.provider.generate(visual, signal, references)
           : await o.generation.provider.generate(visual, signal);
       } catch (error) {
         if (error instanceof ImageProviderError) return o.fail(error.status, "provider_unavailable", error.message);

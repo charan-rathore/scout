@@ -18,7 +18,7 @@ export const REEL_MAX_SECONDS = 44;
 
 export type CheckLevel = "pass" | "warn";
 export interface StoryCheck {
-  id: "hook" | "length" | "pace" | "cta" | "numbers" | "casting";
+  id: "hook" | "engage" | "length" | "pace" | "cta" | "numbers" | "casting";
   level: CheckLevel;
   /** One plain sentence for the owner. */
   text: string;
@@ -73,6 +73,22 @@ export function castingProblems(...texts: Array<string | undefined>): string[] {
   return [...found];
 }
 
+/**
+ * Asking for the engagement itself ("like and share", "tag 3 friends", "comment YES"). Instagram shows such posts to fewer people, so
+ * the reel asks a real question instead. A question about the shop ("which would you pick?") is not this.
+ */
+const BAIT = new RegExp(
+  [
+    String.raw`\b(?:like|follow|subscribe)\s+(?:and|&|karo|karein|kijiye|for\s+more)\b`,
+    String.raw`\b(?:and|&)\s+(?:like|follow|subscribe)\b`,
+    String.raw`\bshare\s+(?:karo|karein|kijiye|this\s+(?:reel|video))\b`,
+    String.raw`\btag\s+(?:\w+\s+){0,2}(?:friends?|someone|dost(?:on)?)\b`,
+    String.raw`\bcomment\s+["'“]?(?:yes|done|[0-9])\b`,
+    String.raw`(?:लाइक|शेयर|फ़ॉलो|फॉलो|सब्सक्राइब|टैग)\s*(?:करें|करो|कीजिए|कीजिये)`,
+  ].join("|"),
+  "iu",
+);
+
 /** Words as a listener hears them: runs of letters or digits, in any script. "₹500" and "30,000" are one word each. */
 export function spokenWords(text: string): number {
   return text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -98,6 +114,16 @@ export function checkStoryboard(board: Pick<Storyboard, "shots">): StoryReport {
       ? { id: "hook", level: "warn", text: `The first shot ${problems.join(" and ")}.`, shots: [first.n] }
       : { id: "hook", level: "pass", text: `The hook is ${first.seconds} s and ${words} words, so it lands before the first swipe.`, shots: [first.n] });
   }
+
+  // Something for the viewer to answer, asked honestly.
+  const said = (s: StoryShot) => `${s.voiceover} ${s.onScreenText ?? ""}`;
+  const bait = shots.filter((s) => BAIT.test(said(s))).map((s) => s.n);
+  const asks = shots.filter((s) => /[?？]/.test(said(s))).map((s) => s.n);
+  if (shots.length) checks.push(
+    bait.length ? { id: "engage", level: "warn", text: `${list(bait)} ${bait.length === 1 ? "asks" : "ask"} for likes, shares, follows or tags. Instagram shows those to fewer people, so ask a real question instead.`, shots: bait }
+    : asks.length ? { id: "engage", level: "pass", text: "It asks the viewer something.", shots: asks }
+    : { id: "engage", level: "warn", text: "Nothing asks the viewer a question, so there is little to answer in the comments." },
+  );
 
   // Length.
   const totalSeconds = shots.reduce((t, s) => t + s.seconds, 0);
