@@ -63,7 +63,7 @@ describe("direct Sarvam providers", () => {
     expect(req.language_code).toBe("unknown");
     expect(req.file.name).toBe("clip.webm");
   });
-  it("speaks as Scout in Kavya's birdish voice tuned per language and decodes the audio", async () => {
+  it("speaks as Scout in Kavya's warm influencer profile tuned per language and decodes the audio", async () => {
     const { sdk, calls } = fakeSarvam();
     const s = await sarvamProviders(sdk).speak!("नमस्ते", "hi-IN");
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
@@ -72,18 +72,22 @@ describe("direct Sarvam providers", () => {
       model: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       language_code: "hi-IN",
-      pitch: 0.18,
-      pace: 1.08,
+      pitch: 0.05,
+      pace: 1.0,
+      temperature: 0.82,
+      loudness: 1.1,
       enable_preprocessing: true,
     });
 
-    await sarvamProviders(sdk).speak!("Hello shop owner", "en-IN", "kavya_hi");
+    await sarvamProviders(sdk).speak!("Hello shop owner", "en-IN", "scout");
     expect(calls.tts![1]).toMatchObject({
       model: "bulbul:v4-flash",
       speaker: "kavya_hi_conversational",
       language_code: "en-IN",
-      pitch: 0.14,
-      pace: 1.03,
+      pitch: 0.04,
+      pace: 0.98,
+      temperature: 0.78,
+      loudness: 1.1,
       enable_preprocessing: true,
     });
   });
@@ -92,24 +96,6 @@ describe("direct Sarvam providers", () => {
     await sarvamProviders(sdk).speak!("Diwali sale", "en-IN", "narrator");
     expect(calls.tts![0]).toMatchObject({ model: "bulbul:v3" });
     expect((calls.tts![0] as { speaker?: string }).speaker).toBeUndefined();
-  });
-  it("supports testing Hinglish, kid, and Bulbul v3 voice presets", async () => {
-    const { sdk, calls } = fakeSarvam();
-    const s1 = await sarvamProviders(sdk).speak!("Namaste! Offer taiyaar hai.", "hi-IN", "simran_enhi");
-    expect(s1.provider).toBe("sarvam:bulbul:v4-flash:simran_enhi_customer");
-    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v4-flash", speaker: "simran_enhi_customer", language_code: "hi-IN" });
-
-    const s2 = await sarvamProviders(sdk).speak!("Fresh mithai ready", "en-IN", "v3_simran");
-    expect(s2.provider).toBe("sarvam:bulbul:v3:simran");
-    expect(calls.tts![1]).toMatchObject({ model: "bulbul:v3", speaker: "simran", language_code: "en-IN" });
-
-    const s3 = await sarvamProviders(sdk).speak!("Namaste", "hi-IN", "ritu_kids");
-    expect(s3.provider).toBe("sarvam:bulbul:v4-flash:ritu_hi_kids");
-    expect(calls.tts![2]).toMatchObject({ model: "bulbul:v4-flash", speaker: "ritu_hi_kids", language_code: "hi-IN" });
-
-    const s4 = await sarvamProviders(sdk).speak!("Bhaiya rate thoda kam karo", "hi-IN", "ishita_expressive");
-    expect(s4.provider).toBe("sarvam:bulbul:v4-flash:ishita_enhi_customer_expressive");
-    expect(calls.tts![3]).toMatchObject({ model: "bulbul:v4-flash", speaker: "ishita_enhi_customer_expressive", pace: 1.09, enable_preprocessing: true });
   });
   it("asks Sarvam-105B (conversations) for an operation and parses fenced JSON", async () => {
     const { sdk, calls } = fakeSarvam();
@@ -223,7 +209,7 @@ describe("gateway limits and input checks", () => {
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "x".repeat(401), lang: "hi-IN" } })).statusCode).toBe(400);
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "fr-FR" } })).statusCode).toBe(400);
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "hi-IN", voice: "unknown_voice" } })).statusCode).toBe(400);
-    expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "hi-IN", voice: "simran_enhi" } })).statusCode).toBe(200);
+    expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "hi-IN", voice: "narrator" } })).statusCode).toBe(200);
   });
 
   it("the shared-secret guard also covers the AI routes", async () => {

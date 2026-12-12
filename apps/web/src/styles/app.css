@@ -881,27 +881,6 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
-.voice-opts select {
-  min-height: 36px;
-  min-width: 0;
-  max-width: 100%;
-  padding-inline: 8px;
-  color: var(--ink);
-  background: var(--white);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-control);
-  font-size: var(--t-sm);
-  text-overflow: ellipsis;
-}
-.voice-opts .text-link {
-  min-height: 36px;
-  padding: 0 4px;
-  background: transparent;
-  border: 0;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
 .seg {
   display: inline-flex;
   padding: 2px;
@@ -1489,21 +1468,8 @@
     width: 100%;
     gap: 8px 12px;
   }
-  .voice-stage-actions .voice-model-select {
-    flex: 1 1 100%;
-    width: 100%;
-  }
   .voice-opts {
     gap: 10px 12px;
-  }
-  .voice-opts .voice-model-select {
-    flex: 1 1 100%;
-    width: 100%;
-    min-height: 44px;
-  }
-  .voice-opts .text-link {
-    min-height: 44px;
-    padding: 0 8px;
   }
   .desk.has-thread .ask.is-dock .voice-opts {
     max-height: 42dvh;

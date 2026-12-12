@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_VOICE_MODEL,
-  VOICE_MODELS,
-  isVoiceLang,
-  isVoiceModelId,
-  pickVoiceIndex,
-  spokenAck,
-  spokenSummary,
-  voiceErrorMessage,
-  voiceSampleText,
-} from "../src/lib/voice-text";
+import { isVoiceLang, pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage } from "../src/lib/voice-text";
 
 const ev = (taskKind: string, applicability = "active") => ({ taskKind, applicability }) as never;
 const view = (over: Record<string, unknown> = {}) =>
@@ -146,15 +136,5 @@ describe("misc", () => {
   it("validates stored language prefs", () => {
     expect(isVoiceLang("hi-IN")).toBe(true);
     expect(isVoiceLang("fr-FR")).toBe(false);
-  });
-  it("exposes validated voice model presets with kavya_hi as the final Scout voice", () => {
-    expect(DEFAULT_VOICE_MODEL).toBe("kavya_hi");
-    expect(VOICE_MODELS.some((m) => m.id === "kavya_hi")).toBe(true);
-    expect(VOICE_MODELS.some((m) => m.id === "ritu_kids")).toBe(true);
-    expect(isVoiceModelId("kavya_hi")).toBe(true);
-    expect(isVoiceModelId("scout")).toBe(true);
-    expect(isVoiceModelId("invalid")).toBe(false);
-    expect(voiceSampleText("hi-IN")).toContain("Scout");
-    expect(voiceSampleText("en-IN")).toContain("Scout");
   });
 });

@@ -51,17 +51,12 @@ import {
   useVoiceInput,
 } from "../lib/voice";
 import {
-  DEFAULT_VOICE_MODEL,
   isVoiceLang,
-  isVoiceModelId,
   spokenAck,
   spokenSummary,
   spokenFinding,
   VOICE_LANGS,
-  VOICE_MODELS,
-  voiceSampleText,
   type VoiceLang,
-  type VoiceModelId,
 } from "../lib/voice-text";
 import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
 
@@ -225,9 +220,6 @@ export function Workspace() {
   const listening = useScoutHotkey(askRef, () => handleKeyboard());
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
-  );
-  const [voiceModel, setVoiceModel] = useState<VoiceModelId>(() =>
-    pref("scout.voiceModel", DEFAULT_VOICE_MODEL, isVoiceModelId),
   );
   const [autoSend, setAutoSend] = useState(() =>
     pref("scout.autoSend", true, isBool),
@@ -842,16 +834,6 @@ export function Workspace() {
       voice.stop();
     }
   };
-  const pickVoiceModel = (m: VoiceModelId) => {
-    setVoiceModel(m);
-    savePref("scout.voiceModel", m);
-  };
-  const testVoice = (m: VoiceModelId = voiceModel) => {
-    if (m === "kavya_hi" || m === "scout" || m === "ritu_kids" || m === "chhavi_kids" || m === "nupur_en_kids") {
-      play("chirp", 0.35);
-    }
-    void speakSmart(voiceSampleText(voiceLang), voiceLang, serverVoiceOut, undefined, m);
-  };
 
   const openRevision = async (n: number) => {
     if (!view) return;
@@ -1053,24 +1035,6 @@ export function Workspace() {
           </button>
         ))}
       </div>
-      <select
-        className="voice-model-select"
-        aria-label="Voice model"
-        value={voiceModel}
-        title={VOICE_MODELS.find((m) => m.id === voiceModel)?.hint}
-        onChange={(e) => {
-          if (isVoiceModelId(e.target.value)) pickVoiceModel(e.target.value);
-        }}
-      >
-        {VOICE_MODELS.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
-      <button type="button" className="text-link" onClick={() => testVoice()}>
-        Test voice
-      </button>
       <label className="chk">
         <input
           type="checkbox"
@@ -1397,7 +1361,6 @@ export function Workspace() {
             <ResearchVoiceStage
               status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
-              voiceModel={voiceModel} onVoiceModel={pickVoiceModel} onTestVoice={() => testVoice()}
               onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
               dropping={dropping}
