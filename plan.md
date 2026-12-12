@@ -219,6 +219,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | FN-05 | P0 | Change a recommended product without another search | Codex | FN-04 | done | Synthetic voice, undo, stable cache |
+| FN-08 | P0 | Tell the truth about microphone state | Codex | FN-06 | done | Pending, denied, real analyser, Stop, Escape |
 | FN-06 | P1 | Connect shop discovery to a real retail decision | Codex | FN-04 | done | Editable center tap and 4 widths |
 | FN-04 | P0 | Cancel stale shop research and owner answers | Codex | FN-03 | done | Switch shop or cancel in Chromium |
 | FN-03 | P0 | Recover from outages in the current language | Codex | FN-02 | done | Four simulated browser turns |
@@ -2271,3 +2272,4 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-12 · FN-04 · Codex · 79 targeted tests and two widths passed. Server report builds can be shared and continue after disconnection. Next verify owner corrections.
 - 2026-12-12 · FN-05 · Codex · Corrected an owner rejection without a second lookup in replay at both widths. 43 tests passed. Next check the first search.
 - 2026-12-12 · FN-06 · Codex · Moved the example out of the field while keeping the bird. Four widths, 68 tests, browser checks, build and web typecheck passed.
+- 2026-12-12 · FN-08 · Codex · Hero waits for microphone and responds to actual recorder level. Simulated permissions, oscillator and late-grant cancellation passed at both widths.

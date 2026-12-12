@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Codex · FN-08. Separate requesting access from actual listening. The bird uses measured recorder energy only, with no signal motion under reduced motion.
 - 2026-12-12 · Codex · FN-05. A stock correction is an owner choice, not evidence of demand. Keep it in the current result only. Reuse the report and offer an editable decision with undo.
 - 2026-12-12 · Codex · FN-06. Keep the local suggestion separate from typing. Replace the unsupported hours estimate with a margin example, citing the two personal accounts and Indian retail coverage inline in Landing.
 - 2026-12-12 · Codex · FN-04. Invalidate a lookup and any owner reply together on edit. Leave shared provider builds intact. Only show work observed in the stream.

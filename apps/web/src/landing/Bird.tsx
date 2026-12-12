@@ -28,7 +28,7 @@ export function Bird({ size = 28, tile = true, blink = true, look, follow = fals
   useGaze(ref, follow && !look);
   const head = useRef<SVGGElement>(null);
   useEffect(() => {
-    if (!voice) return;
+    if (!voice) { head.current?.removeAttribute("transform"); return; }
     let raf = 0;
     let last = -1;
     const loop = () => {
