@@ -118,6 +118,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
       input.current?.focus();
       return;
     }
+    setNeedsArea(false);
     setText("");
     setPhase("greeting");
     say(GREETING[lang], () => listen());
@@ -129,11 +130,16 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
   };
   useEffect(() => { if (!busy && phase === "thinking") setPhase("idle"); }, [busy, phase]);
 
+  const [needsArea, setNeedsArea] = useState(false);
   const onBird = () => {
+    if (busy) return;
     if (phase === "listening" || phase === "greeting") return stopTalk();
     const q = text.trim();
     if (q.length >= 3) { setLang((cur) => heroLangOf(q, cur)); onAsk(q); }
-    else startTalk();
+    else if (q) {
+      setNeedsArea(true);
+      input.current?.focus();
+    } else startTalk();
   };
 
   // Space anywhere outside a field: start talking (the same as tapping Scout).
@@ -196,7 +202,9 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
             ref={input}
             className="move-input ha-input"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => { setNeedsArea(false); setText(e.target.value); }}
+            aria-invalid={needsArea || undefined}
+            aria-describedby={needsArea ? id + "-area" : undefined}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             placeholder={phase === "listening" ? "Listening… bolte jaiye" : showExample ? "" : "Shop name and area, or Maps link"}
@@ -242,7 +250,10 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
         </>)}
       </div>
 
-      {(line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}
+      {needsArea && <p className="ha-line" id={id + "-area"} role="alert">
+        {/[\u0900-\u097F]/.test(text) || show === "hi" ? "दुकान के नाम के साथ अपना इलाका भी लिखें।" : "Add your area after the shop name, for example RK, Bareilly."}
+      </p>}
+      {!needsArea && (line || pasteNote || voice.error) && <p className="ha-line" aria-live="polite">{pasteNote || voice.error || line}</p>}
 
       {here && (
         <HerePicker
