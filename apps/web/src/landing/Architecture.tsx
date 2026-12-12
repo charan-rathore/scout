@@ -89,11 +89,11 @@ function useEdges(root: React.RefObject<HTMLDivElement | null>) {
         const b = n.getBoundingClientRect();
         return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top, cx: b.left - r.left + b.width / 2, cy: b.top - r.top + b.height / 2 };
       };
-      const vertical = r.width < 860;
       const out: Array<{ id: string; d: string; cls: string }> = [];
       const link = (a: ReturnType<typeof at>, b: ReturnType<typeof at>, id: string, cls = "") => {
         if (!a || !b) return;
-        if (vertical) {
+        // decided per pair, from where the two cards actually are: side by side, or one under the other
+        if (b.l < a.r) {
           const x0 = a.cx, y0 = a.b, x1 = b.cx, y1 = b.t, k = (y1 - y0) / 2;
           out.push({ id, cls, d: `M${x0},${y0} C${x0},${y0 + k} ${x1},${y1 - k} ${x1},${y1}` });
         } else {
