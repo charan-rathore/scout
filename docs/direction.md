@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Codex · FN-05. A stock correction is an owner choice, not evidence of demand. Keep it in the current result only. Reuse the report and offer an editable decision with undo.
 - 2026-12-12 · Codex · FN-04. Invalidate a lookup and any owner reply together on edit. Leave shared provider builds intact. Only show work observed in the stream.
 - 2026-12-12 · Vorflux · Keep the existing voice cascade, Rewind and typed operations. Fix truthful spoken status, session-bound approval and caption cancellation first. Literature does not establish a Scout-specific reason for a new voice or workflow framework. Use isolated synthetic replay; real acoustic quality, provider latency and cost remain unmeasured. The call-admission fix stays in a separate PR.
 - 2026-12-12 · Vorflux · Count accepted outbound move-call attempts before dispatch, across instances in existing SQL. Keep uncertain provider attempts counted and stop on admission-store failure. A fake-dialer reproduction bypassed every process-local limit; no new queue or framework is needed ([admission decision](architecture/call-admission.md)). Recipient verification remains separate, and this does not enable the hosted call feature.
