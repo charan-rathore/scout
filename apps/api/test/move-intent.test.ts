@@ -156,3 +156,17 @@ describe("the street research kept with the move (STREET-03)", () => {
     expect(JSON.stringify(sb.shots)).not.toMatch(/Kaapi Katte/);
   });
 });
+
+describe("a reel like another brand's is researched for the owner's own shop (RES-02)", () => {
+  const said = "मुझे Cadbury की reels अच्छी लगी, जब वो रक्षाबंधन और दिवाली पर family को gift दे रहे थे, तो क्या वैसी reel बना सकते हैं?";
+
+  it("reads the business from the profile, so the search is the shop's category and the festivals in English", async () => {
+    expect((await say(await make(), said, "res-02-none")).statusCode).toBe(422); // no business: Scout asks what it is about
+    const profiles = new MemoryProfiles();
+    await profiles.put(BusinessProfile.parse({ id: "bp_1", projectId: "biz-a", name: "Ajanta Sweets", category: "sweet shop", location: { city: "Bareilly" }, createdAt: "2026-12-13T01:00:00Z", updatedAt: "2026-12-13T01:00:00Z" }));
+    const res = await say(await make({ profiles }), said, "res-02-shop");
+    expect(res.statusCode).toBe(201);
+    expect(res.json().revision.scope).toMatchObject({ category: "sweet shop", topics: ["diwali gifting", "raksha bandhan gifting"] });
+    expect(res.json().investigation.title).toMatch(/^Sweet shop ads and /i);
+  });
+});

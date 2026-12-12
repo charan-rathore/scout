@@ -1,5 +1,7 @@
 import { ResearchOp } from "@scout/contracts";
-import { compileRules, extract, tidyOp, type CompileContext } from "./rules.js";
+import { DEFAULT_TASKS, compileRules, extract, tidyOp, wantsMade, type CompileContext } from "./rules.js";
+
+const DEVANAGARI = /[\u0900-\u097F]/;
 
 /** A replaceable model that proposes a ResearchOp as JSON. Never the source of truth. */
 export interface IntentModel {
@@ -28,10 +30,24 @@ export function guardModelOp(text: string, proposed: ResearchOp, ctx: CompileCon
     if (x.priceMin && s.priceMin !== x.priceMin) (s.priceMin = x.priceMin), repairs.push(`priceMin=${x.priceMin}`);
     if (x.brandOrigin && s.brandOrigin !== x.brandOrigin) (s.brandOrigin = x.brandOrigin), repairs.push(`brandOrigin=${x.brandOrigin}`);
     if (x.category && s.category !== x.category) (s.category = x.category), repairs.push(`category=${x.category}`);
+    // The searches use the category and the first topic as written, and ad libraries and search engines index English: a model that
+    // copies Hindi words ("cadbury की ad reels") finds nothing. Such a subject becomes the rules' own, or the owner's business.
+    if (DEVANAGARI.test(s.category)) {
+      const plain = [x.subject, ctx.business?.category].find((c) => c && !DEVANAGARI.test(c));
+      if (plain) (s.category = plain), repairs.push(`category=${plain}`);
+    }
+    const searchable = s.topics.filter((t) => !DEVANAGARI.test(t));
+    if (searchable.length !== s.topics.length) (s.topics = searchable), repairs.push("topics in Devanagari dropped");
     for (const e of x.exclude) if (!s.exclude.includes(e)) s.exclude = [...s.exclude, e], repairs.push(`exclude+${e}`);
     for (const t of x.topics) if (!s.topics.includes(t)) s.topics = [...s.topics, t], repairs.push(`topic+${t}`);
     if (ctx.capture && !s.captureId) s.captureId = ctx.capture.id;
-    return { op: ResearchOp.parse({ ...proposed, scope: s }), repairs };
+    // A reel to be made needs what customers say and what they search for, not only other ads.
+    let requestedTasks = proposed.requestedTasks;
+    if (wantsMade(text) && DEFAULT_TASKS.some((k) => !requestedTasks.includes(k))) {
+      requestedTasks = [...new Set([...requestedTasks, ...DEFAULT_TASKS])];
+      repairs.push("tasks for a reel");
+    }
+    return { op: ResearchOp.parse({ ...proposed, scope: s, requestedTasks }), repairs };
   }
   if (proposed.operation === "revise_investigation") {
     const p = { ...proposed.scopePatch };
