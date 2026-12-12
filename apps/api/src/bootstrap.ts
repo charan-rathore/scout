@@ -192,7 +192,7 @@ export async function bootstrap(o: BootstrapOptions) {
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     ...(cfg.BOLNA_API_KEY && cfg.BOLNA_MOVE_AGENT_ID
-      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY, limits: sqlMoveCallLimits(sql!.db, cfg.MOVE_CALLS_PER_DAY) } }
+      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY, limits: sqlMoveCallLimits(sql!.db, cfg.MOVE_CALLS_PER_DAY, cfg.BOLNA_API_KEY) } }
       : {}),
     logger: o.logger ?? true,
   });
