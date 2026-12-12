@@ -25,7 +25,7 @@ type Phase = "idle" | "greeting" | "listening" | "thinking";
  * it. "How do I get my Maps link?" is answered only when asked, in words and in three small pictures.
  */
 /** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
-export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number }) {
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -49,7 +49,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
     addEventListener("scout:near", on);
     return () => removeEventListener("scout:near", on);
   }, []);
-  const tries = localTry.length >= 2 ? localTry : TRY_SHOPS;
+  const tries = fixedExample ? [fixedExample] : localTry.length >= 2 ? localTry : TRY_SHOPS;
   const example = tries[tryIdx % tries.length]!;
   const showExample = !text && !focused && phase === "idle";
   useEffect(() => {
