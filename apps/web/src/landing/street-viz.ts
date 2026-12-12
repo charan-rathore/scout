@@ -24,11 +24,11 @@ export interface Progress {
 }
 
 const TITLES: Record<StepId, [string, string]> = {
-  locate: ["Finding your shop on Google Maps", "Dukaan dhoondh raha hoon"],
-  street: ["Reading your street", "Aas-paas ki dukaanein"],
-  reviews: ["Reading what customers write", "Graahak kya bolte hain"],
-  ads: ["Checking who runs ads nearby", "Kaun ads chala raha hai"],
-  web: ["Reading the web about your shop", "Internet pe aapki dukaan"],
+  locate: ["Finding your shop on Google Maps", "दुकान की खोज"],
+  street: ["Reading your street", "आसपास की दुकानें"],
+  reviews: ["Reading what customers write", "ग्राहकों की राय"],
+  ads: ["Checking who runs ads nearby", "आसपास के विज्ञापन"],
+  web: ["Reading the web about your shop", "इंटरनेट पर आपकी दुकान"],
 };
 /** Why each step exists, said as what the owner gets from it (shown while it waits and runs). */
 export const WHY: Record<StepId, { en: string; hi: string }> = {
