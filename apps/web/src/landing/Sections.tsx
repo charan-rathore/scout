@@ -156,7 +156,7 @@ export function WhoFor() {
       </div>
       <div className="who-shift" aria-label="Sunscreen research example" role="group">
         <div className="shift-numbers">
-          <div><small>Before</small><b>9 tabs</b><a href="#why">See the example ↗</a></div>
+          <div><small>Before</small><b>9 tabs</b><p>Screenshot the ad, search Reddit, paste links, check prices, write the brief.</p></div>
           <div><small>With Scout</small><b>1 sentence</b><p>“Find Indian sunscreen ads and check for complaints about white cast.”</p></div>
           <div><small>When plans change</small><b>2 of 3</b><p>Ad and price checks ran. Scout kept the customer research.</p></div>
         </div>
