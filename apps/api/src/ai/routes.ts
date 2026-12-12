@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, STRUCTURED_TASK_NAMES, checkStructuredInput, type Ai, type AiLang, type Limits, type StructuredTask } from "./index.js";
+import { AI_VOICE_IDS, MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, STRUCTURED_TASK_NAMES, checkStructuredInput, type Ai, type AiLang, type Limits, type StructuredTask } from "./index.js";
 
 const Lang = z.enum(["hi-IN", "en-IN"]);
-const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang, voice: z.enum(["scout", "narrator"]).default("scout") });
+const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang, voice: z.enum(AI_VOICE_IDS).default("scout") });
 const StructureBody = z.object({ task: z.enum(STRUCTURED_TASK_NAMES as [StructuredTask, ...StructuredTask[]]), input: z.unknown() });
 const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.record(z.string(), z.unknown()).default({}) });
 

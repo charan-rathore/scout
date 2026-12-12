@@ -10,7 +10,13 @@ import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
-import { voiceErrorMessage, type VoiceLang } from "./voice-text";
+import {
+  DEFAULT_VOICE_MODEL,
+  isVoiceModelId,
+  voiceErrorMessage,
+  type VoiceLang,
+  type VoiceModelId,
+} from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
 
@@ -131,12 +137,31 @@ export function prefetchSpeech(text: string, lang: VoiceLang) {
   ahead.set(key, audio);
 }
 
+const VOICE_MODEL_STORAGE_KEY = "scout.voiceModel";
+function storedVoiceModel(): VoiceModelId {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(VOICE_MODEL_STORAGE_KEY) : null;
+    if (!raw) return DEFAULT_VOICE_MODEL;
+    const parsed = JSON.parse(raw) as unknown;
+    return isVoiceModelId(parsed) ? parsed : DEFAULT_VOICE_MODEL;
+  } catch {
+    return DEFAULT_VOICE_MODEL;
+  }
+}
+
 /**
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
  */
-export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: (playedToEnd: boolean) => void) {
+export async function speakSmart(
+  text: string,
+  lang: VoiceLang,
+  server: boolean,
+  onEnd?: (playedToEnd: boolean) => void,
+  voice?: VoiceModelId,
+) {
   stopSpeaking();
+  const chosenVoice = voice ?? storedVoiceModel();
   const generation = speechGeneration;
   playing = true;
   armWatchdog(generation, text);
@@ -148,7 +173,7 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
       const key = `${lang}\n${text}`;
       const early = ahead.get(key);
       ahead.delete(key);
-      const blob = await (early ?? aiApi.speak(text, lang));
+      const blob = await (early && chosenVoice === DEFAULT_VOICE_MODEL ? early : aiApi.speak(text, lang, chosenVoice));
       if (generation !== speechGeneration) return;
       url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -184,7 +209,7 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
       if (generation !== speechGeneration || completed) return;
     }
   }
-  speakDevice(text, lang, generation, onEnd);
+  speakDevice(text, lang, generation, onEnd, chosenVoice);
 }
 
 export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
@@ -196,6 +221,9 @@ export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
 
 // Device voices carry no gender field, so go by the names Apple, Google and Microsoft ship for Indian languages.
 const GIRLS_VOICE = /female|lekha|veena|isha|sangeeta|neerja|swara|heera|kalpana|ananya|aarohi|kavya|Google हिन्दी/i;
+const BIRDISH_VOICE_MODELS = new Set<VoiceModelId>(["kavya_hi", "scout"]);
+const KID_VOICE_MODELS = new Set<VoiceModelId>(["ritu_kids", "chhavi_kids", "nupur_en_kids"]);
+const MALE_VOICE_MODELS = new Set<VoiceModelId>(["shubh_enhi", "narrator"]);
 
 /**
  * Which device voice can say this text without mangling it. Devanagari needs a Hindi voice. Roman-script Hinglish
@@ -203,7 +231,12 @@ const GIRLS_VOICE = /female|lekha|veena|isha|sangeeta|neerja|swara|heera|kalpana
  * gets an en-IN voice, then a Hindi one. With none of these installed, Scout stays quiet and the words stay on screen.
  * Scout sounds like a girl, so a woman's voice in either language beats a man's (a Mac's en-IN default, Rishi, is one).
  */
-export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, text: string, lang: VoiceLang): { index: number; lang: VoiceLang } | null {
+export function deviceVoiceFor(
+  voices: Array<{ lang: string; name: string }>,
+  text: string,
+  lang: VoiceLang,
+  preferFemale = true,
+): { index: number; lang: VoiceLang } | null {
   const devanagari = /[\u0900-\u097F]/.test(text);
   const tryLangs: VoiceLang[] = devanagari ? ["hi-IN"] : lang === "hi-IN" ? ["en-IN", "hi-IN"] : ["en-IN", "hi-IN"];
   // Strict match: en-US also starts with "en", but it reads "dukaan" as gibberish.
@@ -214,7 +247,7 @@ export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, te
     const rank = ({ v }: { v: { name: string } }) => (/google|microsoft|natural|neural/i.test(v.name) ? 0 : 1);
     return ok.sort((a, b) => rank(a) - rank(b)).map((o) => ({ ...o, lang: l }));
   });
-  const best = usable.find(({ v }) => GIRLS_VOICE.test(v.name)) ?? usable[0];
+  const best = preferFemale ? (usable.find(({ v }) => GIRLS_VOICE.test(v.name)) ?? usable[0]) : (usable.find(({ v }) => !GIRLS_VOICE.test(v.name)) ?? usable[0]);
   if (best) return { index: best.i, lang: best.lang };
   // Plain English still reads fine in any English voice.
   if (!devanagari && lang === "en-IN") {
@@ -242,7 +275,13 @@ export function speechChunks(text: string, max = 180): string[] {
   return out;
 }
 
-function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: (playedToEnd: boolean) => void) {
+function speakDevice(
+  text: string,
+  lang: VoiceLang,
+  generation: number,
+  onEnd?: (playedToEnd: boolean) => void,
+  voice: VoiceModelId = DEFAULT_VOICE_MODEL,
+) {
   if (generation !== speechGeneration) return;
   const finish = (playedToEnd: boolean) => {
     if (generation !== speechGeneration) return;
@@ -254,19 +293,22 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   const voices = synth.getVoices();
   // An empty list means the browser hasn't loaded its voices yet: speak with the language tag and let it choose.
   // Once voices are known and none can say this properly, stay quiet: silence beats gibberish.
-  const pick = voices.length ? deviceVoiceFor(voices, text, lang) : { index: -1, lang };
+  const preferFemale = !MALE_VOICE_MODELS.has(voice);
+  const pick = voices.length ? deviceVoiceFor(voices, text, lang, preferFemale) : { index: -1, lang };
   if (!pick) return finish(false);
   const chunks = speechChunks(text);
   let i = 0;
   let completed = false;
+  const pitch = KID_VOICE_MODELS.has(voice) ? 1.4 : BIRDISH_VOICE_MODELS.has(voice) ? 1.24 : preferFemale ? 1.05 : 1.0;
+  const rate = BIRDISH_VOICE_MODELS.has(voice) ? 1.03 : 0.96;
   const next = () => {
     if (completed || generation !== speechGeneration) return;
     if (i >= chunks.length) { completed = true; return finish(true); }
     const u = new SpeechSynthesisUtterance(chunks[i++]!);
     u.lang = pick.lang;
     if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
-    u.rate = 0.96;
-    u.pitch = 1.4; // the nearest a device voice gets to Scout's young-girl voice
+    u.rate = rate;
+    u.pitch = pitch;
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
     synth.speak(u);

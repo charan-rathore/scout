@@ -145,6 +145,12 @@
   }
 }
 @media (max-width: 560px) {
+  .nav {
+    gap: 10px;
+  }
+  .nav-end {
+    flex: none;
+  }
   .nav-quiet {
     display: none;
   }
@@ -277,7 +283,7 @@
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
-/* the badge is wider than a 390 px screen (426 px): let it wrap inside the screen instead of being clipped */
+/* the badge is wider than a 390 px screen (426 px): let it wrap cleanly centered instead of clipping */
 .madefor {
   max-width: 100%;
   flex-wrap: wrap;
@@ -285,12 +291,31 @@
 .madefor-marks {
   flex-wrap: wrap;
 }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
+  .madefor {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--r-card);
+    text-align: center;
+  }
+  .madefor-marks {
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 6px;
+  }
   .madefor-marks img {
-    height: 18px;
+    height: 16px;
   }
   .madefor-wf b {
     font-size: var(--t-xs);
+  }
+}
+@media (max-width: 340px) {
+  .madefor-marks {
+    flex-wrap: wrap;
   }
 }
 .madefor-marks b {
@@ -2891,6 +2916,11 @@
   display: block;
   white-space: nowrap;
 }
+@media (max-width: 560px) {
+  .hero h1 span {
+    white-space: normal;
+  }
+}
 
 /* ======================== story v3: receipt tape, left rail, live cards */
 .story-tape {
@@ -4429,6 +4459,8 @@
   margin-top: 22px;
   border-top: 1px solid var(--rule);
   padding-top: 14px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .move-street summary {
   cursor: pointer;

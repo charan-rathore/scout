@@ -2,10 +2,24 @@ import type { CompileContext, IntentModel } from "@scout/compiler";
 import type { AiLang, AiProviders, AiVoice, Speech, Transcript } from "./types.js";
 import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
 
+export interface SarvamTtsRequest {
+  text: string;
+  language_code: string;
+  model?: string;
+  speaker?: string;
+  pitch?: number;
+  pace?: number;
+  loudness?: number;
+  temperature?: number;
+  speech_sample_rate?: 8000 | 16000 | 22050 | 24000 | 32000 | 44100 | 48000;
+  enable_preprocessing?: boolean;
+  output_audio_codec?: string;
+}
+
 /** The slice of the Sarvam SDK we use, so tests can fake it. The real SarvamAIClient satisfies it. */
 export interface SarvamLike {
   speechToText: { transcribe(req: { file: File; model?: string; mode?: string; language_code?: string }): Promise<{ transcript: string; language_code?: string }> };
-  textToSpeech: { convert(req: { text: string; language_code: string; model?: string; speaker?: string; output_audio_codec?: string }): Promise<{ audios: string[] }> };
+  textToSpeech: { convert(req: SarvamTtsRequest): Promise<{ audios: string[] }> };
   chat: { completions(req: { model: string; messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; temperature?: number; max_tokens?: number }): Promise<{ choices: Array<{ message?: { content?: string | null } }> }> };
 }
 
@@ -58,12 +72,68 @@ export function extractJson(reply: string): unknown {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
+type VoiceTuning = {
+  pitch?: number;
+  pace?: number;
+  loudness?: number;
+  temperature?: number;
+  speech_sample_rate?: 8000 | 16000 | 22050 | 24000 | 32000 | 44100 | 48000;
+  enable_preprocessing?: boolean;
+};
+
+type VoiceProfile = VoiceTuning & {
+  model: string;
+  speaker?: string;
+  byLang?: Partial<Record<AiLang, VoiceTuning>>;
+};
+
 /**
- * Scout is a small bird, so it speaks as a young girl, in Hindi and English alike. A reel's voice-over speaks for the
- * shop, not for Scout, so it keeps the model's adult default. Persona ids are model-specific: v3 rejects a v4 id.
+ * Scout's birdish voice (`scout` / `kavya_hi`) uses Bulbul v4 Flash `kavya_hi_conversational` lifted slightly in pitch
+ * and pace for a light, agile bird mascot feel, with preprocessing enabled and per-language tuning for Hindi/Hinglish
+ * and Indian English. Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
+ * Persona ids are model-specific: v3 rejects a v4 id and v4-flash rejects a v3 speaker name.
  */
-const VOICES: Record<AiVoice, { model: string; speaker?: string }> = {
-  scout: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids" },
+const KAVYA_BIRDISH_PROFILE: VoiceProfile = {
+  model: SARVAM_MODELS.tts,
+  speaker: "kavya_hi_conversational",
+  loudness: 1.05,
+  speech_sample_rate: 24000,
+  enable_preprocessing: true,
+  byLang: {
+    "hi-IN": { pitch: 0.18, pace: 1.08, temperature: 0.72 },
+    "en-IN": { pitch: 0.14, pace: 1.03, temperature: 0.65 },
+  },
+};
+
+const VOICES: Record<AiVoice, VoiceProfile> = {
+  kavya_hi: KAVYA_BIRDISH_PROFILE,
+  scout: KAVYA_BIRDISH_PROFILE,
+  ishita_expressive: {
+    model: SARVAM_MODELS.tts,
+    speaker: "ishita_enhi_customer_expressive",
+    pitch: 0.08,
+    pace: 1.09,
+    loudness: 1.05,
+    temperature: 0.78,
+    speech_sample_rate: 24000,
+    enable_preprocessing: true,
+  },
+  simran_companion: {
+    model: SARVAM_MODELS.tts,
+    speaker: "simran_enhi_companion",
+    pitch: 0.06,
+    pace: 1.07,
+    loudness: 1.05,
+    temperature: 0.74,
+    speech_sample_rate: 24000,
+    enable_preprocessing: true,
+  },
+  simran_enhi: { model: SARVAM_MODELS.tts, speaker: "simran_enhi_customer", enable_preprocessing: true },
+  ritu_kids: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids", enable_preprocessing: true },
+  chhavi_kids: { model: SARVAM_MODELS.tts, speaker: "chhavi_hi_kids", enable_preprocessing: true },
+  nupur_en_kids: { model: SARVAM_MODELS.tts, speaker: "nupur_en_kids", enable_preprocessing: true },
+  shubh_enhi: { model: SARVAM_MODELS.tts, speaker: "shubh_enhi_ads", enable_preprocessing: true },
+  v3_simran: { model: SARVAM_MODELS.narratorTts, speaker: "simran", enable_preprocessing: true },
   narrator: { model: SARVAM_MODELS.narratorTts },
 };
 
@@ -121,11 +191,13 @@ export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } =
       return { text: (r.transcript ?? "").trim(), language: r.language_code, provider: `sarvam:${SARVAM_MODELS.stt}` };
     },
     async speak(text, lang, voice = "scout"): Promise<Speech> {
-      const { model, speaker } = VOICES[voice];
-      const r = await client.textToSpeech.convert({ text, language_code: lang, model, speaker, output_audio_codec: "mp3" });
+      const profile = VOICES[voice] ?? VOICES.scout;
+      const { model, speaker, byLang, ...base } = profile;
+      const tuned = { ...base, ...(byLang?.[lang] ?? {}) };
+      const r = await client.textToSpeech.convert({ text, language_code: lang, model, speaker, ...tuned, output_audio_codec: "mp3" });
       const b64 = r.audios?.[0];
       if (!b64) throw new Error("Sarvam returned no audio");
-      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: `sarvam:${model}` };
+      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: speaker ? `sarvam:${model}:${speaker}` : `sarvam:${model}` };
     },
     understand: sarvamIntentModel(client),
   };
