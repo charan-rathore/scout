@@ -13,7 +13,9 @@ const median = (xs: number[]) => {
 
 export function tourFor(r: StreetReport, moveHeadline?: string): CoachStep[] {
   const steps: CoachStep[] = [];
-  const love = r.phrases.find((p) => p.tone !== "complaint");
+  // Praise means praise: the "They love" column shows only tone "praise", so the coach must read the same field. A
+  // neutral phrase (mentioned, neither praised nor complained about) used to be announced as "Customers praise ...".
+  const love = r.phrases.find((p) => p.tone === "praise");
   const gripe = r.phrases.find((p) => p.tone === "complaint");
   if (love || gripe) {
     steps.push({
