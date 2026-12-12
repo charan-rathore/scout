@@ -5,7 +5,8 @@ import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { Storyboard, type InvestigationView } from "@scout/contracts";
 import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
 import { buildApp, MemoryCaptures } from "../src/app.js";
-import { MemoryStoryboardImages } from "../src/storyboard-images.js";
+import { InProcessMemoryLog } from "../src/memory-log.js";
+import { MemoryStoryboardImages, lockBoard } from "../src/storyboard-images.js";
 
 const research: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const sample: OnboardingFixture = JSON.parse(readFileSync(new URL("../../../packages/onboarding/fixtures/sample-business.json", import.meta.url), "utf8"));
@@ -14,7 +15,8 @@ const H = (p = "hook-shop") => ({ "x-scout-project": p });
 
 async function reel() {
   const images = new MemoryStoryboardImages();
-  const app = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(research), captures: new MemoryCaptures(), storeKind: "memory", onboardingTools: createReplayTools(sample), replayCreativeSample: true, storyboardImages: images });
+  const memory = new InProcessMemoryLog();
+  const app = await buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(research), captures: new MemoryCaptures(), storeKind: "memory", onboardingTools: createReplayTools(sample), replayCreativeSample: true, storyboardImages: images, memoryLog: memory });
   await app.inject({ method: "POST", url: "/v1/business/profile", headers: H(), payload: { link: "https://masalaandco.example/" } });
   const first = (await app.inject({ method: "POST", url: "/v1/investigations", headers: H(), payload: { text: "find similar sunscreen ads", idempotencyKey: `hook-${Math.random().toString(36).slice(2, 12)}` } })).json() as InvestigationView;
   const inv = first.investigation.id;
@@ -27,12 +29,12 @@ async function reel() {
   const board = Storyboard.parse(res.json());
   const swap = (option: number, headers = H(), id = board.id) => app.inject({ method: "POST", url: `/v1/investigations/${inv}/storyboards/${id}/hook`, headers, payload: { option } });
   const saved = async () => Storyboard.parse((await app.inject({ method: "GET", url: `/v1/investigations/${inv}/storyboard`, headers: H() })).json());
-  return { app, images, inv, board, swap, saved };
+  return { app, images, memory, inv, board, swap, saved };
 }
 
 describe("choosing another opening", () => {
   it("swaps the first shot, saves it, and remembers the owner's choice", async () => {
-    const { app, board, swap, saved } = await reel();
+    const { app, board, swap, saved, memory } = await reel();
     expect(board.hookOptions).toHaveLength(2);
     expect(board.otherIdeas).toHaveLength(2);
 
@@ -49,6 +51,9 @@ describe("choosing another opening", () => {
     const all = book.pages.map((p) => p.markdown).join("\n");
     expect(all).toContain("Chose another opening for the ad");
     expect(all).toContain(`Opens with: ${changed.shots[0]!.voiceover}`);
+    // a sample reel's choice stays out of what the live writer is told about this owner
+    const events = (await memory.list(board.projectId)).filter((e) => e.title === "Chose another opening for the ad");
+    expect(events.map((e) => e.replay)).toEqual([true]);
     await app.close();
   });
 
@@ -80,6 +85,23 @@ describe("choosing another opening", () => {
     const token = (await images.claim(key))!;
     expect((await swap(0)).statusCode).toBe(200);
     expect(await images.save(key, token, { mimeType: "image/png", bytes: Buffer.from("x") })).toBe(false);
+    await app.close();
+  });
+
+  it("does not let an approval and a swap run over each other", async () => {
+    const { app, images, inv, board, swap, saved } = await reel();
+    const key = { projectId: board.projectId, storyboardId: board.id };
+    for (const { n } of board.shots) await draw(images, { ...key, shot: n });
+    const held = (await lockBoard(images, key))!;
+    expect((await swap(0)).statusCode).toBe(409);
+    const approve = () => app.inject({ method: "POST", url: `/v1/investigations/${inv}/storyboards/${board.id}/approve`, headers: H() });
+    expect((await approve()).statusCode).toBe(409);
+    expect(await saved()).toEqual(board);
+    await held();
+    expect((await swap(0)).statusCode).toBe(200);
+    // the opening changed, so approval waits for its new picture
+    expect((await approve()).json().error.message).toContain("Missing: shot 1");
+    expect(await images.list(key)).not.toContain(0);
     await app.close();
   });
 
