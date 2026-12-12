@@ -181,22 +181,28 @@ export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
   speakDevice(text, lang, speechGeneration, onEnd);
 }
 
+// Device voices carry no gender field, so go by the names Apple, Google and Microsoft ship for Indian languages.
+const GIRLS_VOICE = /female|lekha|veena|isha|sangeeta|neerja|swara|heera|kalpana|ananya|aarohi|kavya|Google हिन्दी/i;
+
 /**
  * Which device voice can say this text without mangling it. Devanagari needs a Hindi voice. Roman-script Hinglish
  * ("Aapki dukaan ka naam boliye") sounds right in an Indian English voice and like gibberish in a US or UK one, so it
  * gets an en-IN voice, then a Hindi one. With none of these installed, Scout stays quiet and the words stay on screen.
+ * Scout sounds like a girl, so a woman's voice in either language beats a man's (a Mac's en-IN default, Rishi, is one).
  */
 export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, text: string, lang: VoiceLang): { index: number; lang: VoiceLang } | null {
   const devanagari = /[\u0900-\u097F]/.test(text);
   const tryLangs: VoiceLang[] = devanagari ? ["hi-IN"] : lang === "hi-IN" ? ["en-IN", "hi-IN"] : ["en-IN", "hi-IN"];
   // Strict match: en-US also starts with "en", but it reads "dukaan" as gibberish.
   const norm = (v: { lang: string }) => v.lang.replace("_", "-").toLowerCase();
-  for (const l of tryLangs) {
+  const usable = tryLangs.flatMap((l) => {
     const ok = voices.map((v, i) => ({ v, i })).filter(({ v }) => (l === "hi-IN" ? norm(v).startsWith("hi") : norm(v) === "en-in"));
-    if (!ok.length) continue;
-    const best = ok.find(({ v }) => /google|microsoft|natural|neural/i.test(v.name)) ?? ok[0]!;
-    return { index: best.i, lang: l };
-  }
+    // Natural-sounding voices first within a language.
+    const rank = ({ v }: { v: { name: string } }) => (/google|microsoft|natural|neural/i.test(v.name) ? 0 : 1);
+    return ok.sort((a, b) => rank(a) - rank(b)).map((o) => ({ ...o, lang: l }));
+  });
+  const best = usable.find(({ v }) => GIRLS_VOICE.test(v.name)) ?? usable[0];
+  if (best) return { index: best.i, lang: best.lang };
   // Plain English still reads fine in any English voice.
   if (!devanagari && lang === "en-IN") {
     const i = voices.findIndex((v) => /^en/i.test(v.lang));
@@ -247,6 +253,7 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
     u.lang = pick.lang;
     if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
     u.rate = 0.96;
+    u.pitch = 1.4; // the nearest a device voice gets to Scout's young-girl voice
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
     synth.speak(u);
