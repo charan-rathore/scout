@@ -93,6 +93,8 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-10 | Claude (proposal, needs OK) | **Test WhatsApp's third-party Agents on team phones; if one has it, the owner talks to Scout as a WhatsApp chat in the demo** | An owner-to-Scout channel with no Business API approval or test number (same doc §3) |
 | 2026-12-10 | Claude (proposal, needs OK) | **After the freeze: Monid free Reddit/YouTube as a research provider, Vyra for reels from the owner's clips; Composio Google Business Profile as the calls/directions measurement loop** | Free sources Treg and the browser can't reach; outcome metrics a judge trusts (same doc §1–§2) |
 
+| 2026-12-11 | ChatGPT (proposal, #236) | **Warm and specific over chatty.** On the landing page, ask one short question, say what is being checked and name the review evidence without an unsupported ranking. Keep the deployed synthesis and playback unchanged. | Scout sounds like a useful shop-side teammate when it listens and mentions the shop, not when it gives a feature pitch or a guessed ETA. A real listening test is still needed. |
+
 ## 2. The problem, sharpened
 
 ### What the evidence says
@@ -371,6 +373,9 @@ Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md`
 ---
 
 ## 11. Sources
+
+Voice interaction
+- [Medhi et al., Designing Mobile Interfaces for Novice and Low-Literacy Users (2011)](https://www.microsoft.com/en-us/research/publication/designing-mobile-interfaces-for-novice-and-low-literacy-users/) and [Patel et al., Avaaj Otalo (CHI 2010)](https://hci.stanford.edu/publications/paper.php?id=144). **[inference]** Pair speech with tappable choices. Different domains; neither study validates a Scout speaker or script.
 
 Business photos
 - [Google Places Photos](https://developers.google.com/maps/documentation/places/web-service/place-photos) · [Maps Platform Terms](https://cloud.google.com/maps-platform/terms) · [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images)
