@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { Scope } from "@scout/contracts";
 import { compileRules } from "@scout/compiler";
+import { checkApplicability } from "@scout/rewind";
 import { ReplayProvider, TregProvider, knownBrandIn, normaliseTrends, queriesFor, trimForFixture, tregRequest, type ReplayFixture } from "@scout/research";
 
 const load = (p: string): ReplayFixture => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
@@ -125,5 +126,38 @@ describe("search trends in replay and in the default plan", () => {
     // asking only for prices stays only prices; "research" is not a search cue
     expect(tasks("sunscreen prices under 500")).toEqual(["price_check"]);
     expect(tasks("find customer research on sunscreen complaints")).not.toContain("search_trends");
+  });
+});
+
+describe("search trends under a scope, and over time (review of #297)", () => {
+  const cards = normaliseTrends(captured.tasks.search_trends, ctx, [], { seed: "sunscreen", geo: "IN" });
+  const unbranded = cards.find((e) => e.title.includes("noocsy sunscreen"))!;
+  const indianBrand = cards.find((e) => e.title.includes("the derma co"))!;
+
+  it("stays usable when the scope has a price bound: a search phrase has no price", () => {
+    const capped = scope("sunscreen", { priceMax: 500 });
+    expect(checkApplicability(unbranded, capped).applicability).toBe("active");
+    expect(checkApplicability(indianBrand, capped).applicability).toBe("active");
+  });
+
+  it("under Indian brands only, keeps unbranded demand and Indian brands, and sets aside a brand from abroad", () => {
+    const indian = scope("sunscreen", { brandOrigin: "indian" });
+    const abroad = normaliseTrends({ related_queries: { rising: [{ query: "cetaphil sunscreen", value: "+80%", extracted_value: 80 }], top: [] } }, ctx, [], { seed: "sunscreen", geo: "IN" })[0]!;
+    expect(abroad.attributes.brandOrigin).toBe("international");
+    expect(checkApplicability(unbranded, indian).applicability).toBe("active");
+    expect(checkApplicability(indianBrand, indian).applicability).toBe("active");
+    expect(checkApplicability(abroad, indian).applicability).toBe("excluded");
+    // an excluded term still wins
+    expect(checkApplicability(unbranded, scope("sunscreen", { exclude: ["noocsy"] })).applicability).toBe("excluded");
+  });
+
+  it("gives a new reading of the same search its own identity, and the same reading the same one", () => {
+    const read = (value: string, retrievedAt: string) =>
+      normaliseTrends({ related_queries: { rising: [{ query: "cold brew", value, extracted_value: 1 }], top: [] } }, { ...ctx, retrievedAt }, [], { seed: "coffee", geo: "IN" })[0]!;
+    const first = read("+90%", "2026-12-13T08:00:00.000Z");
+    expect(read("+90%", "2026-12-13T20:00:00.000Z").contentHash).toBe(first.contentHash);
+    expect(read("+140%", "2026-12-13T20:00:00.000Z").contentHash).not.toBe(first.contentHash);
+    expect(read("+90%", "2026-12-20T08:00:00.000Z").contentHash).not.toBe(first.contentHash);
+    expect(read("+90%", "2026-12-20T08:00:00.000Z").id).not.toBe(first.id);
   });
 });

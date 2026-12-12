@@ -46,8 +46,9 @@ export function parseInr(v: unknown): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : undefined;
 }
 
-export const contentHash = (provider: string, url: string, title: string) =>
-  createHash("sha256").update(`${provider}\n${url}\n${title.trim().toLowerCase()}`).digest("hex");
+/** `measured` is set only for findings whose number changes between lookups (a search trend's growth and the day it was read). */
+export const contentHash = (provider: string, url: string, title: string, measured?: string) =>
+  createHash("sha256").update(`${provider}\n${url}\n${title.trim().toLowerCase()}${measured ? `\n${measured}` : ""}`).digest("hex");
 
 export interface EvidenceDraft {
   taskKind: TaskKind;
@@ -61,6 +62,11 @@ export interface EvidenceDraft {
   callId?: string;
   mode: ExecutionMode;
   retrievedAt: string;
+  /**
+   * What was measured, for a finding that is a reading rather than an artefact (a search trend's "+250%" on a given day). It joins the
+   * identity, so a later lookup with a new number is a new record instead of being merged into the old one (stores keep the first copy).
+   */
+  measured?: string;
 }
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -92,7 +98,7 @@ export function makeEvidence(d: EvidenceDraft, topics: string[] = []): Evidence 
   }
   const text = `${d.title} ${d.snippet ?? ""}`.toLowerCase();
   const matched = topics.filter((t) => mentionsTopic(text, t));
-  const hash = contentHash(d.provider, url.toString(), d.title);
+  const hash = contentHash(d.provider, url.toString(), d.title, d.measured);
   return Evidence.parse({
     id: `ev_${hash.slice(0, 20)}`,
     taskKind: d.taskKind,
@@ -306,7 +312,7 @@ export function normaliseTrends(body: unknown, ctx: Ctx, topics: string[], o: Tr
     seen.add(q);
     return q;
   };
-  const card = (q: string, title: string, snippet: string, engagement: number | undefined) => {
+  const card = (q: string, title: string, snippet: string, engagement: number | undefined, value: string) => {
     const brand = knownBrandIn(q);
     const url = `https://trends.google.com/trends/explore?${new URLSearchParams({ q, date, geo: o.geo.toUpperCase() })}`;
     return makeEvidence(
@@ -317,6 +323,8 @@ export function normaliseTrends(body: unknown, ctx: Ctx, topics: string[], o: Tr
         title,
         snippet,
         url,
+        // the same query read on another day, or with another number, is another observation
+        measured: `${value}|${ctx.retrievedAt.slice(0, 10)}`,
         attributes: {
           platform: "Google Trends",
           country: o.geo.toUpperCase(),
@@ -333,7 +341,7 @@ export function normaliseTrends(body: unknown, ctx: Ctx, topics: string[], o: Tr
     if (!q) continue;
     const value = str(r.value);
     const growth = /breakout/i.test(value) ? "a breakout search (up more than 5,000%)" : value ? `up ${value.replace(/^\+/, "")}` : "rising";
-    const e = card(q, `Rising search in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: searches for "${q}" are ${growth}, among searches related to "${seed}".`, Number(r.extracted_value));
+    const e = card(q, `Rising search in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: searches for "${q}" are ${growth}, among searches related to "${seed}".`, Number(r.extracted_value), value || "rising");
     if (e) out.push(e);
     if (out.length >= 6) break;
   }
@@ -341,7 +349,7 @@ export function normaliseTrends(body: unknown, ctx: Ctx, topics: string[], o: Tr
   for (const r of rows(rq.top)) {
     const q = keep(r);
     if (!q || knownBrandIn(q)) continue; // the most-searched brands are already on the ads board; keep the buyers' own words
-    const e = card(q, `Often searched in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: "${q}" is one of the most searched phrases related to "${seed}" (${str(r.value) || "?"} on Google's 0 to 100 scale).`, undefined);
+    const e = card(q, `Often searched in ${where}: "${q}"`, `Google Trends, ${where}, ${when}: "${q}" is one of the most searched phrases related to "${seed}" (${str(r.value) || "?"} on Google's 0 to 100 scale).`, undefined, `top ${str(r.value)}`);
     if (e) out.push(e);
     if (++top >= 4) break;
   }
