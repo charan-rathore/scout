@@ -33,7 +33,7 @@ export function summaryOf(text: string): { short: string; rest: boolean } {
   return { short: parts.slice(0, 2).join(" "), rest: parts.length > 2 };
 }
 
-/** The first sentence, then the rest: a short first clip is ready in about a second, a whole story takes three. */
+/** The first sentence, then the rest: prepare at most one following clip during playback. */
 export function inTwoParts(text: string): string[] {
   const [first = "", ...rest] = text.split(/(?<=[.!?।])\s+/);
   return rest.length ? [first, rest.join(" ")] : [first];
@@ -43,7 +43,8 @@ export function inTwoParts(text: string): string[] {
 export const AUTO_SPEAK_MS = 1200;
 
 /** Scout tells the answer out loud by itself, after a beat. Stop, replay: the button or Space. */
-export function ScoutSays({ text, replay, cardRef }: { text: string; replay?: boolean; cardRef?: Ref<HTMLDivElement> }) {
+export function ScoutSays({ text, replay, cardRef, auto = false }: { text: string; auto?: boolean; replay?: boolean; cardRef?: Ref<HTMLDivElement> }) {
+  const [audible, setAudible] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [open, setOpen] = useState(false);
   const { short, rest } = summaryOf(text);
@@ -53,7 +54,8 @@ export function ScoutSays({ text, replay, cardRef }: { text: string; replay?: bo
     void speakSmart(parts[i]!, "hi-IN", true, (playedToEnd) => {
       if (playedToEnd && i + 1 < parts.length) sayFrom(i + 1);
       else setSpeaking(false);
-    }).catch(() => setSpeaking(false));
+    }, { start: () => setAudible(true), stop: () => setAudible(false) }).catch(() => setSpeaking(false));
+    if (parts[i + 1]) prefetchSpeech(parts[i + 1]!, "hi-IN");
   };
   const play = () => {
     said.current = true;
@@ -68,10 +70,9 @@ export function ScoutSays({ text, replay, cardRef }: { text: string; replay?: bo
     play();
   };
   useEffect(() => {
-    if (!text) return;
-    for (const part of parts) prefetchSpeech(part, "hi-IN");
+    if (!text || !auto) return;
     return speakAfterABeat(play);
-  }, [text]);
+  }, [text, auto]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
@@ -85,8 +86,8 @@ export function ScoutSays({ text, replay, cardRef }: { text: string; replay?: bo
   });
   useEffect(() => () => stopSpeaking(), []);
   return (
-    <div className={`sc-says${speaking ? " is-speaking" : said.current ? "" : " is-nudge"}`} ref={cardRef} tabIndex={-1}>
-      <Bird size={52} tile={false} pose={speaking ? "stand" : "sit"} />
+    <div className={`sc-says${audible ? " is-speaking" : said.current ? "" : " is-nudge"}`} ref={cardRef} tabIndex={-1}>
+      <Bird size={52} tile={false} pose={audible ? "stand" : "sit"} />
       <p className="sc-says-text" lang="hi">
         {replay && <span className="sc-says-mode" lang="en">Sample shop, replay</span>}
         {open ? text : short}

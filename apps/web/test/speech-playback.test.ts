@@ -5,6 +5,7 @@ import { prefetchSpeech, speakSmart, stopSpeaking } from "../src/lib/voice";
 vi.mock("../src/lib/api", () => ({
   aiApi: { speak: vi.fn() },
   ScoutApiError: Error,
+  project: () => "test",
 }));
 
 function deferred<T>() {
@@ -149,4 +150,24 @@ describe("speech playback ownership", () => {
     expect(revoke).toHaveBeenCalledTimes(1);
     expect(end).toHaveBeenCalledExactlyOnceWith(true);
   });
+});
+
+it("aborts displaced prefetch and ignores even a non-cooperative late reply", async () => {
+  vi.useFakeTimers();
+  try {
+    const late = deferred<Blob>();
+    speech.mockReturnValue(late.promise);
+    prefetchSpeech("A", "hi-IN");
+    prefetchSpeech("B", "hi-IN");
+    expect(speech.mock.calls[0]![2]?.aborted).toBe(true);
+    const end = vi.fn();
+    const pending = speakSmart("B", "hi-IN", true, end);
+    vi.advanceTimersByTime(31000);
+    expect(speech.mock.calls[1]![2]?.aborted).toBe(true);
+    expect(end).toHaveBeenCalledWith(false);
+    late.resolve(clip);
+    await pending;
+    expect(play).not.toHaveBeenCalled();
+    expect(spoken).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
 });

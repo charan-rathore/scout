@@ -167,11 +167,11 @@ export const aiApi = {
     return { text: json.text ?? "", language: json.language, provider: json.provider ?? "", tier: json.tier ?? "" };
   },
 
-  async speak(text: string, lang: string): Promise<Blob> {
+  async speak(text: string, lang: string, signal?: AbortSignal): Promise<Blob> {
     const res = await fetch(`${BASE}/v1/ai/speak`, {
       method: "POST",
       headers: { "x-scout-project": project(), "content-type": "application/json" },
-      body: JSON.stringify({ text, lang }),
+      body: JSON.stringify({ text, lang }), signal,
     });
     if (!res.ok) throw new ScoutApiError(res.status, "provider_unavailable", `speech unavailable (${res.status})`);
     return res.blob();
