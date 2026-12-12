@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.24.0";
+export const CONTRACTS_VERSION = "0.25.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -78,7 +78,8 @@ export type ScopePatch = z.infer<typeof ScopePatch>;
 
 /* ----------------------------------------------------------------- tasks */
 
-export const TaskKind = z.enum(["comparable_ads", "consumer_discussions", "price_check"]);
+/** `search_trends` (added in 0.25.0, TREND-01): what buyers are searching for more often right now, from Google Trends rising queries. */
+export const TaskKind = z.enum(["comparable_ads", "consumer_discussions", "price_check", "search_trends"]);
 export type TaskKind = z.infer<typeof TaskKind>;
 
 /** Human words for task kinds; the UI never shows the enum. */
@@ -86,6 +87,7 @@ export const TASK_LABEL: Record<TaskKind, string> = {
   comparable_ads: "Comparable ads",
   consumer_discussions: "Customer research",
   price_check: "Price checks",
+  search_trends: "Search trends",
 };
 
 /* ------------------------------------------------- intermediate repr (IR) */

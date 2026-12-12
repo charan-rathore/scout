@@ -1,7 +1,7 @@
 {
  "origin": "captured",
  "capturedAt": "2026-11-30T02:29:51.174Z",
- "note": "Captured from three live Treg calls on 2026-11-30 (ads $0.0011, discussions $0.00188, Amazon.in prices $0.0135; total 16,480 micro-USD). Trimmed to the fields Scout reads, with no author names or images.",
+ "note": "Captured from three live Treg calls on 2026-11-30 (ads $0.0011, discussions $0.00188, Amazon.in prices $0.0135; total 16,480 micro-USD). Trimmed to the fields Scout reads, with no author names or images. Search trends captured separately on 2026-12-13 from one live Treg call (serpapi.x.google-trends, RELATED_QUERIES for \"sunscreen\", India, last 3 months; $0.015, call 01a26ba16ac77493b86eb2cd31f3c73a), trimmed the same way.",
  "tasks": {
   "comparable_ads": {
    "items": [
@@ -874,6 +874,179 @@
      "reviews": 219
     }
    ]
+  },
+  "search_trends": {
+   "related_queries": {
+    "rising": [
+     {
+      "query": "the derma co 1% hyaluronic spf 50 sunscreen aqua gel",
+      "value": "+750%",
+      "extracted_value": 750
+     },
+     {
+      "query": "noocsy sunscreen",
+      "value": "+250%",
+      "extracted_value": 250
+     },
+     {
+      "query": "requil sunscreen",
+      "value": "+60%",
+      "extracted_value": 60
+     },
+     {
+      "query": "sunscreen jacket",
+      "value": "+60%",
+      "extracted_value": 60
+     },
+     {
+      "query": "episoft ac sunscreen",
+      "value": "+50%",
+      "extracted_value": 50
+     },
+     {
+      "query": "screl sunscreen",
+      "value": "+40%",
+      "extracted_value": 40
+     },
+     {
+      "query": "dr. sheth's ceramide & vitamin c sunscreen",
+      "value": "+40%",
+      "extracted_value": 40
+     },
+     {
+      "query": "dermdoc sunscreen",
+      "value": "+40%",
+      "extracted_value": 40
+     }
+    ],
+    "top": [
+     {
+      "query": "best sunscreen",
+      "value": "100",
+      "extracted_value": 100
+     },
+     {
+      "query": "sunscreen spf 50",
+      "value": "62",
+      "extracted_value": 62
+     },
+     {
+      "query": "moisturizer",
+      "value": "61",
+      "extracted_value": 61
+     },
+     {
+      "query": "sunscreen cream",
+      "value": "48",
+      "extracted_value": 48
+     },
+     {
+      "query": "dot key sunscreen",
+      "value": "47",
+      "extracted_value": 47
+     },
+     {
+      "query": "oily skin sunscreen",
+      "value": "44",
+      "extracted_value": 44
+     },
+     {
+      "query": "dot and key",
+      "value": "40",
+      "extracted_value": 40
+     },
+     {
+      "query": "dot and key sunscreen",
+      "value": "38",
+      "extracted_value": 38
+     },
+     {
+      "query": "tinted sunscreen",
+      "value": "37",
+      "extracted_value": 37
+     },
+     {
+      "query": "sunscreen for oily skin",
+      "value": "33",
+      "extracted_value": 33
+     },
+     {
+      "query": "derma sunscreen",
+      "value": "31",
+      "extracted_value": 31
+     },
+     {
+      "query": "minimalist",
+      "value": "24",
+      "extracted_value": 24
+     },
+     {
+      "query": "minimalist sunscreen",
+      "value": "24",
+      "extracted_value": 24
+     },
+     {
+      "query": "derma co sunscreen",
+      "value": "20",
+      "extracted_value": 20
+     },
+     {
+      "query": "deconstruct",
+      "value": "18",
+      "extracted_value": 18
+     },
+     {
+      "query": "body sunscreen",
+      "value": "18",
+      "extracted_value": 18
+     },
+     {
+      "query": "deconstruct sunscreen",
+      "value": "18",
+      "extracted_value": 18
+     },
+     {
+      "query": "sunscreen for men",
+      "value": "17",
+      "extracted_value": 17
+     },
+     {
+      "query": "sunscreen for dry skin",
+      "value": "17",
+      "extracted_value": 17
+     },
+     {
+      "query": "which sunscreen is best",
+      "value": "15",
+      "extracted_value": 15
+     },
+     {
+      "query": "best sunscreen for oily skin",
+      "value": "12",
+      "extracted_value": 12
+     },
+     {
+      "query": "wishcare",
+      "value": "12",
+      "extracted_value": 12
+     },
+     {
+      "query": "cetaphil sunscreen",
+      "value": "12",
+      "extracted_value": 12
+     },
+     {
+      "query": "wishcare sunscreen",
+      "value": "12",
+      "extracted_value": 12
+     },
+     {
+      "query": "foxtale",
+      "value": "11",
+      "extracted_value": 11
+     }
+    ]
+   }
   }
  }
 }

@@ -9,11 +9,13 @@ const KIND_EN: Record<string, [string, string]> = {
   comparable_ads: ["comparable ad", "comparable ads"],
   consumer_discussions: ["customer post", "customer posts"],
   price_check: ["price listing", "price listings"],
+  search_trends: ["rising search", "rising searches"],
 };
 const KIND_HI: Record<string, string> = {
   comparable_ads: "मिलते-जुलते विज्ञापन",
   consumer_discussions: "ग्राहकों की पोस्ट",
   price_check: "कीमत वाली लिस्टिंग",
+  search_trends: "बढ़ती गूगल खोजें",
 };
 
 /**
@@ -39,7 +41,7 @@ export function spokenSummary(view: SpokenView, lang: SpokenLang, opts: { replay
   const live = view.evidence.filter((e) => e.applicability !== "excluded");
   const counts = new Map<string, number>();
   for (const e of live) counts.set(e.taskKind, (counts.get(e.taskKind) ?? 0) + 1);
-  const kinds = ["comparable_ads", "consumer_discussions", "price_check"].filter((k) => (counts.get(k) ?? 0) > 0);
+  const kinds = ["comparable_ads", "consumer_discussions", "price_check", "search_trends"].filter((k) => (counts.get(k) ?? 0) > 0);
   const rev = view.revision.number;
   const state = spokenRunState(view);
   const ranHere = view.run?.revisionNumber === rev;

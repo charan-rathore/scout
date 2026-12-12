@@ -16,7 +16,7 @@ const op = compileRules("Find similar Indian sunscreen ads under ₹500 and chec
 const p = new TregProvider({ token, baseUrl: process.env.TREG_BASE_URL });
 const tasks: Partial<Record<TaskKind, unknown>> = {};
 let cost = 0;
-for (const kind of ["comparable_ads", "consumer_discussions", "price_check"] as TaskKind[]) {
+for (const kind of ["comparable_ads", "consumer_discussions", "price_check", "search_trends"] as TaskKind[]) {
   try {
     const r = await p.raw(kind, op.scope, AbortSignal.timeout(30_000));
     tasks[kind] = trimForFixture(kind, r.body); // only the fields Scout reads: no usernames, avatars or thumbnails
