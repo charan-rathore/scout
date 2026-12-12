@@ -130,7 +130,6 @@ export function prefetchSpeech(text: string, lang: VoiceLang) {
   audio.catch(() => undefined); // speakSmart sees the same failure and falls back to the device voice
   ahead.set(key, audio);
 }
-
 /**
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
@@ -203,7 +202,11 @@ const GIRLS_VOICE = /female|lekha|veena|isha|sangeeta|neerja|swara|heera|kalpana
  * gets an en-IN voice, then a Hindi one. With none of these installed, Scout stays quiet and the words stay on screen.
  * Scout sounds like a girl, so a woman's voice in either language beats a man's (a Mac's en-IN default, Rishi, is one).
  */
-export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, text: string, lang: VoiceLang): { index: number; lang: VoiceLang } | null {
+export function deviceVoiceFor(
+  voices: Array<{ lang: string; name: string }>,
+  text: string,
+  lang: VoiceLang,
+): { index: number; lang: VoiceLang } | null {
   const devanagari = /[\u0900-\u097F]/.test(text);
   const tryLangs: VoiceLang[] = devanagari ? ["hi-IN"] : lang === "hi-IN" ? ["en-IN", "hi-IN"] : ["en-IN", "hi-IN"];
   // Strict match: en-US also starts with "en", but it reads "dukaan" as gibberish.
@@ -259,14 +262,16 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   const chunks = speechChunks(text);
   let i = 0;
   let completed = false;
+  const pitch = 1.06;
+  const rate = 0.98;
   const next = () => {
     if (completed || generation !== speechGeneration) return;
     if (i >= chunks.length) { completed = true; return finish(true); }
     const u = new SpeechSynthesisUtterance(chunks[i++]!);
     u.lang = pick.lang;
     if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
-    u.rate = 0.96;
-    u.pitch = 1.4; // the nearest a device voice gets to Scout's young-girl voice
+    u.rate = rate;
+    u.pitch = pitch;
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
     synth.speak(u);

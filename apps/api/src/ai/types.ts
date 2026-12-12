@@ -17,7 +17,6 @@ export interface Speech {
 }
 
 /** What an AI backend can do. Every method is optional: a backend offers only what it has. */
-/** Who is talking: Scout itself, or the narrator of a shop's reel. */
 export type AiVoice = "scout" | "narrator";
 
 export interface AiProviders {
