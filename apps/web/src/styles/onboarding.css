@@ -190,6 +190,13 @@
   .account-main-onb { padding-top: 12px; }
   .onb-bubble { font-size: var(--t-md); }
 }
+@media (max-width: 480px) {
+  .onb-role {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .onb-float, .onb-reel, .onb-bird-glow, .onb-waves i, .scout-loader-ring, .onb-mic.is-on .onb-mic-dot { animation: none; }
   .onb-role { animation: none; }

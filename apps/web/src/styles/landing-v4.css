@@ -160,6 +160,12 @@
     grid-column: 1 / -1;
   }
 }
+@media (max-width: 560px) {
+  .landing .foot-base {
+    justify-content: center;
+    text-align: center;
+  }
+}
 @media (max-width: 520px) {
   .landing .foot-top {
     grid-template-columns: repeat(2, minmax(0, 1fr));

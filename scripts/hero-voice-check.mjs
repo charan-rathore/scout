@@ -33,7 +33,7 @@ try {
       return route.fulfill({ status: 503, json: { error: { code: "provider_unavailable", message: "Lookup unavailable" } } });
     });
     await page.goto(process.env.SCOUT_LOCAL_URL || "http://localhost:5173/");
-    await page.locator(said ? ".ha-bird" : ".ha-try").click();
+    await page.locator(said ? ".ha-bird" : ".shop-example").click();
     const error = page.locator(".move-error");
     await error.waitFor({ timeout: 8000 });
     await page.waitForFunction(() => document.activeElement?.matches(".move-error"), null, { timeout: 3000 });

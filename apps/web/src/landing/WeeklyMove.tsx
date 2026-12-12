@@ -31,7 +31,7 @@ type Saved = { query: string; at: number; report: StreetReport; move: Move };
 const saveLast = (v: Saved) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch { /* storage full or off */ } };
 const loadLast = (): Saved | null => { try { const v = localStorage.getItem(LAST_KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; } };
 /** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
-const HERO_LINE = "Is hafte kya bechein? Scout se poochho.";
+const HERO_LINE = "Grow your shop. Start with your street.";
 
 type State =
   | { kind: "idle" }
@@ -224,9 +224,9 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
           </Heading>
         ) : (
-          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Is hafte kya bechein? <em className="accent">Scout se poochho.</em></Heading>
+          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Grow your shop. <em>Start with your street.</em></Heading>
         )}
-        {!inApp && <p className="sec-lede">Type your shop’s name, or paste its Google Maps link.</p>}
+        {!inApp && <p className="sec-lede">Say your shop name and area. Find out what locals love and what to offer next.</p>}
       </header>
 
       {primary && !inApp ? (

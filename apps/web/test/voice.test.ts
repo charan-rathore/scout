@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage, isVoiceLang } from "../src/lib/voice-text";
+import { isVoiceLang, pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage } from "../src/lib/voice-text";
 
 const ev = (taskKind: string, applicability = "active") => ({ taskKind, applicability }) as never;
 const view = (over: Record<string, unknown> = {}) =>

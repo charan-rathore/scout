@@ -38,3 +38,9 @@ Implementation bb7ae0212e4d7d9bd1bac8f817bee28a4d4fbbab · [review](https://gith
 Replay suggested “Do not promote cake” as the product and asserted demand. Shared onboarding/owner-answer rules now accept an explicit replacement and ask again on unsupported input. MoveCard and WeeklyMove apply changes locally, label the source, preserve the original proof and offer undo and a WhatsApp draft. No new server request or owner text in the public cache. See finale/{orig,changed}*replay.png. 43 Vitest tests passed plus scripts/owner-correction-check.mjs at both widths, one search total per journey. Synthetic transcripts, no provider audio. Product-only grammar. Session-local edits do not transfer to signed-in reels. Next check acquisition copy.
 
 Implementation 6b362021c121b3b37fba2dd98081d1e64c578ccc · [review](https://github.com/charan-rathore/scout/pull/280) · stacked on #278, undeployed.
+
+## FN-06 · UX, acquisition and market fit
+
+FN-04 merged at 7d1a0b9. Production last observed on 0b7fab1. The restored rotating button again intercepted taps. HeroAsk now separates a stable local example from the field and keeps the bird. WeeklyMove and Landing connect discovery to the shop’s next offer. Two family accounts and Indian retail reporting underpin the new comparison. See finale/{canonical,refined}*{top,story}.png. Width matched viewport at 320, 390, 768 and 1440. Center click, slow lookup, 4 synthetic voice journeys, 68 targeted tests, web typecheck, build and taste ratchet passed. Cloud screenshots vs local with APIs intercepted. No owner preference study. Next isolate a random UUID match in memory CI.
+
+Implementation fc10d58f43922dd04d9bed03f46ed6064c39512d · [review](https://github.com/charan-rathore/scout/pull/281) · undeployed.

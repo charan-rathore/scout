@@ -63,12 +63,33 @@ describe("direct Sarvam providers", () => {
     expect(req.language_code).toBe("unknown");
     expect(req.file.name).toBe("clip.webm");
   });
-  it("speaks as Scout in Bulbul's kid voice and decodes the audio", async () => {
+  it("speaks as Scout in Kavya's warm influencer profile tuned per language and decodes the audio", async () => {
     const { sdk, calls } = fakeSarvam();
     const s = await sarvamProviders(sdk).speak!("नमस्ते", "hi-IN");
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
     expect(s.mime).toBe("audio/mpeg");
-    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v4-flash", speaker: "ritu_hi_kids", language_code: "hi-IN" });
+    expect(calls.tts![0]).toMatchObject({
+      model: "bulbul:v4-flash",
+      speaker: "kavya_hi_conversational",
+      language_code: "hi-IN",
+      pitch: 0.05,
+      pace: 1.0,
+      temperature: 0.82,
+      loudness: 1.1,
+      enable_preprocessing: true,
+    });
+
+    await sarvamProviders(sdk).speak!("Hello shop owner", "en-IN", "scout");
+    expect(calls.tts![1]).toMatchObject({
+      model: "bulbul:v4-flash",
+      speaker: "kavya_hi_conversational",
+      language_code: "en-IN",
+      pitch: 0.04,
+      pace: 0.98,
+      temperature: 0.78,
+      loudness: 1.1,
+      enable_preprocessing: true,
+    });
   });
   it("keeps the adult voice for a reel's narrator", async () => {
     const { sdk, calls } = fakeSarvam();
@@ -187,6 +208,8 @@ describe("gateway limits and input checks", () => {
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/transcribe", headers: { "content-type": "audio/webm" }, payload: Buffer.alloc(1_600_000, 1) })).statusCode).toBeGreaterThanOrEqual(400);
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "x".repeat(401), lang: "hi-IN" } })).statusCode).toBe(400);
     expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "fr-FR" } })).statusCode).toBe(400);
+    expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "hi-IN", voice: "unknown_voice" } })).statusCode).toBe(400);
+    expect((await hosted.inject({ method: "POST", url: "/v1/ai/speak", payload: { text: "ok", lang: "hi-IN", voice: "narrator" } })).statusCode).toBe(200);
   });
 
   it("the shared-secret guard also covers the AI routes", async () => {
