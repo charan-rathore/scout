@@ -793,6 +793,8 @@ export const WeeklyMoveInput = z.object({
   query: z.string().trim().min(3).max(500),
   /** For testing and planning ahead; defaults to today (Asia/Kolkata). */
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** The owner's answer to Scout's question ("what sells most?"), in their words: it becomes the move. */
+  ownerSays: z.string().trim().min(2).max(300).optional(),
 });
 export type WeeklyMoveInput = z.infer<typeof WeeklyMoveInput>;
 

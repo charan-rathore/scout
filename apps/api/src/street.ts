@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, shopsHere, nearMe, type Near, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, shopsHere, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -170,11 +170,17 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     return cached ? reply.header("x-scout-cache", "hit").send(report) : reply.status(201).send(report);
   });
 
+  /** The rules' move for this report, or the owner's own pick when they answered Scout's question. */
+  const moveFor = (report: Parameters<typeof buildWeeklyMove>[0]["report"], today?: string, ownerSays?: string) => {
+    const move = buildWeeklyMove({ report, today: today ?? todayInIndia() });
+    return ownerSays ? withOwnerAnswer(move, ownerSays) : move;
+  };
+
   /** "Iss hafte kya promote karu?": the street report plus the decision drawn from it. No extra provider calls. */
   app.post("/v1/weekly-move", async (req, reply) => {
-    const { query, today } = WeeklyMoveInput.parse(req.body);
+    const { query, today, ownerSays } = WeeklyMoveInput.parse(req.body);
     const { report, cached } = await getReport(req, query);
-    const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+    const move = WeeklyMove.parse(moveFor(report, today, ownerSays));
     return reply.status(cached ? 200 : 201).send({ report, move });
   });
 
@@ -183,7 +189,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
    * A report takes 20 to 40 seconds of real calls; the owner sees the shop, the street and the reviews arrive as they do.
    */
   app.post("/v1/weekly-move/stream", async (req, reply) => {
-    const { query, today } = WeeklyMoveInput.parse(req.body);
+    const { query, today, ownerSays } = WeeklyMoveInput.parse(req.body);
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, {
@@ -202,7 +208,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
-      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+      const move = WeeklyMove.parse(moveFor(report, today, ownerSays));
       write({ type: "result", report, move });
     } catch (e) {
       const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };

@@ -314,7 +314,7 @@ export const api = {
     call<{ status: string; executionId: string; to: string }>("POST", "/v1/move/call", body),
   shopLookup: (query: string, signal?: AbortSignal) => call<{ mode: StreetReport["mode"]; shop: StreetReport["shop"] }>("POST", "/v1/shop-lookup", { query }, signal),
   /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
-  weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),
+  weeklyMove: (query: string, signal?: AbortSignal, ownerSays?: string) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query, ...(ownerSays ? { ownerSays } : {}) }, signal),
   profile: (signal?: AbortSignal) => optional<BusinessProfile>("/v1/business/profile", signal),
   websiteContacts: (signal?: AbortSignal) => call<WebsiteContacts | null>("GET", "/v1/business/contacts", undefined, signal),
   createProfile: (link: string, mapsLink?: string) => call<BusinessProfile>("POST", "/v1/business/profile", mapsLink ? { link, mapsLink } : { link }),

@@ -2,6 +2,7 @@ import { useEffect, useState, type Ref } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { speakSmart, stopSpeaking } from "../lib/voice";
 import { Bilingual } from "../lib/Bilingual";
+import { AnswerBox } from "../lib/AnswerBox";
 import { median, reviewBars, shortCount } from "./street-viz";
 
 /**
@@ -11,7 +12,7 @@ import { median, reviewBars, shortCount } from "./street-viz";
  *
  * `reelHref` is where "Make this reel" goes; leave it out and the button is not shown. `onClose` adds a quiet Close button.
  */
-export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement> }) {
+export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, answering }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement>; onAnswer?: (said: string) => void; answering?: boolean }) {
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => stopSpeaking(), []);
 
@@ -67,6 +68,11 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef }: { report:
         </ul>
       )}
       </div>
+
+      {/* Scout asked a question: the owner answers right here, typed or spoken, and their answer becomes the move. */}
+      {move.askOwner && onAnswer && (
+        <AnswerBox label="Your answer" placeholder="Kaju katli, namkeen… type or tap the mic" onAnswer={onAnswer} busy={answering} send="Use this" />
+      )}
 
       {move.promote.basis === "customer_phrase" && move.promote.what !== move.promote.hook && (
         <p className="move-hook">

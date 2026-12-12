@@ -111,6 +111,24 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     }
   }, [progress, state.kind]);
 
+  // The owner answered Scout's question: the same street (cached on the server, no new provider calls) with their pick.
+  const [answering, setAnswering] = useState(false);
+  const answerOwner = async (said: string) => {
+    if (state.kind !== "done") return;
+    const query = state.query ?? state.report.shop.title;
+    setAnswering(true);
+    try {
+      const { report, move } = await api.weeklyMove(query, undefined, said);
+      remember({ query, at: Date.now(), report, move });
+      setState({ kind: "done", report, move, query });
+      void speakSmart(move.spoken, "hi-IN", true).catch(() => {});
+    } catch {
+      setAnswering(false);
+      return;
+    }
+    setAnswering(false);
+  };
+
   const ask = async (q: string, o?: { voice?: HeroLang; fresh?: boolean }) => {
     const query = q.trim();
     if (query.length < 3) return;
@@ -279,7 +297,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       {/* The answer comes first; the street, the charts and the map below are its proof. */}
       {done && (
         <div className="move-answer-root">
-          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} answering={answering} onAnswer={(said) => void answerOwner(said)} /></div>
           {callOn && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}

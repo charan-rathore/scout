@@ -79,7 +79,7 @@ export function AskScout({ root, report, moveSpoken }: { root: RefObject<HTMLEle
     <>
       {bubble && (
         <button type="button" className="ask-bubble" style={place(bubble.x, bubble.y - 10)} onMouseDown={(e) => e.preventDefault()} onClick={ask}>
-          <Bird size={26} tile={false} /> Scout se poochho
+          <Bird size={26} tile={false} /> Ask Scout
         </button>
       )}
       {answer && (
