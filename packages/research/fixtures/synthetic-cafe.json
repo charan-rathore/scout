@@ -1,7 +1,7 @@
 {
   "origin": "synthetic",
   "capturedAt": "2026-11-30T00:00:00.000Z",
-  "note": "Invented café ads, discussions and listings for replaying the Masala & Co. onboarding and storyboard journey. No live research.",
+  "note": "Invented café ads, discussions and listings for replaying the Masala & Co. onboarding and storyboard journey. No live research. The search trends are invented too.",
   "tasks": {
     "comparable_ads": {
       "ads": [
@@ -39,6 +39,23 @@
         }
       ]
     },
-    "price_check": { "rows": [] }
+    "price_check": { "rows": [] },
+    "search_trends": {
+      "related_queries": {
+        "rising": [
+          { "query": "cold brew near me", "value": "Breakout", "extracted_value": 6100 },
+          { "query": "filter coffee kit", "value": "+250%", "extracted_value": 250 },
+          { "query": "masala chai latte", "value": "+140%", "extracted_value": 140 },
+          { "query": "cafe jobs", "value": "+120%", "extracted_value": 120 },
+          { "query": "weekend brunch cafe", "value": "+70%", "extracted_value": 70 }
+        ],
+        "top": [
+          { "query": "cafe near me", "value": "100", "extracted_value": 100 },
+          { "query": "best cafe", "value": "62", "extracted_value": 62 },
+          { "query": "cafe for work", "value": "27", "extracted_value": 27 },
+          { "query": "pet friendly cafe", "value": "15", "extracted_value": 15 }
+        ]
+      }
+    }
   }
 }

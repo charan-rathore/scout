@@ -22,14 +22,14 @@ async function settle(app: Awaited<ReturnType<typeof buildApp>>, id: string, rev
 describe("the demo journey on real captured Treg data", () => {
   it("is a captured fixture with no personal fields in it", () => {
     expect(fixture.origin).toBe("captured");
-    expect(Object.keys(fixture.tasks).sort()).toEqual(["comparable_ads", "consumer_discussions", "price_check"]);
+    expect(Object.keys(fixture.tasks).sort()).toEqual(["comparable_ads", "consumer_discussions", "price_check", "search_trends"]);
     // Everything beyond the note is provider data: no author names, avatars or thumbnails may be committed.
     const data = JSON.stringify(fixture.tasks);
     expect(data).not.toMatch(/"(author|author_fullname|pageProfilePicture|profilePicture|thumbnail)"/);
   });
 
   it("trimming is stable: trimming the committed fixture again changes nothing", () => {
-    for (const kind of ["comparable_ads", "consumer_discussions", "price_check"] as const) {
+    for (const kind of ["comparable_ads", "consumer_discussions", "price_check", "search_trends"] as const) {
       expect(trimForFixture(kind, fixture.tasks[kind])).toEqual(fixture.tasks[kind]);
     }
   });

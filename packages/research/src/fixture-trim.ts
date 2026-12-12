@@ -23,8 +23,8 @@ const KEEP: Record<TaskKind, { wrap: string; keys: string[]; clip?: Record<strin
     keys: ["asin", "title", "url", "price", "rating", "reviews", "brand", "brandOrigin"],
   },
   search_trends: {
-    wrap: "rising",
-    keys: ["query", "value", "extracted_value", "link"],
+    wrap: "related_queries",
+    keys: ["query", "value", "extracted_value"], // trimmed by trimTrends; the link is rebuilt from the query
   },
 };
 const FINDER_KEYS: Record<TaskKind, string[]> = {
@@ -60,8 +60,22 @@ function trimAd(r: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+/** Related queries come in two lists; keep both, and only what `normaliseTrends` reads (links are rebuilt from the query). */
+function trimTrends(body: unknown): unknown {
+  const rq = asRecord(asRecord(body).related_queries);
+  const rows = (v: unknown) =>
+    (Array.isArray(v) ? v : []).map((r) => {
+      const x = asRecord(r);
+      const out: Record<string, unknown> = {};
+      for (const k of KEEP.search_trends.keys) if (x[k] !== undefined && x[k] !== null) out[k] = x[k];
+      return out;
+    });
+  return { related_queries: { rising: rows(rq.rising), top: rows(rq.top) } };
+}
+
 export function trimForFixture(kind: TaskKind, body: unknown): unknown {
   if (kind === "comparable_ads") return { items: findRows(body, FINDER_KEYS.comparable_ads).map(trimAd) };
+  if (kind === "search_trends") return trimTrends(body);
   const keep = KEEP[kind];
   const rows = findRows(body, FINDER_KEYS[kind]).map((row) => {
     const out: Record<string, unknown> = {};
