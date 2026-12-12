@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
+import { lookupRecovery, retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
 
 describe("offline weekly moves", () => {
   it("never shows another shop's saved answer", () => {
@@ -28,5 +28,19 @@ describe("offline weekly moves", () => {
     target.dispatchEvent(new Event("online"));
     expect(staleRetry).not.toHaveBeenCalled();
     expect(currentRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("lookup recovery", () => {
+  it.each(["provider_unavailable", "budget_exceeded", undefined])("never blames the shop for %s", code => {
+    expect(lookupRecovery(code, null, 1)).toEqual({ attempts: 0, speech: null });
+    expect(lookupRecovery(code, "english", 1).speech).toContain("try again later");
+    expect(lookupRecovery(code, "hindi", 0).speech).toContain("थोड़ी देर");
+    expect(lookupRecovery(code, "hinglish", 0).speech).toContain("Thodi der");
+  });
+  it("offers Maps only after consecutive validation failures, silently for typing", () => {
+    expect(lookupRecovery("validation_failed", null, 0)).toEqual({ attempts: 1, speech: null });
+    expect(lookupRecovery("validation_failed", "english", 0).speech).toContain("area");
+    expect(lookupRecovery("validation_failed", "english", 1).speech).toContain("Maps");
   });
 });

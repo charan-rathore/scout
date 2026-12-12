@@ -46,6 +46,10 @@ describe("Scout's persona lines", () => {
 
 import { heroLangOf } from "./hero-talk";
 describe("heroLangOf", () => {
+  it("distinguishes English is from is hafte", () => {
+    expect(heroLangOf("my shop is Ajanta Sweets in Bareilly")).toBe("english");
+    expect(heroLangOf("is hafte kya bechein", "english")).toBe("hinglish");
+  });
   it("reads Devanagari as Hindi", () => expect(heroLangOf("मेरी दुकान अजंता स्वीट्स है")).toBe("hindi"));
   it("reads everyday Hindi in Roman letters as Hinglish", () => expect(heroLangOf("meri dukaan Ajanta Sweets hai, Civil Lines mein", "english")).toBe("hinglish"));
   it("reads a plain English sentence as English", () => expect(heroLangOf("What should my bakery sell this week?")).toBe("english"));

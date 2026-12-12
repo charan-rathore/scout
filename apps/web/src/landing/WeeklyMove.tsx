@@ -19,7 +19,7 @@ import { MapsGuide } from "./MapsGuide";
 import { showLang } from "./street-viz";
 import { ScoutSays, StreetCharts } from "./StreetCharts";
 import { applyStep, emptyProgress, type Progress } from "./street-viz";
-import { retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
+import { lookupRecovery, retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
@@ -64,6 +64,15 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
+  const failure = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.kind === "loading") {
+      live.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    } else if (state.kind === "error") {
+      failure.current?.focus({ preventScroll: true });
+      failure.current?.scrollIntoView({ behavior: "instant", block: "center" });
+    }
+  }, [state.kind]);
   const answerRoot = useRef<HTMLDivElement>(null);
   const run = useRef<AbortController | null>(null);
 
@@ -107,7 +116,6 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
     run.current = ctl;
     setProgress(emptyProgress());
     setState({ kind: "loading", query });
-    requestAnimationFrame(() => live.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     try {
       // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
       const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
@@ -126,18 +134,16 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
       const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
       const last = offline ? savedMoveFor(loadLast(), query) : null;
-      if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query));
+      if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query, o));
       if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
-      setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
-      setStruggle((n) => {
-        // Scout says what to try, in the owner's language, instead of leaving a red line to decode.
-        const L = voiceLang.current ?? "hinglish";
-        const say = n === 0
-          ? { hinglish: "Yeh dukaan mil nahi rahi. Area bhi boliye, ya dukaan pe hain toh location se dhoondh leta hoon.", hindi: "यह दुकान मिल नहीं रही। इलाका भी बोलिए, या दुकान पे हैं तो लोकेशन से ढूँढ लेता हूँ।", english: "I can't find that one. Add the area, or if you're at the shop, I'll find it from your location." }
-          : { hinglish: "Koi baat nahi. Google Maps ka link sabse pakka hai, main dikhata hoon kaise milega.", hindi: "कोई बात नहीं। गूगल मैप्स का लिंक सबसे पक्का है, मैं दिखाता हूँ कैसे मिलेगा।", english: "No problem. A Google Maps link is the surest way, let me show you how to get it." };
-        void speakSmart(say[L], L === "english" ? "en-IN" : "hi-IN", true).catch(() => {});
-        return n + 1;
-      });
+      setState({ kind: "error", message: e instanceof ScoutApiError && e.message ? e.message : "Something went wrong. Try again in a moment." });
+      announcements.current.clear();
+      const language = voiceLang.current;
+      const recovery = lookupRecovery(e instanceof ScoutApiError ? e.code : undefined, language, struggle);
+      setStruggle(recovery.attempts);
+      if (recovery.speech) {
+        void speakSmart(recovery.speech, language === "english" ? "en-IN" : "hi-IN", true).catch(() => {});
+      }
     }
   };
 
@@ -218,7 +224,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
 
 
       <div className="move-status" aria-live="polite">
-        {state.kind === "error" && <p className="move-error">{state.message}</p>}
+        {state.kind === "error" && <p ref={failure} tabIndex={-1} className="move-error">{state.message}</p>}
         {done?.savedAt && (
           <p className="move-offline" role="status">
             Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
