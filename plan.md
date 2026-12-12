@@ -614,6 +614,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Scout's kid voice (VOICE-07)
 - Scout's spoken replies used Bulbul v3's default speaker, a man (about 114 Hz). They now use `bulbul:v4-flash` `ritu_hi_kids` (about 327 Hz), the voice the owner chose after listening to the samples. `/v1/ai/speak` takes `voice: scout | narrator` (default scout); reel voice-overs pass `narrator` and keep v3. The device fallback prefers a woman's voice and raises its pitch.
+- PR #258 merged with `chhavi_hi_kids` before the owner's choice was pushed; a follow-up PR carries the switch to `ritu_hi_kids`.
 - Verified: real Sarvam calls through the changed provider for both voices in hi-IN and en-IN (0.6 to 1.1 s). Tests: 1164 of 1165 in the full run; the one PGlite setup timeout in `packages/rewind` passed when rerun alone. Typecheck, lint, build and taste-lint clean.
 - Not verified: the pitched-up device voice; production (needs deploy). The Bolna phone agent is unchanged (`Simran`).
 
