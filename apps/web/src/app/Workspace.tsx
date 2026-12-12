@@ -164,8 +164,8 @@ export function Workspace() {
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
   const [text, setText] = useState(params.get("q") ?? "");
-  // A question in the address is one to read and send, so it opens the typed box. "Make this reel" (`move=1`) is asked
-  // for the owner, so they stay with Scout while it works.
+  // A question in the address is one to read and send, so the text box opens under Scout. "Make this reel" (`move=1`) is
+  // asked for the owner, so there is nothing to show them.
   const [keyboard, setKeyboard] = useState(() => params.has("q") && !readMoveIntent());
   const [voiceMode, setVoiceMode] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
@@ -1367,12 +1367,22 @@ export function Workspace() {
             </div>
           )}
 
-          {!view && !opening && !keyboard && !voiceMode && (
+          {!view && !opening && !voiceMode && (
             <ResearchVoiceStage
+              typing={keyboard}
               status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
-              error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
+              error={keyboard ? null : voice.error /* the text box shows it */} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
               onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
-              onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
+              onKeyboard={() => {
+                if (keyboard) {
+                  endConversation();
+                  voice.cancel();
+                  setKeyboard(false);
+                  return;
+                }
+                handleKeyboard();
+                requestAnimationFrame(() => askRef.current?.focus());
+              }}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
               onDragLeave={() => setDropping(false)}
@@ -1389,14 +1399,6 @@ export function Workspace() {
               }}
             />
           )}
-          {!view && !opening && keyboard && <div className="research-keyboard-head">
-            <h1>What would you like to research?</h1>
-            <button type="button" className="text-link" onClick={() => {
-              endConversation();
-              voice.cancel();
-              setKeyboard(false);
-            }}>Back to voice</button>
-          </div>}
 
           {view && (
             <>

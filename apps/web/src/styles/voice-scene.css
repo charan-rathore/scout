@@ -406,3 +406,8 @@
 
 /* The park sat cut off in a corner on every screen it appeared on: gone, with its label. */
 .gali-park, .gali .mark-park { display: none; }
+
+/* Typing happens on the same screen: Scout steps back so the box sits under him without scrolling. */
+.voice-stage.voice-stage.is-typing .voice-orb { width: 168px; height: 168px; }
+.voice-stage.voice-stage.is-typing .voice-orb .bird { width: 160px; height: 160px; }
+.voice-stage.voice-stage.is-typing .voice-halo { display: none; }
