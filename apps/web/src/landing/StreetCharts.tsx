@@ -29,6 +29,21 @@ export function StreetCharts({ report }: { report: StreetReport }) {
   );
 }
 
+/** Setup shows a few of these cards beside its steps, and only the ones with something in them. */
+export function StreetCards({ report, show }: { report: StreetReport; show: "customers" | "place" }) {
+  const lang = useShowLang();
+  if (show === "place") {
+    return <><StreetPlot report={report} />{!!report.web?.mentions.length && <OnTheWeb web={report.web} />}</>;
+  }
+  const said = customerView(report);
+  return (
+    <>
+      {said.love.length + said.fix.length + said.catalogue.length > 0 && <CustomerSays report={report} lang={lang} onlyFound />}
+      <ReviewBars report={report} />
+    </>
+  );
+}
+
 /** The first two sentences: what the owner needs at a glance. The rest waits until they ask. */
 export function summaryOf(text: string): { short: string; rest: boolean } {
   const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?।])\s+/);
@@ -139,8 +154,8 @@ function StreetPlot({ report }: { report: StreetReport }) {
   const ads = pts.filter((p) => p.r.runsMetaAds).length;
   return (
     <figure className="sc-card sc-plot" data-ask-card="plot">
-      <figcaption><b>Who is around you</b><span>{pts.length} similar shops within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
-      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
+      <figcaption><b>Who is around you</b><span>{pts.length} similar {pts.length === 1 ? "shop" : "shops"} within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
+      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar ${pts.length === 1 ? "shop" : "shops"} around it`}>
         {rings.map((m) => (
           <g key={m}>
             <circle r={m * S} className="sc-ring" />
@@ -255,7 +270,7 @@ const T = {
 } as const;
 
 /** What reviews actually say, alongside separately sourced items to verify with the owner. */
-function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }) {
+function CustomerSays({ report, lang, onlyFound }: { report: StreetReport; lang: ShowLang; onlyFound?: boolean }) {
   const t = T[lang];
   const v = customerView(report);
   const empty = !v.love.length && !v.fix.length && !v.catalogue.length;
@@ -273,10 +288,10 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
             <h4>{t.fix}</h4><p className="sc-cust-do">{t.fixDo}</p>
             <ul>{v.fix.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
           </section>}
-          <section className="is-stock">
+          {(v.catalogue.length > 0 || !onlyFound) && <section className="is-stock">
             <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
             {v.catalogue.length ? <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul> : <p className="sc-cust-do">{t.noItems}</p>}
-          </section>
+          </section>}
         </div>
       )}
     </figure>

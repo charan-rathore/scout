@@ -31,6 +31,12 @@ export function recall<R, M>(query: string, store: Store | undefined = globalThi
   return null;
 }
 
+/** The newest answer this device kept that passes `is`, for a caller that knows the shop but not the words it was asked by. */
+export function recallWhere<R, M>(is: (report: R) => boolean, store: Store | undefined = globalThis.localStorage, now = Date.now()): Remembered<R, M> | null {
+  if (!store) return null;
+  return read<R, M>(store, now).find((e) => e.report && is(e.report)) ?? null;
+}
+
 /** Keep this answer for a day; newest first, at most a dozen shops. */
 export function remember<R, M>(entry: Remembered<R, M>, store: Store | undefined = globalThis.localStorage, now = Date.now()): void {
   if (!store) return;
