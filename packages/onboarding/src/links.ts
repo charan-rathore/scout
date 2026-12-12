@@ -7,7 +7,7 @@ export class LinkError extends Error {}
 
 export type ProfileLink =
   | { kind: "website"; url: string }
-  | { kind: "maps"; url: string; short: boolean; name?: string; placeId?: string; cid?: string };
+  | { kind: "maps"; url: string; short: boolean; name?: string; placeId?: string; cid?: string; at?: { lat: number; lng: number } };
 
 const SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl"]);
 const isGoogleMapsHost = (h: string) => /^(www\.)?google\.(com|co\.in)$/.test(h) || /^maps\.google\.(com|co\.in)$/.test(h);
@@ -55,7 +55,12 @@ export function parseLink(raw: string): ProfileLink {
   const name = decode(m?.[1]) ?? (fromQuery && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(fromQuery) ? fromQuery : undefined);
   const placeId = u.searchParams.get("place_id") ?? u.searchParams.get("query_place_id") ?? undefined;
   const cid = u.searchParams.get("cid") ?? cidFromFeatureId(u.searchParams.get("ftid") ?? decode(u.toString().match(/!1s(0x[0-9a-f]+(?::|%3A)0x[0-9a-f]+)/i)?.[1]));
-  return { kind: "maps", url: u.toString(), short, ...(name ? { name } : {}), ...(placeId ? { placeId } : {}), ...(cid ? { cid } : {}) };
+  // Where the link points: the !3d/!4d pin in data= is the place itself; @lat,lng is where the map was centred.
+  const pin = u.toString().match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  const centre = u.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  const ll = pin ?? centre;
+  const at = ll ? { lat: Number(ll[1]), lng: Number(ll[2]) } : undefined;
+  return { kind: "maps", url: u.toString(), short, ...(name ? { name } : {}), ...(placeId ? { placeId } : {}), ...(cid ? { cid } : {}), ...(at && Math.abs(at.lat) <= 90 && Math.abs(at.lng) <= 180 ? { at } : {}) };
 }
 
 /**

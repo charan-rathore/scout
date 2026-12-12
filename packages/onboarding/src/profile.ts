@@ -62,11 +62,71 @@ export function sameSite(a: string, b: string): boolean {
 
 /** Does a listing's title plausibly name the business a link names? Every (or at least 60% of the) word of the shorter side must appear in the longer. */
 export function nameMatches(linkName: string, title: string): boolean {
-  const a = norm(linkName).split(" ").filter(Boolean);
-  const b = norm(title).split(" ").filter(Boolean);
-  const [short, long] = a.length <= b.length ? [a, new Set(b)] : [b, new Set(a)];
+  const a = norm(latinOf(linkName)).split(" ").filter(Boolean).map(soundAlike);
+  const b = norm(latinOf(title)).split(" ").filter(Boolean).map(soundAlike);
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (!short.length) return false;
-  return short.filter((t) => long.has(t)).length / short.length >= 0.6;
+  return short.filter((t) => long.some((u) => sameWord(t, u))).length / short.length >= 0.6;
+}
+
+/** Spellings that sound the same in Indian names: व is v or w, long vowels are "ee"/"i", "oo"/"u", doubled letters. */
+const soundAlike = (w: string) => w.replace(/w/g, "v").replace(/ee/g, "i").replace(/oo/g, "u").replace(/ph/g, "f").replace(/z/g, "j").replace(/(.)\1+/g, "$1");
+
+/**
+ * Two words are the same name when equal, when one is the other plus a plural or suffix ("sweet" / "sweets"), or when
+ * they differ by a typo: one edit in a word of 4+ letters, two in a word of 8+ ("bareily" / "bareilly", and Devanagari
+ * transliterated roughly: "sviits" / "sweets"). Short words must match exactly, so "the" never matches "tea".
+ */
+export function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const n = Math.min(a.length, b.length);
+  if (n < 4) return false;
+  if (a.startsWith(b) || b.startsWith(a)) return Math.abs(a.length - b.length) <= 2;
+  return editDistance(a, b) <= (n >= 8 ? 2 : 1);
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * A rough Devanagari-to-Latin spelling, only for matching a spoken or typed Hindi shop name against a Google listing
+ * written in English letters ("अजंता स्वीट्स" → "ajanta svits"). Not a transliteration standard; it never reaches a screen.
+ */
+const CONS: Record<string, string> = {
+  क: "k", ख: "kh", ग: "g", घ: "gh", ङ: "n", च: "ch", छ: "chh", ज: "j", झ: "jh", ञ: "n", ट: "t", ठ: "th", ड: "d", ढ: "dh", ण: "n",
+  त: "t", थ: "th", द: "d", ध: "dh", न: "n", प: "p", फ: "f", ब: "b", भ: "bh", म: "m", य: "y", र: "r", ल: "l", व: "v", श: "sh",
+  ष: "sh", स: "s", ह: "h", क़: "q", ख़: "kh", ग़: "g", ज़: "z", ड़: "r", ढ़: "rh", फ़: "f",
+};
+const VOWELS: Record<string, string> = { अ: "a", आ: "a", इ: "i", ई: "i", उ: "u", ऊ: "u", ए: "e", ऐ: "ai", ओ: "o", औ: "au", ऋ: "ri", ऑ: "o" };
+const SIGNS: Record<string, string> = { "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ृ": "ri", "ॉ": "o" };
+export function latinOf(text: string): string {
+  if (!/[\u0900-\u097F]/.test(text)) return text;
+  const chars = [...text.normalize("NFC")];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i]!, next = chars[i + 1];
+    if (CONS[c]) {
+      out += CONS[c];
+      // an inherent "a" unless a vowel sign or a virama follows, or the word ends here
+      const end = !next || /[\s,.]/.test(next);
+      if (next && SIGNS[next]) continue;
+      if (next === "्" || end) continue;
+      out += "a";
+    } else if (SIGNS[c]) out += SIGNS[c];
+    else if (VOWELS[c]) out += VOWELS[c];
+    else if (c === "ं" || c === "ँ") out += "n";
+    else if (c === "्" || c === "ः") continue;
+    else out += c;
+  }
+  return out;
 }
 const hostOf = (u: string) => {
   try {
@@ -142,7 +202,10 @@ export async function findListing(
   const found = await tools.mapsSearch(m.name ?? m.placeId ?? m.cid!, signal);
   const byId = found.places.find((p) => (m.placeId && p.placeId === m.placeId) || (m.cid && p.cid === m.cid));
   const hasId = Boolean(m.placeId || m.cid);
-  const byName = !hasId && m.name ? found.places.find((p) => nameMatches(m.name!, p.title)) : undefined;
+  // Chains have many branches with the same name: when the link says where the place is, take the nearest one.
+  const named = !hasId && m.name ? found.places.filter((p) => nameMatches(m.name!, p.title)) : [];
+  const far = (p: PlaceRow) => (m.at && typeof p.lat === "number" && typeof p.lng === "number" ? (p.lat - m.at.lat) ** 2 + ((p.lng - m.at.lng) * Math.cos((m.at.lat * Math.PI) / 180)) ** 2 : Infinity);
+  const byName = m.at ? [...named].sort((a, b) => far(a) - far(b))[0] : named[0];
   const hit = byId ?? byName;
   if (!hit) {
     throw new LinkError(

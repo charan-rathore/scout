@@ -41,8 +41,8 @@ describe("real photos and products for a shop (Tavily)", () => {
     const t = await tavilyShop({ key: "tvly-test", shopName: "Ajanta Sweets", area: "Shyam Ganj, Bareilly", fetchImpl: f });
     expect(JSON.parse(body)).toMatchObject({ query: "Ajanta Sweets Shyam Ganj, Bareilly", include_images: true });
     expect(t?.photos.length).toBe(2);
-    expect(await tavilyShop({ shopName: "x" })).toBeUndefined();
-    expect(await tavilyShop({ key: "k", shopName: "x", fetchImpl: (async () => new Response("", { status: 500 })) as unknown as typeof fetch })).toBeUndefined();
+    expect(await tavilyShop({ shopName: "x" })).toBeUndefined(); // no key: not read, and nothing to report
+    expect(await tavilyShop({ key: "k", shopName: "x", fetchImpl: (async () => new Response("", { status: 500 })) as unknown as typeof fetch })).toMatchObject({ failed: true });
   });
   it("merges with Firecrawl into one block naming both sources", () => {
     const w = mergeWeb({ mentions: [{ title: "Insta", url: "https://instagram.com/a", site: "instagram.com", kind: "social" }], onListings: [], onSocial: ["instagram.com"], source: "Firecrawl" }, readTavily(AJANTA, "Ajanta Sweets"));

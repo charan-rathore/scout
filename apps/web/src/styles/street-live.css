@@ -262,3 +262,17 @@
 .call-ring { width: 10px; height: 10px; border-radius: 50%; background: var(--forest); animation: call-ring 1.2s var(--out) infinite; }
 @keyframes call-ring { 70% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--forest) 0%, transparent); } 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--forest) 45%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .call-ring { animation: none; } }
+
+/* The proof under each reason: closed by default, one quiet line to open it. */
+.move-proof { margin-top: 6px; }
+.move-proof summary { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-3); font: 500 var(--t-xs, 12px) / 1.2 var(--sans); cursor: pointer; list-style: none; }
+.move-proof summary::-webkit-details-marker { display: none; }
+.move-proof summary::after { content: "›"; transition: transform var(--fast) var(--out); }
+.move-proof[open] summary::after { transform: rotate(90deg); }
+.move-proof summary:hover { color: var(--ink); }
+.move-proof-text { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
+.sc-says-more { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--haldi); font-family: inherit; font-weight: 600; font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* the walkthrough offer: a soft glow once Scout has finished speaking, never a popup */
+.tour-replay.is-offer { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 60%, transparent); animation: tour-offer 1.8s var(--out) 3; border-color: var(--haldi); }
+@keyframes tour-offer { 60% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--haldi) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tour-replay.is-offer { animation: none; } }
