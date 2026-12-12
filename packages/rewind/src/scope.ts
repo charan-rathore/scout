@@ -11,6 +11,8 @@ export const TASK_DEPENDENCIES: Record<TaskKind, readonly ScopeField[]> = {
   // Customer complaints about white cast don't depend on the price cap of the ads we compare against.
   consumer_discussions: ["market", "category", "topics", "exclude"],
   price_check: ["market", "category", "topics", "brandOrigin", "priceMax", "priceMin"],
+  // What people search for does not depend on a price cap or brand origin; excluded terms are filtered out of the queries.
+  search_trends: ["market", "category", "topics", "exclude"],
 };
 
 /** Deterministic JSON: sorted keys, arrays sorted when order is not meaningful. */

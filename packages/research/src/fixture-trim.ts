@@ -22,11 +22,16 @@ const KEEP: Record<TaskKind, { wrap: string; keys: string[]; clip?: Record<strin
     wrap: "rows",
     keys: ["asin", "title", "url", "price", "rating", "reviews", "brand", "brandOrigin"],
   },
+  search_trends: {
+    wrap: "rising",
+    keys: ["query", "value", "extracted_value", "link"],
+  },
 };
 const FINDER_KEYS: Record<TaskKind, string[]> = {
   comparable_ads: ["pageName", "page_name", "ad_archive_id", "sourceUrl"],
   consumer_discussions: ["permalink", "subreddit", "selftext"],
   price_check: ["asin", "price"],
+  search_trends: ["query", "extracted_value"],
 };
 
 const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});

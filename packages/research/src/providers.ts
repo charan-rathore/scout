@@ -48,6 +48,7 @@ export const TREG_ENDPOINTS = {
   comparable_ads: process.env.TREG_ADS_ENDPOINT || "anyapi.facebook.ads_search",
   consumer_discussions: process.env.TREG_DISCUSSIONS_ENDPOINT || "scrapecreators.reddit.search.posts",
   price_check: process.env.TREG_PRICES_ENDPOINT || "crawl4ai.amazon.search.products",
+  search_trends: process.env.TREG_TRENDS_ENDPOINT || "serpapi.x.google-trends",
 } as const;
 
 /** The exact HTTP request Scout sends to Treg for a task. Shared by the provider and the fixture-capture script. */
@@ -115,6 +116,7 @@ export class TregProvider implements ResearchProvider {
   }
 
   async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
+    if (kind === "search_trends") throw new ProviderError("Search trends are not wired up yet (TREND-01).", false);
     const req = tregRequest(kind, scope);
     const r = await this.call(req.endpoint, req, signal);
     const ctx = { provider: "treg", endpoint: req.endpoint, callId: r.callId, mode: "live" as const, retrievedAt: this.now().toISOString() };
@@ -156,6 +158,7 @@ export class ReplayProvider implements ResearchProvider {
 
   async run(kind: TaskKind, scope: Scope, signal: AbortSignal): Promise<ProviderCallResult> {
     this.calls++;
+    if (kind === "search_trends") throw new ProviderError("Search trends are not wired up yet (TREND-01).", false);
     const wait = this.opts.latencyMs ?? 0;
     if (wait) {
       await new Promise<void>((resolve, reject) => {

@@ -15,13 +15,14 @@ import { ensureUsageTable, type SqlLike } from "./ai/limits.js";
 
 /**
  * Reservation per call kind, in micro-USD. Verified Treg prices on 2026-11-30: ads 1,100, discussions 1,880, Amazon.in prices
- * 13,500. Each estimate is about 1.6 to 2x the verified price, so a modest price rise still fits inside the reservation
+ * 13,500; Google Trends via SerpApi 15,000 (catalogue price, 2026-12-13). Each estimate is about 1.6 to 2x the verified price, so a modest price rise still fits inside the reservation
  * (and any excess is added when the call settles).
  */
 export const LIVE_ESTIMATE_MICRO_USD: Record<TaskKind, number> = {
   comparable_ads: 2_000,
   consumer_discussions: 3_000,
   price_check: 15_000,
+  search_trends: 25_000,
 };
 
 /** A reservation that has been granted. Settling replaces the estimate with the real cost. */
