@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
+import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
-import { castingProblems } from "./checks.js";
+import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, spokenWords, statesNumber } from "./checks.js";
 import type { GeneratedImage } from "./images.js";
-import { direction, type Direction } from "./craft.js";
+import { direction, sparks, type Direction, type Spark } from "./craft.js";
 
 export class StoryboardError extends Error {}
 
@@ -27,6 +27,8 @@ export interface StoryboardInput {
   hook?: string;
   /** Fixed before the model writes (craft.ts `direction`): who is in the frame, where, and how fast they speak. Every request carries it. */
   direction: Direction;
+  /** Three starting points drawn for this request (craft.ts `sparks`): one concept is sketched from each, and one is built. */
+  sparks: Spark[];
   /** Other businesses the script must never name (the shop's rivals on its street). Context only, never content. */
   avoid?: string[];
   business: {
@@ -69,7 +71,7 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
  * discard a whole storyboard (strict validation did exactly that to a complete profile on the live site). Shots and claims are read one by one;
  * a claim that is not even shaped like a claim is counted as dropped.
  */
-export function readProposal(raw: unknown): { title?: string; concept?: string; shots: RawShot[] } | undefined {
+export function readProposal(raw: unknown): { title?: string; concept?: string; shots: RawShot[]; hookOptions: unknown[]; otherIdeas: unknown[] } | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.shots)) return undefined;
   const shots: RawShot[] = [];
   for (const s of raw.shots.slice(0, 40)) {
@@ -83,14 +85,15 @@ export function readProposal(raw: unknown): { title?: string; concept?: string; 
     const seconds = typeof s.seconds === "number" ? s.seconds : typeof s.seconds === "string" && Number.isFinite(Number(s.seconds)) ? Number(s.seconds) : undefined;
     shots.push({ beat: s.beat as string, seconds, visual: str(s.visual)?.trim(), voiceover: str(s.voiceover)?.trim(), onScreenText: str(s.onScreenText)?.trim(), claims, malformedClaims });
   }
-  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), shots };
+  const some = (v: unknown) => (Array.isArray(v) ? v.slice(0, 8) : []);
+  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), shots, hookOptions: some(raw.hookOptions), otherIdeas: some(raw.otherIdeas) };
 }
 
 const VISIBLE = new Set(["active", "reused", "preserved"]);
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 /** Trim the profile and the research to what the model needs. Exported so the prompt's input is testable. */
-export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string; memory?: ShopContext }): StoryboardInput {
+export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string; memory?: ShopContext; random?: () => number }): StoryboardInput {
   const evidence = view.evidence
     .filter((e) => VISIBLE.has(e.applicability))
     .slice(0, 24)
@@ -98,6 +101,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
   return {
     language: opts.language,
     direction: direction({ city: profile.location?.city, category: profile.category, audience: profile.audience }),
+    sparks: sparks(opts.random),
     ...(opts.idea?.trim() ? { idea: clip(opts.idea.trim(), 400) } : {}),
     business: {
       name: profile.name,
@@ -166,9 +170,13 @@ export interface BuildStoryboardOptions {
   onWarn?: (message: string) => void;
   /** What Scout remembers about this shop (MEM-01). */
   memory?: ShopContext;
+  /** Draws the sparks. Injectable for tests. */
+  random?: () => number;
 }
 
 interface Draft {
+  hookOptions: unknown[];
+  otherIdeas: unknown[];
   title?: string;
   concept?: string;
   shots: StoryShot[];
@@ -182,7 +190,7 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
   if (!read) throw new StoryboardError("The model did not return a storyboard.");
   // Only evidence the investigation currently shows can back a claim: a card the user excluded (over the price cap, say) cannot.
   const byId = new Map(view.evidence.filter((e) => VISIBLE.has(e.applicability)).map((e) => [e.id, e]));
-  const draft: Draft = { title: read.title, concept: read.concept, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
+  const draft: Draft = { title: read.title, concept: read.concept, hookOptions: read.hookOptions, otherIdeas: read.otherIdeas, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
   for (const s of read.shots) {
     const claims: StoryClaim[] = [];
     const lost: string[] = [];
@@ -353,12 +361,88 @@ function withoutColourism(draft: Draft, idea: string): Draft {
   return { ...draft, verified, dropped, shots: kept.map((s, k) => ({ ...s, n: k + 1 })) };
 }
 
+/** An invented price or offer in a suggestion the owner taps would come back as "what the owner asked for", so none is kept. */
+const OFFER = /\b(?:free|discount|offer|sale|cashback|combo deal|buy one|off)\b|मुफ़्त|मुफ्त|फ्री|छूट|ऑफ़र|ऑफर/iu;
+
+/** Words a 3-second hook can hold without rushing. */
+const HOOK_ROOM = Math.floor(HOOK_MAX_SECONDS * FAST_WPS);
+
+/** Safe to show beside the reel: no lighter-skin wish, no rival, no bait, and no number or offer that no source backs. */
+function isCleanCopy(texts: Array<string | undefined>, rivals: readonly string[]): boolean {
+  const said = texts.filter(Boolean).join(" ");
+  return !castingProblems(said).length && !namedRival(texts, rivals) && !asksForEngagement(said) && !statesNumber(said) && !OFFER.test(said);
+}
+
+/** The writer's other openings, read one by one: a bad one is left out, never a reason to fail the reel. */
+function usableHooks(raw: readonly unknown[], opening: StoryShot, rivals: readonly string[], used: readonly string[]): HookOption[] {
+  const seen = new Set([opening.voiceover, ...used].map(norm));
+  const out: HookOption[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const onScreenText = str(item.onScreenText)?.trim();
+    const parsed = HookOption.safeParse({
+      lever: clip(str(item.lever)?.trim() ?? "another way in", 60),
+      voiceover: str(item.voiceover)?.trim(),
+      visual: str(item.visual)?.trim(),
+      ...(onScreenText ? { onScreenText: clip(onScreenText, 80) } : {}),
+    });
+    if (!parsed.success) continue;
+    const h = parsed.data;
+    const key = norm(h.voiceover);
+    if (seen.has(key) || spokenWords(h.voiceover) > HOOK_ROOM || !isCleanCopy([h.voiceover, h.onScreenText, h.visual], rivals)) continue;
+    seen.add(key);
+    out.push(h);
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
+function usableIdeas(raw: readonly unknown[], built: string, rivals: readonly string[]): string[] {
+  const seen = new Set([norm(built)]);
+  const out: string[] = [];
+  for (const item of raw) {
+    const idea = str(item)?.trim();
+    if (!idea || seen.has(norm(idea)) || !isCleanCopy([idea], rivals)) continue;
+    seen.add(norm(idea));
+    out.push(clip(idea, 400));
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
+/**
+ * The same reel opened with one of its `hookOptions`: the first shot's picture and words change, nothing else does, and the opening it
+ * replaces takes that place in the list (with its claims, so switching back restores it). Null when there is no such option.
+ */
+export function chooseHook(board: Storyboard, option: number): Storyboard | null {
+  const pick = board.hookOptions?.[option];
+  const [first, ...rest] = board.shots;
+  if (!pick || !first) return null;
+  const claims = pick.claims ?? [];
+  const seconds = pick.seconds ?? Math.min(HOOK_MAX_SECONDS, Math.max(2, Math.ceil(spokenWords(pick.voiceover) / TARGET_WPS)));
+  const shot: StoryShot = { n: first.n, beat: "hook", seconds, visual: pick.visual, voiceover: pick.voiceover, ...(pick.onScreenText ? { onScreenText: pick.onScreenText } : {}), claims };
+  const replaced: HookOption = {
+    lever: "the opening you had",
+    voiceover: first.voiceover,
+    visual: first.visual,
+    ...(first.onScreenText ? { onScreenText: first.onScreenText } : {}),
+    seconds: first.seconds,
+    claims: first.claims,
+  };
+  return Storyboard.parse({
+    ...board,
+    shots: [shot, ...rest],
+    hookOptions: board.hookOptions!.map((h, k) => (k === option ? replaced : h)),
+    grounding: { ...board.grounding, verified: Math.max(0, board.grounding.verified - first.claims.length + claims.length) },
+  });
+}
+
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
   const language = o.language ?? "en-IN";
   const hook = o.hook?.trim().slice(0, 300) || undefined;
   const rivals = rivalNames(o.avoidNames ?? [], o.profile.name, [o.profile.location?.address, o.profile.location?.city].filter(Boolean).join(" "));
   const input = {
-    ...storyboardInput(o.profile, o.view, { language, idea: o.idea, memory: o.memory }),
+    ...storyboardInput(o.profile, o.view, { language, idea: o.idea, memory: o.memory, random: o.random }),
     ...(hook ? { hook } : {}),
     ...(o.avoidNames?.length ? { avoid: [...new Set(o.avoidNames.map((n) => n.trim()).filter(Boolean))].slice(0, 15) } : {}),
   };
@@ -408,6 +492,10 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   // With nothing asked for, the storyboard keeps Scout's own concept, so the owner can read it, change it or clear it for a new one.
   const concept = draft.concept && !castingProblems(draft.concept).length && !namedRival([draft.concept], rivals) ? draft.concept : undefined;
   const idea = input.idea ?? concept ?? input.research.question;
+  // A fixed hook (this week's move) is the promised opening, so no other opening is offered.
+  const opening = draft.shots[0]!;
+  const hookOptions = !hook && opening.beat === "hook" ? usableHooks(draft.hookOptions, opening, rivals, o.memory?.usedHooks ?? []) : [];
+  const otherIdeas = usableIdeas(draft.otherIdeas, idea, rivals);
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
@@ -419,6 +507,8 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     language,
     idea,
     shots: draft.shots,
+    ...(hookOptions.length ? { hookOptions } : {}),
+    ...(otherIdeas.length ? { otherIdeas } : {}),
     grounding: { verified: draft.verified, dropped: draft.dropped },
     createdAt: (o.now ?? (() => new Date()))().toISOString(),
   });

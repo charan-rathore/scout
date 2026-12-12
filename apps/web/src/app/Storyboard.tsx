@@ -140,6 +140,24 @@ export function StoryboardPage() {
     }
   }
 
+  async function openWith(option: number) {
+    if (!current) return;
+    setBusy(true);
+    setError("");
+    try {
+      const changed = await api.chooseHook(current.investigationId, current.id, option);
+      setBoard(changed);
+      play("flip");
+      // The first shot's picture was drawn for the old opening, so it is made again.
+      const first = changed.shots[0]!.n;
+      if (images.status?.ready.includes(first)) void images.redraw(first);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function write(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -235,6 +253,12 @@ export function StoryboardPage() {
     if (rendering) scrollTo({ top: 0, behavior: "smooth" });
   }, [rendering]);
   const nextError = render.error || images.batch?.error;
+
+  // Another opening is offered until the video is approved; it needs the first picture redrawn, so this server must be able to make one.
+  const canSwap = !!images.status && (images.status.available || images.status.ready.length === 0)
+    && !images.batch?.busy && !!render.state && !render.state.approvedAt && !render.busy;
+  const openings = current && canSwap ? current.hookOptions ?? [] : [];
+  const ideas = current && profile && !runPending && !rendering && !images.batch?.busy ? current.otherIdeas ?? [] : [];
 
   const accountType = currentAccountType();
   const empty: ReactNode = !profile ? (
@@ -358,6 +382,41 @@ export function StoryboardPage() {
                   <a className="text-link" href="/app">Make another reel</a>
                   {nextError && <p className="creative-error" role="alert">{nextError}</p>}
                 </div>
+              </section>
+            )}
+
+            {current && openings.length + ideas.length > 0 && (
+              <section className="sbx-alts" aria-label="Other ways to tell it">
+                {openings.length > 0 && (
+                  <div>
+                    <h2>Open it another way</h2>
+                    <ul>
+                      {openings.map((hook, i) => (
+                        <li key={hook.voiceover}>
+                          <button type="button" disabled={busy} onClick={() => void openWith(i)}>
+                            <span lang={current.language}>“{hook.voiceover}”</span>
+                            <small>{hook.lever}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {ideas.length > 0 && (
+                  <div>
+                    <h2>Or tell a different story</h2>
+                    <ul>
+                      {ideas.map((idea) => (
+                        <li key={idea}>
+                          <button type="button" disabled={busy} onClick={() => void generate({ idea, language: current.language })}>
+                            <span>{idea}</span>
+                            <small>Writes a new script</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             )}
 

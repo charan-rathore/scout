@@ -89,10 +89,17 @@ export async function entriesFor(x: Exchange): Promise<Entry[]> {
       if (!id) return [];
       const detail = [
         ...(str(shots[0]?.voiceover) ? [`${HOOK_PREFIX}${str(shots[0]!.voiceover)}`] : []),
-        ...(str(out.concept) ? [`Story: ${str(out.concept)}`] : []),
+        // the saved storyboard keeps Scout's own concept as its idea; the owner's words are already in `words`
+        ...(str(out.idea) && str(out.idea) !== str(body.idea) ? [`Story: ${str(out.idea)}`] : []),
         ...shots.map((s) => `Shot ${String(s.n)} (${String(s.beat)}): “${str(s.voiceover) ?? ""}”${str(s.onScreenText) ? ` [on screen: ${str(s.onScreenText)}]` : ""} · ${str(s.visual) ?? ""}`),
       ];
       return one({ kind: "made", title: "Wrote an ad script", words: str(body.idea), detail, thread: ad(id, x.params.id, str(out.title)), replay: x.sampleWriting || undefined }, `script:${id}`);
+    }
+    case "POST /v1/investigations/:id/storyboards/:storyboardId/hook": {
+      const line = str(list(out.shots)[0]?.voiceover);
+      return line
+        ? did("Chose another opening for the ad", { detail: [`${HOOK_PREFIX}${line}`], thread: ad(x.params.storyboardId!, x.params.id, str(out.title)) }, `hook:${x.params.storyboardId}`)
+        : [];
     }
     case "POST /v1/investigations/:id/storyboards/:storyboardId/images/:shot":
       return x.status === 201
