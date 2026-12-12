@@ -87,6 +87,15 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 - One demo per screen. Never name the same three things three times in one viewport.
 - Sections follow the story: notice, say it, Scout checks, change your mind, get the reel. A section that does not move that story belongs on `/how` or in the README.
 
+Signed-in pages (owner review, 12 Dec 2026):
+- Use the width. Workflow pages (setup, profile, storyboard) fill the 1120 px column: the step or main content on the left, a live summary on the right (setup's "What Scout knows so far"). A single centred column under a full-width header wastes half the screen and makes the logo look misplaced.
+- The header lines up with the page: on 1120 px pages the logo and Sign out sit on the column's edges (`.creative-header.workspace-header`); only the full-bleed voice screen puts them at the screen's corners.
+- After sign-in the Research screen is Scout alone, one window tall. The shop search lives on the home page only (Harsh, 12 Dec night, from a screen recording: the screen should need no scroll and the lookup text is not required; this replaces the same evening's "search first").
+- Scout is the only way to start talking: tap the bird. A soft halo breathes behind him and a small bubble points at him ("Tap me and speak", plus "or hold Space" on a computer). No separate talk button or cards: they read as a second feature and look like a bug. One bird per screen; where a search sits beside him, its button is a plain "Look up".
+- Edges line up and are measured, not eyeballed: on setup the logo, title, steps, card and Next share the column's edges (160 and 908 px at 1440; 16 and 374 at 390).
+- No sound switch. Scout's sounds are always on and the device's own volume and silent switch decide.
+- Wherever Scout asks the owner something, they can answer by typing or by voice in the same place (`AnswerBox`).
+
 ## Elevation & Depth
 
 - Cards sit on paper with `--shadow-card`; a lifted or active card uses `--shadow-lift`. No other shadows in interface components.
@@ -107,7 +116,7 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 - **Built with strip:** under the hero, a slow strip of the services Scout really calls (Treg, Gemini, Sarvam, Bolna, Vercel, Supabase and the rest, each with a three-word role). It is the honest answer to a "trusted by" row: no customer logos, no endorsements. Each name sits beside its own mark in `/public/brand/stack/`, all in one ink colour so the strip reads as a set: Simple Icons (CC0) where it has one, otherwise the icon file the service publishes on its own site. Marks are there only to say "we use this", never redrawn or recoloured per brand; a service without a real mark stays in plain type. It drifts at 70 s a loop, pauses under the pointer, and with reduced motion becomes a wrapped static list. Add a name only when the repo calls that service.
 - **Business calls:** the landing section for B2B outreach (`/app/outreach`): who to call, what Scout says, what came back. The call sheet uses invented businesses and says so. It states that calls are a rehearsal today (real dialling only to the team's test phones, until TRAI registration), so do not reword it into a promise.
 - **Workspace navigation:** The bottom bar reads Profile → Research → Storyboard, with Business calls and Price & stock offer under Tools. Storyboard stays locked until there is research. The header carries one rani pill with a ringing phone, "Call businesses like yours, crack a deal" ("Crack a deal" on phones), which opens business calls; it is not shown there or during setup. On Research a menu button by the logo hides and shows the investigations sidebar; a desktop remembers the choice, and on a phone it slides over the page and starts closed.
-- **Research:** "Talk to Scout" over the city map, each line in English then Hindi, with Scout as the mic, two ways to talk and a way to show him the reel being watched. No text box until the owner chooses "Chat with Scout"; it then opens under Scout on this same screen. There is no separate typed page. The screen before a thread, and a voice session, is exactly one window tall and never scrolls: the map stays inside its pane and Scout takes the height that is left. Nothing else sits under it (the shop lookup lives on the home page only). Scout reads a spoken request back before researching; once he has said what he found, the matching storyboard opens and starts writing.
+- **Research:** "Talk to Scout" over the city map, each line in English then Hindi, with Scout as the mic, a speech bubble pointing at him and a way to show him the reel being watched. No text box until the owner chooses "Chat with Scout"; it then opens under Scout on this same screen. There is no separate typed page. The screen before a thread, and a voice session, is exactly one window tall and never scrolls: the map stays inside its pane and Scout takes the height that is left. Scout reads a spoken request back before researching; once he has said what he found, the matching storyboard opens and starts writing.
 - **Setup:** Three steps, one on screen at a time, each with one action: pick up to three photos for the reel (tap a photo to pick it), take the call (with the questions it will ask), then check the details, edit them in place and continue.
 - **Business profile:** Business details lead. Sources sit alongside the fields they support, and customer quotes sit in a receipt panel. The photos for the reel can be re-picked here. The way into a reel is Scout himself ("Tap Scout and say which reel you want"), not a form. A price of zero is a missing price and is never shown.
 - **Business calls:** A rani band says what the page is for ("Crack your next deal"). One step shows at a time (Find, Shortlist, Script, Rehearse), with finished steps open to go back to. Kinds of business are chips, prospects are cards to tick, and the shortlist action stays stuck to the bottom. The script sits beside a dark preview of how the call opens, as chat bubbles, with the phone test under it. Results are three counts, a card per call and the transcript as a chat. The page keeps saying the calls are simulated.
@@ -136,8 +145,11 @@ Perception (why the rules above work):
 - People remember the most intense moment and the end. The peak is the reel arriving; the end is the closing CTA. Spend polish there.
 - Curiosity is a gap between what someone knows and what they want to know. Open the gap in the headline ("Get a reel that sells.") and close it in the demo.
 
+Uploads:
+- Take any image or video (`image/*,video/*`), compress in the browser before anything is sent, and refuse PDFs, documents and SVGs with a plain sentence before reading them. The server checks the bytes again.
+
 Copy:
-- Do write in sentence case, with active verbs and the seller's words (Hinglish is welcome).
+- Do write in sentence case, with active verbs and the seller's words. Written UI is English or Hindi, never mixed (use `<Bilingual>` for both); Scout's spoken lines may be Hinglish (owner rule, 12 Dec 2026).
 - Do price in ₹ on the landing page. Provider costs in US dollars appear only on `/how`, labelled as billed.
 - Don't put a number on the page without a source in code, a test or the live `/v1/stats`.
 - Don't present replay or illustration as live.

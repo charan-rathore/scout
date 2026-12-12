@@ -268,7 +268,7 @@ with sync_playwright() as p:
     c.goto(f"{BASE}/app")
     read_back()
     check("voice: a spoken request is read back before any research starts", posts == [], str(posts))
-    c.get_by_role("button", name="Chat with Scout", exact=True).click()
+    c.get_by_role("button", name="Chat with Scout").click()
     check("Chat with Scout withdraws the readback", c.locator(".ask .is-confirm").count() == 0 and c.get_by_role("button", name="Yes, start research").count() == 0)
     check("Chat with Scout keeps the heard words as a draft", c.locator("#ask").input_value() == ASK, c.locator("#ask").input_value())
     opened = starts()
@@ -349,7 +349,7 @@ with sync_playwright() as p:
     check("recorder: ending voice aborts the caption clip in flight and sends no other", clips() == [True], str(clips()))
 
     r.evaluate("() => { window.__clips = []; }")
-    r.get_by_role("button", name="Chat with Scout", exact=True).click()
+    r.get_by_role("button", name="Chat with Scout").click()
     recording("Start speaking")
     r.get_by_role("button", name="Stop listening", exact=True).click()
     r.wait_for_function("() => window.__clips.length >= 1", timeout=5000)

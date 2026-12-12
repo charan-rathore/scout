@@ -37,7 +37,6 @@ import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
-import { SoundToggle } from "../landing/SoundToggle";
 import { chirp, useCue } from "../lib/feel";
 import { play } from "../lib/sound";
 import "../styles/app.css";
@@ -1105,7 +1104,7 @@ export function Workspace() {
         <AppBrand className="ws-brand" />
         <div className="ws-actions">
           <CallsInvite />
-          <SoundToggle />
+          
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">

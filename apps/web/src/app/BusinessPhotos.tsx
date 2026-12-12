@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { api, type BusinessPhotoState, type PhotoSlot, type PhotoSource } from "../lib/api";
-import { photoData } from "../lib/photo-data";
+import { MEDIA_ACCEPT, photoData } from "../lib/photo-data";
 import { writeQueue } from "../lib/write-queue";
 
 const SLOTS: Array<{ kind: PhotoSlot; label: string }> = [
@@ -22,7 +22,7 @@ const FOUND: PhotoSource[] = ["website", "maps", "search"];
 const SHOWN = 8;
 /** The image and video models take at most this many reference photos. */
 const PICKS = 3;
-const TYPES = "image/jpeg,image/png,image/webp";
+const TYPES = MEDIA_ACCEPT;
 
 function Thumb({ id, label }: { id: string; label: string }) {
   const [url, setUrl] = useState<string>();

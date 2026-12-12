@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Codex · FN-08. Separate requesting access from actual listening. The bird uses measured recorder energy only, with no signal motion under reduced motion.
 - 2026-12-12 · Owner + Antigravity · Removed the temporary voice-model comparison presets (`kavya_hi`, `ritu_influencer`, `simran_influencer`, `ishita_expressive`, `simran_companion`, `simran_enhi`, `ritu_kids`, `chhavi_kids`, `nupur_en_kids`, `shubh_enhi`, `v3_simran`), the `Voice model` dropdown, and the `Test voice` UI control, leaving tuned `kavya_hi_conversational` (`scout`) as Scout's sole conversational voice and `bulbul:v3` (`narrator`) for reel voice-overs.
 - 2026-12-12 · Owner + Antigravity · Tuned Scout's final `kavya_hi` / `scout` voice (`kavya_hi_conversational`) to a warmer, more expressive influencer cadence (`loudness: 1.1`, `temperature: 0.82/0.78`, `pitch: 0.05/0.04`, `pace: 1.0/0.98`) and added `ritu_influencer` (`ritu_hi_social_lively`) and `simran_influencer` (`simran_hi_social_energetic`) for direct creator comparison. Supersedes the sharper `pitch: 0.18, pace: 1.08` birdish lift above.
 - 2026-12-12 · Owner + Antigravity · Finalized Scout's voice on Bulbul v4 Flash `kavya_hi_conversational` (`kavya_hi` / `scout`) with a light birdish pitch/pace lift, `enable_preprocessing: true`, 24 kHz output, and per-language tuning for Hindi/Hinglish (`hi-IN`) and Indian English (`en-IN`). Replaces the earlier `simran_enhi` UI recommendation and `ritu_hi_kids` default while keeping all presets testable in the dropdown and `narrator` on Bulbul v3.
@@ -46,6 +47,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 - 2026-12-12 · Codex · FN-03. Only ask for more shop details after a validation failure. Keep typed errors quiet and speak in the language detected on this turn.
 - 2026-12-12 · Codex · FN-02. Keep the search field clear for typing and dictation. A tap on the overlaid example launched an unrelated lookup. [Apple search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [Flow dictation](https://docs.wisprflow.ai/) informed the separate voice control. [Google Maps](https://support.google.com/maps/answer/4610185) accepts a place or address. [Predis](https://predis.ai/ai-social-media-post-generator/) offers prompt or image to post. Our opportunity is helping choose what to promote before asking for a brief.
 - 2026-12-12 · Codex · FN-01. A short typed name needs an area hint. Two browser widths reproduced accidental speech on Enter.
+- 2026-12-12 · Codex · FN-09. Check accuracy against the 500 m provider search radius before querying. Keep only a rounded lookup center and calculate distances per caller.
 
 | Date | Who | Decision | Why |
 |---|---|---|---|

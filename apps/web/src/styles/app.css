@@ -1744,6 +1744,9 @@
 .ws .desk.is-fresh .voice-stage .voice-orb { width: var(--scout); height: var(--scout); margin-block: 0; }
 .ws .desk.is-fresh .voice-stage .voice-orb .bird { width: calc(var(--scout) * 0.92); height: calc(var(--scout) * 0.92); }
 .ws .desk.is-fresh .voice-stage.is-typing { --scout: clamp(88px, 100cqh - 540px, 168px); }
+/* the halo and the speech bubble are drawn for a 340 px Scout; they follow his size here */
+.ws .desk.is-fresh .voice-bird-call::before { width: calc(var(--scout) * 0.88); height: calc(var(--scout) * 0.88); }
+@media (hover: hover) and (min-width: 761px) { .ws .desk.is-fresh .voice-bird-tip { left: calc(50% + var(--scout) * 0.44); } }
 /* with a picture or ad attached to the chat, its strip takes Scout's place; the field below has its own mic */
 .ws .desk.is-fresh:has(.context) .voice-stage.is-typing .voice-orb { display: none; }
 .ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
