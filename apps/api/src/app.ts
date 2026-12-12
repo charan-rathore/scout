@@ -18,7 +18,6 @@ import {
   type ResearchOp,
   type Said,
   type Revision,
-  ShopFactInput, ShopMemory,
 } from "@scout/contracts";
 import { compile, type CompileContext } from "@scout/compiler";
 import { Rewind, RewindError, type SqlClient } from "@scout/rewind";
@@ -26,7 +25,9 @@ import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, typ
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
-import { factsFromSaid } from "./shop-memory.js";
+import { registerMemoryRoutes, userMemory } from "./user-memory.js";
+import { RECORDED_READS, callEntry, entriesFor } from "./memory-capture.js";
+import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
@@ -101,6 +102,8 @@ export interface AppDeps {
   tavilyKey?: string;
   /** Shop memory for signed-in workspaces (MongoDB Atlas or in-process). */
   memory?: () => Promise<import("./shop-memory.js").MemoryStore>;
+  /** The user memory's log (MEM-01): Postgres in a deployment, in-process when omitted. */
+  memoryLog?: MemoryLog;
   /** Test seam for the Agnost export; production passes nothing and the environment decides. */
   agnost?: import("./agnost.js").AgnostOptions;
   rewind: Rewind;
@@ -215,6 +218,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {};
   };
   const { rewind } = deps;
+  const replayCreative = deps.provider.mode === "replay" && Boolean(deps.replayCreativeSample);
 
   app.setErrorHandler((err, _req, reply) => {
     const send = (status: number, code: ApiError["error"]["code"], message: string, details?: unknown) =>
@@ -303,6 +307,37 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const role = await deps.accounts!.role(userId, projectId);
     if (!role || (!reading && role === "viewer")) throw new HttpError(403, "unauthorized", "You do not have access to this workspace.");
     scopes.set(req, projectId);
+  });
+
+  // User memory (MEM-01): one hook sees what every owner-driven route did (memory-capture.ts). It never fails the request.
+  const memoryLog = deps.memoryLog ?? new InProcessMemoryLog();
+  const memory = userMemory({ log: memoryLog, facts: deps.memory, onError: (error, message) => app.log.warn(error, message) });
+  let storyboardOf: ((projectId: string, jobId: string) => Promise<string | undefined>) | undefined;
+  app.addHook("onSend", async (req, reply, payload) => {
+    const route = req.routeOptions.url;
+    // phone sessions are throwaway projects with no owner behind them
+    if (!route?.startsWith("/v1/") || req.headers["x-scout-phone-session"]) return payload;
+    // the app polls large views: don't parse what would never be recorded
+    if (req.method === "GET" && !RECORDED_READS.has(route)) return payload;
+    try {
+      const projectId = project(req);
+      // signed-out visitors may look at the demo workspace; what they look at is not its owner's doing
+      if (projectId === deps.demoProject && req.method === "GET") return payload;
+      const entries = await entriesFor({
+        method: req.method,
+        route,
+        params: (req.params ?? {}) as Record<string, string>,
+        body: req.body,
+        status: reply.statusCode,
+        payload: typeof payload === "string" && payload.startsWith("{") ? JSON.parse(payload) : undefined,
+        sampleWriting: replayCreative && !deps.creativePrompting,
+        storyboardOf: (jobId) => storyboardOf?.(projectId, jobId) ?? Promise.resolve(undefined),
+      });
+      if (entries.length) await memory.record(projectId, entries);
+    } catch {
+      /* no workspace on this request, or an unreadable payload: nothing to remember */
+    }
+    return payload;
   });
 
   /** Starting or revising research can spend provider credits, so it is rate limited per visitor when limits are configured. */
@@ -414,28 +449,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   /* ------------------------------------------------------------ routes */
 
-  // Shop memory: private to the workspace (the onRequest hook has already checked the signed-in owner's access)
-  const mem = async () => {
-    if (!deps.memory) throw new HttpError(503, "provider_unavailable", "Shop memory isn't switched on here.");
-    try { return await deps.memory(); } catch { throw new HttpError(503, "provider_unavailable", "Scout's memory store can't be reached right now."); }
-  };
-  app.get("/v1/memory", async (req) => { const m = await mem(); return ShopMemory.parse({ facts: await m.list(project(req)), store: m.kind }); });
-  app.post("/v1/memory", async (req, reply) => { const m = await mem(); return reply.status(201).send(await m.add(project(req), ShopFactInput.parse(req.body))); });
-  app.post("/v1/memory/said", async (req) => {
-    const { text } = z.object({ text: z.string().trim().min(1).max(600) }).parse(req.body);
-    const found = factsFromSaid(text);
-    if (!found.length) return { added: [] };
-    const m = await mem();
-    const ws = project(req);
-    return { added: await Promise.all(found.map((f) => m.add(ws, f))) };
-  });
-  app.delete("/v1/memory/:id", async (req, reply) => {
-    const { id } = z.object({ id: z.string().min(1).max(64) }).parse(req.params);
-    const m = await mem();
-    return (await m.remove(project(req), id)) ? reply.status(204).send() : reply.status(404).send({ error: { code: "not_found", message: "That fact is already gone." } });
-  });
-  app.delete("/v1/memory", async (req) => { const m = await mem(); return { removed: await m.clear(project(req)) }; });
-
   // The shop's own Instagram, through Composio: signed-in workspaces only, each its own Composio user.
   const InstagramPost = z.object({ videoUrl: z.string().url().startsWith("https://"), caption: z.string().trim().min(1).max(2200) });
   const needComposio = () => {
@@ -505,7 +518,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       throw new HttpError(502, "provider_unavailable", "Could not read your street right now. Try again in a moment.");
     }
   }
-  const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
     firecrawlKey: deps.firecrawlKey,
@@ -548,6 +560,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: deps.interview?.model,
     limits: deps.interview?.limits ?? { perProjectPerDay: 0, perDay: 0 },
     webhookSecret: deps.interview?.webhookSecret,
+    onTranscript: (call, transcript, mode) => memory.record(call.projectId, [callEntry(call, transcript, mode)]),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
@@ -562,6 +575,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: deps.creativePrompting?.storyboard ?? (replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai)),
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
+    memory: memory.digest,
     latestMove: async (projectId) => {
       const rev = await latestMoveRevision(projectId);
       return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
@@ -602,6 +616,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   const renders = deps.render?.renders ?? new MemoryRenders();
+  storyboardOf = async (projectId, jobId) => (await renders.get(projectId, jobId))?.storyboardId;
+  await registerMemoryRoutes(app, {
+    project,
+    log: memoryLog,
+    facts: deps.memory,
+    profiles: deps.profiles ?? defaultProfiles,
+    memory,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
   await registerRenderRoutes(app, {
     project,
     storyboards,

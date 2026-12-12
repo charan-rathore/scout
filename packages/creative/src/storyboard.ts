@@ -8,7 +8,18 @@ import { direction, type Direction } from "./craft.js";
 export class StoryboardError extends Error {}
 
 /** What the model is shown: the business, the research, the idea. Retrieved text only, trimmed. */
+/** What Scout remembers about this shop (MEM-01): the owner's own facts and words, and the hooks already used. */
+export interface ShopContext {
+  told: string[];
+  avoid: string[];
+  asked: string[];
+  usedHooks: string[];
+  results: string[];
+}
+
 export interface StoryboardInput {
+  /** What the owner told Scout and did before. */
+  memory?: ShopContext;
   language: "hi-IN" | "en-IN";
   /** What the owner asked this ad to be, in their words. Absent when they did not say: the writer then invents the concept. */
   idea?: string;
@@ -79,7 +90,7 @@ const VISIBLE = new Set(["active", "reused", "preserved"]);
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 /** Trim the profile and the research to what the model needs. Exported so the prompt's input is testable. */
-export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string }): StoryboardInput {
+export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string; memory?: ShopContext }): StoryboardInput {
   const evidence = view.evidence
     .filter((e) => VISIBLE.has(e.applicability))
     .slice(0, 24)
@@ -101,6 +112,7 @@ export function storyboardInput(profile: BusinessProfile, view: InvestigationVie
       customerVoice: profile.customerVoice.map((t) => ({ theme: t.theme, sentiment: t.sentiment, quotes: t.quotes.map((q) => q.text) })),
     },
     research: { question: clip(view.revision.scope.objective, 400), subject: view.revision.scope.category, angles: view.revision.scope.topics, evidence, insights: view.insights.map((i) => i.text) },
+    ...(opts.memory ? { memory: opts.memory } : {}),
   };
 }
 
@@ -152,6 +164,8 @@ export interface BuildStoryboardOptions {
   /** Ask the model once to fix lines whose claims could not be verified. Default on. */
   repair?: boolean;
   onWarn?: (message: string) => void;
+  /** What Scout remembers about this shop (MEM-01). */
+  memory?: ShopContext;
 }
 
 interface Draft {
@@ -344,7 +358,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const hook = o.hook?.trim().slice(0, 300) || undefined;
   const rivals = rivalNames(o.avoidNames ?? [], o.profile.name, [o.profile.location?.address, o.profile.location?.city].filter(Boolean).join(" "));
   const input = {
-    ...storyboardInput(o.profile, o.view, { language, idea: o.idea }),
+    ...storyboardInput(o.profile, o.view, { language, idea: o.idea, memory: o.memory }),
     ...(hook ? { hook } : {}),
     ...(o.avoidNames?.length ? { avoid: [...new Set(o.avoidNames.map((n) => n.trim()).filter(Boolean))].slice(0, 15) } : {}),
   };

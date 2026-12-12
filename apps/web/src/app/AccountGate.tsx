@@ -308,7 +308,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            const section = path === "/app/profile" && location.hash === "#generated-reels" ? location.hash : "";
+            const section = path === "/app/profile" && /^#(generated-reels|memory)/.test(location.hash) ? location.hash : "";
             location.replace(businessSetupHref() + section);
             return;
           }

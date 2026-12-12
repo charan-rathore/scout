@@ -5,28 +5,32 @@
  * its source. The owner can see every fact and delete one, or all.
  *
  * Storage: MongoDB Atlas when MONGODB_URI is set (one document per fact, collection `shop_facts`, indexed by
- * workspace), an in-process map otherwise (local runs and tests). Atlas also gives vector search for the next step:
- * retrieving past facts and enrichment pages by meaning.
+ * workspace), else Postgres when the API has a database, else an in-process map (local runs and tests). Atlas also gives
+ * vector search for the next step: retrieving past facts and enrichment pages by meaning.
  */
 import { randomUUID } from "node:crypto";
 import type { ShopFact, ShopFactInput } from "@scout/contracts";
+import type { SqlClient } from "@scout/rewind";
 
 export interface MemoryStore {
-  readonly kind: "mongodb" | "memory";
+  readonly kind: "mongodb" | "postgres" | "memory";
   list(workspace: string): Promise<ShopFact[]>;
-  add(workspace: string, input: ShopFactInput): Promise<ShopFact>;
+  /** `at` keeps the date the thing was said when an older fact is written again; it is now otherwise. */
+  add(workspace: string, input: ShopFactInput, at?: string): Promise<ShopFact>;
   remove(workspace: string, id: string): Promise<boolean>;
   clear(workspace: string): Promise<number>;
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu, " ").trim();
-const make = (input: ShopFactInput): ShopFact => ({
+/** One fact per thing said: the key every store files it under. */
+export const factKey = (f: Pick<ShopFactInput, "kind" | "text">) => `${f.kind}:${norm(f.text.trim().slice(0, 400))}`;
+const make = (input: ShopFactInput, at = new Date().toISOString()): ShopFact => ({
   id: randomUUID(),
   kind: input.kind,
   text: input.text.trim().slice(0, 400),
   source: input.source ?? "owner",
   ...(input.said ? { said: input.said.slice(0, 600) } : {}),
-  at: new Date().toISOString(),
+  at,
 });
 
 export function memoryStore(): MemoryStore {
@@ -34,11 +38,11 @@ export function memoryStore(): MemoryStore {
   return {
     kind: "memory",
     async list(ws) { return [...(byWs.get(ws) ?? [])].sort((a, b) => b.at.localeCompare(a.at)); },
-    async add(ws, input) {
+    async add(ws, input, at) {
       const all = byWs.get(ws) ?? [];
       // the same fact said twice is one fact, refreshed: the newer words win
       const same = all.findIndex((f) => f.kind === input.kind && norm(f.text) === norm(input.text));
-      const fact = make(input);
+      const fact = make(input, at);
       if (same >= 0) all.splice(same, 1);
       all.push(fact);
       if (all.length > 500) all.shift();
@@ -75,8 +79,8 @@ export function mongoStore(facts: FactsCollection): MemoryStore {
     async list(ws) {
       return (await facts.find({ workspace: ws }, { projection: { _id: 0 } }).sort({ at: -1 }).limit(500).toArray()).map(toFact);
     },
-    async add(ws, input) {
-      const fact = make(input);
+    async add(ws, input, at) {
+      const fact = make(input, at);
       // upsert on (workspace, kind, normalised text): saying it again refreshes it
       await facts.findOneAndUpdate(
         { workspace: ws, key: `${fact.kind}:${norm(fact.text)}` },
@@ -103,6 +107,45 @@ export async function connectMongoStore(uri: string, dbName = "scout"): Promise<
   await coll.createIndex({ workspace: 1, key: 1 }, { unique: true }).catch(() => undefined);
   await coll.createIndex({ workspace: 1, at: -1 }).catch(() => undefined);
   return mongoStore(coll as unknown as FactsCollection);
+}
+
+/** Same DDL as supabase/migrations/0015_memory_events.sql, created on first use. */
+export function sqlStore(db: SqlClient): MemoryStore {
+  let ready: Promise<void> | undefined;
+  const ensure = () =>
+    (ready ??= (async () => {
+      await db.query(`create table if not exists shop_facts (project_id text not null references projects (id) on delete cascade, key text not null,
+        id text not null, at timestamptz not null, payload jsonb not null, primary key (project_id, key))`);
+      await db.query("alter table shop_facts enable row level security");
+    })().catch((e) => {
+      ready = undefined;
+      throw e;
+    }));
+  return {
+    kind: "postgres",
+    async list(ws) {
+      await ensure();
+      const { rows } = await db.query<{ payload: unknown }>("select payload from shop_facts where project_id = $1 order by at desc limit 500", [ws]);
+      return rows.map((r) => (typeof r.payload === "string" ? JSON.parse(r.payload) : r.payload) as ShopFact);
+    },
+    async add(ws, input, at) {
+      await ensure();
+      const fact = make(input, at);
+      await db.query("insert into projects (id, name) values ($1, $1) on conflict (id) do nothing", [ws]);
+      await db.query(`insert into shop_facts (project_id, key, id, at, payload) values ($1, $2, $3, $4, $5)
+        on conflict (project_id, key) do update set id = excluded.id, at = excluded.at, payload = excluded.payload`,
+        [ws, factKey(fact), fact.id, fact.at, JSON.stringify(fact)]);
+      return fact;
+    },
+    async remove(ws, id) {
+      await ensure();
+      return (await db.query("delete from shop_facts where project_id = $1 and id = $2 returning id", [ws, id])).rows.length > 0;
+    },
+    async clear(ws) {
+      await ensure();
+      return (await db.query("delete from shop_facts where project_id = $1 returning id", [ws])).rows.length;
+    },
+  };
 }
 
 /* ------------------------------------------------------------ facts from what the owner says */

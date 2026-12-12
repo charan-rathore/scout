@@ -1,5 +1,5 @@
 import type {
-  ShopFact, ShopMemory, ShopsHere,
+  ShopFact, ShopMemory, ShopsHere, MemoryBook, MemoryDidInput,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
   ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
@@ -269,6 +269,11 @@ export const api = {
   rememberSaid: (text: string) => call<{ added: ShopFact[] }>("POST", "/v1/memory/said", { text }),
   forgetFact: (id: string) => call<void>("DELETE", `/v1/memory/${encodeURIComponent(id)}`),
   forgetAll: () => call<{ removed: number }>("DELETE", "/v1/memory"),
+  /** The whole user memory as linked markdown pages (MEM-01). */
+  memoryBook: () => call<MemoryBook>("GET", "/v1/memory/pages"),
+  forgetMemoryPage: (slug: string) => call<{ removed: number }>("DELETE", `/v1/memory/pages/${encodeURIComponent(slug)}`),
+  /** A share or a download only the browser sees. Fire and forget: remembering never gets in the way. */
+  memoryDid: (did: MemoryDidInput) => void call("POST", "/v1/memory/did", did).catch(() => undefined),
   /** Post a finished reel to the shop's own Instagram (Composio). A 409 carries `details.connectLink` to link it first. */
   postInstagramReel: (videoUrl: string, caption: string) => call<{ mediaId?: string }>("POST", "/v1/share/instagram/reel", { videoUrl, caption }),
   instagramResults: (mediaId: string) => call<{ metrics: Record<string, number>; say: string }>("GET", `/v1/share/instagram/results/${encodeURIComponent(mediaId)}`),

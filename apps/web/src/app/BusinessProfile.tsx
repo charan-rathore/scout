@@ -9,6 +9,7 @@ import { MarketChoice } from "./MarketChoice";
 import { businessCallsShown } from "../lib/features";
 import { OutreachFlow } from "./Outreach";
 import GeneratedReels from "./GeneratedReels";
+import MemoryBook from "./MemoryBook";
 import BusinessPhotos from "./BusinessPhotos";
 import { answerWith } from "../lib/clarify-option";
 import { readMoveIntent } from "../lib/move-reel";
@@ -512,6 +513,7 @@ export function BusinessProfilePage() {
         </>
       )}
       {profile !== undefined && currentWorkspace() && !inDemo() && !editing && <GeneratedReels />}
+      {profile !== undefined && !inDemo() && !editing && <MemoryBook />}
       </div>
     </WorkflowShell>
   );

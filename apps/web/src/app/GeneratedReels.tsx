@@ -80,7 +80,7 @@ export default function GeneratedReels() {
                     {reel.durationSeconds !== null && ` · ${Math.round(reel.durationSeconds)} s`}
                   </p>
                   <div className="bp-reel-actions">
-                    <a className="text-link" href={generatedReelFile(reel, "download.mp4")} download>Download video</a>
+                    <a className="text-link" href={generatedReelFile(reel, "download.mp4")} download onClick={() => api.memoryDid({ action: "downloaded", what: `the reel “${reel.title}”`.slice(0, 160) })}>Download video</a>
                     {reel.replay && <span className="creative-tag">Replay</span>}
                   </div>
                 </div>
