@@ -194,6 +194,24 @@ export function ass(captions: Cue[], titles: Cue[]) {
   ].join("\n");
 }
 const seconds = (frames: number) => (frames / FPS).toFixed(6);
+
+/** How long one shot takes to hand over to the next (a third of a second). */
+export const TRANSITION_FRAMES = 10;
+/** How each shot arrives. A dissolve, except where the story moves to the thing itself: then the new shot slides in. */
+const ARRIVE: Record<Storyboard["shots"][number]["beat"], "fade" | "smoothleft" | "smoothup"> = {
+  hook: "fade", problem: "fade", product: "smoothleft", proof: "fade", offer: "smoothup", cta: "fade",
+};
+/**
+ * A slow camera move on a still, so a picture never just sits there. Shots alternate between pushing in and pulling back, which hands
+ * over at the same size across each join; the hook pushes harder. The still is scaled to twice the output first, to keep the move smooth.
+ */
+function cameraMove(index: number, frames: number) {
+  const reach = index === 0 ? 0.14 : 0.09;
+  const through = `min(on/${Math.max(1, frames - 1)},1)`;
+  const zoom = index % 2 === 0 ? `1+${reach}*${through}` : `${1 + reach}-${reach}*${through}`;
+  return `scale=${WIDTH * 2}:${HEIGHT * 2}:force_original_aspect_ratio=increase,crop=${WIDTH * 2}:${HEIGHT * 2},` +
+    `zoompan=z='${zoom}':x='iw/2-iw/zoom/2':y='ih*0.45-ih*0.45/zoom':d=${frames}:s=${WIDTH}x${HEIGHT}:fps=${FPS},setsar=1`;
+}
 const EXTENSION = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 
 const CLIP_CONCURRENCY = 3;
@@ -309,28 +327,45 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       if (totalFrames > MAX_FRAMES) throw new RenderError(`The voice-over and shot holds need ${seconds(totalFrames)} seconds. Shorten the storyboard to fit 44 seconds.`);
     }
 
-    // 3. One scene per shot: the clip (or the still), scaled to 9:16, with its sound padded to the scene's exact length.
+    // 3. One scene per shot: the clip (or the still moving), scaled to 9:16, with its sound padded to the scene's exact length.
+    // Each scene opens by blending from a few extra frames of the one before, still in motion, so the joins are not cuts. The blend
+    // sits inside the incoming scene: every scene keeps its length, so the voice-over and captions stay where they were.
     const captions: Cue[] = [];
     const titles: Cue[] = [];
     const concat = ["ffconcat version 1.0"];
     let firstFrame = 0;
+    let previousTail: string | undefined;
     for (const [index, entry] of timeline.entries()) {
       await input.onProgress(`Building scene ${index + 1} of ${timeline.length}`, input.clip ? between(70, 85, index, timeline.length) : between(40, 80, index, timeline.length));
       const { shot, image, voiceFile, voiceSeconds, frames, clipFile, clipAudio } = entry;
       const length = seconds(frames);
       const start = firstFrame / FPS;
       const name = `scene-${shot.n}.mkv`;
+      const tail = index < timeline.length - 1 ? `tail-${shot.n}.mkv` : undefined;
       const audioIn = clipAudio ? [] : voiceFile ? [...PROTOCOLS, "-i", voiceFile] : ["-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"];
-      const scale = `scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1`;
-      const videoIn = clipFile ? [...PROTOCOLS, "-i", clipFile] : [...PROTOCOLS, "-loop", "1", "-framerate", String(FPS), "-i", image];
+      const videoIn = clipFile ? [...PROTOCOLS, "-i", clipFile] : [...PROTOCOLS, "-i", image];
       // A clip is held on its last frame if the scene runs longer. Its own audio is only mapped when it carries the narration,
       // and is levelled per scene because each generated clip comes back at its own loudness.
-      await run(ffmpeg, [...QUIET, ...videoIn, ...audioIn,
-        "-map", "0:v:0", "-map", clipAudio ? "0:a:0" : "1:a:0",
-        "-vf", clipFile ? `fps=${FPS},${scale},tpad=stop_mode=clone:stop_duration=${length}` : scale,
+      const picture = clipFile
+        ? `fps=${FPS},scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=increase,crop=${WIDTH}:${HEIGHT},setsar=1,tpad=stop_mode=clone:stop_duration=${seconds(frames + TRANSITION_FRAMES)}`
+        : cameraMove(index, frames + TRANSITION_FRAMES);
+      const even = `fps=${FPS},format=yuv420p,settb=AVTB`;
+      const graph = [
+        previousTail
+          ? `[0:v:0]${picture},${even}[new];[${clipAudio ? 1 : 2}:v:0]${even}[old];[old][new]xfade=transition=${ARRIVE[shot.beat]}:duration=${seconds(TRANSITION_FRAMES)}:offset=0[whole]`
+          : `[0:v:0]${picture},${even}[whole]`,
+        tail
+          ? `[whole]split[a][b];[a]trim=end_frame=${frames}[body];[b]trim=start_frame=${frames}:end_frame=${frames + TRANSITION_FRAMES},setpts=PTS-STARTPTS[tail]`
+          : `[whole]trim=end_frame=${frames}[body]`,
+      ].join(";");
+      const encode = ["-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"];
+      await run(ffmpeg, [...QUIET, ...videoIn, ...audioIn, ...(previousTail ? [...PROTOCOLS, "-i", previousTail] : []),
+        "-filter_complex", graph,
+        "-map", "[body]", "-map", clipAudio ? "0:a:0" : "1:a:0",
         "-af", `${clipAudio ? "loudnorm=I=-16:TP=-1.5:LRA=11," : ""}aresample=48000,apad=whole_dur=${length}`, "-t", length,
-        "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name], { cwd: work, timeout: 40_000, env });
+        ...encode, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", name,
+        ...(tail ? ["-map", "[tail]", ...encode, tail] : [])], { cwd: work, timeout: 60_000, env });
+      previousTail = tail;
       concat.push(`file '${name}'`, `duration ${length}`);
       const parts = captionParts(shot.voiceover);
       parts.forEach((text, i) => captions.push({ text, from: start + (i * voiceSeconds) / parts.length, to: start + ((i + 1) * voiceSeconds) / parts.length }));
@@ -338,7 +373,7 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
       firstFrame += frames;
     }
 
-    // 3. Join, caption, even out the loudness once, and end exactly on the last frame.
+    // 4. Join, caption, even out the loudness once, and end exactly on the last frame.
     await input.onProgress("Adding captions and sound", 85);
     await writeFile(join(work, "scenes.ffconcat"), concat.join("\n") + "\n");
     await writeFile(join(work, "text.ass"), ass(captions, titles));
