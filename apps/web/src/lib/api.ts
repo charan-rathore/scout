@@ -277,6 +277,8 @@ export const api = {
   /** Post a finished reel to the shop's own Instagram (Composio). A 409 carries `details.connectLink` to link it first. */
   postInstagramReel: (videoUrl: string, caption: string) => call<{ mediaId?: string }>("POST", "/v1/share/instagram/reel", { videoUrl, caption }),
   instagramResults: (mediaId: string) => call<{ metrics: Record<string, number>; say: string }>("GET", `/v1/share/instagram/results/${encodeURIComponent(mediaId)}`),
+  /** Road and shop names around the visitor's city (IP location, no prompt), for the street drawn behind the page. */
+  nearMe: (signal?: AbortSignal) => call<{ city: string | null; roads: string[]; shops: Array<{ name: string; kind: string; hi: string }> }>("GET", "/v1/near-me", undefined, signal),
   /** The shops standing at the phone's GPS point, nearest first (Google Maps and OpenStreetMap). */
   shopsHere: (lat: number, lng: number, accuracyM?: number, signal?: AbortSignal) => call<ShopsHere>("POST", "/v1/shops-here", { lat, lng, ...(accuracyM ? { accuracyM: Math.round(accuracyM) } : {}) }, signal),
   generatedReels: (before?: string, signal?: AbortSignal) =>
