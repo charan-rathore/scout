@@ -28,11 +28,13 @@ interface Options {
   writePrompt?: ShotPromptWriter;
   /** The business's reference photos, if the owner added any. */
   references?: (projectId: string, profileId: string) => Promise<GeneratedImage[]>;
-  /** The business and its casting direction, for the prompt writer. */
-  shop?: (projectId: string) => Promise<ShopBrief>;
+  /** The business behind this storyboard's profile and its casting direction, for the prompt writer. */
+  shop?: (projectId: string, profileId: string) => Promise<ShopBrief>;
 }
 /** The prompt writer looks at the photos and frames before it writes, so it gets longer than a text-only prompt. */
-const PROMPT_MS = 60_000;
+export const PROMPT_MS = 60_000;
+/** The image model's limit with pictures attached (35 s without). The lease in storyboard-images.ts covers both steps. */
+export const GENERATE_MS = 75_000;
 
 type BoardParams = { id: string; storyboardId: string };
 type ShotParams = BoardParams & { shot: string };
@@ -115,7 +117,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
       let visual = shot.visual;
       if (o.writePrompt) {
         try {
-          const shop = await o.shop?.(key.projectId).catch(() => ({})) ?? {};
+          const shop = await o.shop?.(key.projectId, profileId).catch(() => ({})) ?? {};
           visual = await o.writePrompt("image", shot, AbortSignal.timeout(PROMPT_MS), {
             reel: reelBrief(board), ...shop, owner: references ?? [],
             frames: frames.map(({ shot: n, image }) => ({ role: "earlier" as const, shot: n, image })),
@@ -127,7 +129,7 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
       }
       let image;
       try {
-        const signal = AbortSignal.timeout(references?.length || earlier.length ? 75_000 : 35_000);
+        const signal = AbortSignal.timeout(references?.length || earlier.length ? GENERATE_MS : 35_000);
         image = earlier.length ? await o.generation.provider.generate(visual, signal, references ?? [], earlier)
           : references?.length ? await o.generation.provider.generate(visual, signal, references)
           : await o.generation.provider.generate(visual, signal);

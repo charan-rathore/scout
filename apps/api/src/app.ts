@@ -569,7 +569,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
   const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
-  const shop = async (projectId: string) => shopBrief(await (deps.profiles ?? defaultProfiles).latest(projectId));
+  // The business behind the storyboard's own profile. Profiles are read by latest only, so after the owner sets up another business the
+  // older storyboard gets no business brief rather than the new one's, which would contradict its photos.
+  const shop = async (projectId: string, profileId: string) => {
+    const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
+    return shopBrief(profile?.id === profileId ? profile : null);
+  };
   await registerCreativeRoutes(app, {
     project,
     enterRun,

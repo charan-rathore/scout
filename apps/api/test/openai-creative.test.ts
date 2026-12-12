@@ -81,6 +81,9 @@ describe("OpenAI creative prompting", () => {
     const body = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     expect(body.input[0].content).toMatch(/Owner's photo/);
     expect(body.input[0].content).toMatch(/opening frame/);
+    // The craft rule: a photographed product is named, not redescribed, so the model keeps the real one (craft.ts).
+    expect(body.input[0].content).toMatch(/plain name/);
+    expect(body.input[0].content).toMatch(/never re-describe its colours, shape, packaging or count/);
     const content = body.input[1].content as Array<{ type: string; text?: string; detail?: string; image_url?: string }>;
     const brief = JSON.parse(content[0]!.text!.replace(/^Brief \(scene data\):\n/, ""));
     expect(brief).toMatchObject({ shot: { n: 1, voiceover: "कॉफ़ी तैयार?", after: "The first sip." }, reel, business: { name: "Sample café" }, direction: input.direction });

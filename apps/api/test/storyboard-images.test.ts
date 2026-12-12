@@ -8,7 +8,8 @@ import { buildApp, MemoryCaptures } from "../src/app.js";
 import { createMemorySpendGuard } from "../src/live-guard.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
 import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
-import { MemoryStoryboardImages, SqlStoryboardImages } from "../src/storyboard-images.js";
+import { LEASE_SECONDS, MemoryStoryboardImages, SqlStoryboardImages } from "../src/storyboard-images.js";
+import { GENERATE_MS, PROMPT_MS } from "../src/creative-images.js";
 import { MemoryBusinessPhotos, photoId } from "../src/business-photos.js";
 import type { ProfileRepo } from "../src/profiles.js";
 
@@ -85,6 +86,33 @@ describe("storyboard stills", () => {
       expect(context.owner).toEqual([shop]);
       expect(context.frames).toEqual([{ role: "earlier", shot: 1, image: first }]);
       expect(generate).toHaveBeenCalledWith("The same brass tray of kaju katli, now held out to the camera", expect.any(AbortSignal), [shop], [first]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("holds a shot's claim for longer than writing its prompt and painting it together", () => {
+    // A second request may only take the shot after the first has certainly stopped, or the same still is paid for twice.
+    expect(LEASE_SECONDS * 1000).toBeGreaterThanOrEqual(PROMPT_MS + GENERATE_MS + 30_000);
+  });
+
+  it("gives no business brief for a storyboard made for another profile than the latest", async () => {
+    const storyboards = new MemoryStoryboards();
+    await storyboards.put(board);
+    const profiles = { latest: async () => ({ id: "bp-2", name: "Another shop", offerings: ["Shoes"], location: { city: "Pune" } }) } as unknown as ProfileRepo;
+    const writeShot = vi.fn().mockResolvedValue("A close-up of the tray");
+    const app = await buildApp({
+      rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+      provider: new ReplayProvider({ origin: "synthetic", capturedAt: "", note: "", tasks: {} }),
+      storyboards, profiles, imageGeneration: { provider: { generate: vi.fn(async () => image) }, spend: createMemorySpendGuard(100_000) },
+      creativePrompting: { storyboard: { name: "test", write: vi.fn() }, writeShot },
+    });
+    try {
+      expect((await app.inject({ method: "POST", url: `${path}/1`, headers: A })).statusCode).toBe(201);
+      const context = writeShot.mock.calls[0]![3];
+      expect(context.reel.title).toBe(board.title);
+      expect(context.business).toBeUndefined();
+      expect(context.direction).toBeUndefined();
     } finally {
       await app.close();
     }

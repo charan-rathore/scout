@@ -53,8 +53,8 @@ interface Options {
   /** The business's reference photos, if the owner added any. */
   references?: (projectId: string, profileId: string) => Promise<Still[]>;
   writePrompt?: ShotPromptWriter;
-  /** The business and its casting direction, for the prompt writer. */
-  shop?: (projectId: string) => Promise<ShopBrief>;
+  /** The business behind this storyboard's profile and its casting direction, for the prompt writer. */
+  shop?: (projectId: string, profileId: string) => Promise<ShopBrief>;
   limits: RenderLimits;
   /** Test seams. */
   tools?: RenderTools;
@@ -248,7 +248,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     const next = order[order.findIndex((s) => s.n === shot.n) + 1];
     const opening = seen.stills.get(shot.n);
     const following = next && seen.stills.get(next.n);
-    const shop = await o.shop?.(seen.job.projectId).catch(() => ({})) ?? {};
+    const shop = await o.shop?.(seen.job.projectId, sb.profileId).catch(() => ({})) ?? {};
     return o.writePrompt("video", { ...shot, ...sceneLink(sb, shot.n) }, AbortSignal.timeout(budget), {
       reel: reelBrief(sb), ...shop, owner: seen.owner ?? [],
       frames: [
