@@ -101,9 +101,13 @@
   padding: 0;
   border: 0;
 }
+/* the upload boxes are as small as a found photo, so the photos to pick from stay on the first screen */
 .bp-page .su-card .bp-photo-slots {
   max-width: none;
-  grid-template-columns: repeat(3, minmax(0, 200px));
+  grid-template-columns: repeat(3, minmax(0, 112px));
+}
+.bp-page .su-card .bp-photo-slot {
+  font-size: var(--t-xl);
 }
 .bp-page .su-card .bp-photo-grid {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
@@ -161,9 +165,6 @@
 @media (max-width: 680px) {
   .bp-page .su-call {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .bp-page .su-card .bp-photo-slots {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {

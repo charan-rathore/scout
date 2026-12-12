@@ -1,0 +1,28 @@
+name: live-check
+
+# The checks a mentor's off-script use would make, against the deployed site: real shops, typos, Hindi, addresses,
+# every kind of Maps link, nonsense, the stream, Scout's voice both ways. Every three hours, and by hand before a demo.
+# Places no phone calls and posts nothing.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Site to check"
+        required: false
+        default: "https://scout-cloud.vercel.app"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/live-check.mjs "${{ github.event.inputs.base || vars.SCOUT_BASE || 'https://scout-cloud.vercel.app' }}"

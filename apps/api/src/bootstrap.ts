@@ -6,9 +6,10 @@ import { sslFor } from "./db-ssl.js";
 import { createMemorySpendGuard, createSqlSpendGuard, withSpendGuard, type SpendGuard } from "./live-guard.js";
 import { createReplayTools, createTregTools, type OnboardingFixture, type OnboardingTools } from "@scout/onboarding";
 import { MemoryProfiles, SqlProfiles } from "./profiles.js";
+import { SqlMemoryLog } from "./memory-log.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
-import type { GoogleAuthConfig } from "./account-routes.js";
+import { verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
@@ -109,15 +110,27 @@ export async function bootstrap(o: BootstrapOptions) {
   const { createLimits, createSqlLimits } = await import("./ai/index.js");
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
+  const accounts = sql ? new Accounts(sql.db) : undefined;
   const app = await buildApp({
+    ...(guard ? { liveBudget: async () => ({ dailyCapMicroUsd: cfg.LIVE_DAILY_COST_MICRO_USD ?? 0, remainingMicroUsd: await guard!.remaining() }) } : {}),
+    webEnrichment: Boolean(cfg.FIRECRAWL_API_KEY || cfg.TAVILY_API_KEY),
     rewind,
     provider,
     captures,
     apiKey: cfg.SCOUT_API_KEY,
-    accounts: sql ? new Accounts(sql.db) : undefined,
+    accounts,
     auth,
     allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
+    firecrawlKey: cfg.FIRECRAWL_API_KEY?.trim() || undefined,
+    tavilyKey: cfg.TAVILY_API_KEY?.trim() || undefined,
+    memoryLog: sql ? new SqlMemoryLog(sql.db) : undefined,
+    // shop memory: Atlas when configured (connected on first use, so a slow cluster never blocks boot), else Postgres, else in-process
+    memory: (() => {
+      let p: Promise<import("./shop-memory.js").MemoryStore> | undefined;
+      const uri = cfg.MONGODB_URI?.trim();
+      return () => (p ??= import("./shop-memory.js").then((m) => (uri ? m.connectMongoStore(uri).catch((e) => { p = undefined; throw e; }) : sql ? m.sqlStore(sql.db) : m.memoryStore())));
+    })(),
     composio: !auth && cfg.COMPOSIO_API_KEY && cfg.COMPOSIO_USER_ID ? { apiKey: cfg.COMPOSIO_API_KEY, userId: cfg.COMPOSIO_USER_ID, baseUrl: cfg.COMPOSIO_BASE_URL } : undefined,
     storeKind: kind,
     cacheFor,
@@ -145,7 +158,7 @@ export async function bootstrap(o: BootstrapOptions) {
       // WhatsApp share links (WA-01) must verify on any instance, so the key comes from a server secret, kept apart by its prefix.
       shareKey: objects && r2 ? `reel-share:${r2.secretAccessKey}` : undefined,
       speak: aiStack.ai && (async (text, language) => {
-        const spoken = await aiStack.ai!.speak(text, language);
+        const spoken = await aiStack.ai!.speak(text, language, "narrator");
         return spoken ? { bytes: Buffer.from(spoken.audio) } : null;
       }),
       silentVoice: cfg.SCOUT_MODE === "replay",
@@ -176,9 +189,17 @@ export async function bootstrap(o: BootstrapOptions) {
     replayCreativeSample: onboardingTools?.mode === "replay" && aiStack.tier === "off",
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
+    ...(cfg.BOLNA_API_KEY && cfg.BOLNA_MOVE_AGENT_ID
+      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY } }
+      : {}),
     logger: o.logger ?? true,
   });
-  return { app, kind, aiTier: aiStack.tier };
+  const relay = auth && accounts && aiStack.limits ? {
+    origin: new URL(auth.origin).origin,
+    limits: aiStack.limits,
+    verify: (req: import("node:http").IncomingMessage, projectId: string | null) => verifyWorkspaceSession(accounts, auth.origin, req.headers.cookie, projectId),
+  } : undefined;
+  return { app, kind, aiTier: aiStack.tier, relay };
 }
 
 /** Pool settings. Idle connections are dropped after 10 s and a connection attempt gives up after 8 s, so a saturated pooler fails fast instead of hanging a request. */

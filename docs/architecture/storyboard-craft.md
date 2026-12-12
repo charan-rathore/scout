@@ -9,15 +9,18 @@ The project skill is [`.claude/skills/scout-storyboards/SKILL.md`](../../.claude
 | Part | File | What it does |
 | --- | --- | --- |
 | Shared rules, casting line, pre-generation `direction` | `packages/creative/src/craft.ts` | The craft and the Indian-casting rules, read by the prompt, the image prompt, the video prompt and the skill. |
-| The writing rules | `apps/api/src/ai/structured.ts` (`STORYBOARD.system`) | What the model is told: story shape, hook levers, one line per shot, pace, spoken Hindi, visuals, grounding. |
-| The self-check, as rules | `packages/creative/src/checks.ts` (`checkStoryboard`) | Reports, never rewrites: hook length, pace per shot, total length, call to action last, numbers with no source. |
+| The writing rules | `apps/api/src/ai/structured.ts` (`STORYBOARD.system`) | What the model is told: whose idea, story formats, hooks through the reel, one continuous story, spoken Hindi, visuals, grounding. |
+| The self-check, as rules | `packages/creative/src/checks.ts` (`checkStoryboard`) | Reports, never rewrites: hook length, pace per shot, total length, call to action last, a question for the viewer and no engagement bait, numbers with no source. |
 | The interactive preview | `apps/web/src/app/StoryboardPlayer.tsx` | Plays the shots at their planned length, jumps from a timeline, shows the checks beside the frame they are about. |
 | Consistency guard | `apps/api/test/storyboard-prompt.test.ts` | Fails if the prompt and the checker disagree on pace or hook length. |
 
 ## What was adapted
 
-- **Story shape.** Hook, the owner's effort or pain, a quiet turn, the offering in use, one payoff image, a call to action.
-- **Hook levers**, one per reel and chosen to fit the evidence: absurd harmless gag about the quiet shop, a customer's doubt said aloud, a number or price from the sources, result first, a numbered promise, an everyday question, envy of an unnamed rival, a direct "if you also…". A hook that states a fact is a claim and needs its quote; a gag or a question is copy and does not.
+- **Whose idea.** What the owner asked for is promoted as asked. With no `idea`, the writer reads the research question (a spoken ad direction arrives there) and, if that describes no ad, invents a concept. The concept is saved as the storyboard's `idea`, so the owner can read it, edit it, or clear the box for a new one.
+- **Story shape.** One format per reel (mini-drama, this-or-that, guess-the-reveal, countdown, POV, expectation against reality, one object's journey), then hook, rising tension, a turn, the payoff, a call to action. One person and one detail carry through and the voice-over reads as one story.
+- **Hooks all the way.** The first shot's question is answered only near the end, each shot pulls into the next, there is a second hook mid-reel, and the viewer is given something to pick or guess. The call to action asks a real question and never asks for likes, shares or tags, which Instagram demotes.
+- **The business's photos.** The writer sees the reference photos (low detail) and builds visuals around what is in them.
+- **Hook levers**, one per opening and chosen to fit the evidence: absurd harmless gag, a this-or-that choice, a guess, a customer's doubt said aloud, a number or price from the sources, result first, a numbered promise, an everyday question, envy of an unnamed rival, a direct "if you also…". A hook that states a fact is a claim and needs its quote; a gag or a question is copy and does not.
 - **One line, one shot.** The visual is literal to the words at that moment. Past tense gets a flashback visual. A dull moment is a pause on a plain frame, not slapstick.
 - **Pace.** About 2.6 spoken words a second, so a 4 s shot holds about 10 words. The checker warns above 3.2.
 - **Spoken Hindi.** Short clauses, everyday shop words, English words people really say.
@@ -34,6 +37,10 @@ Scout's owners and customers are Indian, and the pictures have to look like them
 
 Not covered: whether the generated stills really show a range of skin tones. The prompts ask for it; only a person looking at the images can confirm it, and it has not been checked against live image output.
 
+## Keeping the pictures to one story
+
+Each still is drawn on its own, so `creative-images.ts` sends the image model the business's photos plus the reel's first frame and the frame just before (within a 14 MB budget), and tells it to keep the same people, place and light. Gemini only: the Voyager provider takes neither.
+
 ## What was left out on purpose
 
 - The fixed prices, agency-versus-app money contrast, feature list and "download" call to action: Scout never invents a price or an offer (`Never invent a price…` stays in the prompt).
@@ -48,10 +55,11 @@ Not covered: whether the generated stills really show a range of skin tones. The
 | length | 15 to 30 s (over 44 s the renderer refuses) | short wins; the renderer stretches under 15 |
 | pace | no line has more than 3.2 words a second | a line that cannot be said in its shot gets cut or rushed |
 | cta | last shot is a `cta` | the viewer is told what to do next |
+| engage | a question is asked somewhere, and no shot asks for likes, shares, follows or tags | a question gets answered in the comments; bait gets the reel shown to fewer people |
 | numbers | any shot that says a number or price has a claim behind it | an unsourced number is an invented fact until the owner confirms it |
 
 A warning does not block anything; the owner decides. The preview marks the affected shots on the timeline.
 
 ## Not verified
 
-The new prompt has not been run against a live model: the keyless replay storyboard is scripted, so what was exercised end to end is the checker and the preview, not the model's output. Run it with a Sarvam key or the hosted Scout cloud and compare drafts before relying on the rules' effect on quality.
+The 2026-12-12 rules, the photos sent to the writer and the frames sent to the image model are tested with stubbed providers only. Run a live draft and compare before relying on their effect on quality or on how long the writer takes.

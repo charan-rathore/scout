@@ -750,3 +750,6 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
   .market-options { grid-template-columns: 1fr; }
   .market-options label { min-height: 52px; }
 }
+/* the shop's own Instagram, posted through Composio: one quiet action under WhatsApp, its states in plain words */
+.share-insta { display: grid; gap: 6px; }
+.share-insta p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }

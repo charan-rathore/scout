@@ -1,0 +1,59 @@
+/* The Maps-link guide: a phone drawn like the Maps app, a ring and a finger on what to press, and the step in words. */
+.mg {
+  margin-top: 6px; padding: 16px; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-surface);
+  box-shadow: var(--shadow-card); animation: mg-in 320ms var(--out) both; text-align: left;
+}
+@keyframes mg-in { from { opacity: 0; transform: translateY(6px); } }
+.mg-paths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+.mg-paths button { border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r-chip); padding: 7px 14px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.mg-paths button.is-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mg-paths .mg-close { margin-left: auto; border: 0; background: none; font-size: var(--t-xl); line-height: 1; color: var(--ink-3); }
+.mg-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center; }
+.mg-phone { width: 200px; height: auto; }
+.mg-count { margin: 0; font: 500 var(--t-xs) var(--mono); color: var(--ink-3); }
+.mg-say { margin: 6px 0 16px; font-size: var(--t-xl); line-height: 1.3; font-weight: 600; text-wrap: pretty; }
+.mg-nav { display: flex; gap: 10px; }
+.mg-dots { list-style: none; display: flex; gap: 6px; margin: 16px 0 0; padding: 0; }
+.mg-dots li { width: 22px; height: 4px; border-radius: var(--r-chip); background: var(--rule); }
+.mg-dots li.is-done { background: var(--ink-3); }
+.mg-dots li.is-on { background: var(--haldi); }
+@media (max-width: 640px) {
+  .mg-body { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .mg-nav { justify-content: center; }
+  .mg-say { font-size: var(--t-lg); }
+}
+
+/* The phone and its Maps-like screen. Neutral greys with Maps' own blue dot and red pin; no logos. */
+.mg-frame { fill: var(--ink); }
+.mg-notch { fill: var(--ink); stroke: var(--ink-2); }
+.mg-screen { animation: mg-screen 360ms var(--out) both; }
+@keyframes mg-screen { from { opacity: 0; } }
+.mg-map rect, rect.mg-map { fill: color-mix(in srgb, var(--forest) 8%, var(--paper)); }
+.mg-paper { fill: var(--white); }
+.mg-road { fill: none; stroke: var(--white); stroke-width: 9; stroke-linecap: round; }
+.mg-road.thin { stroke-width: 5; }
+.mg-search { fill: var(--white); stroke: var(--rule); }
+.mg-icon { fill: var(--ink-3); }
+.mg-pin { fill: var(--rani); }
+.mg-pin.is-hot-pin { stroke: var(--haldi); stroke-width: 3; }
+.mg-sheet, .mg-card { fill: var(--white); stroke: var(--rule); }
+.mg-grab { fill: var(--rule); }
+.mg-act { fill: color-mix(in srgb, var(--indigo) 12%, var(--white)); stroke: var(--indigo); }
+.mg-act.is-hot, .mg-row.is-hot, .mg-locbtn.is-hot { stroke: var(--haldi); stroke-width: 3; }
+.mg-row { fill: var(--paper); stroke: var(--rule); }
+.mg-row.is-filled { fill: color-mix(in srgb, var(--forest) 8%, var(--white)); }
+.mg-locbtn { fill: var(--white); }
+.mg-tabs { fill: var(--white); stroke: var(--rule); }
+.mg-acc { fill: color-mix(in srgb, var(--indigo) 20%, transparent); }
+.mg-me { fill: var(--indigo); stroke: var(--white); stroke-width: 2; }
+.mg-t { font: 500 8.5px var(--sans); fill: var(--ink); } /* taste-allow font-size-literal: SVG user units inside the drawn phone */
+.mg-t.is-ph { fill: var(--ink-3); }
+.mg-t.is-name { font-size: 12px; font-weight: 700; } /* taste-allow font-size-literal: SVG user units */
+.mg-t.is-meta { fill: var(--ink-2); font-size: 7.5px; } /* taste-allow font-size-literal: SVG user units */
+.mg-t.is-act { font-size: 6.5px; text-anchor: middle; fill: var(--ink-2); } /* taste-allow font-size-literal: SVG user units */
+.mg-t.is-hotText { fill: var(--ink); font-weight: 700; text-decoration: underline; }
+.mg-ring { fill: none; stroke: var(--haldi); stroke-width: 2.5; animation: mg-ring 1.4s var(--out) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes mg-ring { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+.mg-finger { fill: var(--cream); stroke: var(--ink); stroke-width: 1.4; transform: translate(2px, 4px); animation: mg-press 1.4s var(--out) infinite; }
+@keyframes mg-press { 0%, 100% { transform: translate(6px, 10px); } 40%, 55% { transform: translate(2px, 4px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .mg, .mg-screen, .mg-ring, .mg-finger { animation: none; } }

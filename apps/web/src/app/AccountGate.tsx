@@ -1,3 +1,13 @@
+import { looksLikeSite } from "../lib/site-link";
+import { ShopMemoryPanel } from "./ShopMemoryPanel";
+import { Coach, coachSeen, type CoachStep } from "../lib/coach";
+import { readMoveIntent } from "../lib/move-reel";
+import { showLang } from "../landing/street-viz";
+
+/** Arriving from "Make this reel": Scout says the one step left, and what happens after it. */
+const SIGN_IN_STEPS: CoachStep[] = [
+  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगा और रील लिखूँगा।" } },
+];
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
@@ -96,6 +106,7 @@ function nameFromLink(url: URL) {
 function readLink(raw: string): URL | null {
   const link = raw.trim();
   if (!link) return null;
+  if (!looksLikeSite(link)) throw new Error();
   const source = new URL(link.includes("://") ? link : `https://${link}`);
   if (source.protocol !== "https:" || source.username || source.password || source.href.length > 500) throw new Error();
   return source;
@@ -144,7 +155,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       site = readLink(String(data.get("source") ?? ""));
       maps = readLink(String(data.get("maps") ?? ""));
     } catch {
-      setError("Enter a public HTTPS link.");
+      setError("That doesn’t look like a website or a Google Maps link. Paste the full link, e.g. https://yourshop.com.");
       return;
     }
     if (site && isMapsLink(site.href) && !maps) { maps = site; site = null; }
@@ -162,7 +173,8 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     const input = {
       accountType: type, legacyProject: previous,
       agencyName: type === "agency" ? session.agencyName ?? String(data.get("agency")) : undefined,
-      name: nameFromLink(source),
+      // the owner's own words for the shop win; a link only names it when they left the box empty
+      name: String(data.get("shopName") ?? "").trim().slice(0, 100) || nameFromLink(source),
       sourceLink: source.href,
       language,
       goal: "Find creative ideas and build a campaign for this business.",
@@ -210,6 +222,11 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       {type === "agency" && !session.agencyName && <label className="creative-field">Agency name
         <input name="agency" required maxLength={100} autoComplete="organization" />
       </label>}
+      <label className="creative-field">
+        {type === "business" ? "What should Scout call your shop?" : "What should Scout call this brand?"} <small>optional</small>
+        <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Ajanta Sweets"
+          onFocus={() => onLook(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "left")} />
+      </label>
       <div className="onb-links">
         <label className="creative-field onb-link">
           <span className="onb-link-label"><span className="onb-link-icon onb-link-web" aria-hidden="true" />{type === "business" ? "Your website" : "Brand website"} <small>optional if you add Maps</small></span>
@@ -291,7 +308,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            const section = path === "/app/profile" && location.hash === "#generated-reels" ? location.hash : "";
+            const section = path === "/app/profile" && /^#(generated-reels|memory)/.test(location.hash) ? location.hash : "";
             location.replace(businessSetupHref() + section);
             return;
           }
@@ -348,7 +365,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
       {!signUp && signInStatus === "email-confirmation" && (
         <p className="signin-note" role="status">If you confirmed your email, sign in with your password. Otherwise, open the confirmation link in the browser you used to sign up.</p>
       )}
-      <a className="btn btn-primary" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      <a className="btn btn-primary signin-google" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
+      {readMoveIntent() && !coachSeen("sign-in") && <Coach id="sign-in" lang={showLang()} steps={SIGN_IN_STEPS} />}
       <PasswordSignIn mode={passwordMode} onModeChange={setPasswordMode}
         returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
       {session.demo && <>
@@ -372,6 +390,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
             {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
           </select>
         </label>
+        <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
+        <ShopMemoryPanel key={`m-${workspace.projectId}`} />
         <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
           event.currentTarget.closest("details")?.removeAttribute("open");
           const reels = document.getElementById("generated-reels");
@@ -412,4 +432,37 @@ export function AccountGate({ children }: { children: ReactNode }) {
       footer={managing && workspace ? <a className="account-back" href="/app/profile">View workspace profile</a> : undefined} />;
   }
   return <AccountControls.Provider value={controls}>{children}</AccountControls.Provider>;
+}
+
+/** Rename the open workspace, or take it off the list (two steps, no browser dialog). */
+function WorkspaceEdit({ projectId, name }: { projectId: string; name: string }) {
+  const [value, setValue] = useState(name);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (work: () => Promise<void>, after: () => void) => {
+    setBusy(true);
+    setError("");
+    try { await work(); after(); } catch (e) { setError(e instanceof Error ? e.message : "That didn’t work. Try again."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="workspace-edit">
+      <form onSubmit={(e) => { e.preventDefault(); const next = value.trim(); if (next && next !== name) void run(() => accountsApi.rename(projectId, next), () => location.reload()); }}>
+        <label className="creative-field">Name
+          <input value={value} maxLength={100} onChange={(e) => setValue(e.target.value)} disabled={busy} />
+        </label>
+        <button type="submit" className="account-text-action" disabled={busy || !value.trim() || value.trim() === name}>Rename</button>
+      </form>
+      {confirming ? (
+        <p className="workspace-remove">
+          Remove “{name}” from your list?{" "}
+          <button type="button" className="account-text-action" disabled={busy} onClick={() => void run(() => accountsApi.remove(projectId), () => { try { sessionStorage.removeItem(selectionKey); } catch { /* storage off */ } location.assign("/app"); })}>Remove</button>{" "}
+          <button type="button" className="account-text-action" onClick={() => setConfirming(false)}>Keep</button>
+        </p>
+      ) : (
+        <button type="button" className="account-text-action" onClick={() => setConfirming(true)}>Remove from my list</button>
+      )}
+      {error && <p className="creative-error" role="alert">{error}</p>}
+    </div>
+  );
 }

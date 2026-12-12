@@ -39,4 +39,4 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(error.code === "ENOENT" ? 404 : 500);
     res.end();
   }
-}).listen(8080, "127.0.0.1");
+}).listen(Number(process.env.SCOUT_SMOKE_PORT ?? 8080), "127.0.0.1");

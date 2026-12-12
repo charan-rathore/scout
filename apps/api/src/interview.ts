@@ -10,7 +10,8 @@ import type { ProfileRepo } from "./profiles.js";
 /**
  * The 3-minute onboarding interview. Bolna talks to the owner (by phone or in the browser); when the call is over Scout reads the
  * transcript once, keeps only what the owner said about their business, and fills those profile fields marked `interview`.
- * The owner then reviews and confirms them like any other field. Nothing here stores a transcript or a phone number.
+ * The owner then reviews and confirms them like any other field. The call table stores no transcript and no phone number; the
+ * transcript goes to the workspace's user memory (MEM-01, phone numbers removed), which the owner can read and delete.
  */
 
 export interface CallProvider {
@@ -149,6 +150,8 @@ interface Options {
   limits: InterviewLimits;
   /** Path secret for Bolna's call-finished webhook. Unset = no webhook route. */
   webhookSecret?: string;
+  /** What was said, once a call has the owner's answers: the user memory keeps it (MEM-01). */
+  onTranscript?: (call: CallRecord, transcript: string, mode: "live" | "replay") => Promise<void>;
   now?: () => Date;
 }
 
@@ -167,6 +170,8 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
     if (!(await calls.claim(c.id, recoverFrom))) return (await calls.byId(c.id)) ?? c;
     try {
       if (!hasAnswers(transcript)) return await finishFailed(c, NO_ANSWERS);
+      // the owner said it, whether or not the notes can be read from it
+      await o.onTranscript?.(c, transcript, provider?.mode ?? "live").catch((error) => app.log.warn(error, "Could not keep the call in the user memory"));
       if (!o.model) return await finishFailed(c, "Reading the call needs the AI, which isn’t available on this server.");
       const answers = await o.model.extract(transcript.slice(0, 11_000));
       const profile = await o.profiles.latest(c.projectId);
@@ -203,6 +208,8 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
       return c;
     }
     if (!(await calls.claim(c.id))) return (await calls.byId(c.id)) ?? c;
+    // a call that broke off can still hold what the owner had said
+    if (hasAnswers(transcript)) await o.onTranscript?.(c, transcript, provider?.mode ?? "live").catch((error) => app.log.warn(error, "Could not keep the call in the user memory"));
     return finishFailed(c, CALL_FAILED.has(status) ? NOT_ANSWERED : NO_ANSWERS);
   }
 

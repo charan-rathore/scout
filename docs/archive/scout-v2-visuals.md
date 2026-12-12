@@ -1,6 +1,6 @@
 # Scout 2.0 | Visual architecture and dashboard concept
 
-Companion to [Scout 2.0 roadmap](scout-v2-plan.md) and [living implementation plan](../../plan.md). These are proposed diagrams, illustrative dashboard wireframes and planning charts, not shipped UI, live business data or measured training results. Mermaid diagrams render natively in GitHub Markdown. The customer-facing interface stays voice-first; the operational dashboard is internal and role-gated.
+Companion to [Scout 2.0 roadmap](scout-v2-plan.md) and [living implementation plan](../plan.md). These are proposed diagrams, illustrative dashboard wireframes and planning charts, not shipped UI, live business data or measured training results. Mermaid diagrams render natively in GitHub Markdown. The customer-facing interface stays voice-first; the operational dashboard is internal and role-gated.
 
 ## 1. Four product pillars
 

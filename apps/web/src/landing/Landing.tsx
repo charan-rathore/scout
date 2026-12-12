@@ -4,9 +4,10 @@ import { chirp } from "../lib/feel";
 import { HeroDemo } from "./HeroDemo";
 import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
+import { GaliBackdrop } from "../app/GaliBackdrop";
+import "../styles/voice-scene.css";
 import { CameraStory } from "./CameraStory";
 import { StoryMobile } from "./StoryMobile";
-import { Architecture } from "./Architecture";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
@@ -14,9 +15,7 @@ import "../styles/landing-hero.css";
 import { BlockPrint } from "./BlockPrint";
 import { BusinessCalls } from "./BusinessCalls";
 import { Contrast } from "./Contrast";
-import { Faq } from "./Faq";
-import { GitHubMark, MadeFor, Roadmap, Sayings, Team, WhoFor } from "./Sections";
-import { Stack } from "./Stack";
+import { GitHubMark, MadeFor, Sayings, WhoFor } from "./Sections";
 import { businessCallsShown } from "../lib/features";
 
 export function Mark({ size = 34 }: { size?: number }) {
@@ -26,38 +25,52 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 const SECTIONS: Array<[string, string]> = [
   ["story", "How it works"],
-  ["under-the-hood", "Under the hood"],
   ["impact", "Who it's for"],
-  ["roadmap", "Roadmap"],
-  ["team", "Team"],
+  ["/how", "Inside Scout"],
 ];
 
-/** Which section is under the middle of the screen, for the segmented control. */
+/** Which section is under the middle of the screen, for the segmented control. An observer, never a layout read per scroll. */
 function useActiveSection() {
   const [active, setActive] = useState("");
   useEffect(() => {
-    const on = () => {
-      const mid = innerHeight * 0.45;
-      let cur = "";
-      for (const [id] of SECTIONS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top < mid) cur = id;
-      }
-      setActive(cur);
-    };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
+    const ids = SECTIONS.map(([id]) => id).filter((id) => !id.startsWith("/"));
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -54% 0px" },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
   }, []);
   return active;
 }
 
+/** Marks each top-level block that is off screen, so its looping CSS animations pause (see [data-offscreen]). */
+function usePauseOffscreen() {
+  useEffect(() => {
+    const blocks = [...document.querySelectorAll("#main > *, .landing > .foot")];
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) e.target.toggleAttribute("data-offscreen", !e.isIntersecting);
+      },
+      { rootMargin: "120px 0px" },
+    );
+    blocks.forEach((b) => io.observe(b));
+    return () => io.disconnect();
+  }, []);
+}
+
 export function Landing() {
   const active = useActiveSection();
+  usePauseOffscreen();
   useEffect(() => onFirstGesture(() => chirp()), []);
   const [onStage, setOnStage] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
+  // The footer columns stay open on a desktop, the way he decided; the disclosure is for a phone, where it saves a scroll.
+  const [footOpen, setFootOpen] = useState(false);
   useEffect(() => {
     const mq = matchMedia("(max-width: 760px)");
     const on = () => setNarrow(mq.matches);
@@ -65,19 +78,21 @@ export function Landing() {
     return () => mq.removeEventListener("change", on);
   }, []);
   useEffect(() => {
+    // Observers, not a scroll handler: reading scrollY while the story writes its camera forced a layout per event.
     const el = document.querySelector(".story-pin");
-    const onScroll = () => setScrolled(scrollY > 24);
-    addEventListener("scroll", onScroll, { passive: true });
-    if (!el) return () => removeEventListener("scroll", onScroll);
+    const top = document.querySelector(".top-sentinel");
+    const seen = new IntersectionObserver(([e]) => setScrolled(!!e && !e.isIntersecting));
+    if (top) seen.observe(top);
     const io = new IntersectionObserver(([e]) => setOnStage(!!e && e.intersectionRatio > 0.5), { threshold: [0, 0.5, 1] });
-    io.observe(el);
+    if (el) io.observe(el);
     return () => {
       io.disconnect();
-      removeEventListener("scroll", onScroll);
+      seen.disconnect();
     };
   }, [narrow]);
   return (
     <div className="landing">
+      <div className="top-sentinel" aria-hidden="true" />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -105,6 +120,8 @@ export function Landing() {
       </header>
 
       <main id="main">
+        {/* the hero opens on a living street map, the owner's kind of gali: shops, an auto, a bus, people walking */}
+        <div className="hero-map" aria-hidden="true"><GaliBackdrop phase="idle" /></div>
         <div className="hero-badge">
           <MadeFor compact />
         </div>
@@ -128,8 +145,6 @@ export function Landing() {
           </ul>
         </section>
 
-        <Stack />
-
         <Sayings />
 
         <Contrast />
@@ -138,55 +153,16 @@ export function Landing() {
           {narrow ? <StoryMobile /> : <CameraStory />}
         </div>
 
-        <section className="band receipts" id="receipts" aria-labelledby="receipts-h">
-          <header className="sec-head">
-            <h2 id="receipts-h">Your curiosity, with receipts.</h2>
-            <p className="sec-lede">What you can control stays in your hands. Everything else is visible. Scout shows its work the way an accountant would.</p>
-          </header>
-          <div className="receipt-row">
-            <article className="receipt" aria-label="Example receipt for one finding">
-              <header>
-                <b>Finding</b>
-                <span className="badge-k">Customer said</span>
-              </header>
-              <p className="receipt-q">“Colour ran in the first wash. Was it even hand block?”</p>
-              <dl>
-                <dt>Source</dt>
-                <dd>Illustrative customer comment</dd>
-                <dt>Found by</dt>
-                <dd>Treg · Reddit search</dd>
-                <dt>Retrieved</dt>
-                <dd className="num">29 Nov 2026, 18:04</dd>
-                <dt>Mode</dt>
-                <dd>Fictional example</dd>
-                <dt>Why it's here</dt>
-                <dd>Doubts “hand block”, your angle</dd>
-              </dl>
-              <p className="receipt-foot">Sample receipt. Real ones link to the post.</p>
-            </article>
-            <ul className="controls">
-              {[
-                ["You set the budget", "A cap on searches and spend per question. Scout stops at the line and tells you what it couldn't finish."],
-                ["You see what changed", "Every revision lists what was kept, refreshed, added or set aside, and why: “₹1,890 is above your ₹1,500 cap.”"],
-                ["You choose what leaves", "Nothing is sent anywhere until you press Make the brief. Your brief and vault are plain files you own."],
-                ["Unknown stays unknown", "If a price or a brand's origin can't be verified, the card says “needs a check”. Scout doesn't guess."],
-              ].map(([h, p]) => (
-                <li key={h}>
-                  <h3>{h}</h3>
-                  <p>{p}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
 
         {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
-        <Roadmap />
-        <Team />
-        <Architecture />
-        <Faq />
+        <a className="inside-link" href="/how">
+          <span>Under the hood, roadmap, team and questions</span>
+          <b>
+            Inside Scout <span aria-hidden="true">→</span>
+          </b>
+        </a>
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">
@@ -214,29 +190,31 @@ export function Landing() {
             </a>
             <p>Turn what you notice into what you know.</p>
           </div>
-          <nav className="foot-col" aria-labelledby="foot-product">
-            <h2 id="foot-product">Product</h2>
-            <a href="#story">How it works</a>
-            {businessCallsShown && <a href="#business-calls">Business calls</a>}
-            <a href="#impact">Who it's for</a>
-            <a href="#under-the-hood">Under the hood</a>
-            <a href="#roadmap">Roadmap</a>
-          </nav>
-          <nav className="foot-col" aria-labelledby="foot-company">
-            <h2 id="foot-company">Company</h2>
-            <a href="#team">Team</a>
-            <a href="#faq">Questions</a>
-            <a href="https://github.com/charan-rathore/scout">
-              <GitHubMark /> Source
-            </a>
-          </nav>
-          <nav className="foot-col" aria-labelledby="foot-resources">
-            <h2 id="foot-resources">Resources</h2>
-            <a href="/feed">Scout feed</a>
-            <a href="/doubts">Free buyer-doubts prompt</a>
-            <a href="/app/sign-in?demo=1">See the demo</a>
-            <a href="/app/sign-in">Sign in</a>
-          </nav>
+          <details className="foot-more" open={!narrow || footOpen} onToggle={(e) => { if (narrow) setFootOpen(e.currentTarget.open); }}>
+            <summary>
+              Product and resources <span aria-hidden="true" className="foot-chev">⌄</span>
+            </summary>
+          <div className="foot-cols foot-cols-2">
+            <nav className="foot-col" aria-label="Product">
+              <h2>Product</h2>
+              <a href="#story">How it works</a>
+              {businessCallsShown && <a href="#business-calls">Business calls</a>}
+              <a href="#impact">Who it's for</a>
+              <a href="/app/sign-in?demo=1">See the demo</a>
+              <a href="/app/sign-in">Sign in</a>
+            </nav>
+            <nav className="foot-col" aria-label="Resources">
+              <h2>Resources</h2>
+              <a href="/how">Inside Scout</a>
+              <a href="/feed">Scout feed</a>
+              <a href="/doubts">Free buyer-doubts prompt</a>
+              <a href="/how#faq">Questions</a>
+              <a href="https://github.com/charan-rathore/scout">
+                <GitHubMark /> Source
+              </a>
+            </nav>
+          </div>
+          </details>
         </div>
         <div className="foot-base">
           <span>© 2026 Scout</span>

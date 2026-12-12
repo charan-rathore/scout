@@ -89,7 +89,7 @@ export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing
 
 Private call context: {{session}}. Never speak, spell or ask the caller for it.
 
-You have already said that the call is recorded and that notes go into their Scout profile. If the caller does not clearly agree, thank them and end the call. Otherwise ask, in this order:
+You have already said that the call is recorded, that notes go into their Scout profile and that Scout remembers what they say. If the caller does not clearly agree, thank them and end the call. Otherwise ask, in this order:
 1. What does the business sell, and what is its approximate price range?
 2. Who usually buys from the business?
 3. Which other businesses do customers compare it with?
@@ -130,7 +130,7 @@ export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } 
   return {
     agent_config: {
       ...base.agent_config,
-      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह तीन मिनट की कॉल रिकॉर्ड होगी, और इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे। क्या आप शुरू करना चाहेंगे?",
+      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह तीन मिनट की कॉल रिकॉर्ड होगी, इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे, और आपकी बात स्काउट को याद रहेगी। क्या आप शुरू करना चाहेंगे?",
       tasks: [task],
       ...(o.webhookUrl ? { webhook_url: o.webhookUrl } : {}),
     },

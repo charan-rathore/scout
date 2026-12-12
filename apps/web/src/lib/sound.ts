@@ -59,8 +59,14 @@ function audio(): AudioContext | null {
 /** flip = a card turning over, key = a soft keystroke, print = the receipt printer, whoosh = a chapter change, headphones = a soft thump. */
 export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" | "whoosh" | "chirp";
 
-export function play(kind: Sound, gain = 1) {
+/** Sounds a section makes by itself (typing, chapter changes) pass `auto`: they stay quiet unless that section is on screen. */
+export function play(kind: Sound, gain = 1, auto?: Element | null) {
+  // No breathy noise: the whoosh read as "air" and felt cheap. Kept in the type so callers stay unchanged.
+  if (kind === "whoosh") return;
   if (!on) return;
+  // never from a background tab, and never from a section the reader has scrolled away from
+  if (typeof document !== "undefined" && document.hidden) return;
+  if (auto && !inView(auto)) return;
   const a = audio();
   if (!a || a.state !== "running") return;
   const t = a.currentTime;
@@ -115,23 +121,6 @@ export function play(kind: Sound, gain = 1) {
   if (kind === "print") {
     for (let i = 0; i < 3; i++) crack(0.012, 0.05, 4200, t + i * 0.035);
   }
-  if (kind === "whoosh") {
-    const n = Math.ceil(a.sampleRate * 0.32);
-    const buf = a.createBuffer(1, n, a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) ** 2;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    const f = a.createBiquadFilter();
-    f.type = "bandpass";
-    f.Q.value = 1.2;
-    f.frequency.setValueAtTime(400, t);
-    f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
-    const g = a.createGain();
-    g.gain.value = 0.1 * gain;
-    src.connect(f).connect(g).connect(out);
-    src.start(t);
-  }
   if (kind === "chirp") {
     // a small songbird: three quick upward sweeps with a falling tail, a little vibrato
     const note = (at: number, f0: number, f1: number, dur: number, vol: number) => {
@@ -172,6 +161,9 @@ export function play(kind: Sound, gain = 1) {
 let rollGain: GainNode | null = null;
 let rollFilter: BiquadFilterNode | null = null;
 export function roll(level: number) {
+  // The wheels' noise loop is off for good (it was the "air sound" while scrolling). Silence any loop already running.
+  if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  if (level >= 0) return;
   if (!on) {
     if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     return;
@@ -202,4 +194,11 @@ export function roll(level: number) {
   const l = Math.max(0, Math.min(1, level));
   rollGain.gain.setTargetAtTime(l * 0.35, a.currentTime, 0.08);
   rollFilter!.frequency.setTargetAtTime(220 + l * 520, a.currentTime, 0.1);
+}
+
+/** At least a third of the element is inside the viewport. */
+export function inView(el: Element) {
+  const r = el.getBoundingClientRect();
+  const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  return h > Math.min(r.height, innerHeight) * 0.33;
 }

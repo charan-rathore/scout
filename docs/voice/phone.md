@@ -59,8 +59,8 @@ A second, separate Bolna agent interviews a business owner for 3 minutes and fil
    ```
    `PUBLIC_URL` and `BOLNA_WEBHOOK_SECRET` are optional; together they make Bolna post each finished call to `/v1/onboarding/call/webhook/<secret>`. Without them the profile page polls Bolna instead.
 2. Put the printed agent id in `BOLNA_ONBOARDING_AGENT_ID`, with `BOLNA_API_KEY`, on the server (and `BOLNA_WEBHOOK_SECRET` if you used one). The server refuses to start with these set unless Google sign-in is configured, because the call costs money.
-3. On the business profile page the owner ticks a recording consent box, then either enters an Indian mobile number (Bolna calls it) or talks in the browser (Bolna's `@bolna/web-call` SDK, with the session minted by the Scout API so the Bolna key never reaches the browser).
-4. When the call ends, Scout reads the transcript once (it is not stored, and neither is the phone number), and fills the profile fields the owner said (offerings, price range, audience, competitors, languages) marked `interview`. It never overwrites a field the owner edited, and it sets the profile back to unconfirmed so they review it.
+3. On the business profile page the owner ticks a consent box that covers the recording, the profile notes and the memory, then either enters an Indian mobile number (Bolna calls it) or talks in the browser (Bolna's `@bolna/web-call` SDK, with the session minted by the Scout API so the Bolna key never reaches the browser).
+4. When the call ends, the transcript goes into the workspace's [user memory](../architecture/user-memory.md) with phone numbers and email addresses removed (the call record itself holds neither a transcript nor a number). The owner can read and delete it. Scout then reads it once and fills the profile fields the owner said (offerings, price range, audience, competitors, languages) marked `interview`. It never overwrites a field the owner edited, and it sets the profile back to unconfirmed so they review it.
 
 Interviews require sign-in and an existing profile. Phone calls accept Indian mobile numbers (`+91` and 10 digits) from 08:00 to 22:00 India time. Browser calls are available outside those hours. The per-workspace limit defaults to `0` (disabled) in `ONBOARDING_CALLS_PER_PROJECT_PER_DAY`. The site-wide `ONBOARDING_CALLS_PER_DAY` limit also defaults to `0` (disabled). Set either to a positive number to cap calls per day. Without the Bolna settings, replay mode shows a labelled sample interview and places no call.
 
@@ -89,3 +89,5 @@ Per-call details reach the agent as Bolna `user_data` (`prospect_name`, `caller_
 
 A call spends Bolna wallet credits per minute (telephony plus the bundled speech and model). A typical demo call is 1 to 2 minutes.
 Check `curl https://api.bolna.ai/user/me -H "Authorization: Bearer $BOLNA_API_KEY"` for the wallet before and after.
+
+After changing the agent's welcome line or prompt in `apps/api/src/bolna.ts`, run the agent script in step 1 again so Bolna speaks the new disclosure.

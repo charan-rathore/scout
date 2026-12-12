@@ -1,7 +1,7 @@
 # Finale plan: what we are building by 11 December
 
 The finale is on 13 December. Everything below should work by **Thursday 11 December**, so the last two days are for rehearsal only.
-This page says what each piece is, in plain words. Status and owners live in [plan.md §8](../../plan.md#8-backlog).
+This page says what each piece is, in plain words. Status and owners live in [plan.md §8](../plan.md#8-backlog).
 
 ## The idea in one paragraph
 

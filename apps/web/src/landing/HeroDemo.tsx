@@ -159,7 +159,7 @@ export function HeroDemo() {
     if (reduced || typed >= line.length) return;
     const id = setTimeout(() => {
       setTyped((t) => t + 1);
-      if (typed % 3 === 0 && line[typed] !== " ") play("key", 0.5);
+      if (typed % 3 === 0 && line[typed] !== " ") play("key", 0.5, root.current);
     }, lang === "hi" ? 34 : 24);
     return () => clearTimeout(id);
   }, [typed, line, reduced, lang]);
@@ -172,9 +172,9 @@ export function HeroDemo() {
     return () => removeEventListener("scout:sound", on);
   }, []);
   useEffect(() => {
-    play("whoosh", 0.6);
+    play("whoosh", 0.6, root.current);
     if (step !== 1) return;
-    const id = setTimeout(() => play("done", 0.8), 900);
+    const id = setTimeout(() => play("done", 0.8, root.current), 900);
     return () => clearTimeout(id);
   }, [step]);
 

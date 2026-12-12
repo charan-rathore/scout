@@ -128,21 +128,56 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, var(--black) 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 72% at 50% 50%, var(--black) 55%, transparent 100%);
 }
 .gali svg { width: 100%; height: 100%; }
-.gali-lanes path { fill: none; stroke: var(--rule); stroke-width: 20; stroke-linecap: round; opacity: 0.75; }
-.gali-lanes path.is-faint { stroke-width: 12; opacity: 0.6; }
-.gali-rings circle { fill: none; stroke: color-mix(in srgb, var(--forest) 18%, transparent); stroke-width: 1; stroke-dasharray: 3 7; }
+/* Depth: the street leans towards the pointer; near things (shops) move more than far things (lanes, rings). */
+.gali-layer { transition: transform 900ms var(--out); }
+.gali-far { transform: translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px)); }
+.gali-near { transform: translate(calc(var(--mx, 0) * -30px), calc(var(--my, 0) * -22px)); }
+/* A soft haldi light that follows the pointer, like a torch on a dark lane. */
+.gali-light {
+  position: fixed;
+  left: var(--lx, -999px);
+  top: var(--ly, -999px);
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--haldi) 16%, transparent), transparent);
+  pointer-events: none;
+}
+.gali-lanes path { fill: none; stroke: var(--paper-2); stroke-width: 24; stroke-linecap: round; }
+.gali-lanes path.is-faint { stroke-width: 14; opacity: 0.8; }
+.gali-rings circle { fill: none; stroke: color-mix(in srgb, var(--forest) 22%, transparent); stroke-width: 1; stroke-dasharray: 3 7; }
 .gali-rings text,
-.gali-shops text {
+.gali-shop text {
   fill: var(--ink-3);
   font: 500 var(--t-micro) var(--mono);
   text-anchor: middle;
 }
 .gali-rings text { opacity: 0.7; }
-.gali-shops rect { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1.2; transition: fill var(--base) var(--out), stroke var(--base) var(--out); }
-.gali-shops text { opacity: 0.55; font-size: var(--t-nano); }
+
+
+.gali-shop { --tone: var(--haldi); transition: transform var(--base) var(--out); transform-box: fill-box; transform-origin: center bottom; }
+.gali-shop.is-rani { --tone: var(--rani); }
+.gali-shop.is-indigo { --tone: var(--indigo); }
+.gali-shop.is-forest { --tone: var(--forest); }
+.gali-front { fill: var(--white); stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1.2; transition: fill var(--base) var(--out); }
+.gali-door { fill: color-mix(in srgb, var(--ink) 10%, var(--paper)); }
+.gali-awning path { fill: var(--white); stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1; }
+.gali-awning .gali-stripe { fill: color-mix(in srgb, var(--tone) 75%, var(--paper)); stroke: none; }
+.gali-awning { transform-box: fill-box; transform-origin: center bottom; }
+.gali-shop .gali-hi { font: 500 var(--t-micro) var(--deva), var(--sans); fill: var(--ink-2); }
+.gali-shop .gali-en { font-size: var(--t-nano); opacity: 0.7; }
+/* The shopfront nearest the pointer lifts and its awning flutters. */
+.gali-shop.is-near { transform: translateY(-6px) scale(1.12); }
+.gali-shop.is-near .gali-awning { animation: gali-flutter 700ms var(--out); }
+.gali-shop.is-near .gali-front { fill: color-mix(in srgb, var(--tone) 10%, var(--white)); }
+@keyframes gali-flutter {
+  25% { transform: skewX(-6deg); }
+  60% { transform: skewX(4deg); }
+}
 .gali-ping { fill: var(--haldi); opacity: 0; }
 .gali-sweep { opacity: 0; transform-origin: 0 0; }
 .gali-sweep path { fill: color-mix(in srgb, var(--haldi) 10%, transparent); }
@@ -154,19 +189,21 @@
 .gali[data-phase="thinking"] .gali-sweep,
 .gali[data-phase="connecting"] .gali-sweep { opacity: 1; animation: gali-sweep 3.2s linear infinite; }
 @keyframes gali-sweep { to { transform: rotate(360deg); } }
-.gali[data-phase="thinking"] .gali-shops rect { animation: gali-shop 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.36s); }
+.gali[data-phase="thinking"] .gali-front { animation: gali-shop 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.36s); }
 .gali[data-phase="thinking"] .gali-ping { animation: gali-ping 3.2s var(--out) infinite; animation-delay: calc(var(--i) * 0.36s); transform-box: fill-box; transform-origin: center; }
 @keyframes gali-shop {
-  0%, 100% { fill: var(--paper); stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
-  12% { fill: var(--haldi); stroke: var(--ochre); }
+  0%, 100% { fill: var(--white); }
+  12% { fill: color-mix(in srgb, var(--haldi) 55%, var(--white)); }
 }
 @keyframes gali-ping {
-  0% { opacity: 0.55; transform: scale(1); }
-  30%, 100% { opacity: 0; transform: scale(4); }
+  0% { opacity: 0.45; transform: scale(1); }
+  30%, 100% { opacity: 0; transform: scale(3); }
 }
 
 @media (max-width: 640px) {
-  .gali-shops text, .gali-rings text { display: none; }
+  .gali-shop .gali-en, .gali-rings text { display: none; }
+  /* a phone is tall and narrow: fit the street to the stage instead of overhanging it, so its shops stay on screen */
+  .gali { inset: -8vh 0; mask-image: radial-gradient(ellipse 95% 70% at 50% 50%, var(--black) 60%, transparent 100%); }
   .scene-caption { font-size: var(--t-md); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -174,13 +211,15 @@
   .scene-think i,
   .listening-scene .scene-speak i,
   .gali[data-phase] * { animation: none; }
+  .gali-movers, .gali-light { display: none; }
+  .gali-layer { transform: none; }
 }
 
 .voice-stage { position: relative; isolation: isolate; }
 .voice-stage > :not(.gali) { position: relative; z-index: 1; }
 
 /* Waiting: the map is quieter and its ring labels stay out of the headline. */
-.gali[data-phase="idle"] { opacity: 0.7; }
+.gali[data-phase="idle"] { opacity: 0.9; }
 .gali[data-phase="idle"] .gali-rings text { display: none; }
 
 /* Wispr Flow beside Scout: a quiet switch, and an inbox that holds the cursor but is not seen. */
@@ -201,3 +240,169 @@
   pointer-events: none;
   resize: none;
 }
+
+/* Waiting: Scout bobs and turns to the pointer; a keycap shows the Space press; phones get one big tap control. */
+.voice-orb:not(.is-live) svg { animation: scout-bob 3.2s ease-in-out infinite; }
+.voice-orb:not(.is-live):hover svg { animation: scout-hop 520ms var(--out); }
+@keyframes scout-bob { 50% { transform: translateY(-6px); } }
+@keyframes scout-hop { 40% { transform: translateY(-14px) rotate(-4deg); } }
+.voice-nudge { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; color: var(--ink-2); font-size: var(--t-md); }
+.voice-nudge kbd {
+  display: inline-block; min-width: 120px; text-align: center; margin-right: 8px; padding: 8px 16px;
+  font: 650 var(--t-sm) var(--mono); color: var(--ink); background: var(--white);
+  border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: var(--r-control);
+  animation: key-press 2.4s var(--out) 1s infinite;
+}
+@keyframes key-press { 0%, 70%, 100% { transform: none; border-bottom-width: 5px; } 78%, 90% { transform: translateY(3px); border-bottom-width: 2px; } }
+.voice-nudge-or { color: var(--ink-3); }
+.voice-phone-talk {
+  display: none; align-items: center; justify-content: center; gap: 10px; width: min(100%, 360px); height: 64px; margin-inline: auto;
+  border: 0; border-radius: var(--r-chip); background: var(--ink); color: var(--paper); font: 650 var(--t-lg) var(--sans); cursor: pointer;
+}
+.voice-phone-talk:active { transform: scale(0.97); }
+.voice-phone-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rani); animation: voice-blink 1.2s ease-in-out infinite; }
+@keyframes voice-blink { 50% { opacity: 0.3; } }
+@media (hover: none), (max-width: 640px) {
+  .voice-nudge { display: none; }
+  .voice-phone-talk { display: inline-flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb svg, .voice-nudge kbd, .voice-phone-dot { animation: none !important; }
+}
+
+/* Watching a reel: capture it and talk, in one tap. */
+.voice-capture {
+  display: inline-flex; gap: 8px; align-items: center; margin: 4px auto 0; padding: 9px 16px; border-radius: var(--r-chip);
+  border: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent); background: var(--white); color: var(--ink);
+  font-size: var(--t-sm); font-weight: 600; cursor: pointer;
+}
+.voice-capture svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.voice-capture:hover { border-style: solid; background: var(--haldi-soft); }
+@media (hover: none) { .voice-capture { display: none; } }
+
+/* ---- the city map under the gali (2026-12-11): warm map paper, contours, river, park, blocks, road names ---- */
+.gali { background: radial-gradient(ellipse at 50% 45%, var(--map-paper) 0%, var(--map-paper-2) 60%, var(--map-paper-3) 100%); }
+.gali-contours path, .gali-contours ellipse { fill: none; stroke: color-mix(in srgb, var(--ochre) 22%, transparent); stroke-width: 1; }
+.gali-river { fill: none; stroke: color-mix(in srgb, var(--indigo) 22%, var(--map-water)); stroke-width: 26; stroke-linecap: round; }
+.gali-park { fill: color-mix(in srgb, var(--forest) 14%, var(--map-paper-2)); stroke: color-mix(in srgb, var(--forest) 25%, transparent); stroke-dasharray: 3 4; }
+.gali-blocks rect { fill: color-mix(in srgb, var(--ochre) 9%, var(--map-paper)); stroke: color-mix(in srgb, var(--ochre) 18%, transparent); stroke-width: 0.8; }
+.gali .gali-lanes path { stroke: var(--map-road); stroke-width: 26; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--ochre) 25%, transparent)); }
+.gali-centre path { fill: none; stroke: color-mix(in srgb, var(--haldi) 70%, transparent); stroke-width: 1.2; stroke-dasharray: 8 10; }
+.gali-roadnames text { font: italic 500 var(--t-micro) var(--display); fill: color-mix(in srgb, var(--ink) 42%, transparent); }
+.gali-marks text { font: 500 var(--t-nano) var(--deva), var(--sans); fill: var(--ink-3); text-anchor: middle; }
+.mark-temple { fill: color-mix(in srgb, var(--rani) 55%, var(--white)); }
+.mark-school { fill: color-mix(in srgb, var(--indigo) 45%, var(--white)); }
+.mark-stop { fill: color-mix(in srgb, var(--forest) 55%, var(--white)); }
+.gali-marks .mark-park { fill: var(--forest); }
+.gali-marks .mark-river { fill: var(--indigo); }
+.gali-compass circle { fill: var(--map-road); stroke: color-mix(in srgb, var(--ink) 20%, transparent); }
+.gali-compass path { fill: color-mix(in srgb, var(--ink) 25%, transparent); }
+.gali-compass .north { fill: var(--rani); }
+.gali-compass text, .gali-scale text { font: 600 var(--t-nano) var(--mono); fill: var(--ink-3); text-anchor: middle; }
+.gali-scale path { stroke: var(--ink-3); stroke-width: 1.2; fill: none; }
+
+/* vehicles from above */
+.veh-shadow { fill: color-mix(in srgb, var(--black) 10%, transparent); transform: translate(1.5px, 2px); }
+.veh-auto .veh-body { fill: var(--veh-auto); }
+.veh-auto .veh-roof { fill: var(--haldi); }
+.veh-glass { fill: var(--map-glass); }
+.veh-scooter .veh-frame { fill: color-mix(in srgb, var(--rani) 80%, var(--white)); }
+.veh-bar { fill: var(--ink-2); }
+.veh-rider { fill: var(--map-skin); }
+.veh-helmet { fill: var(--ink); }
+.veh-bus .veh-body { fill: var(--veh-bus); }
+.veh-bus .veh-roof { fill: var(--veh-bus-roof); }
+.veh-car .veh-body { fill: var(--indigo); }
+.veh-cycle .veh-frame { fill: var(--ink-2); }
+.veh-walker { fill: var(--map-walker); }
+.gali-mover { color: inherit; }
+
+/* two ways in (2026-12-11): a spacebar you hold like a walkie-talkie, or one tap and Scout asks */
+.voice-ways { display: flex; align-items: stretch; justify-content: center; gap: 16px; flex-wrap: wrap; width: min(100%, 860px); margin-inline: auto; }
+.voice-way {
+  flex: 1 1 320px; display: flex; align-items: center; gap: 16px; text-align: left; padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--ochre) 30%, transparent); border-radius: var(--r-surface);
+  background: color-mix(in srgb, var(--map-road) 88%, transparent); backdrop-filter: blur(6px); cursor: pointer; color: var(--ink);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 20%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--black) 40%, transparent);
+  transition: transform var(--fast) var(--out), box-shadow var(--fast) var(--out);
+}
+.voice-way:hover { transform: translateY(-2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 30%, transparent), 0 16px 36px -18px color-mix(in srgb, var(--black) 45%, transparent); }
+.voice-way:active { transform: scale(0.98); }
+.voice-way:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.voice-way-text { display: grid; gap: 2px; }
+.voice-way-text b { font-size: var(--t-lg); font-weight: 650; }
+.voice-way-text small { font-size: var(--t-sm); color: var(--ink-2); }
+.voice-spacebar {
+  flex: none; display: grid; place-items: center; width: 132px; height: 48px; border-radius: var(--r-control);
+  background: var(--white); border: 1.5px solid var(--ink); border-bottom-width: 6px;
+  font: 650 var(--t-sm) var(--mono); animation: key-press 2.4s var(--out) 1s infinite;
+}
+.voice-tap { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--haldi); }
+.voice-tap svg { width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.voice-tap svg circle:nth-child(2) { opacity: 0.35; transform-origin: 16px 12px; animation: tap-ring 2.4s var(--out) infinite; }
+@keyframes tap-ring { 0% { transform: scale(0.6); opacity: 0.5; } 70%, 100% { transform: scale(1.25); opacity: 0; } }
+.voice-ways-or { align-self: center; font: 500 var(--t-md) var(--sans); color: var(--ink-3); }
+@media (max-width: 760px) { .voice-ways { display: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-spacebar, .voice-tap svg circle { animation: none; } }
+
+/* the app header reaches the corners: logo at the left edge, account at the right */
+.creative-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+
+/* fit the bigger Scout and the two ways in: the stage uses the desktop's width, the orb is its real size */
+.voice-stage.voice-stage { width: min(100%, 1080px); }
+.voice-stage .voice-orb { width: 340px; height: 340px; }
+.voice-stage.bird-only .voice-orb { transform: none; margin: 24px 0 20px; }
+.voice-stage .voice-ways { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; width: min(100%, 940px); }
+.voice-stage .voice-way { width: auto; min-width: 0; }
+@media (max-width: 760px) {
+  .voice-stage .voice-orb { width: 230px; height: 230px; }
+  .voice-stage .voice-ways { display: none; }
+}
+.creative-header.creative-header, .ws-top.workspace-header.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
+
+/* the map stays a backdrop: quieter blocks and contours, narrower roads, labels never in the headline */
+.gali .gali-blocks { opacity: 0.55; }
+.gali .gali-contours { opacity: 0.6; }
+.gali .gali-lanes path { stroke-width: 20; }
+.gali-roadnames, .gali-marks { opacity: 0.8; }
+.voice-stage-intro { padding: 12px 24px; border-radius: var(--r-surface); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--map-paper) 92%, transparent) 55%, transparent 75%); }
+@media (max-width: 760px) {
+  .voice-stage .voice-orb .bird { width: 210px; height: 210px; }
+  .voice-stage .voice-orb { margin-bottom: 12px; }
+}
+
+/* The halo canvas draws around Scout; it must never take part in layout, or on a phone (orb 230 px, canvas 340 px)
+   it pushed the bird 55 px to the right. */
+.voice-orb { position: relative; display: grid; place-items: center; }
+.voice-orb .voice-halo { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: none; }
+
+/* A clearing in the map wherever words and controls sit, so no shop, label or vehicle ever runs through the heading,
+   the subtitle or the two ways to talk. The street stays vivid around Scout and at the edges. */
+.gali::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 26% at 50% 28%, color-mix(in srgb, var(--map-paper) 96%, transparent) 0 58%, transparent 100%),
+    radial-gradient(ellipse 44% 14% at 50% 74%, color-mix(in srgb, var(--map-paper) 90%, transparent) 0 50%, transparent 100%);
+}
+@media (max-width: 640px) {
+  .gali::after {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--map-paper) 96%, transparent) 0 40%,
+      transparent 50%, transparent 64%,
+      color-mix(in srgb, var(--map-paper) 94%, transparent) 76%);
+  }
+}
+
+/* A laptop screen (about 900 px tall) must fit Scout, both ways to talk and the screen-share pill above the step bar. */
+@media (min-width: 761px) and (max-height: 960px) {
+  .voice-stage .voice-orb { width: 260px; height: 260px; }
+  .voice-stage .voice-orb .bird { width: 240px; height: 240px; }
+}
+.wispr-switch { flex-wrap: wrap; justify-content: center; }
+.wispr-tip { flex-basis: 100%; text-align: center; color: var(--ink-3); font: 400 var(--t-xs, 12px) / 1.3 var(--sans); }
+
+/* The park sat cut off in a corner on every screen it appeared on: gone, with its label. */
+.gali-park, .gali .mark-park { display: none; }

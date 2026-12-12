@@ -20,9 +20,11 @@ with sync_playwright() as playwright:
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto(base_url)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte dukaan mein kya chalega?")
-        expect(page.get_by_placeholder("Shop name and area, or Maps link")).to_be_visible()
-        page.get_by_role("button", name="Masala & Co. Café, Indiranagar").click()
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
+        expect(page.locator(".move-primary .move-input")).to_be_visible()
+        # The hero offers one rotating sample shop; "Try" is the stable part of its label, and the replay label below proves
+        # it was the invented shop.
+        page.get_by_role("button").filter(has_text="Try").first.click()
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
@@ -33,9 +35,18 @@ with sync_playwright() as playwright:
         expect(caption).to_have_css("color", "rgb(255, 246, 234)")
         page.screenshot(path=screenshots / f"reel-{width}.png")
 
-        page.get_by_role("contentinfo").get_by_role("link", name="Under the hood").click()
+        footer = page.get_by_role("contentinfo")
+        footer_menu = footer.locator("details > summary")
+        # The disclosure is a phone thing: on a desktop the columns are already open and the summary is hidden.
+        if footer_menu.count() and footer_menu.first.is_visible():
+            footer_menu.first.click()
+        # The footer's Resources column links to the how page as "Inside Scout"; the
+        # "Under the hood" entry that used to sit in the collapsed menu is gone.
+        footer.get_by_role("link", name="Inside Scout", exact=True).click()
+        expect(page).to_have_url(f"{base_url.rstrip('/')}/how")
+        expect(page.get_by_role("heading", level=1)).to_have_text("How a sentence becomes a weekly move.")
+        expect(page.get_by_role("navigation", name="Chapters")).to_be_visible()
         expect(page.locator("#under-the-hood")).to_be_visible()
-        assert page.url.split("#")[0].rstrip("/") == base_url.rstrip("/")
         page.screenshot(path=screenshots / f"how-{width}.png")
 
         response = page.goto(f"{base_url}/app")

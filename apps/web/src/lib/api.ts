@@ -1,6 +1,7 @@
 import type {
+  ShopFact, ShopMemory, ShopsHere, MemoryBook, MemoryDidInput,
   ApiError, BusinessPage, BusinessProfile, Capture, FeedPage, FeedPost, OwnPage, PageEditInput, PublishReelInput, InvestigationView, MarketKind, MarketSuggestion, OutreachCall, OutreachCallInput, OutreachLanguage, Pitch,
-  ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetReport, WeeklyMove,
+  ProfileEditInput, ProspectSearch, ProspectSearchInput, ScoutEvent, Storyboard, StoryboardInput, StreetProgress, StreetReport, WeeklyMove,
 } from "@scout/contracts";
 import { currentWorkspace } from "./accounts";
 
@@ -62,6 +63,82 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
   return json as T;
 }
 
+/** Read an NDJSON stream line by line. Pure over a ReadableStream, so tested. */
+export async function readNdjson(body: ReadableStream<Uint8Array>, onLine: (value: unknown) => void) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += dec.decode(value ?? new Uint8Array(), { stream: !done });
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const raw = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      // Server-sent events ("data: {...}", blank separators, ":" comments) or plain NDJSON lines.
+      if (!raw || raw.startsWith(":")) continue;
+      const line = raw.startsWith("data:") ? raw.slice(5).trim() : raw;
+      if (line) onLine(JSON.parse(line));
+    }
+    if (done) break;
+  }
+  const rest = buf.trim().replace(/^data:\s*/, "");
+  if (rest && !rest.startsWith(":")) onLine(JSON.parse(rest));
+}
+
+/**
+ * The weekly move with live progress: `onStep` fires as each real step starts and ends; resolves with the answer.
+ * Falls back to the plain endpoint when the stream route is missing (an older API).
+ */
+export async function weeklyMoveLive(query: string, onStep: (e: Extract<StreetProgress, { type: "step" }>) => void, signal?: AbortSignal): Promise<{ report: StreetReport; move: WeeklyMove }> {
+  const inner = new AbortController();
+  const abort = () => inner.abort(signal?.reason);
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const request = async () => {
+    const res = await fetch(`${BASE}/v1/weekly-move/stream`, { method: "POST", headers: { "x-scout-project": project(), "content-type": "application/json" }, body: JSON.stringify({ query }), signal: inner.signal });
+    // Only retry if the server explicitly says this route is not available or not authorized.
+    if (res.status === 404 || res.status === 401 || res.status === 403) return call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, inner.signal);
+    if (!res.ok || !res.body) {
+      const err = ((await res.json().catch(() => ({}))) as ApiError).error ?? { code: "internal" as const, message: `HTTP ${res.status}` };
+      throw new ScoutApiError(res.status, err.code, err.message);
+    }
+    let out: { report: StreetReport; move: WeeklyMove } | undefined;
+    let failure: ScoutApiError | undefined;
+    await readNdjson(res.body, (raw) => {
+      if (inner.signal.aborted) return;
+      const e = raw as StreetProgress;
+      if (e.type === "step") onStep(e);
+      else if (e.type === "result") out = { report: e.report, move: e.move as WeeklyMove };
+      else failure = new ScoutApiError(e.code === "budget_exceeded" ? 429 : 502, e.code as ApiError["error"]["code"], e.message);
+    });
+    if (failure) throw failure;
+    if (!out) throw new ScoutApiError(502, "provider_unavailable", "The answer stopped halfway. Try again.");
+    return out;
+  };
+  // One deadline for the whole lookup, including response headers and a stall after the first
+  // progress event. It never starts a second, potentially billable, lookup because a request went quiet.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new ScoutApiError(504, "provider_unavailable", "The lookup took too long. Try again."));
+      inner.abort();
+    }, 90_000);
+  });
+  try {
+    return await Promise.race([request(), deadline]);
+  } catch (e) {
+    if (timedOut) throw new ScoutApiError(504, "provider_unavailable", "The lookup took too long. Try again.");
+    if (e instanceof ScoutApiError || inner.signal.aborted) throw e;
+    throw new ScoutApiError(0, "provider_unavailable", "Can't reach Scout right now. Check your internet and try again.");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
 export const key = () => `k_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
 export type AiTier = "direct" | "gateway" | "off";
@@ -78,10 +155,10 @@ export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", underst
 export const aiApi = {
   capabilities: (): Promise<AiCapabilities> => call<AiCapabilities>("GET", "/v1/ai/capabilities").catch(() => AI_OFF),
 
-  async transcribe(audio: Blob, lang: string, signal?: AbortSignal): Promise<{ text: string; language?: string; provider: string; tier: string }> {
+  async transcribe(audio: Blob, lang: string, signal?: AbortSignal, script?: "roman"): Promise<{ text: string; language?: string; provider: string; tier: string }> {
     let res: Response;
     try {
-      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
+      res = await fetch(`${BASE}/v1/ai/transcribe?lang=${encodeURIComponent(lang)}${script ? `&script=${script}` : ""}`, { method: "POST", headers: { "x-scout-project": project(), "content-type": audio.type || "audio/webm" }, body: audio, signal });
     } catch {
       throw new ScoutApiError(0, "provider_unavailable", "Can't reach the Scout API.");
     }
@@ -105,6 +182,8 @@ export interface Health {
   store: string;
   googleDocs: boolean;
   limits: { maxCalls: number; maxCostMicroUsd: number; taskTimeoutMs: number };
+  /** "Scout, call me" is switched on (Bolna agent and key set). */
+  moveCall?: "on" | "off";
 }
 
 export interface ExportResult {
@@ -185,6 +264,21 @@ export interface BusinessPhotoState {
 }
 
 export const api = {
+  /** Shop memory (signed-in workspace only): what Scout keeps, where each fact came from. */
+  memory: () => call<ShopMemory>("GET", "/v1/memory"),
+  rememberSaid: (text: string) => call<{ added: ShopFact[] }>("POST", "/v1/memory/said", { text }),
+  forgetFact: (id: string) => call<void>("DELETE", `/v1/memory/${encodeURIComponent(id)}`),
+  forgetAll: () => call<{ removed: number }>("DELETE", "/v1/memory"),
+  /** The whole user memory as linked markdown pages (MEM-01). */
+  memoryBook: () => call<MemoryBook>("GET", "/v1/memory/pages"),
+  forgetMemoryPage: (slug: string) => call<{ removed: number }>("DELETE", `/v1/memory/pages/${encodeURIComponent(slug)}`),
+  /** A share or a download only the browser sees. Fire and forget: remembering never gets in the way. */
+  memoryDid: (did: MemoryDidInput) => void call("POST", "/v1/memory/did", did).catch(() => undefined),
+  /** Post a finished reel to the shop's own Instagram (Composio). A 409 carries `details.connectLink` to link it first. */
+  postInstagramReel: (videoUrl: string, caption: string) => call<{ mediaId?: string }>("POST", "/v1/share/instagram/reel", { videoUrl, caption }),
+  instagramResults: (mediaId: string) => call<{ metrics: Record<string, number>; say: string }>("GET", `/v1/share/instagram/results/${encodeURIComponent(mediaId)}`),
+  /** The shops standing at the phone's GPS point, nearest first (Google Maps and OpenStreetMap). */
+  shopsHere: (lat: number, lng: number, accuracyM?: number, signal?: AbortSignal) => call<ShopsHere>("POST", "/v1/shops-here", { lat, lng, ...(accuracyM ? { accuracyM: Math.round(accuracyM) } : {}) }, signal),
   generatedReels: (before?: string, signal?: AbortSignal) =>
     call<GeneratedReelsPage>("GET", before ? `${GENERATED_REELS_PATH}?before=${encodeURIComponent(before)}` : GENERATED_REELS_PATH, undefined, signal),
   renderState: (id: string, board: string, signal?: AbortSignal) => call<RenderState>("GET", `${renderPath(id, board)}/render`, undefined, signal),
@@ -213,6 +307,9 @@ export const api = {
   webInterviewSession: (id: string) => call<never>("POST", `/v1/onboarding/call/${id}/session`),
   interviewCall: (id: string, signal?: AbortSignal) => call<InterviewCall>("GET", `/v1/onboarding/call/${id}`, undefined, signal),
   health: (signal?: AbortSignal) => call<Health>("GET", "/v1/health", undefined, signal),
+  /** Scout rings the owner and talks this week's move through. */
+  callMe: (body: { phone: string; shop: string; area?: string; promote: string; why?: string; hook?: string; avoid?: string; street?: string }) =>
+    call<{ status: string; executionId: string; to: string }>("POST", "/v1/move/call", body),
   shopLookup: (query: string, signal?: AbortSignal) => call<{ mode: StreetReport["mode"]; shop: StreetReport["shop"] }>("POST", "/v1/shop-lookup", { query }, signal),
   /** Signed out: the street report and this week's move for a shop, by Maps link or name and area. */
   weeklyMove: (query: string, signal?: AbortSignal) => call<{ report: StreetReport; move: WeeklyMove }>("POST", "/v1/weekly-move", { query }, signal),

@@ -1,3 +1,4 @@
+import { Bilingual } from "../lib/Bilingual";
 import { useEffect, useRef, type DragEventHandler, type ReactNode, type RefObject } from "react";
 import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
 import { chirp } from "../lib/feel";
@@ -7,7 +8,7 @@ import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
 
 export default function ResearchVoiceStage({
-  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onEnd,
+  active, phase, heard = "", wispr, status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
   onKeyboard, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
   active?: boolean;
@@ -24,6 +25,8 @@ export default function ResearchVoiceStage({
   language: VoiceLang;
   onLanguage: (languageIgnore: VoiceLang) => void;
   onStart: () => void;
+  /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
+  onCaptureTalk?: () => void;
   onEnd: () => void;
   onKeyboard: () => void;
   orb: RefObject<HTMLDivElement | null>;
@@ -49,9 +52,9 @@ export default function ResearchVoiceStage({
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
         <div className="voice-stage-intro">
-          <h1 id="voice-stage-title">Which reel do you want?</h1>
+          <h1 id="voice-stage-title"><Bilingual en="Talk to Scout" hi="Scout से बात कीजिए" /></h1>
           <p id="voice-stage-direction" className="voice-direction">
-            Tap Scout and just say it. Describe your own idea, or an ad you saw and liked.
+            <Bilingual en="What to sell this week, or an ad you liked: just say it, in any language." hi="इस हफ़्ते क्या बेचना है, या कोई विज्ञापन जो पसंद आया: बस बता दीजिए, किसी भी भाषा में।" ms={5200} />
           </p>
         </div>
       )}
@@ -62,13 +65,38 @@ export default function ResearchVoiceStage({
         <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
           onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
       )}
-      <p className="voice-status" role="status">{status}</p>
-      {!active && (
-        <ul className="voice-examples" aria-label="Things you can say">
-          <li lang="hi-Latn">“Mujhe apni dukaan ki ek reel banani hai.”</li>
-          <li lang="hi-Latn">“Maine ye reel dekhi thi, mujhe pasand aayi. Aisi hi ek banani hai.”</li>
-        </ul>
+      {!active && available && !busy && (
+        <div className="voice-ways" role="group" aria-label="Two ways to talk to Scout">
+          {/* two ways in, side by side: hold the long key and talk like a walkie-talkie, or tap and let Scout ask */}
+          <button type="button" className="voice-way is-hold" onClick={onStart} data-space-ok>
+            <span className="voice-spacebar" aria-hidden="true"><span>Space</span></span>
+            <span className="voice-way-text">
+              <Bilingual as="b" en="Hold Space and speak" hi="स्पेस दबाकर रखिए और बोलिए" />
+              <Bilingual as="small" en="Let go, and Scout gets to work" hi="छोड़ते ही Scout काम पर लग जाता है" />
+            </span>
+          </button>
+          <span className="voice-ways-or" aria-hidden="true">or</span>
+          <button type="button" className="voice-way is-tap" onClick={onStart} data-space-ok>
+            <span className="voice-tap" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" /><circle cx="16" cy="12" r="11" /><path d="M14 13v12l-3-3M14 25h7l3-6v-4a2 2 0 0 0-4 0" /></svg></span>
+            <span className="voice-way-text">
+              <Bilingual as="b" en="Tap Scout once" hi="Scout पर एक बार टैप कीजिए" />
+              <Bilingual as="small" en="Scout asks, you just answer" hi="Scout पूछेगा, आप बस जवाब दीजिए" />
+            </span>
+          </button>
+        </div>
       )}
+      {!active && available && !busy && (
+        <button type="button" className="voice-phone-talk" onClick={onStart}>
+          <span aria-hidden="true" className="voice-phone-dot" /> <Bilingual en="Tap to talk" hi="बोलने के लिए टैप कीजिए" />
+        </button>
+      )}
+      {!active && available && !busy && onCaptureTalk && (
+        <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
+          <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
+        </button>
+      )}
+      <p className="voice-status" role="status">{status}</p>
       {active && phase === "listening" && !reply && !heard && (
         <p className="voice-direction">Say hi, or tell Scout what you want to sell this week.</p>
       )}
@@ -88,11 +116,14 @@ export default function ResearchVoiceStage({
         <label className="wispr-switch">
           <input type="checkbox" checked={wispr.on} disabled={active} onChange={(e) => wispr.onToggle(e.target.checked)} />
           <span>Start Wispr Flow with Scout</span>
+          {wispr.on && !active && <small className="wispr-tip">Browser asks once: tick “Always allow”, then click Open Wispr Flow.</small>}
         </label>
       )}
       {active && wispr?.on && (
         <textarea ref={inbox} className="wispr-inbox" data-space-ok aria-label="Wispr Flow types your words here"
-          onInput={(e) => wispr.onText(e.currentTarget.value)} />
+          onInput={(e) => wispr.onText(e.currentTarget.value)}
+          // A tap on Scout or a button moves focus; Wispr types into whatever is focused, so keep the cursor here.
+          onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { const a = document.activeElement; if (box.isConnected && !(a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement)) box.focus({ preventScroll: true }); }, 0); }} />
       )}
       {sourceMode}
     </section>

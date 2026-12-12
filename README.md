@@ -155,9 +155,28 @@ deploy/           Container build and reverse proxy
 docs/             Direction, product, architecture, voice, operations, design, research
 ```
 
-Each app and package has a short README. Start with the [documentation index](docs/README.md); settings are in [.env.example](.env.example). Root config, agent instructions and the submission PDF keep their paths.
+Each app and package has a short README. Start with the [documentation index](docs/README.md); settings are in [.env.example](.env.example).
+
+### Why these files stay at the root
+
+Everything else that used to sit loose at the top has a home: the plan and the design rules in `docs/`, and the community files in `.github/`, where GitHub looks for them. What is left at the root is there because a tool resolves it by path, so moving it would break a build, a check or a link:
+
+| Path | What reads it there |
+| --- | --- |
+| `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | pnpm resolves the workspace, the lockfile and every script from the root |
+| `tsconfig.json`, `tsconfig.base.json` | every app and package extends them by relative path |
+| `vitest.config.ts` | the test runner, whose aliases resolve `packages/*` by relative path |
+| `vercel.json` | Vercel reads it from the repository root |
+| `docker-compose.yml` | `docker compose up`, run from the root as this README says |
+| `AGENTS.md` | `evals/agent-context/run.py` places it in each trial; `.github/workflows/claude-review.yml` tells the reviewer to read it |
+| `CLAUDE.md` | Claude Code loads it from the root |
+| `README.md`, `LICENSE` | the entry point GitHub renders, and the licence it detects |
+| `Scout-Pitch-Deck.pdf` | the hackathon submission links to this exact path, so it stays until judging ends |
+| `.env.example`, `.gitignore`, `.dockerignore`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `.nvmrc`, `.gitattributes`, `.taste.json`, `.vscode/` | each tool looks for its own config at the root |
+
+Community files are in [`.github/`](.github): [CONTRIBUTING.md](.github/CONTRIBUTING.md) (the PR rules the hygiene check enforces), [SECURITY.md](.github/SECURITY.md) and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md). The living plan is [plan.md](plan.md), the design rules are [DESIGN.md](DESIGN.md), and the change log is [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Team
 
-Charan Rathore, Harsh Sinha and Dhruv, for **Scaler × Wispr Flow: Build for Bharat** (Livelihoods and Small Business). Contributions: start with [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). [MIT licence](LICENSE).
+Charan Rathore, Harsh Sinha and Dhruv, for **Scaler × Wispr Flow: Build for Bharat** (Livelihoods and Small Business). Contributions: start with [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](.github/CONTRIBUTING.md). [MIT licence](LICENSE).
 

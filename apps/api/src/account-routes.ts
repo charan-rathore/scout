@@ -36,8 +36,21 @@ const PasswordInput = z.object({
 });
 const SupabaseError = z.object({ error_code: z.string().optional(), code: z.union([z.string(), z.number()]).optional() });
 
+function readCookie(value: string | undefined, name: string) {
+  return value?.split(/;\s*/).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
 function cookie(req: FastifyRequest, name: string) {
-  return req.headers.cookie?.split(/;\s*/).find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+  return readCookie(req.headers.cookie, name);
+}
+
+const sessionCookieName = (secure: boolean) => `${secure ? "__Host-" : ""}scout-session`;
+
+export async function verifyWorkspaceSession(accounts: Accounts, origin: string, cookies: string | undefined, projectId: string | null) {
+  const userId = await accounts.identify(readCookie(cookies, sessionCookieName(origin.startsWith("https:"))));
+  if (!userId) return "unauthenticated";
+  const role = projectId ? await accounts.role(userId, projectId) : undefined;
+  return role === "owner" || role === "editor" ? "allowed" : "forbidden";
 }
 
 function destination(value: unknown, origin: string) {
@@ -141,7 +154,7 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
   const origin = config ? new URL(config.origin).origin : "";
   const secure = origin.startsWith("https:");
   const prefix = secure ? "__Host-" : "";
-  const sessionName = `${prefix}scout-session`;
+  const sessionName = sessionCookieName(secure);
   const pkceName = `${prefix}scout-pkce`;
   const emailPkceName = `${prefix}scout-email-pkce`;
   const set = (name: string, value: string, maxAge: number) =>
@@ -268,6 +281,24 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     const projectId = await accounts.create(userId, WorkspaceInput.parse(req.body));
     if (!projectId) return reply.code(409).send({ error: { code: "validation_failed", message: "This browser has no unclaimed Scout drafts to bring over." } });
     return reply.code(201).send({ projectId });
+  });
+
+  const WorkspaceRename = z.object({ name: z.string().trim().min(1).max(100) });
+  app.patch<{ Params: { id: string } }>("/v1/auth/workspaces/:id", async (req, reply) => {
+    privateReply(reply);
+    const userId = req.headers.origin === origin ? await identify(req) : undefined;
+    if (!userId) return reply.code(401).send({ error: { code: "unauthorized", message: "Sign in to rename a workspace." } });
+    const { name } = WorkspaceRename.parse(req.body);
+    if (!(await accounts.rename(userId, req.params.id, name))) return reply.code(404).send({ error: { code: "not_found", message: "You don't own a workspace with that id." } });
+    return reply.code(204).send();
+  });
+
+  app.delete<{ Params: { id: string } }>("/v1/auth/workspaces/:id", async (req, reply) => {
+    privateReply(reply);
+    const userId = req.headers.origin === origin ? await identify(req) : undefined;
+    if (!userId) return reply.code(401).send({ error: { code: "unauthorized", message: "Sign in to remove a workspace." } });
+    if (!(await accounts.leave(userId, req.params.id))) return reply.code(404).send({ error: { code: "not_found", message: "That workspace is not on your list." } });
+    return reply.code(204).send();
   });
 
   return { identify, origin };

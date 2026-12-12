@@ -28,9 +28,9 @@
   color: var(--ink-2);
   margin-bottom: 26px;
 }
-.move-primary .move-form { max-width: 620px; }
-.move-primary .move-input { height: 54px; font-size: 1.0625rem; }
-.move-primary .move-form .btn { height: 54px; padding-inline: 22px; font-weight: 650; }
+.move-primary .move-form { max-width: 820px; }
+.move-primary .move-input { height: 68px; padding-inline: 22px; font-size: var(--t-lg); border-radius: var(--r-card); }
+.move-primary .move-form .btn { height: 68px; padding-inline: 30px; font-size: var(--t-lg); font-weight: 650; border-radius: var(--r-card); }
 .move-primary .move-form .btn-primary:disabled { background: var(--ink); color: var(--paper); opacity: 0.88; }
 .move-entry { margin-top: 12px; }
 .landing .demo-stage { padding-top: 8px; }

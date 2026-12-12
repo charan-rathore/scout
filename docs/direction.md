@@ -1,6 +1,6 @@
 # Scout direction: the one page every agent reads first
 
-**What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](../plan.md#8-backlog)**; verification stays in the [run log](../plan.md#16-run-log).
+**What this is.** The shared brain for Charan, Harsh and every agent they use (Claude, Codex, Cursor, ChatGPT). It holds *why* and *what next*: decisions, the problem as we understand it, how we differ, the demo direction, the backend plan, known bugs and the ordered pick-up list. **Status and owners stay in [plan.md §8](plan.md#8-backlog)**; verification stays in the [run log](plan.md#16-run-log).
 
 **Started:** 6 Dec 2026, from the owner's notes, a mentor's feedback on our launch scripts/film, Harsh's finale audit ([PR #141](https://github.com/charan-rathore/scout/pull/141)) and a research pass (web, X, Reddit via search, papers). Sources are at the end. **Detailed evidence, WhatsApp/review rules and the edge-case table:** [docs/research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md).
 
@@ -22,21 +22,31 @@ This file is the **only** place to start. Everything else is an appendix. If two
 
 | Read when | Doc | Status |
 |---|---|---|
-| Always, first | **this file** → [plan.md](../plan.md) §1, §8, §16 | live |
+| Always, first | **this file** → [plan.md](plan.md) §1, §8, §16 | live |
 | You need the evidence behind a decision | [research/2026-12-07-codebase-competition-direction.md](research/2026-12-07-codebase-competition-direction.md) (what Scout's code is today, the ~1,000-team field, Meta's free WhatsApp agent, why Dukaan and JioMart didn't stick, the proposed direction and demo) · [research/2026-12-07-deep-research.md](research/2026-12-07-deep-research.md) (why now, the 8 strategy-doc sources checked, brand vs local marketing, ground voices, root-cause analyses, voice personalisation, tools) · [research/2026-12-06-kirana-whatsapp-evidence.md](research/2026-12-06-kirana-whatsapp-evidence.md) (WhatsApp and review rules, data feeds, edge cases) · [research/2026-12-06-personas-and-journeys.md](research/2026-12-06-personas-and-journeys.md) (personas, journeys, three-phone demo) | live appendices |
 | You are building the finale | [finale-plan.md](product/finale-plan.md), [backend-plan.md](architecture/backend-plan.md), [phone.md](voice/phone.md), [voice-calls-v2.md](voice/voice-calls-v2.md), [render.md](architecture/render.md), [storyboard-media.md](architecture/storyboard-media.md), [hosted-cloud.md](operations/hosted-cloud.md) | reference; this file's §8 decides the order |
 | You want the owner's latest asks or the open problems | [roadmap/2026-12-10-owner-brief.md](roadmap/2026-12-10-owner-brief.md) (10 Dec brief as workstreams) · [reviews/2026-12-10-adversarial-review.md](reviews/2026-12-10-adversarial-review.md) (what is broken or messy, with a fix order) | live |
-| You are touching design or UI | [DESIGN.md](../DESIGN.md), [design-system.md](design/design-system.md) | live |
+| You are touching design or UI | [DESIGN.md](design/DESIGN.md), [design-system.md](design/design-system.md) | live |
 | Running or deploying | [run-locally.md](operations/run-locally.md), [hosted-cloud.md](operations/hosted-cloud.md), [accounts.md](operations/accounts.md), [verification.md](operations/verification.md) | live runbooks |
 | History only | [brief.md](archive/brief.md), [handoff.md](archive/handoff.md), [scout-v2-plan.md](archive/scout-v2-plan.md), [scout-v2-visuals.md](archive/scout-v2-visuals.md), [next-tracks.md](archive/next-tracks.md), [research.md](archive/research.md), [voice-research.md](archive/voice-research.md), [demo.md](archive/demo.md) (the old scripts/film script; superseded by §5) | superseded where this file disagrees |
 
 ---
 
 ## 1. Decision log
+- 2026-12-12 · Codex · FN-03. Only ask for more shop details after a validation failure. Keep typed errors quiet and speak in the language detected on this turn.
+- 2026-12-12 · Codex · FN-02. Keep the search field clear for typing and dictation. A tap on the overlaid example launched an unrelated lookup. [Apple search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [Flow dictation](https://docs.wisprflow.ai/) informed the separate voice control. [Google Maps](https://support.google.com/maps/answer/4610185) accepts a place or address. [Predis](https://predis.ai/ai-social-media-post-generator/) offers prompt or image to post. Our opportunity is helping choose what to promote before asking for a brief.
+- 2026-12-12 · Codex · FN-01. A short typed name needs an area hint. Two browser widths reproduced accidental speech on Enter.
 
 | Date | Who | Decision | Why |
 |---|---|---|---|
+| 2026-12-12 | Harsh + Claude | Keep a user memory of what the owner says, asks, does and gets made, including call transcripts, as linked markdown the AI reads; no cron ([user-memory.md](architecture/user-memory.md)). This replaces "the transcript is read once and not stored" | Scout should know the shop without being told twice. Compiling on read needs no scheduled job, and the owner can read, download and delete all of it |
+| 2026-12-11 | Codex | Gate the typed landing lookup in packaged replay CI | The spoken demo needs a working typed fallback. This checks the same streaming route without spending or claiming live proof. |
+| 2026-12-11 | Codex | Saved weekly answers are single-shop: reuse only for the same query, and cancel old reconnect retries | A weak connection must not swap the owner’s shop or silently run superseded lookups |
+| 2026-12-11 | Codex | Reviews provide themes; menus and listings provide items to verify | No inventory or sales inference from review words. Replay is explicitly a sample, never a live lookup. |
+| 2026-12-11 | Codex | Match transcript replacement across shop-memory stores | Refreshing a fact without speech must not carry forward an older transcript. |
+| 2026-12-11 | Charan + Codex | Keep the approved still when preparing optional reel motion uses up the time left; release the unspent motion reservation | Preserve a finished reel without starting a clip the render cannot wait for (RENDER-01) |
 | 2026-12-05 | Harsh (audit, #141) | Finish **Gali Report → weekly move → cited reel → WhatsApp** before starting the website draft, lead CRM or more calling | The weekly-move reel works on the API but not as a click path in the app |
+| 2026-12-11 | Codex | Remove only styles exclusive to the retired AskBox | #233 removed the component. Keep shared animations and generic styles; confirm the packaged replay on desktop/mobile before merging. |
 | 2026-12-10 | Charan | **The free shop lookup stays in the landing hero, always.** Name and area, an address or a Maps link; the answer is real research with sources | It is the free taste that brings owners to sign up; removing it (#199) was never asked for |
 | 2026-12-06 | Charan + mentor feedback | **Agents do not make the slides or edit the demo video.** The team makes them by hand; agents only gather references (§5) | Judges can spot AI editing and everyone will use it; hand-made stands out |
 | 2026-12-06 | Charan + mentor feedback | **Live demo of the working product, about 3 minutes**, rough slides are fine; most of the time on the solution, not the problem | The launch scripts/film spent its length on the problem and showed no working product |
@@ -79,6 +89,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-10 | Codex (proposal) | **Use owner uploads and approved photos from the business website as references for reel shots.** | Reuse the private media store and the existing still-to-video path to make reels look like the actual shop. |
 | 2026-12-10 | Harsh | **Business photos are built: owners upload them or import them from their website, a small OpenAI model marks the best 2–3, and those guide both the stills and the video.** Google Maps photos stay out (changed by the next decision from Harsh below). | A real-model check kept the shop's own gift box in the picture and the clip; without references the model invented a different one. |
 | 2026-12-10 | Harsh | **Scout also gets photos from the shop's Google Maps listing and Google Images, next to its website: all three at once, in the background, at most 10 from each.** Setup asks for three optional photos (shopfront, best-seller, inside). | Reels need pictures of the real shop and few owners will upload them. Accepted risk: public photos still belong to whoever took them, and Google's terms restrict scraping and reusing Maps content. Each photo shows its source, the owner can remove it, and found photos are used only as references, never posted as they are. |
+| 2026-12-12 | Harsh | **Reels should be creative, interactive stories about this business, with hooks all the way through and smooth joins.** Promote what the owner asked for; if they asked for nothing, Scout invents the idea. Pictures use the business's own photos. | Drafts read alike and a six-shot reel looked like six separate cuts (STORY-03, REEL-04) |
 | 2026-12-10 | Owner | **Add Generated reels to the signed-in profile, with a shortcut in Account.** | Owners can find, play and download finished reels from their workspaces even if they never posted them. |
 | 2026-12-10 | Owner | **Lead fresh research with a large mic and a single animated voice orb.** | Scout handles clarification in the same session and opens the matching storyboard after it finishes speaking the research summary. Typing remains available from the voice screen. |
 | 2026-12-10 | Owner | **Use Scout pink for the research mic and animate an orbit around it after the tap.** | Invite the owner to describe an ad they liked or the style, tone, or message of the ad they want to make. |
@@ -90,6 +101,8 @@ This file is the **only** place to start. Everything else is an appendix. If two
 | 2026-12-11 | Harsh | **The owner asks for a reel by tapping Scout and saying it, and the storyboard and its pictures then start on their own.** Replaces the typed brief and the business calls panel on the profile (10 Dec). Typing stays as a fallback on the mic screen. | A text box after setup felt broken. Pictures now cost money without a second tap; making the video still needs one. |
 | 2026-12-11 | Harsh | **Show the shots as a trail of photos, and the reel on a phone with play, share and download. A snake game fills the wait while it renders.** | The wait is long and the result is watched on a phone. |
 | 2026-12-11 | Harsh | **Invite every business into business calls from the top right of the app.** Calls stay simulated until TRAI registration. | Calls were hidden in a menu, and any business can use them. |
+
+| 2026-12-11 | ChatGPT (proposal, #236) | **Warm and specific over chatty.** On the landing page, ask one short question, say what is being checked and name the review evidence without an unsupported ranking. Keep the deployed synthesis and playback unchanged. | Scout sounds like a useful shop-side teammate when it listens and mentions the shop, not when it gives a feature pitch or a guessed ETA. A real listening test is still needed. |
 
 ## 2. The problem, sharpened
 
@@ -228,7 +241,7 @@ Ordered by impact on what the owner feels:
 
 8. **Owner's own clips first.** Cut the reel from the owner's clips and photos (sent on WhatsApp); generate AI video only for missing shots. No generation wait, no AI tells, lower cost. *Measure:* time to reel with 3 owner clips (target under 60 s).
    - **[fact]** Google's Places API exposes photos for display under its policies. The Maps Platform terms restrict scraping, caching and creating content from Maps content. Use photos provided independently by the owner or approved from the business's own site as the reel's source. [Place Photos](https://developers.google.com/maps/documentation/places/web-service/place-photos) · [Maps Platform Terms](https://cloud.google.com/maps-platform/terms)
-   - **[inference]** Start with a Business photos section during profile review. Keep approved files in private R2 and record the workspace, source and approval in Postgres. Assign relevant photos to individual shots. Keep the original when the product or branding needs an exact match, or use it as a Gemini reference for a new still that feeds the existing video renderer. [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images) · [Scout's media storage](storyboard-media.md#where-stills-are-stored)
+   - **[inference]** Start with a Business photos section during profile review. Keep approved files in private R2 and record the workspace, source and approval in Postgres. Assign relevant photos to individual shots. Keep the original when the product or branding needs an exact match, or use it as a Gemini reference for a new still that feeds the existing video renderer. [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images) · [Scout's media storage](architecture/storyboard-media.md#where-stills-are-stored)
 9. **Voice-note replies:** stream Bulbul (first byte under 250 ms per Sarvam); try Bulbul v4 Flash for warmer, more expressive replies (same API, one-line change).
 
 **Latency budget for the recorded demo (targets, not measured yet):** voice note in → transcript under 2 s; weekly move from the cached Gali Report under 3 s; spoken reply starts under 1 s after that; stills under 30 s; reel from owner clips under 60 s; send after "haan" under 2 s. Measure each one and put it in the run log.
@@ -369,6 +382,9 @@ Everything here must be demoable by **Thu 11 Dec** (freeze). IDs go in `plan.md`
 ---
 
 ## 11. Sources
+
+Voice interaction
+- [Medhi et al., Designing Mobile Interfaces for Novice and Low-Literacy Users (2011)](https://www.microsoft.com/en-us/research/publication/designing-mobile-interfaces-for-novice-and-low-literacy-users/) and [Patel et al., Avaaj Otalo (CHI 2010)](https://hci.stanford.edu/publications/paper.php?id=144). **[inference]** Pair speech with tappable choices. Different domains; neither study validates a Scout speaker or script.
 
 Business photos
 - [Google Places Photos](https://developers.google.com/maps/documentation/places/web-service/place-photos) · [Maps Platform Terms](https://cloud.google.com/maps-platform/terms) · [Gemini image references](https://aistudio.google.com/docs/image-generation#use-14-images)

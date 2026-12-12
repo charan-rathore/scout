@@ -65,7 +65,11 @@
   width: 100%;
   padding: clamp(16px, 4vw, 56px);
   border-radius: var(--r-surface);
-  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--haldi) 35%, transparent), transparent 55%), var(--rani);
+  /* bandhani: tie-dye dots on flat rani, printed cloth rather than a glow (the haldi glow read as a stock gradient) */
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--cream) 22%, transparent) 1.6px, transparent 2.2px) 0 0 / 22px 22px,
+    radial-gradient(circle, color-mix(in srgb, var(--cream) 12%, transparent) 1.2px, transparent 1.8px) 11px 11px / 22px 22px,
+    var(--rani);
 }
 .demo-stage .hero-stage > :first-child {
   width: min(100%, 920px);
@@ -80,17 +84,22 @@
   text-align: center;
 }
 
-/* ---- footer: link columns, a hairline, then the artwork band */
+/* ---- footer: a sign-off, link columns held to the page width, a hairline, then a block-printed border */
 .landing .foot {
   display: block;
   position: relative;
   overflow: hidden;
-  padding: clamp(48px, 6vw, 80px) var(--gutter) 0;
+  padding: clamp(40px, 5vw, 64px) 0 0;
+  border-top: 1px solid var(--rule);
+}
+.landing .foot > :not(.blockprint) {
+  width: min(var(--max), calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
 }
 .landing .foot-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
   align-items: start;
 }
 .landing .foot-l {
@@ -144,12 +153,7 @@
 .landing .blockprint {
   display: block;
   width: 100%;
-  height: clamp(110px, 14vw, 168px);
-  margin-top: 24px;
-  color: var(--ink-2);
-  /* fades into the page, so it reads as artwork and not as a pattern fill */
-  -webkit-mask-image: linear-gradient(to top, var(--black) 15%, transparent);
-  mask-image: linear-gradient(to top, var(--black) 15%, transparent);
+  margin-top: clamp(28px, 4vw, 44px);
 }
 @media (max-width: 860px) {
   .landing .foot-top {

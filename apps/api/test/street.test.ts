@@ -99,6 +99,43 @@ describe("weekly move API (GROW-01)", () => {
     expect(report2.json().id).toBe(report.id);
   });
 
+  it("streams the steps as they happen, then the same answer (NDJSON)", async () => {
+    const app = await make();
+    const res = await app.inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "Masala & Co. Café, Indiranagar", today: "2026-12-05" } });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/event-stream");
+    const lines = res.body.split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
+    const steps = lines.filter((l) => l.type === "step").map((l) => `${l.step}:${l.state}`);
+    expect(steps[0]).toBe("locate:start");
+    expect(steps).toEqual(expect.arrayContaining(["locate:done", "street:done", "reviews:done"]));
+    expect(lines.find((l) => l.step === "locate" && l.state === "done").shop.title).toBeTruthy();
+    const last = lines.at(-1);
+    expect(last.type).toBe("result");
+    expect(last.move).toMatchObject({ reportId: last.report.id });
+  });
+
+  it("streams over a real HTTP server: the first line arrives at once and the response ends", async () => {
+    // app.inject never fired the request's "close" early, so it missed the prod bug (200, then nothing, never ended).
+    const app = await make();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    try {
+      const { port } = app.server.address() as { port: number };
+      const res = await fetch(`http://127.0.0.1:${port}/v1/weekly-move/stream`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "Masala & Co. Café, Indiranagar" }), signal: AbortSignal.timeout(10_000) });
+      const lines = (await res.text()).split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
+      expect(lines[0]).toMatchObject({ type: "step", step: "locate", state: "start" });
+      expect(lines.at(-1).type).toBe("result");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("streams an error line for a shop Maps cannot find", async () => {
+    const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move/stream", payload: { query: "zzqx no such shop anywhere" } });
+    const last = JSON.parse(res.body.trim().split("\n").filter((l) => l.startsWith("data: ")).at(-1)!.slice(6));
+    expect(last.type).toBe("error");
+    expect(last.message).toBeTruthy();
+  });
+
   it("rejects a malformed date", async () => {
     const res = await (await make()).inject({ method: "POST", url: "/v1/weekly-move", payload: { query: "Masala & Co. Café", today: "5 Dec" } });
     expect(res.statusCode).toBe(400);

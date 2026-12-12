@@ -121,7 +121,9 @@ export function CameraStory() {
   const [talking, setTalking] = useState(false);
   const threads = useRef<SVGSVGElement>(null);
   const [chapter, setChapter] = useState(0);
-  const [typed, setTyped] = useState(0);
+  // The sentence types as the owner scrolls. Written straight into the DOM: a React state per character re-rendered the
+  // whole story (phone, cards, tape) on every scroll frame and was a large part of the lag.
+  const sayRef = useRef<HTMLSpanElement>(null);
   const koi = useRef<HTMLCanvasElement>(null);
   const koiRef = useRef<Creature | null>(null);
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -168,15 +170,30 @@ export function CameraStory() {
     const cam = new Damped([KEYS[0]!.x, KEYS[0]!.y, Math.log(KEYS[0]!.z)]);
     let raf = 0, last = performance.now(), lastCh = -1, lastTyped = -1;
 
-    const progress = () => {
+    // The section's place on the page, measured only when it can change (resize, fonts, content). Reading it every
+    // frame, right after writing the camera's transforms, forced a full layout per frame: the landing's main jank.
+    let secTop = 0, secH = 1;
+    const measure = () => {
       const r = sec.getBoundingClientRect();
-      return clamp(-r.top / Math.max(1, r.height - innerHeight));
+      secTop = r.top + scrollY;
+      secH = r.height;
     };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(sec);
+    ro.observe(document.body);
+    // scrollY is read in the scroll event, where layout is still clean; read inside the frame (after other loops wrote
+    // styles) it forced a layout every frame
+    let sy = scrollY;
+    const onScroll = () => { sy = scrollY; };
+    addEventListener("scroll", onScroll, { passive: true });
+    const progress = () => clamp((sy - secTop) / Math.max(1, secH - innerHeight));
+    const filling = () => sy + innerHeight > secTop + innerHeight * 0.33 && sy < secTop + secH - innerHeight * 0.33;
     const railAt = (p: number) => {
       const f = p * n;
       const i = Math.min(n - 1, Math.floor(f));
       const local = f - i;
-      const travel = smootherstep((local - 0.38) / 0.62); // hold, then glide
+      const travel = smootherstep((local - 0.55) / 0.45); // hold long enough to read the scene, then glide
       const xy = catmullChain(pts, i + travel);
       const z = lerp(Math.log(KEYS[i]!.z), Math.log(KEYS[i + 1]!.z), travel);
       return { target: [xy.x, xy.y, z], ch: clamp(Math.round(f - 0.12), 0, n), local, i };
@@ -210,7 +227,8 @@ export function CameraStory() {
       const want01 = reduced ? 1 : clamp(0.16 + p * 0.95);
       shown += (want01 - shown) * Math.min(1, dt * 3);
       // write only visible changes: any change inside the world repaints the whole world layer
-      if (reveal.current && Math.abs(shown - drawnShown) > 0.0015) {
+      // the mask is redrawn in 1/150 steps: each change re-rasterises the whole tape at the camera's zoom
+      if (reveal.current && Math.abs(shown - drawnShown) > 1 / 150) {
         drawnShown = shown;
         reveal.current.style.strokeDasharray = `${shown.toFixed(4)} 2`;
       }
@@ -245,15 +263,14 @@ export function CameraStory() {
           bubble.current.style.transform = `translate(${thought.x.toFixed(1)}px, ${thought.y.toFixed(1)}px)`;
           bubble.current.dataset.face = facing > 0 ? "r" : "l";
         }
-        roll(reduced ? 0 : clamp(Math.abs(speed) / 900));
+        // the wheels only roll while the story fills the screen; past it, or in another tab, they are silent
+        roll(reduced || !filling() ? 0 : clamp(Math.abs(speed) / 900));
       }
       if (ch !== lastCh) {
         if (lastCh >= 0 && ch !== lastCh && !reduced) {
           const act = ACT[ch]!;
           skate.ollie(act.trick);
-          play("pop");
-          play("whoosh", 0.5);
-          setTimeout(() => play("land"), 640);
+          // The story is silent while it scrolls: sounds on every chapter felt loud and added work to each frame.
           // after the landing: headphones down to the neck, then the gesture and the line
           clearTimeout(beat1);
           clearTimeout(beat2);
@@ -271,7 +288,7 @@ export function CameraStory() {
       }
       const t = i === 0 ? clamp((local - 0.55) / 0.4) : i >= 1 ? 1 : 0; // scrolling types the sentence
       const tc = Math.round(t * SAY.length);
-      if (tc !== lastTyped) setTyped((lastTyped = tc));
+      if (tc !== lastTyped && sayRef.current) sayRef.current.textContent = SAY.slice(0, (lastTyped = tc));
       raf = onScreen ? requestAnimationFrame(frame) : 0;
     };
     // Run the camera only while the story is on screen; elsewhere on the page it cost every frame for nothing.
@@ -279,6 +296,7 @@ export function CameraStory() {
     const io = new IntersectionObserver(([e]) => {
       const was = onScreen;
       onScreen = !!e?.isIntersecting;
+      if (!onScreen) roll(0);
       if (onScreen && !was && !raf) {
         last = performance.now();
         raf = requestAnimationFrame(frame);
@@ -288,6 +306,8 @@ export function CameraStory() {
     raf = requestAnimationFrame(frame);
     return () => {
       io.disconnect();
+      ro.disconnect();
+      removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);
       roll(0);
       skate.root.remove();
@@ -339,7 +359,9 @@ export function CameraStory() {
                 </textPath>
               </text>
             </g>
-            {/* the printer head, always at the end of the paper */}
+          </svg>
+          {/* the printer head, always at the end of the paper: its own layer, so moving it never repaints the tape */}
+          <svg className="story-tape story-printer" width="1" height="1">
             <g ref={printer} className="tape-printer">
               <rect x="-14" y="-42" width="40" height="84" rx="10" />
               <rect x="-6" y="-30" width="4" height="60" rx="2" className="slot" />
@@ -388,7 +410,7 @@ export function CameraStory() {
               <i />
             </span>
             <p lang="hi-Latn">
-              {SAY.slice(0, typed)}
+              <span ref={sayRef} />
               <span className="caret" />
             </p>
           </div>
@@ -403,7 +425,6 @@ export function CameraStory() {
           {CARDS.map((c, k) => (
             <article
               key={c.id}
-              onPointerEnter={() => play("tick", 0.7)}
               {...dragFlip(zoom)}
               className={`w-card w-${c.kind} ${shows(c) ? "on" : ""} ${state(c) ? `is-${state(c)}` : ""}`}
               style={{ left: c.x, top: c.y, width: CW, minHeight: CH, ["--r" as string]: `${c.r}deg`, transitionDelay: shows(c) ? `${(c.fate === "new" ? 350 : 0) + k * 55}ms` : "0ms" }}

@@ -7,6 +7,7 @@ import { publicSource, readResearchLocation, setupDestination } from "../lib/wor
 import { WorkflowShell } from "./WorkflowShell";
 import { MarketChoice } from "./MarketChoice";
 import GeneratedReels from "./GeneratedReels";
+import MemoryBook from "./MemoryBook";
 import BusinessPhotos from "./BusinessPhotos";
 import { readMoveIntent } from "../lib/move-reel";
 import { ScoutMic } from "./ScoutMic";
@@ -38,7 +39,7 @@ function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; cr
       else create(site, maps || undefined);
     }}>
       <label className="creative-field">
-        Business website
+        {replay ? "Website or Google Maps link" : "Business website"}
         <input name="link" inputMode="url" defaultValue={saved && !isMapsLink(saved) ? saved : undefined} placeholder={replay ? SAMPLE_LINK : "your-business.com"} maxLength={500} />
       </label>
       {!replay && <label className="creative-field">
@@ -109,7 +110,8 @@ export function BusinessProfilePage() {
       return;
     }
     if (replay && result.data.link.replace(/\/$/, "") !== SAMPLE_LINK.replace(/\/$/, "")) {
-      setError(`Replay uses Masala & Co. Café. Paste ${SAMPLE_LINK} or choose Use sample business.`);
+      // This copy of Scout has no live data keys, so it cannot open a real listing. Say that, not something cryptic.
+      setError("This copy of Scout is running without its Google Maps key, so it can't read your shop yet. Choose Use sample business to see how the profile works; your link will work once the server's keys are on.");
       return;
     }
     setBuilding(mapsLink ? "both" : isMapsLink(result.data.link) ? "maps" : "website");
@@ -352,6 +354,7 @@ export function BusinessProfilePage() {
         </>
       )}
       {profile !== undefined && currentWorkspace() && !inDemo() && !editing && <GeneratedReels />}
+      {profile !== undefined && !inDemo() && !editing && <MemoryBook />}
       </div>
     </WorkflowShell>
   );

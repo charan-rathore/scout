@@ -1,7 +1,7 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import { gatewayProviders } from "./gateway.js";
 import { sarvamProviders, type SarvamLike } from "./sarvam.js";
-import type { AiLang, AiProviders, Capabilities, Speech, Tier, Transcript } from "./types.js";
+import type { AiLang, AiVoice, AiProviders, Capabilities, Speech, Tier, Transcript } from "./types.js";
 import type { StructuredTask } from "./structured.js";
 
 export * from "./types.js";
@@ -27,8 +27,8 @@ export interface AiOptions {
 
 export interface Ai {
   capabilities(): Promise<Capabilities>;
-  transcribe(audio: Uint8Array, mime: string, lang: AiLang | "auto"): Promise<(Transcript & { tier: Tier }) | null>;
-  speak(text: string, lang: AiLang): Promise<(Speech & { tier: Tier }) | null>;
+  transcribe(audio: Uint8Array, mime: string, lang: AiLang | "auto", script?: "roman"): Promise<(Transcript & { tier: Tier }) | null>;
+  speak(text: string, lang: AiLang, voice?: AiVoice): Promise<(Speech & { tier: Tier }) | null>;
   /** A model for the compiler, or undefined when no AI is reachable (the rules then run alone). */
   intentModel(): IntentModel | undefined;
   /** Run a named JSON task through the ladder. Null when no AI backend can (callers then use what they have without a model). */
@@ -93,12 +93,12 @@ export function createAi(opts: AiOptions): Ai {
       capsCache = { at: now(), value };
       return value;
     },
-    async transcribe(audio, mime, lang) {
-      const r = await viaLadder((p) => p.transcribe, (p) => p.transcribe!(audio, mime, lang));
+    async transcribe(audio, mime, lang, script) {
+      const r = await viaLadder((p) => p.transcribe, (p) => p.transcribe!(audio, mime, lang, script));
       return r ? { ...r.value, tier: r.tier } : null;
     },
-    async speak(text, lang) {
-      const r = await viaLadder((p) => p.speak, (p) => p.speak!(text, lang));
+    async speak(text, lang, voice) {
+      const r = await viaLadder((p) => p.speak, (p) => p.speak!(text, lang, voice));
       return r ? { ...r.value, tier: r.tier } : null;
     },
     async structured(task, input) {

@@ -203,8 +203,18 @@
   border-radius: var(--r-surface);
   background: color-mix(in srgb, var(--rani) 6%, var(--white));
 }
+/* Scout is drawn 320 px for the mic screen; in this card he is a button beside a sentence, and never listens here */
 .bp-talk > .voice-orb {
   flex: none;
+  width: 168px;
+  height: 168px;
+}
+.bp-talk > .voice-orb .bird {
+  width: 160px;
+  height: 160px;
+}
+.bp-talk .voice-halo {
+  display: none;
 }
 .bp-page .bp-talk h2 {
   margin: 0 0 6px;
@@ -277,6 +287,36 @@
   .bp-reels-grid video { height: auto; aspect-ratio: 9 / 16; }
   .bp-reel-detail { padding-inline: 10px; }
 }
+
+/* ---- Scout's memory: the linked pages, in the same frame as the reels library */
+.bp-memory {
+  margin-top: 16px;
+  scroll-margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
+  background: var(--white);
+}
+.bp-memory > summary {
+  padding: 16px clamp(16px, 3vw, 28px);
+  font: 500 var(--t-xl) / 1.2 var(--serif);
+}
+.bp-memory > summary span { padding-inline-start: 4px; }
+.bp-memory-content {
+  display: grid;
+  gap: 16px;
+  padding: 16px clamp(16px, 3vw, 28px) 24px;
+  border-top: 1px solid var(--rule);
+}
+.bp-memory-content > p { margin: 0; color: var(--ink-2); }
+.bp-memory-page { max-width: 68ch; min-width: 0; overflow-wrap: anywhere; line-height: 1.55; }
+.bp-memory-page h2 { margin: 0 0 12px; font: 500 var(--t-lg) / 1.25 var(--serif); }
+.bp-memory-page h3 { margin: 20px 0 8px; font-size: var(--t-md); }
+.bp-memory-page p, .bp-memory-page ul { margin: 8px 0; }
+.bp-memory-page ul { padding-inline-start: 18px; }
+.bp-memory-page li { margin: 4px 0; }
+.bp-memory-page blockquote { margin: 0 0 12px; color: var(--ink-2); font-size: var(--t-sm); }
+.bp-memory-page a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--haldi); text-decoration-thickness: 2px; }
+.bp-memory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
 
 /* ---- business photos: the owner's pictures in a plain grid, each saying where it came from. Tapping one puts it in the reel. */
 .bp-page .bp-photos {

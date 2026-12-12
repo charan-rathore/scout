@@ -1,20 +1,42 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
-import { api, ScoutApiError } from "../lib/api";
+import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { MoveCard } from "./MoveCard";
+import { Coach, coachSeen } from "../lib/coach";
+import { tourFor } from "./tour";
+import { Journey, journeyAt } from "./Journey";
+import { CallMe } from "./CallMe";
+import { speakSmart, whenSpeechIdle } from "../lib/voice";
+import { createSpeechQueue } from "../lib/speech-queue";
+import { FOUND_SAID, HEARD_CUSTOMERS_SAID, HERO_LANGS, streetOf, type HeroLang } from "./hero-talk";
+
 import { LiveMap } from "./LiveMap";
 import { moveReelEntry } from "../lib/move-reel";
+import { ScoutThinking } from "./ScoutThinking";
+import { HeroAsk } from "./HeroAsk";
+import { AskScout } from "./AskScout";
+import { MapsGuide } from "./MapsGuide";
+import { showLang } from "./street-viz";
+import { ScoutSays, StreetCharts } from "./StreetCharts";
+import { applyStep, emptyProgress, type Progress } from "./street-viz";
+import { lookupRecovery, retryMoveWhenOnline, savedMoveFor } from "./weekly-move-recovery";
 
 /** The invented sample shop in the replay fixture. Offered only when the API runs on replay, and labelled so. */
 const SAMPLE = "Masala & Co. Café, Indiranagar";
+/** The last answer, kept on this phone so a weak signal still shows something useful (it is public listing data). */
+const LAST_KEY = "scout.lastMove";
+type Saved = { query: string; at: number; report: StreetReport; move: Move };
+const saveLast = (v: Saved) => { try { localStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch { /* storage full or off */ } };
+const loadLast = (): Saved | null => { try { const v = localStorage.getItem(LAST_KEY); return v ? (JSON.parse(v) as Saved) : null; } catch { return null; } };
+/** One short line, said out loud in a shop: "What will sell this week? Ask Scout." */
+const HERO_LINE = "Your shop. Through your customers’ eyes.";
 
 type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move };
+  | { kind: "done"; report: StreetReport; move: Move; savedAt?: number };
 
-const STEPS = ["Finding your shop on Google Maps", "Reading your street", "Reading what your customers write", "Checking who runs ads nearby"];
 
 /**
  * "Is hafte dukaan mein kya chalega?" for anyone, signed out: one field (name and area, an address, or a Maps link), one
@@ -26,38 +48,120 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
   const id = useId();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Failed lookups in a row. Scout offers the location finder after one and opens the Maps-link guide after two:
+  // help appears when the owner is struggling, not before.
+  const [struggle, setStruggle] = useState(0);
+  // Nudge only after a quiet moment, so the page doesn't talk over someone already reading or typing.
+  const [idleNudge, setIdleNudge] = useState(false);
+  useEffect(() => {
+    // Once per browser, like the first-answer coach: a returning owner is not rung again.
+    if (!primary || inApp || coachSeen("hero-start")) return;
+    const t = setTimeout(() => setIdleNudge(true), 9000);
+    return () => clearTimeout(t);
+  }, [primary, inApp]);
   const [replay, setReplay] = useState(false);
-  const [step, setStep] = useState(0);
+  const [callOn, setCallOn] = useState(false);
+  const [progress, setProgress] = useState<Progress>(emptyProgress);
   const result = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const failure = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (state.kind === "loading") {
+      live.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    } else if (state.kind === "error") {
+      failure.current?.focus({ preventScroll: true });
+      failure.current?.scrollIntoView({ behavior: "instant", block: "center" });
+    }
+  }, [state.kind]);
+  const answerRoot = useRef<HTMLDivElement>(null);
+  const run = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
-    api.health(ctl.signal).then((h) => setReplay(h.mode === "replay")).catch(() => undefined);
+    api.health(ctl.signal).then((h) => { setReplay(h.mode === "replay"); setCallOn(h.moveCall === "on"); }).catch(() => undefined);
     return () => ctl.abort();
   }, []);
 
-  // While waiting, say what Scout is doing (honest order of the real calls), one line at a time.
+  const announcements = useRef(createSpeechQueue(whenSpeechIdle));
   useEffect(() => {
-    if (state.kind !== "loading") return;
-    setStep(0);
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1400);
-    return () => clearInterval(t);
-  }, [state.kind]);
+    const queue = announcements.current;
+    return () => { run.current?.abort(); queue.clear(); };
+  }, []);
 
-  const ask = async (q: string) => {
+  // Scout speaks up mid-lookup only after a spoken question: once when the shop is found, once when customers' words are in
+  const voiceLang = useRef<HeroLang | null>(null);
+  const spoke = useRef({ shop: false, words: false });
+  useEffect(() => {
+    const L = voiceLang.current;
+    if (!L || state.kind !== "loading") return;
+    const speakIn = HERO_LANGS.find((x) => x.id === L)!.speak;
+    if (progress.shop && !spoke.current.shop) {
+      spoke.current.shop = true;
+      announcements.current.add(() => void speakSmart(FOUND_SAID[L](progress.shop!.title, streetOf(progress.shop!.address)), speakIn, true).catch(() => {}));
+    }
+    if (progress.phrases[0] && spoke.current.shop && !spoke.current.words) {
+      spoke.current.words = true;
+      announcements.current.add(() => void speakSmart(HEARD_CUSTOMERS_SAID[L](progress.phrases[0]!), speakIn, true).catch(() => {}));
+    }
+  }, [progress, state.kind]);
+
+  const ask = async (q: string, o?: { voice?: HeroLang }) => {
     const query = q.trim();
     if (query.length < 3) return;
+    announcements.current.clear();
+    voiceLang.current = o?.voice ?? null;
+    spoke.current = { shop: false, words: false };
+    run.current?.abort();
+    const ctl = new AbortController();
+    run.current = ctl;
+    setProgress(emptyProgress());
     setState({ kind: "loading", query });
     try {
-      const { report, move } = await api.weeklyMove(query);
+      // Each real step arrives as it happens (the shop, the street, the reviews, the ad checks).
+      const { report, move } = await weeklyMoveLive(query, (e) => setProgress((p) => applyStep(p, e)), ctl.signal);
+      if (ctl.signal.aborted) return;
+      saveLast({ query, at: Date.now(), report, move });
       setState({ kind: "done", report, move });
-      requestAnimationFrame(() => result.current?.focus({ preventScroll: false }));
+      setStruggle(0);
+      // Focus without scrolling, then scroll deliberately: focus() ignores scroll-margin, so on a phone the
+      // shop's own name and the "Replay: invented shop" label ended up under the sticky header.
+      requestAnimationFrame(() => {
+        result.current?.focus({ preventScroll: true });
+        result.current?.scrollIntoView({ block: "start" });
+      });
     } catch (e) {
-      setState({ kind: "error", message: e instanceof ScoutApiError ? e.message : "Something went wrong. Try again in a moment." });
+      if (ctl.signal.aborted || (e as Error).name === "AbortError") return;
+      // No signal: show the last answer from this phone, and ask again by itself when the signal is back.
+      const offline = !navigator.onLine || (e instanceof ScoutApiError && e.status === 0);
+      const last = offline ? savedMoveFor(loadLast(), query) : null;
+      if (offline) retryMoveWhenOnline(window, ctl.signal, () => void ask(query, o));
+      if (last) return setState({ kind: "done", report: last.report, move: last.move, savedAt: last.at });
+      setState({ kind: "error", message: e instanceof ScoutApiError && e.message ? e.message : "Something went wrong. Try again in a moment." });
+      announcements.current.clear();
+      const language = voiceLang.current;
+      const recovery = lookupRecovery(e instanceof ScoutApiError ? e.code : undefined, language, struggle);
+      setStruggle(recovery.attempts);
+      if (recovery.speech) {
+        void speakSmart(recovery.speech, language === "english" ? "en-IN" : "hi-IN", true).catch(() => {});
+      }
     }
   };
 
   const done = state.kind === "done" ? state : null;
+  // the first answer in this browser: once Scout has finished saying it, walk the owner to the next step
+  const [coachOn, setCoachOn] = useState(false);
+  const [tourRun, setTourRun] = useState(0);
+  const replayTour = () => { setTourRun((n) => n + 1); setCoachOn(true); };
+  // The walkthrough is offered, never pushed: once Scout has finished speaking, the "walk me through it" button glows.
+  // It opens only when the owner taps it, so Scout steps in when someone wants help, not before.
+  const [offerTour, setOfferTour] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    setOfferTour(false);
+    let cancel = () => {};
+    const t = setTimeout(() => { cancel = whenSpeechIdle(() => setOfferTour(!coachSeen("first-answer"))); }, 1200);
+    return () => { clearTimeout(t); cancel(); };
+  }, [done]);
 
   return (
     <section className={`band move${primary ? " move-primary" : ""}${inApp ? " move-in-app" : ""}`} id="this-week" aria-labelledby="move-h">
@@ -65,21 +169,18 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         {inApp ? (
           // In the workspace the bird above already asks; this is the same lookup as the home page, for any shop.
           <Heading id="move-h">
-            <span>Look up any shop</span>
-            <em>Name and area, address, or Google Maps link</em>
+            <span>Look up any shop, ask Scout</span>
+            <em>{replay ? "Sample mode: an invented shop, not a live lookup." : "Explore the street, customer reviews and nearby ads."}</em>
           </Heading>
         ) : (
-          <Heading id="move-h">
-            <span>Is hafte dukaan mein kya chalega?</span>
-            <em>Scout batayega, aapki dukaan ke liye.</em>
-          </Heading>
+          <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Your shop. <em className="accent">Through your customers’ eyes.</em></Heading>
         )}
-        {!inApp && <p className="sec-lede">
-          Type your shop's name and area, or paste its Google Maps link. Scout reads what customers and nearby shops say,
-          and tells you what to promote this week. Free, no sign-in.
-        </p>}
+        {!inApp && <p className="sec-lede">Find your shop. Discover what customers want and what to promote next.</p>}
       </header>
 
+      {primary && !inApp ? (
+        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} />
+      ) : (
       <form
         className="move-form"
         onSubmit={(e) => {
@@ -95,7 +196,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           className="move-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Shop name and area, or Maps link"
+          placeholder={inApp ? "Shop name and area, address, or Google Maps link" : "Your shop’s name and area, or its Google Maps link"}
           autoComplete="off"
           enterKeyHint="go"
         />
@@ -119,20 +220,68 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
           </p>
         )}
       </form>
+      )}
 
-      {!inApp && <p className="move-entry"><a href="/app/sign-in">Prefer to talk? Start with Scout <span aria-hidden="true">→</span></a></p>}
+
       <div className="move-status" aria-live="polite">
-        {state.kind === "loading" && (
-          <p className="move-loading">
-            <span className="move-dot" aria-hidden /> {STEPS[step]}…
+        {state.kind === "error" && <p ref={failure} tabIndex={-1} className="move-error">{state.message}</p>}
+        {done?.savedAt && (
+          <p className="move-offline" role="status">
+            Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
           </p>
         )}
-        {state.kind === "error" && <p className="move-error">{state.message}</p>}
+        {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
+        {state.kind === "error" && struggle >= 2 && /google maps|maps link/i.test(state.message) && <MapsGuide lang={showLang()} start="add" speak={false} onClose={() => setState({ kind: "idle" })} />}
       </div>
 
-      {state.kind === "loading" && <LiveMap query={state.query} step={STEPS[step]} />}
-      {done && <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />}
-      {done && <MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} />}
+      {state.kind !== "idle" && !inApp && (
+        <Journey
+          at={journeyAt({ kind: state.kind, foundShop: !!progress.shop })}
+          lang={showLang()}
+          next={state.kind === "done"
+            ? { label: showLang() === "hi" ? "Is par reel banwaiye" : "Make the reel for this", href: moveReelEntry() }
+            : state.kind === "error"
+              ? { label: showLang() === "hi" ? "Dobara likhiye" : "Try again", onClick: () => { setState({ kind: "idle" }); document.querySelector<HTMLInputElement>(".ha-row input, .move-input")?.focus(); } }
+              : undefined}
+        />
+      )}
+      {/* A first-time visitor who hasn't started after a few seconds: Scout rings the box and the location button, once. */}
+      {idleNudge && state.kind === "idle" && !text.trim() && primary && !inApp && (
+        <Coach id="hero-start" voice={false} lang={showLang()} onDone={() => setIdleNudge(false)} steps={[
+          { sel: ".ha-row input", say: { hi: "Yahan dukaan ka naam aur area likhiye. Ya Scout pe tap karke bol dijiye.", en: "Type your shop's name and area here, or tap me and just say it." } },
+          { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leta hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
+        ]} />
+      )}
+      <div ref={(n) => { live.current = n; answerRoot.current = n?.parentElement as HTMLDivElement | null; }} className="move-live">
+        {state.kind === "loading" && (
+          <div className="move-stage">
+            <ScoutThinking progress={progress} query={state.query} />
+            <LiveMap
+              query={progress.shop ? progress.shop.title : state.query}
+              step={progress.steps.find((s) => s.state === "running")?.title}
+              found={progress.shop ? { title: progress.shop.title, address: progress.shop.address, mapsUrl: progress.shop.mapsUrl, rivals: progress.places.map((r) => r.title).filter((t) => t !== progress.shop?.title) } : undefined}
+            />
+          </div>
+        )}
+        {done && (
+          <div className="move-stage is-done">
+            <ScoutSays text={done.report.spoken} />
+            <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
+              <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
+            </button>
+            <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />
+            <StreetCharts report={done.report} />
+          </div>
+        )}
+      </div>
+      {done && (
+        <div className="move-answer-root">
+          <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} /></div>
+          {callOn && <CallMe report={done.report} move={done.move} />}
+          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+          {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
+        </div>
+      )}
     </section>
   );
 }

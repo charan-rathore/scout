@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Storyboard, StoryShot } from "@scout/contracts";
 import { checkStoryboard, TARGET_WPS } from "@scout/creative/checks";
 import type { StoryboardImages } from "./StoryboardImages";
@@ -23,7 +23,7 @@ export function ReelStage({ board, label, tag, stills, images, claims }: {
 }) {
   const shots = useMemo(() => [...board.shots].sort((a, b) => a.n - b.n), [board]);
   const report = useMemo(() => checkStoryboard(board), [board]);
-  const starts = useMemo(() => shots.reduce<number[]>((acc, s, i) => [...acc, i === 0 ? 0 : acc[i - 1]! + shots[i - 1]!.seconds], []), [shots]);
+  const starts = useMemo(() => shots.reduce<number[]>((acc, _shot, i) => [...acc, i === 0 ? 0 : acc[i - 1]! + shots[i - 1]!.seconds], []), [shots]);
   const total = report.totalSeconds;
 
   const [t, setT] = useState(0);
@@ -61,8 +61,13 @@ export function ReelStage({ board, label, tag, stills, images, claims }: {
             <div className="sbx-phone" lang={board.language}>
               {shot && (
                 <>
+                  {/* Like the video: a new still arrives over the one before and keeps moving while the preview plays. */}
+                  {stills[shot.n] && index > 0 && stills[shots[index - 1]!.n] && (
+                    <img key={`under-${shot.n}`} src={stills[shots[index - 1]!.n]} alt="" width={720} height={1280} />
+                  )}
                   {stills[shot.n]
-                    ? <img src={stills[shot.n]} alt={shot.visual} width={720} height={1280} />
+                    ? <img key={shot.n} className={`sbx-still ${index % 2 ? "is-pull" : "is-push"}${playing ? " is-playing" : ""}`}
+                        style={{ "--shot": `${shot.seconds}s` } as CSSProperties} src={stills[shot.n]} alt={shot.visual} width={720} height={1280} />
                     : <p className="sbx-direction"><span>{images?.batch?.painting === shot.n ? "Making this picture…" : "Visual direction"}</span>{shot.visual}</p>}
                   <ol className="sbx-segs" aria-hidden="true">
                     {shots.map((s, i) => (

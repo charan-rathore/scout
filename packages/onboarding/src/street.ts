@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { StreetReport, type StreetFinding, type StreetPhrase, type StreetPlace } from "@scout/contracts";
+import { StreetReport, type StreetFinding, type StreetProgress, type StreetPhrase, type StreetPlace } from "@scout/contracts";
 import { LinkError, parseLink, resolveMapsShortLink } from "./links.js";
 import { findListing, nameMatches } from "./profile.js";
 import type { AdRow, OnboardingTools, PlaceRow, Review } from "./tools.js";
 import { norm } from "./verify.js";
+import { kindOfSite, webPresence, type WebPresence } from "./web-enrich.js";
+import { tavilyShop } from "./tavily.js";
+import { nearbyShops } from "./nearby.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
+import { createStageLog, type StageAudit, type StagePolicy } from "./stages.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
@@ -24,6 +28,18 @@ export interface StreetReportOptions {
   /** Rivals, nearest first, checked for live Meta ads; each check is one paid call (default 5). */
   adsChecks?: number;
   maxReviews?: number;
+  /** Live progress for the owner's screen: each step as it starts and ends, with what it found so far. */
+  onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void;
+  /** Firecrawl key: when set, the open web is searched for the shop and its own site is read, beside the Maps calls. */
+  firecrawlKey?: string;
+  /** Tavily key: real photos of the shop, what it sells and more pages about it, beside Firecrawl. */
+  tavilyKey?: string;
+  /** Count every shop mapped within 500 m (OpenStreetMap, free). On in live mode. */
+  osm?: boolean;
+  /** Ceiling for the whole run in micro-USD. Zero or less means no ceiling is configured. */
+  maxMicroUsd?: number;
+  /** The per-stage record for this run, after the audit. */
+  onStages?: (audit: StageAudit) => void;
 }
 
 const placeKey = (p: Pick<PlaceRow, "placeId" | "cid" | "title">) => p.placeId ?? p.cid ?? norm(p.title);
@@ -64,7 +80,7 @@ const STOP = new Set(
    shall may might must do does did done have has had get got go went come came one two three time times day days visit visited place shop store
    good nice great best awesome excellent amazing superb wonderful fantastic perfect lovely love loved like liked ok okay fine well
    hai hain ka ki ke ko se me mein bhi aur ya par pe tha thi the toh to bahut bohot accha acha achha bhot ek kuch nahi nhi na jo yeh ye woh wo
-   staff people guys sir mam`
+   staff people guys sir mam customer customers owner food items item thing things`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -77,7 +93,9 @@ const tokens = (text: string) => norm(text).split(" ").filter((t) => t.length > 
  * Phrases the shop's customers keep using, counted once per review. Two-word phrases first (they say what, "filter coffee"),
  * then single words not already inside a chosen pair. A phrase whose reviews average 2.5 stars or less is a complaint.
  */
-export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPhrase[] {
+export function customerPhrases(reviews: readonly Review[], limit = 6, shopName?: string): StreetPhrase[] {
+  // The shop's own name is not something customers "say about" it: "Ajanta" in Ajanta Sweets' reviews is noise.
+  const own = new Set(shopName ? tokens(shopName) : []);
   type Tally = { reviews: number[] };
   const pairs = new Map<string, Tally>();
   const words = new Map<string, Tally>();
@@ -86,7 +104,7 @@ export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPh
     const seenWords = new Set<string>();
     // Within a sentence, filler words are dropped and the words that carry meaning are paired: "the service was very slow" -> "service slow".
     for (const sentence of r.text.split(/[.!?\n]+/)) {
-      const t = tokens(sentence).filter((w) => !STOP.has(w));
+      const t = tokens(sentence).filter((w) => !STOP.has(w) && !own.has(w));
       t.forEach((a, k) => {
         if (a.length >= 4) seenWords.add(a);
         const b = t[k + 1];
@@ -116,8 +134,11 @@ export function customerPhrases(reviews: readonly Review[], limit = 6): StreetPh
       const rated = idx.map((i) => reviews[i]!.rating).filter((x): x is number => typeof x === "number");
       const meanRating = rated.length ? Math.round((rated.reduce((s, x) => s + x, 0) / rated.length) * 10) / 10 : undefined;
       const tone = meanRating === undefined ? "neutral" : meanRating <= 2.5 ? "complaint" : meanRating >= 4 ? "praise" : "neutral";
-      // The shortest review that uses it reads best out loud.
-      const example = idx.map((i) => reviews[i]!.text).sort((a, b) => a.length - b.length)[0]!;
+      // The example must agree with the tone: a complaint quotes a low-star review, praise a high-star one. The shortest
+      // such review reads best out loud.
+      const fits = (i: number) => { const r = reviews[i]!.rating; return r === undefined || tone === "neutral" || (tone === "complaint" ? r <= 2 : r >= 4); };
+      const pool = idx.filter(fits).length ? idx.filter(fits) : idx;
+      const example = pool.map((i) => reviews[i]!.text).sort((a, b) => a.length - b.length)[0]!;
       return { phrase, reviews: idx.length, ...(meanRating !== undefined ? { meanRating } : {}), tone, example: clip(example, 160) };
     })
     // More reviews first; at a tie a pair beats a single word, because it says what ("filter coffee", not "coffee").
@@ -132,6 +153,21 @@ export function looksLikeAddress(q: string): boolean {
     (q.includes(",") && /\b(road|rd|marg|nagar|street|st|gali|lane|sector|colony|bazaar|bazar|chowk|cross|main|layout|phase)\b/i.test(q));
 }
 
+/**
+ * One retry for a provider call that failed for a passing reason (a timeout, a 5xx, a dropped connection). An abort
+ * or an answer about the owner's input is final. Live demos fail on the one blip that a second try would have survived.
+ */
+export async function once<T>(call: () => Promise<T>, signal?: AbortSignal, waitMs = 700): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    if (signal?.aborted || e instanceof LinkError || (e as { name?: string })?.name === "AbortError") throw e;
+    await new Promise((r) => setTimeout(r, waitMs));
+    if (signal?.aborted) throw e;
+    return call();
+  }
+}
+
 async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number }) => void): Promise<{ shop: PlaceRow; viaText: boolean }> {
   const q = o.query.trim();
   const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|(maps\.)?google\.)/i.test(q);
@@ -144,13 +180,20 @@ async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number
     spend(found);
     return { shop: place, viaText: false };
   }
-  const found = await o.tools.mapsSearch(q, o.signal);
+  const found = await once(() => o.tools.mapsSearch(q, o.signal), o.signal);
   spend(found);
   const name = q.split(",")[0]!.trim();
   // A typed address ("12, MG Road, Indiranagar, Bengaluru 560038") names no shop: Google Maps' own first result for
   // the address is the listing at it, exactly as if the owner had pasted that listing's link.
   const hit = found.places.find((p) => nameMatches(name, p.title)) ?? (looksLikeAddress(q) ? found.places[0] : undefined);
   if (!hit) {
+    // A copy of Scout without its Maps key answers from a recording: blaming the owner's spelling would be untrue.
+    if (o.tools.mode === "replay") {
+      const samples = found.places.slice(0, 3).map((p) => p.title).join(", ");
+      throw new LinkError(
+        `This copy of Scout is running without its live Google Maps key, so it can only show recorded sample shops${samples ? ` (${clip(samples, 120)})` : ""}. Your shop will work once the server's keys are on.`,
+      );
+    }
     throw new LinkError(
       found.places.length
         ? `Google Maps did not return a shop named "${clip(name, 60)}". Add its area, or paste its Google Maps link.`
@@ -169,7 +212,10 @@ const toStreetPlace = (p: PlaceRow, rank?: number): StreetPlace => ({
   ...(p.rating ? { rating: p.rating } : {}),
   ...(rank ? { rank } : {}),
   ...(mapsUrlOf(p) ? { mapsUrl: mapsUrlOf(p) } : {}),
+  ...(validLatLng(p) ? { lat: p.lat, lng: p.lng } : {}),
 });
+const validLatLng = (p: PlaceRow): p is PlaceRow & { lat: number; lng: number } =>
+  typeof p.lat === "number" && typeof p.lng === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 && !(p.lat === 0 && p.lng === 0);
 
 /** An advertiser is this business only if its page name matches the listing's name (an ad search by name also finds other pages). */
 const adsFor = (title: string, ads: readonly AdRow[]) => ads.filter((a) => norm(title) === norm(a.pageName));
@@ -191,20 +237,82 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     calls += 1;
   };
   const notes: string[] = [];
+  const t0 = Date.now();
+  const adsAllowed = Boolean(o.tools.adsSearch) && adsChecks > 0;
+  const policy: StagePolicy = { mode: o.tools.mode, web: false, ads: adsAllowed, osm: Boolean(o.osm), maxMicroUsd: o.maxMicroUsd ?? 0 };
+  const stages = createStageLog(policy);
+  const providerCalls = (n: number) => (o.tools.mode === "live" ? n : 0);
+  const emit = (e: Omit<Extract<StreetProgress, { type: "step" }>, "type" | "at">) => {
+    try { o.onProgress?.({ type: "step", at: Date.now() - t0, ...e }); } catch { /* a slow or closed screen never stops the report */ }
+  };
 
+  emit({ step: "locate", state: "start", detail: "Finding the shop on Google Maps" });
+  const beforeLocate = { microUsd, calls };
   const { shop } = await locateShop(o, spend);
+  stages.record({ stage: "locate", outcome: "ran", calls: providerCalls(calls - beforeLocate.calls), microUsd: microUsd - beforeLocate.microUsd, found: 1 });
   const search = streetSearch(shop);
+  emit({ step: "locate", state: "done", detail: shop.address ?? shop.title, shop: toStreetPlace(shop) });
+  emit({ step: "street", state: "start", detail: `Searching Google Maps for "${search}"` });
+  emit({ step: "reviews", state: "start", detail: "Reading recent customer reviews" });
 
   // The street and the shop's reviews do not depend on each other.
   const ref = shop.placeId ?? shop.cid ?? shop.title;
-  const [streetR, reviewsR] = await Promise.allSettled([o.tools.mapsSearch(search), o.tools.mapsReviews(ref, o.maxReviews ?? 40)]);
-  if (streetR.status === "rejected") throw streetR.reason;
+  // The open web, in parallel with the Maps calls: listing pages, social profiles, news, the shop's own site.
+  // The open web, in parallel with the Maps calls: Firecrawl (listing apps, social, news, the shop's own site) and
+  // Tavily (real photos, what it sells, more pages). Either is enough; both are merged.
+  const readsWeb = !!(o.firecrawlKey || o.tavilyKey);
+  let webFailed = false;
+  policy.web = readsWeb;
+  if (readsWeb) emit({ step: "web", state: "start", detail: `Searching the web for "${shop.title}"` });
+  const webP: Promise<StreetReport["web"]> = readsWeb
+    ? Promise.all([
+        webPresence({ key: o.firecrawlKey, shopName: shop.title, area: areaOf(shop), website: shop.website, fetchImpl: o.fetchImpl, signal: o.signal }),
+        tavilyShop({ key: o.tavilyKey, shopName: shop.title, area: areaOf(shop), fetchImpl: o.fetchImpl, signal: o.signal }),
+      ]).then(([fc, tv]) => {
+        // A service that did not answer is not a shop that is not on the web: say which one happened.
+        webFailed = Boolean(fc?.failed || tv?.failed);
+        const w = mergeWeb(fc, tv);
+        emit(w
+          ? { step: "web", state: "done", detail: [`${w.mentions.length} pages name the shop`, w.photos?.length ? `${w.photos.length} real photos` : "", w.products?.length ? `${w.products.length} products listed` : ""].filter(Boolean).join(", "), sites: w.mentions.map((m) => m.site) }
+          : webFailed
+            ? { step: "web", state: "skip", detail: "The web could not be read this time" }
+            : { step: "web", state: "skip", detail: "Nothing on the web named this shop" });
+        return w;
+      })
+    : Promise.resolve(undefined);
+  const nearbyP = o.osm && typeof shop.lat === "number" && typeof shop.lng === "number"
+    ? nearbyShops({ lat: shop.lat, lng: shop.lng, fetchImpl: o.fetchImpl, signal: o.signal }).catch(() => undefined)
+    : Promise.resolve(undefined);
+  const streetP = once(() => o.tools.mapsSearch(search), o.signal).then((r) => {
+    emit({ step: "street", state: "done", detail: `${r.places.length} listings for "${search}"`, places: r.places.slice(0, 12).map((p) => toStreetPlace(p)) });
+    return r;
+  });
+  const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).then((r) => {
+    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: customerPhrases(r.reviews, 4, shop.title).map((p) => p.phrase) });
+    return r;
+  }, (e: unknown) => {
+    emit({ step: "reviews", state: "skip", detail: "Reviews could not be read this time" });
+    throw e;
+  });
+  const [streetR0, reviewsR] = await Promise.allSettled([streetP, reviewsP]);
+  // The shop is already found: a failed street search costs the comparison, not the whole answer.
+  const streetFailed = streetR0.status === "rejected";
+  if (streetFailed) {
+    if (o.signal?.aborted) throw streetR0.reason;
+    emit({ step: "street", state: "skip", detail: "The street could not be read this time" });
+    notes.push("The shops around could not be read this time, so there is no comparison with them.");
+  }
+  const streetR = { value: streetR0.status === "fulfilled" ? streetR0.value : { places: [] as PlaceRow[], costMicro: 0 } };
   spend(streetR.value);
+  const listings = streetR.value.places.length;
+  stages.record({ stage: "street", outcome: streetFailed ? "skipped" : listings > 0 ? "ran" : "short", ...(streetFailed ? { reason: "the street search failed twice" } : listings > 0 ? {} : { reason: "Google Maps returned no listings for the street search" }), calls: providerCalls(streetFailed ? 2 : 1), microUsd: streetR.value.costMicro, found: listings });
   let reviews: Review[] = [];
   if (reviewsR.status === "fulfilled") {
     spend(reviewsR.value);
     reviews = reviewsR.value.reviews;
+    stages.record({ stage: "reviews", outcome: reviews.length > 0 ? "ran" : "short", ...(reviews.length > 0 ? {} : { reason: "the reviews call returned no reviews" }), calls: providerCalls(1), microUsd: reviewsR.value.costMicro, found: reviews.length });
   } else {
+    stages.record({ stage: "reviews", outcome: "skipped", reason: "the reviews call failed", calls: providerCalls(1), microUsd: 0, found: 0 });
     notes.push("The shop's reviews could not be read this time, so there are no customer phrases.");
   }
 
@@ -219,8 +327,9 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const nameCounts = new Map<string, number>();
   for (const { p } of street) nameCounts.set(norm(p.title), (nameCounts.get(norm(p.title)) ?? 0) + 1);
   const adState = new Map<string, { runs: boolean; count: number }>();
-  if (o.tools.adsSearch && adsChecks > 0) {
+  if (adsAllowed) {
     const toCheck = [shop, ...rivalsRaw.slice(0, adsChecks).map(({ p }) => p)].filter(p => (nameCounts.get(norm(p.title)) ?? 0) <= 1);
+    emit({ step: "ads", state: "start", detail: `Checking the Meta Ad Library for ${toCheck.length} names`, checking: toCheck.map((p) => p.title) });
     const results = await Promise.allSettled(toCheck.map((p) => o.tools.adsSearch!(p.title)));
     results.forEach((r, i) => {
       if (r.status !== "fulfilled") return;
@@ -228,10 +337,15 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
       const mine = adsFor(toCheck[i]!.title, r.value.ads);
       adState.set(placeKey(toCheck[i]!), { runs: mine.length > 0, count: mine.length });
     });
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    stages.record({ stage: "ads", outcome: fulfilled.length === toCheck.length ? "ran" : "short", ...(fulfilled.length === toCheck.length ? {} : { reason: `${toCheck.length - fulfilled.length} of ${toCheck.length} ad checks failed` }), calls: providerCalls(fulfilled.length), microUsd: fulfilled.reduce((n, r) => n + (r.status === "fulfilled" ? r.value.costMicro : 0), 0), found: adState.size });
     const checked = adState.size - (adState.has(placeKey(shop)) ? 1 : 0);
+    emit({ step: "ads", state: "done", detail: `${[...adState.values()].filter((a) => a.runs).length} of ${adState.size} names run Meta ads` });
     notes.push(`Meta Ad Library name searches succeeded for ${checked} of ${rivalsRaw.length} sampled peers; ambiguous or failed checks are unknown. A matching page does not prove outlet targeting or local ad cost.`);
   } else {
+    emit({ step: "ads", state: "skip", detail: "Ads were not checked in this run" });
     notes.push("Meta ads were not checked in this run.");
+    stages.record({ stage: "ads", outcome: "skipped", reason: "ad checks are off in this run", calls: 0, microUsd: 0, found: 0 });
   }
   const withAds = (p: PlaceRow, rank?: number): StreetPlace => {
     const a = adState.get(placeKey(p));
@@ -241,7 +355,31 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const rivals = rivalsRaw.map(({ p, rank }) => withAds(p, rank));
   notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
-  const phrases = customerPhrases(reviews);
+  const phrases = customerPhrases(reviews, 6, shop.title);
+  const web = await webP.catch(() => undefined);
+  const osmNearby = await nearbyP;
+  if (readsWeb && !web) {
+    notes.push(webFailed
+      ? "The open web could not be read this time (the search service did not answer), so this report does not say whether the shop appears online."
+      : "The open web was searched and no page named this shop.");
+  }
+  if (readsWeb) {
+    const pages = web?.mentions.length ?? 0;
+    stages.record({
+      stage: "web",
+      outcome: pages > 0 ? "ran" : webFailed ? "skipped" : "short",
+      ...(pages > 0 ? {} : { reason: webFailed ? "the web search service did not answer" : "the web was searched and no page named the shop" }),
+      calls: 0,
+      microUsd: 0,
+      found: pages,
+    });
+  } else {
+    stages.record({ stage: "web", outcome: "skipped", reason: "no Firecrawl or Tavily key is configured", calls: 0, microUsd: 0, found: 0 });
+  }
+  const nearbyTotal = osmNearby?.total ?? 0;
+  stages.record({ stage: "osm", outcome: "ran", ...(nearbyTotal > 0 ? {} : { reason: "OpenStreetMap listed no other shops within 500 m" }), calls: 0, microUsd: 0, found: nearbyTotal });
+  const audit = stages.finish();
+  o.onStages?.(audit);
   const findings: StreetFinding[] = [];
   const shopLink = shopOut.mapsUrl ? [{ label: `${shop.title} on Google Maps`, url: shopOut.mapsUrl }] : [{ label: `${shop.title} on Google Maps` }];
   const searchLink = { label: `Google Maps: ${search}`, url: `https://www.google.com/maps/search/${encodeURIComponent(search)}` };
@@ -343,7 +481,42 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     findings,
     spoken,
     reviewsRead: withText,
+    ...(web ? { web } : {}),
+    ...(osmNearby && (osmNearby.total > 0 || osmNearby.drivers?.length) ? { nearby: osmNearby } : {}),
     cost: { microUsd, calls },
     notes,
   });
+}
+
+/** Firecrawl's pages and Tavily's photos, products and pages, as one "on the web" block. Pure, so tested. */
+export function mergeWeb(fc: WebPresence | undefined, tv: Awaited<ReturnType<typeof tavilyShop>>): StreetReport["web"] {
+  // A failed read contributes nothing: it must not turn into an empty "we found nothing" block.
+  if (fc?.failed) fc = undefined;
+  if (tv?.failed) tv = undefined;
+  if (!fc && !tv) return undefined;
+  // one entry per site: a shop's Swiggy or Justdial page often comes back twice under different URLs. A count
+  // ("6,312 followers") found on any of them is kept.
+  const mentions: NonNullable<StreetReport["web"]>["mentions"] = [];
+  for (const m of fc?.mentions ?? []) {
+    const seen = mentions.find((x) => x.site === m.site);
+    if (!seen) mentions.push({ ...m });
+    else if (!seen.stat && m.stat) seen.stat = m.stat;
+  }
+  for (const p of tv?.pages ?? []) {
+    let site = "";
+    try { site = new URL(p.url).hostname.replace(/^www\./, ""); } catch { continue; }
+    if (mentions.some((m) => m.url === p.url) || mentions.filter((m) => m.site === site).length >= 1) continue;
+    mentions.push({ title: p.title, url: p.url, ...(p.snippet ? { snippet: p.snippet } : {}), site, kind: kindOfSite(p.url, fc?.site ? new URL(fc.site.url).hostname.replace(/^www\./, "") : undefined) });
+  }
+  const by = (k: string) => [...new Set(mentions.filter((m) => m.kind === k).map((m) => m.site))];
+  return {
+    mentions: mentions.slice(0, 10),
+    ...(fc?.site ? { site: fc.site } : {}),
+    onListings: by("listing"),
+    onSocial: by("social"),
+    source: [fc ? "Firecrawl" : "", tv ? "Tavily" : ""].filter(Boolean).join(" + "),
+    ...(tv?.photos.length ? { photos: tv.photos.map(({ url, caption, source }) => ({ url, source, ...(caption ? { caption } : {}) })) } : {}),
+    ...(tv?.products.length ? { products: tv.products } : {}),
+    ...(tv?.menu.length ? { menu: tv.menu } : {}),
+  };
 }

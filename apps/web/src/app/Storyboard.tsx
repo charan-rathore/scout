@@ -57,6 +57,9 @@ function Phone({ children }: { children: ReactNode }) {
   );
 }
 
+/** The Instagram caption: the reel's title and idea, as the owner approved them. */
+const reelCaption = (b: { title: string; idea: string }) => [b.title, b.idea].filter(Boolean).join("\n\n").slice(0, 2200);
+
 export function StoryboardPage() {
   const requested = readResearchLocation();
   const id = requested?.id;
@@ -140,7 +143,7 @@ export function StoryboardPage() {
   function write(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    return generate({ idea: form.get("idea"), language: form.get("language") });
+    return generate({ idea: String(form.get("idea") ?? "").trim() || undefined, language: form.get("language") });
   }
 
   // The owner already asked for this reel, by voice or by tapping "Make this reel": write it once the research view,
@@ -151,8 +154,8 @@ export function StoryboardPage() {
     autoWrite.current = false;
     reelRequestTaken();
     if (current) return;
-    const idea = move ? undefined : context.view.revision.scope.objective.slice(0, 400) || undefined;
-    void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN", ...(idea ? { idea } : {}) });
+    // no `idea` here: the writer reads what the owner asked from the research question
+    void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN" });
     // runs once when everything has loaded; `generate` reads that render's state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context, profile, runPending, research?.revision, busy]);
@@ -171,7 +174,7 @@ export function StoryboardPage() {
     <form className="sbx-form" onSubmit={write} key={current?.id}>
       <label className="creative-field">
         What should the reel say?
-        <textarea name="idea" rows={4} maxLength={400} disabled={busy} defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? context?.view.revision.scope.objective.slice(0, 400) ?? ""} />
+        <textarea name="idea" rows={4} maxLength={400} disabled={busy} placeholder="Leave it empty and Scout comes up with the idea" defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language
@@ -348,10 +351,10 @@ export function StoryboardPage() {
                   </p>
                   {render.finished && (render.shareUrl ? (
                     <>
-                      <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job!.id })} />
-                      <a className="text-link" href={render.finished.download} download="scout-reel.mp4">Download video</a>
+                      <ShareMenu url={render.shareUrl} language={current.language} post={() => api.publishReel({ investigationId: current.investigationId, jobId: job!.id })} instagram={() => api.postInstagramReel(render.shareUrl!, reelCaption(current))} />
+                      <a className="text-link" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: `the reel “${current.title}”`.slice(0, 160) })}>Download video</a>
                     </>
-                  ) : <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4">Download video</a>)}
+                  ) : <a className="btn btn-primary" href={render.finished.download} download="scout-reel.mp4" onClick={() => api.memoryDid({ action: "downloaded", what: "the reel video" })}>Download video</a>)}
                   <a className="text-link" href="/app">Make another reel</a>
                   {nextError && <p className="creative-error" role="alert">{nextError}</p>}
                 </div>

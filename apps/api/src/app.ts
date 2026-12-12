@@ -25,8 +25,13 @@ import { DEFAULT_BUDGET, MemoryResponseCache, executePlan, researchFindings, typ
 import { briefMarkdown, obsidianVault } from "@scout/exports";
 import { EventBus } from "./bus.js";
 import { createGoogleDoc, type ComposioConfig } from "./composio.js";
+import { registerMemoryRoutes, userMemory } from "./user-memory.js";
+import { RECORDED_READS, callEntry, entriesFor } from "./memory-capture.js";
+import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
+import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
+import { registerMoveCall } from "./move-call.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
@@ -91,6 +96,14 @@ export class SqlCaptures implements CaptureRepo {
 const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
+  /** Firecrawl key for the street report's open-web step; absent means Maps and ads only. */
+  firecrawlKey?: string;
+  /** Tavily key for real shop photos and products in the street report. */
+  tavilyKey?: string;
+  /** Shop memory for signed-in workspaces (MongoDB Atlas or in-process). */
+  memory?: () => Promise<import("./shop-memory.js").MemoryStore>;
+  /** The user memory's log (MEM-01): Postgres in a deployment, in-process when omitted. */
+  memoryLog?: MemoryLog;
   /** Test seam for the Agnost export; production passes nothing and the environment decides. */
   agnost?: import("./agnost.js").AgnostOptions;
   rewind: Rewind;
@@ -119,6 +132,8 @@ export interface AppDeps {
   trustProxy?: boolean;
   /** Phone channel (Bolna). Absent = /v1/phone routes do not exist. */
   phoneSecret?: string;
+  /** "Scout, call me" (Bolna). Absent = the route does not exist and the page hides the button. */
+  moveCall?: { apiKey: string; agentId: string; from?: string; perDay: number };
   storeKind: string;
   background?: (work: Promise<unknown>) => void;
   logger?: boolean;
@@ -144,6 +159,10 @@ export interface AppDeps {
   };
   /** The 3-minute onboarding interview. Without a provider the routes report it as unavailable. */
   interview?: { provider?: CallProvider; model?: InterviewModel; calls?: CallRepo; limits?: InterviewLimits; webhookSecret?: string };
+  /** Today's live research budget, reported by /v1/health. Absent when no cap is configured. */
+  liveBudget?: () => Promise<{ dailyCapMicroUsd: number; remainingMicroUsd: number | null }>;
+  /** Whether Firecrawl or Tavily is configured, reported by /v1/health: the lookup reads the open web when it is. */
+  webEnrichment?: boolean;
   /** Where generated stills are kept, reported by /v1/health: "r2", "postgres" or "memory". */
   mediaKind?: string;
   imageGeneration?: ImageGeneration;
@@ -199,6 +218,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {};
   };
   const { rewind } = deps;
+  const replayCreative = deps.provider.mode === "replay" && Boolean(deps.replayCreativeSample);
 
   app.setErrorHandler((err, _req, reply) => {
     const send = (status: number, code: ApiError["error"]["code"], message: string, details?: unknown) =>
@@ -239,8 +259,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return readProject(req);
   };
 
-  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/phone/ask", "/v1/auth/session",
-    "/v1/auth/google", "/v1/auth/password", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
+  const publicRoutes = new Set(["/v1/health", "/v1/stats", "/v1/street-report", "/v1/weekly-move", "/v1/weekly-move/stream", "/v1/shops-here", "/v1/phone/ask", "/v1/move/call", "/v1/auth/session",
+    "/v1/auth/google", "/v1/auth/password", "/v1/auth/callback", "/v1/auth/logout", "/v1/auth/workspaces", "/v1/auth/workspaces/:id", "/v1/onboarding/call/webhook/:secret", "/v1/reels",
     // the Scout feed (FEED-02): read-only, and only what an owner posted. Every route here is GET; the owner's own are under /v1/business/.
     "/v1/feed", "/v1/feed/:postId/video", "/v1/feed/:postId/poster", "/v1/businesses/:handle", "/v1/businesses/:handle/logo"]);
   app.addHook("onRequest", async (req, reply) => {
@@ -287,6 +307,37 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const role = await deps.accounts!.role(userId, projectId);
     if (!role || (!reading && role === "viewer")) throw new HttpError(403, "unauthorized", "You do not have access to this workspace.");
     scopes.set(req, projectId);
+  });
+
+  // User memory (MEM-01): one hook sees what every owner-driven route did (memory-capture.ts). It never fails the request.
+  const memoryLog = deps.memoryLog ?? new InProcessMemoryLog();
+  const memory = userMemory({ log: memoryLog, facts: deps.memory, onError: (error, message) => app.log.warn(error, message) });
+  let storyboardOf: ((projectId: string, jobId: string) => Promise<string | undefined>) | undefined;
+  app.addHook("onSend", async (req, reply, payload) => {
+    const route = req.routeOptions.url;
+    // phone sessions are throwaway projects with no owner behind them
+    if (!route?.startsWith("/v1/") || req.headers["x-scout-phone-session"]) return payload;
+    // the app polls large views: don't parse what would never be recorded
+    if (req.method === "GET" && !RECORDED_READS.has(route)) return payload;
+    try {
+      const projectId = project(req);
+      // signed-out visitors may look at the demo workspace; what they look at is not its owner's doing
+      if (projectId === deps.demoProject && req.method === "GET") return payload;
+      const entries = await entriesFor({
+        method: req.method,
+        route,
+        params: (req.params ?? {}) as Record<string, string>,
+        body: req.body,
+        status: reply.statusCode,
+        payload: typeof payload === "string" && payload.startsWith("{") ? JSON.parse(payload) : undefined,
+        sampleWriting: replayCreative && !deps.creativePrompting,
+        storyboardOf: (jobId) => storyboardOf?.(projectId, jobId) ?? Promise.resolve(undefined),
+      });
+      if (entries.length) await memory.record(projectId, entries);
+    } catch {
+      /* no workspace on this request, or an unreadable payload: nothing to remember */
+    }
+    return payload;
   });
 
   /** Starting or revising research can spend provider credits, so it is rate limited per visitor when limits are configured. */
@@ -340,7 +391,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     };
   };
 
-  const compileFor = async (projectId: string, text: string, ctx: CompileContext) => {
+  const compileFor = async (text: string, ctx: CompileContext) => {
     const { op } = await compile(text, ctx, deps.ai?.intentModel());
     if (op.operation === "clarify") {
       throw new HttpError(422, "clarification_needed", op.question, op);
@@ -398,6 +449,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   /* ------------------------------------------------------------ routes */
 
+  // The shop's own Instagram, through Composio: signed-in workspaces only, each its own Composio user.
+  const InstagramPost = z.object({ videoUrl: z.string().url().startsWith("https://"), caption: z.string().trim().min(1).max(2200) });
+  const needComposio = () => {
+    if (!browserAuth || !deps.composio) throw new HttpError(503, "provider_unavailable", "Instagram posting is not available in this deployment.");
+    return deps.composio;
+  };
+  const igFail = (e: unknown): never => {
+    if (e instanceof InstagramNotConnected) throw new HttpError(409, "validation_failed", e.message, { connectLink: e.connectLink });
+    throw new HttpError(502, "provider_unavailable", (e as Error).message);
+  };
+  app.post("/v1/share/instagram/connect", async (req) => {
+    try { return await connectInstagram(needComposio(), project(req)); } catch (e) { return igFail(e); }
+  });
+  app.post("/v1/share/instagram/reel", async (req, reply) => {
+    const body = InstagramPost.parse(req.body);
+    try { return reply.status(201).send(await postReel(needComposio(), project(req), body)); } catch (e) { return igFail(e); }
+  });
+  app.get("/v1/share/instagram/results/:mediaId", async (req) => {
+    const { mediaId } = z.object({ mediaId: z.string().regex(/^\d{5,30}$/) }).parse(req.params);
+    try {
+      const metrics = await reelResults(needComposio(), project(req), mediaId);
+      return { metrics, say: sayResults(metrics) };
+    } catch (e) { return igFail(e); }
+  });
+
   await registerAiRoutes(app, {
     ai: deps.ai,
     limits: deps.aiLimits,
@@ -442,9 +518,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       throw new HttpError(502, "provider_unavailable", "Could not read your street right now. Try again in a moment.");
     }
   }
-  const replayCreative = deps.provider.mode === "replay" && deps.replayCreativeSample;
   await registerStreetRoutes(app, {
     tools: deps.onboardingTools,
+    firecrawlKey: deps.firecrawlKey,
+    tavilyKey: deps.tavilyKey,
+    corsHeader,
     enterRun,
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
@@ -482,22 +560,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     model: deps.interview?.model,
     limits: deps.interview?.limits ?? { perProjectPerDay: 0, perDay: 0 },
     webhookSecret: deps.interview?.webhookSecret,
-    fail: (status, code, message, details) => {
-      throw new HttpError(status, code, message, details);
-    },
-  });
-
-  await registerCreativeRoutes(app, {
-    project,
-    enterRun,
-    view,
-    model: deps.creativePrompting?.storyboard ?? (replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai)),
-    profiles: deps.profiles ?? defaultProfiles,
-    storyboards,
-    latestMove: async (projectId) => {
-      const rev = await latestMoveRevision(projectId);
-      return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
-    },
+    onTranscript: (call, transcript, mode) => memory.record(call.projectId, [callEntry(call, transcript, mode)]),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
@@ -505,6 +568,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
   const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
+  await registerCreativeRoutes(app, {
+    project,
+    enterRun,
+    view,
+    model: deps.creativePrompting?.storyboard ?? (replayCreative ? replayStoryboard : deps.ai && storyboardModel(deps.ai)),
+    profiles: deps.profiles ?? defaultProfiles,
+    storyboards,
+    memory: memory.digest,
+    latestMove: async (projectId) => {
+      const rev = await latestMoveRevision(projectId);
+      return rev?.move ? { move: rev.move, ...(rev.street ? { street: rev.street.report } : {}) } : undefined;
+    },
+    references,
+    fail: (status, code, message, details) => {
+      throw new HttpError(status, code, message, details);
+    },
+  });
+
   await registerPhotoRoutes(app, {
     project,
     enterRun,
@@ -535,6 +616,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   const renders = deps.render?.renders ?? new MemoryRenders();
+  storyboardOf = async (projectId, jobId) => (await renders.get(projectId, jobId))?.storyboardId;
+  await registerMemoryRoutes(app, {
+    project,
+    log: memoryLog,
+    facts: deps.memory,
+    profiles: deps.profiles ?? defaultProfiles,
+    memory,
+    fail: (status, code, message) => {
+      throw new HttpError(status, code, message);
+    },
+  });
   await registerRenderRoutes(app, {
     project,
     storyboards,
@@ -587,6 +679,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     },
   });
 
+  if (deps.moveCall) {
+    await registerMoveCall(app, { ...deps.moveCall, fail: (status, code, message) => { throw new HttpError(status, code, message); } });
+  }
+
   if (deps.phoneSecret) {
     await registerPhoneRoutes(app, {
       secret: deps.phoneSecret,
@@ -598,6 +694,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.get("/v1/health", async () => ({
     ok: true,
+    webEnrichment: deps.webEnrichment ? "on" : "off",
+    moveCall: deps.moveCall ? "on" : "off",
+    ...(deps.liveBudget ? { budget: await deps.liveBudget() } : {}),
     contracts: CONTRACTS_VERSION,
     mode: deps.provider.mode,
     creativeReplay: Boolean(replayCreative && !deps.creativePrompting),
@@ -653,7 +752,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const projectId = project(req);
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
-    const op = await compileFor(projectId, body.text, { capture: await captureCtx(projectId, body.captureId) });
+    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId) });
     if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
@@ -681,7 +780,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await enterRun(req);
     const body = ReviseInput.parse(req.body);
     const base = await rewind.view(projectId, req.params.id, body.baseRevision);
-    const op = await compileFor(projectId, body.text, {
+    const op = await compileFor(body.text, {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
     });

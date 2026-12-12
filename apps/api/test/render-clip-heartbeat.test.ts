@@ -1,18 +1,14 @@
-import { PGlite } from "@electric-sql/pglite";
 import { Storyboard } from "@scout/contracts";
 import { ReplayProvider } from "@scout/research";
-import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
+import { MemoryStore, Rewind } from "@scout/rewind";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp, MemoryCaptures } from "../src/app.js";
-import { MemoryObjectStore, type ObjectStore } from "../src/object-store.js";
-import { RenderError, type RenderInput, type RenderResult } from "../src/render.js";
-import { MemoryRenders, SqlRenders } from "../src/renders.js";
-import { readReelLink, signReelLink } from "../src/render-routes.js";
+import { MemoryObjectStore } from "../src/object-store.js";
+import { type RenderInput, type RenderResult } from "../src/render.js";
 import { MemoryStoryboardImages } from "../src/storyboard-images.js";
 import { MemoryStoryboards } from "../src/storyboards.js";
 
 const A = { "x-scout-project": "project-a" };
-const B = { "x-scout-project": "project-b" };
 const base = "/v1/investigations/inv-1/storyboards/sb-1";
 const tools = { ffmpeg: "ffmpeg", fontsDir: "fonts" };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yWnkAAAAASUVORK5CYII=", "base64");
@@ -42,11 +38,6 @@ async function make(opts: { shots?: number[]; background?: (work: Promise<unknow
 type App = Awaited<ReturnType<typeof make>>["app"];
 const get = (app: App, url: string, headers = A) => app.inject({ url: `${base}${url}`, headers });
 const post = (app: App, url: string, headers = A) => app.inject({ method: "POST", url: `${base}${url}`, headers });
-const settled = async (app: App, id: string) => {
-  await vi.waitFor(async () => expect(["done", "failed"]).toContain((await get(app, `/render/${id}`)).json().job.status));
-  return (await get(app, `/render/${id}`)).json().job;
-};
-
 import { createMemorySpendGuard } from "../src/live-guard.js";
 
 afterEach(() => vi.useRealTimers());

@@ -1406,28 +1406,6 @@
   text-wrap: pretty;
 }
 .voice-status { margin: 0; color: var(--ink-2); font-weight: 600; }
-/* two things an owner might say, as speech bubbles */
-.voice-examples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  max-width: 640px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.voice-examples li {
-  max-width: 34ch;
-  padding: 10px 16px;
-  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
-  background: color-mix(in srgb, var(--rani) 8%, var(--white));
-  font-size: var(--t-sm);
-  text-wrap: balance;
-}
-.voice-examples li:nth-child(even) {
-  border-radius: var(--r-card) var(--r-card) var(--r-tiny) var(--r-card);
-}
 .voice-stage .voice-note {
   max-width: min(100%, 48ch);
   overflow-wrap: anywhere;
@@ -1712,7 +1690,10 @@
 }
 
 /* The shop lookup inside the workspace: the home page's field, quieter, under Scout. */
-.move-in-app { margin: 28px auto 0; padding: 0; max-width: 720px; text-align: left; }
+.move-in-app { margin: 28px auto 0; padding: 0; max-width: 880px; text-align: left; }
+.move-in-app .move-form { grid-template-columns: minmax(0, 1fr) auto; }
+.move-in-app .move-input { height: 60px; font-size: var(--t-lg); padding-inline: 18px; }
+.move-in-app .move-form .btn { height: 60px; padding-inline: 26px; font-size: var(--t-md); }
 .move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
 .move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
 .move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }
@@ -1748,3 +1729,27 @@
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
 }
+
+/* Rename or remove the open workspace, inside the account menu. */
+.workspace-edit { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--rule); }
+.workspace-edit form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.workspace-remove { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* Shop memory: the note that Scout filed something, and the list in the account menu */
+.memory-toast { position: fixed; left: 50%; bottom: calc(var(--workspace-dock-height, 64px) + 16px); z-index: 30; transform: translateX(-50%);
+  max-width: min(92vw, 560px); margin: 0; padding: 10px 16px; border-radius: var(--r-chip); background: var(--ink); color: var(--white);
+  font-size: var(--t-sm); box-shadow: var(--shadow-lift); animation: think-in 280ms var(--out) both; }
+.memory-toast b { color: var(--haldi); margin-right: 6px; }
+.memory-panel { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.memory-panel h3 { margin: 0; font-size: var(--t-sm); }
+.memory-panel h3 small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+.memory-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
+.memory-panel li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: var(--t-sm); }
+.memory-kind { font-size: var(--t-xs); color: var(--ink-3); }
+.memory-text { overflow-wrap: anywhere; }
+.memory-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* "Yes, start research": Scout read the request back and is waiting for a yes. The button breathes in haldi until tapped. */
+.btn-primary.is-confirm { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 70%, transparent), var(--shadow-lift); animation: confirm-breathe 1.6s var(--out) infinite; }
+@keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
+@media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }

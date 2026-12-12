@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
+import { LinkError, ToolError, buildStreetReport, shopsHere, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -13,6 +13,10 @@ interface Opts {
   cacheMs?: number;
   now?: () => number;
   lookupTimeoutMs?: number;
+  /** CORS headers for a hijacked (streamed) reply, which skips the app's CORS hook. */
+  corsHeader?: (origin: string | undefined) => Record<string, string>;
+  firecrawlKey?: string;
+  tavilyKey?: string;
 }
 
 /**
@@ -23,27 +27,50 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   const cacheMs = o.cacheMs ?? 30 * 60_000;
   const now = o.now ?? Date.now;
   const cache = new Map<string, { at: number; report: StreetReport }>();
+  /** One build per set of words at a time: two tabs (or a phone and a laptop) asking the same thing pay once. */
+  const reportPending = new Map<string, Promise<StreetReport>>();
   const lookupCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof lookupStreetShop>> }>();
   const lookupPending = new Map<string, Promise<Awaited<ReturnType<typeof lookupStreetShop>>>>();
   const keyOf = (q: string) => q.toLowerCase().replace(/\s+/g, " ").trim();
 
+  /** One failure path for a report, whether this request built it or joined someone else's. */
+  const reportFailure = (e: unknown): never => {
+    if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
+    if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+    app.log.error(e);
+    return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
+  };
+
   /** The report for these words: from the cache when fresh (no spend, no rate-limit slot), otherwise built and cached. */
-  const getReport = async (req: FastifyRequest, query: string): Promise<{ report: StreetReport; cached: boolean }> => {
+  const getReport = async (req: FastifyRequest, query: string, onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void): Promise<{ report: StreetReport; cached: boolean }> => {
     if (!o.tools) return o.fail(503, "provider_unavailable", "The street report needs live research (TREG_TOKEN) or the replay sample.");
-    const key = `${o.tools.mode}:${keyOf(query)}`;
+    const tools = o.tools;
+    const key = `${tools.mode}:${keyOf(query)}`;
     const hit = cache.get(key);
     if (hit && now() - hit.at < cacheMs) return { report: hit.report, cached: true };
     await o.enterRun(req);
-    try {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools: o.tools, fetchImpl: o.fetchImpl }));
+    // Join a build already running for the same words instead of paying for a second one.
+    const running = reportPending.get(key);
+    if (running) {
+      try {
+        return { report: await running, cached: false };
+      } catch (e) {
+        return reportFailure(e);
+      }
+    }
+    const build = (async () => {
+      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
-      return { report, cached: false };
+      return report;
+    })();
+    reportPending.set(key, build);
+    try {
+      return { report: await build, cached: false };
     } catch (e) {
-      if (e instanceof LinkError) return o.fail(400, "validation_failed", e.message);
-      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
-      app.log.error(e);
-      return o.fail(502, "provider_unavailable", "Could not read that street right now. Try again in a moment.");
+      return reportFailure(e);
+    } finally {
+      if (reportPending.get(key) === build) reportPending.delete(key);
     }
   };
 
@@ -89,6 +116,29 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     }
   });
 
+  /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
+  const hereCache = new Map<string, { at: number; value: ShopsHere }>();
+  app.post("/v1/shops-here", async (req, reply) => {
+    const { lat, lng } = ShopsHereInput.parse(req.body);
+    const tools = o.tools;
+    if (!tools) return o.fail(503, "provider_unavailable", "Finding shops by location needs live research or the replay sample.");
+    // about 11 m cells: two taps from the same counter share one answer and one paid call
+    const key = `${tools.mode}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const hit = hereCache.get(key);
+    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.value);
+    await o.enterRun(req);
+    try {
+      const value = ShopsHere.parse(await shopsHere({ lat, lng, tools, open: tools.mode === "live", fetchImpl: o.fetchImpl }));
+      if (hereCache.size >= 500) hereCache.delete(hereCache.keys().next().value!);
+      hereCache.set(key, { at: now(), value });
+      return reply.send(value);
+    } catch (e) {
+      if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
+      app.log.error(e);
+      return o.fail(502, "provider_unavailable", "Could not read the shops here right now. Type the shop's name instead.");
+    }
+  });
+
   app.post("/v1/street-report", async (req, reply) => {
     const { query } = StreetReportInput.parse(req.body);
     const { report, cached } = await getReport(req, query);
@@ -101,5 +151,39 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     const { report, cached } = await getReport(req, query);
     const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
     return reply.status(cached ? 200 : 201).send({ report, move });
+  });
+
+  /**
+   * The same answer, with live progress: one JSON object per line (NDJSON) as each step starts and ends, then the result.
+   * A report takes 20 to 40 seconds of real calls; the owner sees the shop, the street and the reviews arrive as they do.
+   */
+  app.post("/v1/weekly-move/stream", async (req, reply) => {
+    const { query, today } = WeeklyMoveInput.parse(req.body);
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, {
+      // Server-sent events, not NDJSON: Vercel's edge Brotli-compresses other types, which holds every line until the end
+      // (prod 11 Dec: content-encoding br, no steps). Event streams pass through uncompressed and unbuffered.
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "private, no-store, no-transform",
+      "x-accel-buffering": "no",
+      ...(o.corsHeader?.(req.headers.origin) ?? {}),
+    });
+    // The screen closing is the *response* closing before it ended. The request's own "close" fires as soon as its body
+    // has been read, which is normal for a POST and must not stop the stream (it made this route send nothing at all).
+    let open = true;
+    res.on("close", () => { if (!res.writableEnded) open = false; });
+    const write = (e: StreetProgress) => { if (open) res.write(`data: ${JSON.stringify(e)}\n\n`); };
+    write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
+    try {
+      const { report } = await getReport(req, query, write);
+      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+      write({ type: "result", report, move });
+    } catch (e) {
+      const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };
+      write({ type: "error", code: err.error?.code ?? err.code ?? "provider_unavailable", message: err.error?.message ?? err.message ?? "Could not read that street right now." });
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
   });
 }

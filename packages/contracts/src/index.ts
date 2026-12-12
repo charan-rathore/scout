@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.16.0";
+export const CONTRACTS_VERSION = "0.22.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -479,6 +479,93 @@ export const StreetReportInput = z.object({
 });
 export type StreetReportInput = z.infer<typeof StreetReportInput>;
 
+/** "Use my location": the phone's GPS point, to list the shops standing at it. Nothing is stored. */
+export const ShopsHereInput = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** The phone's own accuracy estimate in metres, shown so the owner knows how sure the dot is. */
+  accuracyM: z.number().min(0).max(100_000).optional(),
+});
+export type ShopsHereInput = z.infer<typeof ShopsHereInput>;
+export const HereShop = z.object({
+  title: z.string().min(1).max(200),
+  category: z.string().max(120).optional(),
+  address: z.string().max(300).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  lat: z.number(),
+  lng: z.number(),
+  distanceM: z.number().int().min(0),
+  source: z.enum(["Google Maps", "OpenStreetMap"]),
+  mapsUrl: z.string().url().optional(),
+});
+export type HereShop = z.infer<typeof HereShop>;
+/**
+ * Shop memory: what Scout keeps for a signed-in shop, private to its workspace. Only what the owner said, or what came
+ * from the shop's own listing, reviews or connected accounts; never Scout's guesses. Each fact keeps where it came from.
+ */
+export const ShopFactKind = z.enum(["product", "price", "timing", "plan", "avoid", "customer", "result", "note"]);
+export const ShopFact = z.object({
+  id: z.string().min(1).max(64),
+  kind: ShopFactKind,
+  text: z.string().trim().min(2).max(400),
+  source: z.enum(["owner", "listing", "reviews", "instagram"]),
+  /** The owner's exact words, when the fact came from something they said. */
+  said: z.string().max(600).optional(),
+  at: z.string(),
+});
+export type ShopFact = z.infer<typeof ShopFact>;
+export const ShopFactInput = ShopFact.pick({ kind: true, text: true, source: true, said: true }).partial({ source: true, said: true });
+export type ShopFactInput = z.infer<typeof ShopFactInput>;
+export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "postgres", "memory"]) });
+export type ShopMemory = z.infer<typeof ShopMemory>;
+
+/**
+ * User memory (MEM-01): a log of what the owner said, asked and did, and what Scout made for them, private to the workspace.
+ * The linked markdown pages are compiled from this log each time they are read, so nothing has to run on a schedule.
+ */
+export const MemoryEventKind = z.enum(["said", "asked", "call", "made", "did"]);
+export type MemoryEventKind = z.infer<typeof MemoryEventKind>;
+export const MemoryEvent = z.object({
+  id: z.string().min(1).max(64),
+  at: z.string(),
+  kind: MemoryEventKind,
+  title: z.string().trim().min(1).max(200),
+  /** The owner's own words: spoken, typed, or their lines on a call. */
+  words: z.string().max(8000).optional(),
+  /** What Scout made or said back (a script, both sides of a call). Never a fact about the shop. */
+  detail: z.array(z.string().max(600)).max(80).optional(),
+  /** Events about one thing share a page. `from` is the research an ad came out of. */
+  thread: z.object({ type: z.enum(["research", "ad", "call"]), id: z.string().min(1).max(80), title: z.string().max(200).optional(), from: z.string().max(80).optional() }).optional(),
+  channel: SpokenChannel.optional(),
+  /** True when it came from a recorded sample, not from this owner or a live provider. */
+  replay: z.boolean().optional(),
+});
+export type MemoryEvent = z.infer<typeof MemoryEvent>;
+export const MemoryEventInput = MemoryEvent.omit({ id: true, at: true });
+export type MemoryEventInput = z.infer<typeof MemoryEventInput>;
+
+/** An action only the browser knows about (a share or a download). Everything else is recorded by the server. */
+export const MemoryDidInput = z.object({
+  action: z.enum(["shared", "copied_link", "downloaded"]),
+  what: z.string().trim().min(1).max(160),
+});
+export type MemoryDidInput = z.infer<typeof MemoryDidInput>;
+
+/** One markdown page. Pages link to each other with `[[slug|label]]`, which Obsidian also reads. */
+export const MemoryPage = z.object({ slug: z.string().regex(/^[a-z0-9-]{1,80}$/), title: z.string().min(1).max(200), markdown: z.string() });
+export type MemoryPage = z.infer<typeof MemoryPage>;
+export const MemoryBook = z.object({ pages: z.array(MemoryPage).min(1), events: z.number().int().min(0) });
+export type MemoryBook = z.infer<typeof MemoryBook>;
+
+export const ShopsHere = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  area: z.string().max(200).optional(),
+  shops: z.array(HereShop).max(12),
+  sources: z.array(z.string()).max(6),
+});
+export type ShopsHere = z.infer<typeof ShopsHere>;
+
 export const StreetPlace = z.object({
   title: z.string(),
   category: z.string().optional(),
@@ -491,6 +578,9 @@ export const StreetPlace = z.object({
   runsMetaAds: z.boolean().optional(),
   adCount: z.number().int().nonnegative().optional(),
   adsUrl: z.string().url().optional(),
+  /** The listing's published map position, for plotting the street. */
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
 });
 export type StreetPlace = z.infer<typeof StreetPlace>;
 
@@ -534,8 +624,39 @@ export const StreetReport = z.object({
   cost: z.object({ microUsd: z.number().int().nonnegative(), calls: z.number().int().nonnegative() }),
   /** Limits a reader should know (which rivals were checked for ads, what "rank" means). */
   notes: z.array(z.string()),
+  /** Every shop mapped within a radius, by kind (OpenStreetMap). Few mapped is not few shops. */
+  nearby: z.object({
+    radiusM: z.number(), source: z.literal("OpenStreetMap"), url: z.string().url(), total: z.number().int(),
+    counts: z.array(z.object({ kind: z.string(), label: z.string(), count: z.number().int() })),
+    /** Places that bring people past the shop (schools, temples, stops, offices...), each with what it means for the day. */
+    drivers: z.array(z.object({ kind: z.string(), label: z.object({ en: z.string(), hi: z.string() }), count: z.number().int(), hint: z.object({ en: z.string(), hi: z.string() }) })).optional(),
+  }).optional(),
+  /** What the open web says about the shop (Firecrawl search and its own site), when that was read. */
+  web: z.object({
+    mentions: z.array(z.object({ title: z.string(), url: z.string().url(), snippet: z.string().optional(), site: z.string(), kind: z.enum(["listing", "social", "news", "own", "other"]), stat: z.string().optional() })),
+    site: z.object({ url: z.string().url(), title: z.string().optional(), description: z.string().optional(), excerpt: z.string().optional() }).optional(),
+    onListings: z.array(z.string()),
+    onSocial: z.array(z.string()),
+    /** "Firecrawl", "Tavily" or both: which services read the web for this report. */
+    source: z.string(),
+    /** Real photos of the shop people posted (Tavily image search), with where they were found. Never generated. */
+    photos: z.array(z.object({ url: z.string().url(), caption: z.string().optional(), source: z.string() })).optional(),
+    /** What the shop sells, as listed on pages about it. */
+    products: z.array(z.string()).optional(),
+    /** Items with prices from its listing pages (Zomato, Swiggy...). */
+    menu: z.array(z.object({ item: z.string(), price: z.string().optional(), source: z.string() })).optional(),
+  }).optional(),
 });
 export type StreetReport = z.infer<typeof StreetReport>;
+
+/** One line of the street report's live progress, streamed while it is built (NDJSON from /v1/weekly-move/stream). */
+export const StreetProgress = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("step"), step: z.enum(["locate", "street", "reviews", "ads", "web"]), state: z.enum(["start", "done", "skip"]), detail: z.string().optional(),
+    shop: StreetPlace.optional(), places: z.array(StreetPlace).optional(), phrases: z.array(z.string()).optional(), checking: z.array(z.string()).optional(), sites: z.array(z.string()).optional(), at: z.number().optional() }),
+  z.object({ type: z.literal("result"), report: StreetReport, move: z.unknown() }),
+  z.object({ type: z.literal("error"), code: z.string(), message: z.string() }),
+]);
+export type StreetProgress = z.infer<typeof StreetProgress>;
 
 /* ------------------------------------------------------------------ B2B outreach (added in 0.9.0) */
 

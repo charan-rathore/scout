@@ -16,7 +16,6 @@ import {
 } from "@scout/contracts";
 import {
   aiApi,
-  AI_OFF,
   api,
   subscribe,
   ScoutApiError,
@@ -26,12 +25,12 @@ import {
 } from "../lib/api";
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
-import { grabScreen, imageFrom, linkSnapshot, type Capt } from "./capture";
+import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, voiceStoryboardHref, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import ResearchVoiceStage from "./ResearchVoiceStage";
-import { keepsListening, quickIntent, quickReply } from "../lib/turn-taking";
+import { keepsListening, quickIntent, quickReply, fixScoutWords } from "../lib/turn-taking";
 import { openAppLink, pickTranscript, setWisprPreferred, WISPR_START, WISPR_STOP, WISPR_WAIT_MS, wisprPossible, wisprPreferred } from "../lib/wispr";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
@@ -147,6 +146,10 @@ const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
     text: "Kesar kaju katli ke ads dikhao, aur log kya shikayat karte hain",
   },
 ];
+
+/** A spoken yes or no to "Research shuru karoon?", in Hindi, Hinglish or English. */
+const YES = /^(haan|haa|han|ha|ji|ji haan|haan ji|yes|yeah|yep|ok|okay|theek hai|thik hai|shuru karo|shuru kariye|kar do|karo|start|go|chalo|bilkul|हाँ|हां|जी|ठीक है|शुरू करो)[\s.!,ji]*$/i;
+const NO = /^(nahi|nahin|na|no|nope|ruko|rehne do|cancel|stop|नहीं|रुको)[\s.!,ji]*$/i;
 
 export function Workspace() {
   const workspace = currentWorkspace();
@@ -373,6 +376,24 @@ export function Workspace() {
       setNotice({ tone: "error", text: (e as Error).message });
     }
   };
+  /**
+   * Watching a reel? One tap: Scout captures the tab the owner picks (a frame and its title), takes the reel's link if
+   * one is copied, and starts listening, so "is reel jaisa banao" has the reel attached.
+   */
+  const captureAndTalk = async () => {
+    try {
+      const got = await grabWatching();
+      if (got) setShot(got.blob, got.title ? `Screen: ${got.title}` : "Screen snapshot");
+      try {
+        const copied = (await navigator.clipboard.readText()).trim();
+        if (copied && linkSnapshot(copied)) addLink(copied);
+      } catch { /* clipboard not allowed: the frame alone is enough */ }
+      if (got) setNotice({ tone: "info", text: "Scout has your screen. Now say what you want from it." });
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+    }
+    startVoiceMode();
+  };
   // Paste a screenshot anywhere on the page.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -592,14 +613,49 @@ export function Workspace() {
       if (voiceSession.current !== null) leaveVoiceMode();
     });
   };
+  // Shop memory: what the owner states (a price, timings, a plan, what not to show) is filed for this workspace only,
+  // and Scout says so in one line, so remembering is never silent.
+  const [remembered, setRemembered] = useState<string[]>([]);
+  const remember = (said: string) => {
+    if (said.trim().length < 6) return;
+    api.rememberSaid(said).then((r) => {
+      if (!r.added.length) return;
+      setRemembered(r.added.map((f) => f.text));
+      setTimeout(() => setRemembered([]), 6000);
+    }, () => undefined);
+  };
+  const confirmAsk = useRef<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const onSaid = (said: string) => {
+    // Confirming a request Scout read back: "haan" starts it, "nahi" drops it, anything else becomes the new request.
+    const pending = confirmAsk.current;
+    if (pending) {
+      if (YES.test(said.trim())) {
+        confirmAsk.current = null;
+        setConfirming(false);
+        return void submit(pending, true);
+      }
+      if (NO.test(said.trim())) {
+        confirmAsk.current = null;
+        setConfirming(false);
+        setText("");
+        return void speakSmart(voiceLang === "en-IN" ? "Okay. Tell me again whenever you're ready." : "Theek hai. Jab chahein dobara boliye.", voiceLang, serverVoiceOut).catch(() => {});
+      }
+    }
+    remember(said);
     const instant = quickReply(said, voiceLang);
     if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant);
     setQuickLine("");
     setText(said);
     if (voiceSession.current !== null) {
       const previous = voiceClarification.current;
-      void submit(previous ? answerWith(previous, said) : said, true);
+      if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
+      // A new request: Scout reads back what it heard and asks before spending a research run. The start button glows,
+      // and "haan" / a tap starts it, so a misheard word never sends Scout off on the wrong errand.
+      confirmAsk.current = said;
+      setConfirming(true);
+      const line = voiceLang === "en-IN" ? `I heard: ${said}. Shall I start the research?` : `Maine suna: ${said}. Research shuru karoon?`;
+      void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
     } else if (autoSend) void submit(said, true);
   };
   const startWispr = () => {
@@ -612,7 +668,8 @@ export function Workspace() {
     if (wisprLive.current) openAppLink(WISPR_STOP);
   };
   // The turn ended: ask Wispr to stop (it then pastes into the inbox), wait briefly for its text, otherwise use Scout's own.
-  const onHeard = (said: string) => {
+  const onHeard = (rawSaid: string, ifNothing?: () => void) => {
+    const said = fixScoutWords(rawSaid);
     if (!wisprLive.current) return onSaid(said);
     stopWispr();
     setAwaitingWispr(true);
@@ -623,26 +680,40 @@ export function Workspace() {
       if (got && !seenAt) seenAt = performance.now();
       const settled = seenAt && performance.now() - seenAt > 200; // let a paste finish
       if (settled || performance.now() - t0 > WISPR_WAIT_MS) {
-        const pick = pickTranscript(wisprInbox.current, said);
+        const pick = pickTranscript(fixScoutWords(wisprInbox.current), said);
         wisprLive.current = false;
         wisprInbox.current = "";
         setAwaitingWispr(false);
-        if (pick.text) onSaid(pick.text);
+        if (pick.text) {
+          onSaid(pick.text);
+          if (ifNothing) handleTurnEnd("said"); // a silent turn: the recorder did not report this one itself
+        } else ifNothing?.();
         return;
       }
       setTimeout(check, 100);
     };
     check();
   };
+  /** Scout's own mic heard silence. With Wispr Flow running, its text is the turn: wait for it before calling the turn quiet. */
+  const onSilent = () => {
+    if (!wisprLive.current) return false;
+    onHeard("", () => {
+      setNotice({ tone: "info", text: "Neither Scout nor Wispr Flow heard anything. Check that Wispr Flow is running and its mic is on, then tap Scout." });
+      handleTurnEnd("quiet");
+    });
+    return true;
+  };
   const browserVoice = useVoiceInput({
     lang: voiceLang,
     onInterim: setText,
-    onFinal: onHeard,
+    onFinal: (t) => onHeard(t),
     onTurnEnd: handleTurnEnd,
+    onSilent,
   });
   const recorder = useRecorderInput({
     lang: voiceLang,
-    onFinal: onHeard,
+    onFinal: (t) => onHeard(t),
+    onSilent,
     onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
     onTurnEnd: handleTurnEnd,
     onUnavailable: () => {
@@ -1107,6 +1178,11 @@ export function Workspace() {
         </aside>}
 
         <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
+          {remembered.length > 0 && (
+            <p className="memory-toast" role="status">
+              <b>Scout yaad rakhega</b> {remembered.join(" · ")}
+            </p>
+          )}
           {voiceMode && <ResearchVoiceStage active
             phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
             status={voiceSpeaking ? "Scout is speaking" : awaitingWispr ? "Getting your words from Wispr Flow…" : voice.listening ? (wisprLive.current ? "Listening, with Wispr Flow" : "Listening") : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
@@ -1279,9 +1355,9 @@ export function Workspace() {
 
           {!view && !opening && !keyboard && !voiceMode && (
             <ResearchVoiceStage
-              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "Tap Scout, or hold Space and talk" : "Voice input is unavailable in this browser."}
+              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
               error={voice.error} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
-              onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+              onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
@@ -1558,15 +1634,17 @@ export function Workspace() {
               void submit();
             }}
           >
-            <p className="ask-live" role="status" aria-hidden={listening ? undefined : true}>
-              <i aria-hidden /> Scout is listening. Hold your Wispr Flow key and speak.
-            </p>
+            {listening && (
+              <p className="ask-live" role="status">
+                <i aria-hidden /> Scout is listening. Bolte rahiye.
+              </p>
+            )}
             <div className="sr-only" aria-live="polite">
               {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
             </div>
             {view && !micOk && (
               <p className="voice-note" role="status">
-                Voice input needs Chrome or Edge. You can still type here, or dictate with Wispr Flow.
+                This browser can't record audio. You can still type here, or dictate with Wispr Flow.
               </p>
             )}
             {voice.error && (
@@ -1613,8 +1691,12 @@ export function Workspace() {
                       : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
                   </button>
                 )}
-                <button className="btn btn-primary" disabled={busy || opening || !text.trim()}>
-                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+                <button
+                  className={`btn btn-primary${confirming ? " is-confirm" : ""}`}
+                  disabled={busy || opening || !text.trim()}
+                  onClick={() => { confirmAsk.current = null; setConfirming(false); }}
+                >
+                  {busy ? "Working" : confirming ? "Yes, start research" : view && !viewing ? "Update" : "Investigate"}
                 </button>
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}

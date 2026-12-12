@@ -63,12 +63,18 @@ describe("direct Sarvam providers", () => {
     expect(req.language_code).toBe("unknown");
     expect(req.file.name).toBe("clip.webm");
   });
-  it("speaks with Bulbul v3 and decodes the audio", async () => {
+  it("speaks as Scout in Bulbul's kid voice and decodes the audio", async () => {
     const { sdk, calls } = fakeSarvam();
     const s = await sarvamProviders(sdk).speak!("नमस्ते", "hi-IN");
     expect(Buffer.from(s.audio).toString()).toBe("MP3DATA");
     expect(s.mime).toBe("audio/mpeg");
-    expect((calls.tts![0] as { model: string; language_code: string }).model).toBe("bulbul:v3");
+    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v4-flash", speaker: "ritu_hi_kids", language_code: "hi-IN" });
+  });
+  it("keeps the adult voice for a reel's narrator", async () => {
+    const { sdk, calls } = fakeSarvam();
+    await sarvamProviders(sdk).speak!("Diwali sale", "en-IN", "narrator");
+    expect(calls.tts![0]).toMatchObject({ model: "bulbul:v3" });
+    expect((calls.tts![0] as { speaker?: string }).speaker).toBeUndefined();
   });
   it("asks Sarvam-105B (conversations) for an operation and parses fenced JSON", async () => {
     const { sdk, calls } = fakeSarvam();

@@ -1,5 +1,5 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
-import type { AiLang, AiProviders, Speech, Transcript } from "./types.js";
+import type { AiLang, AiProviders, AiVoice, Speech, Transcript } from "./types.js";
 import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
 
 /** The slice of the Sarvam SDK we use, so tests can fake it. The real SarvamAIClient satisfies it. */
@@ -9,7 +9,7 @@ export interface SarvamLike {
   chat: { completions(req: { model: string; messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; temperature?: number; max_tokens?: number }): Promise<{ choices: Array<{ message?: { content?: string | null } }> }> };
 }
 
-export const SARVAM_MODELS = { stt: "saaras:v4", tts: "bulbul:v3", chat: "sarvam-105b-conversations" } as const;
+export const SARVAM_MODELS = { stt: "saaras:v4", tts: "bulbul:v4-flash", narratorTts: "bulbul:v3", chat: "sarvam-105b-conversations" } as const;
 
 const EXT: Array<[RegExp, string]> = [
   [/webm/i, "webm"],
@@ -58,7 +58,14 @@ export function extractJson(reply: string): unknown {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
-const SPEAKER: Record<AiLang, string | undefined> = { "hi-IN": undefined, "en-IN": undefined }; // model default voices; tune after a listening test
+/**
+ * Scout is a small bird, so it speaks as a young girl, in Hindi and English alike. A reel's voice-over speaks for the
+ * shop, not for Scout, so it keeps the model's adult default. Persona ids are model-specific: v3 rejects a v4 id.
+ */
+const VOICES: Record<AiVoice, { model: string; speaker?: string }> = {
+  scout: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids" },
+  narrator: { model: SARVAM_MODELS.narratorTts },
+};
 
 export function sarvamIntentModel(client: SarvamLike): IntentModel {
   return {
@@ -108,16 +115,17 @@ export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } =
   return {
     name: "sarvam",
     structured: sarvamStructured(client),
-    async transcribe(audio, mime, lang): Promise<Transcript> {
+    async transcribe(audio, mime, lang, script): Promise<Transcript> {
       const file = new File([audio], `clip.${extFor(mime)}`, { type: mime.split(";")[0] || "audio/webm" });
-      const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });
+      const r = await client.speechToText.transcribe({ file, model: SARVAM_MODELS.stt, mode: script === "roman" ? "translit" : opts.sttMode ?? "codemix", language_code: lang === "auto" ? "unknown" : lang });
       return { text: (r.transcript ?? "").trim(), language: r.language_code, provider: `sarvam:${SARVAM_MODELS.stt}` };
     },
-    async speak(text, lang): Promise<Speech> {
-      const r = await client.textToSpeech.convert({ text, language_code: lang, model: SARVAM_MODELS.tts, speaker: SPEAKER[lang], output_audio_codec: "mp3" });
+    async speak(text, lang, voice = "scout"): Promise<Speech> {
+      const { model, speaker } = VOICES[voice];
+      const r = await client.textToSpeech.convert({ text, language_code: lang, model, speaker, output_audio_codec: "mp3" });
       const b64 = r.audios?.[0];
       if (!b64) throw new Error("Sarvam returned no audio");
-      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: `sarvam:${SARVAM_MODELS.tts}` };
+      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: `sarvam:${model}` };
     },
     understand: sarvamIntentModel(client),
   };

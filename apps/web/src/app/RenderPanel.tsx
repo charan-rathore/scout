@@ -108,7 +108,6 @@ export function useReelRender(board: Storyboard | null, ready: number[] | undefi
   };
 }
 
-export type ReelRender = ReturnType<typeof useReelRender>;
 
 export const dollars = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(2)}`;
 

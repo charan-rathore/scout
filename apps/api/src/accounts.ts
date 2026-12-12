@@ -86,6 +86,20 @@ export class Accounts {
     return rows[0]?.role;
   }
 
+  /** Rename a workspace the user owns. Returns false when they do not own it. */
+  async rename(userId: string, projectId: string, name: string) {
+    if ((await this.role(userId, projectId)) !== "owner") return false;
+    await this.db.query("update projects set name = $2 where id = $1", [projectId, name]);
+    return true;
+  }
+
+  /** Take a workspace off this user's list (their membership only; its research stays for any other member). */
+  async leave(userId: string, projectId: string) {
+    if (!(await this.role(userId, projectId))) return false;
+    await this.db.query("delete from project_members where user_id = $1 and project_id = $2", [userId, projectId]);
+    return true;
+  }
+
   async isManaged(projectId: string) {
     if (!scopedProject.test(projectId)) return false;
     const { rows } = await this.db.query("select 1 from project_members where project_id = $1 limit 1", [projectId]);

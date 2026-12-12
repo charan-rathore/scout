@@ -1,6 +1,6 @@
 # Voice and integrations
 
-This guide preserves the detailed operational explanation from the product README. See [voice research](../archive/voice-research.md) for proposed improvements and [the plan](../../plan.md) for verified status.
+This guide preserves the detailed operational explanation from the product README. See [voice research](../archive/voice-research.md) for proposed improvements and [the plan](../plan.md) for verified status.
 
 ## Wispr Flow
 
@@ -12,7 +12,7 @@ Scout is AI-native and still starts with no keys. Each AI feature is served from
 
 | Tier | When | Serves |
 |---|---|---|
-| **Own key** | `SARVAM_API_KEY` is set | Saaras v4 speech to text, Bulbul v3 speech, Sarvam-105B understanding, called directly |
+| **Own key** | `SARVAM_API_KEY` is set | Saaras v4 speech to text, Bulbul speech, Sarvam-105B understanding, called directly |
 | **Scout cloud** | no key, `SCOUT_AI_GATEWAY_URL` set | the same calls, forwarded to a hosted Scout API that holds the keys (rate-limited, audio not stored) |
 | **Offline** | neither, or both unreachable | browser speech, the rule compiler, recorded replay data |
 
@@ -26,7 +26,7 @@ A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*
 |---|---|
 | **Speech in** | With AI available: Sarvam Saaras v4 on a recorded clip (stops when you stop speaking, live level meter; requires compatible microphone capture). Otherwise the browser's SpeechRecognition (Chrome/Edge) with live transcript. Hindi (`hi-IN`) or Indian English (`en-IN`) switch; optional *send when I stop*. |
 | **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
-| **Speech out** | Bulbul v3 (Sarvam) audio when AI is available, otherwise the device voice via speechSynthesis. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
+| **Speech out** | Sarvam audio when AI is available (Scout speaks as a young girl: Bulbul v4 Flash, `ritu_hi_kids`; reel voice-overs stay on the adult Bulbul v3 voice), otherwise the device voice via speechSynthesis, a woman's voice pitched up where the device has one. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
 | **Privacy** | Scout stores no audio. With server speech the clip goes to Sarvam (directly, or through the Scout cloud, which does not keep it); with browser speech, Chrome streams audio to the browser vendor's speech service. |
 

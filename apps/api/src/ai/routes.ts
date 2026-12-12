@@ -4,7 +4,7 @@ import { z } from "zod";
 import { MAX_AUDIO_BYTES, MAX_SPEAK_CHARS, STRUCTURED_TASK_NAMES, checkStructuredInput, type Ai, type AiLang, type Limits, type StructuredTask } from "./index.js";
 
 const Lang = z.enum(["hi-IN", "en-IN"]);
-const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang });
+const SpeakBody = z.object({ text: z.string().min(1).max(MAX_SPEAK_CHARS), lang: Lang, voice: z.enum(["scout", "narrator"]).default("scout") });
 const StructureBody = z.object({ task: z.enum(STRUCTURED_TASK_NAMES as [StructuredTask, ...StructuredTask[]]), input: z.unknown() });
 const UnderstandBody = z.object({ text: z.string().min(1).max(600), ctx: z.record(z.string(), z.unknown()).default({}) });
 
@@ -36,13 +36,13 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
   await app.register(async (r) => {
     r.addContentTypeParser(/^audio\/.*/, { parseAs: "buffer", bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) => done(null, body));
 
-    r.post<{ Querystring: { lang?: string } }>("/v1/ai/transcribe", { bodyLimit: MAX_AUDIO_BYTES }, async (req) => {
+    r.post<{ Querystring: { lang?: string; script?: string } }>("/v1/ai/transcribe", { bodyLimit: MAX_AUDIO_BYTES }, async (req) => {
       await enter(req);
       const audio = req.body as Buffer | undefined;
       if (!Buffer.isBuffer(audio) || audio.length < 200) fail(400, "validation_failed", "Send the recorded audio as the request body (content-type audio/webm, audio/ogg, audio/mp4 or audio/wav).");
       const lang = req.query.lang === "en-IN" || req.query.lang === "hi-IN" ? (req.query.lang as AiLang) : "auto";
       if (!ai) unavailable();
-      const t = await ai!.transcribe(audio!, String(req.headers["content-type"] ?? "audio/webm"), lang);
+      const t = await ai!.transcribe(audio!, String(req.headers["content-type"] ?? "audio/webm"), lang, req.query.script === "roman" ? "roman" : undefined);
       if (!t) unavailable();
       return t;
     });
@@ -52,13 +52,13 @@ export async function registerAiRoutes(app: FastifyInstance, o: Opts) {
     await enter(req);
     const p = SpeakBody.safeParse(req.body);
     if (!p.success) fail(400, "validation_failed", "Body must be {text (1 to 400 characters), lang: hi-IN | en-IN}.", p.error.issues);
-    const { text, lang } = p.data!;
+    const { text, lang, voice } = p.data!;
     if (!ai) unavailable();
-    const key = createHash("sha256").update(`${lang}\n${text}`).digest("hex");
+    const key = createHash("sha256").update(`${voice}\n${lang}\n${text}`).digest("hex");
     let hit = speechCache.get(key);
     let tier = "cache";
     if (!hit) {
-      const s = await ai!.speak(text, lang);
+      const s = await ai!.speak(text, lang, voice);
       if (!s) unavailable();
       hit = { audio: s!.audio, mime: s!.mime, provider: s!.provider };
       tier = s!.tier;

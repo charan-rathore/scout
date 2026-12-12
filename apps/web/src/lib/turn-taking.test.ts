@@ -54,3 +54,14 @@ describe("quickIntent and quickReply", () => {
     expect(quickReply("hello", "en-IN")).toMatch(/^Hi!/);
   });
 });
+
+describe("Scout's own words, misheard", () => {
+  it("fixes ads and reel only where the context makes them certain", async () => {
+    const { fixScoutWords } = await import("./turn-taking");
+    expect(fixScoutWords("Ajanta Sweets के reviews दिखाओ और बताओ कौन Arts चला रहा है?")).toBe("Ajanta Sweets के reviews दिखाओ और बताओ कौन ads चला रहा है?");
+    expect(fixScoutWords("who adds running near me")).toBe("who ads running near me");
+    expect(fixScoutWords("gift box ka rail bana do")).toBe("gift box ka reel bana do");
+    expect(fixScoutWords("arts and crafts shop")).toBe("arts and crafts shop");
+    expect(fixScoutWords("real estate")).toBe("real estate");
+  });
+});

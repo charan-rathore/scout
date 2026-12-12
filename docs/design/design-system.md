@@ -1,6 +1,6 @@
 # Scout design system (v2: Paper & Ink + The Set)
 
-> The current tokens, story and rules are in [`DESIGN.md`](../../DESIGN.md) at the repository root (machine-readable for agents). This page keeps the motion rigs in depth.
+> The current tokens, story and rules are in [`DESIGN.md`](DESIGN.md) at the repository root (machine-readable for agents). This page keeps the motion rigs in depth.
 
 Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-white, black type, colour only where it carries meaning. **The Set** for story (the camera move, the closing): a rani-pink tabletop with paper props, marigold string and grain. Never more than one loud thing on screen.
 

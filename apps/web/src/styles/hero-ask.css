@@ -1,0 +1,128 @@
+/* The hero control: one wide field, Scout as the button, a nudge to talk, and the Maps-link help on request. */
+
+.move-primary h1.move-one-line {
+  font-size: clamp(2.1rem, 1rem + 3.4vw, 4rem);
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.move-primary .move-head .sec-lede { margin-bottom: 22px; }
+
+.hero-ask { width: min(880px, 100%); margin-inline: auto; display: grid; gap: 12px; text-align: left; }
+.ha-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; }
+
+.ha-field { position: relative; }
+.hero-ask .ha-input {
+  width: 100%;
+  height: 60px;
+  padding-inline: 20px;
+  font-size: var(--t-lg);
+  border-radius: var(--r-surface);
+  border: 1.5px solid var(--rule);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--fast) var(--out), box-shadow var(--fast) var(--out);
+}
+.hero-ask .ha-input:focus-visible { border-color: var(--ink); outline: none; box-shadow: var(--shadow-lift); }
+.ha-field.is-live .ha-input { border-color: var(--haldi); box-shadow: 0 0 0 4px var(--haldi-soft), var(--shadow-card); }
+
+.ha-row .ha-search { justify-content: center; font-size: var(--t-md); min-height: 68px; padding-inline: 24px; white-space: nowrap; }
+.ha-example {
+  background: none; border: 0; color: var(--ink); font-size: var(--t-sm);
+  min-height: 44px; padding: 0; cursor: pointer; text-underline-offset: 4px;
+}
+.ha-example:hover { color: var(--rani-deep); }
+.ha-search:focus-visible, .ha-example:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* Scout is the button: he sits until tapped, stands and listens while the owner talks. */
+.ha-bird {
+  position: relative; width: 88px; height: 88px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--white); border: 2px solid var(--ink); box-shadow: var(--shadow-lift);
+  transition: transform var(--fast) var(--out), background var(--base) var(--out);
+}
+.ha-bird svg { width: 66px; height: 66px; }
+.ha-bird:hover { transform: translateY(-2px) rotate(-3deg); }
+.ha-bird:active { transform: scale(0.95); }
+.ha-bird:disabled { opacity: 0.8; cursor: progress; }
+.ha-bird-label {
+  position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: 3px 12px; border-radius: var(--r-chip); background: var(--ink); color: var(--paper);
+  font-size: var(--t-xs); font-weight: 700;
+}
+.ha-bird::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--haldi); opacity: 0;
+}
+.hero-ask.is-idle .ha-bird::after { animation: ha-call 2.6s var(--out) 1.2s 3; }
+@keyframes ha-call { 0% { opacity: 0.9; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.25); } }
+.ha-bird.is-talking { background: var(--haldi-soft); border-color: var(--rani); }
+.ha-bird.is-talking::after { animation: ha-call 1.2s var(--out) infinite; }
+
+.ha-under { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; padding-inline: 8px; }
+.ha-nudge { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.ha-nudge kbd {
+  display: inline-block; min-width: 64px; text-align: center; font: 600 var(--t-xs) var(--mono); padding: 3px 10px; margin-left: 4px;
+  border: 1px solid var(--rule); border-bottom-width: 3px; border-radius: var(--r-tiny); background: var(--white); color: var(--ink);
+}
+.hero-ask.is-idle .ha-nudge kbd { animation: ha-key 2.6s var(--out) 1.8s 3; }
+@keyframes ha-key { 0%, 100% { transform: none; border-bottom-width: 3px; } 12% { transform: translateY(2px); border-bottom-width: 1px; } }
+.ha-live { display: inline-flex; gap: 8px; align-items: center; color: var(--ink); font-weight: 600; }
+.ha-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--rani); animation: think-blink 900ms ease-in-out infinite; }
+@keyframes think-blink { 50% { opacity: 0.3; } }
+@media (hover: none) { .ha-desk { display: none; } }
+
+.ha-langs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-chip); background: var(--paper-2); }
+.ha-langs button { border: 0; background: none; padding: 5px 12px; border-radius: var(--r-chip); font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.ha-langs button.is-on { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
+.ha-help-link { border: 0; background: none; padding: 0; color: var(--ink-2); font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.ha-line { margin: 0; padding: 10px 14px; border-radius: var(--r-control); background: var(--paper-2); color: var(--ink); font-size: var(--t-md); }
+
+.ha-help {
+  list-style: none; margin: 4px 0 0; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 14px; align-items: end;
+  background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  animation: think-in 320ms var(--out) both;
+}
+@keyframes think-in { from { opacity: 0; transform: translateY(4px); } }
+.ha-help li { display: grid; gap: 4px; justify-items: start; font-size: var(--t-sm); }
+.ha-help li span { color: var(--ink-2); }
+.ha-phone { width: 52px; height: auto; margin-bottom: 4px; }
+.hp-body { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.hp-search, .hp-sheet { fill: var(--white); stroke: var(--rule); }
+.hp-pin { fill: var(--rani); }
+.hp-text { fill: var(--rule); }
+.hp-on { fill: var(--haldi); }
+.ha-help-close button { border: 0; background: var(--ink); color: var(--paper); border-radius: var(--r-chip); padding: 8px 14px; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 800px) {
+  .ha-row { grid-template-columns: minmax(0, 1fr) 72px; gap: 14px; }
+  .ha-field { grid-column: 1 / -1; }
+  .move-primary .hero-ask .ha-input { font-size: var(--t-md); padding-inline: 14px; }
+  .ha-row .ha-search { padding-inline: 10px; }
+  .ha-bird { width: 68px; height: 68px; }
+  .ha-bird svg { width: 52px; height: 52px; }
+  .ha-under { justify-content: center; gap: 0; }
+  .ha-nudge:not(:has(.ha-live)) { display: none; }
+  .ha-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ha-help-close { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ha-bird::after, .ha-nudge kbd, .ha-live i, .ha-help { animation: none; }
+}
+
+/* ---- Scout's circle glows as the pointer comes near (--near 0..1, set from the pointer's distance) ---- */
+.ha-bird { --near: 0; isolation: isolate; }
+.ha-bird::before {
+  content: ""; position: absolute; inset: -18px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--haldi) 55%, transparent) 0 38%, transparent 70%);
+  opacity: calc(var(--near) * 0.9); transform: scale(calc(0.85 + var(--near) * 0.25));
+  transition: opacity 120ms linear, transform 120ms linear;
+}
+.ha-bird { box-shadow: var(--shadow-lift), 0 0 calc(var(--near) * 36px) calc(var(--near) * 6px) color-mix(in srgb, var(--haldi) 45%, transparent); }
+.ha-bird:hover { --near: 1; border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 14%, var(--white)); }
+.ha-bird:focus-visible { --near: 1; outline: 3px solid var(--ink); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .ha-bird::before { transition: none; } }
+
+.hero-ask .ha-input:hover { border-color: color-mix(in srgb, var(--ochre) 70%, var(--rule)); }
+.hero-ask .ha-input:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--haldi), var(--shadow-card);
+}

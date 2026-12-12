@@ -1,6 +1,6 @@
 # Format only what you touch; no repo-wide reformat until after the finale.
 pnpm-lock.yaml
-plan.md
+docs/plan.md
 **/dist/
 .vercel/
 coverage/
