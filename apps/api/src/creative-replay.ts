@@ -30,6 +30,14 @@ export const replayStoryboard: StoryboardModel = {
     const evidence = research.evidence.find(({ snippet }) => snippet.trim().length >= 12);
     return {
       title: `Replay sample · ${business.name}`,
+      hookOptions: [
+        { lever: "guess what happens next", voiceover: hindi ? "बताइए, सबसे पहले क्या दिखेगा?" : "Guess what you see first?", visual: "A closed door from the street, a hand about to push it open." },
+        { lever: "something held back", voiceover: hindi ? "अंदर की बात आख़िर में।" : "The best corner comes last.", visual: "A slow look past the counter that stops short of the far corner." },
+      ],
+      otherIdeas: [
+        "Follow one cup from the counter to the table it ends up on.",
+        "Two friends disagree at the door about what to order first.",
+      ],
       shots: [
         {
           beat: "hook", seconds: 4, visual: "Open on the entrance. Cut from the street to the first close-up inside.",

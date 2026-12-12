@@ -99,7 +99,7 @@ export function sarvamStructured(client: SarvamLike): StructuredModel {
       const spec = STRUCTURED_TASKS[task];
       const r = await client.chat.completions({
         model: SARVAM_MODELS.chat,
-        temperature: 0,
+        temperature: spec.temperature ?? 0,
         max_tokens: spec.maxTokens,
         messages: [
           { role: "system", content: spec.system },

@@ -346,6 +346,7 @@ export const api = {
   storyboard: (id: string, revision?: number, signal?: AbortSignal) =>
     optional<Storyboard>(storyboardPath(id), signal, revision === undefined ? {} : { revision: String(revision) }),
   createStoryboard: (id: string, input: StoryboardInput) => call<Storyboard>("POST", storyboardPath(id), input),
+  chooseHook: (id: string, board: string, option: number) => call<Storyboard>("POST", `/v1/investigations/${encodeURIComponent(id)}/storyboards/${encodeURIComponent(board)}/hook`, { option }),
   storyboardImages: (id: string, board: string, signal?: AbortSignal) =>
     call<{ available: boolean; ready: number[] }>("GET", imagesPath(id, board), undefined, signal),
   generateImage: (id: string, board: string, shot: number) =>

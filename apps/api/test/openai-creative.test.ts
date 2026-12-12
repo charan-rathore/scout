@@ -7,6 +7,7 @@ const input: StoryboardInput = {
   idea: "Open on the coffee pour",
   language: "hi-IN",
   direction: direction({ city: "Bengaluru", category: "café" }),
+  sparks: [{ format: "guess-before-you-see", hook: "a this-or-that choice" }],
   business: { name: "Sample café", offerings: ["Filter coffee"], languages: ["Hindi"], customerVoice: [] },
   research: { question: "Coffee ads that work", subject: "Coffee ads", angles: [], evidence: [], insights: [] },
 };
