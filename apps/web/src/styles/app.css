@@ -518,7 +518,7 @@
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 18px;
   align-items: start;
 }
@@ -881,6 +881,27 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
+.voice-opts select {
+  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 8px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  font-size: var(--t-sm);
+  text-overflow: ellipsis;
+}
+.voice-opts .text-link {
+  min-height: 36px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
 .seg {
   display: inline-flex;
   padding: 2px;
@@ -923,6 +944,13 @@
   color: var(--plum);
 }
 @media (max-width: 640px) {
+  .ws-top {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .research-heading h1 {
+    overflow-wrap: anywhere;
+  }
   .mic {
     width: 100%;
     justify-content: center;
@@ -1135,7 +1163,7 @@
 }
 
 /* ---------- board: denser, counted, capped ---------- */
-.board { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 22px; }
 .col-head { border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
 .col-count { font-size: var(--t-xs); color: var(--ink-3); }
 .col-head .state { margin-left: auto; }
@@ -1446,12 +1474,41 @@
 }
 .voice-stage-actions select {
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
   padding-inline: 8px;
   color: var(--ink);
   background: var(--white);
   border: 1px solid var(--rule);
   border-radius: var(--r-control);
   font-size: var(--t-sm);
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .voice-stage-actions {
+    width: 100%;
+    gap: 8px 12px;
+  }
+  .voice-stage-actions .voice-model-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .voice-opts {
+    gap: 10px 12px;
+  }
+  .voice-opts .voice-model-select {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 44px;
+  }
+  .voice-opts .text-link {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .desk.has-thread .ask.is-dock .voice-opts {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
 }
 .scout-voice-orb {
   --orb-turn: 9s;

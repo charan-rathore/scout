@@ -17,8 +17,24 @@ export interface Speech {
 }
 
 /** What an AI backend can do. Every method is optional: a backend offers only what it has. */
-/** Who is talking: Scout itself, or the narrator of a shop's reel. */
-export type AiVoice = "scout" | "narrator";
+/**
+ * Selectable TTS voices across Sarvam Bulbul v4 Flash (low-latency conversational & Hinglish personas)
+ * and Bulbul v3 (expressive adult voices). `scout` and `narrator` stay stable for existing callers.
+ */
+export const AI_VOICE_IDS = [
+  "kavya_hi",
+  "scout",
+  "ishita_expressive",
+  "simran_companion",
+  "simran_enhi",
+  "ritu_kids",
+  "chhavi_kids",
+  "nupur_en_kids",
+  "shubh_enhi",
+  "v3_simran",
+  "narrator",
+] as const;
+export type AiVoice = (typeof AI_VOICE_IDS)[number];
 
 export interface AiProviders {
   readonly name: string;
