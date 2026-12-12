@@ -18,7 +18,7 @@ const DRAWN: Partial<Record<Source, string>> = {
 export function SourceMark({ of }: { of: Source }) {
   const brand = BRAND[of];
   // Zomato's mark is its wordmark, a thin band across the square: cropped to the band and drawn wide, or it can't be read.
-  const [box, width, height] = of === "zomato" ? ["0 9.45 24 5.1", 47, 10] : ["0 0 24 24", 16, 16];
+  const [box, width, height] = of === "zomato" ? ["0 9.45 24 5.1", 38, 8] : ["0 0 24 24", 16, 16];
   return (
     <svg className="src-mark" data-source={of} viewBox={box} width={width} height={height} aria-hidden>
       {brand
