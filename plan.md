@@ -613,7 +613,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · Contracts for the user memory (MEM-01)
-- **Changed (contracts only, additive):** `MemoryEvent`, `MemoryEventInput`, `MemoryDidInput`, `MemoryPage`, `MemoryBook`. `CONTRACTS_VERSION` 0.21.0 → 0.22.0. No route or behaviour change here; the code follows in its own PR.
+- **Changed (contracts only, additive):** `MemoryEvent`, `MemoryEventInput`, `MemoryDidInput`, `MemoryPage`, `MemoryBook`; `ShopMemory.store` also allows `"postgres"`. `CONTRACTS_VERSION` 0.21.0 → 0.22.0. No route or behaviour change here; the code follows in its own PR.
 - **Verified:** contract tests and root typecheck pass.
 
 ### 2026-12-11 · Keep caption fallback and order the lookup voice steps

@@ -516,7 +516,7 @@ export const ShopFact = z.object({
 export type ShopFact = z.infer<typeof ShopFact>;
 export const ShopFactInput = ShopFact.pick({ kind: true, text: true, source: true, said: true }).partial({ source: true, said: true });
 export type ShopFactInput = z.infer<typeof ShopFactInput>;
-export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "memory"]) });
+export const ShopMemory = z.object({ facts: z.array(ShopFact), store: z.enum(["mongodb", "postgres", "memory"]) });
 export type ShopMemory = z.infer<typeof ShopMemory>;
 
 /**
