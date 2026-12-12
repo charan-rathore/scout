@@ -64,7 +64,7 @@ export function userMemory(o: UserMemoryOptions) {
 const statedIn = (event: MemoryEvent) =>
   event.replay || (event.kind !== "said" && event.kind !== "asked" && event.kind !== "call")
     ? []
-    : (event.words ?? "").split("\n").flatMap((line) => factsFromSaid(redact(line)));
+    : (event.kind === "said" ? [event.words ?? ""] : (event.words ?? "").split("\n")).flatMap((line) => factsFromSaid(redact(line)));
 
 /**
  * Forgetting entries also forgets what they taught. A fact that the remaining entries state too is kept, quoting one of those
@@ -84,19 +84,47 @@ async function forgetDerived(store: FactStore, workspace: string, forgotten: rea
   }
 }
 
-/** Take a forgotten sentence out of an entry, wherever it was kept. */
-function without(event: MemoryEvent, sentence: string): MemoryEventInput | undefined {
-  const scrub = (s: string) => s.split(sentence).join("(forgotten)");
+const FORGOTTEN = "(forgotten)";
+const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Finds a forgotten fact in any text: a line that states it, however it was worded or spaced, or the sentence it was quoted from.
+ * A fact's quote has its whitespace collapsed and is cut at 600 characters, so an exact match would miss what was typed.
+ */
+function traceOf(fact: ShopFact) {
+  const key = factKey(fact);
+  const words = fact.said ? redact(fact.said).trim().split(/\s+/).map(literal).join("\\s+") : undefined;
+  const states = (line: string) => factsFromSaid(line).some((f) => factKey(f) === key);
+  const scrub = (text: string) =>
+    (words ? text.replace(new RegExp(words, "g"), FORGOTTEN) : text).split("\n").map((line) => (states(line) ? FORGOTTEN : line)).join("\n");
+  return { scrub, in: (text: string) => scrub(text) !== text };
+}
+type Trace = ReturnType<typeof traceOf>;
+
+/** Take a forgotten fact out of an entry, wherever it was kept. Undefined when the entry never held it. */
+function without(event: MemoryEvent, trace: Trace): MemoryEventInput | undefined {
   const { id, at, ...rest } = event;
   void id; void at;
   const next: MemoryEventInput = {
     ...rest,
-    title: scrub(rest.title),
-    words: rest.words === undefined ? undefined : scrub(rest.words),
-    detail: rest.detail?.map(scrub),
-    thread: rest.thread && { ...rest.thread, title: rest.thread.title === undefined ? undefined : scrub(rest.thread.title) },
+    title: trace.scrub(rest.title),
+    words: rest.words === undefined ? undefined : trace.scrub(rest.words),
+    detail: rest.detail?.map(trace.scrub),
+    thread: rest.thread && { ...rest.thread, title: rest.thread.title === undefined ? undefined : trace.scrub(rest.thread.title) },
   };
   return JSON.stringify(next) === JSON.stringify(rest) ? undefined : next;
+}
+
+/**
+ * Other facts read from the same sentence must not keep it either: one whose text is that sentence (a plan, a thing not to show)
+ * goes with it, and one that only quotes it loses the quote.
+ */
+async function unquote(store: FactStore, workspace: string, forgotten: ShopFact, others: readonly ShopFact[], trace: Trace) {
+  for (const other of others) {
+    if (other.id === forgotten.id) continue;
+    if (trace.in(other.text)) await store.remove(workspace, other.id);
+    else if (other.said && trace.in(other.said)) await store.add(workspace, { kind: other.kind, text: other.text, source: other.source }, other.at);
+  }
 }
 
 interface RouteOptions {
@@ -170,13 +198,17 @@ export async function registerMemoryRoutes(app: FastifyInstance, o: RouteOptions
     const { id } = z.object({ id: z.string().min(1).max(64) }).parse(req.params);
     const m = await store();
     const ws = o.project(req);
-    const fact = (await m.list(ws)).find((f) => f.id === id);
-    // forgetting a fact also takes the sentence it came from out of the log, or the AI would read it back from there
-    if (fact?.said) {
+    const known = await m.list(ws);
+    const fact = known.find((f) => f.id === id);
+    // forgetting a fact also takes what stated it out of the log and the other facts, or the AI would read it back from there.
+    // The fact itself goes last, so a failure part-way leaves it there to forget again.
+    if (fact) {
+      const trace = traceOf(fact);
       for (const event of await o.log.list(ws)) {
-        const next = without(event, fact.said);
+        const next = without(event, trace);
         if (next) await o.log.replace(ws, event.id, next);
       }
+      await unquote(m, ws, fact, known, trace);
     }
     return (await m.remove(ws, id)) ? reply.status(204).send() : gone(reply, "That fact is already gone.");
   });

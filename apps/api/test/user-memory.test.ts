@@ -158,6 +158,34 @@ describe("what the owner does ends up in their memory (MEM-01)", () => {
     await app.close();
   });
 
+  it("forgets a fact however its sentence was spaced or long, and from every other fact that carries it", async () => {
+    const { app, facts, log } = await make();
+    const ask = (text: string, key: string) => app.inject({ method: "POST", url: "/v1/investigations", headers: H(), payload: { text, idempotencyKey: key } });
+    const forget = async (text: string) => {
+      const fact = (await facts.list("ajanta")).find((f) => f.text === text)!;
+      expect((await app.inject({ method: "DELETE", url: `/v1/memory/${fact.id}`, headers: H() })).statusCode).toBe(204);
+    };
+    const everything = async () => JSON.stringify([await log.list("ajanta"), await facts.list("ajanta"), (await app.inject({ method: "GET", url: "/v1/memory/pages", headers: H() })).json()]);
+
+    await ask("Show sunscreen ads. Kaju  katli\t900 rupaye   kilo hai", "forget-spaced");
+    await forget("Kaju katli: ₹900 per kilo");
+    expect(await everything()).not.toMatch(/900/);
+
+    // the plan read from the same sentence is the sentence, so it goes; the closing day only loses its quote
+    await ask("Show sunscreen ads. Diwali pe besan laddoo 455 rupaye kilo ka offer denge, Sunday ko band", "forget-sibling");
+    expect((await facts.list("ajanta")).map((f) => f.kind).sort()).toEqual(["plan", "price", "timing"]);
+    const price = (await facts.list("ajanta")).find((f) => f.kind === "price")!.text;
+    await forget(price);
+    expect((await facts.list("ajanta")).map((f) => f.text)).toEqual(["closed on Sunday"]);
+    expect(await everything()).not.toMatch(/laddoo/);
+
+    // a price further into a line than the quote reaches
+    await ask(`Show sunscreen ads. ${"and more of them ".repeat(40)}, peda 777 rupaye kilo`, "forget-long");
+    await forget((await facts.list("ajanta")).find((f) => f.kind === "price")!.text);
+    expect(await everything()).not.toMatch(/peda 777/);
+    await app.close();
+  });
+
   it("does not fail the request when the memory cannot be written", async () => {
     const broken = new InProcessMemoryLog();
     broken.add = async () => { throw new Error("database is gone"); };

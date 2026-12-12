@@ -203,7 +203,8 @@ const unique = (items: string[], max: number, length: number) => {
   for (const item of items) {
     const t = plain(item, length);
     const k = norm(t);
-    if (!k || seen.has(k)) continue;
+    // what was forgotten leaves a marker on its page, which tells the AI nothing
+    if (!k || k === "forgotten" || seen.has(k)) continue;
     seen.add(k);
     out.push(t);
     if (out.length === max) break;
