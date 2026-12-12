@@ -9,7 +9,7 @@
 import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { aiApi, ScoutApiError } from "./api";
+import { project, aiApi, ScoutApiError } from "./api";
 import { voiceErrorMessage, type VoiceLang } from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
@@ -78,17 +78,26 @@ const IDLE_SETTLE_MS = 300; // a beat after our voice stops, so the mic does not
 // "keep talking" conversation would stall silently, so every reply gets one, sized to its length and capped.
 let watchdog: ReturnType<typeof setTimeout> | undefined;
 export const speechDeadlineMs = (text: string) => Math.min(30_000, 8_000 + text.length * 90);
-function armWatchdog(generation: number, text: string) {
+export type Playback = { start?: () => void; stop?: () => void };
+let active: AbortController | undefined;
+let playback: Playback | undefined;
+function armWatchdog(generation: number, text: string, onEnd?: (ok: boolean) => void) {
   if (watchdog) clearTimeout(watchdog);
   watchdog = setTimeout(() => {
     watchdog = undefined;
-    speechEnded(generation);
+    if (generation !== speechGeneration) return;
+    stopSpeaking();
+    onEnd?.(false);
+    scheduleIdle();
   }, speechDeadlineMs(text));
 }
 
 function speechEnded(generation: number) {
   if (generation !== speechGeneration) return;
   if (watchdog) { clearTimeout(watchdog); watchdog = undefined; }
+  active = undefined;
+  playback?.stop?.();
+  playback = undefined;
   playing = false;
   scheduleIdle();
 }
@@ -114,6 +123,12 @@ export function stopSpeaking() {
   // Invalidate pending cloud requests before stopping audio. A late resolve or
   // rejection must not start playback (including the device fallback).
   speechGeneration++;
+  active?.abort();
+  active = undefined;
+  ahead?.controller.abort();
+  ahead = undefined;
+  playback?.stop?.();
+  playback = undefined;
   playing = false;
   if (watchdog) { clearTimeout(watchdog); watchdog = undefined; }
   releaseAudio?.();
@@ -122,32 +137,36 @@ export function stopSpeaking() {
 }
 
 /** Audio asked for ahead of time, so a line Scout is about to say starts without the wait for it to be made. */
-const ahead = new Map<string, Promise<Blob>>();
+let ahead: { key: string; controller: AbortController; audio: Promise<Blob> } | undefined;
+const clipKey = (text: string, lang: VoiceLang) => JSON.stringify([project(), lang, text]);
 export function prefetchSpeech(text: string, lang: VoiceLang) {
-  const key = `${lang}\n${text}`;
-  if (ahead.has(key)) return;
-  const audio = aiApi.speak(text, lang);
-  audio.catch(() => undefined); // speakSmart sees the same failure and falls back to the device voice
-  ahead.set(key, audio);
+  const key = clipKey(text, lang);
+  if (ahead?.key === key) return;
+  ahead?.controller.abort();
+  const controller = new AbortController();
+  const audio = aiApi.speak(text, lang, controller.signal);
+  audio.catch(() => undefined);
+  ahead = { key, controller, audio };
 }
 /**
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
  */
-export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: (playedToEnd: boolean) => void) {
+export async function speakSmart(text: string, lang: VoiceLang, server: boolean, onEnd?: (playedToEnd: boolean) => void, events?: Playback) {
+  const early = server && ahead?.key === clipKey(text, lang) ? ahead : undefined;
+  if (early) ahead = undefined;
   stopSpeaking();
+  playback = events;
   const generation = speechGeneration;
   playing = true;
-  armWatchdog(generation, text);
+  armWatchdog(generation, text, onEnd);
   if (server) {
     let url: string | undefined;
     let release: (() => void) | undefined;
     let completed = false;
     try {
-      const key = `${lang}\n${text}`;
-      const early = ahead.get(key);
-      ahead.delete(key);
-      const blob = await (early ?? aiApi.speak(text, lang));
+      active = early?.controller ?? new AbortController();
+      const blob = await (early?.audio ?? aiApi.speak(text, lang, active.signal));
       if (generation !== speechGeneration) return;
       url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -156,6 +175,7 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
       release = () => {
         if (released) return;
         released = true;
+        audio.onplaying = audio.onwaiting = null;
         audio.onended = null;
         audio.onerror = null;
         audio.pause();
@@ -172,10 +192,12 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
           onEnd?.(playedToEnd);
         }
       };
+      audio.onplaying = () => { if (!released && generation === speechGeneration) events?.start?.(); };
+      audio.onwaiting = () => { if (!released && generation === speechGeneration) events?.stop?.(); };
       audio.onended = () => done(true);
       audio.onerror = () => done(false);
       await audio.play();
-      if (generation === speechGeneration && !completed) armWatchdog(generation, text);
+      if (generation === speechGeneration && !completed) armWatchdog(generation, text, onEnd);
       return;
     } catch {
       if (release) release();
@@ -189,7 +211,7 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
 export function speak(text: string, lang: VoiceLang, onEnd?: () => void) {
   stopSpeaking();
   playing = true;
-  armWatchdog(speechGeneration, text);
+  armWatchdog(speechGeneration, text, onEnd);
   speakDevice(text, lang, speechGeneration, onEnd);
 }
 
@@ -272,6 +294,7 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
     if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
     u.rate = rate;
     u.pitch = pitch;
+    u.onstart = () => { if (!completed && generation === speechGeneration) playback?.start?.(); };
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
     synth.speak(u);

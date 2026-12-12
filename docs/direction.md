@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-13 · Codex · VF-PLAY · Cancel stale audio, prefetch one clip and move the bird on playback. Typed searches stay quiet.
 - 2026-12-12 · Owner + ChatGPT · Keep the monorepo and root tool paths stable; make the reviewer README a short product/demo/architecture entry point. [Ashwin comparison](reviews/2026-12-12-ashwin-voice-review.md) records source-observed audio and interaction lessons for existing voice workstreams; no runtime measurements or stack migration.
 - 2026-12-12 · Codex · FN-08. Separate requesting access from actual listening. The bird uses measured recorder energy only, with no signal motion under reduced motion.
 - 2026-12-12 · Owner + Antigravity · Removed the temporary voice-model comparison presets (`kavya_hi`, `ritu_influencer`, `simran_influencer`, `ishita_expressive`, `simran_companion`, `simran_enhi`, `ritu_kids`, `chhavi_kids`, `nupur_en_kids`, `shubh_enhi`, `v3_simran`), the `Voice model` dropdown, and the `Test voice` UI control, leaving tuned `kavya_hi_conversational` (`scout`) as Scout's sole conversational voice and `bulbul:v3` (`narrator`) for reel voice-overs.
