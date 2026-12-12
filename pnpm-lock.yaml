@@ -145,6 +145,9 @@ importers:
       '@scout/exports':
         specifier: workspace:*
         version: link:../../packages/exports
+      '@scout/onboarding':
+        specifier: workspace:*
+        version: link:../../packages/onboarding
       react:
         specifier: ^19.1.0
         version: 19.3.1

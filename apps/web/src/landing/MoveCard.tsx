@@ -12,9 +12,17 @@ import { median, reviewBars, shortCount } from "./street-viz";
  *
  * `reelHref` is where "Make this reel" goes; leave it out and the button is not shown. `onClose` adds a quiet Close button.
  */
-export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, answering }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement>; onAnswer?: (said: string) => void; answering?: boolean }) {
+export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, original, onUndo }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement>; onAnswer?: (said: string) => boolean; original?: Move; onUndo?: () => void }) {
+  const [copy, setCopy] = useState<"idle" | "done" | "manual">("idle");
+  const draft = /[\u0900-\u097f]/.test(move.promote.what)
+    ? `${move.promote.what} चाहिए? आज की उपलब्धता और दाम के लिए ${report.shop.title} को मैसेज करें।`
+    : `Looking for ${move.promote.what}? Message ${report.shop.title} for today’s price and availability.`;
+  const [editing, setEditing] = useState(false);
+  const [retry, setRetry] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => stopSpeaking(), []);
+
+  useEffect(() => { setSpeaking(false); setCopy("idle"); }, [move]);
 
   const hear = () => {
     if (speaking) {
@@ -52,14 +60,42 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, a
       <div className="move-top-main">
       {move.confidence === "thin" ? (
         <h3 id="move-answer" className="move-answer">
-          <span>Pehle ek sawaal.</span>
+          <span>One question first</span>
           <em>{move.askOwner}</em>
         </h3>
       ) : (
         <h3 id="move-answer" className="move-answer">
-          <span>Iss hafte:</span>
+          <span>{original ? "Your choice" : "Try promoting"}</span>
           <em>{move.promote.what}</em>
         </h3>
+      )}
+      {onAnswer && (
+        <div className="move-correction">
+          {original && <p role="status">Changed from {original.promote.what}. Kept the same reviews and nearby shops. No new search.</p>}
+          <button type="button" className="btn btn-quiet" aria-expanded={editing} onClick={() => {
+            stopSpeaking(); setSpeaking(false); setRetry(false); setEditing(!editing);
+          }}>{editing ? "Close" : move.askOwner ? "Answer Scout" : "Change product"}</button>
+          {original && <button type="button" className="btn btn-quiet" onClick={() => {
+            stopSpeaking(); setEditing(false); setRetry(false); onUndo?.();
+          }}>Undo</button>}
+          {original && !editing && (
+            <div className="move-draft">
+              <b>WhatsApp Status draft</b>
+              <p>{draft}</p>
+              <button type="button" className="btn btn-primary" onClick={async () => {
+                try { await navigator.clipboard.writeText(draft); setCopy("done"); }
+                catch { setCopy("manual"); }
+              }}>Copy draft</button>
+              <span role="status">{copy === "done" ? " Copied" : copy === "manual" ? " Select the text above to copy it." : ""}</span>
+            </div>
+          )}
+          {editing && <AnswerBox label="What can you offer today?" placeholder="Say or type one product" send="Use this" onAnswer={said => {
+            if (!onAnswer(said)) { setRetry(true); return; }
+            setRetry(false);
+            setEditing(false);
+          }} />}
+          {retry && <p role="alert">Which product is available? Say just its name. Nothing has changed yet.</p>}
+        </div>
       )}
       </div>
       {stats.length > 0 && (
@@ -68,11 +104,6 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, a
         </ul>
       )}
       </div>
-
-      {/* Scout asked a question: the owner answers right here, typed or spoken, and their answer becomes the move. */}
-      {move.askOwner && onAnswer && (
-        <AnswerBox label="Your answer" placeholder="Kaju katli, namkeen… type or tap the mic" onAnswer={onAnswer} busy={answering} send="Use this" />
-      )}
 
       {move.promote.basis === "customer_phrase" && move.promote.what !== move.promote.hook && (
         <p className="move-hook">
@@ -84,8 +115,8 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, a
       <ol className="move-reasons">
         {move.reasons.map((r) => (
           <li key={r.kind + r.text}>
-            <p>{r.spoken || r.text}</p>
-            {(r.evidence.length > 0 || (r.spoken && r.spoken !== r.text)) && (
+            <p>{original ? r.text : r.spoken || r.text}</p>
+            {!original && (r.evidence.length > 0 || (r.spoken && r.spoken !== r.text)) && (
               <details className="move-proof">
                 <summary>See the proof</summary>
                 {r.spoken && r.spoken !== r.text && <p className="move-proof-text">{r.text}</p>}
@@ -114,6 +145,14 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, a
         </p>
       )}
 
+      {original && <details className="move-proof">
+        <summary>Why Scout suggested {original.promote.what}</summary>
+        {original.reasons.map(r => <p key={r.kind + r.text}>
+          {r.text} {r.evidence.map((e, i) => e.url
+            ? <a key={i} href={e.url} target="_blank" rel="noreferrer">{e.label || "Source"} </a>
+            : <span key={i}>{e.label} </span>)}
+        </p>)}
+      </details>}
       <div className="move-actions">
         {move.confidence !== "thin" && reelHref && (
           <a className="btn btn-primary" href={reelHref}>
@@ -124,7 +163,7 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, a
           {speaking ? "Stop" : "Hear Scout say it"}
         </button>
         <span className={`move-conf is-${move.confidence}`} title={move.confidenceWhy}>
-          {move.confidence === "strong" ? "Strong evidence" : move.confidence === "fair" ? "Fair evidence" : "Too little evidence"}
+          {original ? "Your input" : move.confidence === "strong" ? "Strong evidence" : move.confidence === "fair" ? "Fair evidence" : "Too little evidence"}
         </span>
         {onClose && (
           <button type="button" className="text-link move-close" onClick={onClose}>
