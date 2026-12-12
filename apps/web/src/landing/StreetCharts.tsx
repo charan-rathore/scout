@@ -3,6 +3,9 @@ import type { StreetReport } from "@scout/contracts";
 import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { Bird } from "./Bird";
 import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
+import { SourceMark } from "./SourceMark";
+import { sourceOf } from "./sources";
+import "../styles/street-charts.css";
 
 /**
  * The street report as pictures a shopkeeper reads at a glance, and as Scout's voice for one who would rather listen:
@@ -13,7 +16,7 @@ export function StreetCharts({ report }: { report: StreetReport }) {
   const lang = useShowLang();
   return (
     <section className="sc" aria-label="Your street, in pictures">
-      <div className="sc-grid">
+      <div className="sc-sheet">
         <StreetPlot report={report} />
         <ReviewBars report={report} />
         <RatingStrip report={report} />
@@ -24,6 +27,21 @@ export function StreetCharts({ report }: { report: StreetReport }) {
         {report.web && <OnTheWeb web={report.web} />}
       </div>
     </section>
+  );
+}
+
+/** Setup shows a few of these cards beside its steps, and only the ones with something in them. */
+export function StreetCards({ report, show }: { report: StreetReport; show: "customers" | "place" }) {
+  const lang = useShowLang();
+  if (show === "place") {
+    return <><StreetPlot report={report} />{!!report.web?.mentions.length && <OnTheWeb web={report.web} />}</>;
+  }
+  const said = customerView(report);
+  return (
+    <>
+      {said.love.length + said.fix.length + said.catalogue.length > 0 && <CustomerSays report={report} lang={lang} />}
+      <ReviewBars report={report} />
+    </>
   );
 }
 
@@ -130,15 +148,15 @@ function StreetPlot({ report }: { report: StreetReport }) {
     .map((r) => ({ r, ...offsetMetres({ lat: shop.lat!, lng: shop.lng! }, { lat: r.lat!, lng: r.lng! }) }));
   if (!pts.length) return null;
   const far = Math.max(250, ...pts.map((p) => Math.hypot(p.dx, p.dy)));
-  const ringStep = far > 1500 ? 1000 : far > 600 ? 500 : 250;
+  const ringStep = [250, 500, 1000, 2000, 5000].find((step) => far / step <= 4) ?? 10_000;
   const reach = Math.ceil(far / ringStep) * ringStep;
   const S = 150 / reach; // svg units per metre, plot radius 150
   const rings = Array.from({ length: reach / ringStep }, (_, i) => (i + 1) * ringStep);
   const ads = pts.filter((p) => p.r.runsMetaAds).length;
   return (
     <figure className="sc-card sc-plot" data-ask-card="plot">
-      <figcaption><b>Who is around you</b><span>{pts.length} similar shops within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
-      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
+      <figcaption><b>Who is around you</b><span>{pts.length} similar {pts.length === 1 ? "shop" : "shops"} within {reach >= 1000 ? `${reach / 1000} km` : `${reach} m`}</span></figcaption>
+      <svg viewBox="-170 -170 340 340" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar ${pts.length === 1 ? "shop" : "shops"} around it`}>
         {rings.map((m) => (
           <g key={m}>
             <circle r={m * S} className="sc-ring" />
@@ -171,7 +189,7 @@ function ReviewBars({ report }: { report: StreetReport }) {
   return (
     <figure className="sc-card sc-bars" data-ask-card="bars">
       <figcaption>
-        <b>Google reviews</b>
+        <b><SourceMark of="maps" />Google reviews</b>
         <span>{me && mid !== undefined ? (me.count >= mid ? `You have ${Math.round(me.count / Math.max(1, mid) * 10) / 10}× the middle shop` : `${shortCount(Math.round(mid - me.count))} more to reach the middle shop`) : "Shops nearby"}</span>
       </figcaption>
       <ol>
@@ -224,8 +242,9 @@ function OnTheWeb({ web }: { web: NonNullable<StreetReport["web"]> }) {
         {web.mentions.map((m) => (
           <li key={m.url} data-ask-key={m.site} className={`is-${m.kind}`}>
             <a href={m.url} target="_blank" rel="noreferrer">
-              <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
+              <span className="sc-web-mark"><SourceMark of={sourceOf(m.url)} /></span>
               <b>{m.site}</b>
+              <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
               {m.stat && <span className="sc-web-stat">{m.stat}</span>}
             </a>
           </li>
@@ -248,9 +267,31 @@ function useShowLang(): ShowLang {
 }
 
 const T = {
-  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Items listed online", stockDo: "Check price and availability before promoting.", noItems: "No menu or product listings found.", none: "Not enough written reviews yet. Invite customers to leave honest feedback.", inReviews: (n: number) => `${n} reviews`, listed: "online listing", menu: "online menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
-  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "ऑनलाइन लिस्ट में दिखे आइटम", stockDo: "प्रचार से पहले दाम और उपलब्धता की पुष्टि करें।", noItems: "कोई ऑनलाइन मेन्यू या प्रोडक्ट लिस्ट नहीं मिली।", none: "अभी लिखे हुए रिव्यू कम हैं। ग्राहकों से अपनी सच्ची राय लिखने को कहें।", inReviews: (n: number) => `${n} रिव्यू`, listed: "ऑनलाइन लिस्टिंग", menu: "ऑनलाइन मेन्यू", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
+  en: { title: "What your customers are telling you", sub: (n: number) => `from ${n} recent reviews`, love: "They love", loveDo: "Put these in your reel", fix: "They complain about", fixDo: "Fix before you pay for ads", stock: "Items listed online", stockDo: "Check price and availability before promoting.", none: "Not enough written reviews yet. Invite customers to leave honest feedback.", inReviews: (n: number) => `${n} reviews`, listed: "online listing", menu: "online menu", photos: "Real photos of your shop", photosSub: "Posted online by customers and listings. Not made by AI." },
+  hi: { title: "आपके ग्राहक क्या कह रहे हैं", sub: (n: number) => `${n} नए रिव्यू से`, love: "उन्हें पसंद है", loveDo: "रील में यही दिखाइए", fix: "उनकी शिकायत", fixDo: "विज्ञापन से पहले ठीक कीजिए", stock: "ऑनलाइन लिस्ट में दिखे आइटम", stockDo: "प्रचार से पहले दाम और उपलब्धता की पुष्टि करें।", none: "अभी लिखे हुए रिव्यू कम हैं। ग्राहकों से अपनी सच्ची राय लिखने को कहें।", inReviews: (n: number) => `${n} रिव्यू`, listed: "ऑनलाइन लिस्टिंग", menu: "ऑनलाइन मेन्यू", photos: "आपकी दुकान की असली तस्वीरें", photosSub: "ग्राहकों और लिस्टिंग ने ऑनलाइन डालीं। AI से नहीं बनीं।" },
 } as const;
+
+/** One stroke for each review, bundled in fives the way a shopkeeper counts. Past twenty the number says it better. */
+function Tally({ n }: { n: number }) {
+  if (n > 20) return null;
+  const strokes = Array.from({ length: n }, (_, i) => {
+    const x = Math.floor(i / 5) * 24 + 2;
+    return i % 5 === 4 ? `M${x - 2} 12L${x + 16} 3` : `M${x + (i % 5) * 4} 2l${i % 2 ? -0.8 : 0.6} 12`;
+  });
+  const width = Math.ceil(n / 5) * 24 - (n % 5 ? (5 - (n % 5)) * 4 : 0);
+  return <svg className="sc-tally" width={width} height={16} viewBox={`0 0 ${width} 16`} aria-hidden><path d={strokes.join("")} /></svg>;
+}
+
+/** A word customers keep using, how many reviews use it, and one of them. */
+function Said({ phrase, reviews, example, count }: { phrase: string; reviews: number; example?: string; count: string }) {
+  const line = example?.replace(/^["“]+|["”]+$/g, "");
+  return (
+    <li data-ask-key={phrase} title={example}>
+      <p className="sc-said"><b>“{phrase}”</b><small><Tally n={reviews} />{count}</small></p>
+      {line && <blockquote>{line}</blockquote>}
+    </li>
+  );
+}
 
 /** What reviews actually say, alongside separately sourced items to verify with the owner. */
 function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }) {
@@ -265,16 +306,16 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
           {/* an empty column is noise: show only what customers actually said */}
           {v.love.length > 0 && <section className="is-love">
             <h4>{t.love}</h4><p className="sc-cust-do">{t.loveDo}</p>
-            <ul>{v.love.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
+            <ul>{v.love.map((p) => <Said key={p.phrase} {...p} count={t.inReviews(p.reviews)} />)}</ul>
           </section>}
           {v.fix.length > 0 && <section className="is-fix">
             <h4>{t.fix}</h4><p className="sc-cust-do">{t.fixDo}</p>
-            <ul>{v.fix.map((p) => <li key={p.phrase} data-ask-key={p.phrase} title={p.example}><b>“{p.phrase}”</b><small>{t.inReviews(p.reviews)}</small></li>)}</ul>
+            <ul>{v.fix.map((p) => <Said key={p.phrase} {...p} count={t.inReviews(p.reviews)} />)}</ul>
           </section>}
-          <section className="is-stock">
+          {v.catalogue.length > 0 && <section className="is-stock">
             <h4>{t.stock}</h4><p className="sc-cust-do">{t.stockDo}</p>
-            {v.catalogue.length ? <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul> : <p className="sc-cust-do">{t.noItems}</p>}
-          </section>
+            <ul>{v.catalogue.map((x) => <li key={x.item} data-ask-key={x.item}><b>{x.item}</b><small>{x.source === "menu" ? `${x.price ?? ""} ${t.menu}`.trim() : t.listed}</small></li>)}</ul>
+          </section>}
         </div>
       )}
     </figure>
