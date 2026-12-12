@@ -4,7 +4,7 @@ Both aliases served index-BtU4s6Ce.js, reproduced by building 1998259 (canonical
 
 ## FN-07 · Memory and reliability
 
-CI 48999237233 matched 900 in an event UUID after the actual price was removed. In apps/api/test/user-memory.test.ts exclude generated record IDs and timestamps, keep all content and rendered pages, assert a successful response and prove the price exists before deletion. 9 of 9 memory tests passed. No runtime change. Next verify CI.
+CI 48999237233 matched 900 in an event UUID after the actual price was removed. In apps/api/test/user-memory.test.ts exclude generated record IDs and timestamps, keep all content and rendered pages, assert a successful response and prove the price exists before deletion. 9 of 9 memory tests passed. No runtime change. Implementation 1d64e9b · [review](https://github.com/charan-rathore/scout/pull/282). Next verify CI.
 ## FN-01 · Reliability and voice fit
 
 HeroAsk sent one or two characters through the empty-field voice branch. Enter on RK cleared it and requested speech at both widths. Keep the input, focus and show a linked area hint. See scripts/hero-check.mjs and finale/{live,fix}*short.png. Chromium with mocked 503s passed 4/4 (RK and श, 390×844 and 1440×900), zero non-health requests. Typecheck and taste ratchet passed. Parallel Vitest hit database timeouts. No live audio tested. Next isolate the tappable example.
