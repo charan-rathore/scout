@@ -10,6 +10,12 @@ import { MapsGuide } from "./MapsGuide";
 import { HerePicker } from "./HerePicker";
 import { setShowLang } from "./street-viz";
 
+type NearInfo = { city?: string | null; shops?: Array<{ name: string }> } | null;
+const sessionNear = (): NearInfo => { try { return JSON.parse(sessionStorage.getItem("scout.near") ?? "null"); } catch { return null; } };
+/** Real shops near the visitor, written the way an owner would type their own: "name, city". */
+const localExamples = (n: NearInfo): string[] =>
+  n?.city ? (n.shops ?? []).filter((x) => !x.name.endsWith("…")).slice(0, 5).map((x) => `${x.name}, ${n.city}`) : [];
+
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
 /**
@@ -36,7 +42,15 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
   // "Try: Haldiram's, Chandni Chowk, Delhi", then the next shop, typed out letter by letter.
   const [tryIdx, setTryIdx] = useState(0);
   const [typed, setTyped] = useState(0);
-  const example = TRY_SHOPS[tryIdx % TRY_SHOPS.length]!;
+  // Examples from the visitor's own city when the backdrop found real shops around them ("Iyengar Bakery, Bengaluru").
+  const [localTry, setLocalTry] = useState<string[]>(() => localExamples(sessionNear()));
+  useEffect(() => {
+    const on = (e: Event) => setLocalTry(localExamples((e as CustomEvent).detail));
+    addEventListener("scout:near", on);
+    return () => removeEventListener("scout:near", on);
+  }, []);
+  const tries = localTry.length >= 2 ? localTry : TRY_SHOPS;
+  const example = tries[tryIdx % tries.length]!;
   const showExample = !text && !focused && phase === "idle";
   useEffect(() => {
     if (!showExample || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setTyped(example.length); return; }

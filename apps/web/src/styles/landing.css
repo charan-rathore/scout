@@ -4504,10 +4504,11 @@
 }
 
 /* Folds: the longer explanations open on click. */
-.folds { display: grid; gap: 12px; width: min(1120px, 100% - 32px); margin: clamp(32px, 6vw, 72px) auto; }
+.folds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; width: min(1120px, 100% - 32px); margin: clamp(24px, 4vw, 48px) auto clamp(16px, 3vw, 32px); }
+.fold.is-open { grid-column: 1 / -1; }
 .fold { border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-card); }
 .fold-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; width: 100%; padding: clamp(18px, 2.4vw, 28px); border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); }
-.fold-title { font-size: var(--t-xl, 28px); font-weight: 700; letter-spacing: -0.01em; }
+.fold-title { font-size: var(--t-lg, 22px); font-weight: 700; letter-spacing: -0.01em; }
 .fold-teaser { grid-column: 1; color: var(--muted); font-size: var(--t-md); }
 .fold-icon { grid-row: 1 / span 2; grid-column: 2; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--haldi) 24%, var(--white)); font-size: var(--t-lg, 22px); font-weight: 600; transition: transform 200ms var(--out); }
 .fold-head:hover .fold-icon { transform: scale(1.06); }

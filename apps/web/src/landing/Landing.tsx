@@ -138,15 +138,6 @@ export function Landing() {
 
         <Sayings />
 
-        {/* The longer explanations wait behind one line each, so the page leads with the use case. */}
-        <div className="folds">
-          <Fold id="why" title="Nine tabs, or one sentence" teaser="What a shop owner does today, and what Scout does instead">
-            <Contrast />
-          </Fold>
-          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
-            {narrow ? <StoryMobile /> : <CameraStory />}
-          </Fold>
-        </div>
 
 
         {businessCallsShown && <BusinessCalls />}
@@ -174,6 +165,15 @@ export function Landing() {
             </a>
           </div>
         </section>
+        {/* The longer explanations wait behind one line each, at the very end, next to the footer's own toggles. */}
+        <div className="folds">
+          <Fold id="why" title="Nine tabs, or one sentence" teaser="What a shop owner does today, and what Scout does instead">
+            <Contrast />
+          </Fold>
+          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
+            {narrow ? <StoryMobile /> : <CameraStory />}
+          </Fold>
+        </div>
       </main>
 
       <footer className="foot">

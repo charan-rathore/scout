@@ -121,9 +121,10 @@ export function GaliBackdrop({ phase }: { phase: "idle" | "connecting" | "listen
     const ctl = new AbortController();
     api.nearMe(ctl.signal).then((n) => {
       if (!n.roads.length && !n.shops.length) return;
-      const v = { roads: n.roads, shops: n.shops };
+      const v = { city: n.city, roads: n.roads, shops: n.shops };
       try { sessionStorage.setItem("scout.near", JSON.stringify(v)); } catch { /* private mode */ }
       setNear(v);
+      dispatchEvent(new CustomEvent("scout:near", { detail: v })); // the search box offers these shops as examples
     }).catch(() => {});
     return () => ctl.abort();
   }, [near]);
