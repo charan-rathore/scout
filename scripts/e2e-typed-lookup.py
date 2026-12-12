@@ -5,6 +5,7 @@ requires an approved, bounded test deployment and exactly one typed lookup.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -26,7 +27,7 @@ mode = "live" if args.live else "replay"
 args.screenshots.mkdir(parents=True, exist_ok=True)
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
+    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
     sizes = [(1440, 900)] if args.live else [(1440, 900), (390, 844)]
     for width, height in sizes:
         page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
