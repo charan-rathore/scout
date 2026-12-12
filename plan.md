@@ -213,6 +213,7 @@ Ownership is a proposal until Charan confirms it (§15).
 ### Voice-first reliability audit (Harsh request, 12 Dec 2026)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| VF-PLAY | P1 | Bound speech requests and align the answer bird with playback | Codex | #294 | doing | Replay browser and regression checks |
 | VF-AUDIT | P1 | Audit engineering, product and voice; verify research; deliver bounded reliability fixes and a measured roadmap | Vorflux | canonical a4f01a7 | in progress | Shared findings with reproduction and coverage boundaries; no provider spend, merge or deployment; independent review and replay/browser regressions before delivery |
 
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
