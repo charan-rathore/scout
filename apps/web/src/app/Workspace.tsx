@@ -651,6 +651,7 @@ export function Workspace() {
     if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && YES.test(said.trim())) {
       const line = voiceLang === "en-IN" ? "No request is waiting for a yes. Tell me what you want to research." : "अभी कोई अनुरोध आपकी हाँ का इंतज़ार नहीं कर रहा। बताइए क्या खोजना है।";
       setQuickLine(line);
+      setNotice({ tone: "info", text: line });
       return void speakSmart(line, voiceLang, serverVoiceOut).catch(() => {});
     }
     remember(said);
