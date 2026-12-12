@@ -12,7 +12,7 @@ import { setShowLang } from "./street-viz";
 
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
-export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number }) {
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example = TRY_SHOP }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the shop the "Try" button looks up: it has to be one this server can answer */ example?: string }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -190,9 +190,9 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0 }: { text: st
       <div className="ha-under">
         {!talking && <button type="button" className="ha-example" disabled={busy} onClick={() => {
           setNeedsArea(false);
-          setText(TRY_SHOP);
-          onAsk(TRY_SHOP);
-        }}>Try <u>{TRY_SHOP}</u></button>}
+          setText(example);
+          onAsk(example);
+        }}>Try <u>{example}</u></button>}
         <p className="ha-nudge">
           {talking ? (
             <span className="ha-live"><i aria-hidden="true" /> {phase === "greeting" ? "Scout is speaking…" : "Listening…"}</span>

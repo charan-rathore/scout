@@ -43,12 +43,16 @@ with sync_playwright() as playwright:
             assert isinstance(remaining, int) and remaining >= args.approved_max_micro_usd, ("today's live budget cannot absorb the approved amount", budget)
         requests = []
         blocked = []
+        held = []
+        # Replay answers in milliseconds, too quick to look at the loading stage. On a wide screen the real request is
+        # held until that stage has been checked, then sent on unchanged.
+        hold = width > 860
 
         def only_one_lookup(route):
             path = urlsplit(route.request.url).path
             if route.request.method == "POST" and path == "/v1/weekly-move/stream" and not requests:
                 requests.append(route.request.post_data_json)
-                route.continue_()
+                held.append(route) if hold else route.continue_()
             else:
                 blocked.append(path)
                 route.abort()
@@ -69,19 +73,22 @@ with sync_playwright() as playwright:
         })()""")
         response = page.goto(base)
         assert response and response.ok
-        expect(page.get_by_role("heading", level=1)).to_contain_text("Is hafte kya bechein?")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Through your customers’ eyes.")
         page.get_by_label("Your shop's name and area, or its Google Maps link").fill(args.shop)
         with page.expect_response(lambda r: urlsplit(r.url).path == "/v1/weekly-move/stream", timeout=95000) as lookup:
-            page.get_by_role("button", name="Ask Scout", exact=True).click()
+            page.get_by_role("button", name="Explore my shop", exact=True).click()
+            if hold:
+                loading = page.locator(".move-stage:not(.is-done)")
+                expect(loading).to_be_visible(timeout=10_000)
+                progress_box = loading.locator(".think").bounding_box()
+                map_box = loading.locator(".live-map-frame").bounding_box()
+                assert progress_box and map_box
+                assert abs(progress_box["width"] - map_box["width"]) <= 1, (progress_box, map_box)
+                while not held:
+                    page.wait_for_timeout(50)
+                held.pop().continue_()
         assert lookup.value.ok
         assert "text/event-stream" in lookup.value.headers.get("content-type", "")
-        if width > 860:
-            loading = page.locator(".move-stage:not(.is-done)")
-            expect(loading).to_be_visible(timeout=10_000)
-            progress_box = loading.locator(".think").bounding_box()
-            map_box = loading.locator(".live-map-frame").bounding_box()
-            assert progress_box and map_box
-            assert abs(progress_box["width"] - map_box["width"]) <= 1, (progress_box, map_box)
         expect(page.locator(".move-card").get_by_text(args.expect_title, exact=True).first).to_be_visible(timeout=95000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.wait_for_function("typeof window.lookupEvidence === 'string'", timeout=3000)

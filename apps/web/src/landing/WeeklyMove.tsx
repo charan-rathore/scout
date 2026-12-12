@@ -181,7 +181,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
       </header>
 
       {primary && !inApp ? (
-        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} />
+        <HeroAsk text={text} setText={setText} onAsk={(q, o) => void ask(q, o)} busy={state.kind === "loading"} struggle={struggle} example={replay ? SAMPLE : undefined} />
       ) : (
       <form
         className="move-form"
