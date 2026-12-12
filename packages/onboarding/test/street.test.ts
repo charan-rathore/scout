@@ -4,7 +4,7 @@ import { StreetReport } from "@scout/contracts";
 import {
   areaOf,
   looksLikeAddress,
-  buildStreetReport,
+  buildStreetReport, tellStory,
   lookupStreetShop,
   parseLink,
   findListing,
@@ -56,6 +56,20 @@ describe("customerPhrases", () => {
   });
 });
 
+describe("tellStory", () => {
+  it("drops the last beats rather than outgrow the speech route, and keeps the next step", () => {
+    const beat = (n: number) => `Beat ${n} ${"x".repeat(150)}.`;
+    const told = tellStory(3, [beat(1), beat(2), beat(3)], "Chaliye, reel banate hain.");
+    expect(told.length).toBeLessThanOrEqual(400);
+    expect(told).toContain("Beat 1");
+    expect(told).not.toContain("Beat 2");
+    expect(told.endsWith("Chaliye, reel banate hain.")).toBe(true);
+  });
+  it("says nothing when there is nothing to tell", () => {
+    expect(tellStory(0, [], "Chaliye, reel banate hain.")).toBe("");
+  });
+});
+
 describe("buildStreetReport (replay sample)", () => {
   it("reads the shop's street, its rivals, who advertises and its customers' words, and says only what it found", async () => {
     const report = await buildStreetReport({ query: "Masala & Co. Café, Indiranagar", tools: createReplayTools(fx), now: at });
@@ -77,10 +91,12 @@ describe("buildStreetReport (replay sample)", () => {
     const voice = report.findings.find((f) => f.kind === "voice")!;
     expect(voice.spoken).toContain('"filter coffee"');
 
-    // The spoken summary is built only from findings: every number in it appears in a finding or the rival count.
+    // The spoken story is built only from findings: every number in it appears in a finding or the rival count.
     const allowed = new Set(report.findings.flatMap((f) => f.spoken.match(/[\d.,]+\d/g) ?? []).concat(String(report.rivals.length)));
     for (const n of report.spoken.match(/[\d.,]+\d/g) ?? []) expect(allowed.has(n)).toBe(true);
-    expect(report.spoken.startsWith("Search mein 8 milti-julti dukaanein mili.")).toBe(true);
+    expect(report.spoken.startsWith("Maine Google Maps pe aapke ilaake ki ek udaan bhari, toh aap jaisi 8 dukaanein dikhin. Phir maine aapke graahakon ki suni:")).toBe(true);
+    expect(report.spoken.endsWith('is hafte ki reel "filter coffee" se hi shuru karte hain!')).toBe(true);
+    expect(report.spoken.length).toBeLessThanOrEqual(400);
     expect(report.cost).toEqual({ microUsd: 0, calls: 9 });
   });
 

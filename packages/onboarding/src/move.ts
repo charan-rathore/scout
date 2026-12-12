@@ -221,3 +221,26 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
     spoken: spokenParts.join(" "),
   });
 }
+
+/**
+ * The owner answered Scout's question ("what sells most, and what do people come back for?"). Their own words become
+ * this week's move: the first thing they name, said back to them, with the street's reasons kept underneath. Pure; the
+ * report is not re-read, so answering costs no provider calls. Returns the move unchanged when nothing usable was said.
+ */
+export function withOwnerAnswer(move: WeeklyMove, ownerSays: string): WeeklyMove {
+  const said = ownerSays.replace(/\s+/g, " ").trim().slice(0, 300);
+  const first = said.split(/[,.;!?।]|\s(?:aur|and|but|lekin|par|kyunki|because)\s/i)[0]!.trim();
+  const item = first.replace(/^(?:hamare yahan|humare yahan|yahan|sabse zyada|sabse jyada|most(?:ly)?|we sell|log)\s+/i, "").split(" ").slice(0, 6).join(" ");
+  if (!/\p{L}{3}/u.test(item)) return move;
+  const kept = move.reasons.filter((r) => r.evidence.length > 0 || r.kind !== "customers").slice(0, 3);
+  const occasion = move.reasons.find((r) => r.kind === "occasion");
+  return WeeklyMove.parse({
+    ...move,
+    promote: { what: item, hook: item, basis: "ask_owner" },
+    reasons: [{ kind: "customers", text: `You said: "${said}"`, spoken: `Aapne bataya: ${item}.`, evidence: [] }, ...kept],
+    confidence: "fair",
+    confidenceWhy: "You named it. The reviews and the calendar do not argue against it.",
+    askOwner: undefined,
+    spoken: [`Iss hafte "${item}" promote karo. Aapne khud bataya ki log iske liye aate hain.`, occasion?.spoken ?? ""].filter(Boolean).join(" "),
+  });
+}

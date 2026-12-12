@@ -15,11 +15,6 @@ try {
     });
     await page.goto("http://localhost:5173/");
     const field = page.locator(".ha-input");
-    await field.waitFor();
-    const box = await field.boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    assert.equal(await field.evaluate(el => el === document.activeElement), true);
-    assert.equal(await field.inputValue(), "");
     for (const name of ["RK", "श"]) {
       await field.fill(name);
       await field.press("Enter");

@@ -12,7 +12,19 @@ export const HERO_LANGS: Array<{ id: HeroLang; label: string; recognise: "hi-IN"
   { id: "english", label: "English", recognise: "en-IN", speak: "en-IN" },
 ];
 
-export const TRY_SHOP = "Ajanta Sweets, Bareilly";
+/** Real shops people know, to show what a search looks like. All but the last three were run end to end on 11 Dec. */
+export const TRY_SHOPS = [
+  "Haldiram's, Chandni Chowk, Delhi",
+  "Brahmins' Coffee Bar, Basavanagudi, Bengaluru",
+  "Karachi Bakery, Banjara Hills, Hyderabad",
+  "Ajanta Sweets, Civil Lines, Bareilly",
+  "Anand Sweets, Jayanagar, Bengaluru",
+  "Vidyarthi Bhavan, Gandhi Bazaar, Bengaluru",
+  "Theobroma, Bandra West, Mumbai",
+  "Chitale Bandhu, Deccan Gymkhana, Pune",
+  "Laxmi Misthan Bhandar, Johari Bazaar, Jaipur",
+  "Grand Sweets, Adyar, Chennai",
+] as const;
 
 export const GREETING: Record<HeroLang, string> = {
   hinglish: "Namaste, main Scout hoon. Aapki dukaan ka naam aur area kya hai?",

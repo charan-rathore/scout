@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { api, type BusinessPhotoState, type PhotoSlot, type PhotoSource } from "../lib/api";
 import { photoData } from "../lib/photo-data";
+import { writeQueue } from "../lib/write-queue";
 
 const SLOTS: Array<{ kind: PhotoSlot; label: string }> = [
   { kind: "shopfront", label: "Shopfront" },
@@ -19,6 +20,8 @@ const FROM: Record<PhotoSource, string> = {
 const FOUND: PhotoSource[] = ["website", "maps", "search"];
 /** Enough for a first look; the rest are one tap away, so thirty photos do not bury the business details. */
 const SHOWN = 8;
+/** The image and video models take at most this many reference photos. */
+const PICKS = 3;
 const TYPES = "image/jpeg,image/png,image/webp";
 
 function Thumb({ id, label }: { id: string; label: string }) {
@@ -47,7 +50,14 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   const [finding, setFinding] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const search = useRef(0);
+  const saving = useRef(0);
+  /** The owner's picks not yet saved. They win over anything loaded meanwhile, such as during an online search. */
+  const [wanted, setWanted] = useState<string[]>();
+  const [writes] = useState(writeQueue);
+  const gone = useRef(new Set<string>());
+  const order = useRef({ photos: "", picks: "", ids: [] as string[] });
 
   function find() {
     const mine = ++search.current;
@@ -128,30 +138,73 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
   if (!state) return error ? <p className="creative-error" role="alert">{error}</p> : null;
 
   const busy = Boolean(working);
+  const all = wanted ? state.photos.map((photo) => ({ ...photo, reference: wanted.includes(photo.id) })) : state.photos;
   const own = state.photos.filter((photo) => !FOUND.includes(photo.source)).length;
   const full = own >= state.limit;
-  const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: state.photos.find((photo) => photo.source === slot.kind) })) : [];
+  const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: all.find((photo) => photo.source === slot.kind) })) : [];
   const inSlot = new Set(slots.map((slot) => slot.photo?.id));
-  const rest = state.photos.filter((photo) => !inSlot.has(photo.id)).sort((a, b) => Number(b.reference) - Number(a.reference));
-  const visible = showAll ? rest : rest.slice(0, SHOWN);
-  const noneUsable = state.photos.length > 0 && !state.photos.some((photo) => photo.reference);
+  const unslotted = all.filter((photo) => !inSlot.has(photo.id));
+  const picked = all.filter((photo) => photo.reference).map((photo) => photo.id);
+  // Picked ones go first when photos arrive or leave, and when Scout picks. Never when the owner taps: a tile
+  // must not jump away from under their finger.
+  const photos = unslotted.map((photo) => photo.id).sort().join();
+  const picks = [...picked].sort().join();
+  if (order.current.photos !== photos || (!saving.current && order.current.picks !== picks)) {
+    order.current = { photos, picks, ids: [...unslotted].sort((a, b) => Number(b.reference) - Number(a.reference)).map((photo) => photo.id) };
+  }
+  const rest = order.current.ids.flatMap((id) => unslotted.filter((photo) => photo.id === id));
+  // a picked photo is never folded away
+  const visible = showAll ? rest : rest.filter((photo, i) => i < SHOWN || photo.reference);
 
-  const remove = (id: string) => void run("Removing…", async () => setState(await api.removePhoto(id)));
+  function toggle(id: string) {
+    if (!picked.includes(id) && picked.length >= PICKS) {
+      setNote(`Your reel can use ${PICKS} photos. Tap a picked one to drop it first.`);
+      return;
+    }
+    const ids = picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id];
+    const mine = ++saving.current;
+    setNote("");
+    setError("");
+    setWanted(ids);
+    const settle = (next?: BusinessPhotoState) => {
+      if (saving.current !== mine) return;
+      if (next) setState(next);
+      setWanted(undefined);
+    };
+    // The server refuses a list that names a removed photo, so those are left out when it is sent.
+    writes.latest(() => api.choosePhotos(ids.filter((other) => !gone.current.has(other)))).then((next) => {
+      if (next) settle(next);
+    }, async (e: Error) => {
+      setError(e.message);
+      settle(await api.photos().catch(() => undefined));
+    });
+  }
+
+  const remove = (id: string) => void run("Removing…", () => writes.inTurn(async () => {
+    setState(await api.removePhoto(id));
+    gone.current.add(id);
+  }));
   const card = (id: string, reference: boolean, label: string) => (
     <div className="bp-photo-tile" data-reference={reference || undefined}>
-      <Thumb id={id} label={label} />
-      {reference && <span className="bp-photo-tag">Used in reels</span>}
+      <button type="button" className="bp-photo-pick" aria-pressed={reference} aria-label={`Use in your reel: ${label}`} onClick={() => toggle(id)}>
+        <Thumb id={id} label={label} />
+      </button>
+      <span className="bp-photo-check" aria-hidden="true">✓</span>
+      {reference && <span className="bp-photo-tag">In your reel</span>}
       <button type="button" className="bp-photo-remove" aria-label={`Remove ${label.toLowerCase()}`} disabled={busy} onClick={() => remove(id)}>×</button>
     </div>
   );
 
   return (
     <section className="bp-photos" aria-labelledby="bp-photos-title">
-      <h2 id="bp-photos-title">{setup ? "Add photos of your shop (optional)" : "Business photos"}</h2>
+      <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>
       <p className="bp-photos-why">
-        Scout uses the best 2 or 3, so the pictures and video in your reel look like your business.
-        {state.canImport && " It also looks on your website, Google Maps and Google Images. Remove any that aren’t your shop."}
+        Tap up to {PICKS}. The pictures and video in your reel will look like these.
+        {state.canImport && " Scout also looks on your website, Google Maps and Google Images; remove any that aren’t your shop."}
       </p>
+      {state.photos.length > 0 && (
+        <p className="bp-photo-count" role="status"><b>{picked.length}</b> of {PICKS} picked</p>
+      )}
       {setup && (
         <ul className="bp-photo-slots">
           {slots.map(({ kind, label, photo }) => (
@@ -193,7 +246,7 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
           <button type="button" className="text-link" disabled={busy} onClick={find}>Find photos online</button>
         )}
         <span role="status">
-          {working || (finding ? "Looking for your photos online. You can carry on while this runs." : noneUsable ? "None of these is clear enough to use yet." : "")}
+          {working || note || (finding ? "Looking for your photos online. You can carry on while this runs." : "")}
         </span>
       </div>
       {error && <p className="creative-error" role="alert">{error}</p>}

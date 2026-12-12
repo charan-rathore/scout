@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import type { StreetReport } from "@scout/contracts";
-import { speakSmart, stopSpeaking } from "../lib/voice";
+import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
 import { Bird } from "./Bird";
 import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
 
@@ -27,27 +27,51 @@ export function StreetCharts({ report }: { report: StreetReport }) {
   );
 }
 
-/** Scout reads the answer out loud. The owner presses Space (or the button); a pulse nudges them to, once. */
 /** The first two sentences: what the owner needs at a glance. The rest waits until they ask. */
 export function summaryOf(text: string): { short: string; rest: boolean } {
   const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?।])\s+/);
   return { short: parts.slice(0, 2).join(" "), rest: parts.length > 2 };
 }
 
-export function ScoutSays({ text }: { text: string }) {
+/** The first sentence, then the rest: a short first clip is ready in about a second, a whole story takes three. */
+export function inTwoParts(text: string): string[] {
+  const [first = "", ...rest] = text.split(/(?<=[.!?।])\s+/);
+  return rest.length ? [first, rest.join(" ")] : [first];
+}
+
+/** Long enough to see the answer arrive, short enough that it feels like Scout telling you. */
+export const AUTO_SPEAK_MS = 1200;
+
+/** Scout tells the answer out loud by itself, after a beat. Stop, replay: the button or Space. */
+export function ScoutSays({ text, replay, cardRef }: { text: string; replay?: boolean; cardRef?: Ref<HTMLDivElement> }) {
   const [speaking, setSpeaking] = useState(false);
   const [open, setOpen] = useState(false);
   const { short, rest } = summaryOf(text);
   const said = useRef(false);
+  const parts = inTwoParts(text);
+  const sayFrom = (i: number) => {
+    void speakSmart(parts[i]!, "hi-IN", true, (playedToEnd) => {
+      if (playedToEnd && i + 1 < parts.length) sayFrom(i + 1);
+      else setSpeaking(false);
+    }).catch(() => setSpeaking(false));
+  };
+  const play = () => {
+    said.current = true;
+    setSpeaking(true);
+    sayFrom(0);
+  };
   const toggle = () => {
     if (speaking) {
       stopSpeaking();
       return setSpeaking(false);
     }
-    said.current = true;
-    setSpeaking(true);
-    void speakSmart(text, "hi-IN", true, () => setSpeaking(false)).catch(() => setSpeaking(false));
+    play();
   };
+  useEffect(() => {
+    if (!text) return;
+    for (const part of parts) prefetchSpeech(part, "hi-IN");
+    return speakAfterABeat(play);
+  }, [text]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
@@ -61,9 +85,10 @@ export function ScoutSays({ text }: { text: string }) {
   });
   useEffect(() => () => stopSpeaking(), []);
   return (
-    <div className={`sc-says${speaking ? " is-speaking" : said.current ? "" : " is-nudge"}`}>
+    <div className={`sc-says${speaking ? " is-speaking" : said.current ? "" : " is-nudge"}`} ref={cardRef} tabIndex={-1}>
       <Bird size={52} tile={false} pose={speaking ? "stand" : "sit"} />
       <p className="sc-says-text" lang="hi">
+        {replay && <span className="sc-says-mode" lang="en">Sample shop, replay</span>}
         {open ? text : short}
         {rest && (
           <button type="button" className="sc-says-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
@@ -76,6 +101,24 @@ export function ScoutSays({ text }: { text: string }) {
       </button>
     </div>
   );
+}
+
+/**
+ * Run `play` shortly, once any line Scout is still saying has ended. A click or a key press first means the owner is
+ * doing something else (typing, talking to Scout), so it stays quiet. Returns a cancel function.
+ */
+export function speakAfterABeat(play: () => void): () => void {
+  let cancelIdle = () => {};
+  const cancel = () => {
+    clearTimeout(timer);
+    cancelIdle();
+    window.removeEventListener("click", cancel, true);
+    window.removeEventListener("keydown", cancel, true);
+  };
+  const timer = setTimeout(() => { cancelIdle = whenSpeechIdle(() => { cancel(); play(); }); }, AUTO_SPEAK_MS);
+  window.addEventListener("click", cancel, true);
+  window.addEventListener("keydown", cancel, true);
+  return cancel;
 }
 
 /** The street from above: the shop at the centre, each rival at its real distance and direction, rings at 250 m steps. */

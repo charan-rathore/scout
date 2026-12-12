@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, shopsHere, lookupStreetShop, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, shopsHere, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -24,7 +24,7 @@ interface Opts {
  * data (see the contract), so nothing is stored beyond a short in-process cache.
  */
 export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
-  const cacheMs = o.cacheMs ?? 30 * 60_000;
+  const cacheMs = o.cacheMs ?? 24 * 60 * 60_000; // a day: the street changes with festivals and rivals, not by the minute
   const now = o.now ?? Date.now;
   const cache = new Map<string, { at: number; report: StreetReport }>();
   /** One build per set of words at a time: two tabs (or a phone and a laptop) asking the same thing pay once. */
@@ -116,6 +116,31 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     }
   });
 
+  /**
+   * The street behind the page, drawn from where the visitor is: the host's IP location (city level, no prompt, nothing
+   * kept) and OpenStreetMap's road and shop names around it. Cached a day per ~1 km cell; replay and tests stay offline.
+   */
+  const nearCache = new Map<string, { at: number; value: Near }>();
+  app.get("/v1/near-me", async (req, reply) => {
+    const h = req.headers;
+    const lat = Number(h["x-vercel-ip-latitude"]), lng = Number(h["x-vercel-ip-longitude"]);
+    const raw = String(h["x-vercel-ip-city"] ?? "");
+    let city: string | null = null;
+    try { city = raw ? decodeURIComponent(raw) : null; } catch { city = raw || null; }
+    const empty: Near = { city, roads: [], shops: [] };
+    reply.header("cache-control", "private, max-age=86400");
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0) || o.tools?.mode !== "live") return reply.send(empty);
+    const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    const hit = nearCache.get(key);
+    if (hit && now() - hit.at < cacheMs) return reply.send({ ...hit.value, city });
+    const value = await nearMe({ lat, lng, city, fetchImpl: o.fetchImpl });
+    if (value.roads.length || value.shops.length) {
+      if (nearCache.size >= 500) nearCache.delete(nearCache.keys().next().value!);
+      nearCache.set(key, { at: now(), value });
+    }
+    return reply.send(value);
+  });
+
   /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
   const hereCache = new Map<string, { at: number; value: ShopsHere }>();
   app.post("/v1/shops-here", async (req, reply) => {
@@ -145,11 +170,17 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     return cached ? reply.header("x-scout-cache", "hit").send(report) : reply.status(201).send(report);
   });
 
+  /** The rules' move for this report, or the owner's own pick when they answered Scout's question. */
+  const moveFor = (report: Parameters<typeof buildWeeklyMove>[0]["report"], today?: string, ownerSays?: string) => {
+    const move = buildWeeklyMove({ report, today: today ?? todayInIndia() });
+    return ownerSays ? withOwnerAnswer(move, ownerSays) : move;
+  };
+
   /** "Iss hafte kya promote karu?": the street report plus the decision drawn from it. No extra provider calls. */
   app.post("/v1/weekly-move", async (req, reply) => {
-    const { query, today } = WeeklyMoveInput.parse(req.body);
+    const { query, today, ownerSays } = WeeklyMoveInput.parse(req.body);
     const { report, cached } = await getReport(req, query);
-    const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+    const move = WeeklyMove.parse(moveFor(report, today, ownerSays));
     return reply.status(cached ? 200 : 201).send({ report, move });
   });
 
@@ -158,7 +189,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
    * A report takes 20 to 40 seconds of real calls; the owner sees the shop, the street and the reviews arrive as they do.
    */
   app.post("/v1/weekly-move/stream", async (req, reply) => {
-    const { query, today } = WeeklyMoveInput.parse(req.body);
+    const { query, today, ownerSays } = WeeklyMoveInput.parse(req.body);
     reply.hijack();
     const res = reply.raw;
     res.writeHead(200, {
@@ -177,7 +208,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
     write({ type: "step", step: "locate", state: "start", detail: "Finding the shop on Google Maps", at: 0 });
     try {
       const { report } = await getReport(req, query, write);
-      const move = WeeklyMove.parse(buildWeeklyMove({ report, today: today ?? todayInIndia() }));
+      const move = WeeklyMove.parse(moveFor(report, today, ownerSays));
       write({ type: "result", report, move });
     } catch (e) {
       const err = e as { statusCode?: number; code?: string; message?: string; error?: { code?: string; message?: string } };

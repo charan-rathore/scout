@@ -694,6 +694,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.get("/v1/health", async () => ({
     ok: true,
+    // Which build is serving: Vercel sets these at build time, so a check can compare live against main.
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GIT_COMMIT ?? "unknown").slice(0, 7),
+    branch: process.env.VERCEL_GIT_COMMIT_REF ?? null,
     webEnrichment: deps.webEnrichment ? "on" : "off",
     moveCall: deps.moveCall ? "on" : "off",
     ...(deps.liveBudget ? { budget: await deps.liveBudget() } : {}),

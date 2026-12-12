@@ -1,22 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { play } from "../lib/sound";
-import { ProfileEditInput, ProfileLinkInput, type BusinessProfile, type ProfileSourceKind } from "@scout/contracts";
-import { api, ScoutApiError, type Health, type WebsiteContacts } from "../lib/api";
+import { ProfileEditInput, ProfileLinkInput, type BusinessProfile } from "@scout/contracts";
+import { api, type Health, type WebsiteContacts } from "../lib/api";
 import { currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, RESEARCH_CALL_BUDGET, setupDestination, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, setupDestination } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { MarketChoice } from "./MarketChoice";
-import { businessCallsShown } from "../lib/features";
-import { OutreachFlow } from "./Outreach";
 import GeneratedReels from "./GeneratedReels";
 import MemoryBook from "./MemoryBook";
 import BusinessPhotos from "./BusinessPhotos";
-import { answerWith } from "../lib/clarify-option";
 import { readMoveIntent } from "../lib/move-reel";
-import { useVoiceInput } from "../lib/voice";
-import { isVoiceLang, VOICE_LANGS, type VoiceLang } from "../lib/voice-text";
+import { ScoutMic } from "./ScoutMic";
 import { inDemo } from "./AccountGate";
 import { Interview } from "./Interview";
+import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import SetupSteps from "./SetupSteps";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
 import { isMapsLink } from "../lib/onboarding-intent";
@@ -28,35 +26,6 @@ const BUILD_LINES = {
   maps: ["Opening the Google Maps listing…", "Reading the rating and reviews…", "Visiting the listing’s website…", "Quoting customers word for word…", "Drafting the profile…"],
   both: ["Opening the website…", "Pinning the Google Maps listing…", "Collecting customer reviews…", "Quoting customers word for word…", "Drafting the profile…"],
 } as const;
-const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
-  maps: "Google Maps", website: "Website", interview: "Interview", manual: "Manual edit",
-};
-const FIELDS: Array<{
-  key: "name" | "category" | "summary" | "offerings" | "audience" | "tone" | "languages" | "competitors";
-  label: string;
-  max: number;
-  list?: boolean;
-}> = [
-  { key: "name", label: "Business name", max: 120 },
-  { key: "category", label: "Category", max: 80 },
-  { key: "summary", label: "About the business", max: 600 },
-  { key: "offerings", label: "Offerings", max: 80, list: true },
-  { key: "tone", label: "Tone of voice", max: 120 },
-  { key: "languages", label: "Languages", max: 30, list: true },
-  { key: "audience", label: "Audience", max: 240 },
-  { key: "competitors", label: "Competitors", max: 80, list: true },
-];
-
-function priceText({ min, max }: { min?: number; max?: number }) {
-  const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-  return min !== undefined && max !== undefined ? `${rupees(min)} to ${rupees(max)}` : min !== undefined ? `from ${rupees(min)}` : `up to ${rupees(max ?? 0)}`;
-}
-
-function Source({ profile, field }: { profile: BusinessProfile; field: string }) {
-  const source = profile.fieldSources[field];
-  return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
-}
-
 function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; create: (link: string, mapsLink?: string) => void }) {
   const saved = replay ? undefined : currentWorkspace()?.sourceLink ?? undefined;
   return (
@@ -95,22 +64,8 @@ export function BusinessProfilePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
     ? "Scout couldn’t read the business website. Check the link and try again." : "");
-  const [brief, setBrief] = useState<string>();
-  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLang>(currentWorkspace()?.language ?? "en-IN");
-  const dictation = useVoiceInput({
-    lang: voiceLanguage,
-    onInterim: () => undefined,
-    onFinal: (text) => setBrief(text.slice(0, 2000)),
-  });
-  const dictating = dictation.pending || dictation.listening;
-  const [researchBusy, setResearchBusy] = useState(false);
-  const [researchError, setResearchError] = useState("");
-  const [clarifications, setClarifications] = useState<string[]>([]);
-  const [callPanel, setCallPanel] = useState<"unopened" | "open" | "hidden">("unopened");
-  const callPanelRef = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
-  const [, setInterviewAvailable] = useState<boolean>();
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
 
   useEffect(() => {
@@ -125,12 +80,6 @@ export function BusinessProfilePage() {
     });
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    if (callPanel === "open" && matchMedia("(max-width: 680px)").matches) {
-      callPanelRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [callPanel]);
 
   const profileId = profile?.id;
   useEffect(() => {
@@ -153,8 +102,6 @@ export function BusinessProfilePage() {
   const website = !sampleProfile && publicSource(profile?.website);
   const maps = !sampleProfile && publicSource(profile?.mapsUrl);
   const contactSource = publicSource(contacts?.sourceUrl);
-  const interviewed = profile?.sources.some(({ kind }) => kind === "interview") ||
-    Object.values(profile?.fieldSources ?? {}).includes("interview");
 
   async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
     const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
@@ -178,13 +125,6 @@ export function BusinessProfilePage() {
         : await api.createProfile(result.data.link, result.data.mapsLink);
       play("done");
       if (!keep || created.mapsUrl !== keep.mapsUrl) setContacts(null);
-      if (!keep) {
-        setBrief(undefined);
-        setResearchError("");
-        setClarifications([]);
-        setCallPanel("unopened");
-      }
-      setInterviewAvailable(undefined);
       setProfile(created);
       setEditing(false);
     } catch (e) {
@@ -198,17 +138,10 @@ export function BusinessProfilePage() {
   async function confirmProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile) return;
-    const form = new FormData(event.currentTarget);
-    const changed = FIELDS.flatMap(({ key, list }) => {
-      const entered = form.get(key);
-      if (typeof entered !== "string") return [];
-      const value = list ? entered.split("\n").map((part) => part.trim()).filter(Boolean) : entered.trim();
-      return JSON.stringify(value) === JSON.stringify(profile[key] ?? "") ? [] : [[key, value]];
-    });
-    const update = { ...Object.fromEntries(changed), confirmed: true };
+    const update = { ...profileChanges(new FormData(event.currentTarget), profile), confirmed: true };
     const result = ProfileEditInput.safeParse(update);
     if (!result.success) {
-      const field = FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
+      const field = PROFILE_FIELDS.find(({ key }) => key === result.error.issues[0]?.path[0]);
       setError(`Check ${field?.label.toLowerCase() ?? "the profile"}: ${result.error.issues[0]?.message}`);
       return;
     }
@@ -234,39 +167,19 @@ export function BusinessProfilePage() {
   const nextPage = guided ? setupDestination() : "/app";
   const nextLabel = nextPage.startsWith("/app/outreach") ? "business calls" : nextPage.startsWith("/app/storyboard") ? "storyboard" : "research";
   const returnToJourney = guided && (nextLabel !== "research" || Boolean(research) || readMoveIntent());
-  const callsOpened = callPanel === "open";
-  const subject = profile?.category || profile?.offerings[0];
-  const researchBrief = brief ?? new URLSearchParams(location.search).get("q")?.slice(0, 2000) ??
-    (subject ? `Find comparable ads for ${subject} and what customers say about it. I want ideas for a reel.` : "");
-
-  async function startResearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = researchBrief.trim();
-    if (!profile || !text || busy || researchBusy || dictating) return;
-    setResearchBusy(true);
-    setResearchError("");
-    setClarifications([]);
-    setSaved(false);
-    try {
-      if (!profile.confirmed) setProfile(await api.editProfile({ confirmed: true }));
-      const { investigation, revision } = await api.create(text, undefined, RESEARCH_CALL_BUDGET);
-      location.assign(workflowHref("/app", { id: investigation.id, revision: revision.number }));
-    } catch (e) {
-      if (e instanceof ScoutApiError && e.code === "clarification_needed") {
-        const details = e.details as { options?: string[] } | undefined;
-        setClarifications(details?.options ?? []);
-      }
-      setResearchError((e as Error).message);
-    } finally {
-      setResearchBusy(false);
-    }
+  // A new business is walked through setup one step at a time; the full profile page is for afterwards.
+  if (guided && profile && !profile.confirmed && !building && !inDemo()) {
+    return (
+      <WorkflowShell page="onboarding" research={research}>
+        <div className="bp-page">
+          {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
+          {!!error && <p className="creative-error" role="alert">{error}</p>}
+          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} nextPage={nextPage}
+            onProfile={setProfile} onRefresh={refreshProfile} />
+        </div>
+      </WorkflowShell>
+    );
   }
-
-  const interview = profile && (!guided || !profile.confirmed)
-    ? guided && interviewed
-      ? <p className="creative-feedback" role="status">Interview saved. Check the details, then choose your next step.</p>
-      : <Interview key={profile.id} onApplied={refreshProfile} onAvailability={setInterviewAvailable} />
-    : null;
 
   return (
     <WorkflowShell page={guided && !profile?.confirmed ? "onboarding" : "profile"} research={research}>
@@ -279,15 +192,12 @@ export function BusinessProfilePage() {
         </div>
         {profile && <div className="bp-head-end">
           <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Not checked yet"}</span>
-          {returnToJourney && !editing && !building && (profile.confirmed
-            ? <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>
-            : <form onSubmit={confirmProfile}><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : `Confirm and continue to ${nextLabel}`}</button></form>)}
+          {returnToJourney && profile.confirmed && !editing && !building &&
+            <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>}
+          {!guided && !profile.confirmed && !editing && !building && !inDemo() &&
+            <a className="btn btn-primary" href="/app/onboarding">Finish setup <span aria-hidden="true">→</span></a>}
         </div>}
       </div>
-      {guided && profile && !profile.confirmed && !sampleProfile && (
-        <p className="bp-not-yours">Not your shop? <a className="text-link" href="/app/account/business">Start with yours</a></p>
-      )}
-
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
@@ -359,60 +269,12 @@ export function BusinessProfilePage() {
       {profile && !building && (
         <>
         {!editing && !inDemo() && !returnToJourney && (
-          <section className="bp-actions" aria-label={businessCallsShown ? "Research and business calls" : "Research"} key={profile.id}>
-            <div className={businessCallsShown ? "bp-action-grid" : "bp-action-grid is-single"}>
-              <form className="bp-research" onSubmit={startResearch} aria-labelledby="bp-research-title">
-                <h2 id="bp-research-title">Research a reel</h2>
-                <label className="creative-field">
-                  <span>What should Scout look into?</span>
-                  <textarea value={researchBrief} onChange={(event) => setBrief(event.target.value)} rows={3}
-                    maxLength={2000} required disabled={researchBusy || dictating} placeholder="An ad you liked, an offering or an idea you want to explore" />
-                </label>
-                {dictation.supported && (
-                  <div className="bp-voice">
-                    <button type="button" className="text-link" aria-pressed={dictating} disabled={busy || researchBusy}
-                      onClick={() => { if (dictating) dictation.stop(); else dictation.start(); }}>
-                      {dictation.listening ? "Stop dictation" : dictation.pending ? "Cancel microphone" : "Dictate brief"}
-                    </button>
-                    <select aria-label="Dictation language" value={voiceLanguage} disabled={busy || researchBusy || dictating}
-                      onChange={(event) => { if (isVoiceLang(event.target.value)) setVoiceLanguage(event.target.value); }}>
-                      {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-                    </select>
-                  </div>
-                )}
-                {dictation.error && <p className="creative-error" role="alert">{dictation.error}</p>}
-                {researchError && <p className="creative-error" role="alert">{researchError}</p>}
-                {clarifications.length > 0 && <div className="creative-actions">
-                  {clarifications.map((option) => <button key={option} type="button" className="btn btn-quiet" onClick={() => {
-                    setBrief(answerWith(researchBrief, option));
-                    setClarifications([]);
-                    setResearchError("");
-                  }}>{option}</button>)}
-                </div>}
-                <div className="creative-actions">
-                  <button className="btn btn-primary" disabled={busy || researchBusy || dictating || !researchBrief.trim()}>
-                    {researchBusy ? "Starting research…" : profile.confirmed ? "Start research" : "Confirm & start research"}
-                    {!researchBusy && <span aria-hidden="true"> →</span>}
-                  </button>
-                  {!profile.confirmed && <button className="text-link" type="submit" form="bp-confirm-only" disabled={busy || researchBusy || dictating}>Confirm only</button>}
-                </div>
-              </form>
-              {businessCallsShown && (
-                <div className="bp-outreach">
-                  <h2>Business calls</h2>
-                  <p>Find nearby businesses, shortlist who to call and rehearse your pitch.</p>
-                  <button className="btn btn-quiet" type="button" aria-controls="bp-calls" aria-expanded={callsOpened}
-                    disabled={busy || researchBusy} onClick={() => setCallPanel(callsOpened ? "hidden" : "open")}>
-                    {callsOpened ? "Hide business calls" : "Open business calls"}
-                    <span aria-hidden="true">{callsOpened ? " ↑" : " ↓"}</span>
-                  </button>
-                </div>
-              )}
+          <section className="bp-talk" aria-labelledby="bp-talk-title">
+            <ScoutMic listening={false} label="Tell Scout the reel you want" describedBy="bp-talk-say" onToggle={() => location.assign("/app")} />
+            <div>
+              <h2 id="bp-talk-title">Tap Scout and say which reel you want</h2>
+              <p id="bp-talk-say">“Maine ek reel dekhi thi, mujhe waisi hi ek banani hai.”</p>
             </div>
-            {!profile.confirmed && <form id="bp-confirm-only" onSubmit={confirmProfile} />}
-            {businessCallsShown && <div id="bp-calls" ref={callPanelRef} hidden={!callsOpened} inert={busy || researchBusy}>
-              {callPanel !== "unopened" && <OutreachFlow profile={profile} onProfileSaved={setProfile} />}
-            </div>}
           </section>
         )}
         {!editing && !inDemo() && (
@@ -423,23 +285,12 @@ export function BusinessProfilePage() {
             {/* the way to change the details sits with the details, not at the bottom of the page */}
             <div className="bp-section-head">
               <h2 id="profile-details">Business details</h2>
-              {!editing && <button type="button" className="text-link" disabled={busy || researchBusy || dictating} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
+              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
             </div>
             {editing ? (
               <form onSubmit={confirmProfile}>
                 <fieldset className="creative-edit" disabled={busy}>
-                  {FIELDS.map(({ key, label, list, max }) => {
-                    const value = profile[key];
-                    return (
-                      <label className="creative-field" key={key}>
-                        <span>{label} <Source profile={profile} field={key} /></span>
-                        {list || key === "summary" ?
-                          <textarea name={key} rows={3} defaultValue={Array.isArray(value) ? value.join("\n") : value} maxLength={list ? undefined : max} /> :
-                          <input name={key} defaultValue={String(value ?? "")} maxLength={max} required={key === "name" || (key === "category" && Boolean(value))} />}
-                        {list && <small>One per line</small>}
-                      </label>
-                    );
-                  })}
+                  <ProfileInputs profile={profile} />
                   <div className="creative-actions">
                     <button className="btn btn-primary">{busy ? "Saving…" : "Save and confirm"}</button>
                     <button className="btn btn-quiet" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
@@ -448,22 +299,13 @@ export function BusinessProfilePage() {
               </form>
             ) : (
               <>
-                <dl className="creative-fields">
-                  {FIELDS.map(({ key, label }) => {
-                    const field = profile[key];
-                    const value = Array.isArray(field) ? field.join(", ") : field;
-                    return value ? <div key={key}><dt>{label}</dt><dd>{value} <Source profile={profile} field={key} /></dd></div> : null;
-                  })}
-                  {profile.priceRange && <div><dt>Price range</dt><dd>{priceText(profile.priceRange)} <Source profile={profile} field="priceRange" /></dd></div>}
-                  {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
-                  {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
-                </dl>
+                <ProfileFacts profile={profile} />
                 {(website || maps) && <p className="bp-sources">
                   Read from {website && <a href={website} target="_blank" rel="noreferrer">the business website</a>}
                   {website && maps && " and "}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">the Google Maps listing</a>}
                 </p>}
-                <MarketChoice profile={profile} onSaved={setProfile} disabled={busy || researchBusy} />
+                <MarketChoice profile={profile} onSaved={setProfile} disabled={busy} />
                 {contacts && <section aria-labelledby="website-contacts-heading">
                   <h3 id="website-contacts-heading">Public website contacts</h3>
                   <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>
@@ -477,7 +319,6 @@ export function BusinessProfilePage() {
             )}
           </section>
           <aside className="creative-notes" aria-label="Interview and customer voice">
-            {guided && interview}
             <section className="profile-receipts" aria-labelledby="customer-voice">
             <h2 id="customer-voice">Customer voice</h2>
             {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p>No verified customer quotes yet.</p> :
@@ -507,7 +348,7 @@ export function BusinessProfilePage() {
               </section>
             ))}
             </section>
-            {!guided && interview}
+            {!guided && <Interview key={profile.id} onApplied={refreshProfile} />}
           </aside>
         </div>
         </>
