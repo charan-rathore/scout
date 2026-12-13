@@ -71,7 +71,11 @@
   font-size: var(--t-sm);
 }
 .finds-status b { font-weight: 600; }
+.finds-status .num { white-space: nowrap; }
 .finds-status .state-new { color: var(--ink); }
+.finds-from { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; }
+.finds-from .src-mark { width: 13px; height: 13px; flex: none; }
+.finds-from .src-mark[data-source="zomato"] { width: 26px; height: 6px; }
 .finds-empty { margin: 4px 0 14px; max-width: 60ch; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
 .finds-skeleton { display: grid; gap: 8px; margin: 6px 0 12px; }
 .finds-skeleton i {

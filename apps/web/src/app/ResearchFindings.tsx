@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { TASK_LABEL, type EvidenceView, type TaskKind } from "@scout/contracts";
 import { SourceMark } from "../landing/SourceMark";
-import { findingSource, sourceNames, sourcesOf, TAB_CLAIM } from "./finding-source";
+import { findingSource, sourcesOf, TAB_CLAIM, type FindingSource } from "./finding-source";
 import "../styles/research-findings.css";
 
 export const APPLICABILITY: Record<EvidenceView["applicability"], { label: string; tone: string }> = {
@@ -119,7 +119,7 @@ export function ResearchFindings({
         {st && (all.length > 0 || st.tone === "run") && (
           <p className="finds-status">
             <b className={`state-${st.tone}`}>{st.label}</b>
-            {from.length > 0 && <> · from {sourceNames(from)}</>}
+            {from.length > 0 && <> · from <SourceList list={from} /></>}
             {all.length > 0 && <span className="num"> · {all.length} found</span>}
           </p>
         )}
@@ -198,5 +198,22 @@ export function ResearchFindings({
         )}
       </div>
     </section>
+  );
+}
+
+/** "Reddit", "Reddit and YouTube", "Reddit, YouTube and 2 more", each name led by its mark. */
+function SourceList({ list }: { list: FindingSource[] }) {
+  const shown = list.length <= 3 ? list : list.slice(0, 2);
+  const more = list.length - shown.length;
+  return (
+    <>
+      {shown.map((s, i) => (
+        <span key={s.mark + s.name}>
+          {i > 0 && (i === shown.length - 1 && !more ? " and " : ", ")}
+          <span className="finds-from"><SourceMark of={s.mark} />{s.name}</span>
+        </span>
+      ))}
+      {more > 0 && ` and ${more} more`}
+    </>
   );
 }

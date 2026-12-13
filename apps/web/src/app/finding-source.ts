@@ -52,10 +52,25 @@ export const TAB_CLAIM: Record<TaskKind, EvidenceView["claimType"]> = {
   search_trends: "observation",
 };
 
+/** Replay's sample findings live under one made-up host; each path stands for the source it imitates. Named "(sample)" so replay stays labelled. */
+const SAMPLE_HOST = "fixtures.scout.invalid";
+const SAMPLE: Record<string, { mark: Source; name: string }> = {
+  ads: { mark: "meta", name: "Meta Ad Library (sample)" },
+  posts: { mark: "reddit", name: "Reddit (sample)" },
+  listings: { mark: "shop", name: "Shop listing (sample)" },
+};
+
 export function findingSource(e: Pick<EvidenceView, "url" | "attributes">): FindingSource {
-  const mark = sourceOf(e.url);
   const host = hostOf(e.url);
   const platform = e.attributes.platform?.trim();
+  if (host === SAMPLE_HOST) {
+    const kind = new URL(e.url).pathname.split("/")[1] ?? "";
+    const s = SAMPLE[kind] ?? { mark: "web" as Source, name: "Sample data" };
+    // the place inside it still helps: "r/IndianSkincareAddicts", or "Instagram" for an ad
+    const where = platform && platform !== "Listing" && !/^(reddit|meta)$/i.test(platform) ? platform : undefined;
+    return where ? { ...s, where } : { ...s };
+  }
+  const mark = sourceOf(e.url);
   let name: string;
   if (mark === "shop") {
     const shop = SHOP[host.split(".")[0] ?? ""] ?? host;

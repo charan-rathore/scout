@@ -29,3 +29,12 @@ describe("sourcesOf", () => {
     expect(sourceNames(s)).toBe("Reddit and YouTube");
   });
 });
+
+describe("replay samples", () => {
+  it("name the source each sample stands in for, marked as a sample, never the made-up host", () => {
+    expect(findingSource(ev("https://fixtures.scout.invalid/ads/kesari-skin", "Instagram"))).toEqual({ mark: "meta", name: "Meta Ad Library (sample)", where: "Instagram" });
+    expect(findingSource(ev("https://fixtures.scout.invalid/posts/1", "r/IndianSkincareAddicts"))).toEqual({ mark: "reddit", name: "Reddit (sample)", where: "r/IndianSkincareAddicts" });
+    expect(findingSource(ev("https://fixtures.scout.invalid/listings/sunveil", "Listing"))).toEqual({ mark: "shop", name: "Shop listing (sample)" });
+    expect(findingSource(ev("https://fixtures.scout.invalid/other/x")).name).toBe("Sample data");
+  });
+});
