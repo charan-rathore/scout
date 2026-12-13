@@ -14,11 +14,12 @@ import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
 import { PasswordSignIn, type PasswordMode } from "./PasswordSignIn";
-import { accountsApi, legacyProject, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
+import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
 import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
-import { MapsHelp, RolePicker, ScoutStage, type Gaze } from "./Onboarding";
+import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, ScoutStage, useGuideBubble, type Gaze } from "./Onboarding";
+import { useSetupGuide } from "./useSetupGuide";
 import { ScoutLoader } from "./ScoutLoader";
 import "../styles/workflow.css";
 
@@ -68,27 +69,25 @@ function AccountScreen({ title, lede, controls, back, variant, aside, children }
 
 /** Scout's bubble and gaze, shared by the stage and the form beside it. */
 function useStage(initial: ReactNode) {
-  const [stage, setStage] = useState<{ say: ReactNode; look: Gaze; listening?: boolean }>({ say: initial, look: undefined });
-  const onLook = useCallback((say: ReactNode, look: Gaze, listening?: boolean) => setStage({ say, look, listening }), []);
+  const [stage, setStage] = useState<{ say: ReactNode; look: Gaze; listening?: boolean; live?: boolean }>({ say: initial, look: undefined });
+  const onLook = useCallback((say: ReactNode, look: Gaze, listening?: boolean, live?: boolean) => setStage({ say, look, listening, live }), []);
   return [stage, onLook] as const;
 }
 
-function RoleScreen({ controls, setupQuery }: { controls: ReactNode; setupQuery: string }) {
-  const [stage, onLook] = useStage(<>Hi, I’m <b>Scout</b>. I turn what you notice into reels that sell. Who are we making them for?</>);
+function RoleScreen({ controls, setupQuery, firstTime }: { controls: ReactNode; setupQuery: string; firstTime: boolean }) {
+  const [stage, onLook] = useStage(hindi(ROLE_QUESTION));
   return <AccountScreen title="How will you use Scout?" lede="Pick one, or say it. You can add more workspaces later." controls={controls}
-    aside={<ScoutStage say={stage.say} look={stage.look} listening={stage.listening} />}>
-    <RolePicker choices={roleChoices} hrefFor={(type) => `${accountPage}/${type}${setupQuery}`} onLook={onLook} />
+    aside={<ScoutStage say={stage.say} look={stage.look} listening={stage.listening} live={stage.live} />}>
+    <RolePicker choices={roleChoices} hrefFor={(type) => `${accountPage}/${type}${setupQuery}`} onLook={onLook} firstTime={firstTime} />
   </AccountScreen>;
 }
 
 function SetupScreen({ session, type, controls, back, footer }: {
   session: SignedIn; type: AccountType; controls: ReactNode; back?: string; footer?: ReactNode;
 }) {
-  const [stage, onLook] = useStage(type === "business"
-    ? <>Paste your <b>website</b>, your <b>Google Maps</b> listing, or both. Maps brings your real customer reviews.</>
-    : <>Give me the brand’s website or Google Maps listing. I’ll read it and draft a profile you can correct.</>);
+  const [stage, onLook] = useStage(setupGreeting("hi-IN", type));
   return <AccountScreen title={roles[type].title} lede="Scout reads the page and the listing, then drafts a profile you can correct." controls={controls} back={back}
-    aside={<ScoutStage say={stage.say} look={stage.look} />}>
+    aside={<ScoutStage say={stage.say} look={stage.look} listening={stage.listening} live={stage.live} />}>
     <WorkspaceForm session={session} type={type} onLook={onLook} />
     {footer}
   </AccountScreen>;
@@ -118,27 +117,44 @@ const READING_LINES = {
   both: ["Opening your website…", "Pinning your Google Maps listing…", "Collecting real customer reviews…", "Picking out what customers say, word for word…", "Drafting your profile…"],
 } as const;
 
-function savedProject() {
-  try { return legacyProject(); } catch { return undefined; }
+/** What Scout's bubble says on the setup screen before anything is typed or said. */
+function setupGreeting(lang: WorkspaceSummary["language"], type: AccountType) {
+  if (lang === "en-IN") return type === "business"
+    ? <>Paste your <b>website</b>, your <b>Google Maps</b> listing, or both. Maps brings your real customer reviews.</>
+    : <>Give me the brand’s website or Google Maps listing. I’ll read it and draft a profile you can correct.</>;
+  return hindi(type === "business"
+    ? <>अपनी <b>website</b> या <b>Google Maps</b> का link डालिए, दोनों हों तो और अच्छा। Maps से आपके customers के असली reviews आते हैं।</>
+    : <>Brand की website या Google Maps link दीजिए। मैं पढ़कर एक profile बनाऊँगी, जिसे आप ठीक कर सकते हैं।</>);
 }
 
-function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: AccountType; onLook: (say: ReactNode, look: Gaze) => void }) {
-  const [legacy] = useState(savedProject);
+function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: AccountType; onLook: (say: ReactNode, look: Gaze, listening?: boolean, live?: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState<keyof typeof READING_LINES>("website");
-  const [language, setLanguage] = useState<WorkspaceSummary["language"]>("en-IN");
+  const [language, setLanguage] = useState<WorkspaceSummary["language"]>("hi-IN");
+  const form = useRef<HTMLFormElement>(null);
+  const help = useRef<HTMLDetailsElement>(null);
   const siteRef = useRef<HTMLInputElement>(null);
   const mapsRef = useRef<HTMLInputElement>(null);
+  const hi = language === "hi-IN";
+  const { guide, pointed, noteTyped, noteSoon } = useSetupGuide({ form, help, type, lang: language, firstTime: session.workspaces.length === 0 });
+  useGuideBubble(guide, language, setupGreeting(language, type), onLook);
+  /** A field's own hint, which would talk over a live caption. */
+  const hint = (en: ReactNode, hiText: ReactNode, look: Gaze) => { if (!guide.view) onLook(hi ? hindi(hiText) : en, look); };
+  const box = (name: string) => (pointed === name ? "creative-field onb-link is-lit" : "creative-field onb-link");
 
-  /** A Maps link pasted into the website box (or both pasted together) goes where it belongs. */
+  /**
+   * A Maps link pasted into the website box (or both pasted together) goes where it belongs. The Maps box keeps whatever
+   * else is pasted there: a link we don't recognise may still be a listing, so it is never moved out from under the owner.
+   */
   function sortPasted(from: "site" | "maps", text: string) {
     const found = linksFromText(text);
-    if (!found.website && !found.maps) return false;
+    if (!found.maps && (from === "maps" || !found.website)) return false;
     if (siteRef.current && found.website) siteRef.current.value = found.website;
     if (mapsRef.current && found.maps) mapsRef.current.value = found.maps;
     if (from === "site" && found.maps && !found.website && siteRef.current) siteRef.current.value = "";
-    if (from === "maps" && found.website && !found.maps && mapsRef.current) mapsRef.current.value = "";
-    onLook(found.maps ? <>Got your Google Maps listing. That’s where your reviews live.</> : <>Got the website. Add the Maps link too, if you have one.</>, found.maps ? "right" : "left");
+    if (found.maps) hint(<>Got your Google Maps listing. That’s where your reviews live.</>, "Google Maps link मिल गया। आपके reviews वहीं से आएँगे।", "right");
+    else hint(<>Got the website. Add the Maps link too, if you have one.</>, "Website मिल गई। Google Maps link हो तो वो भी डाल दीजिए।", "left");
+    noteSoon(0);
     return true;
   }
   const [error, setError] = useState("");
@@ -148,7 +164,6 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const previous = data.has("bring") ? legacy : undefined;
     let site: URL | null;
     let maps: URL | null;
     try {
@@ -166,12 +181,12 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     const source = site ?? maps;
     if (!source) {
       setError("Add your website or your Google Maps link. Both is best.");
-      onLook(<>I need at least one link to start. Your Google Maps link is enough.</>, undefined);
+      hint(<>I need at least one link to start. Your Google Maps link is enough.</>, "शुरू करने के लिए कम से कम एक link चाहिए। सिर्फ़ Google Maps वाला भी चलेगा।", undefined);
       return;
     }
     const mapsLink = site && maps ? maps.href : undefined;
     const input = {
-      accountType: type, legacyProject: previous,
+      accountType: type,
       agencyName: type === "agency" ? session.agencyName ?? String(data.get("agency")) : undefined,
       // the owner's own words for the shop win; a link only names it when they left the box empty
       name: String(data.get("shopName") ?? "").trim().slice(0, 100) || nameFromLink(source),
@@ -184,15 +199,13 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     setReading(site && maps ? "both" : site ? "website" : "maps");
     setBusy(true);
     setError("");
-    onLook(<>On it. Give me a few seconds…</>, "scan");
+    guide.finish();
+    onLook(hi ? hindi("ठीक है, बस कुछ seconds…") : <>On it. Give me a few seconds…</>, "scan");
     play("whoosh", 0.6);
     try {
       const { projectId } = await accountsApi.create({ ...input, requestId: request.current.id });
       remember(projectId);
       openWorkspace({ ...input, projectId }, type);
-      if (previous) {
-        try { localStorage.removeItem("scout.project"); } catch { /* the server already owns the workspace */ }
-      }
       try {
         const profile = await api.profile();
         if (!profile) await api.createProfile(input.sourceLink, mapsLink);
@@ -210,52 +223,62 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       location.assign(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
-      onLook(<>That didn’t work. Check the link and try again?</>, undefined);
+      onLook(hi ? hindi("यह नहीं हो पाया। Link check करके फिर कोशिश करें?") : <>That didn’t work. Check the link and try again?</>, undefined);
       setBusy(false);
     }
   }
 
   if (busy) return <ScoutLoader lines={READING_LINES[reading]} />;
 
-  return <form className="account-form" onSubmit={submit} noValidate>
+  return <form ref={form} className="account-form" onSubmit={submit} noValidate
+    onBlur={() => noteSoon(0)} onInput={(event) => {
+      const field = event.target as HTMLInputElement;
+      if (field.type !== "radio") noteTyped(field.name);
+    }}>
     <fieldset>
-      {type === "agency" && !session.agencyName && <label className="creative-field">Agency name
+      {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
+      {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>
+        <GuideButton guide={guide} idle={hi ? "Set this up by talking" : "Set this up by talking in English"} />
+        <span className="onb-say-hint" lang={hi ? "hi" : "en"}>{hi ? "Scout हिन्दी में पूछेगी, आप बोलकर बताइए।" : "Scout asks, you answer."}</span>
+      </div>}
+      {type === "agency" && !session.agencyName && <label className={pointed === "agency" ? "creative-field is-lit" : "creative-field"}>Agency name
         <input name="agency" required maxLength={100} autoComplete="organization" />
       </label>}
-      <label className="creative-field">
+      <label className={pointed === "name" ? "creative-field is-lit" : "creative-field"}>
         {type === "business" ? "What should Scout call your shop?" : "What should Scout call this brand?"} <small>optional</small>
         <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Ajanta Sweets"
-          onFocus={() => onLook(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "left")} />
+          onFocus={() => hint(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "मैं आपसे बात करते हुए यही नाम लूँगी।", "left")} />
       </label>
       <div className="onb-links">
-        <label className="creative-field onb-link">
+        <label className={box("website")}>
           <span className="onb-link-label"><span className="onb-link-icon onb-link-web" aria-hidden="true" />{type === "business" ? "Your website" : "Brand website"} <small>optional if you add Maps</small></span>
           <input ref={siteRef} name="source" inputMode="url" maxLength={500} placeholder="your-business.com" autoComplete="url"
-            onFocus={() => onLook(<>Your website tells me what you sell and how you talk.</>, "left")}
+            onFocus={() => hint(<>Your website tells me what you sell and how you talk.</>, "Website से मुझे पता चलता है कि आप क्या बेचते हैं और कैसे बात करते हैं।", "left")}
             onPaste={(event) => { if (sortPasted("site", event.clipboardData.getData("text"))) event.preventDefault(); }} />
         </label>
-        <label className="creative-field onb-link">
+        <label className={box("maps")}>
           <span className="onb-link-label"><span className="onb-link-icon onb-link-maps" aria-hidden="true" />Google Maps link <small>brings real reviews</small></span>
           <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
-            onFocus={() => onLook(<>Your Maps listing has your rating and what customers actually say.</>, "right")}
+            onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
             onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
         </label>
-        <MapsHelp />
+        <MapsHelp ref={help} lang={language} />
       </div>
       <div className="creative-field" role="radiogroup" aria-label="Preferred language">
         <span>Scout speaks to you in</span>
         <div className="onb-lang">
-          {([["en-IN", "English"], ["hi-IN", "हिन्दी"]] as const).map(([value, label]) =>
+          {([["hi-IN", "हिन्दी"], ["en-IN", "English"]] as const).map(([value, label]) =>
             <label key={value} className={language === value ? "is-on" : undefined}>
-              <input type="radio" name="language" value={value} checked={language === value} onChange={() => { setLanguage(value); play("tick", 0.5); }} />{label}
+              <input type="radio" name="language" value={value} checked={language === value} onChange={() => {
+                setLanguage(value);
+                play("tick", 0.5);
+                if (!guide.view) onLook(setupGreeting(value, type), undefined);
+              }} />{label}
             </label>)}
         </div>
       </div>
-      {legacy && <label className="account-bring">
-        <input type="checkbox" name="bring" /> Bring the saved research and storyboards from this browser.
-      </label>}
       {error && <p className="creative-error" role="alert">{error}</p>}
-      <button className="btn btn-primary">Let Scout read it <span aria-hidden="true">→</span></button>
+      <button className={pointed === "start" ? "btn btn-primary is-lit" : "btn btn-primary"} data-box="start">Let Scout read it <span aria-hidden="true">→</span></button>
     </fieldset>
   </form>;
 }
@@ -422,7 +445,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   }
 
   if (!workspace && !session.accountType && !role) {
-    return <RoleScreen controls={controls} setupQuery={setupQuery} />;
+    return <RoleScreen controls={controls} setupQuery={setupQuery} firstTime={session.workspaces.length === 0} />;
   }
 
   if (!workspace || managing || role) {

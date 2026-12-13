@@ -30,10 +30,14 @@ import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { ResearchNext } from "./ResearchNext";
+import { APPLICABILITY, CLAIM, ResearchFindings } from "./ResearchFindings";
+import { findingSource } from "./finding-source";
+import { SourceMark } from "../landing/SourceMark";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { fixScoutWords } from "../lib/turn-taking";
 import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtime";
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
+import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
@@ -98,22 +102,6 @@ const DEMO = {
   undo: "Go back to the original",
 };
 
-const APPLICABILITY: Record<
-  EvidenceView["applicability"],
-  { label: string; tone: string }
-> = {
-  active: { label: "New", tone: "new" },
-  reused: { label: "Retained", tone: "kept" },
-  preserved: { label: "Kept as you asked", tone: "kept" },
-  needs_check: { label: "Needs a check", tone: "check" },
-  excluded: { label: "Set aside", tone: "out" },
-};
-const CLAIM: Record<EvidenceView["claimType"], string> = {
-  observation: "Observation",
-  anecdote: "Customer said",
-  inferred_pattern: "Inferred",
-  hypothesis: "Hypothesis",
-};
 const COLUMNS: TaskKind[] = [
   "comparable_ads",
   "consumer_discussions",
@@ -200,7 +188,6 @@ export function Workspace() {
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
-  const [expanded, setExpanded] = useState<Set<TaskKind>>(new Set());
   const [optsOpen, setOptsOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
   const rail = useRail();
@@ -434,7 +421,7 @@ export function Workspace() {
    * Runs one request through Scout: a new research, or a change to the one open. Updates the page and returns what happened,
    * so the typed box, dictation and the live call can each say it their own way.
    */
-  const runAsk = async (words: string, fresh = !view || !!viewing): Promise<Ran> => {
+  const runAsk = async (words: string, fresh = !view || !!viewing, lang?: "hi-IN" | "en-IN"): Promise<Ran> => {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
@@ -443,7 +430,7 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (fresh || !view) {
-        const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET);
+        const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET, lang);
         setText("");
         const move = moveAnswer(v);
         if (move) {
@@ -459,7 +446,7 @@ export function Workspace() {
         ]);
         return { kind: "view", view: v };
       }
-      const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, RESEARCH_CALL_BUDGET);
+      const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, RESEARCH_CALL_BUDGET, lang);
       setText("");
       const move = moveAnswer(r);
       if (move && "investigation" in r) {
@@ -609,7 +596,8 @@ export function Workspace() {
     const words = String(args.request ?? args.change ?? "").trim();
     if (!words) return { output: { error: "No request was given. Ask the owner what they want to promote." } };
     const call = callNo.current;
-    const r = await runAsk(words, name === "start_research" ? true : undefined);
+    // The request is the model's words, often English; the reel follows the language the owner actually spoke.
+    const r = await runAsk(words, name === "start_research" ? true : undefined, ownerSaid.current.trim() ? ownerLanguage(ownerSaid.current) : undefined);
     // "I heard" shows the owner's own sentence, not the search words the model wrote from it.
     if ((r.kind === "view" || r.kind === "move") && ownerSaid.current)
       setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
@@ -1461,126 +1449,16 @@ export function Workspace() {
                 </section>
               )}
 
-              <div className="board">
-                {COLUMNS.filter(
-                  (k) =>
-                    plan.some((p) => p.kind === k) ||
-                    (grouped.get(k)?.length ?? 0) > 0,
-                ).map((k) => {
-                  const st = taskState(k);
-                  const all = grouped.get(k) ?? [];
-                  const open = expanded.has(k);
-                  const items = open ? all : all.slice(0, 6);
-                  return (
-                    <section key={k} className="col" aria-label={TASK_LABEL[k]}>
-                      <header className="col-head">
-                        <h2>{TASK_LABEL[k]}</h2>
-                        {all.length > 0 && (
-                          <span className="col-count num">{all.length}</span>
-                        )}
-                        {st && (
-                          <span
-                            className={`state state-${st.tone}`}
-                            title={st.why}
-                          >
-                            {st.label}
-                          </span>
-                        )}
-                      </header>
-                      {st?.tone === "run" && (
-                        <div className="skeletons" aria-hidden>
-                          <i />
-                          <i />
-                        </div>
-                      )}
-                      {st?.tone === "out" && (
-                        <p className="col-fail">
-                          {st.why}. Other research is unaffected.
-                        </p>
-                      )}
-                      {all.length === 0 && st?.tone === "new" && !running && (
-                        <p className="col-empty">
-                          Nothing matched this search. Try a wider one, such
-                          as a looser price or fewer topics.
-                        </p>
-                      )}
-                      <ul className="cards" data-open={open}>
-                        {items.map((e, idx) => {
-                          const a = APPLICABILITY[e.applicability];
-                          return (
-                            <li
-                              key={e.id}
-                              style={{
-                                animationDelay: `${Math.min(idx, 8) * 45}ms`,
-                              }}
-                            >
-                              <button
-                                className={`card card-${e.claimType} tone-${a.tone} ${selected?.id === e.id ? "is-sel" : ""}`}
-                                onClick={() => { play("flip", 0.7); setSelected(e); }}
-                              >
-                                <span className="card-top">
-                                  <span>{CLAIM[e.claimType]}</span>
-                                  {(view.revision.number > 1 ||
-                                    e.applicability !== "active") && (
-                                    <span className={`badge badge-${a.tone}`}>
-                                      {a.label}
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="card-title">{e.title}</span>
-                                {e.snippet && (
-                                  <span className="card-snip">{e.snippet}</span>
-                                )}
-                                <span className="card-meta">
-                                  {e.attributes.priceInr ? (
-                                    <b className="num">
-                                      ₹
-                                      {e.attributes.priceInr.toLocaleString(
-                                        "en-IN",
-                                      )}
-                                    </b>
-                                  ) : null}
-                                  {e.attributes.platform && (
-                                    <span>{e.attributes.platform}</span>
-                                  )}
-                                  {e.attributes.variants ? (
-                                    <span className="variants">
-                                      +{e.attributes.variants - 1} similar ad
-                                      {e.attributes.variants - 1 === 1
-                                        ? ""
-                                        : "s"}
-                                    </span>
-                                  ) : null}
-                                  <span>{host(e.url)}</span>
-                                </span>
-                                {e.note && (
-                                  <span className="card-note">{e.note}</span>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      {all.length > 3 && (
-                        <button
-                          className={`col-more ${all.length <= 6 ? "is-mobile-only" : ""}`}
-                          aria-expanded={open}
-                          onClick={() =>
-                            setExpanded((s) => {
-                              const n = new Set(s);
-                              if (open) n.delete(k);
-                              else n.add(k);
-                              return n;
-                            })
-                          }
-                        >
-                          {open ? "Show fewer" : `Show all ${all.length}`}
-                        </button>
-                      )}
-                    </section>
-                  );
-                })}
-              </div>
+              <ResearchFindings
+                key={view.investigation.id}
+                kinds={COLUMNS.filter((k) => plan.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0)}
+                grouped={grouped}
+                stateOf={taskState}
+                revision={view.revision.number}
+                running={running}
+                selectedId={selected?.id}
+                onSelect={(e) => { play("flip", 0.7); setSelected(e); }}
+              />
               {replay && (
                 <p className="fine">
                   Replay mode: these findings come from recorded data
@@ -1726,7 +1604,11 @@ export function Workspace() {
                   </>
                 ) : null}
                 <dt>Source</dt>
-                <dd>{host(selected.url)}</dd>
+                <dd className="insp-src">
+                  {(({ mark, name, where }) => (
+                    <><SourceMark of={mark} />{name}{where ? ` · ${where}` : ""}</>
+                  ))(findingSource(selected))}
+                </dd>
                 <dt>Found by</dt>
                 <dd>
                   {selected.provenance.provider} using{" "}

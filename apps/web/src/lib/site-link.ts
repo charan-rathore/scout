@@ -7,7 +7,7 @@ const COMMON = new Set([
   "com", "net", "org", "info", "biz", "shop", "store", "online", "site", "website", "app", "dev", "page", "io", "ai", "co",
   "xyz", "me", "tech", "studio", "design", "fashion", "boutique", "clothing", "cafe", "restaurant", "kitchen", "bakery",
   "pizza", "health", "clinic", "salon", "beauty", "jewelry", "art", "gallery", "club", "life", "live", "world", "today",
-  "business", "company", "services", "solutions", "agency", "media", "news", "blog", "link", "ltd", "gov", "edu", "bharat",
+  "business", "google", "company", "services", "solutions", "agency", "media", "news", "blog", "link", "ltd", "gov", "edu", "bharat",
 ]);
 
 export function looksLikeSite(raw: string): boolean {

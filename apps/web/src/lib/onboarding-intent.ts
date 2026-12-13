@@ -7,8 +7,8 @@ import type { AccountType } from "./accounts";
  */
 const RULES: Array<[AccountType, RegExp]> = [
   ["agency", /\b(agency|agencies|clients?|client ke liye)\b|एजेंसी|क्लाइंट/i],
-  ["freelancer", /\b(marketer|marketing (?:for|manager)|freelanc\w*|brand (?:i|we) (?:work|market)|performance|consultant)\b|मार्केटर|फ्रीलांस/i],
-  ["business", /\b(my own|own business|apna|apni|meri|mera|shop|store|dukaan|dukan|cafe|café|restaurant|bakery|boutique|brand owner|i run|we run|i sell|we sell|business)\b|दुकान|मेरी|मेरा|अपना|अपनी|बिज़नेस|बिजनेस|व्यापार/i],
+  ["freelancer", /\b(marketer|marketing (?:for|manager)|freelanc\w*|brand (?:i|we) (?:work|market)|brand market|performance|consultant)\b|मार्केटर|फ्रीलांस|ब्रांड (?:को )?(?:मार्केट|की मार्केटिंग)/i],
+  ["business", /\b(my own|own business|apna|apni|meri|mera|shop|store|dukaan|dukan|cafe|café|restaurant|bakery|boutique|brand owner|i run|we run|i sell|we sell|business|khud ka|khud ki)\b|दुकान|ख़?खुद क[ाी]|ख़ुद क[ाी]|मेरी|मेरा|अपना|अपनी|बिज़नेस|बिजनेस|व्यापार/i],
 ];
 
 export function roleFromSpeech(text: string): AccountType | null {
@@ -36,6 +36,8 @@ export function isMapsLink(link: string): boolean {
     const u = new URL(/^[a-z]+:\/\//i.test(link) ? link : `https://${link}`);
     const host = u.hostname.toLowerCase();
     if (host === "maps.app.goo.gl") return true;
+    // The Google app's Share button. Usually a listing; the server follows it and treats a shared web page as a website.
+    if (host === "share.google") return u.pathname.length > 1;
     if (host === "goo.gl") return u.pathname.startsWith("/maps");
     if (/^maps\.google\.(com|co\.in)$/.test(host)) return u.pathname.startsWith("/maps") ||
       (u.pathname === "/" && ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key))));

@@ -97,6 +97,8 @@ describe("Google accounts and saved workspace ownership", () => {
         expect(redirect.searchParams.get("provider")).toBe("google");
         expect(redirect.searchParams.get("code_challenge_method")).toBe("s256");
         expect(redirect.searchParams.get("redirect_to")).toBe(`${origin}/v1/auth/callback`);
+        // Google shows its account chooser even when it remembers who signed in last
+        expect(redirect.searchParams.get("prompt")).toBe("select_account");
         const code = randomUUID();
         google.challenges.set(code, { user, challenge: redirect.searchParams.get("code_challenge")! });
         const callbackUrl = `/v1/auth/callback?code=${code}`;
@@ -117,6 +119,13 @@ describe("Google accounts and saved workspace ownership", () => {
       const read = (cookie: string) => app.inject({ url: sessionUrl, headers: { cookie } });
       const access = (cookie: string, projectId: string, url: string) => app.inject({ url, headers: { cookie, "x-scout-project": projectId } });
       expect((await read("")).json()).toEqual({ enabled: true, signedIn: false });
+      // The setup voice guide (VOICE-ONB) is for a signed-in account that has no workspace yet, and nobody else.
+      const guide = (cookie: string, from = origin) => app.inject({ method: "POST", url: "/v1/account/guide", headers: { cookie, origin: from }, payload: { screen: "role" } });
+      expect((await app.inject({ url: "/v1/account/guide" })).statusCode).toBe(401);
+      expect((await app.inject({ url: "/v1/account/guide", headers: { cookie: a } })).json()).toEqual({ realtime: "off" });
+      expect((await guide("")).statusCode).toBe(401);
+      expect((await guide(a, "https://other.example")).statusCode).toBe(403);
+      expect((await guide(a)).statusCode).toBe(503); // signed in, but this test server has no live voice
       expect((await read(a)).headers["cache-control"]).toBe("private, no-store");
       expect((await access(a, legacyProject, boardUrl)).statusCode).toBe(403);
       expect((await add(a, draft, "https://other.example")).statusCode).toBe(401);

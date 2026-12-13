@@ -11,6 +11,8 @@ export type ProfileLink =
 
 const SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl"]);
 const isGoogleMapsHost = (h: string) => /^(www\.)?google\.(com|co\.in)$/.test(h) || /^maps\.google\.(com|co\.in)$/.test(h);
+/** The Google app's Share button: share.google/<id>, which hops through google.com/share.google to whatever was shared. */
+const isShareHop = (u: URL) => u.hostname === "share.google" || (isGoogleMapsHost(u.hostname) && u.pathname === "/share.google");
 
 function publicUrl(raw: string): URL {
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`;
@@ -36,7 +38,8 @@ function publicUrl(raw: string): URL {
 export function parseLink(raw: string): ProfileLink {
   const u = publicUrl(raw);
   const host = u.hostname;
-  const short = SHORT_HOSTS.has(host) && (host !== "goo.gl" || u.pathname.startsWith("/maps"));
+  // A share link may turn out to be a web page; only following it tells (see resolveMapsShortLink).
+  const short = isShareHop(u) || (SHORT_HOSTS.has(host) && (host !== "goo.gl" || u.pathname.startsWith("/maps")));
   const directListing = /^maps\.google\.(com|co\.in)$/.test(host) && u.pathname === "/" &&
     ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key)));
   const maps = short || directListing || (isGoogleMapsHost(host) && u.pathname.startsWith("/maps"));
@@ -78,13 +81,37 @@ export function cidFromFeatureId(ftid: string | null | undefined): string | unde
   }
 }
 
-/** Follow a Maps short link to its long form. Every hop must stay on Google; at most 4 hops. */
+/**
+ * Where a share link ended up. A shared listing lands on a Google Search for the business (`kgmid` names the entity, `q`
+ * its name), which becomes a Maps search for that name. A shared web page is that page: we only read its address, never
+ * fetch it here, and the caller checks it with parseLink like any pasted website.
+ */
+function sharedTarget(u: URL): string {
+  if (!/^(www\.|consent\.)?google\.[a-z.]+$/.test(u.hostname)) return u.toString();
+  if (isGoogleMapsHost(u.hostname)) {
+    if (u.pathname.startsWith("/maps")) return u.toString();
+    const name = u.searchParams.get("q")?.trim();
+    if (u.pathname === "/search" && u.searchParams.get("kgmid") && name) return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: name })}`;
+  }
+  throw new LinkError("Could not read a business from that Google share link. Open the shop in Google Maps, tap Share, and paste that link.");
+}
+
+/** Follow a Maps short link or a Google share link to its long form. Only Google is ever fetched; at most 4 hops. */
 export async function resolveMapsShortLink(url: string, fetchImpl: typeof fetch = fetch, timeoutMs = 8000, signal?: AbortSignal): Promise<string> {
   let current = url;
+  let shared = isShareHop(new URL(url));
   for (let hop = 0; hop < 4; hop++) {
-    const host = new URL(current).hostname;
-    if (!SHORT_HOSTS.has(host) && !isGoogleMapsHost(host)) throw new LinkError("That short link leads somewhere other than Google Maps.");
-    if (!SHORT_HOSTS.has(host)) return current;
+    const at = new URL(current);
+    const host = at.hostname;
+    if (shared && host === "share.google" && at.pathname === "/error") throw new LinkError("Google could not open that share link. Copy it again and paste the whole link.");
+    if (shared && !isShareHop(at)) {
+      if (!SHORT_HOSTS.has(host)) return sharedTarget(at);
+      shared = false;
+    }
+    if (!shared) {
+      if (!SHORT_HOSTS.has(host) && !isGoogleMapsHost(host)) throw new LinkError("That short link leads somewhere other than Google Maps.");
+      if (!SHORT_HOSTS.has(host)) return current;
+    }
     const res = await fetchImpl(current, { method: "GET", redirect: "manual", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs) });
     const next = res.headers.get("location");
     if (res.status < 300 || res.status >= 400 || !next) throw new LinkError("Could not open that short link.");

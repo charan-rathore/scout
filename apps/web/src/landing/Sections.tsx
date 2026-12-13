@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { play } from "../lib/sound";
+import { Bird } from "./Bird";
 
 /* ------------------------------------------------------------------ things you could say */
 

@@ -44,7 +44,7 @@ import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { shopBrief } from "./shot-context.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
-import type { GeneratedImage } from "@scout/creative";
+import { ownerLanguage, type GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./business-photos.js";
 import { registerPhotoRoutes } from "./photo-routes.js";
@@ -201,6 +201,8 @@ class HttpError extends Error {
   }
 }
 
+/** The voice guide on the setup screens (VOICE-ONB): for a signed-in account that may not have a workspace yet. */
+const ACCOUNT_GUIDE = "/v1/account/guide";
 const ProjectHeader = z.string().regex(/^[a-z0-9_-]{2,60}$/i);
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -270,7 +272,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
-    if (path === GENERATED_REELS || path === GENERATED_REEL_FILE) return; // these routes authorize the account rather than an active workspace
+    // these routes authorize the account rather than an active workspace
+    if (path === GENERATED_REELS || path === GENERATED_REEL_FILE || path === ACCOUNT_GUIDE) return;
     if (!browserAuth) {
       const header = req.headers["x-scout-project"];
       if (typeof header === "string" && await deps.accounts?.isManaged(header)) {
@@ -388,7 +391,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {
       investigation: v.investigation,
       revision: v.revision,
-      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}) })),
+      revisions: v.revisions.map((r) => ({
+        number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}),
+        ...(r.operation.operation === "restore_revision" ? { restoredFrom: r.operation.targetRevision } : {}),
+      })),
       run: v.runs.at(-1),
       evidence,
       insights,
@@ -442,11 +448,44 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
   });
 
+  // The voice guide on the two setup screens (VOICE-ONB). A new owner has no workspace yet, so the account is what's checked.
+  const GuideBody = z.object({ screen: z.enum(["role", "setup"]), lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), accountType: z.enum(["business", "freelancer", "agency"]).optional() });
+  const signedIn = async (req: FastifyRequest) => {
+    if (browserAuth) {
+      if (!(await browserAuth.identify(req))) throw new HttpError(401, "unauthorized", "Sign in to continue.");
+      if (req.method !== "GET" && req.headers.origin !== browserAuth.origin) throw new HttpError(403, "unauthorized", "Open Scout to make changes.");
+    } else if (deps.apiKey && req.headers.authorization !== `Bearer ${deps.apiKey}`) {
+      throw new HttpError(401, "unauthorized", "Missing or wrong API key.");
+    }
+  };
+  app.get(ACCOUNT_GUIDE, async (req, reply) => {
+    await signedIn(req);
+    reply.header("Cache-Control", "private, no-store");
+    return { realtime: deps.realtime ? "on" : "off" };
+  });
+  app.post(ACCOUNT_GUIDE, async (req, reply) => {
+    await signedIn(req);
+    reply.header("Cache-Control", "private, no-store");
+    if (!deps.realtime) throw new HttpError(503, "provider_unavailable", "Live voice isn't set up on this server. You can type instead.");
+    const limit = await deps.aiLimits?.check(req.ip);
+    if (limit && !limit.ok) throw new HttpError(429, "budget_exceeded", "Too many voice calls. Try again in a moment.", { retryAfterSeconds: limit.retryAfterSeconds });
+    const p = GuideBody.safeParse(req.body);
+    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {screen: role | setup, lang?: hi-IN | en-IN, accountType?}.", p.error.issues);
+    const { lang, screen, accountType } = p.data;
+    try {
+      return await deps.realtime({ lang, guide: { screen, ...(accountType ? { accountType } : {}) } });
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, "voice guide session failed");
+      throw new HttpError(503, "provider_unavailable", "Scout's voice couldn't start just now. You can type instead.");
+    }
+  });
+
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
   /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
-  const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
+  /** Its language is what the client heard the owner speak, else what the words are in; the reel is written in it. */
+  const saidFrom = (body: { text: string; channel?: Said["channel"]; lang?: Said["lang"] }): Said => ({
     text: body.text.trim().slice(0, 2000),
-    ...(/[\u0900-\u097F]/.test(body.text) ? { lang: "hi-IN" } : {}),
+    lang: body.lang ?? ownerLanguage(body.text),
     channel: body.channel ?? "unknown",
   });
   const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget, said?: Said) => {

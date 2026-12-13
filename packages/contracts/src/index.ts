@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.25.0";
+export const CONTRACTS_VERSION = "0.26.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -326,6 +326,11 @@ export const InstructionInput = z.object({
   budget: z.object({ maxCalls: z.number().int().min(1).max(20) }).optional(),
   /** How the words arrived, kept with the revision (0.7.0). */
   channel: SpokenChannel.optional(),
+  /**
+   * The language the owner spoke in, when the client knows it better than `text` shows: in a live call `text` is the
+   * request the voice model wrote, often in English, from an owner who spoke Hindi (0.26.0). Kept as `said.lang`.
+   */
+  lang: z.enum(["hi-IN", "en-IN"]).optional(),
 });
 export type InstructionInput = z.infer<typeof InstructionInput>;
 
@@ -351,7 +356,12 @@ export type EvidenceView = z.infer<typeof EvidenceView>;
 export const InvestigationView = z.object({
   investigation: Investigation,
   revision: Revision,
-  revisions: z.array(Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true })),
+  revisions: z.array(
+    Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true }).extend({
+      /** A restore's target: its words, not its parent's (the revision it was restored from), are what it brought back (0.26.0). */
+      restoredFrom: z.number().int().positive().optional(),
+    }),
+  ),
   run: Run.optional(),
   evidence: z.array(EvidenceView),
   insights: z.array(
@@ -893,7 +903,8 @@ export type Storyboard = z.infer<typeof Storyboard>;
 
 export const StoryboardInput = z.object({
   revision: z.number().int().positive().optional(),
-  language: z.enum(["hi-IN", "en-IN"]).default("en-IN"),
+  /** Absent: the language the owner asked for the research in (0.26.0; it was always English before). */
+  language: z.enum(["hi-IN", "en-IN"]).optional(),
   /** What the owner liked or wants to try, in their words. Defaults to the investigation's objective. */
   idea: z.string().trim().max(400).optional(),
   /** Write the reel for this week's move: its first line is the move's hook, its idea the move's product (added in 0.14.0, MOVE-02). */

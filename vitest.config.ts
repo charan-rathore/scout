@@ -14,6 +14,7 @@ export default defineConfig({
       "@scout/onboarding/owner-answer": p("./packages/onboarding/src/owner-answer.ts"),
       "@scout/onboarding": p("./packages/onboarding/src/index.ts"),
       "@scout/creative/checks": p("./packages/creative/src/checks.ts"),
+      "@scout/creative/language": p("./packages/creative/src/language.ts"),
       "@scout/creative": p("./packages/creative/src/index.ts"),
     },
   },

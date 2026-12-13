@@ -115,15 +115,15 @@ with sync_playwright() as p:
     # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
     page.get_by_role("button", name="The sample sunscreen ad").click()
     say(page, "ये ओपनिंग इंटरेस्टिंग है। इसी तरह के भारतीय सनस्क्रीन विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")
-    page.wait_for_selector(".card", timeout=20000)
+    page.wait_for_selector(".card, .find", timeout=20000)
     page.wait_for_function("() => window.__said.length >= 1", timeout=20000)
     said = page.evaluate("() => window.__said")
     reply = spoken(said)
-    check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
+    check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card, .find").count() > 0)
     check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "रिसर्च तैयार" in reply, reply)
     check("replay data is labelled in the spoken reply", "सैंपल डेटा" in reply, reply)
     check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
-    n1 = page.locator(".card").count()
+    n1 = page.locator(".card, .find").count()
 
     # 2) change mind by voice
     n_said = len(said)
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     # 5) clarification is spoken, not only shown
     page.get_by_role("button", name="New investigation").click()
     prompt = page.get_by_role("button", name="Start voice research")
-    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card").count() == 0)
+    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card, .find").count() == 0)
     page.get_by_role("button", name="Chat with Scout").click()
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))

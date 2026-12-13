@@ -123,6 +123,17 @@ describe("buildStoryboard", () => {
     expect(sb.shots[0]!.voiceover).toBe("Busy Sunday? We saw you waiting.");
   });
 
+  it("with no language picked, writes in the language the owner asked for the research in", async () => {
+    const asked = { ...view, revision: { ...view.revision, said: { text: "Diwali gift hamper reel", lang: "hi-IN", channel: "unknown" } } } as InvestigationView;
+    const m = model(GOOD);
+    const sb = await buildStoryboard({ projectId: "p", profile, view: asked, model: m, now: () => new Date("2026-11-30T05:00:00Z") });
+    expect(sb.language).toBe("hi-IN");
+    expect(m.seen[0]!.language).toBe("hi-IN");
+    // an explicit choice still wins, and with nothing known it stays English
+    expect((await buildStoryboard({ projectId: "p", profile, view: asked, model: model(GOOD), language: "en-IN" })).language).toBe("en-IN");
+    expect((await build(GOOD)).language).toBe("en-IN");
+  });
+
   it("builds a valid storyboard and counts the claims that survived", async () => {
     const m = model(GOOD);
     const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, language: "hi-IN", idea: "fix the Sunday wait", now: () => new Date("2026-11-30T05:00:00Z") });
