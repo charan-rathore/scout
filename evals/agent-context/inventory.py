@@ -46,7 +46,7 @@ RULES = (
     (r"never commit.{0,60}(credentials|secrets)|commit secrets|\.env\.example placeholders", "mechanical", "apps/api/test/privacy.test.ts", "Some file patterns are enforceable; credential and consent judgment is broader"),
     (r"only counts and sums|stats.{0,55}counts only|no text, ids or URLs", "restates", "apps/api/test/api.test.ts", "Aggregate-only response test"),
     (r"TASK_DEPENDENCIES|cache key.*(?:sha256|priceMax)", "restates", "packages/rewind/src/plan.ts", "Task dependency projection and cache key"),
-    (r"TypeScript strict|strict TypeScript", "restates", "tsconfig.base.json", "TypeScript compiler configuration"),
+    (r"TypeScript strict|strict TypeScript", "restates", "config/tsconfig.base.json", "TypeScript compiler configuration"),
     (r"Devanagari.{0,120}(untouched|transliterat)|normalizeSpeech.{0,50}extract", "restates", "packages/compiler/src/speech.ts", "Speech normalization behavior and known limits"),
     (r"synthetic\|captured|fixture.{0,30}label|live.{0,10}replay provenance", "mechanical", "packages/contracts/src/index.ts", "Typed evidence/fixture provenance; claims in prose still require review"),
     (r"mutat(?:e|es|ing) a committed revision|accept results for a closed run", "mechanical", "packages/rewind/src/engine.ts", "State invariants can be expressed as cross-store tests"),

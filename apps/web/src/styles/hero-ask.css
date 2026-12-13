@@ -26,30 +26,6 @@
 .ha-field.is-live .ha-input { border-color: var(--haldi); box-shadow: 0 0 0 4px var(--haldi-soft), var(--shadow-card); }
 
 /* "Try: Haldiram's, Chandni Chowk, Delhi" typed inside the empty field; a tap runs it. */
-.ha-try {
-  position: absolute; left: 24px; right: 150px; top: 50%; transform: translateY(-50%);
-  display: flex; gap: 10px; align-items: baseline; overflow: hidden; white-space: nowrap;
-  border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-size: var(--t-lg); color: var(--ink-3);
-}
-.ha-try-k {
-  flex: none; font-size: var(--t-xs); font-weight: 650; color: var(--ochre); background: var(--haldi-soft);
-  padding: 3px 8px; border-radius: var(--r-chip); transform: translateY(-2px);
-}
-.ha-try-v { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
-.ha-try-v i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.15em; background: var(--ink-3); animation: ha-caret 1s steps(2) infinite; }
-@keyframes ha-caret { 50% { opacity: 0; } }
-.ha-try:hover .ha-try-v { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-
-.ha-paste {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; gap: 6px; align-items: center; height: 44px; padding: 0 14px;
-  border-radius: var(--r-chip); border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent);
-  background: var(--paper); color: var(--ink); font-weight: 600; font-size: var(--t-sm); cursor: pointer;
-  transition: background var(--fast) var(--out), transform var(--fast) var(--out);
-}
-.ha-paste svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.ha-paste:hover { background: var(--haldi-soft); border-style: solid; }
-.ha-paste:active { transform: translateY(-50%) scale(0.97); }
 
 /* Scout is the button: he sits until tapped, stands and listens while the owner talks. */
 .ha-bird {
@@ -87,49 +63,25 @@
 @keyframes think-blink { 50% { opacity: 0.3; } }
 @media (hover: none) { .ha-desk { display: none; } }
 
-.ha-langs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-chip); background: var(--paper-2); }
-.ha-langs button { border: 0; background: none; padding: 5px 12px; border-radius: var(--r-chip); font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); cursor: pointer; }
-.ha-langs button.is-on { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
 .ha-help-link { border: 0; background: none; padding: 0; color: var(--ink-2); font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .ha-line { margin: 0; padding: 10px 14px; border-radius: var(--r-control); background: var(--paper-2); color: var(--ink); font-size: var(--t-md); }
 
-.ha-help {
-  list-style: none; margin: 4px 0 0; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 14px; align-items: end;
-  background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--shadow-card);
-  animation: think-in 320ms var(--out) both;
-}
 @keyframes think-in { from { opacity: 0; transform: translateY(4px); } }
-.ha-help li { display: grid; gap: 4px; justify-items: start; font-size: var(--t-sm); }
-.ha-help li span { color: var(--ink-2); }
-.ha-phone { width: 52px; height: auto; margin-bottom: 4px; }
-.hp-body { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
-.hp-search, .hp-sheet { fill: var(--white); stroke: var(--rule); }
-.hp-pin { fill: var(--rani); }
-.hp-text { fill: var(--rule); }
-.hp-on { fill: var(--haldi); }
-.ha-help-close button { border: 0; background: var(--ink); color: var(--paper); border-radius: var(--r-chip); padding: 8px 14px; font-weight: 600; cursor: pointer; }
 
 @media (max-width: 640px) {
   .hero-ask .ha-input { height: 64px; padding-right: 20px; font-size: var(--t-md); }
-  .ha-try { right: 20px; top: 32px; font-size: var(--t-md); }
-  .ha-paste { position: static; transform: none; margin-top: 8px; }
+
   .ha-bird { width: 88px; height: 88px; }
   .ha-bird svg { width: 66px; height: 66px; }
   .ha-row { align-items: start; }
   .ha-under { justify-content: center; gap: 8px; }
-  .ha-langs { flex-wrap: wrap; justify-content: center; }
+
   .ha-nudge:not(:has(.ha-live)) { display: none; }
-  .ha-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ha-help-close { grid-column: 1 / -1; }
-}
-@media (max-width: 600px) {
-  .ha-help { grid-template-columns: minmax(0, 1fr); }
-  .ha-help li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
-  .ha-phone { grid-row: span 2; margin-bottom: 0; }
+
 }
 @media (prefers-reduced-motion: reduce) {
-  .ha-bird::after, .ha-nudge kbd, .ha-try-v i, .ha-live i, .ha-help { animation: none; }
+  .ha-bird::after, .ha-nudge kbd, .ha-live i { animation: none; }
 }
 
 /* ---- Scout's circle glows as the pointer comes near (--near 0..1, set from the pointer's distance) ---- */

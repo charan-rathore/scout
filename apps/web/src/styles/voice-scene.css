@@ -158,7 +158,6 @@
 }
 .gali-rings text { opacity: 0.7; }
 
-
 .gali-shop { --tone: var(--haldi); transition: transform var(--base) var(--out); transform-box: fill-box; transform-origin: center bottom; }
 .gali-shop.is-rani { --tone: var(--rani); }
 .gali-shop.is-indigo { --tone: var(--indigo); }
@@ -227,22 +226,9 @@
 .voice-orb:not(.is-live):hover svg { animation: scout-hop 520ms var(--out); }
 @keyframes scout-bob { 50% { transform: translateY(-6px); } }
 @keyframes scout-hop { 40% { transform: translateY(-14px) rotate(-4deg); } }
-.voice-nudge { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; color: var(--ink-2); font-size: var(--t-md); }
-.voice-nudge kbd {
-  display: inline-block; min-width: 120px; text-align: center; margin-right: 8px; padding: 8px 16px;
-  font: 650 var(--t-sm) var(--mono); color: var(--ink); background: var(--white);
-  border: 1.5px solid var(--ink); border-bottom-width: 5px; border-radius: var(--r-control);
-  animation: key-press 2.4s var(--out) 1s infinite;
-}
-@keyframes key-press { 0%, 70%, 100% { transform: none; border-bottom-width: 5px; } 78%, 90% { transform: translateY(3px); border-bottom-width: 2px; } }
-.voice-nudge-or { color: var(--ink-3); }
-.voice-phone-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rani); animation: voice-blink 1.2s ease-in-out infinite; }
-@keyframes voice-blink { 50% { opacity: 0.3; } }
-@media (hover: none), (max-width: 640px) {
-  .voice-nudge { display: none; }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .voice-orb svg, .voice-nudge kbd, .voice-phone-dot { animation: none !important; }
+  .voice-orb svg { animation: none !important; }
 }
 
 /* Watching a reel: capture it and talk, in one tap. */
@@ -293,32 +279,6 @@
 .gali-mover { color: inherit; }
 
 /* two ways in (2026-12-11): a spacebar you hold like a walkie-talkie, or one tap and Scout asks */
-.voice-ways { display: flex; align-items: stretch; justify-content: center; gap: 16px; flex-wrap: wrap; width: min(100%, 860px); margin-inline: auto; }
-.voice-way {
-  flex: 1 1 320px; display: flex; align-items: center; gap: 16px; text-align: left; padding: 16px 20px;
-  border: 1px solid color-mix(in srgb, var(--ochre) 30%, transparent); border-radius: var(--r-surface);
-  background: color-mix(in srgb, var(--map-road) 88%, transparent); backdrop-filter: blur(6px); cursor: pointer; color: var(--ink);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 20%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--black) 40%, transparent);
-  transition: transform var(--fast) var(--out), box-shadow var(--fast) var(--out);
-}
-.voice-way:hover { transform: translateY(-2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ochre) 30%, transparent), 0 16px 36px -18px color-mix(in srgb, var(--black) 45%, transparent); }
-.voice-way:active { transform: scale(0.98); }
-.voice-way:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.voice-way-text { display: grid; gap: 2px; }
-.voice-way-text b { font-size: var(--t-lg); font-weight: 650; }
-.voice-way-text small { font-size: var(--t-sm); color: var(--ink-2); }
-.voice-spacebar {
-  flex: none; display: grid; place-items: center; width: 132px; height: 48px; border-radius: var(--r-control);
-  background: var(--white); border: 1.5px solid var(--ink); border-bottom-width: 6px;
-  font: 650 var(--t-sm) var(--mono); animation: key-press 2.4s var(--out) 1s infinite;
-}
-.voice-tap { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--haldi); }
-.voice-tap svg { width: 34px; height: 34px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.voice-tap svg circle:nth-child(2) { opacity: 0.35; transform-origin: 16px 12px; animation: tap-ring 2.4s var(--out) infinite; }
-@keyframes tap-ring { 0% { transform: scale(0.6); opacity: 0.5; } 70%, 100% { transform: scale(1.25); opacity: 0; } }
-.voice-ways-or { align-self: center; font: 500 var(--t-md) var(--sans); color: var(--ink-3); }
-@media (max-width: 760px) { .voice-ways { display: none; } }
-@media (prefers-reduced-motion: reduce) { .voice-spacebar, .voice-tap svg circle { animation: none; } }
 
 /* the app header reaches the corners: logo at the left edge, account at the right */
 .ws-top.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }
@@ -326,12 +286,10 @@
 /* fit the bigger Scout and the two ways in: the stage uses the desktop's width, the orb is its real size */
 .voice-stage.voice-stage { width: min(100%, 1080px); }
 .voice-stage .voice-orb { width: 340px; height: 340px; }
-.voice-stage.bird-only .voice-orb { transform: none; margin: 24px 0 20px; }
-.voice-stage .voice-ways { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; width: min(100%, 940px); }
-.voice-stage .voice-way { width: auto; min-width: 0; }
+
 @media (max-width: 760px) {
   .voice-stage .voice-orb { width: 230px; height: 230px; }
-  .voice-stage .voice-ways { display: none; }
+
 }
 /* Full-bleed voice screen only: the other pages keep the header in line with their 1120 px content (workflow.css). */
 .ws-top.workspace-header.workspace-header { padding-inline: clamp(16px, 2.4vw, 32px); }

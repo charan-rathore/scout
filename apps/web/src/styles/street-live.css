@@ -90,7 +90,6 @@
   background: var(--haldi); animation: think-blink 900ms ease-in-out infinite;
 }
 @keyframes think-in { from { opacity: 0; transform: translateY(4px); } }
-.think-foot { margin: 10px 0 0; color: var(--ink-3); font-size: var(--t-xs); }
 
 /* ---------------------------------------------------------------- brief dock & guided walkthrough */
 .sc { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2vw, 24px); }
@@ -310,7 +309,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .think-step.is-running .think-mark, .think-ellipsis::after, .think-checking li::before, .sc-says.is-nudge .sc-says-btn { animation: none; }
-  .think-shop, .think-chips li, .think-quotes li, .think-checking li, .sc-card, .sc-dot, .sc-star, .sc-bar-track i, .tour-deck { animation: none; }
+  .think-shop, .think-chips li, .think-quotes li, .think-checking li, .sc-card, .sc-dot, .sc-star, .sc-bar-track i { animation: none; }
 }
 
 /* On the web: found grid + prominent missing platforms */

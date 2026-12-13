@@ -4,7 +4,8 @@
   Re-render with: python scripts/render-diagram.py   (renders scout.html and this file)
   Hand-drawn look: rough.js (MIT, vendor/rough.js) and the Virgil font (OFL, from Excalidraw) for headings;
   box text and labels use Nunito (OFL, fonts/Nunito-*.woff2) so they stay easy to read.
-  Boxes are listed in BOX, arrows in ARROWS; coordinates are on a 2400 x 1260 canvas.
+  Columns: people 30–330 · Scout app 430–790 · Scout API 890–1650 · providers 1900–2590, on a 2620 x 1600 canvas.
+  Logos: see scout.html for sources and licences.
 -->
 <html lang="en"><head><meta charset="utf-8"><title>Scout: how it fits together</title>
 <style>
@@ -14,12 +15,12 @@
 .t.body{font-family:Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:0}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#fff}
-#diagram{position:relative;width:2620px;height:1450px;background:#fff;font-family:Virgil,cursive;color:#1e1e1e;overflow:hidden}
+#diagram{position:relative;width:2620px;height:1600px;background:#fff;font-family:Virgil,cursive;color:#1e1e1e;overflow:hidden}
 svg{position:absolute;left:0;top:0}
 .t{position:absolute;text-align:center;line-height:1.25;white-space:nowrap}
 .t img{vertical-align:middle}
 </style></head><body><div id="diagram">
-<svg id="s" width="2620" height="1450"></svg>
+<svg id="s" width="2620" height="1600"></svg>
 <div id="labels"></div>
 </div>
 <script src="vendor/rough.js"></script>
@@ -40,80 +41,100 @@ const logo=(f,h=34)=>`<img src="logos/${f}" style="height:${h}px;width:${h}px;ob
 const tile=document.createElement('div');tile.style.cssText='position:absolute;left:28px;top:26px;width:110px;height:110px;border-radius:26px;background:radial-gradient(90% 90% at 35% 25%,#cdebf3,#9fd2e2 55%,#7fbdd2);display:grid;place-items:center';tile.innerHTML='<img src="bird.svg" style="width:92px">';document.getElementById('diagram').appendChild(tile);
 text(166,24,'Scout',64,null,'left'); text(168,104,'How it fits together',32,null,'left');
 
-// ---------- you (owner)
-box(30,330,300,420,'#ffc9de',{seed:3});
-text(30,350,`${logo('wispr-flow.png',52)}`,30,300);
-text(30,420,'Wispr Flow',40,300);
-text(30,480,'dictate anywhere,<br>or tap the mic',27,300);
-text(30,575,'Hindi · English<br>Hinglish',27,300);
-text(30,672,'the shop owner',30,300);
-box(30,900,300,250,'#fff3bf',{seed:9});
-text(30,920,'your phone',38,300);
-text(30,980,'a 3-minute call<br>from Scout',27,300);
-text(30,1070,`${logo('whatsapp.svg',30)}reel arrives (next)`,25,300);
+// ---------- people
+box(30,180,300,150,'#ffffff',{seed:2});
+text(30,196,'anyone',38,300); text(30,252,'no sign-in: name + area,<br>an address or a Maps link',25,300);
+box(30,390,300,420,'#ffc9de',{seed:3});
+text(30,410,`${logo('wispr-flow.png',52)}`,30,300);
+text(30,478,'Wispr Flow',40,300);
+text(30,538,'dictate anywhere,<br>or tap the mic',27,300);
+text(30,632,'Hindi · English<br>Hinglish',27,300);
+text(30,738,'the shop owner',30,300);
+box(30,900,300,280,'#fff3bf',{seed:9});
+text(30,918,'your phone',38,300);
+text(30,980,`${logo('bolna.svg',30)}3-minute setup call`,25,300);
+text(30,1030,'"Scout, call me"<br>about this week\'s move',25,300);
+text(30,1120,`${logo('whatsapp.svg',30)}reel arrives (next)`,25,300);
 
 // ---------- web app
-box(450,250,330,560,'#a5d8ff',{seed:5});
-text(450,272,`${logo('vercel.svg',34)}Scout app`,42,330);
-text(450,336,'React · Vite',27,330);
-text(450,400,'voice capsule',30,330);
-text(450,450,'what Scout heard',27,330);
-text(450,510,'evidence board',30,330);
-text(450,560,'every card has<br>a source',27,330);
-text(450,660,'reel player',30,330);
-text(450,710,'download · share',27,330);
+box(430,160,360,1040,'#a5d8ff',{seed:5});
+text(430,180,`${logo('react.svg',34)}Scout app`,42,360);
+text(430,240,`${logo('vercel.svg',22)}React · Vite on Vercel`,24,360);
+const sec=(y,a,b)=>{text(430,y,a,30,360);text(430,y+42,b,24,360);};
+sec(300,'free shop lookup','live map · Gali Report<br>this week\'s move');
+sec(440,'Talk to Scout','a bird that listens for real<br>what Scout heard');
+sec(580,'guided setup','photos · call · details<br>Scout\'s voice works the screen');
+sec(720,'evidence board','every card has a source<br>go back to any version');
+sec(860,'storyboard · reel','hooks · shots · player<br>download · share');
+sec(1000,'Scout\'s memory','read · download · forget');
+sec(1090,'public page','/feed · /b/your-shop');
 
 // ---------- API runtime
-box(880,150,720,1100,'#b2f2bb',{seed:7});
-text(910,168,`Scout API`,46,null,'left'); text(1185,182,'Vercel Functions · Fastify',30,null,'left');
-const step=(y,t1,t2,h=120)=>{box(920,y,640,h,'#ffffff',{sw:2.6,seed:y});text(920,y+16,t1,36,640);text(920,y+64,t2,25,640);};
-step(250,'understand','the model proposes a plan; fixed rules check it');
-step(400,'learn the shop','profile from a link, then the onboarding call');
-box(905,550,670,330,null,{dash:[14,10],sw:2.4,seed:44});
-text(920,560,'research · one budget',28,640);
-step(605,'rewind','every revision kept; plan only what changed',110);
-step(740,'executor','priced calls · cache · retries · timeouts',110);
-step(910,'creative studio','storyboard · trend format · claim check');
-step(1070,'render','Bulbul voice-over · captions · FFmpeg · 9:16',130);
+box(890,120,760,1200,'#b2f2bb',{seed:7});
+text(915,138,`${logo('fastify.svg',40)}Scout API`,46,null,'left'); text(1240,152,'Vercel Functions · Fastify',30,null,'left');
+const step=(y,t1,t2,h=115,fill='#ffffff')=>{box(925,y,690,h,fill,{sw:2.6,seed:y});text(925,y+12,t1,34,690);text(925,y+58,t2,24,690);};
+step(200,'listen · understand','live listening · a model proposes a plan; fixed rules check it');
+step(335,'learn the shop','find it · Gali Report · weekly move · profile from a link, photos, the call');
+box(910,470,720,290,null,{dash:[14,10],sw:2.4,seed:44});
+text(925,478,'research · one budget',26,690);
+step(515,'rewind','every revision kept; plan only what changed',100);
+step(640,'executor','priced calls · cache · retries · timeouts · daily cap',100);
+step(780,'memory','what you said, did and got made · a digest for the writer',115,'#fff9db');
+step(915,'creative studio','storyboard · hooks · one cast · claim check');
+step(1050,'render','Bulbul voice-over · captions · FFmpeg · 9:16');
+step(1185,'share','Scout feed · post to Instagram · read results');
 
-// ---------- providers (x 1840-2560)
-box(1840,150,720,230,'#d0bfff',{seed:11});
-text(1840,170,'Sarvam AI',48,720);
-text(1840,240,'Saaras · speech to text',28,720);
-text(1840,285,'Sarvam-105B · understanding, storyboard',28,720);
-text(1840,330,'Bulbul · Hindi voice',28,720);
+box(890,1380,760,110,'#c3fae8',{seed:23});
+text(890,1392,`${logo('supabase.svg',38)}Supabase`,36,760);
+text(890,1446,'Postgres · revisions · evidence · memory · sign-in · row-level security',24,760);
 
-box(1840,420,720,210,'#96f2d7',{seed:17});
-text(1840,440,'Bolna',46,720); text(1840,505,'voice agent: calls the owner,<br>asks four questions, posts the transcript back',27,720);
+// ---------- providers (x 1900-2590)
+box(1900,130,690,200,'#d0bfff',{seed:11});
+text(1900,146,`${logo('sarvam.svg',42)}Sarvam AI`,46,690);
+text(1900,212,'Saaras · live speech to text',26,690);
+text(1900,250,'Sarvam-105B · understanding',26,690);
+text(1900,288,'Bulbul · Scout\'s Hindi voice and the narrator',26,690);
 
-box(1840,680,720,260,'#ffd8a8',{seed:13});
-text(1840,696,'Treg',46,720);
-text(1840,752,'one gateway for public data, priced per call',26,720);
-text(1880,800,`${logo('meta.svg')}Ad Library`,28,300,'left'); text(2230,800,`${logo('reddit.svg')}Reddit`,28,300,'left');
-text(1880,860,`<b style="font-weight:400;background:#fff;border:2px solid #1e1e1e;border-radius:8px;padding:0 8px">amazon.in</b>`,28,300,'left'); text(2230,860,`${logo('googlemaps.svg')}Google Maps`,28,300,'left');
+box(1900,360,690,160,'#f1f3f5',{seed:31});
+text(1900,374,`${logo('openai.svg',40)}OpenAI`,44,690);
+text(1900,436,'Realtime · Talk to Scout, speech to speech',26,690);
+text(1900,474,'GPT · writes the storyboard and shot prompts',26,690);
 
-box(1840,1060,340,180,'#ffffff',{seed:19});
-text(1840,1080,`${logo('gemini.svg',40)}Gemini`,42,340); text(1840,1146,'six stills<br>optional motion',26,340);
-box(2220,1060,340,180,'#ffe8cc',{seed:29});
-text(2220,1080,`${logo('cloudflare.svg',38)}R2`,40,340); text(2220,1146,'private storage<br>for finished reels',26,340);
+box(1900,550,690,140,'#96f2d7',{seed:17});
+text(1900,562,`${logo('bolna.svg',40)}Bolna`,44,690);
+text(1900,622,'voice agents: setup call · "call me" · outreach<br>posts the transcript back',25,690);
 
-box(880,1300,720,100,'#c3fae8',{seed:23});
-text(880,1316,`${logo('supabase.svg',38)}Supabase &nbsp;<span style="font-family:Nunito;font-weight:600;font-size:22px">Postgres · revisions · evidence · sign-in</span>`,34,720);
+box(1900,720,690,240,'#ffd8a8',{seed:13});
+text(1900,732,`${logo('treg.svg',38)}Treg`,44,690);
+text(1900,788,'one gateway for public data, priced per call',25,690);
+text(1940,830,`${logo('meta.svg',30)}Ad Library`,26,220,'left'); text(2170,830,`${logo('reddit.svg',30)}Reddit`,26,200,'left'); text(2370,830,`${logo('amazon.svg',30)}amazon.in`,26,220,'left');
+text(1940,876,`${logo('googlemaps.svg',30)}Google Maps`,26,260,'left'); text(2230,876,`${logo('google.svg',28)}Google Trends`,26,300,'left');
+text(1900,922,'also: OpenStreetMap · Tavily · the shop\'s own site',23,690);
+
+box(1900,1010,330,160,'#ffffff',{seed:19});
+text(1900,1024,`${logo('gemini.svg',38)}Gemini`,40,330); text(1900,1084,'stills from your photos<br>optional motion · or Voyager',23,330);
+box(2260,1010,330,160,'#ffe8cc',{seed:29});
+text(2260,1024,`${logo('cloudflare.svg',36)}R2`,40,330); text(2260,1084,'private storage<br>for finished reels',24,330);
+
+box(1900,1230,690,130,'#fff0f6',{seed:37});
+text(1900,1244,`${logo('composio.svg',36)}Composio <span style="font-size:30px">→</span> ${logo('instagram.svg',34)}Instagram`,38,690);
+text(1900,1304,'one connection per shop · post the reel · read how it did',24,690);
 
 // ---------- arrows
-arrow([[330,450],[450,450]],'your voice',333,405);
-arrow([[780,310],[920,310]],'what you said',785,262);
-arrow([[1560,300],[1840,300]],'transcribe · speak',1610,255,{both:true});
-arrow([[1560,440],[1840,440]],'call me',1660,395);
-arrow([[1840,560],[1700,560],[1700,500],[1560,500]],'transcript',1690,568,{dash:[10,8]});
-arrow([[1560,780],[1840,780]],'search · within budget',1590,735);
-arrow([[1840,880],[1700,880],[1700,820],[1560,820]],'results, each with a source',1585,888,{dash:[10,8]});
-arrow([[1560,990],[2010,990],[2010,1060]],'paint the shots',1620,945);
-arrow([[1560,1180],[1640,1180],[1640,1275],[2390,1275],[2390,1240]],'reel.mp4',2080,1283);
-arrow([[1240,1250],[1240,1300]],null,0,0,{both:true});
-text(1260,1258,'revisions · evidence',25,null,'left');L.lastChild.style.background='#fff';L.lastChild.style.padding='0 6px';
-arrow([[920,1135],[830,1135],[830,700],[780,700]],'your reel',800,1145,{dash:[10,8]});
-arrow([[920,690],[850,690],[850,560],[780,560]],null,0,0,{dash:[10,8]});
-text(790,600,'evidence',25,null,'left');L.lastChild.style.background='#fff';L.lastChild.style.padding='0 6px';
-arrow([[2560,525],[2585,525],[2585,1425],[180,1425],[180,1150]],'the 3-minute call, on your phone',900,1418,{dash:[12,9]});
+const tag=(x,y,s)=>{text(x,y,s,24,null,'left');L.lastChild.style.background='#fff';L.lastChild.style.padding='0 6px';};
+arrow([[330,255],[430,255]],'free lookup',338,212);
+arrow([[330,560],[430,560]],'your voice',338,516);
+arrow([[790,258],[925,258]],'what you said',796,212);
+arrow([[1615,258],[1900,258]],'transcribe · speak',1660,214,{both:true});
+arrow([[1615,300],[1760,300],[1760,440],[1900,440]],'realtime key',1770,362);
+arrow([[1615,392],[1720,392],[1720,620],[1900,620]],'call · transcript',1728,560,{both:true});
+arrow([[1615,690],[1800,690],[1800,840],[1900,840]],'search · results',1810,760,{both:true});
+arrow([[1615,972],[2065,972],[2065,1010]],'paint the shots',1700,928);
+arrow([[1615,1108],[1870,1108],[1870,1200],[2425,1200],[2425,1170]],'reel.mp4',1660,1062);
+arrow([[1615,1242],[1800,1242],[1800,1295],[1900,1295]],'post · results',1690,1250);
+arrow([[1270,1320],[1270,1380]],null,0,0,{both:true});
+tag(1290,1334,'revisions · evidence · memory');
+arrow([[925,565],[850,565],[850,760],[790,760]],null,0,0,{dash:[10,8]}); tag(800,662,'evidence');
+arrow([[925,1108],[830,1108],[830,900],[790,900]],null,0,0,{dash:[10,8]}); tag(796,1060,'your reel');
+arrow([[2590,620],[2608,620],[2608,1560],[180,1560],[180,1180]],'the 3-minute call, on your phone',900,1552,{dash:[12,9]});
 </script></body></html>

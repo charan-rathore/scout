@@ -36,10 +36,7 @@
 .account-panel h1 {
   animation: feel-head 900ms var(--spring, var(--out)) backwards;
 }
-.empty-kicker,
-.creative-kicker {
-  animation: feel-rise 520ms var(--out) backwards;
-}
+
 .empty h2 em,
 .creative-intro h1 em,
 .account-panel h1 em {
@@ -49,10 +46,9 @@
 }
 
 /* ---- surfaces that arrive: one rise each, staggered within their group */
-.empty > :not(h2):not(.empty-kicker),
-.creative-intro > :not(h1):not(.creative-kicker),
+.empty > :not(h2),
+.creative-intro > :not(h1),
 .creative-layout > *,
-.creative-shot,
 .creative-empty,
 .creative-feedback,
 .bp-gets > *,
@@ -77,14 +73,13 @@
   animation: feel-pop 420ms var(--spring, var(--out)) backwards;
 }
 
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(2) { animation-delay: 60ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(3) { animation-delay: 120ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(4) { animation-delay: 180ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(5) { animation-delay: 240ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .creative-shots, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(n + 6) { animation-delay: 300ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(2) { animation-delay: 60ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(3) { animation-delay: 120ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(4) { animation-delay: 180ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(5) { animation-delay: 240ms; }
+:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(n + 6) { animation-delay: 300ms; }
 
 /* ---- touch: surfaces lift a little under the pointer, buttons press in (tokens.css), like the landing cards */
-.creative-shot,
 .insight,
 .account-path,
 .bp-gets > * {
@@ -94,7 +89,6 @@
     border-color var(--fast) var(--out);
 }
 @media (hover: hover) {
-  .creative-shot:hover,
   .insight:hover,
   .account-path:hover,
   .bp-gets > *:hover {
@@ -127,12 +121,9 @@
   .empty h2,
   .creative-intro h1,
   .account-panel h1,
-  .empty-kicker,
-  .creative-kicker,
   .empty > *,
   .creative-intro > *,
   .creative-layout > *,
-  .creative-shot,
   .creative-empty,
   .creative-feedback,
   .bp-gets > *,
@@ -152,7 +143,6 @@
   .mode {
     animation: none;
   }
-  .creative-shot:hover,
   .insight:hover,
   .account-path:hover,
   .bp-gets > *:hover {
