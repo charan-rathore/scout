@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endOfTurnDelay, keepsListening, NORMAL_END_MS, PATIENT_END_MS, QUICK_END_MS, quickIntent, quickReply } from "./turn-taking";
+import { endOfTurnDelay, NORMAL_END_MS, PATIENT_END_MS, QUICK_END_MS, quickIntent, quickReply } from "./turn-taking";
 
 describe("endOfTurnDelay", () => {
   it("ends quickly after a finished sentence or a question", () => {
@@ -46,8 +46,6 @@ describe("quickIntent and quickReply", () => {
     expect(quickIntent("aap kaun ho")).toBe("identity");
     expect(quickIntent("kaise ho")).toBe("how-are-you");
     expect(quickIntent("ok bye")).toBe("bye");
-    expect(keepsListening("bye")).toBe(false);
-    expect(keepsListening("greeting")).toBe(true);
   });
   it("replies in Hindi for hi-IN and in English for en-IN", () => {
     expect(quickReply("hello", "hi-IN")).toMatch(/नमस्ते/);

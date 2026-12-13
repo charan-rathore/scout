@@ -178,6 +178,10 @@ export const aiApi = {
     if (!res.ok) throw new ScoutApiError(res.status, "provider_unavailable", `speech unavailable (${res.status})`);
     return res.blob();
   },
+
+  /** A short-lived key for one live Talk to Scout call, briefed with the shop profile and the research on screen. */
+  realtime: (body: { lang: "hi-IN" | "en-IN"; research?: { title: string } }) =>
+    call<{ clientSecret: string; expiresAt: number; model: string }>("POST", "/v1/ai/realtime", body),
 };
 
 export interface Health {
