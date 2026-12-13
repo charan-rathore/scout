@@ -37,9 +37,6 @@ export function HerePicker({ lang, onPick, onTypeName, onClose }: { lang: ShowLa
 
   useEffect(() => {
     const ac = new AbortController();
-    // Only an area label, never coordinates, leaves this view. A new fix invalidates the previous area.
-    const street = (area = "") => window.dispatchEvent(new CustomEvent("scout:street-area", { detail: area }));
-    street();
     if (!("geolocation" in navigator)) {
       setS({ kind: "error", message: T.weak[lang] });
       return;
@@ -60,7 +57,6 @@ export function HerePicker({ lang, onPick, onTypeName, onClose }: { lang: ShowLa
             .shopsHere(latitude, longitude, accuracy, ac.signal)
             .then((here) => {
               if (ac.signal.aborted) return;
-              street(here.area);
               setS({ kind: "ready", here, accuracy });
               play("done", 0.6);
             })
