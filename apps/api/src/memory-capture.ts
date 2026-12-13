@@ -166,7 +166,11 @@ export async function entriesFor(x: Exchange): Promise<Entry[]> {
 }
 
 /** The onboarding call, from its transcript ("assistant: …" and "user: …" lines). */
-export function callEntry(call: { id: string; channel: "phone" | "web" }, transcript: string, mode: "live" | "replay"): Entry {
+/**
+ * `story` is what Scout took from a live call as shop facts ("How it started: since 1986"). Those lines lead the entry's detail (the
+ * log keeps 80 lines, so a long call can't push them out), and forgetting the call forgets the facts that quote them.
+ */
+export function callEntry(call: { id: string; channel: "phone" | "web" }, transcript: string, mode: "live" | "replay", story: readonly string[] = []): Entry {
   const turns: Array<{ owner: boolean; text: string }> = [];
   for (const raw of transcript.split(/\n+/)) {
     const m = /^\s*(assistant|user|agent|bot|human)\s*:\s*(.*)$/i.exec(raw);
@@ -180,7 +184,7 @@ export function callEntry(call: { id: string; channel: "phone" | "web" }, transc
     event: {
       kind: "call", title, channel: call.channel === "phone" ? "phone" : "browser",
       words: sample ? undefined : turns.filter((t) => t.owner && t.text).map((t) => t.text).join("\n") || undefined,
-      detail: turns.filter((t) => t.text).map((t) => `${t.owner ? "You" : "Scout"}: ${t.text}`),
+      detail: [...(sample ? [] : story), ...turns.filter((t) => t.text).map((t) => `${t.owner ? "You" : "Scout"}: ${t.text}`)],
       thread: { type: "call", id: call.id, title },
       replay: sample || undefined,
     },

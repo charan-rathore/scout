@@ -6,6 +6,7 @@ import { createWebSession, getExecution, isQuietHours, placeCall, type BolnaExec
 import type { Ai } from "./ai/index.js";
 import type { CallRecord, CallRepo } from "./interview-calls.js";
 import type { ProfileRepo } from "./profiles.js";
+import { STORY, storyFact } from "./shop-memory.js";
 
 /**
  * The 3-minute onboarding interview. Bolna talks to the owner (by phone or in the browser); when the call is over Scout reads the
@@ -111,21 +112,18 @@ const StoryFields = z.object({
     offer: z.string().trim().min(2).max(200).optional(),
   }).partial().optional().catch(undefined),
 });
-const STORY: Array<[keyof NonNullable<z.infer<typeof StoryFields>["story"]>, ShopFactInput["kind"], string]> = [
-  ["since", "note", "How it started"],
-  ["special", "note", "What makes it different"],
-  ["signature", "product", "What customers come back for"],
-  ["landmark", "note", "Landmark near the shop"],
-  ["offer", "plan", "Offer running now"],
-];
 
 /**
  * The owner's story from the interview, as shop facts: how it started, what makes it different, the item people come back for, a
  * landmark and a running offer. The storyboard writer reads them as business data ("memory.told"), so a reel can say "since 1986".
+ * Each quotes its own line, which the call's memory entry also carries, so forgetting the call forgets them (user-memory.ts).
  */
 export function interviewFacts(raw: unknown): ShopFactInput[] {
   const story = StoryFields.safeParse(raw).data?.story ?? {};
-  return STORY.flatMap(([key, kind, label]) => (story[key] ? [{ kind, text: `${label}: ${story[key]!.replace(/\s+/g, " ")}`.slice(0, 400), source: "owner" as const }] : []));
+  return STORY.flatMap(({ key, label }) => {
+    const fact = story[key] && storyFact(`${label}: ${story[key]}`);
+    return fact ? [fact] : [];
+  });
 }
 
 /** Put the interview's answers on the profile. The owner's own edits (`manual`) are never overwritten; the profile goes back to unconfirmed. */
@@ -178,8 +176,11 @@ interface Options {
   webhookSecret?: string;
   /** What was said, once a call has the owner's answers: the user memory keeps it (MEM-01). */
   onTranscript?: (call: CallRecord, transcript: string, mode: "live" | "replay") => Promise<void>;
-  /** The owner's story from the call (`interviewFacts`), kept as shop facts the storyboard writer reads. */
-  onFacts?: (call: CallRecord, facts: ShopFactInput[]) => Promise<void>;
+  /**
+   * The owner's story from the call (`interviewFacts`), kept as shop facts the storyboard writer reads. The call's memory entry
+   * must carry their lines first, so that forgetting the call forgets them too.
+   */
+  onFacts?: (call: CallRecord, facts: ShopFactInput[], transcript: string) => Promise<void>;
   now?: () => Date;
 }
 
@@ -210,7 +211,7 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
       const facts = interviewFacts(answers);
       // A recorded sample's story is not this owner's, so only a live call adds to "What you told Scout".
       const kept = facts.length && o.onFacts && provider?.mode !== "replay"
-        ? await o.onFacts(c, facts).then(() => true, (error) => (app.log.warn(error, "Could not keep the owner's story as shop facts"), false))
+        ? await o.onFacts(c, facts, transcript).then(() => true, (error) => (app.log.warn(error, "Could not keep the owner's story as shop facts"), false))
         : false;
       const retrievedAt = new Date().toISOString();
       await o.profiles.put({

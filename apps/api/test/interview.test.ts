@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { BusinessProfile } from "@scout/contracts";
+import { threadSlug } from "@scout/exports";
 import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
@@ -36,8 +37,8 @@ afterEach(() => vi.useRealTimers());
 describe("interviewFacts: the owner's story, as shop facts", () => {
   it("labels each story answer and skips what the owner did not say or the model got wrong", () => {
     expect(interviewFacts({ story: { since: "Since 1986", offer: "Diwali box at ₹499" } })).toEqual([
-      { kind: "note", text: "How it started: Since 1986", source: "owner" },
-      { kind: "plan", text: "Offer running now: Diwali box at ₹499", source: "owner" },
+      { kind: "note", text: "How it started: Since 1986", source: "owner", said: "How it started: Since 1986" },
+      { kind: "plan", text: "Offer running now: Diwali box at ₹499", source: "owner", said: "Offer running now: Diwali box at ₹499" },
     ]);
     expect(interviewFacts({ offerings: ["x"] })).toEqual([]);
     expect(interviewFacts({ story: "a string" })).toEqual([]);
@@ -294,6 +295,21 @@ describe("a live provider", () => {
         ["note", "Landmark near the shop: Next to the Civil Lines clock tower"],
       ]));
       expect(facts.every((f) => f.source === "owner")).toBe(true);
+
+      // forgetting one story fact takes its line off the call's page too
+      const typed = (await app.inject({ method: "POST", url: "/v1/memory", headers: A, payload: { kind: "note", text: "Family run for three generations", source: "owner" } })).json();
+      const landmark = facts.find((f) => f.text.startsWith("Landmark near the shop"))!;
+      const pages = async () => JSON.stringify((await app.inject({ method: "GET", url: "/v1/memory/pages", headers: A })).json());
+      expect(await pages()).toContain("Kesar kaju katli");
+      expect(await pages()).toContain("Civil Lines clock tower");
+      expect((await app.inject({ method: "DELETE", url: `/v1/memory/${landmark.id}`, headers: A })).statusCode).toBe(204);
+      expect(await pages()).not.toContain("Civil Lines clock tower");
+
+      // forgetting the call forgets the rest of what it taught, and nothing typed in by hand
+      const forgot = await app.inject({ method: "DELETE", url: `/v1/memory/pages/${threadSlug({ type: "call", id })}`, headers: A });
+      expect(forgot.statusCode).toBe(200);
+      expect((await store.list("project-a")).map((f) => f.id)).toEqual([typed.id]);
+      expect(await pages()).not.toContain("Kesar kaju katli");
     } finally {
       await app.close();
     }
