@@ -5,13 +5,14 @@ import { createSpaceShortcut } from "../lib/space-shortcut";
 
 const LABEL: Record<string, string> = {
   offerings: "Offerings", priceRange: "Price range", audience: "Audience", competitors: "Competitors", languages: "Languages",
+  story: "Your story for reels (in What you told Scout)",
 };
 const POLL_MS = 3000;
 const GIVE_UP_MS = 8 * 60_000;
 
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: InterviewCall; started: number } | { kind: "ended"; call: InterviewCall };
 
-/** A 3-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
+/** A 5-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
 export function Interview({ onApplied, onAvailability, onFinished, primary }: {
   onApplied: () => void;
   onAvailability?: (available: boolean) => void;
@@ -142,7 +143,7 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
     <section className="interview" aria-labelledby="interview-title">
       <h2 id="interview-title">Tell Scout about your business</h2>
       {replay && <p className="creative-replay">Replay sample · This interview uses sample answers.</p>}
-      <p>Scout asks what you sell, who buys it, who you compete with and which languages your customers use, then adds the answers to the details for you to check.</p>
+      <p>Scout asks what you sell, who buys it, who you compete with and which languages your customers use, then how your shop started and what makes it different, so your reels can tell it. The answers are added for you to check.</p>
       {phase.kind === "ended" && (
         <p role={phase.call.status === "failed" ? "alert" : "status"} className={phase.call.status === "failed" ? "creative-error" : "creative-feedback"}>
           {phase.call.status === "done"
@@ -152,7 +153,7 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
       )}
       {live && (
         <p role="status">
-          {live.call.status === "processing" ? "Reading your answers…" : live.call.channel === "phone" ? "Calling you now. Pick up and answer four short questions." : "You’re connected. Answer the four questions out loud."}
+          {live.call.status === "processing" ? "Reading your answers…" : live.call.channel === "phone" ? "Calling you now. Pick up and answer a few short questions." : "You’re connected. Answer Scout’s questions out loud."}
           {live.call.channel === "web" && web.current && <> <button className="btn btn-quiet" type="button" onClick={() => web.current?.stop()}>Hang up</button></>}
         </p>
       )}

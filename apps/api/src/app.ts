@@ -602,6 +602,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     limits: deps.interview?.limits ?? { perProjectPerDay: 0, perDay: 0 },
     webhookSecret: deps.interview?.webhookSecret,
     onTranscript: (call, transcript, mode) => memory.record(call.projectId, [callEntry(call, transcript, mode)]),
+    onFacts: deps.memory && (async (call, facts) => {
+      const store = await deps.memory!();
+      await Promise.all(facts.map((fact) => store.add(call.projectId, fact)));
+    }),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },

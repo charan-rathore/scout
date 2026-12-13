@@ -55,9 +55,9 @@ export const STRUCTURED_TASKS: Record<StructuredTask, { system: string; maxInput
 Input: {"transcript": "assistant: ...\nuser: ..."}
 
 Output (include a field only if the OWNER said it in their own lines; never guess, never use what the assistant said as a fact):
-{"offerings"?: ["<products or services the owner named>"], "priceRange"?: {"min"?: rupees, "max"?: rupees}, "audience"?: "<who buys, at most 2 sentences>", "competitors"?: ["<brands the owner named>"], "languages"?: ["<languages the owner's customers speak>"]}
+{"offerings"?: ["<products or services the owner named>"], "priceRange"?: {"min"?: rupees, "max"?: rupees}, "audience"?: "<who buys, at most 2 sentences>", "competitors"?: ["<brands the owner named>"], "languages"?: ["<languages the owner's customers speak>"], "story"?: {"since"?: "<since when it has run and who started it>", "special"?: "<what makes it different: an ingredient, a method, a habit, with the owner's example>", "signature"?: "<the one item customers come back for>", "landmark"?: "<a landmark near the shop>", "offer"?: "<an offer the owner said is running now>"}}
 
-Rules: prices are plain numbers in rupees. offerings: at most 8. competitors: at most 5. languages: at most 4.`,
+Rules: prices are plain numbers in rupees. offerings: at most 8. competitors: at most 5. languages: at most 4. Each "story" field is one short English sentence of at most 25 words, keeping the owner's own names, numbers and years exactly; leave out any the owner did not say.`,
   },
   business_profile: {
     maxInputChars: 30_000,
