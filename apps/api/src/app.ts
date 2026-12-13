@@ -388,7 +388,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {
       investigation: v.investigation,
       revision: v.revision,
-      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}) })),
+      revisions: v.revisions.map((r) => ({
+        number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}),
+        ...(r.operation.operation === "restore_revision" ? { restoredFrom: r.operation.targetRevision } : {}),
+      })),
       run: v.runs.at(-1),
       evidence,
       insights,

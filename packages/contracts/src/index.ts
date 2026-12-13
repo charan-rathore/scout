@@ -356,7 +356,12 @@ export type EvidenceView = z.infer<typeof EvidenceView>;
 export const InvestigationView = z.object({
   investigation: Investigation,
   revision: Revision,
-  revisions: z.array(Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true })),
+  revisions: z.array(
+    Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true }).extend({
+      /** A restore's target: its words, not its parent's (the revision it was restored from), are what it brought back (0.26.0). */
+      restoredFrom: z.number().int().positive().optional(),
+    }),
+  ),
   run: Run.optional(),
   evidence: z.array(EvidenceView),
   insights: z.array(

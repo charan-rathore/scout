@@ -130,6 +130,17 @@ describe("storyboard API", () => {
     const typedEnglish = await investigate(app);
     expect(typedEnglish.revision.said).toMatchObject({ lang: "en-IN" });
     expect((await storyboard(app, typedEnglish.investigation.id)).json().language).toBe("en-IN");
+    // restoring the Hindi revision after an English change (a button: no words) writes the reel in Hindi again
+    const id = spokenHindi.investigation.id;
+    const english = await app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: A, payload: { text: "only Indian brands", baseRevision: 1, idempotencyKey: "sb-lang-revise-1", lang: "en-IN" } });
+    expect(english.statusCode).toBeLessThan(300);
+    expect((await storyboard(app, id, { revision: 2 })).json().language).toBe("en-IN");
+    const restored = await app.inject({ method: "POST", url: `/v1/investigations/${id}/restore`, headers: A, payload: { baseRevision: 2, targetRevision: 1, idempotencyKey: "sb-lang-restore-1" } });
+    expect(restored.statusCode).toBeLessThan(300);
+    const r3 = restored.json() as InvestigationView;
+    expect(r3.revision).toMatchObject({ number: 3, parentNumber: 2 });
+    expect(r3.revisions.find((r) => r.number === 3)?.restoredFrom).toBe(1);
+    expect((await storyboard(app, id, { revision: 3 })).json().language).toBe("hi-IN");
     // an invalid language is refused, not guessed
     expect((await app.inject({ method: "POST", url: "/v1/investigations", headers: A, payload: { text: "sunscreen ads", idempotencyKey: "sb-badlang-1", lang: "fr-FR" } })).statusCode).toBe(400);
   });

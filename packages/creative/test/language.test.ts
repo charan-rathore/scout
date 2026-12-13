@@ -19,10 +19,17 @@ describe("ownerLanguage: the language the owner asked in", () => {
   });
 });
 
-const rev = (number: number, parentNumber: number | null, said?: { text: string; lang?: string }) =>
-  ({ number, parentNumber, summary: [], createdAt: "", ...(said ? { said: { channel: "unknown", ...said } } : {}) });
-const viewAt = (current: ReturnType<typeof rev>, all: ReturnType<typeof rev>[]) =>
-  ({ revision: current, revisions: all }) as unknown as InvestigationView;
+type Row = { number: number; parentNumber: number | null; restoredFrom?: number; said?: { text: string; lang?: string; channel?: string } };
+const rev = (number: number, parentNumber: number | null, said?: { text: string; lang?: string }, restoredFrom?: number): Row =>
+  ({ number, parentNumber, ...(restoredFrom ? { restoredFrom } : {}), ...(said ? { said: { channel: "unknown", ...said } } : {}) });
+/** The view as the API sends it: the current revision in full (with its operation), the history as rows. */
+const viewAt = (current: Row, all: Row[]) => {
+  const operation = current.restoredFrom
+    ? { operation: "restore_revision", baseRevision: current.parentNumber, targetRevision: current.restoredFrom }
+    : { operation: "revise_investigation" };
+  const { restoredFrom: _, ...full } = current;
+  return { revision: { ...full, operation, summary: [], createdAt: "" }, revisions: all.map((r) => ({ ...r, summary: [], createdAt: "" })) } as unknown as InvestigationView;
+};
 
 describe("requestLanguage: the language of the words behind a research", () => {
   it("uses the language the client heard, even when the words are English (a live call's request)", () => {
@@ -35,17 +42,26 @@ describe("requestLanguage: the language of the words behind a research", () => {
     expect(requestLanguage(viewAt(hi, [hi]))).toBe("hi-IN");
     expect(requestLanguage(viewAt(en, [en]))).toBe("en-IN");
   });
-  it("a restore keeps the language of the request it came from", () => {
+  it("a button restore takes the language of the revision it brought back, not of the one it was restored from", () => {
+    // Rewind's real shape: restoring 1 while on 2 makes revision 3 with parent 2 and target 1
     const r1 = rev(1, null, { text: "मिठाई के ads", lang: "hi-IN" });
     const r2 = rev(2, 1, { text: "only under ₹500", lang: "en-IN" });
-    const r3 = rev(3, 1); // restored from 1, by a button
+    const r3 = rev(3, 2, undefined, 1);
     expect(requestLanguage(viewAt(r3, [r1, r2, r3]))).toBe("hi-IN");
     expect(requestLanguage(viewAt(r2, [r1, r2, r3]))).toBe("en-IN");
+    // a wordless change made on top of the restore keeps going back through it to revision 1
+    const r4 = rev(4, 3);
+    expect(requestLanguage(viewAt(r4, [r1, r2, r3, r4]))).toBe("hi-IN");
+    // a restore said out loud uses the words it was said in
+    const r5 = rev(5, 4, { text: "go back to the second one", lang: "en-IN" }, 2);
+    expect(requestLanguage(viewAt(r5, [r1, r2, r3, r4, r5]))).toBe("en-IN");
   });
   it("is undefined when nothing said was kept, and survives a broken parent chain", () => {
     const r1 = rev(1, null);
     expect(requestLanguage(viewAt(r1, [r1]))).toBeUndefined();
     const loop = rev(2, 2);
     expect(requestLanguage(viewAt(loop, [loop]))).toBeUndefined();
+    const a = rev(3, 4, undefined, 4), b = rev(4, 3, undefined, 3);
+    expect(requestLanguage(viewAt(a, [a, b]))).toBeUndefined();
   });
 });

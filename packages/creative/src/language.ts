@@ -29,17 +29,21 @@ export function ownerLanguage(text: string): ReelLanguage {
 const saidLanguage = (said: Said): ReelLanguage => (said.lang === "hi-IN" || said.lang === "en-IN" ? said.lang : ownerLanguage(said.text));
 
 /**
- * The language of the words that made this research: the revision's own, else the nearest ancestor's (a restore or a
- * button keeps the language of the request before it). Undefined when no revision in the line kept what was said.
+ * The language of the words that made this research: the revision's own, else those of the revision it came from. A
+ * restore came from its target, not its parent (the revision it was restored from, whose words it undid); a button or
+ * a plain change keeps the language of the request before it. Undefined when no revision in the line kept what was said.
  */
 export function requestLanguage(view: Pick<InvestigationView, "revision" | "revisions">): ReelLanguage | undefined {
-  if (view.revision.said) return saidLanguage(view.revision.said);
+  const { revision } = view;
+  if (revision.said) return saidLanguage(revision.said);
   const byNumber = new Map(view.revisions.map((r) => [r.number, r]));
-  const seen = new Set<number>([view.revision.number]);
-  for (let n = view.revision.parentNumber; n != null && !seen.has(n); n = byNumber.get(n)?.parentNumber ?? null) {
+  const seen = new Set([revision.number]);
+  let n = revision.operation?.operation === "restore_revision" ? revision.operation.targetRevision : revision.parentNumber;
+  while (n != null && !seen.has(n)) {
     seen.add(n);
-    const said = byNumber.get(n)?.said;
-    if (said) return saidLanguage(said);
+    const r = byNumber.get(n);
+    if (r?.said) return saidLanguage(r.said);
+    n = r ? (r.restoredFrom ?? r.parentNumber) : null;
   }
   return undefined;
 }
