@@ -367,9 +367,13 @@ export async function renderReel(input: RenderInput): Promise<RenderResult> {
         ...(tail ? ["-map", "[tail]", ...encode, tail] : [])], { cwd: work, timeout: 60_000, env });
       previousTail = tail;
       concat.push(`file '${name}'`, `duration ${length}`);
-      const parts = captionParts(shot.voiceover);
-      parts.forEach((text, i) => captions.push({ text, from: start + (i * voiceSeconds) / parts.length, to: start + ((i + 1) * voiceSeconds) / parts.length }));
+      // One layer of words at a time: a shot with its own label shows the label, which is written to carry the ad with the sound off;
+      // only a shot without one spells out its voice-over at the bottom. Two layers at once read as clutter, not as a film.
       if (shot.onScreenText?.trim()) titles.push({ text: shot.onScreenText, from: start, to: start + frames / FPS });
+      else {
+        const parts = captionParts(shot.voiceover);
+        parts.forEach((text, i) => captions.push({ text, from: start + (i * voiceSeconds) / parts.length, to: start + ((i + 1) * voiceSeconds) / parts.length }));
+      }
       firstFrame += frames;
     }
 

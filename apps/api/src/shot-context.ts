@@ -6,11 +6,12 @@ import type { ShotContext } from "./ai/openai-creative.js";
 export type ShopBrief = Pick<ShotContext, "business" | "direction">;
 
 /** The whole reel as the shot writer reads it: the title, the idea and every shot's picture, line and length. */
-export function reelBrief(board: Pick<Storyboard, "title" | "idea" | "language" | "shots">): NonNullable<ShotContext["reel"]> {
+export function reelBrief(board: Pick<Storyboard, "title" | "idea" | "language" | "shots" | "cast">): NonNullable<ShotContext["reel"]> {
   return {
     title: board.title,
     idea: board.idea,
     language: board.language,
+    ...(board.cast ? { cast: board.cast } : {}),
     shots: [...board.shots].sort((a, b) => a.n - b.n).map(({ n, beat, seconds, visual, voiceover, onScreenText }) => ({
       n, beat, seconds, visual, voiceover, ...(onScreenText ? { onScreenText } : {}),
     })),

@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.26.0";
+export const CONTRACTS_VERSION = "0.27.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -881,6 +881,15 @@ export const HookOption = z.object({
 });
 export type HookOption = z.infer<typeof HookOption>;
 
+/** Who is on camera and how they sound (added in 0.27.0). */
+export const StoryCast = z.object({
+  /** Age, build, skin tone, hair and clothes, in 10 to 15 concrete details. */
+  presenter: z.string().min(1).max(400),
+  /** Their voice: gender, age, warmth, pace and accent, reused for every spoken line. */
+  voice: z.string().min(1).max(200),
+});
+export type StoryCast = z.infer<typeof StoryCast>;
+
 export const Storyboard = z.object({
   id: Id,
   projectId: Id,
@@ -891,6 +900,11 @@ export const Storyboard = z.object({
   language: z.enum(["hi-IN", "en-IN"]),
   idea: z.string().max(400),
   shots: z.array(StoryShot).min(3).max(8),
+  /**
+   * The one person on camera, written once and copied word for word into every picture and clip prompt, so the face, clothes and voice
+   * stay the same across shots that are each generated on their own (added in 0.27.0). Absent on older boards and reels with nobody on camera.
+   */
+  cast: StoryCast.optional(),
   /** Other openings the owner can swap in for the first shot (added in 0.24.0). */
   hookOptions: z.array(HookOption).max(3).optional(),
   /** Other stories Scout could tell for this shop, one sentence each, to write instead of this one (added in 0.24.0). */

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
+import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryCast, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
 import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, namesBusiness, spokenWords, statesNumber } from "./checks.js";
 import type { GeneratedImage } from "./images.js";
@@ -72,7 +72,7 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
  * discard a whole storyboard (strict validation did exactly that to a complete profile on the live site). Shots and claims are read one by one;
  * a claim that is not even shaped like a claim is counted as dropped.
  */
-export function readProposal(raw: unknown): { title?: string; concept?: string; shots: RawShot[]; hookOptions: unknown[]; otherIdeas: unknown[] } | undefined {
+export function readProposal(raw: unknown): { title?: string; concept?: string; cast?: StoryCast; shots: RawShot[]; hookOptions: unknown[]; otherIdeas: unknown[] } | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.shots)) return undefined;
   const shots: RawShot[] = [];
   for (const s of raw.shots.slice(0, 40)) {
@@ -87,7 +87,10 @@ export function readProposal(raw: unknown): { title?: string; concept?: string; 
     shots.push({ beat: s.beat as string, seconds, visual: str(s.visual)?.trim(), voiceover: str(s.voiceover)?.trim(), onScreenText: str(s.onScreenText)?.trim(), claims, malformedClaims });
   }
   const some = (v: unknown) => (Array.isArray(v) ? v.slice(0, 8) : []);
-  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), shots, hookOptions: some(raw.hookOptions), otherIdeas: some(raw.otherIdeas) };
+  const presenter = isRecord(raw.cast) ? str(raw.cast.presenter)?.trim().slice(0, 400) : undefined;
+  const voice = isRecord(raw.cast) ? str(raw.cast.voice)?.trim().slice(0, 200) : undefined;
+  const cast = presenter && voice ? { presenter, voice } : undefined;
+  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), ...(cast ? { cast } : {}), shots, hookOptions: some(raw.hookOptions), otherIdeas: some(raw.otherIdeas) };
 }
 
 const VISIBLE = new Set(["active", "reused", "preserved"]);
@@ -185,6 +188,7 @@ interface Draft {
   otherIdeas: unknown[];
   title?: string;
   concept?: string;
+  cast?: StoryCast;
   shots: StoryShot[];
   verified: number;
   dropped: number;
@@ -196,7 +200,7 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
   if (!read) throw new StoryboardError("The model did not return a storyboard.");
   // Only evidence the investigation currently shows can back a claim: a card the user excluded (over the price cap, say) cannot.
   const byId = new Map(view.evidence.filter((e) => VISIBLE.has(e.applicability)).map((e) => [e.id, e]));
-  const draft: Draft = { title: read.title, concept: read.concept, hookOptions: read.hookOptions, otherIdeas: read.otherIdeas, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
+  const draft: Draft = { title: read.title, concept: read.concept, ...(read.cast ? { cast: read.cast } : {}), hookOptions: read.hookOptions, otherIdeas: read.otherIdeas, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
   for (const s of read.shots) {
     const claims: StoryClaim[] = [];
     const lost: string[] = [];
@@ -516,6 +520,8 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const opening = draft.shots[0]!;
   const hookOptions = !hook && opening.beat === "hook" ? usableHooks(draft.hookOptions, opening, rivals, o.memory?.usedHooks ?? []) : [];
   const otherIdeas = usableIdeas(draft.otherIdeas, idea, rivals);
+  // The cast travels into every picture prompt, so one that asks for lighter skin is dropped rather than repeated in each shot.
+  const cast = draft.cast && !castingProblems(draft.cast.presenter, draft.cast.voice).length ? draft.cast : undefined;
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
@@ -527,6 +533,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     language,
     idea,
     shots: draft.shots,
+    ...(cast ? { cast } : {}),
     ...(hookOptions.length ? { hookOptions } : {}),
     ...(otherIdeas.length ? { otherIdeas } : {}),
     grounding: { verified: draft.verified, dropped: draft.dropped },

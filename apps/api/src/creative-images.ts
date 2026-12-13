@@ -127,6 +127,8 @@ export async function registerImageRoutes(app: FastifyInstance, o: Options) {
           return o.fail(502, "provider_unavailable", "Scout could not write the image prompt. Try again.");
         }
       }
+      // The presenter is written once on the board and repeated word for word in every frame, so each still casts the same person.
+      if (board.cast) visual = `${visual}\nThe presenter, if this frame shows them, is exactly this person: ${board.cast.presenter.replace(/\s+/g, " ").trim()} A frame that does not mention them shows only hands, the product and the place.`;
       let image;
       try {
         const signal = AbortSignal.timeout(references?.length || earlier.length ? GENERATE_MS : 35_000);
