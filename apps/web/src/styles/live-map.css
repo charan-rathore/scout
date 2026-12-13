@@ -75,6 +75,36 @@
   from { opacity: 0; transform: translateY(8px); }
 }
 
+/* Real map tiles with the report's own pins (Leaflet + OpenStreetMap, no key). */
+.live-map-leaflet { position: absolute; inset: 0; background: var(--map-paper-2); }
+.live-map-leaflet .leaflet-container { font: inherit; background: var(--map-paper-2); }
+.live-map-leaflet .leaflet-control-attribution {
+  font-size: var(--t-nano); padding: 1px 6px; border-radius: var(--r-tiny) 0 0 0;
+  background: color-mix(in srgb, var(--map-road) 88%, transparent); color: var(--ink-3);
+}
+.live-map-leaflet .leaflet-control-attribution a { color: var(--ink-3); }
+.lm-pin { background: transparent; border: 0; }
+.lm-pin-num {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--ink-2); border: 2px solid var(--white); color: var(--white);
+  font: 700 var(--t-micro) / 1 var(--mono);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--black) 28%, transparent);
+}
+.lm-pin.is-ads .lm-pin-num { box-shadow: 0 0 0 2.5px var(--rani), 0 1px 4px color-mix(in srgb, var(--black) 28%, transparent); }
+.lm-pin.is-self .lm-pin-self {
+  display: block; width: 28px; height: 28px; margin: -1px; border-radius: 50%;
+  background: var(--haldi); border: 2px solid var(--ink);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--black) 28%, transparent);
+}
+.leaflet-popup-content {
+  margin: 10px 14px; font: 400 var(--t-sm) / 1.45 var(--sans); color: var(--ink);
+}
+.leaflet-popup-content b { font-size: var(--t-md); }
+.leaflet-popup-content span { color: var(--ink-2); }
+.leaflet-popup-content a { color: var(--rani-deep); font-weight: 600; }
+.leaflet-popup-tip { background: var(--white); }
+.leaflet-popup-content-wrapper { border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+
 @media (prefers-reduced-motion: reduce) {
   .live-map-frame,
   .live-map-frame iframe,

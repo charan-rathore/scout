@@ -11,7 +11,7 @@ import "../styles/ask-scout.css";
  * beside it, and Scout answers out loud while highlighting the marks he means: a rival's bar and its dot on the street,
  * a phrase, a site. Answers come from the report (ask-answer.ts), found by stable card ids, never by reading pixels.
  */
-export function AskScout({ root, report, moveSpoken }: { root: RefObject<HTMLElement | null>; report: StreetReport; moveSpoken?: string }) {
+export function AskScout({ root, report, moveSpoken, showTip = true }: { root: RefObject<HTMLElement | null>; report: StreetReport; moveSpoken?: string; showTip?: boolean }) {
   const [bubble, setBubble] = useState<{ x: number; y: number; card?: CardId; text: string } | null>(null);
   const [answer, setAnswer] = useState<(Answer & { x: number; y: number }) | null>(null);
   const lit = useRef<Element[]>([]);
@@ -89,7 +89,7 @@ export function AskScout({ root, report, moveSpoken }: { root: RefObject<HTMLEle
           <button type="button" onClick={close} aria-label="Close">×</button>
         </div>
       )}
-      <p className="ask-tip"><Bilingual en="Something unclear? Select any word or tap a card, and ask Scout." hi="कुछ समझ न आए? कोई भी शब्द चुनिए या कार्ड पर टैप कीजिए, और Scout से पूछिए।" /></p>
+      {showTip && <p className="ask-tip"><Bilingual en="Something unclear? Select any word or tap a card, and ask Scout." hi="कुछ समझ न आए? कोई भी शब्द चुनिए या कार्ड पर टैप कीजिए, और Scout से पूछिए।" /></p>}
     </>
   );
 }
