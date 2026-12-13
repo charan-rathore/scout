@@ -886,6 +886,14 @@
   padding: 6px var(--gutter);
 }
 .say-row li { scroll-snap-align: start; }
+/* while the row drifts on its own (useDrift in Sections.tsx), snapping would tug it back to a card edge every frame */
+.say-row.is-drifting {
+  scroll-snap-type: none;
+  scrollbar-width: none;
+  /* cards slide in and out through a short fade instead of being cut at the row's edge */
+  mask-image: linear-gradient(to right, transparent, var(--ink) 48px, var(--ink) calc(100% - 48px), transparent);
+}
+.say-row.is-drifting::-webkit-scrollbar { display: none; }
 .say-row a {
   display: flex;
   height: 100%;

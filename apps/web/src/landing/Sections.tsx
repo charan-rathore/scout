@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { play } from "../lib/sound";
 
 /* ------------------------------------------------------------------ things you could say */
@@ -13,35 +13,104 @@ const SAYINGS: Array<[lang: string, text: string]> = [
   ["Hinglish", "Diwali wale gifting ads kaise open karte hain?"],
 ];
 
-/** Let owners browse at their own pace with Tab and touch. */
+/** How far a row drifts each second, in px: slow enough to read a question before it leaves. */
+const DRIFT = 28;
+/** Copies of each row: the first is the real list, the others (hidden from screen readers and Tab) fill the loop. */
+const COPIES = 3;
+
+/**
+ * The row drifts on its own, a little like a ticker, so the questions pass by without a click. It is still an ordinary
+ * scroll row: a hover, a touch or keyboard focus stops it (so a question can be read and picked), a swipe or trackpad
+ * scroll moves it by hand, and it picks up from there. It stops while off screen or in a background tab, and with
+ * reduced motion it never moves. `dir` 1 drifts left, -1 drifts right.
+ */
+function useDrift(dir: 1 | -1) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current;
+    const list = el?.querySelector("ul");
+    if (!el || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let held = false, seen = false, touchTimer = 0, raf = 0, last = 0;
+    const copy = () => list.scrollWidth / COPIES;
+    let pos = dir === 1 ? 0 : copy();
+    el.scrollLeft = pos;
+    el.classList.add("is-drifting");
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = last ? Math.min(t - last, 64) : 0;
+      last = t;
+      if (held || !seen || document.hidden) return;
+      // a swipe or trackpad scroll moved it: carry on from where the owner left it
+      if (Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft;
+      const w = copy();
+      pos += (dir * DRIFT * dt) / 1000;
+      if (pos >= w) pos -= w;
+      if (pos <= 0) pos += w;
+      el.scrollLeft = pos;
+    };
+    raf = requestAnimationFrame(tick);
+    const io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; });
+    io.observe(el);
+    const hold = () => { clearTimeout(touchTimer); held = true; };
+    const free = () => { held = false; };
+    const freeLater = () => { clearTimeout(touchTimer); touchTimer = window.setTimeout(free, 2500); };
+    const blur = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null)) free(); };
+    el.addEventListener("pointerenter", hold);
+    el.addEventListener("pointerleave", free);
+    el.addEventListener("touchstart", hold, { passive: true });
+    el.addEventListener("touchend", freeLater);
+    el.addEventListener("focusin", hold);
+    el.addEventListener("focusout", blur);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(touchTimer);
+      io.disconnect();
+      el.classList.remove("is-drifting");
+      el.removeEventListener("pointerenter", hold);
+      el.removeEventListener("pointerleave", free);
+      el.removeEventListener("touchstart", hold);
+      el.removeEventListener("touchend", freeLater);
+      el.removeEventListener("focusin", hold);
+      el.removeEventListener("focusout", blur);
+    };
+  }, [dir]);
+  return row;
+}
+
+function SayRow({ row, dir }: { row: typeof SAYINGS; dir: 1 | -1 }) {
+  const ref = useDrift(dir);
+  return (
+    <div ref={ref} className="say-row">
+      <ul>
+        {Array.from({ length: COPIES }, (_, c) => row.map(([lang, text]) => (
+          <li key={`${c}-${text}`} aria-hidden={c > 0 || undefined}>
+            <a
+              href={`/app/sign-in?q=${encodeURIComponent(text)}`}
+              tabIndex={c > 0 ? -1 : undefined}
+              onFocus={({ currentTarget }) => {
+                if (currentTarget.matches(":focus-visible")) {
+                  currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+                }
+              }}
+              lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
+              <i>{lang}</i>
+              {text}
+            </a>
+          </li>
+        )))}
+      </ul>
+    </div>
+  );
+}
+
 export function Sayings() {
-  const rows = [SAYINGS.slice(0, 4), SAYINGS.slice(4)];
   return (
     <section className="say" aria-labelledby="say-h">
       <h2 id="say-h" className="say-h">
         No prompts. <em>Start with a question.</em>
       </h2>
-      {rows.map((row, r) => (
-        <div key={r} className="say-row">
-          <ul>
-            {row.map(([lang, text]) => (
-              <li key={text}>
-                <a
-                  href={`/app/sign-in?q=${encodeURIComponent(text)}`}
-                  onFocus={({ currentTarget }) => {
-                    if (currentTarget.matches(":focus-visible")) {
-                      currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-                    }
-                  }}
-                  lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
-                  <i>{lang}</i>
-                  {text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <SayRow row={SAYINGS.slice(0, 4)} dir={1} />
+      <SayRow row={SAYINGS.slice(4)} dir={-1} />
     </section>
   );
 }

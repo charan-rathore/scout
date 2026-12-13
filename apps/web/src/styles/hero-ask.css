@@ -172,3 +172,22 @@
 .ha-next:hover, .ha-options button:hover { background: var(--map-paper); border-color: var(--ink); }
 .ha-under .ha-here { min-height: 44px; }
 .ha-examples .shop-example { overflow-wrap: anywhere; }
+
+/* ---- the shop typing itself in the empty box is a link: underlined (a background line the width of the text, set
+   from HeroAsk as --ghost-w, since a placeholder can't be underlined), darker on hover, and on press the text goes to
+   ink with a thick haldi underline, so the click is felt. Once taken, the name sits selected in a haldi highlight. ---- */
+.hero-ask .ha-input.is-ghost {
+  --ghost-line: color-mix(in srgb, var(--ink-3) 70%, transparent);
+  --ghost-thick: 1.5px;
+  cursor: pointer;
+  background-image: linear-gradient(var(--ghost-line), var(--ghost-line));
+  background-repeat: no-repeat;
+  background-size: var(--ghost-w, 0) var(--ghost-thick);
+  background-position: var(--ghost-x, 24px) calc(50% + 0.78em);
+}
+.hero-ask .ha-input.is-ghost::placeholder { color: var(--ink-3); }
+.hero-ask .ha-input.is-ghost:hover { --ghost-line: var(--ink-2); }
+.hero-ask .ha-input.is-ghost:hover::placeholder { color: var(--ink-2); }
+.hero-ask .ha-input.is-ghost.is-pressed { --ghost-line: var(--haldi); --ghost-thick: 3px; }
+.hero-ask .ha-input.is-ghost.is-pressed::placeholder { color: var(--ink); }
+.hero-ask .ha-input::selection { background: color-mix(in srgb, var(--haldi) 45%, transparent); color: var(--ink); }

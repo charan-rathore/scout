@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceLang, pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage } from "../src/lib/voice-text";
+import { isVoiceLang, pickVoiceIndex, prepareDeviceSpokenText, spokenAck, spokenSummary, voiceErrorMessage, voiceSampleText } from "../src/lib/voice-text";
 
 const ev = (taskKind: string, applicability = "active") => ({ taskKind, applicability }) as never;
 const view = (over: Record<string, unknown> = {}) =>
@@ -137,5 +137,19 @@ describe("misc", () => {
   it("validates stored language prefs", () => {
     expect(isVoiceLang("hi-IN")).toBe(true);
     expect(isVoiceLang("fr-FR")).toBe(false);
+  });
+  it("normalizes symbols, currency, units, and acronyms for browser speech fallback", () => {
+    expect(prepareDeviceSpokenText("Found it: Masala & Co. — ₹500 for AI, 120 m away…", "en-IN")).toBe(
+      "Found it, Masala and Co., 500 rupees for A I, 120 metres away.",
+    );
+    expect(prepareDeviceSpokenText("यह ₹500 offer — 40% छूट", "hi-IN")).toBe("ये 500 रुपये offer, 40 percent छूट");
+    expect(prepareDeviceSpokenText("Namaste, main Scout hoon.", "hi-IN")).toBe("नमस्ते, मैं स्काउट हूँ.");
+    expect(prepareDeviceSpokenText("Dukaan 12th Main, Indiranagar mein hai.", "hi-IN")).toBe("दुकान 12th Main, Indiranagar में है.");
+  });
+  it("provides bilingual sample lines for the Test voice button", () => {
+    expect(voiceSampleText("hi-IN")).toContain("Scout");
+    expect(voiceSampleText("hi-IN")).toContain("₹500");
+    expect(voiceSampleText("en-IN")).toContain("Scout");
+    expect(voiceSampleText("en-IN")).toContain("₹500");
   });
 });

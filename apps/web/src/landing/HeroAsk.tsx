@@ -58,6 +58,48 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
     onAsk(query);
   };
   const showExample = !text && phase === "idle" && !busy;
+  // The empty field types shop names into itself, one after another ("Haldiram's, Chandni Chowk, Delhi", then the next),
+  // so a first-time visitor sees what to write. It starts one shop ahead of the "Try" link below so the two differ, holds
+  // still while the field has focus, and with reduced motion shows one whole name without typing.
+  const [ghostIdx, setGhostIdx] = useState(1);
+  const [typed, setTyped] = useState(0);
+  const ghost = examples[ghostIdx % examples.length]!;
+  const [pressed, setPressed] = useState(false);
+  const ghostOn = showExample && (!focused || pressed);
+  useEffect(() => {
+    if (!ghostOn) return;
+    if (reduced) { setTyped(ghost.length); return; }
+    if (typed < ghost.length) { const t = setTimeout(() => setTyped((n) => n + 1), 45); return () => clearTimeout(t); }
+    if (examples.length < 2) return;
+    const t = setTimeout(() => { setGhostIdx((i) => i + 1); setTyped(0); }, 2400);
+    return () => clearTimeout(t);
+  }, [ghostOn, typed, ghost, reduced, examples.length]);
+  // Browsers ignore text-decoration on a placeholder, so the underline is drawn as a background line the width of the
+  // typed text, measured in the field's own font.
+  useEffect(() => {
+    const el = input.current;
+    if (!el || !ghostOn) return;
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return;
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const left = parseFloat(cs.paddingLeft), room = el.clientWidth - left - parseFloat(cs.paddingRight);
+    el.style.setProperty("--ghost-x", `${left}px`);
+    el.style.setProperty("--ghost-w", `${Math.max(0, Math.min(room, ctx.measureText(ghost.slice(0, typed)).width))}px`);
+  }, [ghostOn, ghost, typed]);
+  // A click on the shop being typed takes it as the input: the whole name goes in, selected, so Enter or Scout searches
+  // it and typing anything replaces it. Read at pointerdown, because focusing the field stops the typing before the click.
+  const ghostHit = useRef<string | null>(null);
+  const takeGhost = () => {
+    const name = ghostHit.current;
+    ghostHit.current = null;
+    if (!name || text) return;
+    picked.current = null;
+    setNeedsArea(false);
+    setPressed(false);
+    setText(name);
+    requestAnimationFrame(() => input.current?.select());
+  };
 
   const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
@@ -228,15 +270,19 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
           <input
             id={id}
             ref={input}
-            className="move-input ha-input"
+            className={`move-input ha-input${ghostOn && typed > 0 ? " is-ghost" : ""}${pressed ? " is-pressed" : ""}`}
             value={text}
+            onPointerDown={() => { ghostHit.current = ghostOn && typed > 0 ? ghost : null; setPressed(!!ghostHit.current); }}
+            onPointerCancel={() => setPressed(false)}
+            onPointerLeave={() => setPressed(false)}
+            onClick={takeGhost}
             onFocus={() => setFocused(true)}
             onBlur={(e) => { if (!e.relatedTarget?.closest(".ha-options")) setFocused(false); }}
             onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
             onChange={(e) => { picked.current = null; setFocused(true); if (talking) stopTalk(); setNeedsArea(false); setText(e.target.value); }}
             aria-invalid={needsArea || undefined}
             aria-describedby={needsArea ? id + "-area" : undefined}
-            placeholder={show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
+            placeholder={ghostOn ? ghost.slice(0, typed) : show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
             autoComplete="off"
             enterKeyHint="go"
           />
