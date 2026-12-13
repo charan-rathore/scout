@@ -34,7 +34,6 @@ export function ResearchNext({ view, href, onCreate, onAskAgain, cardRef }: {
   return (
     <section className="research-next" aria-labelledby="research-next-title" ref={cardRef} tabIndex={-1} data-empty={!from || undefined}>
       <div className="research-next-copy">
-        <p className="research-next-step">Next step</p>
         {from ? (
           <>
             <h2 id="research-next-title">Turn this research into a reel</h2>

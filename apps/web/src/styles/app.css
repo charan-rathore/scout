@@ -83,19 +83,12 @@
 .research-next:focus { outline: none; }
 .research-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
 .research-next-copy { flex: 1 1 320px; min-width: 0; }
-.research-next-step {
-  margin: 0 0 4px;
-  color: var(--forest);
-  font-size: var(--t-sm);
-  font-weight: 600;
-}
 .research-next h2 {
   margin: 0;
   font: 500 var(--t-xl) / 1.15 var(--serif);
   letter-spacing: -0.02em;
 }
 .research-next-copy > p:last-child { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); max-width: 60ch; }
-.research-next[data-empty] .research-next-step { color: var(--ochre); }
 .research-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
 .research-next button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
 @media (max-width: 640px) {
