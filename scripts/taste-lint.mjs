@@ -9,7 +9,7 @@
 // Tiers (after Hallmark's gates): "floor" never ships; "reflex" is a default a model falls into,
 // fine with a written reason (a `taste-allow <rule>: <reason>` comment on the line or the one above);
 // "finish" is craft detail that never blocks.
-// Project settings live in .taste.json at the repo root (see DEFAULTS below).
+// Project settings live in config/taste.json (see DEFAULTS below).
 
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -201,7 +201,7 @@ export function lintSource(file, src, cfg = DEFAULTS) {
 
 // ---------- config, files, git
 export function loadConfig(root) {
-  const p = join(root, ".taste.json");
+  const p = join(root, "config", "taste.json");
   if (!existsSync(p)) return { ...DEFAULTS };
   try { return { ...DEFAULTS, ...JSON.parse(readFileSync(p, "utf8")) }; } catch { return { ...DEFAULTS }; }
 }
