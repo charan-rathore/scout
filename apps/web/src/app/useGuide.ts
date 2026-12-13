@@ -22,6 +22,10 @@ const setPref = (value: "on" | "off" | null) => {
 const SERVER = "scout.guide.server";
 const lastAnswer = () => { try { const v = sessionStorage.getItem(SERVER); return v ? v === "on" : undefined; } catch { return undefined; } };
 
+function browserSupportsVoice(): boolean {
+  return !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== "undefined";
+}
+
 const micBlocked = async () => {
   try { return (await navigator.permissions.query({ name: "microphone" as PermissionName })).state === "denied"; } catch { return false; }
 };
@@ -67,8 +71,11 @@ export function useGuide(o: {
   onTool: (name: string, args: Record<string, unknown>, asked: boolean) => Promise<ToolResult>;
 }): Guide {
   const { screen, accountType, lang, firstTime } = o;
-  const [available, setAvailable] = useState(lastAnswer);
+  const [cachedAvailability] = useState(lastAnswer);
+  const [available, setAvailable] = useState<boolean>();
   const [note, setNote] = useState("");
+  const voiceReady = useRef(false);
+  const canDial = useCallback(() => voiceReady.current && browserSupportsVoice(), []);
   const handlers = useRef(o);
   handlers.current = o;
 
@@ -84,20 +91,23 @@ export function useGuide(o: {
   viewRef.current = view;
 
   const dial = useCallback((why: "arrive" | "back") => {
+    if (!canDial()) return;
     setNote("");
     scout.start({ lang, guide: { screen, ...(accountType ? { accountType } : {}) }, opening: () => handlers.current.opening(why) });
-  }, [scout.start, lang, screen, accountType]);
+  }, [canDial, scout.start, lang, screen, accountType]);
   const dialRef = useRef(dial);
   dialRef.current = dial;
 
   useEffect(() => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") return setAvailable(false);
+    if (!browserSupportsVoice()) return setAvailable(false);
     let live = true;
     aiApi.guideStatus().then((s) => {
+      if (!live) return;
       try { sessionStorage.setItem(SERVER, s.realtime); } catch { /* storage disabled */ }
-      if (live) setAvailable(s.realtime === "on");
+      voiceReady.current = s.realtime === "on";
+      setAvailable(voiceReady.current);
     }, () => { if (live) setAvailable(false); });
-    return () => { live = false; };
+    return () => { live = false; voiceReady.current = false; };
   }, []);
 
   useEffect(() => {
@@ -157,10 +167,11 @@ export function useGuide(o: {
   const silence = useCallback(() => { paused.current = false; stop(); }, [stop]);
   const finish = useCallback(() => { setPref(null); paused.current = false; stop(); }, [stop]);
   const wake = useCallback(() => {
+    if (!canDial()) return;
     const chosen = pref();
     if (viewRef.current || document.hidden || chosen === "off" || (!handlers.current.firstTime && chosen !== "on")) return;
     void micBlocked().then((blocked) => { if (!blocked && !viewRef.current && pref() !== "off") dialRef.current("back"); });
-  }, []);
+  }, [canDial]);
   const said = useCallback((maxMs: number) => new Promise<void>((resolve) => {
     const began = Date.now();
     let quiet = 0;
@@ -176,5 +187,5 @@ export function useGuide(o: {
   // Before the line is open there is nothing to tell: the opening reads the screen as it is then.
   const tell = useCallback((text: string) => { if (viewRef.current && viewRef.current.phase !== "connecting") send(text); }, [send]);
 
-  return { available, view, note, toggle, silence, wake, said, finish, tell };
+  return { available: available ?? cachedAvailability, view, note, toggle, silence, wake, said, finish, tell };
 }

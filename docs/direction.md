@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-13 · Codex · Require fresh server confirmation and browser support before the onboarding guide requests microphone access, so typed setup stays quiet when voice is disabled. [PR #319 review](https://github.com/charan-rathore/scout/pull/319#discussion_r4902754176)
 - 2026-12-13 · Harsh + Claude · The voice guide goes all the way through setup: it announces the wait, explains the photos, the call and the details (including the map), and moves on when the owner says so. A phone call still needs the owner's tick and tap, and no review or listing text is given to the voice model.
 - 2026-12-13 · Owner + Codex · LP-RESTORE · Keep the moving street local to the search hero. Rotate placeholder examples without issuing searches. Restore two scrolling language rows and group longer demos in the two footer disclosures. Keep questions on Inside Scout. Three generated shop scenes illustrate sample businesses.
 - 2026-12-13 · Harsh + Claude · Onboarding is guided by Scout's voice, the way the voice agent on Harsh's portfolio works the site: on "How will you use Scout?" it asks in Hindi and taps the spoken choice; on setup it fills a clear shop name (otherwise asks to type), asks for a website, else lights the Maps box and talks the owner through copying the link. Hindi is the default language. It is the same live speech-to-speech call as Talk to Scout, with screen tools; typing always works. The browser-import checkbox on setup is gone.
