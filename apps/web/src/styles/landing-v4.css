@@ -28,8 +28,7 @@
 }
 
 /* ---- headline: the second half is the same face, muted (large text, so 3:1 is enough) */
-.move-primary h1 em,
-.hero-secondary h2 em {
+.move-primary h1 em {
   font-style: normal;
   font-weight: 500;
   color: color-mix(in srgb, var(--ink) 56%, var(--paper));

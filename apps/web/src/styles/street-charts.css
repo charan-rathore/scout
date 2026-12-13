@@ -63,18 +63,9 @@
 .sc-star.is-self { z-index: 1; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-color: var(--ink); background: var(--haldi); }
 
 /* What customers say: each word big, a tally stroke per review that uses it, and one of those reviews under it. */
-.sc-cust-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 48px; }
-.sc-cust-cols h4 { margin: 0; font-size: var(--t-md); }
-.sc-cust-do { margin: 2px 0 0; color: var(--ink-3); font-size: var(--t-sm); }
-.sc-cust-cols ul { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
-.sc-cust-cols li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
-.sc-cust-cols li:last-child { padding-bottom: 0; }
-.sc-said { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0; }
-.sc-said b { font: 600 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
-.sc-said small { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font: 500 var(--t-xs) var(--mono); white-space: nowrap; }
-.sc-tally { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
 .sc-sheet .sc-cust blockquote { display: -webkit-box; overflow: hidden; margin: 0; padding: 0; border: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.is-love .sc-said b, .is-love .sc-tally { color: var(--indigo); }
+
 .is-stock li { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; font-size: var(--t-sm); }
 .is-stock li small { color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
 

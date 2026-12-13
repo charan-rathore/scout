@@ -32,7 +32,7 @@
 .move-primary .move-input { height: 68px; padding-inline: 22px; font-size: var(--t-lg); border-radius: var(--r-card); }
 .move-primary .move-form .btn { height: 68px; padding-inline: 30px; font-size: var(--t-lg); font-weight: 650; border-radius: var(--r-card); }
 .move-primary .move-form .btn-primary:disabled { background: var(--ink); color: var(--paper); opacity: 0.88; }
-.move-entry { margin-top: 12px; }
+
 .landing .demo-stage { padding-top: 8px; }
 
 @media (max-width: 640px) {
