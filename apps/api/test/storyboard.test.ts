@@ -44,8 +44,8 @@ const make = (over: Partial<AppDeps> = {}) =>
   buildApp({ rewind: new Rewind(new MemoryStore()), provider: new ReplayProvider(research), captures: new MemoryCaptures(), storeKind: "memory", onboardingTools: createReplayTools(sample), ...over });
 type App = Awaited<ReturnType<typeof make>>;
 
-async function investigate(app: App, headers = A): Promise<InvestigationView> {
-  const first = (await app.inject({ method: "POST", url: "/v1/investigations", headers, payload: { text: "find similar sunscreen ads and what customers say about white cast", idempotencyKey: `sb-${Math.random().toString(36).slice(2, 12)}` } })).json() as InvestigationView;
+async function investigate(app: App, headers = A, extra: Record<string, unknown> = {}): Promise<InvestigationView> {
+  const first = (await app.inject({ method: "POST", url: "/v1/investigations", headers, payload: { text: "find similar sunscreen ads and what customers say about white cast", idempotencyKey: `sb-${Math.random().toString(36).slice(2, 12)}`, ...extra } })).json() as InvestigationView;
   for (let i = 0; i < 100; i++) {
     const v = (await app.inject({ method: "GET", url: `/v1/investigations/${first.investigation.id}`, headers })).json() as InvestigationView;
     if (v.run && v.run.status !== "running") return v;
@@ -117,6 +117,32 @@ describe("storyboard API", () => {
     const got = await app.inject({ method: "GET", url: `/v1/investigations/${v.investigation.id}/storyboard`, headers: A });
     expect(got.statusCode).toBe(200);
     expect(got.json().id).toBe(sb.id);
+  });
+
+  it("writes the reel in the language the owner spoke when the request didn't pick one (a live call sends English words)", async () => {
+    const app = await make({ ai: fakeAi(goodStoryboard) });
+    await makeProfile(app);
+    const spokenHindi = await investigate(app, A, { lang: "hi-IN" });
+    expect(spokenHindi.revision.said).toMatchObject({ lang: "hi-IN" });
+    expect((await storyboard(app, spokenHindi.investigation.id)).json().language).toBe("hi-IN");
+    // picking a language still wins, and an English request with nothing else known stays English
+    expect((await storyboard(app, spokenHindi.investigation.id, { language: "en-IN" })).json().language).toBe("en-IN");
+    const typedEnglish = await investigate(app);
+    expect(typedEnglish.revision.said).toMatchObject({ lang: "en-IN" });
+    expect((await storyboard(app, typedEnglish.investigation.id)).json().language).toBe("en-IN");
+    // restoring the Hindi revision after an English change (a button: no words) writes the reel in Hindi again
+    const id = spokenHindi.investigation.id;
+    const english = await app.inject({ method: "POST", url: `/v1/investigations/${id}/revise`, headers: A, payload: { text: "only Indian brands", baseRevision: 1, idempotencyKey: "sb-lang-revise-1", lang: "en-IN" } });
+    expect(english.statusCode).toBeLessThan(300);
+    expect((await storyboard(app, id, { revision: 2 })).json().language).toBe("en-IN");
+    const restored = await app.inject({ method: "POST", url: `/v1/investigations/${id}/restore`, headers: A, payload: { baseRevision: 2, targetRevision: 1, idempotencyKey: "sb-lang-restore-1" } });
+    expect(restored.statusCode).toBeLessThan(300);
+    const r3 = restored.json() as InvestigationView;
+    expect(r3.revision).toMatchObject({ number: 3, parentNumber: 2 });
+    expect(r3.revisions.find((r) => r.number === 3)?.restoredFrom).toBe(1);
+    expect((await storyboard(app, id, { revision: 3 })).json().language).toBe("hi-IN");
+    // an invalid language is refused, not guessed
+    expect((await app.inject({ method: "POST", url: "/v1/investigations", headers: A, payload: { text: "sunscreen ads", idempotencyKey: "sb-badlang-1", lang: "fr-FR" } })).statusCode).toBe(400);
   });
 
   it("asks for a profile first, needs an AI, and does not reach across projects", async () => {

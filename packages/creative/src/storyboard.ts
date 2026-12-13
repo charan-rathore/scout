@@ -4,6 +4,7 @@ import { norm, quoteIndex } from "@scout/onboarding";
 import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, namesBusiness, spokenWords, statesNumber } from "./checks.js";
 import type { GeneratedImage } from "./images.js";
 import { direction, sparks, type Direction, type Spark } from "./craft.js";
+import { requestLanguage } from "./language.js";
 
 export class StoryboardError extends Error {}
 
@@ -455,7 +456,8 @@ export function chooseHook(board: Storyboard, option: number): Storyboard | null
 }
 
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
-  const language = o.language ?? "en-IN";
+  // Nobody picked a language: write it in the one the owner asked for this research in.
+  const language = o.language ?? requestLanguage(o.view) ?? "en-IN";
   const hook = o.hook?.trim().slice(0, 300) || undefined;
   const rivals = rivalNames(o.avoidNames ?? [], o.profile.name, [o.profile.location?.address, o.profile.location?.city].filter(Boolean).join(" "));
   const input = {
