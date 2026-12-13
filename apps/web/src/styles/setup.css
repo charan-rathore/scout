@@ -150,7 +150,40 @@
   font-size: var(--t-sm);
 }
 
+/* Scout guiding by voice: the bird, its words in a box that keeps one height (newest lines showing), one pill. */
+.bp-page .su-guide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.bp-page .su-guide-say {
+  padding: 10px 14px;
+  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
+  background: color-mix(in srgb, var(--haldi) 14%, var(--white));
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+/* The inner box is a whole number of lines, so older text is cut between lines and never through one. */
+.bp-page .su-guide-say > div { display: flex; flex-direction: column; justify-content: flex-end; height: 4.5em; overflow: hidden; }
+/* A short line starts at the top; a long one overflows upwards, keeping the newest words in view. */
+.bp-page .su-guide-say p { margin: 0 0 auto; color: var(--ink); line-height: 1.5; }
+/* What Scout is talking about: a rani ring with two beats, then still. */
+.bp-page .su [data-lit] {
+  outline: 2px solid var(--rani);
+  outline-offset: 4px;
+  border-radius: var(--r-tiny);
+  /* clear of the header above and the Next bar below when it is brought into view */
+  scroll-margin: 90px 0 110px;
+  animation: su-point 560ms var(--out) 2;
+}
+.bp-page .su .btn[data-lit] { border-radius: var(--r-chip); }
+@keyframes su-point { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--rani) 14%, transparent); } }
+
 /* the call */
+.bp-page .su-call .interview-call { display: grid; justify-items: start; gap: 12px; }
+.bp-page .su-call .interview-call .creative-field { width: min(100%, 280px); }
+.bp-page .su-call .interview-wait { min-height: 29rem; }
 .bp-page .su-call {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -198,9 +231,15 @@
   .bp-page .su-call {
     grid-template-columns: minmax(0, 1fr);
   }
+  .bp-page .su-call .interview-wait { min-height: 33rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bp-page .su-card { animation: none; }
+  .bp-page .su-card, .bp-page .su [data-lit] { animation: none; }
+}
+@media (max-width: 560px) {
+  .bp-page .su-guide { grid-template-columns: auto minmax(0, 1fr); }
+  .bp-page .su-guide-say > div { height: 6em; }
+  .bp-page .su-guide .onb-mic { grid-column: 1 / -1; justify-self: start; }
 }
 /* On a phone only the current step keeps its label beside the number; the others are numbers on the line. */
 @media (max-width: 560px) {

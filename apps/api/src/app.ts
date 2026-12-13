@@ -450,8 +450,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
   });
 
-  // The voice guide on the two setup screens (VOICE-ONB). A new owner has no workspace yet, so the account is what's checked.
-  const GuideBody = z.object({ screen: z.enum(["role", "setup"]), lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), accountType: z.enum(["business", "freelancer", "agency"]).optional() });
+  // The voice guide on the setup screens (VOICE-ONB). A new owner has no workspace yet, so the account is what's checked.
+  const GuideBody = z.object({ screen: z.enum(["role", "setup", "steps"]), lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), accountType: z.enum(["business", "freelancer", "agency"]).optional() });
   const signedIn = async (req: FastifyRequest) => {
     if (browserAuth) {
       if (!(await browserAuth.identify(req))) throw new HttpError(401, "unauthorized", "Sign in to continue.");
@@ -472,7 +472,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const limit = await deps.aiLimits?.check(req.ip);
     if (limit && !limit.ok) throw new HttpError(429, "budget_exceeded", "Too many voice calls. Try again in a moment.", { retryAfterSeconds: limit.retryAfterSeconds });
     const p = GuideBody.safeParse(req.body);
-    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {screen: role | setup, lang?: hi-IN | en-IN, accountType?}.", p.error.issues);
+    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {screen: role | setup | steps, lang?: hi-IN | en-IN, accountType?}.", p.error.issues);
     const { lang, screen, accountType } = p.data;
     try {
       return await deps.realtime({ lang, guide: { screen, ...(accountType ? { accountType } : {}) } });

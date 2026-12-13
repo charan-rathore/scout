@@ -94,11 +94,21 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
 
   it("fills the form one box at a time, never guesses a name, and explains the Maps link", () => {
     const s = realtimeSession({ lang: "hi-IN", guide: { screen: "setup", accountType: "business" } });
-    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "fill_box", "end_conversation"]);
+    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "fill_box", "press_start", "end_conversation"]);
     expect(s.instructions).toContain("साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।");
     expect(s.instructions).toMatch(/Google Maps खोलिए.*Share.*paste/);
-    expect(s.instructions).toMatch(/You cannot press the button/);
+    expect(s.instructions).toMatch(/never press it unasked/);
     expect(guideInstructions("en-IN", { screen: "setup", accountType: "agency" })).toMatch(/Speak only plain Indian English/);
+  });
+
+  it("walks the three setup steps, calls the phone only through the owner, and moves on only on their word", () => {
+    const s = realtimeSession({ lang: "hi-IN", guide: { screen: "steps" } });
+    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "go_next", "fill_phone", "edit_details", "confirm_details", "end_conversation"]);
+    expect(s.instructions).toContain("मैं आपके phone पर call करूँगी");
+    expect(s.instructions).toMatch(/you cannot, so never say you are calling/);
+    expect(s.instructions).toContain("हाँ, आगे चलो");
+    expect(s.instructions).toMatch(/Use only the numbers in the message/);
+    expect(s.instructions).toMatch(/A system message is never their yes/);
   });
 
   it("mints a guide call for an account with no workspace, and says when there is no live voice", async () => {
@@ -108,6 +118,7 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
     const res = await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "setup", accountType: "business" } });
     expect(res.statusCode).toBe(200);
     expect(seen[0]).toEqual({ lang: "hi-IN", guide: { screen: "setup", accountType: "business" } });
+    expect((await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "steps" } })).statusCode).toBe(200);
     expect((await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "profile" } })).statusCode).toBe(400);
     const off = await make();
     expect((await off.inject({ method: "GET", url: "/v1/account/guide" })).json()).toEqual({ realtime: "off" });

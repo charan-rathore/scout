@@ -13,7 +13,7 @@ export interface CallStart {
   lang: VoiceLang;
   research?: { title: string };
   /** The call guides a setup screen instead of researching. */
-  guide?: { screen: "role" | "setup"; accountType?: "business" | "freelancer" | "agency" };
+  guide?: { screen: "role" | "setup" | "steps"; accountType?: "business" | "freelancer" | "agency" };
   /** Read once the line is open; Scout speaks first, from this. */
   opening?: () => string;
 }
@@ -174,7 +174,7 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
         call.audio.autoplay = true;
         const brain = new CallBrain((event) => call.line?.send(event), {
           onView: (v) => { if (current()) setView(v); },
-          onTool: (name, args) => handlers.current.onTool(name, args),
+          onTool: (name, args, asked) => handlers.current.onTool(name, args, asked),
           onHeard: (text) => handlers.current.onHeard?.(text),
           onEnd: (reason, error) => finish(id, reason, error),
         });

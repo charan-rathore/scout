@@ -185,7 +185,7 @@ export const aiApi = {
 
   /** The setup screens' voice guide: a new owner has no workspace, so these are authorized by the account. */
   guideStatus: () => call<{ realtime: "on" | "off" }>("GET", "/v1/account/guide"),
-  guide: (body: { screen: "role" | "setup"; lang: "hi-IN" | "en-IN"; accountType?: "business" | "freelancer" | "agency" }) =>
+  guide: (body: { screen: "role" | "setup" | "steps"; lang: "hi-IN" | "en-IN"; accountType?: "business" | "freelancer" | "agency" }) =>
     call<{ clientSecret: string; expiresAt: number; model: string }>("POST", "/v1/account/guide", body),
 };
 

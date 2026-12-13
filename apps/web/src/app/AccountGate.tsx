@@ -136,7 +136,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   const siteRef = useRef<HTMLInputElement>(null);
   const mapsRef = useRef<HTMLInputElement>(null);
   const hi = language === "hi-IN";
-  const { guide, pointed, noteTyped, noteSoon } = useSetupGuide({ form, help, type, lang: language, firstTime: session.workspaces.length === 0 });
+  const { guide, pointed, noteTyped, noteSoon, reading: announceReading, failed: announceFailure } = useSetupGuide({ form, help, type, lang: language, firstTime: session.workspaces.length === 0 });
   useGuideBubble(guide, language, setupGreeting(language, type), onLook);
   /** A field's own hint, which would talk over a live caption. */
   const hint = (en: ReactNode, hiText: ReactNode, look: Gaze) => { if (!guide.view) onLook(hi ? hindi(hiText) : en, look); };
@@ -196,34 +196,41 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     };
     const body = JSON.stringify(input);
     if (request.current?.body !== body) request.current = { body, id: crypto.randomUUID() };
-    setReading(site && maps ? "both" : site ? "website" : "maps");
+    const from = site && maps ? "both" : site ? "website" : "maps";
+    setReading(from);
     setBusy(true);
     setError("");
-    guide.finish();
-    onLook(hi ? hindi("ठीक है, बस कुछ seconds…") : <>On it. Give me a few seconds…</>, "scan");
+    if (!guide.view) onLook(hi ? hindi("आपका business set up हो रहा है, थोड़ा समय लगेगा…") : <>Setting up your business. This takes a little while…</>, "scan");
+    announceReading(from);
     play("whoosh", 0.6);
     try {
       const { projectId } = await accountsApi.create({ ...input, requestId: request.current.id });
       remember(projectId);
       openWorkspace({ ...input, projectId }, type);
+      /** Lets Scout finish its sentence before the page changes under the call. */
+      const leave = async (to: string) => {
+        await guide.said(9000);
+        location.assign(to);
+      };
       try {
         const profile = await api.profile();
         if (!profile) await api.createProfile(input.sourceLink, mapsLink);
         if (profile?.confirmed) {
-          location.assign(setupDestination());
+          await leave(setupDestination());
           return;
         }
       } catch {
         const next = new URL(businessSetupHref(), location.origin);
         // The link stays on the saved workspace. The next page can retry it.
         next.searchParams.set("sourceError", "1");
-        location.assign(next.pathname + next.search);
+        await leave(next.pathname + next.search);
         return;
       }
-      location.assign(businessSetupHref());
+      await leave(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
       onLook(hi ? hindi("यह नहीं हो पाया। Link check करके फिर कोशिश करें?") : <>That didn’t work. Check the link and try again?</>, undefined);
+      announceFailure();
       setBusy(false);
     }
   }
