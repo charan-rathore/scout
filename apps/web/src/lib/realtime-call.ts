@@ -25,11 +25,14 @@ export interface ToolResult {
   output: Record<string, unknown>;
   /** Called once Scout has finished saying the result: closes the call and shows the owner the page. */
   land?: () => void;
+  /** This acted on what the owner said, so the same sentence can't move them again. */
+  spent?: boolean;
 }
 
 export interface CallHandlers {
   onView: (v: CallView) => void;
-  onTool: (name: string, args: Record<string, unknown>) => Promise<ToolResult>;
+  /** `asked`: the owner has said something since Scout was last given news that no tool has moved them on yet. */
+  onTool: (name: string, args: Record<string, unknown>, asked: boolean) => Promise<ToolResult>;
   /** The owner's finished sentence, for shop memory. */
   onHeard?: (text: string) => void;
   onEnd: (reason: EndReason, error?: string) => void;
@@ -51,6 +54,9 @@ export class CallBrain {
   private ended = false;
   private playing = false;
   private responding = false;
+  /** The owner's turns so far, and how many of them have been answered by news or acted on. */
+  private spoke = 0;
+  private spent = 0;
   private queued: Array<{ text: string; land?: () => void }> = [];
   private quietTimer: unknown;
 
@@ -81,6 +87,7 @@ export class CallBrain {
     if (this.ended) return;
     if (this.responding) return void this.queued.push({ text, land });
     if (land) this.land = land;
+    this.spent = this.spoke;
     this.send({ type: "conversation.item.create", item: { type: "message", role: "system", content: [{ type: "input_text", text }] } });
     this.send({ type: "response.create" });
     this.responding = true; // until response.created/done confirm it
@@ -94,6 +101,7 @@ export class CallBrain {
         // they cut off had already finished generating and only its playback is being cleared.
         this.timers.clear(this.quietTimer);
         this.landReady = false;
+        this.spoke += 1;
         return this.set({ phase: "listening", heard: "" });
       case "input_audio_buffer.speech_stopped":
         return this.set({ phase: "thinking" });
@@ -139,7 +147,9 @@ export class CallBrain {
       for (const c of work) {
         let result: ToolResult;
         try {
-          result = await this.h.onTool(c.name, parseArgs(c.arguments));
+          const turn = this.spoke;
+          result = await this.h.onTool(c.name, parseArgs(c.arguments), turn > this.spent);
+          if (result.spent) this.spent = turn;
         } catch (err) {
           result = { output: { error: (err as Error).message || "That didn't work." } };
         }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCue } from "../lib/feel";
 import { api, type InterviewCall, type InterviewInfo } from "../lib/api";
+import { indianMobile } from "../lib/guide";
 import { createSpaceShortcut } from "../lib/space-shortcut";
 
 const LABEL: Record<string, string> = {
@@ -13,12 +14,14 @@ const GIVE_UP_MS = 8 * 60_000;
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "live"; call: InterviewCall; started: number } | { kind: "ended"; call: InterviewCall };
 
 /** A 5-minute interview, by phone or in the browser, that adds to the profile. Nothing is shown when the server has it switched off. */
-export function Interview({ onApplied, onAvailability, onFinished, primary }: {
+export function Interview({ onApplied, onAvailability, onFinished, onBusy, primary }: {
   onApplied: () => void;
-  onAvailability?: (available: boolean) => void;
+  onAvailability?: (available: boolean, info: InterviewInfo) => void;
+  /** A call is being placed or is live, or has stopped being so. */
+  onBusy?: (busy: boolean) => void;
   /** A call made on this screen has just finished with notes. */
   onFinished?: () => void;
-  /** Starting the call is the main thing to do on this screen. */
+  /** Setup: the call to the owner's phone is the main thing to do on this screen. */
   primary?: boolean;
 }) {
   const [info, setInfo] = useState<InterviewInfo>();
@@ -36,7 +39,7 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
     api.interviewInfo(controller.signal).then((next) => {
       if (controller.signal.aborted) return;
       setInfo(next);
-      onAvailability?.(next.available);
+      onAvailability?.(next.available, next);
       if (next.recovered) {
         setPhase({ kind: "ended", call: next.recovered });
         onApplied();
@@ -86,6 +89,9 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
 
   useEffect(() => () => web.current?.stop(), []);
 
+  const busy = phase.kind === "starting" || phase.kind === "live";
+  useEffect(() => { onBusy?.(busy); }, [busy, onBusy]);
+
   // Double-tap Space talks to Scout from the first screen after sign-up, the same key as on Research. The call is
   // recorded, so Space never skips the consent box: without it, Space moves focus there and says why.
   const onSpace = useRef<(event: KeyboardEvent) => void>(() => undefined);
@@ -107,10 +113,28 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
     return () => removeEventListener("keydown", handler);
   }, []);
 
-  if (!info) return error && onAvailability ? <p role="alert" className="creative-error">{error}</p> : null;
+  if (!info) {
+    if (error && onAvailability) return <p role="alert" className="creative-error">{error}</p>;
+    // Setup holds the card's place while the server is asked, so what is below it doesn't jump.
+    return primary ? <section className="interview interview-wait" aria-hidden="true" /> : null;
+  }
   if (!info.available) return onAvailability ? <p role="status">The call isn’t available right now. Check your details and carry on.</p> : null;
   const replay = info.mode === "replay";
   const idle = phase.kind === "idle" || phase.kind === "ended";
+
+  /** The call is recorded, so nothing starts without the tick; without it, focus moves to the box and says why. */
+  function consented() {
+    if (consent) return true;
+    setSpaceHint(true);
+    consentRef.current?.focus();
+    return false;
+  }
+
+  function callPhone(form: HTMLFormElement) {
+    const number = indianMobile(String(new FormData(form).get("phone")));
+    if (!number) { setError("Enter your ten-digit Indian mobile number."); return; }
+    if (consented()) void start("phone", number);
+  }
 
   async function start(channel: "phone" | "web", phone?: string) {
     setError("");
@@ -162,32 +186,42 @@ export function Interview({ onApplied, onAvailability, onFinished, primary }: {
       {(idle || phase.kind === "starting") && (info.remaining === null || info.remaining > 0) && (
         <div className="account-form">
           <fieldset disabled={phase.kind === "starting"}>
-            <label className="account-bring">
+            <label className="account-bring" data-guide="consent">
               <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setSpaceHint(false); }} /> I agree that this call is recorded by Scout’s calling provider, Bolna, that notes from it are added to my profile, and that Scout keeps what I say in this workspace’s memory, which I can read and delete.
             </label>
-            {spaceHint && <p className="interview-hint" role="status">Tick the box first, then talk to Scout.</p>}
-            <div className="creative-actions">
-              <button className={primary ? "btn btn-primary btn-lg" : "btn btn-quiet"} type="button" onClick={() => {
-                if (consent) { void start("web"); return; }
-                setSpaceHint(true);
-                consentRef.current?.focus();
-              }}>
-                {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk to Scout"}
-              </button>
-              <span className="interview-key" aria-hidden="true">or double-tap <kbd>Space</kbd></span>
-            </div>
-            {!replay && <details className="interview-phone">
-              <summary>Call my phone instead</summary>
-              <form onSubmit={(event) => {
-                event.preventDefault();
-                if (consent) void start("phone", String(new FormData(event.currentTarget).get("phone")));
-              }}>
-                <label className="creative-field">Your Indian mobile number
-                  <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91…" pattern="\+91[6-9][0-9]{9}" required />
-                </label>
-                <button className="btn btn-quiet" disabled={!consent}>Call my phone</button>
-              </form>
-            </details>}
+            {spaceHint && <p className="interview-hint" role="status">Tick the box first.</p>}
+            {primary && !replay ? (
+              <>
+                <form className="interview-call" onSubmit={(event) => { event.preventDefault(); callPhone(event.currentTarget); }}>
+                  <label className="creative-field" data-guide="phone">Your mobile number
+                    <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" maxLength={20} />
+                  </label>
+                  <button className="btn btn-primary btn-lg">{phase.kind === "starting" ? "Calling…" : "Call my phone"}</button>
+                </form>
+                <div className="creative-actions">
+                  <button className="text-link" type="button" onClick={() => { if (consented()) void start("web"); }}>Talk in this browser instead</button>
+                  <span className="interview-key" aria-hidden="true">or double-tap <kbd>Space</kbd></span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="creative-actions">
+                  <button className={primary ? "btn btn-primary btn-lg" : "btn btn-quiet"} type="button" onClick={() => { if (consented()) void start("web"); }}>
+                    {phase.kind === "starting" ? "Starting…" : replay ? "Run the sample interview" : "Talk to Scout"}
+                  </button>
+                  <span className="interview-key" aria-hidden="true">or double-tap <kbd>Space</kbd></span>
+                </div>
+                {!replay && <details className="interview-phone">
+                  <summary>Call my phone instead</summary>
+                  <form onSubmit={(event) => { event.preventDefault(); callPhone(event.currentTarget); }}>
+                    <label className="creative-field">Your Indian mobile number
+                      <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" maxLength={20} />
+                    </label>
+                    <button className="btn btn-quiet" disabled={!consent}>Call my phone</button>
+                  </form>
+                </details>}
+              </>
+            )}
           </fieldset>
         </div>
       )}

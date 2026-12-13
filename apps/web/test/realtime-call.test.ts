@@ -62,6 +62,19 @@ describe("a live Talk to Scout call (VOICE-RT)", () => {
     expect(c.ended).toEqual([{ reason: "landed", error: undefined }]);
   });
 
+  it("lets one thing the owner says move them once, after any amount of pointing", async () => {
+    const asked: boolean[] = [];
+    const c = call((async (name: string, _args: Record<string, unknown>, spoke: boolean) => { asked.push(spoke); return { output: {}, spent: name !== "point_to" && spoke }; }) as Parameters<typeof call>[0]);
+    c.brain.opened();
+    c.brain.tell("Step on screen: Photos.");
+    await c.brain.handle(done([fnCall("go_next", {})])); // nothing said yet: the step's own news is not a yes
+    await c.brain.handle({ type: "input_audio_buffer.speech_started" });
+    await c.brain.handle(done([fnCall("point_to", { part: "next" })]));
+    await c.brain.handle(done([fnCall("go_next", {}, "call_2")])); // pointing first did not use their words up
+    await c.brain.handle(done([fnCall("confirm_details", {}, "call_3")])); // the same sentence can't move them twice
+    expect(asked).toEqual([false, true, true, false]);
+  });
+
   it("never asks for a yes: one request is one tool call, with no readback step", async () => {
     const tools = vi.fn(async () => ({ output: {} }));
     const c = call(tools);

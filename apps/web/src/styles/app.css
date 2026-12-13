@@ -1460,10 +1460,13 @@
   min-height: 44px;
   min-width: 0;
   max-width: 100%;
-  padding-inline: 8px;
+  /* the native chevron sits tight against the edge and off-centre on macOS: draw our own, centred, with room around it */
+  appearance: none;
+  padding: 0 34px 0 12px;
   color: var(--ink);
-  background: var(--white);
+  background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2355534e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") right 12px center / 12px no-repeat;
   border: 1px solid var(--rule);
+  cursor: pointer;
   border-radius: var(--r-control);
   font-size: var(--t-sm);
   text-overflow: ellipsis;

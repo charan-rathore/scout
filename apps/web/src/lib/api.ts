@@ -182,6 +182,11 @@ export const aiApi = {
   /** A short-lived key for one live Talk to Scout call, briefed with the shop profile and the research on screen. */
   realtime: (body: { lang: "hi-IN" | "en-IN"; research?: { title: string } }) =>
     call<{ clientSecret: string; expiresAt: number; model: string }>("POST", "/v1/ai/realtime", body),
+
+  /** The setup screens' voice guide: a new owner has no workspace, so these are authorized by the account. */
+  guideStatus: () => call<{ realtime: "on" | "off" }>("GET", "/v1/account/guide"),
+  guide: (body: { screen: "role" | "setup" | "steps"; lang: "hi-IN" | "en-IN"; accountType?: "business" | "freelancer" | "agency" }) =>
+    call<{ clientSecret: string; expiresAt: number; model: string }>("POST", "/v1/account/guide", body),
 };
 
 export interface Health {

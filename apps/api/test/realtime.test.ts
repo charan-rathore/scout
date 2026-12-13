@@ -5,7 +5,7 @@ import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { BusinessProfile } from "@scout/contracts";
 import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
 import { MemoryProfiles } from "../src/profiles.js";
-import { mintRealtimeSecret, realtimeInstructions, realtimeSession, REALTIME, type RealtimeContext } from "../src/ai/realtime.js";
+import { guideInstructions, mintRealtimeSecret, realtimeInstructions, realtimeSession, REALTIME, type RealtimeContext } from "../src/ai/realtime.js";
 
 const research: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const A = { "x-scout-project": "biz-a" };
@@ -80,5 +80,48 @@ describe("the live Talk to Scout session (VOICE-RT)", () => {
     const r2 = await refused.inject({ method: "POST", url: "/v1/ai/realtime", headers: A, payload: { lang: "hi-IN" } });
     expect(r2.statusCode).toBe(503);
     expect(r2.json().error.message).toMatch(/chat with Scout/);
+  });
+});
+
+describe("the setup screens' voice guide (VOICE-ONB)", () => {
+  it("speaks Hindi, asks the three-way question and can only tap a card", () => {
+    const s = realtimeSession({ lang: "hi-IN", guide: { screen: "role" } });
+    expect(s.tools.map((t) => t.name)).toEqual(["choose_role", "end_conversation"]);
+    expect(s.instructions).toMatch(/Speak only Hindi/);
+    expect(s.instructions).toContain("आपका खुद का business है, आप कोई brand market करते हैं, या आपकी agency है?");
+    expect(s.instructions).toMatch(/Never guess/);
+  });
+
+  it("fills the form one box at a time, never guesses a name, and explains the Maps link", () => {
+    const s = realtimeSession({ lang: "hi-IN", guide: { screen: "setup", accountType: "business" } });
+    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "fill_box", "press_start", "end_conversation"]);
+    expect(s.instructions).toContain("साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।");
+    expect(s.instructions).toMatch(/Google Maps खोलिए.*Share.*paste/);
+    expect(s.instructions).toMatch(/never press it unasked/);
+    expect(guideInstructions("en-IN", { screen: "setup", accountType: "agency" })).toMatch(/Speak only plain Indian English/);
+  });
+
+  it("walks the three setup steps, calls the phone only through the owner, and moves on only on their word", () => {
+    const s = realtimeSession({ lang: "hi-IN", guide: { screen: "steps" } });
+    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "go_next", "fill_phone", "edit_details", "confirm_details", "end_conversation"]);
+    expect(s.instructions).toContain("मैं आपके phone पर call करूँगी");
+    expect(s.instructions).toMatch(/you cannot, so never say you are calling/);
+    expect(s.instructions).toContain("हाँ, आगे चलो");
+    expect(s.instructions).toMatch(/Use only the numbers in the message/);
+    expect(s.instructions).toMatch(/A system message is never their yes/);
+  });
+
+  it("mints a guide call for an account with no workspace, and says when there is no live voice", async () => {
+    const seen: RealtimeContext[] = [];
+    const app = await make({ realtime: async (c) => { seen.push(c); return { clientSecret: "ek_2", expiresAt: 1, model: "gpt-realtime-2.1" }; } });
+    expect((await app.inject({ method: "GET", url: "/v1/account/guide" })).json()).toEqual({ realtime: "on" });
+    const res = await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "setup", accountType: "business" } });
+    expect(res.statusCode).toBe(200);
+    expect(seen[0]).toEqual({ lang: "hi-IN", guide: { screen: "setup", accountType: "business" } });
+    expect((await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "steps" } })).statusCode).toBe(200);
+    expect((await app.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "profile" } })).statusCode).toBe(400);
+    const off = await make();
+    expect((await off.inject({ method: "GET", url: "/v1/account/guide" })).json()).toEqual({ realtime: "off" });
+    expect((await off.inject({ method: "POST", url: "/v1/account/guide", payload: { screen: "role" } })).statusCode).toBe(503);
   });
 });

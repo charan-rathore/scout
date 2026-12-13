@@ -101,73 +101,25 @@
   .landing .demo-why .demo-after { border-radius: 0 0 var(--r-card) var(--r-card); }
 }
 
-/* The lanes meet the first map as it fades, then run along the margins to the footer. */
-.landing #main > .market-lane {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: .32;
-  mask-image: linear-gradient(transparent min(55vh, 520px), black min(92vh, 920px)),
-    linear-gradient(to right, black, transparent 15%, transparent 85%, black);
-  mask-composite: intersect;
-}
-.market-lane .lane-return { transform: translate(100%, -320px) scaleX(-1); }
-.landing .say { background: transparent; padding-block: 28px; gap: 4px; grid-template-columns: minmax(0, 1fr); }
 .landing .who { padding-top: clamp(40px, 5vw, 72px); }
 .landing .who .sec-head { max-width: none; margin-bottom: 26px; }
 .landing #who-h { max-width: 20ch; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.06; }
-.landing #who-h span { color: var(--indigo); white-space: nowrap; }
-.landing #who-h em { color: var(--rani-deep); font-style: normal; white-space: nowrap; }
+.landing #who-h em { color: var(--ink-2); }
 @media (min-width: 901px) {
   .landing .who .sec-head { grid-template-columns: 3fr 2fr; align-items: center; gap: 5%; }
   .landing .who .sec-lede { max-width: 35ch; }
 }
 @media (max-width: 900px) {
-  .landing #main > .market-lane { opacity: .38; }
   .landing .who .sec-head { margin-bottom: 16px; }
-  .landing .who-card { gap: 0; }
 }
 
 @media (max-width: 640px) {
-  .market-lane > rect:first-of-type { transform: translateX(-34px); }
-  .market-lane .lane-return { transform: translate(calc(100% + 32px), -320px) scaleX(-1); }
   .landing .closing { margin-top: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing .who-card:hover, .landing .who-card:hover .who-av, .landing .say-row a:hover { transform: none; }
+  .landing .who-card:hover, .landing .say-row a:hover { transform: none; }
 }
-.landing .say-row a { scroll-margin-top: 88px; }
-@media (max-width: 900px) {
-  .landing .who .sec-head, .landing .say-h {
-    background: linear-gradient(to right, var(--white), transparent 90%);
-  }
-}
-
 .landing .nav-browse { display: none; }
-.landing .nav-links {
-  background: color-mix(in srgb,var(--ink) 5%,transparent);
-  padding: 4px;
-  gap: 2px;
-  border-radius: var(--r-chip);
-}
-.landing .nav-links a {
-  margin: 0;
-  border-radius: inherit;
-  padding: 12px 16px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  color: var(--ink-2);
-  opacity: 1;
-  transition: background-color var(--fast), color var(--fast), box-shadow var(--fast);
-}
-.landing .nav-links a::after { content: none; }
-.landing .nav-links a:hover, .landing .nav-links a.is-on {
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: var(--shadow-card);
-}
 .landing .nav .brand { gap: 10px; }
 .landing #this-week,.landing #impact { scroll-margin-top: 94px; }
 @media (max-width: 860px) {
@@ -184,15 +136,3 @@
   }
   .landing .nav-links a.is-on { background: var(--map-paper); box-shadow: none; }
 }
-.landing #main > .market-lane { opacity: .48; }
-.market-lane .lane-trace { stroke: var(--rani-deep); }
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .market-lane .lane-trace { animation: street-walk linear both; animation-timeline: scroll(root); }
-  }
-}
-@keyframes street-walk { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -360; } }
-@media (prefers-reduced-motion: no-preference) and (max-width: 900px) {
-  .who-card[data-selected=true] { animation: shop-arrive var(--base) var(--out); }
-}
-@keyframes shop-arrive { from { opacity: .5; transform: translateY(6px); } }

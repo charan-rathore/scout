@@ -55,13 +55,13 @@ with sync_playwright() as p:
     page.wait_for_selector(".mic.is-live")
     check("recording starts (listening state)", True)
     page.wait_for_function("() => !!document.querySelector('.ai-badge')", timeout=1000)
-    page.wait_for_selector(".card", timeout=60000)
+    page.wait_for_selector(".card, .find", timeout=60000)
     tr = seen.get("transcribe", [])
     check("server transcription was called and succeeded", tr and tr[0].status == 200, str([r.status for r in tr]))
     heard = tr[0].json()["text"] if tr and tr[0].status == 200 else ""
     print("   heard:", heard)
     check("transcript contains the spoken request (sunscreen, customers)", "sunscreen" in heard.lower() and "customer" in heard.lower(), heard)
-    check("an investigation was created from the voice request", page.locator(".card").count() > 0 and page.locator(".hist").count() == 1)
+    check("an investigation was created from the voice request", page.locator(".card, .find").count() > 0 and page.locator(".hist").count() == 1)
     chips = [c.strip() for c in page.locator(".scope-chips li:not(.lead)").all_inner_texts()]
     print("   searching for:", chips)
     check("the request is read back as chips (what Scout understood)", "sunscreen" in [c.lower() for c in chips] and any("500" in c for c in chips), str(chips))

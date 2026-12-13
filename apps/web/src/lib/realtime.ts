@@ -9,6 +9,15 @@ import { voiceErrorMessage, type VoiceLang } from "./voice-text";
 
 export type { CallView, ToolResult } from "./realtime-call";
 
+export interface CallStart {
+  lang: VoiceLang;
+  research?: { title: string };
+  /** The call guides a setup screen instead of researching. */
+  guide?: { screen: "role" | "setup" | "steps"; accountType?: "business" | "freelancer" | "agency" };
+  /** Read once the line is open; Scout speaks first, from this. */
+  opening?: () => string;
+}
+
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
 
 /** Waits for ICE gathering so the offer carries candidates, but never longer than `ms`. */
@@ -32,7 +41,8 @@ async function dial(secret: string, mic: MediaStream, audio: HTMLAudioElement, o
   peer.ontrack = (e) => {
     const stream = e.streams[0] ?? new MediaStream([e.track]);
     audio.srcObject = stream;
-    void audio.play().catch(() => undefined);
+    // A browser that won't play before a tap (a call that started by itself) gets its sound on the first one.
+    void audio.play().catch(() => addEventListener("pointerdown", () => void audio.play().catch(() => undefined), { once: true }));
     on.remote(stream);
   };
   const channel = peer.createDataChannel("oai-events");
@@ -105,7 +115,7 @@ interface Live { id: number; brain?: CallBrain; line?: Line; mic?: MediaStream; 
 export interface RealtimeScout {
   /** The call on screen, or null when there is none. */
   view: CallView | null;
-  start: (o: { lang: VoiceLang; research?: { title: string } }) => void;
+  start: (o: CallStart) => void;
   /** Ends the call (End voice, Escape, a hidden tab). */
   stop: () => void;
   /** Gives Scout news to say now, such as a research that finished after its tool returned. */
@@ -139,7 +149,7 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
     handlers.current.onEnd(reason, error);
   }, [hangUp]);
 
-  const start = useCallback((o: { lang: VoiceLang; research?: { title: string } }) => {
+  const start = useCallback((o: CallStart) => {
     if (live.current) return;
     const id = ++count.current;
     const call: Live = { id };
@@ -154,7 +164,9 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
       }
       if (!current()) return void call.mic.getTracks().forEach((t) => t.stop());
       try {
-        const secret = await aiApi.realtime(o);
+        const secret = o.guide
+          ? await aiApi.guide({ lang: o.lang, ...o.guide })
+          : await aiApi.realtime({ lang: o.lang, ...(o.research ? { research: o.research } : {}) });
         if (!current()) return void call.mic.getTracks().forEach((t) => t.stop());
         call.meter = meter((v) => handlers.current.onLevel?.(v));
         call.meter.add(call.mic);
@@ -162,13 +174,16 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
         call.audio.autoplay = true;
         const brain = new CallBrain((event) => call.line?.send(event), {
           onView: (v) => { if (current()) setView(v); },
-          onTool: (name, args) => handlers.current.onTool(name, args),
+          onTool: (name, args, asked) => handlers.current.onTool(name, args, asked),
           onHeard: (text) => handlers.current.onHeard?.(text),
           onEnd: (reason, error) => finish(id, reason, error),
         });
         call.brain = brain;
         call.line = await dial(secret.clientSecret, call.mic, call.audio, {
-          open: () => brain.opened(),
+          open: () => {
+            brain.opened();
+            if (o.opening) brain.tell(o.opening());
+          },
           event: (e) => void brain.handle(e),
           closed: () => brain.end("error", brain.over ? undefined : "The call dropped. Tap Scout to start again."),
           remote: (s) => call.meter?.add(s),

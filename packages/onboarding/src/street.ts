@@ -9,11 +9,13 @@ import { tavilyShop } from "./tavily.js";
 import { nearbyShops } from "./nearby.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 import { createStageLog, type StageAudit, type StagePolicy } from "./stages.js";
+import { themePhrases, type ReviewSorter } from "./review-themes.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
- * every sentence from what the tools returned; no model is asked for a fact. That keeps it cheap (about $0.01 to $0.08 a shop),
- * fast, and safe to show to someone who has not signed in.
+ * every sentence from what the tools returned; no model is asked for a fact. A small model may group the reviews into love and
+ * complaint themes (review-themes.ts), and the rules still count and quote them. That keeps it cheap (about $0.01 to $0.08 a
+ * shop), fast, and safe to show to someone who has not signed in.
  */
 
 export interface StreetReportOptions {
@@ -28,6 +30,8 @@ export interface StreetReportOptions {
   /** Rivals, nearest first, checked for live Meta ads; each check is one paid call (default 5). */
   adsChecks?: number;
   maxReviews?: number;
+  /** Groups the reviews into love and complaint themes. Absent, or when it fails, the word-counting rules do it. */
+  sortReviews?: ReviewSorter;
   /** Live progress for the owner's screen: each step as it starts and ends, with what it found so far. */
   onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void;
   /** Firecrawl key: when set, the open web is searched for the shop and its own site is read, beside the Maps calls. */
@@ -163,6 +167,18 @@ export function customerPhrases(reviews: readonly Review[], limit = 6, shopName?
     })
     // More reviews first; at a tie a pair beats a single word, because it says what ("filter coffee", not "coffee").
     .sort((a, b) => b.reviews - a.reviews || b.phrase.split(" ").length - a.phrase.split(" ").length || a.phrase.localeCompare(b.phrase));
+}
+
+/** The model's themes when it is there and answers; otherwise the word-counting rules, so a report never waits on a model. */
+async function sortPhrases(o: StreetReportOptions, reviews: readonly Review[], shopName: string): Promise<{ phrases: StreetPhrase[]; sorted: boolean }> {
+  if (o.sortReviews && reviews.length >= 2) {
+    try {
+      return { phrases: themePhrases(await o.sortReviews(reviews, o.signal), reviews, shopName), sorted: true };
+    } catch {
+      if (o.signal?.aborted) throw o.signal.reason;
+    }
+  }
+  return { phrases: customerPhrases(reviews, 6, shopName), sorted: false };
 }
 
 /* ------------------------------------------------------------ locating the shop */
@@ -307,13 +323,17 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     emit({ step: "street", state: "done", detail: `${r.places.length} listings for "${search}"`, places: r.places.slice(0, 12).map((p) => toStreetPlace(p)) });
     return r;
   });
-  const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).then((r) => {
-    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: customerPhrases(r.reviews, 4, shop.title).map((p) => p.phrase) });
-    return r;
-  }, (e: unknown) => {
+  const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).catch((e: unknown) => {
     emit({ step: "reviews", state: "skip", detail: "Reviews could not be read this time" });
     throw e;
   });
+  // Sorted beside the street search and ad checks, so the model adds little to the wait.
+  const themesP = reviewsP.then(async (r) => {
+    const themes = await sortPhrases(o, r.reviews, shop.title);
+    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: themes.phrases.slice(0, 4).map((p) => p.phrase) });
+    return themes;
+  });
+  themesP.catch(() => undefined); // a failed read is reported below, from reviewsP
   const [streetR0, reviewsR] = await Promise.allSettled([streetP, reviewsP]);
   // The shop is already found: a failed street search costs the comparison, not the whole answer.
   const streetFailed = streetR0.status === "rejected";
@@ -375,7 +395,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const rivals = rivalsRaw.map(({ p, rank }) => withAds(p, rank));
   notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
-  const phrases = customerPhrases(reviews, 6, shop.title);
+  const { phrases, sorted } = reviews.length ? await themesP : { phrases: [], sorted: false };
+  if (sorted) notes.push(`An AI model grouped ${reviews.length} recent reviews into what customers love and complain about. Review counts and quotes are checked against the reviews; the theme names are the model's.`);
   const web = await webP.catch(() => undefined);
   const osmNearby = await nearbyP;
   if (readsWeb && !web) {
@@ -479,8 +500,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     beats.voice = `Phir maine aapke graahakon ki suni: ${withText} mein se ${praise.reviews} reviews mein ek hi baat, "${praise.phrase}".`;
     findings.push({
       kind: "voice",
-      text: `Customers say "${praise.phrase}" in ${praise.reviews} of ${withText} recent reviews. That is the reel's hook, in their words.`,
-      spoken: `Aapke ${withText} reviews mein se ${praise.reviews} mein log "${praise.phrase}" bolte hain. Reel isi se shuru karenge.`,
+      text: `${praise.reviews} of ${withText} recent reviews ${praise.tone === "praise" ? "praise" : "mention"} "${praise.phrase}". That is the reel's hook.`,
+      spoken: `Aapke ${withText} reviews mein se ${praise.reviews} mein log "${praise.phrase}" ${praise.tone === "praise" ? "ki taareef karte hain" : "bolte hain"}. Reel isi se shuru karenge.`,
       evidence: [{ label: `Review: "${clip(praise.example, 90)}"`, ...(shopOut.mapsUrl ? { url: shopOut.mapsUrl } : {}) }],
     });
   }

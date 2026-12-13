@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { chirp } from "../lib/feel";
 import { businessCallsShown } from "../lib/features";
 import { Bird } from "./Bird";
@@ -8,22 +8,13 @@ import { GitHubMark, MadeFor } from "./Sections";
 /** The navbar and footer that "/" and "/how" share, so moving between them never changes the chrome. */
 export type SitePage = "home" | "how";
 
-function TabIcon({ children }: { children: ReactNode }) {
-  return (
-    <svg className="nav-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  );
-}
-
-const SECTIONS: Array<{ id: string; label: string; icon: ReactNode }> = [
-  { id: "this-week", label: "Find a shop", icon: <><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></> },
-  { id: "story", label: "How it works", icon: <><circle cx="12" cy="12" r="9" /><path d="m10 8.5 5.5 3.5-5.5 3.500z" /></> },
-  { id: "impact", label: "Who it's for", icon: <><circle cx="9" cy="8" r="3.2" /><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 5a3.2 3.2 0 0 1 0 6M17.5 14.800a5.500 5.500 0 0 1 3 5.200" /></> },
-  { id: "/how", label: "Inside Scout", icon: <><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></> },
+const SECTIONS = [
+  { id: "story", label: "How it works" },
+  { id: "impact", label: "Who it's for" },
+  { id: "/how", label: "Inside Scout" },
 ];
 
-/** Which section is under the middle of the screen, for the segmented control. An observer, never a layout read per scroll. */
+/** Which section is under the middle of the screen, for the nav underline. An observer, never a layout read per scroll. */
 function useActiveSection() {
   const [active, setActive] = useState("");
   useEffect(() => {
@@ -77,7 +68,7 @@ export function SiteNav({ page }: { page: SitePage }) {
         Menu <span aria-hidden="true">⌄</span>
       </button>
       <nav id="shop-sections" aria-label="Sections" className="nav-links" data-open={menu}>
-        {SECTIONS.map(({ id, label, icon }) => (
+        {SECTIONS.map(({ id, label }) => (
           <a
             key={id}
             onClick={() => setMenu(false)}
@@ -85,7 +76,6 @@ export function SiteNav({ page }: { page: SitePage }) {
             className={active === id ? "is-on" : ""}
             aria-current={active === id ? (id === "/how" ? "page" : "true") : undefined}
           >
-            <TabIcon>{icon}</TabIcon>
             {label}
           </a>
         ))}
@@ -142,8 +132,7 @@ export function SiteFooter({ page }: { page: SitePage }) {
               <a href="/how">Inside Scout</a>
               <a href="/feed">Scout feed</a>
               <a href="/doubts">Free buyer-doubts prompt</a>
-              {/* both pages carry the questions, so this stays on the page you are reading */}
-              <a href="#faq">Questions</a>
+              <a href="/how#faq">Questions</a>
               <a href="https://github.com/charan-rathore/scout">
                 <GitHubMark /> Source
               </a>
