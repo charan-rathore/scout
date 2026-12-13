@@ -35,7 +35,7 @@ const stepFromAddress = (): Step => STEPS.find(({ id }) => id === new URLSearchP
  * otherwise the shop is read once, in the background, while the owner picks photos. Anything that fails, or comes back for
  * a different shop, shows nothing: setup never waits on it.
  */
-function useShopStreet(profile: BusinessProfile, enabled: boolean): StreetReport | undefined {
+export function useShopStreet(profile: BusinessProfile, enabled: boolean): StreetReport | undefined {
   const [report, setReport] = useState<StreetReport>();
   const query = enabled ? streetQuery(profile) : undefined;
   useEffect(() => {

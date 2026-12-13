@@ -12,11 +12,10 @@ import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
 import "../styles/landing-hero.css";
-import { MarketLane } from "./MarketLane";
+import { Fold } from "./Fold";
+import { Contrast } from "./Contrast";
 import { BusinessCalls } from "./BusinessCalls";
-import { MadeFor, Sayings, WhoFor } from "./Sections";
-import { Faq } from "./Faq";
-import { Stack } from "./Stack";
+import { MadeFor, RewindExample, Sayings, WhoFor } from "./Sections";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { businessCallsShown } from "../lib/features";
 
@@ -28,7 +27,7 @@ export function Mark({ size = 34 }: { size?: number }) {
 /** Marks each top-level block that is off screen, so its looping CSS animations pause (see [data-offscreen]). */
 function usePauseOffscreen() {
   useEffect(() => {
-    const blocks = [...document.querySelectorAll("#main > *, .landing > .foot")];
+    const blocks = [...document.querySelectorAll("#main > *, .hero-map, .landing > .foot")];
     const io = new IntersectionObserver(
       (es) => {
         for (const e of es) e.target.toggleAttribute("data-offscreen", !e.isIntersecting);
@@ -62,14 +61,15 @@ export function Landing() {
       <SiteNav page="home" />
 
       <main id="main">
-        {/* the hero opens on a living street map, the owner's kind of gali: shops, an auto, a bus, people walking */}
-        <div className="hero-map" aria-hidden="true"><GaliBackdrop phase="idle" /></div>
-        <MarketLane />
-        <div className="hero-badge">
-          <MadeFor compact />
+        <div className="shop-intro">
+          {/* the hero opens on a living street map, the owner's kind of gali: shops, an auto, a bus, people walking */}
+          <div className="hero-map" aria-hidden="true"><GaliBackdrop phase="idle" /></div>
+          <div className="hero-badge">
+            <MadeFor compact />
+          </div>
+          {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
+          <WeeklyMove primary />
         </div>
-        {/* The free shop lookup is the hero: one field, a real answer, the reason to sign up. Never remove it. */}
-        <WeeklyMove primary />
         <section className="demo-stage" aria-label="How Scout works, shown with an invented shop">
           {/* The pain and the use case in one glance, before the demo plays it out. */}
           <div className="demo-why">
@@ -100,23 +100,15 @@ export function Landing() {
 
         <Sayings />
 
-        {/* The story sits in the page where the nav says it is: before who it's for, never behind a click. */}
-        <div id="story">{narrow ? <StoryMobile /> : <CameraStory />}</div>
-
         {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
-        {/* The same questions and tools as /how, on one paper card so the street behind never runs through the words. */}
-        <div className="ask-card">
-          <Faq />
-          <Stack />
-          <a className="inside-link" href="/how">
-            <span>Under the hood, roadmap, team and receipts</span>
-            <b>
-              Inside Scout <span aria-hidden="true">→</span>
-            </b>
-          </a>
-        </div>
+        <a className="inside-link" href="/how">
+          <span>Under the hood, roadmap, team and questions</span>
+          <b>
+            Inside Scout <span aria-hidden="true">→</span>
+          </b>
+        </a>
 
         <section className="closing" aria-labelledby="closing-h">
           <h2 id="closing-h">
@@ -133,6 +125,16 @@ export function Landing() {
             </a>
           </div>
         </section>
+        {/* The longer explanations wait behind one line each, at the very end, next to the footer's own toggles. */}
+        <div className="folds">
+          <Fold id="why" title="Nine tabs, or one sentence" teaser="What a shop owner does today, and what Scout does instead">
+            <Contrast />
+            <RewindExample />
+          </Fold>
+          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
+            {narrow ? <StoryMobile /> : <CameraStory />}
+          </Fold>
+        </div>
       </main>
 
       <SiteFooter page="home" />

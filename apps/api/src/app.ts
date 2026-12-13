@@ -60,7 +60,7 @@ import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
-import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools, type ReviewSorter } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
 import type { CreativePrompting } from "./ai/openai-creative.js";
@@ -104,6 +104,8 @@ export interface AppDeps {
   firecrawlKey?: string;
   /** Tavily key for real shop photos and products in the street report. */
   tavilyKey?: string;
+  /** Sorts a street report's reviews into love and complaints; without it, word-counting rules do. */
+  reviewSorter?: ReviewSorter;
   /** Shop memory for signed-in workspaces (MongoDB Atlas or in-process). */
   memory?: () => Promise<import("./shop-memory.js").MemoryStore>;
   /** The user memory's log (MEM-01): Postgres in a deployment, in-process when omitted. */
@@ -598,6 +600,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.onboardingTools,
     firecrawlKey: deps.firecrawlKey,
     tavilyKey: deps.tavilyKey,
+    sortReviews: deps.reviewSorter,
     corsHeader,
     enterRun,
     fail: (status, code, message, details) => {

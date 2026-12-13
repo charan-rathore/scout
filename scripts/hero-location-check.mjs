@@ -39,7 +39,7 @@ try {
       if (process.env.EVIDENCE_DIR && mode === "approximate") await page.screenshot({path: process.env.EVIDENCE_DIR + "/" + width + "location.png"});
       console.log(width, mode, calls);
       assert.equal(calls, mode === "precise" ? 1 : 0);
-      assert.deepEqual(await page.locator(".market-lane text").allTextContents(), mode === "precise" ? ["Civil Lines"] : []);
+      if (mode === "precise") assert.match(await page.locator(".here").innerText(), /Civil Lines/);
       if (mode === "precise") {
         assert.equal(await page.locator(".here-src").innerText(), "OpenStreetMap");
         await page.locator(".here-none").click();

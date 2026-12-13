@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, shopsHere, metresBetween, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, shopsHere, metresBetween, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools, type ReviewSorter } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -17,6 +17,8 @@ interface Opts {
   corsHeader?: (origin: string | undefined) => Record<string, string>;
   firecrawlKey?: string;
   tavilyKey?: string;
+  /** A small model that sorts the reviews into love and complaints. */
+  sortReviews?: ReviewSorter;
 }
 
 /**
@@ -59,7 +61,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       }
     }
     const build = (async () => {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, sortReviews: tools.mode === "live" ? o.sortReviews : undefined, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return report;

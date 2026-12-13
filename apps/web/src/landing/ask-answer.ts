@@ -27,7 +27,7 @@ export function answerFor(report: StreetReport, card: CardId | undefined, select
       return {
         say: phrase.tone === "complaint"
           ? `"${phrase.phrase}" ki shikayat ${phrase.reviews} reviews mein hai. Ek graahak ne likha: "${phrase.example}". Ad se pehle isko theek kariye.`
-          : `${report.reviewsRead} reviews mein se ${phrase.reviews} mein graahak "${phrase.phrase}" bolte hain. Ek ne likha: "${phrase.example}". Reel isi baat se shuru kar sakte hain.`,
+          : `${report.reviewsRead} reviews mein se ${phrase.reviews} mein graahak "${phrase.phrase}" ${phrase.tone === "praise" ? "ki taareef karte hain" : "bolte hain"}. Ek ne likha: "${phrase.example}". Reel isi baat se shuru kar sakte hain.`,
         keys: [phrase.phrase],
       };
     }

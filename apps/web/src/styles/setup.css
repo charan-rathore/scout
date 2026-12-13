@@ -250,6 +250,7 @@
 /* The shop's street under steps 2 and 3: the home page's ruled sheet, one column wide. Empty when nothing was found. */
 .bp-page .su-street { grid-template-columns: minmax(0, 1fr); }
 .bp-page .su-street > .sc-card { grid-column: auto; grid-row: auto; }
+.bp-page .bp-street { display: grid; gap: 12px; margin-top: 32px; }
 .bp-page .su-map { display: grid; gap: 8px; margin: 12px 0 20px; padding: 0; border: 0; }
 .bp-page .su-map figcaption { margin: 0; }
 .bp-page .su-map iframe { width: 100%; height: clamp(200px, 26vw, 260px); border: 0; border-radius: var(--r-card); background: var(--paper); }
