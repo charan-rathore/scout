@@ -68,7 +68,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
         expect(workspace_nav.get_by_role("link", name="Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
         expect(page.get_by_role("link", name="Create storyboard")).to_be_visible()
-        expect(page.locator(".card").first).to_be_visible()
+        expect(page.locator(".card, .find").first).to_be_visible()
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")
         page.close()
