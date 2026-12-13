@@ -59,6 +59,29 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   };
   const showExample = !text && phase === "idle" && !busy;
 
+  const [paused, setPaused] = useState(false);
+  const [hint, setHint] = useState("");
+  const rotate = showExample && !focused && !reduced && !fixedExample && !here && !help && !paused;
+  useEffect(() => {
+    if (!rotate) return;
+    // Animate only the placeholder. Typing and voice always own the actual value.
+    let timer: number;
+    let length = 0;
+    const tick = () => {
+      if (document.hidden || input.current!.getBoundingClientRect().bottom < 0) {
+        timer = window.setTimeout(tick, 1000);
+      } else if (length < example.length) {
+        setHint(example.slice(0, ++length));
+        timer = window.setTimeout(tick, 48);
+      } else {
+        timer = window.setTimeout(() => setIndex(i => i + 1), 3200);
+      }
+    };
+    setHint("");
+    timer = window.setTimeout(tick, 900);
+    return () => clearTimeout(timer);
+  }, [rotate, example]);
+
   const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
     void speakSmart(words, HERO_LANGS.find(l => l.id === language)!.speak, true, () => then?.()).catch(() => then?.());
@@ -232,11 +255,17 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             value={text}
             onFocus={() => setFocused(true)}
             onBlur={(e) => { if (!e.relatedTarget?.closest(".ha-options")) setFocused(false); }}
-            onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setFocused(false);
+              if (e.key === "ArrowDown" && matching.length) {
+                e.preventDefault();
+                e.currentTarget.closest(".hero-ask")?.querySelector<HTMLButtonElement>(".ha-options button")?.focus();
+              }
+            }}
             onChange={(e) => { picked.current = null; setFocused(true); if (talking) stopTalk(); setNeedsArea(false); setText(e.target.value); }}
             aria-invalid={needsArea || undefined}
             aria-describedby={needsArea ? id + "-area" : undefined}
-            placeholder={show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
+            placeholder={rotate && hint ? hint : show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
             autoComplete="off"
             enterKeyHint="go"
           />
@@ -250,7 +279,8 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
 
       <div className="ha-under">
         {showExample && (
-          <div className="ha-examples">
+          <div className="ha-examples" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
             <button type="button" className="shop-example" onClick={() => tryShop(example)}>
               <span>Try</span> <u>{example}</u>
             </button>
@@ -259,6 +289,9 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
           </div>
         )}
         {matching.length > 0 && <div className="ha-options" role="group" aria-label="Shop examples"
+          onKeyDown={e => {
+            if (e.key === "Escape") { input.current?.focus(); setFocused(false); }
+          }}
           onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
           {matching.map(item => <button key={item} type="button" onClick={() => tryShop(item)}>{item}</button>)}
         </div>}
