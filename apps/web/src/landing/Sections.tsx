@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { play } from "../lib/sound";
+import { Bird } from "./Bird";
 
 /* ------------------------------------------------------------------ things you could say */
 
@@ -111,6 +112,9 @@ function CaseArt({ art }: { art: Person["art"] }) {
   </svg>;
 }
 
+/** Bar heights of the drawn voice note: a short spoken question, loud in the middle. */
+const WAVE = [30, 55, 40, 75, 60, 95, 70, 85, 50, 90, 65, 45, 70, 35, 55, 25];
+
 export function WhoFor() {
   const [selected, select] = useState(0);
   const [rewound, setRewound] = useState(false);
@@ -130,21 +134,24 @@ export function WhoFor() {
       <div className="who-grid">
         {PEOPLE.map((p, i) => (
           <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
-            <header>
+            <header className="who-shop">
               <span className="who-av" aria-hidden="true"><CaseArt art={p.art} /></span>
               <div>
-                <p>{p.role}</p>
                 <h3>{p.who}</h3>
+                <p>{p.role}</p>
               </div>
             </header>
             <figure className="who-said">
-              <figcaption><span className="who-mic" aria-hidden />{p.langLabel}</figcaption>
+              <figcaption>
+                <span className="who-wave" aria-hidden="true">{WAVE.map((h, k) => <i key={k} style={{ height: `${h}%` }} />)}</span>
+                <span className="sr-only">Asked in </span>{p.langLabel}
+              </figcaption>
               <blockquote lang={p.lang} className={p.lang === "hi" ? "is-deva" : ""}>
                 “{p.said}”
               </blockquote>
             </figure>
-            <div className="who-receipt">
-              <p className="who-gets">What to try</p>
+            <div className="who-reply">
+              <p className="who-from"><Bird size={26} blink={false} /><span>Scout replies</span></p>
               <ul>
                 {p.gets.map(([big, line]) => (
                   <li key={line}><b>{big}</b><span>{line}</span></li>

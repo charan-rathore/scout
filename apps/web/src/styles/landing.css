@@ -1352,59 +1352,57 @@
 }
 
 /* ---------------------------------------------------------------- who it's for */
-/* A signboard and a tear-off action list for each shop. */
+/* Each shop is one short exchange: the owner's voice note, then Scout's reply as a shot checklist.
+   Colour marks the language she spoke in; everything else is paper and ink. */
 .who-grid { display: grid; gap: 16px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .who-card {
+  --t: var(--rani);
+  --wash: color-mix(in srgb, var(--t) 9%, var(--white));
   position: relative;
-  transition: transform var(--base) var(--out);
-  --t: var(--rani-deep);
-  --wash: color-mix(in srgb, var(--t) 10%, var(--white));
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr;
+  gap: 16px;
+  padding: 22px 20px 20px;
   background: var(--white);
-  border-radius: var(--r-surface);
   border: 1px solid var(--rule);
+  border-radius: var(--r-surface);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
   min-width: 0;
+  transition: transform var(--base) var(--out), box-shadow var(--base) var(--out);
 }
+.who-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
 .who-card.t-haldi { --t: var(--haldi); --wash: var(--map-paper); }
 .who-card.t-indigo { --t: var(--indigo); }
-.who-card header {
-  display: flex;
-  align-items: center;
-  flex-direction: row-reverse;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 24px 20px 16px;
-  background: var(--wash);
-  position: relative;
-}
-.who-card header::before {
+.who-shop { display: flex; align-items: center; gap: 12px; }
+.who-av { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--wash); transition: transform var(--base) var(--out); }
+.who-av svg { width: 40px; height: 40px; }
+.who-card:hover .who-av { transform: rotate(-6deg); }
+.who-card h3 { font-size: var(--t-lg); line-height: 1.2; letter-spacing: -.01em; }
+.who-shop p { font-size: var(--t-sm); color: var(--ink-2); margin-top: 2px; }
+/* her voice note: a chat bubble from the right, tail at the bottom corner */
+.who-said { align-self: start; margin: 0 0 0 24px; padding: 12px 16px 14px; background: var(--wash); border-radius: var(--r-card) var(--r-card) var(--r-tiny) var(--r-card); }
+.who-said figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 600 var(--t-xs)/1.4 var(--sans); color: var(--ink-2); }
+.who-wave { display: flex; align-items: center; gap: 2px; height: 18px; }
+.who-wave i { width: 3px; border-radius: var(--r-chip); background: var(--t); }
+.who-card.t-haldi .who-wave i { background: var(--ochre); }
+.who-card blockquote { margin: 8px 0 0; font: 550 1.1rem/1.45 var(--sans); text-wrap: pretty; }
+.who-card blockquote.is-deva { font-family: var(--deva),var(--sans); line-height: 1.6; }
+/* Scout's reply: what to film or check before picking up the camera */
+.who-reply { align-self: start; }
+.who-from { display: flex; align-items: center; gap: 8px; font: 600 var(--t-sm)/1.4 var(--sans); color: var(--ink); margin-bottom: 6px; }
+.who-card ul { margin: 0; padding: 0; list-style: none; }
+.who-card li { display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; padding-block: 9px; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.who-card li + li { border-top: 1px dashed var(--rule); }
+.who-card li::before {
   content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 8px;
-  background: repeating-linear-gradient(90deg,var(--t) 0 18px,var(--white) 18px 36px);
+  grid-row: span 2;
+  width: 18px; height: 18px; margin-top: 1px;
+  border-radius: 50%;
+  background: var(--forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.5L13 6.6' fill='none' stroke='%23FFFEF9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
 }
-.who-av { flex: none; transition: transform var(--base) var(--out); }
-.who-av svg { width: 62px; height: 62px; }
-.who-card:hover .who-av { transform: rotate(-6deg) translateY(-3px); }
-.who-card h3 { font-size: clamp(1.2rem,1.6vw,1.55rem); line-height: 1.1; }
-.who-card header p { font-size: var(--t-sm); margin-bottom: 4px; color: var(--ink-2); }
-.who-said { margin: 0; padding: 18px 20px; }
-.who-said figcaption { display: flex; align-items: center; gap: 7px; font: 600 var(--t-sm)/1.4 var(--sans); color: var(--ink-2); }
-.who-mic { height: 14px; width: 3px; background: var(--t); border-radius: var(--r-chip); box-shadow: 5px 0 var(--t), -5px 0 var(--t); margin-inline: 5px; }
-.who-card blockquote { margin: 8px 0 0; font: 550 1.15rem/1.45 var(--sans); text-wrap: pretty; }
-.who-card blockquote.is-deva { font-family: var(--deva),var(--sans); line-height: 1.55; }
-.who-receipt { padding: 16px 20px; border-top: 1.5px dashed var(--rule); background: var(--paper); }
-.who-gets { font: 600 var(--t-sm)/1.4 var(--sans); margin-bottom: 4px; }
-.who-card ul { margin: 0; padding: 0; }
-.who-card li { display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: baseline; font-size: var(--t-sm); line-height: 1.4; padding-block: 8px; color: var(--ink-2); }
-.who-card li + li { border-top: 1px dotted var(--rule); }
 .who-card li b { color: var(--ink); font-weight: 650; }
 @media (min-width: 901px) {
-  .who-grid { grid-template-rows: auto 1fr auto; row-gap: 0; }
+  .who-grid { grid-template-rows: auto auto 1fr; row-gap: 16px; }
   .who-card { grid-row: span 3; grid-template-rows: subgrid; }
 }
 .who-shift { margin-top: 20px; padding: clamp(20px,3vw,36px); background: var(--ink); color: var(--white); border-radius: var(--r-surface); line-height: 1.45; }
@@ -4224,5 +4222,3 @@
 @media (max-width: 720px) { .demo-why { grid-template-columns: minmax(0, 1fr); } .demo-arrow { justify-self: center; transform: rotate(90deg); } }
 /* Who it's for: the key phrase in rani; cards with layered depth and a tone bar instead of a hairline border. */
 .who-hl { font-style: normal; color: var(--rani); }
-.who-card { border: 0; box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 40px -22px color-mix(in srgb, var(--ink) 40%, transparent); }
-.who-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px color-mix(in srgb, var(--ink) 10%, transparent), 0 26px 50px -24px color-mix(in srgb, var(--ink) 45%, transparent); }
