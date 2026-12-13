@@ -97,6 +97,8 @@ describe("Google accounts and saved workspace ownership", () => {
         expect(redirect.searchParams.get("provider")).toBe("google");
         expect(redirect.searchParams.get("code_challenge_method")).toBe("s256");
         expect(redirect.searchParams.get("redirect_to")).toBe(`${origin}/v1/auth/callback`);
+        // Google shows its account chooser even when it remembers who signed in last
+        expect(redirect.searchParams.get("prompt")).toBe("select_account");
         const code = randomUUID();
         google.challenges.set(code, { user, challenge: redirect.searchParams.get("code_challenge")! });
         const callbackUrl = `/v1/auth/callback?code=${code}`;
