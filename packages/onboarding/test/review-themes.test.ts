@@ -26,6 +26,8 @@ describe("themePhrases", () => {
   it("drops what the reviews do not back, and never shows an invented quote", () => {
     const out = themePhrases([
       theme("rude staff", "complaint", [4]),
+      theme("food", "praise", [1, 2]),
+      theme("nice shop", "praise", [1, 2]),
       theme("parking", "complaint", [8, 9]),
       theme("kaju katli", "praise", [1, 2], "Best sweets in all of India"),
       theme("kaju katli", "praise", [1, 2]),

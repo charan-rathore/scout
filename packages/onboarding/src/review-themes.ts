@@ -25,6 +25,8 @@ const MAX_PRAISE = 4;
 const MAX_COMPLAINTS = 3;
 const MAX_LABEL = 40;
 const MAX_QUOTE = 160;
+/** A label that names no particular thing tells the owner nothing, even when the model offers it. */
+const EMPTY_LABEL = /^(?:(?:good|great|nice|best|bad) )?(?:food|shop|place|store|restaurant|sweet shop|overall experience|experience)$/;
 
 const clip = (s: string) => (s.length > MAX_QUOTE ? `${s.slice(0, MAX_QUOTE - 1).trimEnd()}…` : s);
 const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
@@ -37,7 +39,7 @@ export function themePhrases(themes: readonly ReviewTheme[], reviews: readonly R
     const phrase = squash(theme.label);
     const ids = [...new Set(theme.reviews)].filter((n) => Number.isInteger(n) && n >= 1 && n <= reviews.length);
     const key = `${theme.tone}:${norm(phrase)}`;
-    if (!norm(phrase) || phrase.length > MAX_LABEL || (shopName && norm(phrase) === norm(shopName))) continue;
+    if (!norm(phrase) || phrase.length > MAX_LABEL || EMPTY_LABEL.test(phrase) || (shopName && norm(phrase) === norm(shopName))) continue;
     if (ids.length < MIN_REVIEWS_PER_THEME || seen.has(key)) continue;
     seen.add(key);
     const cited = ids.map((n) => reviews[n - 1]!);
