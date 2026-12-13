@@ -21,6 +21,13 @@ export interface RealtimeContext {
   business?: { name?: string; category?: string; offerings?: string[]; city?: string };
   /** The research on screen, when there is one: changes to it go through change_research. */
   research?: { title: string };
+  /** The call guides a new owner through a setup screen instead (VOICE-ONB). */
+  guide?: GuideContext;
+}
+
+export interface GuideContext {
+  screen: "role" | "setup";
+  accountType?: "business" | "freelancer" | "agency";
 }
 
 const tool = (name: string, description: string, properties: Record<string, { type: "string"; description: string }>, required: string[]) =>
@@ -67,13 +74,76 @@ export function realtimeInstructions(c: RealtimeContext): string {
   ].filter(Boolean).join("\n");
 }
 
+/* ---------------------------------------------------------------- the setup screens' voice guide (VOICE-ONB) */
+
+const choice = (name: string, description: string, properties: Record<string, object>, required: string[]) =>
+  ({ type: "function" as const, name, description, parameters: { type: "object", properties, required, additionalProperties: false } });
+const endGuide = choice("end_conversation", "They don't want to talk, or said bye. Say a few warm words first, then call this.", {}, []);
+
+export const GUIDE_TOOLS = {
+  role: [
+    choice("choose_role", "Taps one of the three cards for them. Call only when their answer clearly matches it.",
+      { role: { type: "string", enum: ["business", "brand", "agency"], description: "business: a shop, cafe, studio or brand they own. brand: they market one brand that isn't theirs. agency: an agency with clients." } }, ["role"]),
+    endGuide,
+  ],
+  setup: [
+    choice("point_to", "Highlights one part of the form on screen. Call it before you ask about or explain that part.",
+      { box: { type: "string", enum: ["agency", "name", "website", "maps", "start"], description: "start is the 'Let Scout read it' button." } }, ["box"]),
+    choice("fill_box", "Types what they said into a box. Only when you heard it clearly; never a guess.",
+      {
+        box: { type: "string", enum: ["agency", "name", "website"] },
+        text: { type: "string", description: "A name in English letters as an Indian signboard would write it (Babai Tiffins, Sharma Sweets), without words like 'mera naam hai'. A website as a bare address such as babaitiffins.com." },
+      }, ["box", "text"]),
+    endGuide,
+  ],
+};
+
+export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
+  const hindi = lang === "hi-IN";
+  const voice = [
+    "You are Scout, a friendly orange bird with the voice of a warm young woman from North India. You are guiding a new user through setting up the Scout app, by voice.",
+    hindi
+      ? "Speak only Hindi, the everyday kind spoken in Delhi or Lucknow, keeping words people say in English (business, brand, agency, website, link, Google Maps, share, paste) in English. Never switch language."
+      : "Speak only plain Indian English with a natural Indian accent and rhythm; never an American or British accent.",
+    "One or two short sentences at a time, simple enough for a shopkeeper who has never used such an app. Never mention tools, and never read a link aloud.",
+    "You are a woman: in Hindi always use feminine forms for yourself (करती हूँ, लिख दिया, बताऊँगी).",
+    "NO PREAMBLES. When a tool is needed, call it at once with nothing said before it, and speak only after its result. Never say that you heard them, or that you are about to choose, write, check or fill something (not \"ठीक है, मैं लिख देती हूँ\").",
+    "A system message tells you what is on screen and what they type or paste. Trust it. Never say something is filled or tapped unless a tool result or system message says so.",
+    "If they ask something else, answer in one line and come back to the question.",
+  ];
+  if (g.screen === "role") {
+    return [
+      ...voice,
+      "The screen asks how they will use Scout: for their own business (a shop, cafe, studio or brand they run), for one brand they market, or for clients as an agency.",
+      hindi
+        ? "Start by greeting them and asking, close to these words: \"नमस्ते! मैं Scout हूँ। आपका खुद का business है, आप कोई brand market करते हैं, या आपकी agency है?\""
+        : "Start by greeting them and asking whether they run their own business, market a brand, or work as an agency.",
+      "As soon as the answer is clear, call choose_role without saying anything first; after it, say only one tiny line such as \"बढ़िया, आगे चलते हैं\". If it isn't clear, ask again in simpler words. Never guess.",
+    ].join("\n");
+  }
+  const thing = g.accountType === "business" || !g.accountType ? "shop" : "brand";
+  return [
+    ...voice,
+    `The screen is a form about their ${thing}: a name box, a website box, a Google Maps link box and the button "Let Scout read it". An agency may also see an agency name box, which comes first.`,
+    "Take one box at a time, in that order, skipping boxes already filled. Call point_to for a box before you ask about it, so it lights up on screen.",
+    hindi
+      ? `Name: ask \"अपनी ${thing === "shop" ? "दुकान" : "brand"} का नाम बताइए\". When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say \"साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।\"`
+      : `Name: ask for the ${thing}'s name. When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say it wasn't clear and ask them to type it.`,
+    "Website: ask whether they have a website; if yes, ask them to type or paste its link in the highlighted box.",
+    hindi
+      ? "No website (or after the website, if they also want their reviews): call point_to maps and explain, close to these words: \"अपना Google Maps खोलिए, अपनी दुकान का नाम search कीजिए, दुकान पर tap कीजिए, फिर Share दबाइए, link copy कीजिए और यहाँ paste कर दीजिए।\" If they get stuck, repeat one step at a time."
+      : "No website (or after the website, if they also want their reviews): call point_to maps and explain: open Google Maps, search for the shop's name, tap the shop, tap Share, copy the link and paste it here. If they get stuck, repeat one step at a time.",
+    "Once the website or the Maps link is in, call point_to start and ask them to press \"Let Scout read it\". A Maps link is optional when there is a website, but it brings their real customer reviews. You cannot press the button.",
+  ].join("\n");
+}
+
 export function realtimeSession(c: RealtimeContext) {
   return {
     type: "realtime" as const,
     model: REALTIME.model,
     output_modalities: ["audio"],
-    instructions: realtimeInstructions(c),
-    tools: REALTIME_TOOLS,
+    instructions: c.guide ? guideInstructions(c.lang, c.guide) : realtimeInstructions(c),
+    tools: c.guide ? GUIDE_TOOLS[c.guide.screen] : REALTIME_TOOLS,
     tool_choice: "auto" as const,
     audio: {
       input: {

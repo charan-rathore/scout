@@ -35,11 +35,6 @@ export function openWorkspace(next: WorkspaceSummary | undefined, type?: Account
   account = type ?? undefined;
 }
 
-export function legacyProject() {
-  const id = localStorage.getItem("scout.project");
-  return id && /^u-[a-f0-9]{20}$/.test(id) ? id : undefined;
-}
-
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase}/v1/auth/${path}`, options);
   const value = response.status === 204 ? undefined : await response.json();
