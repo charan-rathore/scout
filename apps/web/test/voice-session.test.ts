@@ -1,43 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_QUIET_TURNS, MAX_TURNS, afterTurn, createSessionGuard, endNotice, isQuietError, mayReopen, startConversation } from "../src/lib/voice-session";
-
-describe("continuous turns", () => {
-  it("keeps going after a spoken turn and resets the quiet count", () => {
-    const step = afterTurn({ turns: 2, quiet: 1 }, "said");
-    expect(step.conversation).toEqual({ turns: 3, quiet: 0 });
-    expect(step.reason).toBeUndefined();
-  });
-  it("stops after the turn cap, never loops forever", () => {
-    let c = startConversation();
-    let turns = 0;
-    for (;;) {
-      const s = afterTurn(c, "said");
-      turns++;
-      if (!s.conversation) { expect(s.reason).toBe("turn-limit"); break; }
-      c = s.conversation;
-      if (turns > 100) throw new Error("did not stop");
-    }
-    expect(turns).toBe(MAX_TURNS);
-  });
-  it("stops when the owner goes quiet, after a retry", () => {
-    let s = afterTurn(startConversation(), "quiet");
-    expect(s.conversation).toEqual({ turns: 0, quiet: 1 });
-    for (let i = 1; i < MAX_QUIET_TURNS; i++) s = afterTurn(s.conversation!, "quiet");
-    expect(s).toEqual({ conversation: null, reason: "quiet" });
-  });
-  it("a failed turn ends the conversation at once", () => {
-    expect(afterTurn(startConversation(), "error")).toEqual({ conversation: null, reason: "error" });
-  });
-  it("tells the owner how to resume", () => {
-    for (const r of ["quiet", "turn-limit", "error"] as const) expect(endNotice(r)).toMatch(/tap the mic/i);
-  });
-  it("reopens only when nothing else owns the mic or the screen", () => {
-    const ok = { visible: true, busy: false, listening: false, transcribing: false, replyPending: false };
-    expect(mayReopen(ok)).toBe(true);
-    for (const k of ["busy", "listening", "transcribing", "replyPending"] as const) expect(mayReopen({ ...ok, [k]: true })).toBe(false);
-    expect(mayReopen({ ...ok, visible: false })).toBe(false);
-  });
-});
+import { createSessionGuard, isQuietError } from "../src/lib/voice-session";
 
 describe("mic session guard", () => {
   it("allows one session at a time", () => {

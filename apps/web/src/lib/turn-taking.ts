@@ -95,9 +95,6 @@ export function quickReply(text: string, lang: VoiceLang): string | null {
   return replies[intent][hindi ? 0 : 1];
 }
 
-/** After these, Scout keeps the conversation open and listens again; after a goodbye it stops. */
-export const keepsListening = (intent: QuickIntent | null) => intent !== null && intent !== "bye";
-
 /**
  * Scout's own words, which speech engines mishear in Hinglish: "kaun ads chala raha hai" comes back as "kaun Arts
  * chala raha hai" (Sarvam, tested 11 Dec). Fixed only in contexts where the right word is certain, so "arts and

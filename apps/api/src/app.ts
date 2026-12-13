@@ -30,6 +30,7 @@ import { RECORDED_READS, callEntry, entriesFor } from "./memory-capture.js";
 import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
+import type { RealtimeContext, RealtimeSecret } from "./ai/realtime.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerMoveCall, type MoveCallOptions } from "./move-call.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
@@ -97,6 +98,8 @@ export class SqlCaptures implements CaptureRepo {
 const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
+  /** Mints a short-lived key for one live Talk to Scout call (VOICE-RT); absent without an OpenAI key. */
+  realtime?: (c: RealtimeContext) => Promise<RealtimeSecret>;
   /** Firecrawl key for the street report's open-web step; absent means Maps and ads only. */
   firecrawlKey?: string;
   /** Tavily key for real shop photos and products in the street report. */
@@ -422,6 +425,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     };
   };
 
+  // One live Talk to Scout call (VOICE-RT): a short-lived key for the browser, told who the owner is and what is on screen.
+  const RealtimeBody = z.object({ lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), research: z.object({ title: z.string().trim().min(1).max(200) }).optional() });
+  app.post("/v1/ai/realtime", async (req) => {
+    const projectId = project(req);
+    if (!deps.realtime) throw new HttpError(503, "provider_unavailable", "Live voice isn't set up on this server. Chat with Scout instead.");
+    const limit = await deps.aiLimits?.check(req.ip);
+    if (limit && !limit.ok) throw new HttpError(429, "budget_exceeded", "Too many voice calls. Try again in a moment.", { retryAfterSeconds: limit.retryAfterSeconds });
+    const p = RealtimeBody.safeParse(req.body ?? {});
+    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {lang: hi-IN | en-IN, research?: {title}}.", p.error.issues);
+    try {
+      return await deps.realtime({ lang: p.data.lang, business: await businessCtx(projectId), ...(p.data.research ? { research: p.data.research } : {}) });
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, "realtime session failed");
+      throw new HttpError(503, "provider_unavailable", "Scout's live voice couldn't start just now. Try again, or chat with Scout.");
+    }
+  });
+
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
   /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
   const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
@@ -493,6 +513,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerAiRoutes(app, {
     ai: deps.ai,
     limits: deps.aiLimits,
+    realtime: !!deps.realtime,
     guard: (req) => void project(req),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);

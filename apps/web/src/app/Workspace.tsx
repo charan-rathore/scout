@@ -31,8 +31,9 @@ import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { ResearchNext } from "./ResearchNext";
 import ResearchVoiceStage from "./ResearchVoiceStage";
-import { keepsListening, quickIntent, quickReply, fixScoutWords } from "../lib/turn-taking";
-import { confirmAnswer, confirmLines, spokenLanguage } from "../lib/voice-confirm";
+import { fixScoutWords } from "../lib/turn-taking";
+import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtime";
+import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
@@ -44,7 +45,6 @@ import "../styles/app.css";
 import {
   recorderSupported,
   speakSmart,
-  whenSpeechIdle,
   stopSpeaking,
   synthesisSupported,
   useRecorderInput,
@@ -54,12 +54,9 @@ import {
   isVoiceLang,
   spokenAck,
   spokenSummary,
-  spokenFinding,
-  spokenNextStep,
   VOICE_LANGS,
   type VoiceLang,
 } from "../lib/voice-text";
-import { afterTurn, endNotice, mayReopen, startConversation, type Conversation, type TurnOutcome } from "../lib/voice-session";
 
 
 const pref = <T,>(key: string, fallback: T, ok: (v: unknown) => v is T): T => {
@@ -149,7 +146,21 @@ const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   },
 ];
 
-/** A spoken yes or no to "Research shuru karoon?", in Hindi, Hinglish or English. */
+const CALL_STATUS: Record<CallView["phase"], string> = {
+  connecting: "Connecting…",
+  listening: "Listening",
+  thinking: "Thinking…",
+  speaking: "Scout is speaking",
+  working: "Researching…",
+};
+
+/** What one request to Scout came to. */
+type Ran =
+  | { kind: "view"; view: InvestigationView }
+  | { kind: "move"; move: WeeklyMove; view: InvestigationView }
+  | { kind: "export" }
+  | { kind: "ask"; question: string; options?: string[] }
+  | { kind: "error"; message: string };
 
 export function Workspace() {
   const workspace = currentWorkspace();
@@ -167,20 +178,6 @@ export function Workspace() {
   // A question in the address is one to read and send, so the text box opens under Scout. "Make this reel" (`move=1`) is
   // asked for the owner, so there is nothing to show them.
   const [keyboard, setKeyboard] = useState(() => params.has("q") && !readMoveIntent());
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [voiceSpeaking, setVoiceSpeaking] = useState(false);
-  const voiceSession = useRef<number | null>(null);
-  const sessionCount = useRef(0);
-  const voiceClarification = useRef("");
-  // A spoken request Scout has read back and is waiting to hear "haan" for. The approval belongs to one voice session and to
-  // the exact words read back: leaving the session, the next turn, an edit or any submit takes it off the table.
-  const confirmAsk = useRef<{ text: string; session: number } | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const revokeConfirm = () => {
-    confirmAsk.current = null;
-    setConfirming(false);
-  };
-  const cancelReplyWait = useRef<() => void>(() => {});
   const orbRef = useRef<HTMLDivElement>(null);
   const [capture, setCapture] = useState<Capt | null>(null);
   const [busy, setBusy] = useState(false);
@@ -225,8 +222,7 @@ export function Workspace() {
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
   );
-  // The language Scout speaks in right now. A switch made while handling the words just heard (pickLang) applies to replies in
-  // the same tick, before React re-renders with the new state.
+  // The language Scout speaks in right now, read by replies made in the same tick as a switch.
   const langNow = useRef(voiceLang);
   langNow.current = voiceLang;
   const [autoSend, setAutoSend] = useState(() =>
@@ -235,17 +231,9 @@ export function Workspace() {
   const [readAloud, setReadAloud] = useState(() =>
     pref("scout.readAloud", true, isBool),
   );
-  // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
+  // The revision a dictated request produced. Armed only once that revision exists, and spoken only for exactly that one,
   // so a re-render with the previous (already finished) view can never read out the wrong result.
-  const speakNext = useRef<{ id: string; rev: number; session: number | null } | null>(null);
-  // Continuous turns: opt-in, started only by the owner's own mic tap. `convRef` holds the live conversation (null = mic closed).
-  const [keepTalking, setKeepTalking] = useState(false);
-  const convRef = useRef<Conversation | null>(null);
-  const [reopenWanted, setReopenWanted] = useState(false);
-  /** What the speech service said the last turn was spoken in, read with the words to pick the reply language. */
-  const heardLanguage = useRef<string | undefined>(undefined);
-  /** Scout's instant answer to small talk, shown on the voice screen while it is spoken. */
-  const [quickLine, setQuickLine] = useState("");
+  const speakNext = useRef<{ id: string; rev: number } | null>(null);
   const [heard, setHeard] = useState<{
     id: string;
     rev: number;
@@ -405,7 +393,7 @@ export function Workspace() {
     } catch (e) {
       setNotice({ tone: "error", text: (e as Error).message });
     }
-    startVoiceMode();
+    startCall();
   };
   // Paste a screenshot anywhere on the page.
   useEffect(() => {
@@ -428,39 +416,8 @@ export function Workspace() {
     if (readAloud) void speakSmart(line, langNow.current, serverVoiceOut);
   };
 
-  /** Speaks a reply in the voice session; afterwards opens `next`, or with `land` closes the voice screen and calls it. */
-  const speakInSession = (reply: string, session: number, next?: string, land?: () => void) => {
-    if (voiceSession.current !== session) return;
-    const cue = langNow.current === "hi-IN" ? "अब स्टोरीबोर्ड खोल रही हूँ।" : "I’ll open the storyboard now.";
-    let playedToEnd = false;
-    setVoiceSpeaking(true);
-    cancelReplyWait.current();
-    void speakSmart(next ? `${reply} ${cue}` : reply, langNow.current, serverVoiceOut, (played) => { playedToEnd = played; })
-      .catch(() => { if (voiceSession.current === session) stopSpeaking(); });
-    cancelReplyWait.current = whenSpeechIdle(() => {
-      if (voiceSession.current !== session) return;
-      setVoiceSpeaking(false);
-      if (land) {
-        leaveVoiceMode();
-        land();
-        return;
-      }
-      if (!next) {
-        if (!convRef.current) leaveVoiceMode();
-        return;
-      }
-      leaveVoiceMode();
-      if (playedToEnd && !document.hidden) {
-        const asked = readResearchLocation(new URL(next, location.origin).searchParams);
-        if (asked) askForReel(asked.id);
-        location.assign(next);
-      }
-      else setNotice({ tone: "info", text: langNow.current === "hi-IN" ? "रिसर्च तैयार है।" : "Research is ready." });
-    });
-  };
-
   /** A weekly-move answer: the full card when its street report was kept, otherwise the spoken line with a link to the storyboard. */
-  const showMove = (reply: InvestigationView, move: WeeklyMove, viaVoice: boolean, session: number | null) => {
+  const showMove = (reply: InvestigationView, move: WeeklyMove) => {
     const report = moveStreet(reply);
     const reelHref = weeklyMoveStoryboardHref(reply);
     if (report) {
@@ -470,26 +427,13 @@ export function Workspace() {
       setMoveCard(null);
       setNotice({ tone: "info", text: move.spoken, storyboardHref: reelHref });
     }
-    if (session !== null) {
-      if (reelHref && voiceSession.current === session) {
-        setView(reply);
-        setViewing(null);
-      }
-      speakInSession(move.spoken, session, reelHref);
-    } else if (viaVoice) tell(move.spoken);
   };
 
-  const submit = async (said = text, viaVoice = false) => {
-    const words = said.trim();
-    revokeConfirm();
-    if (!words || busy || opening) return;
-    const session = viaVoice ? voiceSession.current : null;
-    const canReply = () => viaVoice && (session === null ? readAloud : voiceSession.current === session);
-    const reply = (line: string) => {
-      if (!canReply()) return;
-      if (session === null) tell(line);
-      else speakInSession(line, session);
-    };
+  /**
+   * Runs one request through Scout: a new research, or a change to the one open. Updates the page and returns what happened,
+   * so the typed box, dictation and the live call can each say it their own way.
+   */
+  const runAsk = async (words: string, fresh = !view || !!viewing): Promise<Ran> => {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
@@ -497,94 +441,69 @@ export function Workspace() {
     speakNext.current = null;
     try {
       const captureId = await ensureCapture();
-      if (!view || viewing) {
+      if (fresh || !view) {
         const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET);
-        const spokenMove = moveAnswer(v);
-        if (spokenMove) {
-          showMove(v, spokenMove, viaVoice, session);
-          setText("");
-          return;
+        setText("");
+        const move = moveAnswer(v);
+        if (move) {
+          showMove(v, move);
+          return { kind: "move", move, view: v };
         }
-        if (canReply())
-          speakNext.current = {
-            id: v.investigation.id,
-            rev: v.revision.number,
-            session,
-          };
         setView(v);
         setViewing(null);
-        setHeard({
-          id: v.investigation.id,
-          rev: v.revision.number,
-          text: words,
-        });
+        setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
         setList((l) => [
-          {
-            id: v.investigation.id,
-            title: v.investigation.title,
-            activeRevision: 1,
-          },
+          { id: v.investigation.id, title: v.investigation.title, activeRevision: 1 },
           ...l.filter((x) => x.id !== v.investigation.id),
         ]);
-      } else {
-        const r = await api.revise(
-          view.investigation.id,
-          words,
-          view.investigation.activeRevision,
-          captureId,
-          RESEARCH_CALL_BUDGET,
-        );
-        const spokenMove = moveAnswer(r);
-        if (spokenMove && "investigation" in r) {
-          showMove(r, spokenMove, viaVoice, session);
-        } else if ("export" in r) {
-          setExported(r.export);
-          setShowOut(true);
-          reply(spokenAck("export", langNow.current));
-        } else {
-          if (canReply())
-            speakNext.current = {
-              id: r.investigation.id,
-              rev: r.revision.number,
-              session,
-            };
-          setView(r);
-          setHeard({
-            id: r.investigation.id,
-            rev: r.revision.number,
-            text: words,
-          });
-        }
+        return { kind: "view", view: v };
       }
-      voiceClarification.current = "";
+      const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, RESEARCH_CALL_BUDGET);
       setText("");
+      const move = moveAnswer(r);
+      if (move && "investigation" in r) {
+        showMove(r, move);
+        return { kind: "move", move, view: r };
+      }
+      if ("export" in r) {
+        setExported(r.export);
+        setShowOut(true);
+        return { kind: "export" };
+      }
+      setView(r);
+      setHeard({ id: r.investigation.id, rev: r.revision.number, text: words });
+      return { kind: "view", view: r };
     } catch (e) {
       const err = e as ScoutApiError;
       if (err.code === "clarification_needed") {
         const d = err.details as { options?: string[] } | undefined;
         setNotice({ tone: "ask", text: err.message, options: d?.options });
-        if (session !== null && voiceSession.current === session) voiceClarification.current = words;
-        reply([
-          err.message,
-          d?.options?.length
-            ? langNow.current === "hi-IN"
-              ? `विकल्प: ${d.options.join(", ")}।`
-              : `For example: ${d.options.join(", ")}.`
-            : "",
-        ].filter(Boolean).join(" "));
-      } else if (err.code === "revision_conflict" && view) {
-        await refresh(view.investigation.id);
-        setNotice({
-          tone: "info",
-          text: "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies.",
-        });
-      } else {
-        setNotice({ tone: "error", text: err.message });
-        if (session !== null) reply(err.message);
+        return { kind: "ask", question: err.message, options: d?.options };
       }
+      if (err.code === "revision_conflict" && view) {
+        await refresh(view.investigation.id);
+        const message = "This investigation changed while you were speaking. You're on the latest revision now; say it again if it still applies.";
+        setNotice({ tone: "info", text: message });
+        return { kind: "error", message };
+      }
+      setNotice({ tone: "error", text: err.message });
+      return { kind: "error", message: err.message };
     } finally {
       setBusy(false);
     }
+  };
+
+  /** The ask box: typed, or dictated with the mic in it (then the result is read aloud when it lands). */
+  const submit = async (said = text, viaVoice = false) => {
+    const words = said.trim();
+    if (!words || busy || opening) return;
+    const r = await runAsk(words);
+    if (!viaVoice || !readAloud) return;
+    if (r.kind === "view") speakNext.current = { id: r.view.investigation.id, rev: r.view.revision.number };
+    else if (r.kind === "move") tell(r.move.spoken);
+    else if (r.kind === "export") tell(spokenAck("export", langNow.current));
+    else if (r.kind === "ask")
+      tell([r.question, r.options?.length ? (langNow.current === "hi-IN" ? `विकल्प: ${r.options.join(", ")}।` : `For example: ${r.options.join(", ")}.`) : ""].filter(Boolean).join(" "));
   };
 
   // The landing page's "Make this reel" brings the owner here (through sign-in and the profile if needed) to ask this week's move
@@ -599,40 +518,6 @@ export function Workspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [health]);
 
-  const endConversation = (reason?: Parameters<typeof endNotice>[0]) => {
-    convRef.current = null;
-    setReopenWanted(false);
-    if (reason && reason !== "error") setNotice({ tone: "info", text: endNotice(reason) });
-  };
-  const handleTurnEnd = (outcome: TurnOutcome) => {
-    const c = convRef.current;
-    if (!c) return;
-    // Without send-on-stop the owner edits each turn by hand, so there is nothing to continue into.
-    if (outcome === "said" && !autoSend && voiceSession.current === null) return endConversation();
-    const step = afterTurn(c, outcome);
-    convRef.current = step.conversation;
-    if (!step.conversation) {
-      if (voiceSession.current !== null && outcome !== "said") leaveVoiceMode();
-      return endConversation(step.reason);
-    }
-    setReopenWanted(true);
-  };
-  // Small talk ("hi", "namaste, aap mere liye kya kar sakte ho?") gets an instant spoken answer, with no research run,
-  // and the conversation stays open so the owner can go straight on to what they want to sell.
-  const answerInstantly = (said: string, line: string, lang: VoiceLang = voiceLang) => {
-    const keep = keepsListening(quickIntent(said));
-    setText("");
-    setQuickLine(line);
-    setVoiceSpeaking(true);
-    cancelReplyWait.current();
-    void speakSmart(line, lang, serverVoiceOut).catch(() => stopSpeaking());
-    cancelReplyWait.current = whenSpeechIdle(() => {
-      setVoiceSpeaking(false);
-      if (keep) return;
-      endConversation();
-      if (voiceSession.current !== null) leaveVoiceMode();
-    });
-  };
   // Shop memory: what the owner states (a price, timings, a plan, what not to show) is filed for this workspace only,
   // and Scout says so in one line, so remembering is never silent.
   const [remembered, setRemembered] = useState<string[]>([]);
@@ -644,75 +529,20 @@ export function Workspace() {
       setTimeout(() => setRemembered([]), 6000);
     }, () => undefined);
   };
+
+  // The mic in the ask box is plain dictation: the words go in the box, and are sent when "Send when I stop" is on.
   const onSaid = (said: string) => {
-    const words = said.trim();
-    // Answer in the language the owner spoke, whatever the picker says.
-    const lang = spokenLanguage(words, heardLanguage.current, voiceLang);
-    heardLanguage.current = undefined;
-    // Confirming a request Scout asked about: a go-ahead in any wording starts it ("Start the research", "haan shuru karo"),
-    // a no drops it, a few unclear words ask again, and anything longer is the new or corrected request.
-    // The question is answered by the next thing the owner says in the same voice session, or not at all: it is taken off
-    // the table before these words are read, so a later "ok" can never start a request the owner has moved on from.
-    const asked = confirmAsk.current;
-    revokeConfirm();
-    const pending = asked && asked.session === voiceSession.current ? asked.text : null;
-    const answer = confirmAnswer(words);
-    if (pending) {
-      // A short answer keeps the request's language: a Hindi request approved with "Start the research" is still answered in Hindi.
-      if (answer === "yes") return void submit(pending, true);
-      if (answer === "no") {
-        setText("");
-        setQuickLine("");
-        return void speakSmart(confirmLines.dropped(lang), lang, serverVoiceOut).catch(() => {});
-      }
-      // Small talk ("hello") moves on and withdraws the question; only a few words that are neither are asked about again.
-      if (answer === "unclear" && !quickReply(said, lang)) {
-        confirmAsk.current = asked;
-        setConfirming(true);
-        setQuickLine(confirmLines.heard(lang, pending));
-        return void speakSmart(confirmLines.again(lang), lang, serverVoiceOut).catch(() => {});
-      }
-    }
-    // A new request or small talk in another language moves the picker, so Scout listens and replies in it from now on.
-    if (lang !== voiceLang) pickLang(lang, { keepListening: true });
-    // A yes with no request waiting is not a new research request. Keep genuine answers to Scout's clarification.
-    if (!pending && !voiceClarification.current && (voiceSession.current !== null || autoSend) && answer === "yes") {
-      const line = confirmLines.nothingWaiting(lang);
-      setQuickLine(line);
-      setNotice({ tone: "info", text: line });
-      return void speakSmart(line, lang, serverVoiceOut).catch(() => {});
-    }
-    remember(said);
-    const instant = quickReply(said, lang);
-    if (instant && (voiceSession.current !== null || autoSend)) return answerInstantly(said, instant, lang);
-    setQuickLine("");
-    setText(said);
-    const session = voiceSession.current;
-    if (session !== null) {
-      const previous = voiceClarification.current;
-      if (previous) return void submit(answerWith(previous, said), true); // answering Scout's own question: carry on
-      // A new request is checked before spending a research run. Scout does not read the sentence back aloud (the owner said it
-      // a moment ago); it shows what it heard and asks one short question. Only a go-ahead in this session approves it.
-      // Leaving voice keeps an ordinary editable draft, not an outstanding approval.
-      confirmAsk.current = { text: said, session };
-      setConfirming(true);
-      setQuickLine(confirmLines.heard(lang, said));
-      void speakSmart(confirmLines.ask(lang), lang, serverVoiceOut).catch(() => {});
-    } else if (autoSend) void submit(said, true);
+    const words = fixScoutWords(said).trim();
+    if (!words) return;
+    remember(words);
+    setText(words);
+    if (autoSend) void submit(words, true);
   };
-  const onHeard = (rawSaid: string) => onSaid(fixScoutWords(rawSaid));
-  const browserVoice = useVoiceInput({
-    lang: voiceLang,
-    onInterim: setText,
-    onFinal: (t) => { heardLanguage.current = undefined; onHeard(t); },
-    onTurnEnd: handleTurnEnd,
-  });
+  const browserVoice = useVoiceInput({ lang: voiceLang, onInterim: setText, onFinal: (t) => onSaid(t) });
   const recorder = useRecorderInput({
     lang: voiceLang,
-    detect: true,
-    onFinal: (t, language) => { heardLanguage.current = language; onHeard(t); },
-    onInterim: (live) => { if (voiceSession.current !== null) setText(live); },
-    onTurnEnd: handleTurnEnd,
+    onFinal: (t) => onSaid(t),
+    onInterim: setText,
     onUnavailable: () => {
       setServerFailed(true);
       setNotice({
@@ -720,7 +550,7 @@ export function Workspace() {
         text: "Cloud speech isn't available right now, so I'm using your browser's speech recognition. Tap the mic again.",
       });
     },
-    onLevel: (v) => (orbRef.current ?? micRef.current)?.style.setProperty("--level", String(v)),
+    onLevel: (v) => micRef.current?.style.setProperty("--level", String(v)),
   });
   // Server speech (Sarvam Saaras) when the ladder offers it, otherwise the browser's recogniser.
   const useServer = serverSpeech;
@@ -728,65 +558,124 @@ export function Workspace() {
   const micOk = useServer || browserVoice.supported;
   const busyListening = voice.listening || (useServer && recorder.transcribing);
   const toggleMic = (event?: { currentTarget: Element }) => {
-    if (voice.listening || voice.pending) {
-      endConversation(); // the owner stopped it (or cancelled while the browser asks for the mic): no automatic reopening
-      return voice.stop();
-    }
+    if (voice.listening || voice.pending) return voice.stop();
     setNotice(null);
     setText("");
     // Scout answers the tap the way the logo does: a chirp and an open beak, then it stands up to listen.
     if (event) chirp(event.currentTarget);
     else play("pop", 0.5);
-    convRef.current = keepTalking && autoSend ? startConversation() : null;
     voice.start();
   };
-  const startVoiceMode = (o?: { hold?: boolean }) => {
-    if (!caps || !micOk || busy || opening || voice.pending || busyListening || voiceSession.current !== null) return;
-    voiceSession.current = ++sessionCount.current;
-    voiceClarification.current = "";
-    convRef.current = startConversation();
+
+  // Talk to Scout is one live call (VOICE-RT): the model hears the owner in Hindi, Hinglish or English, answers at once, and
+  // starts the research itself through a tool. Once Scout has said the result, the call ends on the research page.
+  const ownerSaid = useRef(""); // the owner's last finished sentence in the call
+  const callNo = useRef(0); // bumped when a call starts or ends, so a research finishing later speaks only into its own call
+  const isReplay = (v: InvestigationView) => v.evidence.some((e) => e.provenance.mode === "replay") || health?.mode === "replay";
+  // The voice stage unmounts as the call ends; the card is focused once the page under it is back (retried once if not yet).
+  const landOn = (target: () => HTMLElement | null) => () => {
+    const go = (retry: boolean) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const card = target();
+      if (card && !card.closest("[hidden]")) {
+        card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+        card.focus({ preventScroll: true });
+      }
+      if (retry && document.activeElement !== card) setTimeout(() => go(false), 200);
+    }));
+    go(true);
+  };
+  const unfinished = (v: InvestigationView) => v.run?.status === "running" || v.run?.status === "queued";
+  /** Follows a research until it has finished (or `seconds` pass), or until its call has ended. */
+  const settle = async (v: InvestigationView, call: number, seconds = 180) => {
+    let now = v;
+    for (let i = 0; i < seconds && unfinished(now); i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      if (callNo.current !== call) return null;
+      now = await refresh(now.investigation.id, undefined, true);
+    }
+    return callNo.current === call ? now : null;
+  };
+  /** Every result tells Scout which language to say it in: the owner's, not the English the facts are written in. */
+  const sayIn = (output: Record<string, unknown>) => {
+    const lang = replyLanguage(ownerSaid.current);
+    return lang ? { ...output, say_in: lang } : output;
+  };
+  const callTool = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const r = await runTool(name, args);
+    return { ...r, output: sayIn(r.output) };
+  };
+  const runTool = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const words = String(args.request ?? args.change ?? "").trim();
+    if (!words) return { output: { error: "No request was given. Ask the owner what they want to promote." } };
+    const call = callNo.current;
+    const r = await runAsk(words, name === "start_research" ? true : undefined);
+    // "I heard" shows the owner's own sentence, not the search words the model wrote from it.
+    if ((r.kind === "view" || r.kind === "move") && ownerSaid.current)
+      setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
+    if (r.kind === "ask") return { output: { needs_more: r.question, options: r.options ?? [] } };
+    if (r.kind === "error") return { output: { error: r.message } };
+    if (r.kind === "export") return { output: { brief_ready: true, where: "open on the right of the screen" } };
+    if (r.kind === "move") return { output: { weekly_move: r.move.spoken }, land: landOn(() => moveCardRef.current) };
+    // A quick research is said in one go; a long one gets a "started" line now and its result as a message later.
+    const quick = unfinished(r.view) ? await settle(r.view, call, 8) : r.view;
+    if (!quick) return { output: { error: "The call ended." } };
+    if (!unfinished(quick)) return { output: researchFacts(quick, isReplay(quick)), land: landOn(() => nextRef.current) };
+    void settle(quick, call).then((done) => {
+      if (done) realtime.tell(`The research has finished. Tell the owner what it found: ${JSON.stringify(sayIn(researchFacts(done, isReplay(done))))}`, landOn(() => nextRef.current));
+    }, () => undefined);
+    return { output: { status: "searching", research: quick.investigation.title, note: "The search has started and usually takes under a minute. Say so in one short line; the results will arrive as a message." } };
+  };
+  const realtime = useRealtimeScout({
+    onTool: callTool,
+    onHeard: (said) => {
+      ownerSaid.current = said;
+      remember(said);
+    },
+    onLevel: (v) => orbRef.current?.style.setProperty("--level", String(v)),
+    onEnd: (reason, error) => {
+      callNo.current++;
+      if (reason === "error" && error) setNotice({ tone: "error", text: error });
+    },
+  });
+  const inCall = realtime.view !== null;
+  // The call needs the server's live voice, a mic and WebRTC; without them Talk to Scout opens the chat box and its dictation mic.
+  const callOk = caps?.realtime === "on" && !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== "undefined";
+  const startCall = () => {
+    if (!caps || busy || opening || inCall) return;
+    if (!callOk) {
+      // No live voice on this server: the chat box, with its dictation mic, does the same job.
+      setNotice({ tone: "info", text: "Live voice isn't available right now. Type to Scout, or tap the mic in the box to dictate." });
+      setKeyboard(true);
+      requestAnimationFrame(() => askRef.current?.focus());
+      return;
+    }
+    if (voice.listening || voice.pending) voice.cancel();
+    stopSpeaking();
     setNotice(null);
     setText("");
-    setVoiceMode(true);
-    setQuickLine("");
-    if (!voice.start(o)) leaveVoiceMode();
+    callNo.current++;
+    ownerSaid.current = "";
+    play("pop", 0.5);
+    realtime.start({ lang: voiceLang, ...(view && !viewing ? { research: { title: view.investigation.title } } : {}) });
   };
 
-  function leaveVoiceMode() {
-    const session = voiceSession.current;
-    if (session === null) return;
-    voiceSession.current = null;
-    voiceClarification.current = "";
-    revokeConfirm(); // "Chat with Scout", End voice, Escape or a hidden tab: the readback is no longer waiting for a yes
-    if (speakNext.current?.session === session) speakNext.current = null;
-    cancelReplyWait.current();
-    endConversation();
-    browserVoice.cancel();
-    recorder.cancel();
-    stopSpeaking();
-    setVoiceMode(false);
-    setVoiceSpeaking(false);
-  }
-
   function handleKeyboard() {
-    leaveVoiceMode();
+    realtime.stop();
     setKeyboard(true);
   }
 
-  // Hold Space to talk (like Wispr Flow's key): Scout listens through every pause and finishes when Space is let go.
-  // On the first screen that opens the voice session; beside a result it fills the composer.
+  // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
-    if (voiceMode || voice.listening || voice.pending || !micOk || busy || (useServer && recorder.transcribing)) return;
+    if (inCall || voice.listening || voice.pending || busy) return;
+    if (!view && !keyboard) return startCall();
+    if (!micOk || (useServer && recorder.transcribing)) return;
     play("pop", 0.5);
-    if (!view && !keyboard) return startVoiceMode({ hold: true });
     setNotice(null);
     setText("");
-    convRef.current = null; // a held turn is one deliberate sentence: no automatic follow-up turn
     voice.start({ hold: true });
   };
   const finishHeld = () => { if (voice.listening || voice.pending) voice.stop(); };
-  // A quick press toggles Scout's voice session or mic. Two quick presses also put the cursor in the composer,
-  // so a dictation app can type into it while Scout listens. Holding Space is push-to-talk.
+  // Two quick presses also put the cursor in the composer, so a dictation app can type into it while Scout listens.
   const lastTap = useRef<number | undefined>(undefined);
   const spaceHandlers = useRef({ onHoldStart: startHeld, onHoldEnd: finishHeld, onTap: (_now: number) => {} });
   spaceHandlers.current = {
@@ -795,9 +684,9 @@ export function Workspace() {
     onTap: (now: number) => {
       const canListen = micOk && !busy && !(useServer && recorder.transcribing);
       if (lastTap.current !== undefined && now - lastTap.current <= 350) {
-        // Double Space: Scout listens (if it is not already) and the composer takes focus.
         lastTap.current = undefined;
-        if (canListen && !voiceMode && !voice.listening && !voice.pending) {
+        if (inCall) realtime.stop();
+        if (canListen && !voice.listening && !voice.pending) {
           if (!view && !keyboard) handleKeyboard();
           toggleMic();
         }
@@ -805,23 +694,18 @@ export function Workspace() {
         return;
       }
       lastTap.current = now;
-      if (!canListen) return;
-      if (voiceMode) leaveVoiceMode();
-      else if (!view && !keyboard) startVoiceMode();
-      else toggleMic();
+      if (inCall) realtime.stop();
+      else if (!view && !keyboard) startCall();
+      else if (canListen) toggleMic();
     },
   };
   useEffect(() => bindSpaceHold(spaceHandlers), []);
 
-  /** `keepListening`: the owner's own speech switched the language mid-conversation; the next turn simply listens in it. */
-  function pickLang(l: VoiceLang, o: { keepListening?: boolean } = {}) {
+  function pickLang(l: VoiceLang) {
     langNow.current = l;
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
-    if (!o.keepListening && voice.listening) {
-      endConversation();
-      voice.stop();
-    }
+    if (voice.listening) voice.stop();
   }
 
   const openRevision = async (n: number) => {
@@ -898,77 +782,34 @@ export function Workspace() {
     view?.evidence.some((e) => e.provenance.mode === "replay") ||
     health?.mode === "replay";
 
-  // Read the result out once the run that voice started has finished.
+  // Read the result out once the run that dictation started has finished.
   useEffect(() => {
     const target = speakNext.current;
     if (!view || !target) return;
-    if (
-      view.investigation.id !== target.id ||
-      view.revision.number !== target.rev
-    )
-      return; // not the revision we asked for
+    if (view.investigation.id !== target.id || view.revision.number !== target.rev) return; // not the revision we asked for
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
     speakNext.current = null;
-    const summary = spokenSummary(view, voiceLang, { replay: !!replay });
-    if (target.session === null) {
-      void speakSmart(summary, voiceLang, serverVoiceOut);
-      return;
-    }
-    // spokenFinding and spokenNextStep are silent for a stopped or failed run, so an unfinished result is never offered as done
-    const line = [summary, spokenFinding(view, voiceLang), spokenNextStep(view, voiceLang)].filter(Boolean).join(" ");
-    // The owner lands on the research itself; the storyboard is one tap away on the card, never opened for them.
-    speakInSession(line, target.session, undefined, () => requestAnimationFrame(() => {
-      const card = nextRef.current;
-      if (!card) return;
-      card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
-      card.focus({ preventScroll: true });
-    }));
-    // target pins this reply to the result of the voice request, independent of later UI changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void speakSmart(spokenSummary(view, voiceLang, { replay: !!replay }), voiceLang, serverVoiceOut);
   }, [view, voiceLang, replay, serverVoiceOut]);
-  useEffect(() => () => {
-    voiceSession.current = null;
-    cancelReplyWait.current();
-    stopSpeaking();
-  }, []);
+  useEffect(() => () => stopSpeaking(), []);
 
-  // Reopen the mic for the next turn: only after Scout's reply has finished and been quiet for a moment, only while the tab is
-  // visible and nothing else is using the mic, and only inside the conversation the owner started.
-  useEffect(() => {
-    if (!reopenWanted) return;
-    if (!convRef.current) return setReopenWanted(false);
-    if (busy || opening || voice.listening || recorder.transcribing || voiceSpeaking || speakNext.current) return;
-    return whenSpeechIdle(() => {
-      if (!convRef.current) return setReopenWanted(false);
-      if (!mayReopen({ visible: document.visibilityState === "visible", busy: false, listening: false, transcribing: false, replyPending: !!speakNext.current })) return;
-      setReopenWanted(false);
-      voice.start();
-    });
-    // voice.start is stable per hook instance; the listed values are what decide whether it is safe to reopen
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reopenWanted, busy, opening, view, voice.listening, recorder.transcribing, voiceSpeaking]);
-  // Leaving the tab or the screen closes the mic and ends the conversation.
-  const micStops = useRef<() => void>(() => {});
-  micStops.current = () => {
-    if (voiceSession.current !== null) return leaveVoiceMode();
-    endConversation();
+  // Leaving the tab ends the call and closes the mic; Escape ends the call.
+  const micStops = useRef<(escape: boolean) => void>(() => {});
+  micStops.current = (escape) => {
+    if (realtime.view) return realtime.stop();
+    if (escape) return;
     browserVoice.cancel();
     recorder.cancel();
   };
   useEffect(() => {
-    const hide = () => {
-      if (document.hidden && (convRef.current || voiceSession.current !== null)) micStops.current();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && voiceSession.current !== null) micStops.current();
-    };
+    const hide = () => { if (document.hidden) micStops.current(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") micStops.current(true); };
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("keydown", escape);
-      convRef.current = null;
     };
   }, []);
 
@@ -1040,19 +881,6 @@ export function Workspace() {
         />
         Send when I stop
       </label>
-      {micOk && (
-        <label className="chk" title="After Scout answers, the mic opens again by itself. Stops when you go quiet or tap the mic.">
-          <input
-            type="checkbox"
-            checked={keepTalking}
-            onChange={(e) => {
-              setKeepTalking(e.target.checked);
-              if (!e.target.checked) endConversation();
-            }}
-          />
-          Keep talking
-        </label>
-      )}
       {synthesisSupported() && (
         <label className="chk">
           <input
@@ -1081,7 +909,7 @@ export function Workspace() {
   const hasRail = !!view || list.length > 0;
 
   return (
-    <div className={`ws${voiceMode ? " is-voice-session" : ""}`}>
+    <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
         {hasRail && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
@@ -1106,7 +934,7 @@ export function Workspace() {
 
       <WorkspaceNav page="research" research={research ?? lastResearch()} />
 
-      <div className={!voiceMode && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
+      <div className={!inCall && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (
           <div className="banner banner-error" role="alert">
             {healthErr}
@@ -1190,15 +1018,16 @@ export function Workspace() {
               <b>Scout yaad rakhega</b> {remembered.join(" · ")}
             </p>
           )}
-          {voiceMode && <ResearchVoiceStage active
-            phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
-            status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
-            heard={voice.listening ? text : ""}
-            reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : quickLine || undefined}
-            available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
-            onStart={() => startVoiceMode()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+          {realtime.view && <ResearchVoiceStage active
+            phase={realtime.view.phase === "working" ? "thinking" : realtime.view.phase}
+            status={CALL_STATUS[realtime.view.phase]}
+            heard={realtime.view.phase === "listening" ? realtime.view.heard : ""}
+            reply={realtime.view.said || undefined}
+            error={realtime.view.error}
+            available busy={busy} language={voiceLang} onLanguage={pickLang}
+            onStart={startCall} onEnd={realtime.stop} orb={orbRef} sourceMode={researchMode}
             onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />}
-          <div className="desk-scroll" hidden={voiceMode}>
+          <div className="desk-scroll" hidden={inCall}>
           {opening && <p role="status">Opening investigation…</p>}
           {view && <header className="research-heading">
             <div>
@@ -1359,15 +1188,14 @@ export function Workspace() {
             </div>
           )}
 
-          {!view && !opening && !voiceMode && (
+          {!view && !opening && !inCall && (
             <ResearchVoiceStage
               typing={keyboard}
-              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : micOk ? "" : "Voice input is unavailable in this browser."}
-              error={keyboard ? null : voice.error /* the text box shows it */} available={micOk && !!caps} busy={busy} language={voiceLang} onLanguage={pickLang}
-              onStart={() => startVoiceMode()} onCaptureTalk={() => void captureAndTalk()} onEnd={leaveVoiceMode} orb={orbRef} sourceMode={researchMode}
+              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : callOk || micOk ? "" : "Voice input is unavailable in this browser."}
+              error={keyboard ? null : voice.error /* the text box shows it */} available={!!caps && (callOk || micOk)} busy={busy} language={voiceLang} onLanguage={pickLang}
+              onStart={startCall} onCaptureTalk={() => void captureAndTalk()} onEnd={realtime.stop} orb={orbRef} sourceMode={researchMode}
               onKeyboard={() => {
                 if (keyboard) {
-                  endConversation();
                   voice.cancel();
                   setKeyboard(false);
                   return;
@@ -1635,7 +1463,7 @@ export function Workspace() {
           )}
           </div>
           <form
-            hidden={voiceMode || (!view && !keyboard)}
+            hidden={inCall || (!view && !keyboard)}
             className={`ask is-dock ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
@@ -1676,10 +1504,7 @@ export function Workspace() {
                       ? "Change your mind out loud, or type it"
                       : "Describe your research idea…"
                 }
-                onChange={(e) => {
-                  revokeConfirm(); // edited words are a new draft, not the request that was read back
-                  setText(e.target.value);
-                }}
+                onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                     e.preventDefault();
@@ -1703,10 +1528,10 @@ export function Workspace() {
                   </button>
                 )}
                 <button
-                  className={`btn btn-primary${confirming ? " is-confirm" : ""}`}
+                  className="btn btn-primary"
                   disabled={busy || opening || !text.trim()}
                 >
-                  {busy ? "Working" : confirming ? "Yes, start research" : view && !viewing ? "Update" : "Investigate"}
+                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
                 </button>
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}

@@ -148,6 +148,8 @@ export interface AiCapabilities {
   understand: AiTier;
   /** For the badge: "Sarvam", "Scout cloud" or "Offline (browser speech and rules)". */
   label: string;
+  /** A live Talk to Scout call can be started (VOICE-RT). Older servers don't say, which means off. */
+  realtime?: "on" | "off";
 }
 export const AI_OFF: AiCapabilities = { transcribe: "off", speak: "off", understand: "off", label: "Offline (browser speech and rules)" };
 
@@ -176,6 +178,10 @@ export const aiApi = {
     if (!res.ok) throw new ScoutApiError(res.status, "provider_unavailable", `speech unavailable (${res.status})`);
     return res.blob();
   },
+
+  /** A short-lived key for one live Talk to Scout call, briefed with the shop profile and the research on screen. */
+  realtime: (body: { lang: "hi-IN" | "en-IN"; research?: { title: string } }) =>
+    call<{ clientSecret: string; expiresAt: number; model: string }>("POST", "/v1/ai/realtime", body),
 };
 
 export interface Health {

@@ -238,143 +238,18 @@ with sync_playwright() as p:
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
 
-    # ---------- SCOUT-005: a readback nobody answered cannot be approved later ----------
-    # Every request to start or change research is recorded and refused here, so this part starts no research at all.
-    ASK = "Find sunscreen ads about white cast in India"
-    cctx = b.new_context(viewport={"width": 390, "height": 844})
-    cctx.add_init_script(MOCK)
-    c = cctx.new_page()
-    posts = []
-    def refuse(route):
-        if route.request.method != "POST":
-            return route.continue_()
-        posts.append(json.loads(route.request.post_data or "{}").get("text"))
-        route.fulfill(status=500, content_type="application/json", body=json.dumps({"error": {"code": "internal", "message": "Refused by the test."}}))
-    c.route(lambda url: "/v1/investigations" in url, refuse)
-    def starts(): return c.evaluate("() => window.__starts || 0")
-    def speak(text, opened):
-        """One finished turn on the mic that opened after `opened` starts."""
-        c.wait_for_function("n => (window.__starts || 0) > n && window.__rec?.active", arg=opened, timeout=10000)
-        turn = starts()
-        c.evaluate("t => { if (!window.__rec.active) throw new Error('No active recognition turn'); window.__rec._emit(t, true); window.__rec.stop(); }", text)
-        return turn
-    def settle(want=None):
-        for _ in range(30):
-            if want is not None and want in posts: break
-            c.wait_for_timeout(100)
-    def read_back():
-        opened = starts()
-        c.get_by_role("button", name="Start voice research", exact=True).click()
-        turn = speak(ASK, opened)
-        c.wait_for_selector(".ask .is-confirm", state="attached", timeout=5000)
-        return turn
-
-    c.goto(f"{BASE}/app")
-    read_back()
-    check("voice: a spoken request is read back before any research starts", posts == [], str(posts))
-    c.get_by_role("button", name="Chat with Scout").click()
-    check("Chat with Scout withdraws the readback", c.locator(".ask .is-confirm").count() == 0 and c.get_by_role("button", name="Yes, start research").count() == 0)
-    check("Chat with Scout keeps the heard words as a draft", c.locator("#ask").input_value() == ASK, c.locator("#ask").input_value())
-    opened = starts()
-    c.get_by_role("button", name="Start speaking", exact=True).click()
-    speak("ok", opened)
-    settle()
-    check("a later 'ok' with no readback starts no research", posts == [], str(posts))
-    c.locator(".ask button.btn-primary:not([disabled])").wait_for(timeout=5000)
-    c.locator("#ask").fill(ASK)
-    c.locator(".ask button.btn-primary").click()
-    settle(ASK)
-    check("the typed draft can still be sent on purpose, once", posts.count(ASK) == 1, str(posts))
-
-    posts.clear()
-    c.reload()
-    read_back()
-    c.keyboard.press("Escape")
-    c.wait_for_selector(".ask .is-confirm", state="detached", timeout=5000)
-    opened = starts()
-    c.get_by_role("button", name="Start voice research", exact=True).click()
-    speak("ok", opened)
-    settle()
-    check("Escape withdraws the readback: 'ok' in a new voice session starts nothing", posts == [], str(posts))
-
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    first_yes = speak("haan", opened)  # the mic reopens for the answer once the readback has been spoken
-    settle(ASK)
-    check("a spoken yes to the readback on the table starts it", posts == [ASK], str(posts))
-    second_yes = speak("haan", first_yes)
-    settle()
-    check("the duplicate yes reached a new active recognition turn", second_yes > first_yes)
-    check("the same yes is not an approval twice", posts == [ASK], str(posts))
-
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    replacement = "Find shampoo ads about hair fall in India"
-    second = speak(replacement, opened)
-    c.wait_for_function("() => (window.__said || []).filter(x => x.text.includes('Shall I start the research')).length >= 2")
-    check("Scout asks about the replacement without reading the owner's sentence back aloud",
-          not c.evaluate("t => (window.__said || []).some(x => x.text.includes(t))", replacement), str(c.evaluate("() => window.__said")))
-    speak("हाँ", second)
-    settle(replacement)
-    check("replacement speech replaces the old approval and accepts Hindi yes", posts == [replacement], str(posts))
-
-    # The owner's own words from the report that looped forever: a full-sentence go-ahead starts the research first time.
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    speak("Start the research.", opened)
-    settle(ASK)
-    check("'Start the research.' starts the research it was asked about", posts == [ASK], str(posts))
-
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    again = speak("hmm", opened)
-    c.wait_for_function("() => (window.__said || []).some(x => x.text.startsWith('Sorry, shall I start'))")
-    speak("haan shuru karo", again)
-    settle(ASK)
-    check("an unclear answer asks once more, then a Hinglish go-ahead starts it", posts == [ASK], str(posts))
-    # Language follows the owner: a Hinglish request is asked about in Hindi, and a short English "Start the research"
-    # approving it does not flip Scout back to English.
-    posts.clear()
-    c.reload()
-    c.evaluate("() => { window.__said = []; }")
-    HINGLISH = "Mujhe Diwali ke liye mithai gifting wali reel chahiye"
-    opened = starts()
-    c.get_by_role("button", name="Start voice research", exact=True).click()
-    turn = speak(HINGLISH, opened)
-    c.wait_for_selector(".ask .is-confirm", state="attached", timeout=5000)
-    c.wait_for_function("() => (window.__said || []).some(x => x.text.includes('रिसर्च शुरू करूँ'))", timeout=5000)
-    check("a Hinglish request is asked about in Hindi", True)
-    c.evaluate("() => { window.__said = []; }")
-    speak("Start the research", turn)
-    settle(HINGLISH)
-    c.wait_for_function("() => (window.__said || []).length > 0", timeout=5000)
-    said = c.evaluate("() => window.__said")
-    check("an English go-ahead starts it and Scout stays in Hindi", posts == [HINGLISH] and all(x["lang"] == "hi-IN" for x in said), f"{posts} {said}")
-
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    speak("nahi, ruko", opened)
-    settle()
-    check("a spoken no drops the request", posts == [] and c.locator(".ask .is-confirm").count() == 0, str(posts))
-
-    # Nothing in voice mode opens another app (no wispr-flow:// or other deeplink).
-    links = c.evaluate("() => [...document.querySelectorAll('iframe, a')].map(e => e.src || e.href || '').filter(u => /^[a-z-]+:\\/\\//.test(u) && !/^(https?|blob|data|about):/.test(u))")
-    check("voice mode opens no outside app link", links == [], str(links))
-
-    posts.clear()
-    c.reload()
-    opened = read_back()
-    second = speak("hello", opened)
-    c.wait_for_selector(".ask .is-confirm", state="detached", timeout=5000)
-    speak("haan", second)
-    settle()
-    check("small talk withdraws the old approval", posts == [], str(posts))
-    cctx.close()
+    # ---------- VOICE-RT: a server without live voice ----------
+    # Talk to Scout is a live call when the API says `realtime: on`; without it the button opens the chat box and its mic.
+    fctx = b.new_context(viewport={"width": 1440, "height": 900})
+    fctx.add_init_script(MOCK)
+    f = fctx.new_page()
+    f.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "off", "speak": "off", "understand": "off", "label": "test", "realtime": "off"}))
+    f.goto(f"{BASE}/app")
+    f.get_by_role("button", name="Start voice research").click()
+    f.wait_for_selector("#ask", state="visible", timeout=5000)
+    check("without live voice, Talk to Scout opens the chat box and says why",
+          f.get_by_text("Live voice isn't available right now").count() > 0 and f.locator(".ws.is-voice-session").count() == 0)
+    fctx.close()
 
     # ---------- SCOUT-006: caption clips stop with the turn ----------
     rctx = b.new_context(viewport={"width": 1440, "height": 900})
@@ -389,17 +264,6 @@ with sync_playwright() as p:
         r.wait_for_function("n => window.__recorders >= n + 2", arg=made, timeout=5000)
         r.wait_for_timeout(700)
     r.goto(f"{BASE}/app")
-    recording("Start voice research")
-    r.get_by_role("button", name="End voice", exact=True).click()
-    r.wait_for_timeout(700)
-    check("recorder: ending voice uploads nothing, neither a caption clip nor the full clip", clips() == [], str(clips()))
-
-    recording("Start voice research")
-    r.wait_for_function("() => window.__clips.length === 1", timeout=10000)  # the first 4.5 s caption clip is on its way
-    r.get_by_role("button", name="End voice", exact=True).click()
-    r.wait_for_timeout(700)
-    check("recorder: ending voice aborts the caption clip in flight and sends no other", clips() == [True], str(clips()))
-
     r.evaluate("() => { window.__clips = []; }")
     r.get_by_role("button", name="Chat with Scout").click()
     recording("Start speaking")
