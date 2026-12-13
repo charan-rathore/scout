@@ -46,7 +46,7 @@ export function Sayings() {
 
 type Person = {
   who: string; role: string; said: string; lang: string; langLabel: string;
-  gets: Array<[string, string]>; tone: "rani" | "haldi" | "indigo"; art: "block" | "cafe" | "tube";
+  gets: Array<[string, string]>; tone: "rani" | "haldi" | "indigo"; art: "block" | "cafe" | "tube"; photo: { src: string; w: number; h: number };
 };
 const PEOPLE: Person[] = [
   {
@@ -58,6 +58,7 @@ const PEOPLE: Person[] = [
     gets: [["3", "rival ads that open on the block"], ["5 of 8", "buyer posts doubt it’s really hand block"], ["3 sec", "the brief: prove it in the first shot"]],
     tone: "rani",
     art: "block",
+    photo: { src: "/who/block-print.jpg", w: 960, h: 640 },
   },
   {
     who: "A café, Bengaluru",
@@ -68,6 +69,7 @@ const PEOPLE: Person[] = [
     gets: [["1 link", "a Google Maps link becomes the shop’s profile"], ["Verbatim", "customer quotes, each tied to its review"], ["6 shots", "a storyboard with sourced lines"]],
     tone: "haldi",
     art: "cafe",
+    photo: { src: "/who/filter-coffee.jpg", w: 960, h: 723 },
   },
   {
     who: "A skincare brand, Mumbai",
@@ -78,6 +80,7 @@ const PEOPLE: Person[] = [
     gets: [["Indian", "brands’ comparable ads, nobody else’s"], ["Counted", "what customers actually say, with links"], ["₹ checked", "prices verified, or marked “needs a check”"]],
     tone: "indigo",
     art: "tube",
+    photo: { src: "/who/sunscreen.jpg", w: 960, h: 1280 },
   },
 ];
 
@@ -111,12 +114,15 @@ export function WhoFor() {
         <h2 id="who-h">Built for the people who make India's ads on a phone.</h2>
         <p className="sec-lede">
           Sellers, café owners and small-brand marketers notice what works while they scroll, and lose it to screenshots and tabs. Scout turns that moment
-          into research they can act on before the next shoot. The three cases below are illustrations, built from Scout's own sample data.
+          into research they can act on before the next shoot. The three cases below are illustrations, built from Scout's own sample data; the photographs are real.
         </p>
       </header>
       <div className="who-grid">
         {PEOPLE.map((p, i) => (
           <article key={p.who} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
+            <figure className="who-photo">
+              <img src={p.photo.src} alt="" width={p.photo.w} height={p.photo.h} loading="lazy" />
+            </figure>
             <header>
               <span className="who-av" aria-hidden><CaseArt art={p.art} /></span>
               <div>

@@ -1327,7 +1327,7 @@
   --t: var(--rani);
   --t-soft: #fde8ef;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   gap: 18px;
   padding: 22px;
   border-radius: var(--r-surface);
@@ -1338,8 +1338,8 @@
   transition: transform 280ms var(--out), box-shadow 300ms, border-color 300ms;
 }
 @media (min-width: 901px) {
-  .who-grid { grid-template-rows: auto 1fr auto; row-gap: 0; }
-  .who-card { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  .who-grid { grid-template-rows: auto auto 1fr auto; row-gap: 0; }
+  .who-card { grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
 }
 .who-card::before {
   content: "";
@@ -1347,6 +1347,12 @@
   inset: 0 0 auto;
   height: 4px;
   background: var(--t);
+  z-index: 1;
+}
+.who-photo { margin: -22px -22px 0; }
+.who-photo img {
+  display: block; width: 100%; height: 128px; object-fit: cover;
+  background: var(--t-soft);
 }
 .who-card:hover {
   transform: translateY(-4px) rotate(calc((var(--i) - 1) * 0.5deg));

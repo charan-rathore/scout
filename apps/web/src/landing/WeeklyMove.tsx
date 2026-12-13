@@ -301,7 +301,7 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
         <div className="move-answer-root">
           <div data-ask-card="move"><MoveCard report={done.report} move={done.move} reelHref={moveReelEntry()} cardRef={result} answering={answering} onAnswer={(said) => void answerOwner(said)} /></div>
           {callOn && <CallMe report={done.report} move={done.move} />}
-          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
+          <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} showTip={false} />
           {coachOn && <Coach key={tourRun} id="first-answer" lang={showLang()} steps={tourFor(done.report, done.move.promote.what)} onDone={() => setCoachOn(false)} />}
         </div>
       )}
@@ -312,7 +312,16 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <LiveMap
               query={progress.shop ? progress.shop.title : state.query}
               step={progress.steps.find((s) => s.state === "running")?.title}
-              found={progress.shop ? { title: progress.shop.title, address: progress.shop.address, mapsUrl: progress.shop.mapsUrl, rivals: progress.places.map((r) => r.title).filter((t) => t !== progress.shop?.title) } : undefined}
+              found={progress.shop ? {
+                title: progress.shop.title,
+                address: progress.shop.address,
+                mapsUrl: progress.shop.mapsUrl,
+                rating: progress.shop.rating,
+                lat: progress.shop.lat,
+                lng: progress.shop.lng,
+                rivals: progress.places.map((r) => r.title).filter((t) => t !== progress.shop?.title),
+                places: progress.places.filter((r) => r.title !== progress.shop?.title && r.lat !== undefined && r.lng !== undefined),
+              } : undefined}
             />
           </div>
         )}
@@ -322,8 +331,24 @@ export function WeeklyMove({ primary = false, inApp = false }: { primary?: boole
             <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>
-            <LiveMap query={done.report.shop.title} found={{ title: done.report.shop.title, address: done.report.shop.address, mapsUrl: done.report.shop.mapsUrl, rivals: done.report.rivals.map((r) => r.title) }} />
-            <StreetCharts report={done.report} />
+            <StreetCharts
+              report={done.report}
+              mapSlot={
+                <LiveMap
+                  query={done.report.shop.title}
+                  found={{
+                    title: done.report.shop.title,
+                    address: done.report.shop.address,
+                    mapsUrl: done.report.shop.mapsUrl,
+                    rating: done.report.shop.rating,
+                    lat: done.report.shop.lat,
+                    lng: done.report.shop.lng,
+                    rivals: done.report.rivals.map((r) => r.title),
+                    places: done.report.rivals.filter((r) => r.lat !== undefined && r.lng !== undefined),
+                  }}
+                />
+              }
+            />
           </div>
         )}
       </div>
