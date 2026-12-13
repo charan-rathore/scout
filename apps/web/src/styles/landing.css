@@ -181,12 +181,7 @@
   filter: blur(10px);
   pointer-events: none;
 }
-.hero-copy {
-  display: grid;
-  gap: 22px;
-  justify-items: start;
-  align-content: start;
-}
+
 .hero h1 {
   font: 500 clamp(2.5rem, 1.2rem + 3.6vw, 4.3rem) / 1 var(--serif);
   font-variation-settings: "opsz" 72;
@@ -198,13 +193,7 @@
   font-weight: 400;
   color: var(--rani);
 }
-.hero-sub {
-  max-width: 33em;
-  font-size: clamp(1.02rem, 0.96rem + 0.3vw, 1.15rem);
-  line-height: 1.6;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
+
 .hero-proof {
   display: flex;
   flex-wrap: wrap;
@@ -748,15 +737,7 @@
   color: var(--rani);
   font-weight: 700;
 }
-.hd-test {
-  padding: 8px 10px;
-  border-radius: var(--r-control);
-  background: var(--plum-soft);
-}
-.hd-test b {
-  color: var(--plum);
-  margin-right: 4px;
-}
+
 .hd-brief-out {
   font: 400 0.7rem/1.3 var(--mono);
   color: var(--ink-3);
@@ -1625,7 +1606,6 @@
   color: var(--ink);
 }
 
-
 /* scaled, not resized: a height change repaints its whole layer every frame */
 @keyframes mic {
   50% {
@@ -1649,27 +1629,9 @@
   font-weight: 450;
   color: var(--ink-3);
 }
-.chip-forest {
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--haldi);
-  color: var(--ink);
-}
+
 /* haldi marks the moment, as a dot, never as a wash (docs/design/DESIGN.md) */
-.chip-forest::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin-right: 2px;
-  border-radius: 50%;
-  background: var(--haldi);
-  align-self: center;
-  flex: none;
-}
-.chip-plum {
-  background: var(--plum-soft);
-  box-shadow: none;
-  color: var(--plum);
-}
+
 @keyframes chip-in {
   from {
     opacity: 0;
@@ -1677,7 +1639,6 @@
     filter: blur(3px);
   }
 }
-
 
 /* ======================== odometer */
 .odo {
@@ -1706,12 +1667,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 36px 0;
   }
-  .metric:nth-child(3) {
-    border-left: 0;
-    padding-left: 0;
-  }
 }
-
 
 /* ======================== the set (story) */
 /* ---------------------------------------------------------------- the set (B): camera story */
@@ -2364,44 +2320,14 @@
   color: var(--rani-deep);
   box-shadow: none;
 }
-.story-caption {
-  grid-row: 3;
-  max-width: 470px;
-  padding: 20px 22px 22px;
-  border-radius: var(--r-surface);
-  background: color-mix(in srgb, var(--stage-shade) 92%, transparent); /* solid enough to read; a backdrop blur over a moving scene cost a frame each time */
-  animation: cap-in 520ms var(--out) both;
-}
+
 @keyframes cap-in {
   from {
     opacity: 0;
     transform: translateY(12px);
   }
 }
-.story-caption h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  font: 400 clamp(2.2rem, 1.6rem + 2vw, 3.3rem) / 0.95 var(--serif);
-  letter-spacing: -0.03em;
-}
-.story-caption h3 .num {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--haldi);
-  color: var(--stage-ink);
-  font: 600 0.8rem/1 var(--sans);
-  letter-spacing: 0;
-  translate: 0 -0.35em;
-}
-.story-caption p {
-  margin-top: 10px;
-  color: color-mix(in srgb, var(--cream) 80%, transparent);
-}
+
 .story-note {
   grid-row: 4;
   margin-top: 12px;
@@ -2414,12 +2340,6 @@
   overflow: visible;
   pointer-events: none;
   will-change: transform; /* its own layer: the skater moves every frame without repainting the world */
-}
-
-.story-rider3 {
-  position: absolute;
-  display: none;
-  pointer-events: none;
 }
 
 .story-koi {
@@ -2453,26 +2373,6 @@
 @keyframes tip-in { from { opacity: 0; scale: 0.8; } }
 
 /* ticker ribbon on the set */
-.story-ribbon {
-  position: absolute;
-  overflow: visible;
-}
-.story-ribbon path {
-  fill: none;
-}
-.ribbon-band {
-  fill: none;
-  stroke: var(--stage-ink);
-  stroke-width: 54;
-  stroke-linecap: butt;
-}
-.ribbon-text {
-  font: 800 30px/1 var(--grot);
-  letter-spacing: 0.02em;
-  fill: var(--haldi);
-  dominant-baseline: central;
-}
-
 
 /* ======================== questions */
 /* ---------------------------------------------------------------- questions */
@@ -2854,9 +2754,6 @@
     transform: perspective(700px) rotateY(0);
   }
 }
-.story-pin .story-ribbon {
-  display: none;
-}
 
 /* ======================== phone story */
 .sm {
@@ -3030,9 +2927,7 @@
   .hd-ghost {
     display: none;
   }
-  .hd-s0 .hd-board {
-    display: none;
-  }
+
   .hd-col:nth-child(2) .hd-card:nth-of-type(n + 2) {
     display: none;
   }
@@ -3742,19 +3637,11 @@
     padding-top: 88px;
     gap: 18px;
   }
-  .hero-copy {
-    display: contents;
-  }
-  .hero-copy > * {
-    justify-self: start;
-  }
+
   /* Meera is on her phone: the one action sits under the headline, on the first screen, before the demo. */
-  .hero-copy > .madefor { order: 0; }
-  .hero-copy > h1 { order: 1; }
-  .hero-copy > .hero-cta { order: 2; }
+
   .hero-stage { order: 3; }
-  .hero-copy > .hero-sub { order: 4; }
-  .hero-copy > .hero-proof { order: 5; }
+
 }
 
 /* The demo's last step: the reel Scout hands back. A 9:16 frame cycling three shots. */
@@ -3908,7 +3795,6 @@
 }
 @media (max-width: 640px) {
   /* on a phone the three columns sit side by side and swipe; the next one peeks in to say there is more */
-  .hd-s0 .hd-board,
   .hd-ghost {
     display: grid;
   }
@@ -4069,19 +3955,7 @@
   margin-top: 14px;
   max-width: 720px;
 }
-.move-loading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink-2);
-}
-.move-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--haldi);
-  animation: pulse 1.2s ease-in-out infinite;
-}
+
 .move-error {
   color: var(--rani-deep);
 }
@@ -4366,7 +4240,6 @@
 .cx-replay:hover { background: color-mix(in srgb, var(--cream) 20%, transparent); }
 .cx-replay:disabled { opacity: 0; pointer-events: none; }
 .cx-replay:focus-visible { outline: none; box-shadow: var(--focus); }
-
 
 /* While the tabs close, the voice panel says it is listening; once the sentence is said, what Scout found arrives. */
 .cx-wait { margin: 0; color: color-mix(in srgb, var(--cream) 55%, transparent); font-size: var(--t-md); }
