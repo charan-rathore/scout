@@ -11,6 +11,8 @@ const median = (xs: number[]) => {
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2) : undefined;
 };
 
+export type AnalysisLens = "all" | "competition" | "customers" | "street";
+
 export function tourFor(r: StreetReport, moveHeadline?: string): CoachStep[] {
   const steps: CoachStep[] = [];
   // Praise means praise: the "They love" column shows only tone "praise", so the coach must read the same field. A
