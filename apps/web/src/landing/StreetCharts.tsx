@@ -287,7 +287,7 @@ function Said({ phrase, reviews, example, count }: { phrase: string; reviews: nu
   const line = example?.replace(/^["“]+|["”]+$/g, "");
   return (
     <li data-ask-key={phrase} title={example}>
-      <p className="sc-said"><b>“{phrase}”</b><small><Tally n={reviews} />{count}</small></p>
+      <p className="sc-said"><b>{phrase}</b><small><Tally n={reviews} />{count}</small></p>
       {line && <blockquote>{line}</blockquote>}
     </li>
   );
