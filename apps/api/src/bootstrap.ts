@@ -1,3 +1,4 @@
+import { mintRealtimeSecret } from "./ai/realtime.js";
 import { Rewind, MemoryStore, SqlStore, pgPoolClient, type SqlClient } from "@scout/rewind";
 import { MemoryResponseCache, ReplayProvider, SqlResponseCache, TregProvider, type ReplayFixture, type ResearchProvider, type ResponseCache } from "@scout/research";
 import { buildApp, MemoryCaptures, SqlCaptures, type AppDeps } from "./app.js";
@@ -23,6 +24,7 @@ import { bolnaDialer } from "./outreach.js";
 import { openAiCreative } from "./ai/openai-creative.js";
 import { openAiIntentModel } from "./ai/openai-intent.js";
 import { openAiPhotoPicker } from "./ai/openai-photos.js";
+import { openAiReviewSorter } from "./ai/openai-reviews.js";
 import { SqlBusinessPhotos } from "./business-photos.js";
 import { sqlMoveCallLimits } from "./move-call-limits.js";
 
@@ -140,6 +142,7 @@ export async function bootstrap(o: BootstrapOptions) {
     ai: aiStack.ai,
     aiLimits: aiStack.limits,
     creativePrompting: cfg.OPENAI_API_KEY ? openAiCreative(cfg.OPENAI_API_KEY) : undefined,
+    realtime: cfg.OPENAI_API_KEY ? (c) => mintRealtimeSecret(cfg.OPENAI_API_KEY!, c) : undefined,
     publicAi: cfg.AI_GATEWAY_PUBLIC === "on",
     demoProject: cfg.SCOUT_DEMO_PROJECT,
     runLimits,
@@ -181,6 +184,7 @@ export async function bootstrap(o: BootstrapOptions) {
     storyboardImages: sql ? new SqlStoryboardImages(sql.db, objects) : undefined,
     businessPhotos: sql ? new SqlBusinessPhotos(sql.db, objects) : undefined,
     photoPicker: cfg.OPENAI_API_KEY ? openAiPhotoPicker(cfg.OPENAI_API_KEY) : undefined,
+    reviewSorter: cfg.OPENAI_API_KEY ? openAiReviewSorter(cfg.OPENAI_API_KEY) : undefined,
     feed: sql ? new SqlFeed(sql.db) : undefined,
     mediaKind: sql ? (objects ? "r2" : "postgres") : "memory",
     imageGeneration: cfg.SCOUT_STORYBOARD_IMAGES === "on" && sql && (useVoyager || cfg.GEMINI_API_KEY) ? {
@@ -192,7 +196,7 @@ export async function bootstrap(o: BootstrapOptions) {
     trustProxy: cfg.TRUST_PROXY === "on",
     phoneSecret: cfg.PHONE_SESSION_SECRET,
     ...(cfg.BOLNA_API_KEY && cfg.BOLNA_MOVE_AGENT_ID
-      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY, limits: sqlMoveCallLimits(sql!.db, cfg.MOVE_CALLS_PER_DAY) } }
+      ? { moveCall: { apiKey: cfg.BOLNA_API_KEY, agentId: cfg.BOLNA_MOVE_AGENT_ID, from: cfg.BOLNA_FROM_NUMBER, perDay: cfg.MOVE_CALLS_PER_DAY, limits: sqlMoveCallLimits(sql!.db, cfg.MOVE_CALLS_PER_DAY, cfg.BOLNA_API_KEY) } }
       : {}),
     logger: o.logger ?? true,
   });

@@ -52,3 +52,87 @@
 /* Each card blurred the animated board behind it, so five blurs were recomposited every frame (felt as lag on
    laptops). The cards are solid now; the board looks the same. */
 .arch-node { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--ink) 92%, var(--cream)); }
+
+.move-live > .move-cancel { margin-top: 20px; min-height: 44px; }
+
+.move-correction { margin-top: 12px; overflow-wrap: anywhere; }
+.move-correction p { font-size: var(--t-sm); margin-bottom: 8px; }
+.move-correction > button { min-height: 44px; margin-right: 8px; }
+.move-top-main:has(.move-correction) { min-width: 0; }
+.move-draft { margin-block: 16px; padding-inline-start: 16px; border-inline-start: 3px solid var(--haldi); }
+.move-draft p { margin-top: 6px; user-select: text; }
+.move-draft button { min-height: 44px; }
+
+/* A real input from edge to edge. Keep local suggestions outside its hit area. */
+.landing .move-primary h1.move-one-line em {
+  display: block; font: inherit; letter-spacing: inherit; color: var(--ink-2);
+}
+.landing .move-primary .ha-input {
+  padding-inline: 18px; border-color: var(--rule); box-shadow: var(--shadow-card);
+}
+.landing .move-primary .ha-input:focus, .landing .move-primary .is-live .ha-input {
+  border-color: var(--ink); box-shadow: 0 0 0 3px var(--haldi), var(--shadow-card);
+}
+.shop-example, .shop-paste {
+  min-height: 44px; background: none; border: 0; padding: 0; font: inherit;
+  color: var(--ink); cursor: pointer; text-underline-offset: 4px; font-size: var(--t-sm);
+}
+.shop-example span { color: var(--ink-2); }
+.shop-example:hover, .shop-paste:hover { color: var(--rani-deep); }
+.landing .demo-stage { row-gap: 12px; }
+.landing .demo-why { margin-bottom: 0; }
+.landing .demo-why .demo-after b { color: var(--rani-deep); }
+.shop-sources { color: var(--ink-2); width: min(100%, 1040px); margin: 0 auto 16px; font-size: var(--t-sm); }
+.shop-sources summary { cursor: pointer; line-height: 44px; }
+.shop-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.shop-sources p { max-width: 68ch; padding-block: 0 12px; }
+@media (max-width: 640px) {
+  .landing .move-primary h1.move-one-line { font-size: clamp(1.75rem, 7.8vw, 2.35rem); line-height: 1.08; }
+  .landing .move-primary .move-head .sec-lede { margin-bottom: 14px; }
+  .landing .move-primary .ha-input { font-size: var(--t-md); padding-inline: 12px; }
+  .landing .move-primary .ha-row { align-items: center; gap: 12px; }
+  .landing .move-primary .ha-under { justify-content: center; gap: 4px 16px; padding: 0; }
+  .landing .ha-under .ha-desk { display: none; }
+  .landing .ha-under:has(.shop-example) .ha-nudge { display: none; }
+  .landing .demo-why { gap: 0; }
+  .landing .demo-why .demo-arrow { display: none; }
+  .landing .demo-why p { text-align: left; padding: 14px 16px; }
+  .landing .demo-why .demo-before { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .landing .demo-why .demo-after { border-radius: 0 0 var(--r-card) var(--r-card); }
+}
+
+.landing .who { padding-top: clamp(40px, 5vw, 72px); }
+.landing .who .sec-head { max-width: none; margin-bottom: 26px; }
+.landing #who-h { max-width: 20ch; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.06; }
+.landing #who-h em { color: var(--ink-2); }
+@media (min-width: 901px) {
+  .landing .who .sec-head { grid-template-columns: 3fr 2fr; align-items: center; gap: 5%; }
+  .landing .who .sec-lede { max-width: 35ch; }
+}
+@media (max-width: 900px) {
+  .landing .who .sec-head { margin-bottom: 16px; }
+}
+
+@media (max-width: 640px) {
+  .landing .closing { margin-top: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .who-card:hover, .landing .say-row a:hover { transform: none; }
+}
+.landing .nav-browse { display: none; }
+.landing .nav .brand { gap: 10px; }
+.landing #this-week,.landing #impact { scroll-margin-top: 94px; }
+@media (max-width: 860px) {
+  .landing .nav-browse { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; background: transparent; border: none; color: var(--ink); font-weight: 600; }
+  .landing .nav-links[data-open=true] {
+    display: grid;
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto;
+    border: 1px solid var(--rule);
+    background: var(--white);
+    box-shadow: var(--shadow-lift);
+    border-radius: var(--r-surface);
+    padding: 8px;
+  }
+  .landing .nav-links a.is-on { background: var(--map-paper); box-shadow: none; }
+}

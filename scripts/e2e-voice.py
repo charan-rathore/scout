@@ -22,9 +22,9 @@ MOCK = """
   window.__said = [];
   class FakeRec {
     constructor(){ window.__rec = this; this.lang=''; }
-    start(){ window.__lang = this.lang; this.onstart && this.onstart(); }
-    stop(){ this.onend && this.onend(); }
-    abort(){ this.onerror && this.onerror({error:'aborted'}); this.onend && this.onend(); }
+    start(){ this.active = true; window.__starts = (window.__starts || 0) + 1; window.__lang = this.lang; this.onstart && this.onstart(); }
+    stop(){ this.active = false; this.onend && this.onend(); }
+    abort(){ this.active = false; this.onerror && this.onerror({error:'aborted'}); this.onend && this.onend(); }
     _emit(text, fin){ this.onresult && this.onresult({resultIndex:0, results:[{isFinal:fin, 0:{transcript:text}}]}); }
     _fail(code){ this.onerror && this.onerror({error:code}); this.onend && this.onend(); }
   }
@@ -33,6 +33,38 @@ MOCK = """
     speak(u){ window.__said.push({text:u.text, lang:u.lang}); setTimeout(()=>u.onend&&u.onend(), 10); },
     cancel(){}, getVoices(){ return []; } }});
   window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+})();
+"""
+
+# A scripted microphone for the server-speech path: a steady loud signal, so every clip counts as speech, no browser
+# recogniser and no realtime relay, so captions come from rolling clips. /v1/ai/transcribe never leaves the page: each
+# upload is recorded with whether its request was aborted, and stays unanswered until the test answers it.
+RECORDER = """
+(() => {
+  delete window.SpeechRecognition; delete window.webkitSpeechRecognition; delete window.AudioWorkletNode;
+  window.__recorders = 0; window.__clips = [];
+  const track = { stop(){} };
+  Object.defineProperty(navigator, 'mediaDevices', { configurable:true, value:{ getUserMedia(){ return Promise.resolve({ getTracks(){ return [track]; } }); } } });
+  window.MediaRecorder = class {
+    constructor(){ this.state = 'inactive'; this.mimeType = 'audio/webm'; window.__recorders++; }
+    static isTypeSupported(){ return true; }
+    start(){ this.state = 'recording'; }
+    stop(){ if (this.state === 'inactive') return; this.state = 'inactive';
+      setTimeout(() => { this.ondataavailable && this.ondataavailable({ data: new Blob(['speech']) }); this.onstop && this.onstop(); }, 0); }
+  };
+  window.AudioContext = class {
+    createAnalyser(){ return { fftSize:1024, getByteTimeDomainData(b){ for (let i = 0; i < b.length; i++) b[i] = i % 2 ? 208 : 48; } }; }
+    createMediaStreamSource(){ return { connect(){} }; } close(){ return Promise.resolve(); } };
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, init) => {
+    if (!String(url).includes('/v1/ai/transcribe')) return realFetch(url, init);
+    const clip = { aborted: false }; window.__clips.push(clip);
+    return new Promise((resolve, reject) => {
+      const stop = () => { clip.aborted = true; reject(new DOMException('aborted', 'AbortError')); };
+      window.__answer = (text) => resolve(new Response(JSON.stringify({ text, provider:'test', tier:'direct' }), { status:200, headers:{ 'content-type':'application/json' } }));
+      if (init && init.signal) { if (init.signal.aborted) stop(); else init.signal.addEventListener('abort', stop); }
+    });
+  };
 })();
 """
 
@@ -76,22 +108,22 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{BASE}/app")
     check("default language is Hindi", page.get_by_role("combobox", name="Speech language").input_value() == "hi-IN")
-    page.get_by_role("button", name="Type instead").click()
+    page.get_by_role("button", name="Chat with Scout").click()
     page.wait_for_selector(MIC)
     check("mic button is enabled when SpeechRecognition exists", not page.locator(MIC).evaluate("e => e.disabled"))
 
     # 1) create, spoken in Hindi (Devanagari). The sample capture gives "this ad" its context.
     page.get_by_role("button", name="The sample sunscreen ad").click()
     say(page, "ये ओपनिंग इंटरेस्टिंग है। इसी तरह के भारतीय सनस्क्रीन विज्ञापन खोजो और देखो कि ग्राहक व्हाइट कास्ट की शिकायत करते हैं या नहीं")
-    page.wait_for_selector(".card", timeout=20000)
+    page.wait_for_selector(".card, .find", timeout=20000)
     page.wait_for_function("() => window.__said.length >= 1", timeout=20000)
     said = page.evaluate("() => window.__said")
     reply = spoken(said)
-    check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card").count() > 0)
-    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "संशोधन 1 तैयार" in reply, reply)
+    check("rev 1 created from Devanagari speech (cards appeared)", page.locator(".card, .find").count() > 0)
+    check("rev 1 read aloud in Hindi", all(entry["lang"] == "hi-IN" for entry in said) and "रिसर्च तैयार" in reply, reply)
     check("replay data is labelled in the spoken reply", "सैंपल डेटा" in reply, reply)
     check("recognition used the selected language", page.evaluate("() => window.__lang") == "hi-IN")
-    n1 = page.locator(".card").count()
+    n1 = page.locator(".card, .find").count()
 
     # 2) change mind by voice
     n_said = len(said)
@@ -128,14 +160,18 @@ with sync_playwright() as p:
     # 5) clarification is spoken, not only shown
     page.get_by_role("button", name="New investigation").click()
     prompt = page.get_by_role("button", name="Start voice research")
-    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card").count() == 0)
-    page.get_by_role("button", name="Type instead").click()
+    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card, .find").count() == 0)
+    page.get_by_role("button", name="Chat with Scout").click()
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))
     say(page, "find more like this")
-    page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
-    said = page.evaluate("() => window.__said")
-    check("clarifying question is read aloud", "capture the ad first" in said[-1]["text"].lower() or "category" in said[-1]["text"].lower(), said[-1]["text"])
+    # The reply is spoken a sentence at a time, so wait for the question itself, not just the first sentence.
+    try:
+        page.wait_for_function("n => window.__said.slice(n).some(x => /capture the ad first|category/i.test(x.text))", arg=n_said, timeout=20000)
+    except Exception:
+        pass
+    heard = " ".join(x["text"] for x in page.evaluate("() => window.__said")[n_said:])
+    check("clarifying question is read aloud", "capture the ad first" in heard.lower() or "category" in heard.lower(), heard)
 
     # 6) mic permission denied -> friendly message, typing still possible
     page.get_by_role("button", name="Start speaking").click()
@@ -164,7 +200,7 @@ with sync_playwright() as p:
     mctx.add_init_script(MOCK)
     m = mctx.new_page()
     m.goto(f"{BASE}/app")
-    m.get_by_role("button", name="Type instead").click()
+    m.get_by_role("button", name="Chat with Scout").click()
     m.wait_for_selector(MIC)
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._emit('ये ओपनिंग इंटरेस्टिंग है', false)")
@@ -172,7 +208,7 @@ with sync_playwright() as p:
     w = m.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
     check("no horizontal overflow at 390px", w[0] <= w[1], str(w))
     m.reload()
-    m.get_by_role("button", name="Type instead").click()
+    m.get_by_role("button", name="Chat with Scout").click()
     m.get_by_role("button", name="Start speaking").click()
     m.evaluate("() => window.__rec._fail('no-speech')")
     error = m.locator(".voice-note-error")
@@ -198,9 +234,45 @@ with sync_playwright() as p:
     u.goto(f"{BASE}/app")
     u.get_by_text("Voice input is unavailable in this browser.").wait_for()
     check("unsupported browser: mic disabled with explanation", u.get_by_role("button", name="Start voice research").is_disabled())
-    u.get_by_role("button", name="Type instead").click()
+    u.get_by_role("button", name="Chat with Scout").click()
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
+
+    # ---------- VOICE-RT: a server without live voice ----------
+    # Talk to Scout is a live call when the API says `realtime: on`; without it the button opens the chat box and its mic.
+    fctx = b.new_context(viewport={"width": 1440, "height": 900})
+    fctx.add_init_script(MOCK)
+    f = fctx.new_page()
+    f.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "off", "speak": "off", "understand": "off", "label": "test", "realtime": "off"}))
+    f.goto(f"{BASE}/app")
+    f.get_by_role("button", name="Start voice research").click()
+    f.wait_for_selector("#ask", state="visible", timeout=5000)
+    check("without live voice, Talk to Scout opens the chat box and says why",
+          f.get_by_text("Live voice isn't available right now").count() > 0 and f.locator(".ws.is-voice-session").count() == 0)
+    fctx.close()
+
+    # ---------- SCOUT-006: caption clips stop with the turn ----------
+    rctx = b.new_context(viewport={"width": 1440, "height": 900})
+    rctx.add_init_script(MOCK + RECORDER)
+    r = rctx.new_page()
+    r.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "direct", "speak": "off", "understand": "off", "label": "test"}))
+    def clips(): return r.evaluate("() => window.__clips.map(c => c.aborted)")
+    def recording(button):
+        """Open the mic and wait until the turn's recorder and its first caption clip are both running and have heard speech."""
+        made = r.evaluate("() => window.__recorders")
+        r.get_by_role("button", name=button, exact=True).click()
+        r.wait_for_function("n => window.__recorders >= n + 2", arg=made, timeout=5000)
+        r.wait_for_timeout(700)
+    r.goto(f"{BASE}/app")
+    r.evaluate("() => { window.__clips = []; }")
+    r.get_by_role("button", name="Chat with Scout").click()
+    recording("Start speaking")
+    r.get_by_role("button", name="Stop listening", exact=True).click()
+    r.wait_for_function("() => window.__clips.length >= 1", timeout=5000)
+    r.wait_for_timeout(500)
+    check("recorder: a turn the owner finishes sends its full clip once, and no caption clip after the stop", clips() == [False], str(clips()))
+    r.evaluate("() => window.__answer('')")
+    rctx.close()
     b.close()
 
 failed = [r for r in results if not r[1]]

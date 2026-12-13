@@ -184,6 +184,12 @@ describe("AI motion in a render job", () => {
       expect(call).toMatchObject({ seconds: 6, image: { mimeType: "image/png" } });
       expect(call.prompt).toContain("Steam rises from cup 1");
       expect(call.prompt).toMatch(/No text, captions, logos or speech/);
+      // The opening never gives away its payoff; every later clip opens where the last one ended and plays at real speed.
+      expect(call.prompt).toMatch(/never reveal its answer or payoff/);
+      const second = generate.mock.calls[1]![0].prompt;
+      expect(second).toMatch(/previous scene, which ended on: Steam rises from cup 1/);
+      expect(second).toMatch(/leads into the next scene: Steam rises from cup 3/);
+      expect(second).toMatch(/never slow motion/);
       expect([...objects.objects.keys()].filter((key) => key.startsWith("clips/")).sort()).toEqual(["clips/project-a/sb-1/1.mp4", "clips/project-a/sb-1/2.mp4", "clips/project-a/sb-1/3.mp4"]);
     } finally {
       await app.close();
@@ -200,7 +206,14 @@ describe("AI motion in a render job", () => {
       await post("/approve");
       expect((await settled((await post("/render")).json().job.id)).status).toBe("done");
       expect(writeShot).toHaveBeenCalledTimes(2);
-      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ n: 2, seconds: 6 }), expect.any(AbortSignal));
+      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ n: 2, seconds: 6, before: expect.stringContaining("cup 1"), after: expect.stringContaining("cup 3") }), expect.any(AbortSignal), expect.anything());
+      // The prompt writer reads the whole script and sees this shot's still (the clip's first frame) and the next one.
+      const context = writeShot.mock.calls.find(([, shot]) => shot.n === 2)![3]!;
+      expect(context.reel).toMatchObject({ title: "Chai", language: "hi-IN" });
+      expect(context.reel!.shots.map((shot) => [shot.n, shot.voiceover])).toEqual([[1, "चाय"], [2, "चाय"], [3, "चाय"]]);
+      expect(context.frames!.map(({ role, shot }) => [role, shot])).toEqual([["opening", 2], ["next", 3]]);
+      const last = writeShot.mock.calls.find(([, shot]) => shot.n === 3)![3]!;
+      expect(last.frames!.map(({ role, shot }) => [role, shot])).toEqual([["opening", 3]]);
       expect(generate).toHaveBeenCalledTimes(2);
       expect(generate.mock.calls[0]?.[0].prompt).toContain("The camera tracks the rising steam.");
     } finally {
@@ -215,7 +228,7 @@ describe("AI motion in a render job", () => {
     try {
       await post("/approve");
       expect((await settled((await post("/render")).json().job.id)).status).toBe("done");
-      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ beat: "hook" }), expect.any(AbortSignal));
+      expect(writeShot).toHaveBeenCalledWith("video", expect.objectContaining({ beat: "hook" }), expect.any(AbortSignal), expect.objectContaining({ reel: expect.objectContaining({ title: "Chai" }) }));
       expect(animate.mock.calls[0]?.[0]).toContain("The camera tracks the rising steam.");
     } finally {
       await app.close();

@@ -267,6 +267,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 560px) {
+  .landing .calls-rows li {
+    flex-wrap: wrap;
+  }
+  .inside-link {
+    margin-bottom: 36px;
+    padding: 18px 16px;
+  }
+  .landing .move-primary .move-head {
+    padding: 8px 4px;
+  }
+}
 
 /* the doorway from the landing to /how: the machinery lives one click away, not on the seller's page */
 .inside-link {
@@ -342,13 +354,13 @@
 }
 
 /* ---- warm landing (2026-12-11): map-paper ground, the street map behind the hero, a floating pill nav ---- */
-.landing { background: linear-gradient(180deg, var(--map-paper) 0%, var(--map-paper-2) 38%, var(--paper) 100%); }
+.landing { background: var(--white); }
 .landing #main { position: relative; }
-.hero-map { position: absolute; inset: 0 0 auto; height: min(100vh, 980px); pointer-events: none; z-index: 0;
+.hero-map { position: absolute; inset: 0 0 auto; height: min(100%, 100svh, 980px); overflow: hidden; pointer-events: none; z-index: 0;
   mask-image: linear-gradient(to bottom, var(--black) 62%, transparent 100%); }
 .hero-map .gali { inset: 0; mask-image: none; background: transparent; }
 .hero-map .gali-layer { opacity: 0.75; }
-.landing #main > :not(.hero-map) { position: relative; z-index: 1; }
+.landing #main > *, .shop-intro > :not(.hero-map) { position: relative; z-index: 1; }
 /* a pool of paper under the words, so the map never fights the headline or the field */
 .landing .move-primary .move-head { padding: 16px 24px 8px; border-radius: var(--r-surface);
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--map-paper) 94%, transparent) 50%, transparent 78%); }
@@ -396,19 +408,19 @@
     0 18px 36px -16px color-mix(in srgb, var(--ochre) 55%, transparent),
     0 36px 64px -32px color-mix(in srgb, var(--ink) 35%, transparent);
 }
-.receipts .controls li, .sc-card, .move-card, .team-card, .live-map-card {
+.receipts .controls li, .move-card, .team-card {
   border-color: transparent;
   background: var(--white);
   box-shadow: var(--card-depth);
   transition: transform var(--base) var(--out), box-shadow var(--base) var(--out);
 }
-.receipts .controls li:hover, .sc-card:hover, .team-card:hover {
+.receipts .controls li:hover, .team-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--card-depth-up);
 }
 /* the receipt is paper: a slight tilt, a curled shadow under its lower edge */
 .receipts .receipt { box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent), 0 20px 30px -22px color-mix(in srgb, var(--ink) 45%, transparent); }
-@media (prefers-reduced-motion: reduce) { .receipts .controls li:hover, .sc-card:hover, .team-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .receipts .controls li:hover, .team-card:hover { transform: none; } }
 /* The street reads as a street: no fog over the whole map, only the clearing behind the words and the box. */
 .hero-map .gali { background: transparent; }
 /* Behind the hero only the street: no park block cut off at the corner, no contour ovals or rings competing with it. */

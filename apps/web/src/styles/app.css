@@ -66,6 +66,36 @@
 }
 .research-heading p { margin: 8px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
 .research-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+/* The research page's one next step: write the storyboard from what was found. */
+.research-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-top: 16px;
+  padding: 20px 24px;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-card);
+  animation: rise 260ms var(--out) both;
+}
+.research-next:focus { outline: none; }
+.research-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
+.research-next-copy { flex: 1 1 320px; min-width: 0; }
+.research-next h2 {
+  margin: 0;
+  font: 500 var(--t-xl) / 1.15 var(--serif);
+  letter-spacing: -0.02em;
+}
+.research-next-copy > p:last-child { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); max-width: 60ch; }
+.research-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.research-next button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+@media (max-width: 640px) {
+  .research-next { padding: 16px; }
+  .research-next-actions { width: 100%; }
+  .research-next-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
 .ws-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -79,10 +109,6 @@
   .ws-body,
   .ws-body.has-rail {
     grid-template-columns: 1fr;
-  }
-  .rail {
-    border-right: 0 !important;
-    border-bottom: 1px solid var(--rule);
   }
 }
 
@@ -414,6 +440,8 @@
   border-radius: var(--r-card);
   font-size: var(--t-sm);
 }
+/* the mic screen's map is positioned, so an unpositioned message would be painted over */
+.desk.is-fresh .banner { position: relative; z-index: 1; }
 .banner-ask {
   background: var(--plum-soft);
   color: var(--plum);
@@ -518,7 +546,7 @@
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 18px;
   align-items: start;
 }
@@ -923,21 +951,17 @@
   color: var(--plum);
 }
 @media (max-width: 640px) {
+  .ws-top {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .research-heading h1 {
+    overflow-wrap: anywhere;
+  }
   .mic {
     width: 100%;
     justify-content: center;
     min-height: 56px;
-  }
-}
-
-/* On a phone the mic comes first; history and past investigations follow the work. */
-@media (max-width: 980px) {
-  .desk {
-    order: -1;
-  }
-  .rail {
-    border-bottom: 0 !important;
-    border-top: 1px solid var(--rule);
   }
 }
 
@@ -1135,7 +1159,7 @@
 }
 
 /* ---------- board: denser, counted, capped ---------- */
-.board { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 22px; }
 .col-head { border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
 .col-count { font-size: var(--t-xs); color: var(--ink-3); }
 .col-head .state { margin-left: auto; }
@@ -1416,17 +1440,6 @@
   background: var(--plum-soft);
   color: var(--plum);
 }
-.research-keyboard-head {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.research-keyboard-head h1 {
-  margin: 0;
-  font: 500 clamp(2rem, 1.5rem + 1.5vw, 3rem) / 1.08 var(--serif);
-  letter-spacing: -0.035em;
-}
 .voice-stage-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1434,8 +1447,7 @@
   align-items: center;
   gap: 8px 16px;
 }
-.voice-stage-actions .text-link,
-.research-keyboard-head .text-link {
+.voice-stage-actions .text-link {
   min-height: 44px;
   padding: 0 4px;
   background: transparent;
@@ -1446,12 +1458,31 @@
 }
 .voice-stage-actions select {
   min-height: 44px;
-  padding-inline: 8px;
+  min-width: 0;
+  max-width: 100%;
+  /* the native chevron sits tight against the edge and off-centre on macOS: draw our own, centred, with room around it */
+  appearance: none;
+  padding: 0 34px 0 12px;
   color: var(--ink);
-  background: var(--white);
+  background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2355534e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") right 12px center / 12px no-repeat;
   border: 1px solid var(--rule);
+  cursor: pointer;
   border-radius: var(--r-control);
   font-size: var(--t-sm);
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .voice-stage-actions {
+    width: 100%;
+    gap: 8px 12px;
+  }
+  .voice-opts {
+    gap: 10px 12px;
+  }
+  .desk.has-thread .ask.is-dock .voice-opts {
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
 }
 .scout-voice-orb {
   --orb-turn: 9s;
@@ -1650,9 +1681,6 @@
   /* phones have no Wispr Flow key; the pill only describes that desktop shortcut */
   .ask.is-dock .ask-live { display: none; }
 }
-@media (max-width: 980px) {
-  .desk.is-fresh { min-height: auto; }
-}
 @media (min-width: 981px) {
   .ws { height: 100dvh; overflow: hidden; }
   .rail { min-height: 0; overflow: auto; }
@@ -1667,10 +1695,8 @@
     z-index: 15;
     padding: 8px 12px max(12px, env(safe-area-inset-bottom));
   }
-  .desk.has-thread .desk-scroll,
-  .ws-body:has(.desk.has-thread) .rail { padding-bottom: 220px; }
+  .desk.has-thread .desk-scroll { padding-bottom: 220px; }
   .ws-top.workspace-header { position: relative; }
-  .desk.is-fresh { padding-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-orb .bird, .voice-halo { transition: none; }
@@ -1689,14 +1715,6 @@
   cursor: pointer;
 }
 
-/* The shop lookup inside the workspace: the home page's field, quieter, under Scout. */
-.move-in-app { margin: 28px auto 0; padding: 0; max-width: 880px; text-align: left; }
-.move-in-app .move-form { grid-template-columns: minmax(0, 1fr) auto; }
-.move-in-app .move-input { height: 60px; font-size: var(--t-lg); padding-inline: 18px; }
-.move-in-app .move-form .btn { height: 60px; padding-inline: 26px; font-size: var(--t-md); }
-.move-in-app .move-head h2 { margin: 0 0 12px; font-size: var(--t-xl); line-height: 1.15; }
-.move-in-app .move-head h2 span, .move-in-app .move-head h2 em { display: block; }
-.move-in-app .move-head h2 em { color: var(--ink-2); font-size: var(--t-md); font-style: normal; font-family: var(--sans); font-weight: 500; }
 /* After sign-in the screen is Scout alone: the bird in the middle of the page, one line of status under it, and
    nothing competing with it. Space, a click on the bird, or two quick Spaces start it. */
 .voice-stage.bird-only {
@@ -1725,6 +1743,56 @@
   .voice-stage.bird-only .voice-orb { transform: scale(1.35); margin: 40px 0 36px; }
 }
 .ws { padding-bottom: var(--workspace-dock-height); }
+
+/* The sidebar: a button by the logo hides and shows it. On a phone it is a menu that slides over the page, under the
+   header so the same button closes it. */
+.rail-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px -8px; padding: 0;
+  border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); cursor: pointer; }
+.rail-toggle:hover { background: var(--paper-2); }
+.rail-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.rail[hidden] { display: none; }
+@media (max-width: 360px) { .ws-top.workspace-header.workspace-header { column-gap: 8px; padding-inline: 10px; } }
+@media (max-width: 980px) {
+  .ws .rail { position: fixed; inset: 0 auto var(--workspace-dock-height) 0; z-index: 18; width: min(300px, 84vw); overflow: auto;
+    padding-top: calc(var(--ws-top-h) + 14px); background: var(--paper); box-shadow: var(--shadow-lift);
+    animation: rail-in var(--base) var(--drawer) both; }
+  .rail-scrim { position: fixed; inset: 0 0 var(--workspace-dock-height) 0; z-index: 17; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+}
+@keyframes rail-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ws .rail { animation: none; } }
+
+/* The research screen before there is a thread, and while a voice session runs, is one screen that never scrolls: the
+   map stays inside its pane and Scout takes the height that is left. Only extra content (a message, this week's move)
+   makes the middle scroll. */
+.ws:has(.desk.is-fresh), .ws.is-voice-session { height: 100dvh; overflow: hidden; }
+/* stacked layouts: the closed details panel must not take a row of its own from the screen */
+@media (max-width: 980px) { .ws:has(.desk.is-fresh) .inspector:not(.is-open) { display: none; } }
+.ws .desk.is-fresh, .ws.is-voice-session .desk { position: relative; isolation: isolate; min-height: 0; padding: 0; }
+.ws .desk.is-fresh { container-type: size; overflow: hidden; }
+.ws .desk.is-fresh .desk-scroll { flex: 1 1 0; min-height: 0; overflow: hidden auto; align-content: safe center; padding: 0 16px; }
+.ws .desk.is-fresh .voice-stage, .ws.is-voice-session .voice-stage { position: static; isolation: auto; }
+.ws .desk.is-fresh .gali, .ws.is-voice-session .desk .gali { inset: 0; z-index: -1; }
+.ws .desk.is-fresh .voice-stage { --scout: clamp(120px, 100cqh - 370px, 300px); gap: clamp(8px, 1.6cqh, 14px); padding-block: clamp(4px, 2cqh, 32px); }
+.ws .desk.is-fresh .voice-stage-intro { margin-bottom: 0; padding-block: clamp(4px, 1.4cqh, 12px); }
+.ws .desk.is-fresh .voice-stage-intro h1 { font-size: clamp(2rem, min(1.6rem + 2.7vw, 8cqh), 3.8rem); }
+.ws .desk.is-fresh .voice-stage .voice-orb { width: var(--scout); height: var(--scout); margin-block: 0; }
+.ws .desk.is-fresh .voice-stage .voice-orb .bird { width: calc(var(--scout) * 0.92); height: calc(var(--scout) * 0.92); }
+.ws .desk.is-fresh .voice-stage.is-typing { --scout: clamp(88px, 100cqh - 540px, 168px); }
+/* the halo and the speech bubble are drawn for a 340 px Scout; they follow his size here */
+.ws .desk.is-fresh .voice-bird-call::before { width: calc(var(--scout) * 0.88); height: calc(var(--scout) * 0.88); }
+@media (hover: hover) and (min-width: 761px) { .ws .desk.is-fresh .voice-bird-tip { left: calc(50% + var(--scout) * 0.44); } }
+/* with a picture or ad attached to the chat, its strip takes Scout's place; the field below has its own mic */
+.ws .desk.is-fresh:has(.context) .voice-stage.is-typing .voice-orb { display: none; }
+.ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
+/* on a desktop the "Scout is listening" line sits above the field and needs its own room */
+@media (min-width: 641px) and (pointer: fine) { .ws .desk.is-fresh .ask.is-dock { padding-top: 20px; } }
+/* with the chat open: example prompts sit two to a line on a phone, and a short screen drops the subtitle */
+@media (max-width: 640px) { .ws .desk.is-fresh .voice-tries { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin-top: 0; } }
+@container (max-height: 640px) { .voice-stage.voice-stage.is-typing .voice-direction { display: none; } }
+.voice-stage-actions .voice-capture { margin: 0; min-height: 44px; }
+.voice-stage-actions .voice-chat { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.voice-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+@media (hover: none) { .voice-stage-actions .voice-capture { display: none; } }
 .ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
@@ -1749,7 +1817,5 @@
 .memory-text { overflow-wrap: anywhere; }
 .memory-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
 
-/* "Yes, start research": Scout read the request back and is waiting for a yes. The button breathes in haldi until tapped. */
-.btn-primary.is-confirm { box-shadow: 0 0 0 0 color-mix(in srgb, var(--haldi) 70%, transparent), var(--shadow-lift); animation: confirm-breathe 1.6s var(--out) infinite; }
-@keyframes confirm-breathe { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--haldi) 0%, transparent), var(--shadow-lift); } }
-@media (prefers-reduced-motion: reduce) { .btn-primary.is-confirm { animation: none; outline: 3px solid var(--haldi); outline-offset: 3px; } }
+/* After sign-in the Scout mark is bigger and the name reads at a glance. */
+.ws-brand, .creative-brand { gap: 10px; font-size: var(--t-lg); font-weight: 700; }

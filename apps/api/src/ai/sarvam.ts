@@ -1,11 +1,28 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
 import type { AiLang, AiProviders, AiVoice, Speech, Transcript } from "./types.js";
 import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
+import { prepareSpokenText } from "./spoken-text.js";
+
+export { prepareSpokenText };
+
+export interface SarvamTtsRequest {
+  text: string;
+  language_code: string;
+  model?: string;
+  speaker?: string;
+  pitch?: number;
+  pace?: number;
+  loudness?: number;
+  temperature?: number;
+  speech_sample_rate?: 8000 | 16000 | 22050 | 24000 | 32000 | 44100 | 48000;
+  enable_preprocessing?: boolean;
+  output_audio_codec?: string;
+}
 
 /** The slice of the Sarvam SDK we use, so tests can fake it. The real SarvamAIClient satisfies it. */
 export interface SarvamLike {
   speechToText: { transcribe(req: { file: File; model?: string; mode?: string; language_code?: string }): Promise<{ transcript: string; language_code?: string }> };
-  textToSpeech: { convert(req: { text: string; language_code: string; model?: string; speaker?: string; output_audio_codec?: string }): Promise<{ audios: string[] }> };
+  textToSpeech: { convert(req: SarvamTtsRequest): Promise<{ audios: string[] }> };
   chat: { completions(req: { model: string; messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; temperature?: number; max_tokens?: number }): Promise<{ choices: Array<{ message?: { content?: string | null } }> }> };
 }
 
@@ -24,7 +41,7 @@ const extFor = (mime: string) => EXT.find(([re]) => re.test(mime))?.[1] ?? "webm
 export const INTENT_SYSTEM_PROMPT = `You convert ONE spoken instruction from an Indian small-business owner (Hindi, English or Hinglish; it may be transcribed in Devanagari) into ONE JSON object. Output JSON only: no prose, no code fences.
 
 Operations:
-- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<what the user is asking about, in plain words: a product, a service, an app, a brand, a topic>","topics":["<the angle or customer concern the user named, if any>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"]}  (requestedTasks default: comparable_ads and consumer_discussions)
+- create_investigation: {"operation":"create_investigation","scope":{"objective":"<the user's words, max 400 chars>","market":"IN","category":"<what the user is asking about, in plain words: a product, a service, an app, a brand, a topic>","topics":["<the angle or customer concern the user named, if any>"],"brandOrigin":"any"|"indian","priceMax":<rupees, optional>,"priceMin":<rupees, optional>,"currency":"INR","exclude":["<brands/terms the user negated>"]},"requestedTasks":["comparable_ads"|"consumer_discussions"|"price_check"|"search_trends"]}  (requestedTasks default: comparable_ads, consumer_discussions and search_trends)
 - revise_investigation (only if "current" is given): {"operation":"revise_investigation","baseRevision":<current.revision>,"scopePatch":{<only fields that change; null removes priceMax/priceMin>},"preserve":[<tasks the user said to keep>],"requestedTasks":[<tasks to run>]}
 - restore_revision: {"operation":"restore_revision","baseRevision":<current.revision>,"targetRevision":<n>}   ("go back to the original" = 1)
 - export_investigation: {"operation":"export_investigation","revision":<current.revision>,"format":"markdown"|"obsidian"|"google_docs"}
@@ -37,9 +54,12 @@ Rules:
 - If "current" is given, the user is continuing that investigation: use revise_investigation (or restore/export). Use create_investigation only if "current" is null.
 - "preserve" lists tasks ONLY when the user explicitly says to keep them ("keep", "rehne do", "same rakho"). Otherwise use [].
 - "exclude" holds brands/terms the user wants removed ("not X", "X nahi", "X hata do"). In a revise, scopePatch.exclude is the FULL new list.
-- Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check.
+- Put a task in requestedTasks when the user asks about it: ads -> comparable_ads, customers/complaints/reviews -> consumer_discussions, price/cost/budget -> price_check, trends/what people search for/demand -> search_trends.
 - If they say "this"/"yeh"/"isi" and no capture is given, use clarify, and write the question in the user's language.
 - If you cannot tell what they are asking about, use clarify with reason "missing_category" and no options.
+- "business" is the owner's own shop. When they name another brand's ad or campaign as the inspiration and want something like it for themselves ("I liked Cadbury's Diwali reels, make one like that"), that brand is NOT the subject: "category" is what the owner sells (from business.category), and the occasion or idea goes in "topics" ("Diwali gifting", "Raksha Bandhan gifting"). Without a business, use the product category of that ad ("chocolate gifting"). This is the one case where "category" may come from "business" rather than the words.
+- Write "category", "topics" and "exclude" as short plain English search words, even when the user speaks Hindi or Devanagari ("मिठाई" -> "sweets", "रक्षाबंधन" -> "Raksha Bandhan"): they are typed into ad libraries and search engines. "objective" keeps the user's own words.
+- When the user asks for a reel, ad or video to be made, requestedTasks is comparable_ads, consumer_discussions and search_trends.
 
 Examples (utterance + current -> output):
 "only under 500, keep the customer research" + current rev 1 -> {"operation":"revise_investigation","baseRevision":1,"scopePatch":{"priceMax":500},"preserve":["consumer_discussions"],"requestedTasks":["price_check"]}
@@ -47,7 +67,18 @@ Examples (utterance + current -> output):
 "show me ads for running shoes and what customers say about sizing" + current null -> {"operation":"create_investigation","scope":{"objective":"show me ads for running shoes and what customers say about sizing","market":"IN","category":"running shoes","topics":["sizing"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
 "I liked the Zomato ad, find similar food delivery ads" + current null -> {"operation":"create_investigation","scope":{"objective":"I liked the Zomato ad, find similar food delivery ads","market":"IN","category":"food delivery","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads"]}
 "find more like this" + current null + capture {"title":"Kesari Skin sunscreen ad"} -> {"operation":"create_investigation","scope":{"objective":"find more like this","market":"IN","category":"sunscreen","topics":[],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}
+"मुझे Cadbury की reels अच्छी लगी जब वो दिवाली पर family को gift दे रहे थे, वैसी reel बना सकते हैं?" + current null + business {"category":"sweet shop"} -> {"operation":"create_investigation","scope":{"objective":"मुझे Cadbury की reels अच्छी लगी जब वो दिवाली पर family को gift दे रहे थे, वैसी reel बना सकते हैं?","market":"IN","category":"sweet shop","topics":["Diwali gifting","family gifting"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions","search_trends"]}
 "find moisturiser ads, customers say sticky" + current null -> {"operation":"create_investigation","scope":{"objective":"find moisturiser ads, customers say sticky","market":"IN","category":"moisturiser","topics":["sticky feel"],"brandOrigin":"any","currency":"INR","exclude":[]},"requestedTasks":["comparable_ads","consumer_discussions"]}`;
+
+/** What every intent model is shown: the words, the open investigation, the capture and the owner's business. */
+export function intentInput(text: string, ctx: CompileContext): string {
+  return JSON.stringify({
+    utterance: text,
+    current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
+    capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
+    business: ctx.business ?? null,
+  });
+}
 
 /** Pull the first JSON object out of a model reply (tolerates code fences and <think> blocks). */
 export function extractJson(reply: string): unknown {
@@ -58,12 +89,43 @@ export function extractJson(reply: string): unknown {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
+type VoiceTuning = {
+  pitch?: number;
+  pace?: number;
+  loudness?: number;
+  temperature?: number;
+  speech_sample_rate?: 8000 | 16000 | 22050 | 24000 | 32000 | 44100 | 48000;
+  enable_preprocessing?: boolean;
+};
+
+type VoiceProfile = VoiceTuning & {
+  model: string;
+  speaker?: string;
+  byLang?: Partial<Record<AiLang, VoiceTuning>>;
+};
+
 /**
- * Scout is a small bird, so it speaks as a young girl, in Hindi and English alike. A reel's voice-over speaks for the
- * shop, not for Scout, so it keeps the model's adult default. Persona ids are model-specific: v3 rejects a v4 id.
+ * Scout's voice (`scout`) uses Bulbul v4 Flash `kavya_hi_conversational` with natural defaults
+ * (`pitch: 0`, `pace: 1.0`, `loudness: 1.0`, `24000` Hz, `enable_preprocessing: true`, no temperature override),
+ * matching the clean Bulbul v4 Flash setup in ginti-ghar and relying on `prepareSpokenText` for clear
+ * Devanagari/English pronunciation and clause pacing.
+ * Reel voice-overs (`narrator`) keep Bulbul v3's adult default.
+ * Persona ids are model-specific: v3 rejects a v4 id and v4-flash rejects a v3 speaker name.
  */
-const VOICES: Record<AiVoice, { model: string; speaker?: string }> = {
-  scout: { model: SARVAM_MODELS.tts, speaker: "ritu_hi_kids" },
+const KAVYA_WARM_INFLUENCER_PROFILE: VoiceProfile = {
+  model: SARVAM_MODELS.tts,
+  speaker: "kavya_hi_conversational",
+  loudness: 1.0,
+  speech_sample_rate: 24000,
+  enable_preprocessing: true,
+  byLang: {
+    "hi-IN": { pitch: 0, pace: 1.0 },
+    "en-IN": { pitch: 0, pace: 1.0 },
+  },
+};
+
+const VOICES: Record<AiVoice, VoiceProfile> = {
+  scout: KAVYA_WARM_INFLUENCER_PROFILE,
   narrator: { model: SARVAM_MODELS.narratorTts },
 };
 
@@ -71,11 +133,7 @@ export function sarvamIntentModel(client: SarvamLike): IntentModel {
   return {
     name: `sarvam:${SARVAM_MODELS.chat}`,
     async propose(text: string, ctx: CompileContext) {
-      const user = JSON.stringify({
-        utterance: text,
-        current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
-        capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
-      });
+      const user = intentInput(text, ctx);
       const r = await client.chat.completions({
         model: SARVAM_MODELS.chat,
         temperature: 0,
@@ -121,11 +179,20 @@ export function sarvamProviders(client: SarvamLike, opts: { sttMode?: string } =
       return { text: (r.transcript ?? "").trim(), language: r.language_code, provider: `sarvam:${SARVAM_MODELS.stt}` };
     },
     async speak(text, lang, voice = "scout"): Promise<Speech> {
-      const { model, speaker } = VOICES[voice];
-      const r = await client.textToSpeech.convert({ text, language_code: lang, model, speaker, output_audio_codec: "mp3" });
+      const profile = VOICES[voice] ?? VOICES.scout;
+      const { model, speaker, byLang, ...base } = profile;
+      const tuned = { ...base, ...(byLang?.[lang] ?? {}) };
+      const r = await client.textToSpeech.convert({
+        text: prepareSpokenText(text, lang, { female: voice === "scout" }),
+        language_code: lang,
+        model,
+        speaker,
+        ...tuned,
+        output_audio_codec: "mp3",
+      });
       const b64 = r.audios?.[0];
       if (!b64) throw new Error("Sarvam returned no audio");
-      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: `sarvam:${model}` };
+      return { audio: Buffer.from(b64, "base64"), mime: "audio/mpeg", provider: speaker ? `sarvam:${model}:${speaker}` : `sarvam:${model}` };
     },
     understand: sarvamIntentModel(client),
   };

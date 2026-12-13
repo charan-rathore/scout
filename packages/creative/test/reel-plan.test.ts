@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatTimes, detectBeats, findMedia, gridFromBpm, lyriaMusicProvider, musicBrief, omniVideoProvider, pickHook, planCuts, shotPrompt, MediaProviderError } from "../src/index.js";
+import { beatTimes, detectBeats, findMedia, gridFromBpm, lyriaMusicProvider, musicBrief, omniVideoProvider, pickHook, planCuts, sceneLink, continuityLines, visualEnd, visualStart, shotPrompt, MediaProviderError } from "../src/index.js";
 
 const shot = (n: number, beat: "hook" | "problem" | "product" | "proof" | "offer" | "cta", claims: Array<{ text: string; quote: string; source?: "evidence" | "customer_voice" }> = [], onScreenText?: string) => ({
   n,
@@ -84,12 +84,38 @@ describe("prompts", () => {
     expect(m.dropBar).toBe(3);
     expect(m.prompt).toMatch(/\[0:06 - /); // 3 bars at 104 BPM ≈ 6.9 s
   });
-  it("puts the hook's first-frame rule on shot 1 and bans invented text", () => {
-    const h = pickHook({ title: "x", shots: [shot(1, "hook")] });
-    const p = shotPrompt({ n: 1, beat: "hook", visual: "Hands stamping indigo on cotton", seconds: 2 }, h);
-    expect(p).toMatch(/First frame:/);
+  it("opens on the hook without its payoff, bans invented text, and keeps the motion real", () => {
+    const p = shotPrompt({ n: 1, beat: "hook", visual: "A woman grins at a closed sweet box", seconds: 3 });
+    expect(p).toMatch(/opening: the first frame already shows the person's expression/);
+    expect(p).toMatch(/never reveal its answer or payoff/);
     expect(p).toMatch(/No on-screen text, no logos/);
-    expect(shotPrompt({ n: 2, beat: "proof", visual: "v", seconds: 2 }, h)).not.toMatch(/First frame/);
+    expect(p).toMatch(/never slow motion/);
+    expect(p).not.toMatch(/cinematic colour/);
+    // The generic "show the result first" rule must not override what the storyboard's hook shows.
+    expect(p).not.toMatch(/finished result|proof moment, before any context/);
+    expect(shotPrompt({ n: 2, beat: "proof", visual: "v", seconds: 5 })).not.toMatch(/opening:/);
+  });
+  it("tells each scene where the last one ended and what comes next", () => {
+    const board = { shots: [shot(1, "hook"), shot(2, "product"), shot(3, "cta")] };
+    expect(sceneLink(board, 1)).toEqual({ after: "Shot 2" });
+    expect(sceneLink(board, 2)).toEqual({ before: "Shot 1", after: "Shot 3" });
+    expect(sceneLink(board, 3)).toEqual({ before: "Shot 2" });
+    expect(sceneLink(board, 9)).toEqual({});
+    const p = shotPrompt({ n: 2, beat: "product", visual: "Hands lift the lid", seconds: 6 }, sceneLink(board, 2));
+    expect(p).toMatch(/previous scene, which ended on: Shot 1\. Open a moment later/);
+    expect(p).toMatch(/objects \(in the same state\)/);
+    expect(p).toMatch(/leads into the next scene: Shot 3\./);
+    expect(continuityLines(3, { before: "The box is open." })[0]).toMatch(/ended on: The box is open\. Open/);
+  });
+  it("hands over only how the last scene ended and how the next one starts", () => {
+    const v = "Starts on a woman with both hands on the closed box; ends as she taps the lid.";
+    expect(visualEnd(v)).toBe("She taps the lid.");
+    expect(visualStart(v)).toBe("A woman with both hands on the closed box");
+    expect(visualEnd("Starts on hands lifting the lid, ends close on the laddoo row")).toBe("The laddoo row");
+    expect(visualStart("Steam rises from the cup")).toBe("Steam rises from the cup");
+    expect(visualEnd("Steam rises from the cup")).toBe("Steam rises from the cup");
+    const board = { shots: [{ n: 1, visual: v }, { n: 2, visual: "Starts on the lid lifting; ends on the laddoo row." }, { n: 3, visual: "Starts on the open box; ends on her smile." }] };
+    expect(sceneLink(board as never, 2)).toEqual({ before: "She taps the lid.", after: "The open box" });
   });
 });
 

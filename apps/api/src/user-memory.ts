@@ -9,7 +9,7 @@ import { MemoryBook, MemoryDidInput, MemoryEventInput, ShopFactInput, ShopMemory
 import { compileMemory, isSpokenTwin, memoryDigest, threadSlug, type MemoryDigest } from "@scout/exports";
 import type { Entry } from "./memory-capture.js";
 import { redact, type MemoryLog } from "./memory-log.js";
-import { factKey, factsFromSaid, type MemoryStore as FactStore } from "./shop-memory.js";
+import { factKey, factsFromSaid, storyFact, type MemoryStore as FactStore } from "./shop-memory.js";
 import type { ProfileRepo } from "./profiles.js";
 
 export interface UserMemoryOptions {
@@ -60,11 +60,17 @@ export function userMemory(o: UserMemoryOptions) {
   };
 }
 
-/** The facts an entry's words state, with the sentence each came from. Only the owner's requests, voice lines and calls state facts. */
-const statedIn = (event: MemoryEvent) =>
+/**
+ * The facts an entry states, with the sentence each came from. Only the owner's requests, voice lines and calls state facts; a call
+ * also states the story Scout took from it, on its own lines of the detail.
+ */
+const statedIn = (event: MemoryEvent): ShopFactInput[] =>
   event.replay || (event.kind !== "said" && event.kind !== "asked" && event.kind !== "call")
     ? []
-    : (event.kind === "said" ? [event.words ?? ""] : (event.words ?? "").split("\n")).flatMap((line) => factsFromSaid(redact(line)));
+    : [
+        ...(event.kind === "said" ? [event.words ?? ""] : (event.words ?? "").split("\n")).flatMap((line) => factsFromSaid(redact(line))),
+        ...(event.kind === "call" ? (event.detail ?? []).flatMap((line) => storyFact(line) ?? []) : []),
+      ];
 
 /**
  * Forgetting entries also forgets what they taught. A fact that the remaining entries state too is kept, quoting one of those
@@ -94,7 +100,7 @@ const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function traceOf(fact: ShopFact) {
   const key = factKey(fact);
   const words = fact.said ? redact(fact.said).trim().split(/\s+/).map(literal).join("\\s+") : undefined;
-  const states = (line: string) => factsFromSaid(line).some((f) => factKey(f) === key);
+  const states = (line: string) => [...factsFromSaid(line), storyFact(line)].some((f) => f && factKey(f) === key);
   const scrub = (text: string) =>
     (words ? text.replace(new RegExp(words, "g"), FORGOTTEN) : text).split("\n").map((line) => (states(line) ? FORGOTTEN : line)).join("\n");
   return { scrub, in: (text: string) => scrub(text) !== text };

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { BusinessProfile, Storyboard, type EvidenceView, type InvestigationView } from "@scout/contracts";
-import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, type StoryboardInput, type StoryboardModel } from "@scout/creative";
+import { castingProblems, StoryboardError, buildStoryboard, hookInReview, namedRival, readProposal, rivalNames, storyboardInput, verifyClaim, withBusinessName, type StoryboardInput, type StoryboardModel } from "@scout/creative";
 
 const profile = BusinessProfile.parse({
   id: "bp_1", projectId: "p", name: "Masala & Co. Café", category: "cafe", summary: "Small-batch filter coffee in Indiranagar.", offerings: ["filter coffee", "masala chai"], tone: "warm and local", languages: ["English", "Hindi"],
@@ -57,6 +57,26 @@ describe("storyboardInput: what the model is shown", () => {
   });
 });
 
+describe("storyboardInput: rising searches reach the writer (TREND-01)", () => {
+  it("keeps up to six search-trend cards even when ads and posts fill the 24 places, in the original order", () => {
+    const ads = Array.from({ length: 30 }, (_, n) => ev(`ev_a${n}`, `Ad ${n}`, "copy"));
+    const trend = (n: number) =>
+      ev(`ev_t${n}`, `Rising search in India: "cold brew ${n}"`, `Google Trends, India, the last 3 months: searches for "cold brew ${n}" are up 90%, among searches related to "cafe".`, {
+        taskKind: "search_trends",
+        attributes: { platform: "Google Trends", country: "IN" },
+      });
+    const many = { ...view, evidence: [...ads, ...Array.from({ length: 8 }, (_, n) => trend(n))] } as unknown as InvestigationView;
+    const shown = storyboardInput(profile, many, { language: "en-IN" }).research.evidence;
+    expect(shown).toHaveLength(24);
+    expect(shown.filter((e) => e.kind === "search_trends").map((e) => e.id)).toEqual(["ev_t0", "ev_t1", "ev_t2", "ev_t3", "ev_t4", "ev_t5"]);
+    expect(shown.slice(0, 18).every((e) => e.kind === "comparable_ads")).toBe(true);
+    expect(shown[18]).toMatchObject({ kind: "search_trends", platform: "Google Trends" });
+    // a hook that quotes the rising search verifies against its card
+    const byId = new Map(many.evidence.map((e) => [e.id, e]));
+    expect(verifyClaim({ text: "Cold brew searches are rising", source: "evidence", evidenceId: "ev_t0", quote: 'searches for "cold brew 0" are up 90%' }, byId, profile)).toMatchObject({ evidenceId: "ev_t0" });
+  });
+});
+
 describe("verifyClaim: a claim is kept only if its words are in what it cites", () => {
   const byId = new Map(view.evidence.map((e) => [e.id, e]));
   it("accepts evidence and customer-voice quotes that are really there", () => {
@@ -103,14 +123,37 @@ describe("buildStoryboard", () => {
     expect(sb.shots[0]!.voiceover).toBe("Busy Sunday? We saw you waiting.");
   });
 
+  it("with no language picked, writes in the language the owner asked for the research in", async () => {
+    const asked = { ...view, revision: { ...view.revision, said: { text: "Diwali gift hamper reel", lang: "hi-IN", channel: "unknown" } } } as InvestigationView;
+    const m = model(GOOD);
+    const sb = await buildStoryboard({ projectId: "p", profile, view: asked, model: m, now: () => new Date("2026-11-30T05:00:00Z") });
+    expect(sb.language).toBe("hi-IN");
+    expect(m.seen[0]!.language).toBe("hi-IN");
+    // an explicit choice still wins, and with nothing known it stays English
+    expect((await buildStoryboard({ projectId: "p", profile, view: asked, model: model(GOOD), language: "en-IN" })).language).toBe("en-IN");
+    expect((await build(GOOD)).language).toBe("en-IN");
+  });
+
   it("builds a valid storyboard and counts the claims that survived", async () => {
     const m = model(GOOD);
     const sb = await buildStoryboard({ projectId: "p", profile, view, model: m, language: "hi-IN", idea: "fix the Sunday wait", now: () => new Date("2026-11-30T05:00:00Z") });
     expect(Storyboard.safeParse(sb).success).toBe(true);
     expect(sb).toMatchObject({ projectId: "p", investigationId: "inv_1", revision: 1, profileId: "bp_1", title: "The slow-service fix", language: "hi-IN", idea: "fix the Sunday wait", grounding: { verified: 3, dropped: 0 } });
     expect(sb.shots.map((s) => [s.n, s.beat])).toEqual([[1, "hook"], [2, "problem"], [3, "product"], [4, "cta"]]);
-    expect(sb.shots[3]!.onScreenText).toBe("Order ahead on WhatsApp");
+    // The closing band always names the business, so a muted viewer knows whom to visit.
+    expect(sb.shots[3]!.onScreenText).toBe("Masala & Co. Café · Order ahead on WhatsApp");
     expect(m.seen[0]!.language).toBe("hi-IN");
+  });
+
+  it("puts the business name on the closing band only when the writer left it out", () => {
+    const shots = [
+      { n: 1, beat: "hook" as const, seconds: 3, visual: "v", voiceover: "a", claims: [] },
+      { n: 2, beat: "cta" as const, seconds: 5, visual: "v", voiceover: "b", claims: [], onScreenText: "MASALA & CO. CAFE, Indiranagar" },
+    ];
+    expect(withBusinessName(shots, "Masala & Co. Cafe")).toBe(shots);
+    expect(withBusinessName([shots[0]!, { ...shots[1]!, onScreenText: undefined }], "Masala & Co. Cafe").at(-1)!.onScreenText).toBe("Masala & Co. Cafe");
+    expect(withBusinessName([shots[0]!, { ...shots[1]!, onScreenText: "x".repeat(70) }], "Masala & Co. Cafe").at(-1)!.onScreenText).toBe("Masala & Co. Cafe");
+    expect(withBusinessName(shots, "  ")).toBe(shots);
   });
 
   it("throws away a claim it cannot verify, and says so", async () => {
@@ -370,3 +413,18 @@ describe("buildStoryboard: Indian casting", () => {
   });
 });
 
+
+describe("cast: one presenter, written once (0.27.0)", () => {
+  const cast = { presenter: "a woman of about 32, medium build, wheatish skin, hair in a low bun, a mustard cotton kurta, a steel watch", voice: "warm Indian woman, early 30s, brisk and friendly, light Bengaluru accent" };
+
+  it("keeps the writer's cast on the board, and reads none from a half-written one", async () => {
+    expect((await build({ ...GOOD, cast })).cast).toEqual(cast);
+    expect((await build({ ...GOOD, cast: { presenter: cast.presenter } })).cast).toBeUndefined();
+    expect(readProposal({ ...GOOD, cast: "a woman" })?.cast).toBeUndefined();
+  });
+
+  it("drops a cast that asks for lighter skin, rather than repeating it in every shot", async () => {
+    const sb = await build({ ...GOOD, cast: { ...cast, presenter: "a woman of about 30 with fair skin and a red saree" } });
+    expect(sb.cast).toBeUndefined();
+  });
+});

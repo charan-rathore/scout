@@ -117,8 +117,16 @@
   .ha-bird { width: 88px; height: 88px; }
   .ha-bird svg { width: 66px; height: 66px; }
   .ha-row { align-items: start; }
+  .ha-under { justify-content: center; gap: 8px; }
+  .ha-langs { flex-wrap: wrap; justify-content: center; }
+  .ha-nudge:not(:has(.ha-live)) { display: none; }
   .ha-help { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ha-help-close { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .ha-help { grid-template-columns: minmax(0, 1fr); }
+  .ha-help li { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+  .ha-phone { grid-row: span 2; margin-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ha-bird::after, .ha-nudge kbd, .ha-try-v i, .ha-live i, .ha-help { animation: none; }
@@ -147,3 +155,20 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--haldi) 28%, transparent), 0 24px 48px -20px color-mix(in srgb, var(--ochre) 70%, transparent), var(--shadow-lift);
 }
+.ha-examples, .ha-options { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ha-options { flex-basis: 100%; flex-wrap: wrap; }
+.ha-options button, .ha-next {
+  border: 1px solid var(--rule);
+  background: var(--white);
+  color: var(--ink);
+  min-height: 44px;
+  border-radius: var(--r-chip);
+  padding: 8px 14px;
+  font: 600 var(--t-sm)/1.35 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ha-next { flex: 0 0 44px; font-size: var(--t-lg); padding: 0; text-align: center; }
+.ha-next:hover, .ha-options button:hover { background: var(--map-paper); border-color: var(--ink); }
+.ha-under .ha-here { min-height: 44px; }
+.ha-examples .shop-example { overflow-wrap: anywhere; }

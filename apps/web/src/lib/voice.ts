@@ -10,7 +10,7 @@ import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { aiApi, ScoutApiError } from "./api";
-import { voiceErrorMessage, type VoiceLang } from "./voice-text";
+import { prepareDeviceSpokenText, voiceErrorMessage, type VoiceLang } from "./voice-text";
 import { createSessionGuard, isQuietError, type TurnOutcome } from "./voice-session";
 import { endOfTurnDelay, NORMAL_END_MS } from "./turn-taking";
 
@@ -130,7 +130,6 @@ export function prefetchSpeech(text: string, lang: VoiceLang) {
   audio.catch(() => undefined); // speakSmart sees the same failure and falls back to the device voice
   ahead.set(key, audio);
 }
-
 /**
  * Speak a reply. Only the newest, non-cancelled reply owns playback.
  * If cloud playback fails for the current reply, fall back to the device voice.
@@ -203,7 +202,11 @@ const GIRLS_VOICE = /female|lekha|veena|isha|sangeeta|neerja|swara|heera|kalpana
  * gets an en-IN voice, then a Hindi one. With none of these installed, Scout stays quiet and the words stay on screen.
  * Scout sounds like a girl, so a woman's voice in either language beats a man's (a Mac's en-IN default, Rishi, is one).
  */
-export function deviceVoiceFor(voices: Array<{ lang: string; name: string }>, text: string, lang: VoiceLang): { index: number; lang: VoiceLang } | null {
+export function deviceVoiceFor(
+  voices: Array<{ lang: string; name: string }>,
+  text: string,
+  lang: VoiceLang,
+): { index: number; lang: VoiceLang } | null {
   const devanagari = /[\u0900-\u097F]/.test(text);
   const tryLangs: VoiceLang[] = devanagari ? ["hi-IN"] : lang === "hi-IN" ? ["en-IN", "hi-IN"] : ["en-IN", "hi-IN"];
   // Strict match: en-US also starts with "en", but it reads "dukaan" as gibberish.
@@ -252,21 +255,24 @@ function speakDevice(text: string, lang: VoiceLang, generation: number, onEnd?: 
   if (!synthesisSupported() || !text.trim()) return finish(false);
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
+  const spoken = prepareDeviceSpokenText(text, lang);
   // An empty list means the browser hasn't loaded its voices yet: speak with the language tag and let it choose.
   // Once voices are known and none can say this properly, stay quiet: silence beats gibberish.
-  const pick = voices.length ? deviceVoiceFor(voices, text, lang) : { index: -1, lang };
+  const pick = voices.length ? deviceVoiceFor(voices, spoken, lang) : { index: -1, lang };
   if (!pick) return finish(false);
-  const chunks = speechChunks(text);
+  const chunks = speechChunks(spoken);
   let i = 0;
   let completed = false;
+  const pitch = 1.02;
+  const rate = 0.97;
   const next = () => {
     if (completed || generation !== speechGeneration) return;
     if (i >= chunks.length) { completed = true; return finish(true); }
     const u = new SpeechSynthesisUtterance(chunks[i++]!);
     u.lang = pick.lang;
     if (pick.index >= 0) u.voice = voices[pick.index] ?? null;
-    u.rate = 0.96;
-    u.pitch = 1.4; // the nearest a device voice gets to Scout's young-girl voice
+    u.rate = rate;
+    u.pitch = pitch;
     u.onend = next;
     u.onerror = () => { if (!completed) { completed = true; finish(false); } };
     synth.speak(u);
@@ -408,7 +414,7 @@ function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): Voice
 
 /** What to say when neither ear can work: the browser has no usable recogniser and the server has no speech key. */
 export const NO_EAR_MESSAGE =
-  "I can't hear in this browser right now: voice needs Scout's speech service, which isn't switched on here. Type instead, it works the same.";
+  "I can't hear in this browser right now: voice needs Scout's speech service, which isn't switched on here. Chat with Scout instead, it works the same.";
 
 /**
  * One ear for every screen. The browser's recogniser where it really works (live words, no upload); otherwise, or the
@@ -502,7 +508,13 @@ export interface RecorderInput extends VoiceInput {
  * `onUnavailable` fires when the server cannot transcribe (no key, gateway down, over budget) so the caller can
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
-export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFinal: (text: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
+export function useRecorderInput(opts: {
+  script?: "roman";
+  lang: VoiceLang;
+  /** Let the speech service detect the language (Hindi, English or both mixed) instead of being told the picker's. */
+  detect?: boolean;
+  /** `language` is what the speech service detected, when it says. */
+  onFinal: (text: string, language?: string) => void; onUnavailable: (why: string) => void; onLevel?: (v: number) => void; onTurnEnd?: (o: TurnOutcome) => void; onInterim?: (text: string) => void; onSilent?: () => boolean }): RecorderInput {
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -654,7 +666,7 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
         // the owner let finish is transcribed after that.
         if (stopped) return;
         if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
-        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.lang, rollAbort.signal, handlers.current.script)
+        void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, rollAbort.signal, handlers.current.script)
           .then((x) => {
             if (!x.text || stopped || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
@@ -757,10 +769,10 @@ export function useRecorderInput(opts: { script?: "roman"; lang: VoiceLang; onFi
       transcription.current = controller;
       let outcome: TurnOutcome = "error";
       try {
-        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.lang, controller.signal, handlers.current.script);
+        const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, controller.signal, handlers.current.script);
         if (stale()) return;
         if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
-        else { handlers.current.onFinal(r.text); outcome = "said"; }
+        else { handlers.current.onFinal(r.text, r.language); outcome = "said"; }
       } catch (e) {
         if (stale()) return;
         const err = e as ScoutApiError;

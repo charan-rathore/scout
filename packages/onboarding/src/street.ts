@@ -9,11 +9,13 @@ import { tavilyShop } from "./tavily.js";
 import { nearbyShops } from "./nearby.js";
 import { distinctListings, localPeers, peerBenchmark, matchesListing, standing } from "./local-peers.js";
 import { createStageLog, type StageAudit, type StagePolicy } from "./stages.js";
+import { themePhrases, type ReviewSorter } from "./review-themes.js";
 
 /**
  * The Gali Report: one shop against its street, for an owner who has never been shown it. Fixed rules compute every number and
- * every sentence from what the tools returned; no model is asked for a fact. That keeps it cheap (about $0.01 to $0.08 a shop),
- * fast, and safe to show to someone who has not signed in.
+ * every sentence from what the tools returned; no model is asked for a fact. A small model may group the reviews into love and
+ * complaint themes (review-themes.ts), and the rules still count and quote them. That keeps it cheap (about $0.01 to $0.08 a
+ * shop), fast, and safe to show to someone who has not signed in.
  */
 
 export interface StreetReportOptions {
@@ -28,6 +30,8 @@ export interface StreetReportOptions {
   /** Rivals, nearest first, checked for live Meta ads; each check is one paid call (default 5). */
   adsChecks?: number;
   maxReviews?: number;
+  /** Groups the reviews into love and complaint themes. Absent, or when it fails, the word-counting rules do it. */
+  sortReviews?: ReviewSorter;
   /** Live progress for the owner's screen: each step as it starts and ends, with what it found so far. */
   onProgress?: (e: Extract<StreetProgress, { type: "step" }>) => void;
   /** Firecrawl key: when set, the open web is searched for the shop and its own site is read, beside the Maps calls. */
@@ -96,6 +100,8 @@ const STOP = new Set(
   `a an the and or but if so to of in on at by for with from as is are was were be been being it its this that these those i me my we our you your he she they them
    their his her there here very really just also too much more most many some any all no not only than then when what which who how why can could will would should
    shall may might must do does did done have has had get got go went come came one two three time times day days visit visited place shop store
+   always about after before again ever never even still every each other another because while during over into out up down off such same both few lot lots
+   quite rather actually totally overall definitely especially specially sure please thank thanks
    good nice great best awesome excellent amazing superb wonderful fantastic perfect lovely love loved like liked ok okay fine well
    hai hain ka ki ke ko se me mein bhi aur ya par pe tha thi the toh to bahut bohot accha acha achha bhot ek kuch nahi nhi na jo yeh ye woh wo
    staff people guys sir mam customer customers owner food items item thing things`
@@ -163,6 +169,18 @@ export function customerPhrases(reviews: readonly Review[], limit = 6, shopName?
     .sort((a, b) => b.reviews - a.reviews || b.phrase.split(" ").length - a.phrase.split(" ").length || a.phrase.localeCompare(b.phrase));
 }
 
+/** The model's themes when it is there and answers; otherwise the word-counting rules, so a report never waits on a model. */
+async function sortPhrases(o: StreetReportOptions, reviews: readonly Review[], shopName: string): Promise<{ phrases: StreetPhrase[]; sorted: boolean }> {
+  if (o.sortReviews && reviews.length >= 2) {
+    try {
+      return { phrases: themePhrases(await o.sortReviews(reviews, o.signal), reviews, shopName), sorted: true };
+    } catch {
+      if (o.signal?.aborted) throw o.signal.reason;
+    }
+  }
+  return { phrases: customerPhrases(reviews, 6, shopName), sorted: false };
+}
+
 /* ------------------------------------------------------------ locating the shop */
 
 /** A street address rather than a shop name: a PIN code, a house number first, or a road word with a comma. */
@@ -188,7 +206,7 @@ export async function once<T>(call: () => Promise<T>, signal?: AbortSignal, wait
 
 async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number }) => void): Promise<{ shop: PlaceRow; viaText: boolean }> {
   const q = o.query.trim();
-  const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|(maps\.)?google\.)/i.test(q);
+  const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|share\.google\/|(maps\.)?google\.)/i.test(q);
   if (looksLikeLink) {
     let link = parseLink(q);
     if (link.kind === "maps" && link.short) link = parseLink(await resolveMapsShortLink(link.url, o.fetchImpl, 8000, o.signal));
@@ -305,13 +323,17 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     emit({ step: "street", state: "done", detail: `${r.places.length} listings for "${search}"`, places: r.places.slice(0, 12).map((p) => toStreetPlace(p)) });
     return r;
   });
-  const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).then((r) => {
-    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: customerPhrases(r.reviews, 4, shop.title).map((p) => p.phrase) });
-    return r;
-  }, (e: unknown) => {
+  const reviewsP = o.tools.mapsReviews(ref, o.maxReviews ?? 40).catch((e: unknown) => {
     emit({ step: "reviews", state: "skip", detail: "Reviews could not be read this time" });
     throw e;
   });
+  // Sorted beside the street search and ad checks, so the model adds little to the wait.
+  const themesP = reviewsP.then(async (r) => {
+    const themes = await sortPhrases(o, r.reviews, shop.title);
+    emit({ step: "reviews", state: "done", detail: `${r.reviews.length} reviews read`, phrases: themes.phrases.slice(0, 4).map((p) => p.phrase) });
+    return themes;
+  });
+  themesP.catch(() => undefined); // a failed read is reported below, from reviewsP
   const [streetR0, reviewsR] = await Promise.allSettled([streetP, reviewsP]);
   // The shop is already found: a failed street search costs the comparison, not the whole answer.
   const streetFailed = streetR0.status === "rejected";
@@ -373,7 +395,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
   const rivals = rivalsRaw.map(({ p, rank }) => withAds(p, rank));
   notes.push(`"Rank" is the order of one Google Maps search ("${search}") as the provider saw it, not a guarantee of what every customer sees. Positions are original returned order; duplicate listings are excluded from the peer sample.`);
 
-  const phrases = customerPhrases(reviews, 6, shop.title);
+  const { phrases, sorted } = reviews.length ? await themesP : { phrases: [], sorted: false };
+  if (sorted) notes.push(`An AI model grouped ${reviews.length} recent reviews into what customers love and complain about. Review counts and quotes are checked against the reviews; the theme names are the model's.`);
   const web = await webP.catch(() => undefined);
   const osmNearby = await nearbyP;
   if (readsWeb && !web) {
@@ -477,8 +500,8 @@ export async function buildStreetReport(o: StreetReportOptions): Promise<StreetR
     beats.voice = `Phir maine aapke graahakon ki suni: ${withText} mein se ${praise.reviews} reviews mein ek hi baat, "${praise.phrase}".`;
     findings.push({
       kind: "voice",
-      text: `Customers say "${praise.phrase}" in ${praise.reviews} of ${withText} recent reviews. That is the reel's hook, in their words.`,
-      spoken: `Aapke ${withText} reviews mein se ${praise.reviews} mein log "${praise.phrase}" bolte hain. Reel isi se shuru karenge.`,
+      text: `${praise.reviews} of ${withText} recent reviews ${praise.tone === "praise" ? "praise" : "mention"} "${praise.phrase}". That is the reel's hook.`,
+      spoken: `Aapke ${withText} reviews mein se ${praise.reviews} mein log "${praise.phrase}" ${praise.tone === "praise" ? "ki taareef karte hain" : "bolte hain"}. Reel isi se shuru karenge.`,
       evidence: [{ label: `Review: "${clip(praise.example, 90)}"`, ...(shopOut.mapsUrl ? { url: shopOut.mapsUrl } : {}) }],
     });
   }

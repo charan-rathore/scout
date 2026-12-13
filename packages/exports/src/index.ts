@@ -18,6 +18,7 @@ const SOURCE_LABEL: Record<EvidenceView["taskKind"], string> = {
   comparable_ads: "Ad",
   consumer_discussions: "Customer discussion",
   price_check: "Price listing",
+  search_trends: "Search trend",
 };
 /**
  * A file and wikilink name from a title. Keeps letters, numbers and combining marks in any script, so a Hindi title stays
@@ -151,8 +152,8 @@ export function obsidianVault(b: BriefInput): ExportFile[] {
 /** JSON Canvas 1.0 (jsoncanvas.org): investigation in the centre, evidence in columns by task. */
 export function researchCanvas(b: BriefInput) {
   const { visible } = numberSources(b.evidence);
-  const cols = ["comparable_ads", "consumer_discussions", "price_check"] as const;
-  const colour = { comparable_ads: "4", consumer_discussions: "6", price_check: "3" } as const;
+  const cols = ["comparable_ads", "consumer_discussions", "price_check", "search_trends"] as const;
+  const colour = { comparable_ads: "4", consumer_discussions: "6", price_check: "3", search_trends: "5" } as const;
   const nodes: Array<Record<string, unknown>> = [
     { id: "inv", type: "text", x: -200, y: -340, width: 400, height: 160, color: "4", text: `# ${b.investigation.title}\nRevision ${b.revision.number}` },
   ];
@@ -162,7 +163,7 @@ export function researchCanvas(b: BriefInput) {
       .filter((e) => e.taskKind === kind)
       .forEach((e, ri) => {
         const id = e.id;
-        nodes.push({ id, type: "link", url: e.url, x: -760 + ci * 520, y: ri * 140, width: 440, height: 110, color: colour[kind] });
+        nodes.push({ id, type: "link", url: e.url, x: -(cols.length - 1) * 260 - 220 + ci * 520, y: ri * 140, width: 440, height: 110, color: colour[kind] });
         edges.push({ id: `e-${id}`, fromNode: "inv", fromSide: "bottom", toNode: id, toSide: "top" });
       });
   });
@@ -170,4 +171,5 @@ export function researchCanvas(b: BriefInput) {
 }
 
 export * from "./spoken.js";
+export * from "./spoken-register.js";
 export * from "./user-memory.js";

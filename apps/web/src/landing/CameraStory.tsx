@@ -172,11 +172,15 @@ export function CameraStory() {
 
     // The section's place on the page, measured only when it can change (resize, fonts, content). Reading it every
     // frame, right after writing the camera's transforms, forced a full layout per frame: the landing's main jank.
-    let secTop = 0, secH = 1;
+    const pin = sec.firstElementChild as HTMLElement;
+    let secTop = 0, secH = 1, pinW = 1, pinH = 1, pinTop = 0;
     const measure = () => {
       const r = sec.getBoundingClientRect();
       secTop = r.top + scrollY;
       secH = r.height;
+      pinW = pin.clientWidth;
+      pinH = pin.clientHeight;
+      pinTop = parseFloat(getComputedStyle(pin).top) || 0; // where the stage sticks, below the nav
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -187,7 +191,7 @@ export function CameraStory() {
     let sy = scrollY;
     const onScroll = () => { sy = scrollY; };
     addEventListener("scroll", onScroll, { passive: true });
-    const progress = () => clamp((sy - secTop) / Math.max(1, secH - innerHeight));
+    const progress = () => clamp((sy + pinTop - secTop) / Math.max(1, secH - pinH));
     const filling = () => sy + innerHeight > secTop + innerHeight * 0.33 && sy < secTop + secH - innerHeight * 0.33;
     const railAt = (p: number) => {
       const f = p * n;
@@ -208,18 +212,18 @@ export function CameraStory() {
       else cam.step(target, 0.32, dt);
       const [x, y, lz] = cam.x as [number, number, number];
       // the left rail holds the caption, so the camera frames the set in the space to its right
-      const railW = innerWidth > 900 ? Math.min(420, innerWidth * 0.3) : 0;
-      const fit = Math.min((innerWidth - railW) / 1100, innerHeight / 820);
+      const railW = innerWidth > 900 ? clamp(pinW * 0.3, 340, 420) : 0;
+      const fit = Math.min((pinW - railW) / 1100, pinH / 820);
       const z = Math.exp(lz) * clamp(fit, 0.5, 1.25);
       zoom.current = z;
       const bank = reduced ? 0 : clamp(-cam.v[0]! * 0.0016, -2.2, 2.2);
       // frame the subject right of centre on wide screens, leaving the left for the caption (a HUD-aware camera)
-      const ax = railW + (innerWidth - railW) * 0.5;
-      const ay = innerHeight * 0.45;
+      const ax = railW + (pinW - railW) * 0.5;
+      const ay = pinH * 0.48;
       wd.style.transform = `translate3d(${ax}px, ${ay}px, 0) rotate(${bank}deg) scale(${z}) translate3d(${-x}px, ${-y}px, 0)`;
       // the dotted canvas is a parallax layer at 0.85 depth, moved by transform only (no repaint): shift by the dot
       // spacing modulo, so the oversized sheet always covers the screen
-      const g = 28 * z;
+      const g = 22 * z; // the bandhani dot spacing
       const ox = (((ax - x * z * 0.85) % g) + g) % g - g;
       const oy = (((ay - y * z * 0.85) % g) + g) % g - g;
       gr.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) scale(${z.toFixed(4)})`;
@@ -243,7 +247,7 @@ export function CameraStory() {
       if (track) {
         // keep clear of the evidence: once the cards are on the table, ride on their right
         const lane = ch >= 2 ? 0.94 : 0.78;
-        const want = Math.min(headX - 110, x + (railW + lane * (innerWidth - railW) - ax) / z);
+        const want = Math.min(headX - 110, x + (railW + lane * (pinW - railW) - ax) / z);
         if (reduced) sk.snap([want]);
         else sk.step([want], 0.55, dt);
         const sx = sk.x[0]!, speed = sk.v[0]!;
@@ -468,6 +472,7 @@ export function CameraStory() {
         </div>
 
         <div className="story-hud">
+          <h2 className="story-h">How it works</h2>
           <ol className="story-steps">
             {KEYS.map((k, i) => (
               <li key={k.title} className={i === chapter ? "is-on" : i < chapter ? "is-done" : ""}>
@@ -530,8 +535,9 @@ function rideTrack(path: SVGPathElement | null) {
 /** Scrolls so chapter i sits in its hold. */
 function jumpTo(sec: HTMLElement | null, i: number, n: number) {
   if (!sec) return;
-  const top = sec.getBoundingClientRect().top + scrollY;
-  const span = sec.offsetHeight - innerHeight;
+  const pin = sec.firstElementChild as HTMLElement;
+  const top = sec.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(pin).top) || 0);
+  const span = sec.offsetHeight - pin.offsetHeight;
   scrollTo({ top: top + (span * Math.min(1, (i + (i === n ? 0 : 0.18)) / n)) + 2, behavior: "smooth" });
 }
 

@@ -6,6 +6,40 @@ export interface CompileContext {
   current?: { revision: number; parentRevision: number | null; scope: Scope };
   /** Frozen capture context: what "this" / "yeh" refers to. */
   capture?: { id: string; title?: string; selectedText?: string };
+  /**
+   * The owner's own business, from their confirmed profile. "I liked Cadbury's Diwali reels, make one like that" is about their shop:
+   * the research is for what they sell, with the other brand's idea as the angle, not a search for that brand's ads in Hindi.
+   */
+  business?: { name?: string; category?: string; offerings?: string[]; city?: string };
+}
+
+/** Festivals and occasions, said in English, Hinglish or Devanagari, as the English words a search engine or ad library indexes. */
+const OCCASIONS: Array<[RegExp, string]> = [
+  [/\b(?:diwali|deepavali|divali)\b|दिवाली|दीवाली|दीपावली/iu, "Diwali"],
+  [/\b(?:raksha\s*bandhan|rakhi)\b|रक्षाबंधन|रक्षा बंधन|राखी/iu, "Raksha Bandhan"],
+  [/\bholi\b|होली/iu, "Holi"],
+  [/\beid\b|ईद/iu, "Eid"],
+  [/\bchristmas\b|क्रिसमस/iu, "Christmas"],
+  [/\b(?:navratri|durga\s*puja)\b|नवरात्रि|नवरात्र/iu, "Navratri"],
+  [/\bkarwa?\s*chauth\b|करवा\s*चौथ/iu, "Karva Chauth"],
+  [/\bbhai\s*dooj\b|भाई\s*दूज/iu, "Bhai Dooj"],
+  [/\b(?:wedding|shaadi|shadi)\b|शादी/iu, "wedding"],
+  [/\bvalentine/iu, "Valentine's Day"],
+];
+const GIFT_CUE = /\bgift|तोहफ|उपहार|गिफ्ट/iu;
+/** Asking for something to be made or found: a reel, an ad, a video. */
+const MAKE_CUE = /\b(?:reels?|ads?|advert\w*|videos?|campaigns?|promos?)\b|रील|विज्ञापन|वीडियो/iu;
+const DEVANAGARI = /[\u0900-\u097F]/;
+const MAKE_VERB = /\b(?:make|create|shoot|bana\w*|bano)\b|बना/iu;
+/** The tasks a new investigation runs by default; search trends are in because hooks open on what buyers look for now (TREND-01). */
+export const DEFAULT_TASKS: TaskKind[] = ["comparable_ads", "consumer_discussions", "search_trends"];
+/** "Waisi reel bana sakte hain?": asking for a reel or ad to be made, which needs the customers' words and the trends as well as ads. */
+export const wantsMade = (text: string) => MAKE_CUE.test(text) && MAKE_VERB.test(text);
+
+/** "रक्षाबंधन और दिवाली पर gift" -> ["Raksha Bandhan gifting", "Diwali gifting"]. */
+export function occasionTopics(text: string): string[] {
+  const gift = GIFT_CUE.test(text);
+  return OCCASIONS.filter(([re]) => re.test(text)).map(([, name]) => (gift ? `${name} gifting` : name));
 }
 
 /** Everything the rules found, before deciding which operation it is. Also used by the model guard. */
@@ -237,6 +271,9 @@ export function extract(text: string): Extracted {
     out.tasks.push("consumer_discussions");
   }
   if (/\bprices?\b|\bpricing\b|kitne ka|\bcost\b|\bmrp\b/i.test(t) || out.priceMax || out.priceMin) out.tasks.push("price_check");
+  if (/\btrend(?:s|ing)?\b|\bsearch(?:es)? (?:trends?|volume|interest|data)\b|\b(?:people|buyers|customers|log) (?:are )?search(?:ing)?\b|\bwhat (?:people|buyers|customers) (?:are )?(?:searching|looking for)\b|\b(?:dhoond|dhund|khoj)\s*rahe\b|\bdemand\b|ट्रेंड|सर्च/iu.test(t)) {
+    out.tasks.push("search_trends");
+  }
 
   // ---- preservation: "keep the customer research", "customer research rehne do"
   const keep = /(keep|retain|preserve|don'?t (lose|touch|redo)|rakho|rehne do|mat badlo|same rakho)/i;
@@ -249,13 +286,21 @@ export function extract(text: string): Extracted {
   }
 
   // ---- restore / export
-  if (/\b(?:go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
+  if (/\b(?:rewind|go back|restore|revert|wapas|pehle wala|original (?:one|version|investigation)|undo)\b/i.test(t)) {
     const command = t.trim().replace(/[.!?]+$/, "").trim().replace(/^please\s+/i, "");
-    const numbered = /^(?:restore|revert(?: to)?|go back to) (?:revision|version|v)\s*(\d+)$/i.exec(command);
-    const first = /^(?:restore|revert to|go back to) (?:the )?first (?:version|revision)$/i.test(command);
-    if (numbered) out.restore = Number(numbered[1]);
-    else if (first) out.restore = "original";
-    else if (/^(?:undo|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
+    // Spoken numbers belong to the version slot only. In ordinary Hindi "do" can also be a verb.
+    const version = /^(?:rewind to|restore|revert(?: to)?|go back to) (?:revision|version|v)\s*([a-z]+|\d+)$/i.exec(command)
+      ?? /^(?:version|वर्जन|revision) ([^ ]+) (?:par|pe|पर) wapas (?:jao|जाओ)$/i.exec(command);
+    const first = /^(?:rewind to|restore|revert to|go back to) (?:the )?(?:original|first) (?:plan|version|revision)$/i.test(command);
+    const back = /^(pehle wala|pichle|pichla) (?:plan|प्लान|version|वर्जन) (?:par|pe|पर) wapas (?:jao|जाओ)$/i.exec(command);
+    if (version) {
+      const word = version[1]!.toLowerCase();
+      const slot = [["one", "ek", "एक"], ["two", "do", "दो"], ["three", "teen", "तीन"], ["four", "chaar", "चार"], ["five", "paanch", "पांच"]]
+        .findIndex(words => words.includes(word));
+      out.restore = /^\d+$/.test(word) ? Number(word) : slot >= 0 ? slot + 1 : "ambiguous";
+    } else if (back) out.restore = back[1]!.toLowerCase() === "pehle wala" ? "original" : "previous";
+    else if (first || /^rewind to (?:the )?original$/i.test(command)) out.restore = "original";
+    else if (/^(?:undo|rewind|go back|wapas|(?:restore|revert to|go back to) (?:the )?(?:previous|pichla)(?: (?:one|version|revision))?)$/i.test(command)) out.restore = "previous";
     else if (/^(?:(?:go back to|restore|revert to) (?:the )?original|(?:(?:go back to|restore|revert to) (?:the )?)?original (?:one|version|investigation)|pehle wala(?: (?:par|पर))?(?: wapas(?: (?:jao|जाओ))?)?)$/i.test(command)) out.restore = "original";
     else out.restore = "ambiguous";
   }
@@ -271,6 +316,11 @@ export function extract(text: string): Extracted {
     /\b(?:this|that|yeh|ye|isi|iss)\s*[.?!]*\s*$/i.test(t);
   if (!out.category) out.subject = subjectFrom(t);
   out.reference = referenceFrom(t);
+  // Occasions lead the angle, in English, whichever script they were said in (the raw text, since romanisation may not cover them).
+  // One already inside what the user named ("similar to Cadbury Diwali gifting", "Diwali sweets ads") is not added twice.
+  const named = [out.reference, out.subject, out.category, ...out.topics].filter((n): n is string => !!n).map((n) => n.toLowerCase());
+  const said = (o: string) => named.some((n) => n.includes(o.split(" ")[0]!.toLowerCase()));
+  out.topics = [...new Set([...occasionTopics(text).filter((o) => !said(o)), ...out.topics])];
   out.revisionCue = /\b(actually|instead|focus|only|now|also|change|switch|narrow|but|balki|sirf|ab)\b/i.test(t);
   // "Iss hafte kya promote karu?" asks for this week's move (MOVE-02), not an investigation. It needs a promote cue
   // and a week cue together: either alone stays an ordinary instruction ("promote the reel" has no week, "is hafte ke
@@ -321,20 +371,21 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
     });
   }
 
+  // Resolve or clarify mixed rewind requests before routing any export or research action.
+  if (x.restore !== undefined && cur) {
+    const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
+    if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target >= cur.revision) {
+      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: restoreOptions(cur.revision) });
+    }
+    return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
+  }
+
   // The weekly-move ask routes to the move, not to an investigation (MOVE-02). Deterministic: a model may propose it
   // only when the rules heard it too, and may never turn it into something else.
   if (x.weeklyMove) return ResearchOp.parse({ operation: "weekly_move" });
 
   if (x.exportFormat && cur) {
     return ResearchOp.parse({ operation: "export_investigation", revision: cur.revision, format: x.exportFormat });
-  }
-
-  if (x.restore !== undefined && cur) {
-    const target = x.restore === "original" ? 1 : x.restore === "previous" ? cur.parentRevision : x.restore;
-    if (typeof target !== "number" || !Number.isSafeInteger(target) || target < 1 || target > cur.revision) {
-      return ResearchOp.parse({ operation: "clarify", reason: "ambiguous_reference", question: "Which version should I bring back?", options: restoreOptions(cur.revision) });
-    }
-    return ResearchOp.parse({ operation: "restore_revision", baseRevision: cur.revision, targetRevision: target });
   }
 
   if (cur) {
@@ -360,7 +411,12 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
   // ---- new investigation
   // The user's own words name the subject. The attached capture only fills it in when they point at it ("like this", "yeh opening").
   const fromCapture = ctx.capture && x.refersToCapture ? captureSubject(ctx.capture) : undefined;
-  const category = x.category ?? x.subject ?? fromCapture;
+  // Asked for a reel or an ad without naming a subject ("Cadbury jaisi Diwali reel banao"): it is for the owner's own business.
+  // Not when they point at an ad Scout has not been shown ("make a reel like this"): that asks which ad, not a search of the shop.
+  const unseen = x.refersToCapture && !ctx.capture;
+  const forShop = !unseen && ctx.business?.category && (MAKE_CUE.test(text) || x.topics.length) ? ctx.business.category : undefined;
+  const named = x.category ?? x.subject;
+  const category = (named && !DEVANAGARI.test(named) ? named : undefined) ?? fromCapture ?? forShop ?? named;
   if (!category) {
     return ResearchOp.parse({
       operation: "clarify",
@@ -371,7 +427,7 @@ export function compileRules(text: string, ctx: CompileContext = {}): ResearchOp
       options: [],
     });
   }
-  const tasks: TaskKind[] = x.tasks.length ? x.tasks : ["comparable_ads", "consumer_discussions"];
+  const tasks: TaskKind[] = x.tasks.length ? x.tasks : DEFAULT_TASKS;
   return ResearchOp.parse({
     operation: "create_investigation",
     scope: {

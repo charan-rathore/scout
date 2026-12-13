@@ -140,6 +140,7 @@
 .onb-mic.is-on { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .onb-mic.is-on .onb-mic-dot { animation: onb-pulse 1s ease-in-out infinite; }
 @keyframes onb-pulse { 50% { box-shadow: 0 0 0 8px rgb(214 25 95 / 0%); transform: scale(0.85); } }
+.onb-say-form { display: grid; justify-items: start; } /* always two lines: the label's length must not move the form */
 .onb-say-hint { color: var(--ink-3); font: italic 400 var(--t-sm)/1.3 var(--serif); }
 
 /* ------------------------------------------------------------------ business links */
@@ -160,6 +161,17 @@
 .onb-lang label.is-on { background: var(--ink); color: var(--white); }
 .onb-lang input { position: absolute; opacity: 0; pointer-events: none; }
 .onb-lang label:has(input:focus-visible) { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ the voice guide */
+/* A live caption keeps one box, showing the newest lines, so the page never moves while Scout talks. */
+.onb-bubble.is-live { width: min(100%, 340px); height: calc(4 * 1.42em + 28px); }
+.onb-bubble.is-live > div { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; overflow: hidden; }
+.onb-bubble.is-live > div > span { flex: none; margin-block: auto; } /* short lines sit in the middle; a long one keeps its end */
+/* The box Scout is talking about. */
+.account-form .is-lit input,
+.account-form .btn.is-lit { border-color: var(--rani); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rani) 24%, transparent); }
+.account-form .is-lit input { border-width: 2px; animation: onb-point 560ms var(--out) 2; } /* a reveal: two beats, then still */
+@keyframes onb-point { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--rani) 10%, transparent); } }
 
 /* ------------------------------------------------------------------ Scout waits with you */
 .scout-loader { display: grid; justify-items: center; gap: 16px; padding: 28px 8px 12px; text-align: center; }
@@ -190,10 +202,18 @@
   .account-main-onb { padding-top: 12px; }
   .onb-bubble { font-size: var(--t-md); }
 }
+@media (max-width: 480px) {
+  .onb-role {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .onb-float, .onb-reel, .onb-bird-glow, .onb-waves i, .scout-loader-ring, .onb-mic.is-on .onb-mic-dot { animation: none; }
   .onb-role { animation: none; }
   .onb-float, .onb-reel { animation: none; }
+  .account-form .is-lit input { animation: none; }
 }
 
 /* business profile: building, and adding a Maps listing to a profile without reviews */

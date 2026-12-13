@@ -40,7 +40,7 @@ const occasionHits = (phrase: string, o: OccasionDef) => (o.keywords ?? []).filt
 const whenSpoken = (days: number) => (days === 0 ? "aaj" : days === 1 ? "kal" : `${days} din mein`);
 const whenText = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 
-const NOT_A_PRODUCT = /\b(service|services|staff|owner|owners|uncle|aunty|bhaiya|behaviou?r|ambien[ct]e|atmosphere|parking|location|place|shop|store|outlet|experience|team|management|manager|price|prices|pricing|value|clean|cleanliness|hygiene|hygienic|quality|quantity|packing|packaging|delivery|time|wait|waiting|queue|crowd|people|family|friendly|helpful|polite|rude|good|nice|best|great|awesome|amazing|excellent|tasty|delicious|super|worth|must|visit|recommend(ed)?|very|really|too|much|money|quick|fast|for|and|the|with)\b/gi;
+const NOT_A_PRODUCT = /\b(service|services|staff|owner|owners|uncle|aunty|bhaiya|behaviou?r|ambien[ct]e|atmosphere|parking|location|place|shop|store|outlet|experience|team|management|manager|price|prices|pricing|value|clean|cleanliness|hygiene|hygienic|quality|quantity|food|taste|freshness|packing|packaging|delivery|time|wait|waiting|queue|crowd|people|family|friendly|helpful|polite|rude|good|nice|best|great|awesome|amazing|excellent|tasty|delicious|super|worth|must|visit|recommend(ed)?|very|really|too|much|money|quick|fast|for|and|the|with)\b/gi;
 /** A phrase names a product when at least one of its words is not about service, staff, place, price or plain praise. */
 export function isProductPhrase(phrase: string): boolean {
   const words = phrase.toLowerCase().match(/[\p{L}]+/gu) ?? [];
@@ -222,25 +222,4 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
   });
 }
 
-/**
- * The owner answered Scout's question ("what sells most, and what do people come back for?"). Their own words become
- * this week's move: the first thing they name, said back to them, with the street's reasons kept underneath. Pure; the
- * report is not re-read, so answering costs no provider calls. Returns the move unchanged when nothing usable was said.
- */
-export function withOwnerAnswer(move: WeeklyMove, ownerSays: string): WeeklyMove {
-  const said = ownerSays.replace(/\s+/g, " ").trim().slice(0, 300);
-  const first = said.split(/[,.;!?।]|\s(?:aur|and|but|lekin|par|kyunki|because)\s/i)[0]!.trim();
-  const item = first.replace(/^(?:hamare yahan|humare yahan|yahan|sabse zyada|sabse jyada|most(?:ly)?|we sell|log)\s+/i, "").split(" ").slice(0, 6).join(" ");
-  if (!/\p{L}{3}/u.test(item)) return move;
-  const kept = move.reasons.filter((r) => r.evidence.length > 0 || r.kind !== "customers").slice(0, 3);
-  const occasion = move.reasons.find((r) => r.kind === "occasion");
-  return WeeklyMove.parse({
-    ...move,
-    promote: { what: item, hook: item, basis: "ask_owner" },
-    reasons: [{ kind: "customers", text: `You said: "${said}"`, spoken: `Aapne bataya: ${item}.`, evidence: [] }, ...kept],
-    confidence: "fair",
-    confidenceWhy: "You named it. The reviews and the calendar do not argue against it.",
-    askOwner: undefined,
-    spoken: [`Iss hafte "${item}" promote karo. Aapne khud bataya ki log iske liye aate hain.`, occasion?.spoken ?? ""].filter(Boolean).join(" "),
-  });
-}
+export { withOwnerAnswer } from "./owner-answer.js";

@@ -6,7 +6,11 @@ import type { ObjectStore } from "./object-store.js";
 type ShotKey = { projectId: string; storyboardId: string; shot: number };
 type BoardKey = Omit<ShotKey, "shot">;
 type Lease = { token: string; expires: number };
-const LEASE_SECONDS = 120;
+/**
+ * How long a claim holds. It must outlast the longest still request: the prompt writer looking at the photos (PROMPT_MS) and then the
+ * image model (GENERATE_MS) in creative-images.ts, plus loading the pictures, or a second request could take the shot and pay twice.
+ */
+export const LEASE_SECONDS = 180;
 
 export interface StoryboardImages {
   list(board: BoardKey): Promise<number[]>;
@@ -16,6 +20,16 @@ export interface StoryboardImages {
   release(key: ShotKey, token: string): Promise<void>;
   /** Drop a shot's picture and any lease on it, so a painting already under way cannot save the old one. */
   remove(key: ShotKey): Promise<void>;
+}
+
+/**
+ * One change at a time to what a reel will be made from, across server instances. Shot numbers start at 1, so the lease on
+ * "shot 0" is free to stand for the whole board. Resolves to the release, or null while someone else holds it.
+ */
+export async function lockBoard(images: StoryboardImages, board: BoardKey) {
+  const key = { ...board, shot: 0 };
+  const token = await images.claim(key);
+  return token ? () => images.release(key, token) : null;
 }
 
 export class MemoryStoryboardImages implements StoryboardImages {

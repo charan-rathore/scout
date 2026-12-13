@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoryShot } from "@scout/contracts";
-import { castingProblems, checkStoryboard, spokenWords } from "@scout/creative";
+import { castingProblems, checkStoryboard, namesBusiness, spokenWords } from "@scout/creative";
 
 const shot = (n: number, beat: StoryShot["beat"], seconds: number, voiceover: string, over: Partial<StoryShot> = {}): StoryShot =>
   ({ n, beat, seconds, visual: "a frame", voiceover, claims: [], ...over });
@@ -50,9 +50,9 @@ describe("checkStoryboard", () => {
     expect(checkStoryboard({ shots: GOOD.map((s) => ({ ...s, seconds: 10 })) }).checks.find((c) => c.id === "length")!.text).toMatch(/past the 44 s/);
   });
 
-  it("wants a real question for the viewer, and no engagement bait", () => {
+  it("never wants engagement bait, and does not insist on a question", () => {
     const quiet = GOOD.map((s) => ({ ...s, voiceover: s.voiceover.replace(/\?/g, ".") }));
-    expect(level(checkStoryboard({ shots: quiet }), "engage")).toBe("warn");
+    expect(level(checkStoryboard({ shots: quiet }), "engage")).toBe("pass");
     for (const line of ["Like and share this reel?", "Tag 3 friends who love coffee", "Comment YES for the menu", "वीडियो को लाइक करें"]) {
       const r = checkStoryboard({ shots: [...GOOD.slice(0, 4), shot(5, "cta", 5, line)] });
       expect(r.checks.find((c) => c.id === "engage"), line).toMatchObject({ level: "warn", shots: [5] });
@@ -60,6 +60,19 @@ describe("checkStoryboard", () => {
     for (const line of ["Which would you pick, filter coffee or chai?", "Share a table with us, or follow the smell?"]) {
       expect(level(checkStoryboard({ shots: [...GOOD.slice(0, 4), shot(5, "cta", 5, line)] }), "engage"), line).toBe("pass");
     }
+  });
+
+  it("flags a shot that asks the same question or shows the same label again", () => {
+    // The Babai Tiffins reel: one chutney question asked in three shots, a label held across two.
+    const loop = [
+      shot(1, "hook", 3, "एचएसआर में डोसा, पहले कौन-सी चटनी?", { onScreenText: "पहले कौन-सी चटनी?" }),
+      shot(2, "product", 5, "आज कुछ नया चखते हैं, रवा मसाला डोसा", { onScreenText: "रवा मसाला डोसा" }),
+      shot(3, "proof", 6, "बबाई टिफिन्स की प्लेट सामने है, अंदाज़ा लगाओ, कौर किधर जाएगा?", { onScreenText: "रवा मसाला डोसा" }),
+      shot(4, "cta", 6, "बबाई टिफिन्स आओ, तुम पहले कौन सी चटनी चुनोगे? पहले कौन सी चटनी?", { onScreenText: "Babai Tiffins, HSR Layout" }),
+    ];
+    const r = checkStoryboard({ shots: loop });
+    expect(r.checks.find((c) => c.id === "repeat")).toMatchObject({ level: "warn", shots: [3, 4] });
+    expect(level(checkStoryboard({ shots: GOOD }), "repeat")).toBe("pass");
   });
 
   it("flags a reel that does not end on a call to action", () => {
@@ -72,6 +85,27 @@ describe("checkStoryboard", () => {
     expect(numbers.level).toBe("warn");
     expect(numbers.shots).toEqual([2, 3]);
     expect(numbers.text).toMatch(/shots 2 and 3 mention/);
+  });
+
+  it("flags shots too short for an action to finish, and too many shots", () => {
+    const choppy = [GOOD[0]!, { ...GOOD[1]!, seconds: 3, voiceover: "Two chairs, one queue." }, ...GOOD.slice(2)];
+    const flow = checkStoryboard({ shots: choppy }).checks.find((c) => c.id === "flow")!;
+    expect(flow.level).toBe("warn");
+    expect(flow.shots).toEqual([2]);
+    // The hook is meant to be short; it is not a fragment.
+    expect(level(checkStoryboard({ shots: GOOD }), "flow")).toBe("pass");
+    const seven = [...GOOD, shot(6, "offer", 5, "Order now."), shot(7, "cta", 5, "Which first?")].map((s, i) => ({ ...s, n: i + 1 }));
+    expect(checkStoryboard({ shots: seven }).checks.find((c) => c.id === "flow")!.text).toMatch(/slideshow/);
+  });
+
+  it("checks that the closing band names the business, only when the name is known", () => {
+    expect(checkStoryboard({ shots: GOOD }).checks.some((c) => c.id === "brand")).toBe(false);
+    expect(level(checkStoryboard({ shots: GOOD }, { business: "Masala & Co." }), "brand")).toBe("warn");
+    const named = [...GOOD.slice(0, 4), { ...GOOD[4]!, onScreenText: "masala & co. · Indiranagar" }];
+    expect(level(checkStoryboard({ shots: named }, { business: "Masala & Co." }), "brand")).toBe("pass");
+    expect(namesBusiness("Ajanta  SWEETS, Civil Lines", "Ajanta Sweets")).toBe(true);
+    expect(namesBusiness("अजंता स्वीट्स", "Ajanta Sweets")).toBe(false);
+    expect(namesBusiness(undefined, "Ajanta Sweets")).toBe(false);
   });
 
   it("reads shots in order even when they arrive shuffled", () => {

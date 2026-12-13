@@ -22,7 +22,6 @@
   gap: clamp(16px, 2vw, 24px);
 }
 .move-stage.is-done .live-map { position: static; top: auto; width: 100%; max-width: none; margin: 0; }
-.move-stage.is-done .live-map-frame { height: clamp(300px, 44vh, 440px); }
 @media (max-width: 860px) {
   .move-stage { grid-template-columns: minmax(0, 1fr); width: 100%; margin-inline: 0; }
   /* relative, not static: the map's card is positioned inside it */
@@ -94,7 +93,7 @@
 .think-foot { margin: 10px 0 0; color: var(--ink-3); font-size: var(--t-xs); }
 
 /* ---------------------------------------------------------------- brief dock & guided walkthrough */
-.sc { display: grid; gap: clamp(16px, 2vw, 24px); }
+.sc { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2vw, 24px); }
 .sc-brief-dock { display: grid; gap: 12px; }
 .sc-says {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 18px; align-items: center;
@@ -139,8 +138,8 @@
   .sc-lenses { width: 100%; display: flex; overflow-x: auto; flex-wrap: nowrap; }
 }
 
-.sc-sections { display: grid; gap: clamp(20px, 2.4vw, 30px); }
-.sc-tier { display: grid; gap: clamp(14px, 1.8vw, 22px); }
+.sc-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 2.4vw, 30px); }
+.sc-tier { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 22px); }
 .sc-tier-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; padding: 0 2px; }
 .sc-tier-head b { font-size: var(--t-md); font-weight: 650; color: var(--ink); }
 .sc-tier-head span { font-size: var(--t-xs); color: var(--ink-3); }
@@ -153,7 +152,7 @@
 }
 
 .sc-card {
-  margin: 0; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  min-width: 0; margin: 0; background: var(--white); border: 1px solid var(--rule); border-radius: var(--r-card); box-shadow: var(--shadow-card);
   padding: clamp(16px, 2vw, 22px); display: grid; gap: 12px; align-content: start; animation: think-in var(--base) var(--out) both;
 }
 .sc-card figcaption { display: flex; justify-content: space-between; gap: 10px 14px; align-items: flex-start; flex-wrap: wrap; }
@@ -424,6 +423,11 @@
 @media (max-width: 640px) {
   .sc-photos ul { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(210px, 75%); overflow-x: auto; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .think-step.is-running .think-mark, .think-ellipsis::after, .think-checking li::before, .sc-says.is-nudge .sc-says-btn { animation: none; }
+  .think-shop, .think-chips li, .think-quotes li, .think-checking li { animation: none; }
+}
+
 .move-offline { margin: 12px auto 0; max-width: 60ch; padding: 10px 14px; border-radius: var(--r-control); background: var(--haldi-soft); color: var(--ink); font-size: var(--t-sm); text-align: left; }
 
 /* why this step exists, in the owner's words: shown while it waits and runs, replaced by what it found */
@@ -482,9 +486,12 @@
 .call-me-open svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .call-me-form { display: grid; gap: 8px; max-width: 520px; padding: 16px; border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-card); }
 .call-me-form label { font: 600 var(--t-sm) / 1.2 var(--sans); }
-.call-me-row { display: flex; gap: 8px; align-items: center; }
+.call-me-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .call-me-cc { padding: 0 10px; color: var(--ink-2); font: 500 var(--t-md) / 1 var(--mono); }
 .call-me-row input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1.5px solid var(--rule); border-radius: var(--r-control); font: 500 var(--t-md) / 1 var(--mono); }
+@media (max-width: 480px) {
+  .call-me-row .btn { flex: 1 1 100%; justify-content: center; }
+}
 .call-me-row input:focus-visible { outline: none; border-color: var(--ink); }
 .call-me-note { margin: 0; color: var(--ink-3); font-size: var(--t-xs, 12px); }
 .call-me.is-done { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--forest) 12%, transparent); color: var(--forest); font-weight: 600; }
@@ -509,11 +516,14 @@
 /* The report, laid out on structured full-width analytical tiers below the brief & walkthrough dock. */
 .move-answer-root { width: min(1240px, 100% - 32px); margin: 12px auto 0; }
 .move-answer-root .move-card { max-width: none; scroll-margin-top: 88px; }
-.move-stage.is-done .live-map-card { position: static; margin-top: 12px; max-width: none; box-shadow: var(--shadow-card); }
+@media (min-width: 861px) { .move-stage .live-map { top: 88px; } }
+.move-stage.is-done .live-map-frame { height: clamp(300px, 52vh, 460px); }
+/* Our caption sits under the map: over it, it covered Google's own place card. */
+.move-stage.is-done .live-map-card { position: static; margin-top: 10px; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; animation: none; }
 .move-remembered { margin: 8px auto 0; text-align: center; color: var(--muted); font-size: var(--t-sm); }
 .move-remembered button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* The answer on the left, three numbers the owner can say to a customer on the right. */
-.move-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: end; }
+.move-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; }
 .move-stats { display: grid; grid-auto-flow: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .move-stats li { display: grid; align-content: start; gap: 4px; min-width: 128px; max-width: 168px; padding: 14px 16px; border-radius: var(--r-card); background: color-mix(in srgb, var(--haldi) 12%, var(--white)); box-shadow: var(--card-depth, var(--shadow-card)); }
 .move-stats b { font-size: var(--t-xl, 28px); font-weight: 700; line-height: 1; color: var(--ink); }

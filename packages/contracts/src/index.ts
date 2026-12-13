@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const CONTRACTS_VERSION = "0.24.0";
+export const CONTRACTS_VERSION = "0.27.0";
 
 /* ------------------------------------------------------------------ ids */
 
@@ -78,7 +78,8 @@ export type ScopePatch = z.infer<typeof ScopePatch>;
 
 /* ----------------------------------------------------------------- tasks */
 
-export const TaskKind = z.enum(["comparable_ads", "consumer_discussions", "price_check"]);
+/** `search_trends` (added in 0.25.0, TREND-01): what buyers are searching for more often right now, from Google Trends rising queries. */
+export const TaskKind = z.enum(["comparable_ads", "consumer_discussions", "price_check", "search_trends"]);
 export type TaskKind = z.infer<typeof TaskKind>;
 
 /** Human words for task kinds; the UI never shows the enum. */
@@ -86,6 +87,7 @@ export const TASK_LABEL: Record<TaskKind, string> = {
   comparable_ads: "Comparable ads",
   consumer_discussions: "Customer research",
   price_check: "Price checks",
+  search_trends: "Search trends",
 };
 
 /* ------------------------------------------------- intermediate repr (IR) */
@@ -324,6 +326,11 @@ export const InstructionInput = z.object({
   budget: z.object({ maxCalls: z.number().int().min(1).max(20) }).optional(),
   /** How the words arrived, kept with the revision (0.7.0). */
   channel: SpokenChannel.optional(),
+  /**
+   * The language the owner spoke in, when the client knows it better than `text` shows: in a live call `text` is the
+   * request the voice model wrote, often in English, from an owner who spoke Hindi (0.26.0). Kept as `said.lang`.
+   */
+  lang: z.enum(["hi-IN", "en-IN"]).optional(),
 });
 export type InstructionInput = z.infer<typeof InstructionInput>;
 
@@ -349,7 +356,12 @@ export type EvidenceView = z.infer<typeof EvidenceView>;
 export const InvestigationView = z.object({
   investigation: Investigation,
   revision: Revision,
-  revisions: z.array(Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true })),
+  revisions: z.array(
+    Revision.pick({ number: true, parentNumber: true, summary: true, createdAt: true, said: true }).extend({
+      /** A restore's target: its words, not its parent's (the revision it was restored from), are what it brought back (0.26.0). */
+      restoredFrom: z.number().int().positive().optional(),
+    }),
+  ),
   run: Run.optional(),
   evidence: z.array(EvidenceView),
   insights: z.array(
@@ -869,6 +881,15 @@ export const HookOption = z.object({
 });
 export type HookOption = z.infer<typeof HookOption>;
 
+/** Who is on camera and how they sound (added in 0.27.0). */
+export const StoryCast = z.object({
+  /** Age, build, skin tone, hair and clothes, in 10 to 15 concrete details. */
+  presenter: z.string().min(1).max(400),
+  /** Their voice: gender, age, warmth, pace and accent, reused for every spoken line. */
+  voice: z.string().min(1).max(200),
+});
+export type StoryCast = z.infer<typeof StoryCast>;
+
 export const Storyboard = z.object({
   id: Id,
   projectId: Id,
@@ -879,6 +900,11 @@ export const Storyboard = z.object({
   language: z.enum(["hi-IN", "en-IN"]),
   idea: z.string().max(400),
   shots: z.array(StoryShot).min(3).max(8),
+  /**
+   * The one person on camera, written once and copied word for word into every picture and clip prompt, so the face, clothes and voice
+   * stay the same across shots that are each generated on their own (added in 0.27.0). Absent on older boards and reels with nobody on camera.
+   */
+  cast: StoryCast.optional(),
   /** Other openings the owner can swap in for the first shot (added in 0.24.0). */
   hookOptions: z.array(HookOption).max(3).optional(),
   /** Other stories Scout could tell for this shop, one sentence each, to write instead of this one (added in 0.24.0). */
@@ -891,7 +917,8 @@ export type Storyboard = z.infer<typeof Storyboard>;
 
 export const StoryboardInput = z.object({
   revision: z.number().int().positive().optional(),
-  language: z.enum(["hi-IN", "en-IN"]).default("en-IN"),
+  /** Absent: the language the owner asked for the research in (0.26.0; it was always English before). */
+  language: z.enum(["hi-IN", "en-IN"]).optional(),
   /** What the owner liked or wants to try, in their words. Defaults to the investigation's objective. */
   idea: z.string().trim().max(400).optional(),
   /** Write the reel for this week's move: its first line is the move's hook, its idea the move's product (added in 0.14.0, MOVE-02). */

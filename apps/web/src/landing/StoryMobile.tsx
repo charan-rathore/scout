@@ -64,8 +64,8 @@ export function StoryMobile() {
   return (
     <section className="sm" aria-labelledby="sm-h">
       <header className="sm-head">
-        <p className="eyebrow">How it works</p>
-        <h2 id="sm-h">One evening, one sentence, one brief.</h2>
+        <h2 id="sm-h">How it works</h2>
+        <p>One evening, one sentence, one brief.</p>
       </header>
       <div className="sm-tape" aria-hidden>
         <Rider />

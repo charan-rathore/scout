@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
         expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
         expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
         expect(page.get_by_label("What caught your attention?")).to_be_hidden()
-        page.get_by_role("button", name="Type instead").click()
+        page.get_by_role("button", name="Chat with Scout").click()
         page.get_by_role("button", name="The sample sunscreen ad").click()
         page.get_by_label("What caught your attention?").fill(
             "Find similar Indian sunscreen ads and see if customers complain about white cast."
@@ -67,8 +67,8 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Replay mode: these findings", exact=False)).to_be_visible(timeout=20_000)
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
         expect(workspace_nav.get_by_role("link", name="Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
-        expect(page.get_by_role("link", name="Continue to storyboard")).to_be_visible()
-        expect(page.locator(".card").first).to_be_visible()
+        expect(page.get_by_role("link", name="Create storyboard")).to_be_visible()
+        expect(page.locator(".card, .find").first).to_be_visible()
         assert not errors, errors
         page.screenshot(path=screenshots / f"workspace-{width}.png")
         page.close()
@@ -115,6 +115,47 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("heading", level=1)).to_contain_text("Set up your business")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.close()
+    # Typed onboarding with guide voice disabled, using a synthetic workspace and no real microphone.
+    page = browser.new_page()
+    page.add_init_script("""
+        navigator.permissions.query = async () => ({state: "prompt"});
+        navigator.mediaDevices.getUserMedia = async () => {
+            sessionStorage.setItem("test.micRequested", "yes");
+            throw new DOMException("Synthetic microphone", "NotAllowedError");
+        };
+    """)
+    workspace = {"projectId": "test-typed-setup", "name": "Test Kirana", "sourceLink": "https://kirana.example/",
+                 "language": "hi-IN", "goal": "Make a reel"}
+    workspaces = []
+    page.route("**/v1/auth/session", lambda route: route.fulfill(json={
+        "enabled": True, "signedIn": True, "accountType": "business" if workspaces else None,
+        "agencyName": None, "workspaces": workspaces,
+    }))
+
+    def create_workspace(route):
+        workspaces.append(workspace)
+        route.fulfill(json={"projectId": workspace["projectId"]})
+
+    page.route("**/v1/auth/workspaces", create_workspace)
+    page.route("**/v1/account/guide", lambda route: route.fulfill(json={"realtime": "off"}))
+    page.route(re.compile(r"/v1/business/profile(?:\?.*)?$"), lambda route: route.fulfill(json={
+        "id": "test-profile", "projectId": workspace["projectId"], "name": workspace["name"],
+        "confirmed": False, "sources": [], "fieldSources": {}, "offerings": [], "languages": [],
+        "competitors": [], "customerVoice": [],
+    }))
+    page.route("**/v1/business/photos", lambda route: route.fulfill(json={"photos": [], "canImport": False}))
+    page.goto(f"{base_url}/app")
+    page.get_by_role("listitem").filter(has_text="My own business").click()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Set up your business")
+    expect(page.locator(".onb-say-form")).to_have_count(0)
+    page.get_by_label("Your website").fill(workspace["sourceLink"])
+    page.get_by_role("button", name="Let Scout read it").click()
+    expect(page.get_by_role("heading", name="Pick the photos for your reel")).to_be_visible()
+    assert page.evaluate('sessionStorage.getItem("test.micRequested")') is None
+    page.get_by_role("button", name="Next").click()
+    expect(page.get_by_role("button", name="Quick call")).to_have_attribute("aria-current", "step")
+    assert page.evaluate('sessionStorage.getItem("test.micRequested")') is None
+    page.close()
     # Signed-in owner who chose "business" and has no workspace yet, synthetic live lookup: no real account or provider.
     for width, height in [(1440, 900), (390, 844)]:
         page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")

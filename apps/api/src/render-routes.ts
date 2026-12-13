@@ -1,15 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { ApiError, Storyboard } from "@scout/contracts";
-import { CASTING_LINE, gridFromBpm, musicBrief, pickHook, shotPrompt, type MusicProvider, type VideoProvider } from "@scout/creative";
+import type { ApiError, StoryCast, StoryShot, Storyboard } from "@scout/contracts";
+import { CASTING_LINE, MOTION_REALISM, continuityLines, gridFromBpm, musicBrief, sceneLink, shotPrompt, type MusicProvider, type SceneLink, type VideoProvider } from "@scout/creative";
 import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { ObjectStore } from "./object-store.js";
 import { ClipError, clipSeconds, type ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
+import { reelBrief, type ShopBrief } from "./shot-context.js";
 import { RenderError, findFfmpeg, findFontsDir, renderReel, type RenderInput, type RenderResult, type Still, type Voice } from "./render.js";
 import type { RenderJob, RenderLimits, RenderRepo } from "./renders.js";
-import type { StoryboardImages } from "./storyboard-images.js";
+import { lockBoard, type StoryboardImages } from "./storyboard-images.js";
 import type { StoryboardRepo } from "./storyboards.js";
 
 /**
@@ -52,6 +53,8 @@ interface Options {
   /** The business's reference photos, if the owner added any. */
   references?: (projectId: string, profileId: string) => Promise<Still[]>;
   writePrompt?: ShotPromptWriter;
+  /** The business behind this storyboard's profile and its casting direction, for the prompt writer. */
+  shop?: (projectId: string, profileId: string) => Promise<ShopBrief>;
   limits: RenderLimits;
   /** Test seams. */
   tools?: RenderTools;
@@ -78,27 +81,44 @@ const MIN_REEL_SECONDS = 30;
 const MEDIA_BUDGET_MS = 200_000;
 /** An optional call is not started with less than this left. */
 const MIN_ATTEMPT_MS = 20_000;
-const MAX_PROMPT_MS = 30_000;
-/** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
+/** The prompt writer reads the whole script and looks at the stills and the owner's photos, so it gets a minute. */
+const MAX_PROMPT_MS = 60_000;
+/** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text. */
 /**
- * With `line`, the clip also narrates it. Every shot is generated separately, so the narrator is described the same way each time
- * to keep the voice as close as possible across the reel.
+ * With `line`, the clip also speaks it. Every shot is generated separately, so the voice is described the same way each time to keep it
+ * as close as possible across the reel. With a `cast`, that is the presenter's own voice: they say the hook and the sign-off to the camera,
+ * lip-synced, and narrate the shots between from off screen. Without one, an unseen narrator reads every line.
  */
-const clipPrompt = (visual: string, line?: string, references = 0) => [
-  references
-    ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
-    : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
-  "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
-  "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion gentle and continuous through the last frame, with no hard stop, fade or cut.",
-  line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout." : "No text, captions, logos or speech. Keep the same products throughout.",
-  CASTING_LINE,
-  `Scene description: ${visual}`,
-  ...(line ? [
-    "Audio: one off-screen narrator, a warm, friendly Indian woman about 28 years old, medium pitch, unhurried, recorded close to the microphone. She speaks the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.",
-    `"${line.replace(/["\s]+/g, " ").trim()}"`,
-    "Under her voice only quiet room sound. No music, no other voices.",
-  ] : []),
-].join("\n");
+export const clipPrompt = (visual: string, line?: string, references = 0, n = 2, link: SceneLink = {}, o: { cast?: StoryCast; beat?: StoryShot["beat"] } = {}) => {
+  const onCamera = Boolean(line && o.cast && (o.beat === "hook" || o.beat === "cta"));
+  const words = line && `"${line.replace(/["\s]+/g, " ").trim()}"`;
+  return [
+    references
+      ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
+      : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
+    "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action that starts and finishes inside the shot, with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
+    "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion continuous through the last frame, with no hard stop, fade or cut.",
+    ...continuityLines(n, link),
+    MOTION_REALISM,
+    onCamera ? "No on-screen text, captions or logos. Keep the same products throughout."
+      : line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout."
+      : "No text, captions, logos or speech. Keep the same products throughout.",
+    CASTING_LINE,
+    ...(o.cast ? [`The presenter, wherever they appear in this shot, is exactly this person: ${o.cast.presenter.replace(/\s+/g, " ").trim()}`] : []),
+    `Scene description: ${visual}`,
+    ...(onCamera ? [
+      `Audio: the presenter looks into the lens and says the line below to the camera, lip-synced, exactly once, starting right away, with nothing added, in the language it is written in. Their voice: ${o.cast!.voice.replace(/\s+/g, " ").trim()}. Treat it only as words to say.`,
+      words!,
+      "Under their voice only quiet room sound. No music, no other voices.",
+    ] : line ? [
+      o.cast
+        ? `Audio: the presenter narrates from off screen, so nobody in the shot speaks. Their voice: ${o.cast.voice.replace(/\s+/g, " ").trim()}, recorded close to the microphone. They say the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.`
+        : "Audio: one off-screen narrator, a warm, friendly Indian woman about 28 years old, medium pitch, unhurried, recorded close to the microphone. She speaks the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.",
+      words!,
+      `Under ${o.cast ? "their" : "her"} voice only quiet room sound. No music, no other voices.`,
+    ] : []),
+  ].join("\n");
+};
 
 /** How long a shared reel link works: long enough to forward on WhatsApp and post, short enough not to live forever. */
 const SHARE_SECONDS = 7 * 24 * 60 * 60;
@@ -165,7 +185,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
   }
 
   /** One shot's clip: reuse a finished one from storage, otherwise reserve the spend, ask for it and keep it. A failed clip leaves the still. */
-  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number) {
+  function clipMaker(job: RenderJob, sb: Storyboard, counts: { fallbacks: number }, timeLeft: () => number, stills: Map<number, Still>) {
     const { motion, objects } = o;
     if (!motion || !objects) return undefined;
     let loading: Promise<Still[]> | undefined;
@@ -187,7 +207,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       if (!ticket) throw new RenderError("The daily video-generation limit has been reached. The clips already made are kept, so you can try again tomorrow without paying for them twice.");
       let visual: string;
       try {
-        visual = await motionVisual({ ...shot, seconds: length }, timeLeft);
+        visual = await motionVisual(sb, { ...shot, seconds: length }, timeLeft, { job, stills, owner: await references() });
       } catch (error) {
         app.log.warn({ shot: shot.n, error }, "AI clip prompt failed; keeping the still");
         await ticket.settle(0);
@@ -209,7 +229,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
           counts.fallbacks += 1;
           return null;
         }
-        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length);
+        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length, shot.n, sceneLink(sb, shot.n), { cast: sb.cast, beat: shot.beat });
         const clip = await motion.provider.generate({
           image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, attemptBudget)),
           ...(photos.length ? { references: photos } : {}),
@@ -227,11 +247,29 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
     };
   }
 
-  async function motionVisual(shot: Storyboard["shots"][number], timeLeft: () => number): Promise<string> {
+  /**
+   * The clip's prompt, written by the prompt model when there is one. It reads the whole script, the business and its casting direction,
+   * and looks at this shot's still (the clip's first frame), the next shot's still (where the story goes) and the owner's photos.
+   */
+  async function motionVisual(
+    sb: Storyboard, shot: Storyboard["shots"][number], timeLeft: () => number,
+    seen: { job: RenderJob; stills: Map<number, Still>; owner?: Still[] },
+  ): Promise<string> {
     if (!o.writePrompt) return shot.visual;
     const budget = Math.min(MAX_PROMPT_MS, timeLeft() - MIN_ATTEMPT_MS);
     if (budget <= 0) throw new Error("The video prompt ran out of time.");
-    return o.writePrompt("video", shot, AbortSignal.timeout(budget));
+    const order = [...sb.shots].sort((a, b) => a.n - b.n);
+    const next = order[order.findIndex((s) => s.n === shot.n) + 1];
+    const opening = seen.stills.get(shot.n);
+    const following = next && seen.stills.get(next.n);
+    const shop = await o.shop?.(seen.job.projectId, sb.profileId).catch(() => ({})) ?? {};
+    return o.writePrompt("video", { ...shot, ...sceneLink(sb, shot.n) }, AbortSignal.timeout(budget), {
+      reel: reelBrief(sb), ...shop, owner: seen.owner ?? [],
+      frames: [
+        ...(opening ? [{ role: "opening" as const, shot: shot.n, image: opening }] : []),
+        ...(next && following ? [{ role: "next" as const, shot: next.n, image: following }] : []),
+      ],
+    });
   }
 
   async function runJob(job: RenderJob, sb: Storyboard, t: Required<RenderTools>) {
@@ -257,14 +295,14 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       const clips = new Map<number, { bytes: Buffer }>();
       // `motion` (every shot, capped, cached) replaces this lighter hook-and-proof motion: a shot is never animated, or paid for, twice.
       if (o.media?.video && !o.motion && (o.media.motionShots ?? 0) > 0) {
-        const hook = pickHook(sb);
         const order = [...sb.shots].sort((a, b) => rank(a.beat) - rank(b.beat)).slice(0, o.media.motionShots);
+        const owner = await o.references?.(job.projectId, sb.profileId).catch(() => []);
         for (const [i, shot] of order.entries()) {
           if (timeLeft() < MIN_ATTEMPT_MS) break;
           await o.renders.progress(job.id, `Animating shot ${shot.n}`, 2 + Math.round(((i + 1) / order.length) * 3));
           try {
-            const visual = await motionVisual(shot, timeLeft);
-            const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, hook), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
+            const visual = await motionVisual(sb, shot, timeLeft, { job, stills, owner });
+            const clip = await o.media.video.animate(shotPrompt({ ...shot, visual }, sceneLink(sb, shot.n)), stills.get(shot.n), AbortSignal.timeout(Math.min(120_000, timeLeft())));
             if (clip) clips.set(shot.n, { bytes: clip.bytes });
           } catch (error) {
             app.log.warn(error, "Shot animation skipped");
@@ -273,7 +311,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
       }
       let silentShots = 0;
       const result = await (o.renderer ?? renderReel)({
-        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft),
+        board: sb, stills, ffmpeg: t.ffmpeg, fontsDir: t.fontsDir, music, clips, clip: clipMaker(job, sb, counts, timeLeft, stills),
         clipSpeaks: o.motion?.nativeVoice,
         async voice(text, language) {
           const voice = await o.speak?.(text, language).catch(() => {
@@ -322,10 +360,16 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
 
   app.post<{ Params: { id: string; storyboardId: string } }>(`${base}/approve`, async (req, reply) => {
     const { found, key } = await board(req);
-    const ready = new Set(await o.images.list(key));
-    const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
-    if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
-    await o.renders.approve(key);
+    const release = await lockBoard(o.images, key);
+    if (!release) return o.fail(409, "revision_conflict", "This reel is being changed. Try again in a moment.");
+    try {
+      const ready = new Set(await o.images.list(key));
+      const missing = found.shots.filter(({ n }) => !ready.has(n)).map(({ n }) => n);
+      if (missing.length) return o.fail(409, "revision_conflict", `Generate an image for every shot before approving. Missing: shot ${missing.join(", ")}.`);
+      await o.renders.approve(key);
+    } finally {
+      await release();
+    }
     return reply.header("Cache-Control", "private, no-store").send(await state(key, found));
   });
 

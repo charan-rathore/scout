@@ -14,7 +14,8 @@ import { ScoutMic } from "./ScoutMic";
 import { inDemo } from "./AccountGate";
 import { Interview } from "./Interview";
 import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
-import SetupSteps from "./SetupSteps";
+import SetupSteps, { useShopStreet } from "./SetupSteps";
+import { StreetCards } from "../landing/StreetCharts";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
 import { isMapsLink } from "../lib/onboarding-intent";
@@ -52,6 +53,21 @@ function LinkForm({ busy, replay, create }: { busy: boolean; replay: boolean; cr
         {replay && <button className="btn btn-quiet" type="button" disabled={busy} onClick={() => create(SAMPLE_LINK)}>Use sample business</button>}
       </div>
     </form>
+  );
+}
+
+/** After setup, the same cards stay with the profile: what customers say, the reviews against the street, and who is around. */
+function ProfileStreet({ profile, enabled }: { profile: BusinessProfile; enabled: boolean }) {
+  const street = useShopStreet(profile, enabled);
+  if (!street) return null;
+  return (
+    <section className="bp-street" aria-labelledby="profile-street">
+      <div className="bp-section-head"><h2 id="profile-street">Your shop and street</h2></div>
+      <div className="su-street sc-sheet">
+        <StreetCards report={street} show="customers" />
+        <StreetCards report={street} show="place" />
+      </div>
+    </section>
   );
 }
 
@@ -174,7 +190,7 @@ export function BusinessProfilePage() {
         <div className="bp-page">
           {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
           {!!error && <p className="creative-error" role="alert">{error}</p>}
-          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} nextPage={nextPage}
+          <SetupSteps key={profile.id} profile={profile} lookNow={!replay && !sampleProfile} readStreet={replay || !sampleProfile} nextPage={nextPage}
             onProfile={setProfile} onRefresh={refreshProfile} />
         </div>
       </WorkflowShell>
@@ -353,6 +369,7 @@ export function BusinessProfilePage() {
         </div>
         </>
       )}
+      {profile?.confirmed && !building && !editing && !inDemo() && <ProfileStreet key={profile.id} profile={profile} enabled={replay || !sampleProfile} />}
       {profile !== undefined && currentWorkspace() && !inDemo() && !editing && <GeneratedReels />}
       {profile !== undefined && !inDemo() && !editing && <MemoryBook />}
       </div>

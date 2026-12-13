@@ -1,4 +1,4 @@
-/* The real map flowing in behind a shop lookup. Only the reveal and the sweep move: transforms, clip-path and opacity. */
+/* Unresolved searches use a local illustration. Leave the matched map unobstructed. */
 
 .live-map {
   position: relative;
@@ -12,33 +12,26 @@
   border-radius: var(--r-surface);
   background: var(--paper-2);
   box-shadow: var(--shadow-lift);
-  animation: live-map-in 900ms var(--drawer) both;
+
 }
 .live-map-frame iframe {
   width: 100%;
   height: 100%;
   border: 0;
-  filter: saturate(0.85);
-  animation: live-map-settle 1.6s var(--out) both;
 }
-@keyframes live-map-in {
-  from { clip-path: circle(8% at 50% 50%); opacity: 0.4; }
-  to { clip-path: circle(75% at 50% 50%); opacity: 1; }
+.live-map.is-found .live-map-frame { animation: none; }
+.live-map.is-found .live-map-card { position: static; max-width: none; margin-top: 8px; }
+.live-map .search-drawing {
+  display: grid;
+  place-items: center;
+  background: var(--map-paper);
+  animation: none;
 }
-@keyframes live-map-settle {
-  from { transform: scale(1.12); }
-  to { transform: scale(1); }
-}
-
-/* Searching: a haldi sweep turns over the map, the way Scout reads the street. */
-.live-map-sweep {
-  position: absolute;
-  inset: -40%;
-  pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--haldi) 30%, transparent) 40deg, transparent 70deg);
-  animation: live-map-sweep 2.8s linear infinite;
-}
-@keyframes live-map-sweep { to { transform: rotate(360deg); } }
+.search-drawing svg { width: 100%; max-height: 100%; }
+.search-route { animation: lane-dashes 1s linear infinite; }
+.search-lens { animation: seek-shop 3s var(--out) infinite alternate; }
+@keyframes lane-dashes { to { stroke-dashoffset: -24; } }
+@keyframes seek-shop { from { transform: translate(-44px, 10px); } to { transform: translate(42px, -18px); } }
 
 .live-map-card {
   position: absolute;
@@ -115,7 +108,7 @@
 @media (prefers-reduced-motion: reduce) {
   .live-map-frame,
   .live-map-frame iframe,
-  .live-map-sweep,
+  .search-route, .search-lens,
   .live-map-dot,
   .live-map-card { animation: none; }
 }

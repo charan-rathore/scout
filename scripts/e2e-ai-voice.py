@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errs.append(str(e)))
 
     page.goto(f"{BASE}/app")
-    page.get_by_role("button", name="Type instead").click()
+    page.get_by_role("button", name="Chat with Scout").click()
     page.get_by_text("Voice options", exact=True).click()
     page.wait_for_selector(".ai-badge")
     page.wait_for_function("() => /Sarvam|Scout cloud/.test(document.querySelector('.ai-badge').textContent)", timeout=10000)
@@ -55,13 +55,13 @@ with sync_playwright() as p:
     page.wait_for_selector(".mic.is-live")
     check("recording starts (listening state)", True)
     page.wait_for_function("() => !!document.querySelector('.ai-badge')", timeout=1000)
-    page.wait_for_selector(".card", timeout=60000)
+    page.wait_for_selector(".card, .find", timeout=60000)
     tr = seen.get("transcribe", [])
     check("server transcription was called and succeeded", tr and tr[0].status == 200, str([r.status for r in tr]))
     heard = tr[0].json()["text"] if tr and tr[0].status == 200 else ""
     print("   heard:", heard)
     check("transcript contains the spoken request (sunscreen, customers)", "sunscreen" in heard.lower() and "customer" in heard.lower(), heard)
-    check("an investigation was created from the voice request", page.locator(".card").count() > 0 and page.locator(".hist").count() == 1)
+    check("an investigation was created from the voice request", page.locator(".card, .find").count() > 0 and page.locator(".hist").count() == 1)
     chips = [c.strip() for c in page.locator(".scope-chips li:not(.lead)").all_inner_texts()]
     print("   searching for:", chips)
     check("the request is read back as chips (what Scout understood)", "sunscreen" in [c.lower() for c in chips] and any("500" in c for c in chips), str(chips))
@@ -77,7 +77,7 @@ with sync_playwright() as p:
     page2 = ctx2.new_page()
     page2.route("**/v1/ai/transcribe*", lambda route: route.fulfill(status=503, content_type="application/json", body=json.dumps({"error": {"code": "provider_unavailable", "message": "No AI backend is reachable."}})))
     page2.goto(f"{BASE}/app")
-    page2.get_by_role("button", name="Type instead").click()
+    page2.get_by_role("button", name="Chat with Scout").click()
     page2.get_by_text("Voice options", exact=True).click()
     page2.wait_for_function("() => document.querySelector('.ai-badge') && document.querySelector('.ai-badge').textContent.includes('AI')", timeout=10000)
     page2.get_by_role("button", name="Start speaking").click()

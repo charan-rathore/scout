@@ -229,7 +229,7 @@ describe("the Bolna outreach agent", () => {
     expect(SCOUT_OUTREACH_PROMPT).toMatch(/never pretend to be a human/i);
     const task = config.agent_config.tasks[0]!;
     expect("api_tools" in task.tools_config).toBe(false);
-    expect(task.task_config).toMatchObject({ call_terminate: 240, hangup_after_silence: 10, number_of_words_for_interruption: 2, noise_cancellation_level: 70 });
+    expect(task.task_config).toMatchObject({ call_terminate: 240, hangup_after_silence: 10, number_of_words_for_interruption: 2, noise_cancellation_level: 70, incremental_delay: 400, backchanneling: true });
     expect(task.tools_config.transcriber.endpointing).toBe(900);
     expect(SCOUT_OUTREACH_PROMPT).toMatch(/under four minutes/);
     // It answers questions only from what it was given, and only says a price the owner approved.

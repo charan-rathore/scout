@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickVoiceIndex, spokenAck, spokenSummary, voiceErrorMessage, isVoiceLang } from "../src/lib/voice-text";
+import { isVoiceLang, pickVoiceIndex, prepareDeviceSpokenText, spokenAck, spokenSummary, voiceErrorMessage, voiceSampleText } from "../src/lib/voice-text";
 
 const ev = (taskKind: string, applicability = "active") => ({ taskKind, applicability }) as never;
 const view = (over: Record<string, unknown> = {}) =>
@@ -52,7 +52,8 @@ describe("spokenSummary", () => {
   });
   it("says nothing about reuse on the first revision, and nothing about replay when live", () => {
     const s = spokenSummary(view({ revision: { number: 1, summary: [] } }), "en-IN", { replay: false });
-    expect(s).not.toMatch(/search/);
+    expect(s).toMatch(/^Your research is ready\./); // the first answer is "the research", not "revision 1"
+    expect(s).not.toMatch(/searches|new search/);
     expect(s).not.toMatch(/recorded/);
   });
   it("reads a zero-search revision as reuse", () => {
@@ -72,7 +73,7 @@ describe("spokenSummary", () => {
   // SCOUT-004: only a finished run is called ready, and an unfinished one never claims that nothing was found.
   const run = (status: string, revisionNumber = 2) => ({ revisionNumber, status, stats: { externalCalls: 3, cacheHits: 0, reusedEvidence: 0 } });
   const READY = /\bready\b|तैयार/i;
-  const NOTHING = /Nothing came back|कुछ नहीं मिला/;
+  const NOTHING = /Nothing matched|मेल खाता नहीं मिला/;
   const matrix: Array<[status: string, en: RegExp, hi: RegExp]> = [
     ["queued", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
     ["running", /still working on revision 2/, /संशोधन 2 पर काम अभी चल रहा है/],
@@ -136,5 +137,19 @@ describe("misc", () => {
   it("validates stored language prefs", () => {
     expect(isVoiceLang("hi-IN")).toBe(true);
     expect(isVoiceLang("fr-FR")).toBe(false);
+  });
+  it("normalizes symbols, currency, units, and acronyms for browser speech fallback", () => {
+    expect(prepareDeviceSpokenText("Found it: Masala & Co. — ₹500 for AI, 120 m away…", "en-IN")).toBe(
+      "Found it, Masala and Co., 500 rupees for A I, 120 metres away.",
+    );
+    expect(prepareDeviceSpokenText("यह ₹500 offer — 40% छूट", "hi-IN")).toBe("ये 500 रुपये offer, 40 percent छूट");
+    expect(prepareDeviceSpokenText("Namaste, main Scout hoon.", "hi-IN")).toBe("नमस्ते, मैं स्काउट हूँ.");
+    expect(prepareDeviceSpokenText("Dukaan 12th Main, Indiranagar mein hai.", "hi-IN")).toBe("दुकान 12th Main, Indiranagar में है.");
+  });
+  it("provides bilingual sample lines for the Test voice button", () => {
+    expect(voiceSampleText("hi-IN")).toContain("Scout");
+    expect(voiceSampleText("hi-IN")).toContain("₹500");
+    expect(voiceSampleText("en-IN")).toContain("Scout");
+    expect(voiceSampleText("en-IN")).toContain("₹500");
   });
 });

@@ -7,6 +7,8 @@ const RESPONSE_TTL_MS: Record<TaskKind, number> = {
   comparable_ads: 6 * HOUR_MS,
   consumer_discussions: 24 * HOUR_MS,
   price_check: HOUR_MS / 2,
+  // Rising queries are computed over weeks; a day-old answer is still today's answer.
+  search_trends: 24 * HOUR_MS,
 };
 
 export function responseTtlMs(kind?: TaskKind): number {

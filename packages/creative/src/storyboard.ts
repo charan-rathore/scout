@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryClaim } from "@scout/contracts";
+import { HookOption, Storyboard, StoryShot, type BusinessProfile, type EvidenceView, type InvestigationView, type StoryCast, type StoryClaim } from "@scout/contracts";
 import { norm, quoteIndex } from "@scout/onboarding";
-import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, spokenWords, statesNumber } from "./checks.js";
+import { FAST_WPS, HOOK_MAX_SECONDS, TARGET_WPS, asksForEngagement, castingProblems, namesBusiness, spokenWords, statesNumber } from "./checks.js";
 import type { GeneratedImage } from "./images.js";
 import { direction, sparks, type Direction, type Spark } from "./craft.js";
+import { requestLanguage } from "./language.js";
 
 export class StoryboardError extends Error {}
 
@@ -71,7 +72,7 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
  * discard a whole storyboard (strict validation did exactly that to a complete profile on the live site). Shots and claims are read one by one;
  * a claim that is not even shaped like a claim is counted as dropped.
  */
-export function readProposal(raw: unknown): { title?: string; concept?: string; shots: RawShot[]; hookOptions: unknown[]; otherIdeas: unknown[] } | undefined {
+export function readProposal(raw: unknown): { title?: string; concept?: string; cast?: StoryCast; shots: RawShot[]; hookOptions: unknown[]; otherIdeas: unknown[] } | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.shots)) return undefined;
   const shots: RawShot[] = [];
   for (const s of raw.shots.slice(0, 40)) {
@@ -86,7 +87,10 @@ export function readProposal(raw: unknown): { title?: string; concept?: string; 
     shots.push({ beat: s.beat as string, seconds, visual: str(s.visual)?.trim(), voiceover: str(s.voiceover)?.trim(), onScreenText: str(s.onScreenText)?.trim(), claims, malformedClaims });
   }
   const some = (v: unknown) => (Array.isArray(v) ? v.slice(0, 8) : []);
-  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), shots, hookOptions: some(raw.hookOptions), otherIdeas: some(raw.otherIdeas) };
+  const presenter = isRecord(raw.cast) ? str(raw.cast.presenter)?.trim().slice(0, 400) : undefined;
+  const voice = isRecord(raw.cast) ? str(raw.cast.voice)?.trim().slice(0, 200) : undefined;
+  const cast = presenter && voice ? { presenter, voice } : undefined;
+  return { title: str(raw.title)?.trim().slice(0, 120), concept: str(raw.concept)?.trim().slice(0, 400), ...(cast ? { cast } : {}), shots, hookOptions: some(raw.hookOptions), otherIdeas: some(raw.otherIdeas) };
 }
 
 const VISIBLE = new Set(["active", "reused", "preserved"]);
@@ -94,9 +98,14 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 /** Trim the profile and the research to what the model needs. Exported so the prompt's input is testable. */
 export function storyboardInput(profile: BusinessProfile, view: InvestigationView, opts: { language: "hi-IN" | "en-IN"; idea?: string; memory?: ShopContext; random?: () => number }): StoryboardInput {
-  const evidence = view.evidence
-    .filter((e) => VISIBLE.has(e.applicability))
-    .slice(0, 24)
+  const visible = view.evidence.filter((e) => VISIBLE.has(e.applicability));
+  // Rising searches are what a hook opens on (TREND-01), but they come last in the plan: keep up to six of them in the 24 the
+  // writer sees, ahead of the 25th ad or post, and leave everything else in its order.
+  const trends = new Set(visible.filter((e) => e.taskKind === "search_trends").slice(0, 6));
+  const others = visible.filter((e) => !trends.has(e)).slice(0, 24 - trends.size);
+  const shown = new Set([...trends, ...others]);
+  const evidence = visible
+    .filter((e) => shown.has(e))
     .map((e) => ({ id: e.id, kind: e.taskKind, title: clip(e.title, 140), snippet: clip(e.snippet, 260), brand: e.attributes.brand, platform: e.attributes.platform }));
   return {
     language: opts.language,
@@ -179,6 +188,7 @@ interface Draft {
   otherIdeas: unknown[];
   title?: string;
   concept?: string;
+  cast?: StoryCast;
   shots: StoryShot[];
   verified: number;
   dropped: number;
@@ -190,7 +200,7 @@ function toDraft(raw: unknown, view: InvestigationView, profile: BusinessProfile
   if (!read) throw new StoryboardError("The model did not return a storyboard.");
   // Only evidence the investigation currently shows can back a claim: a card the user excluded (over the price cap, say) cannot.
   const byId = new Map(view.evidence.filter((e) => VISIBLE.has(e.applicability)).map((e) => [e.id, e]));
-  const draft: Draft = { title: read.title, concept: read.concept, hookOptions: read.hookOptions, otherIdeas: read.otherIdeas, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
+  const draft: Draft = { title: read.title, concept: read.concept, ...(read.cast ? { cast: read.cast } : {}), hookOptions: read.hookOptions, otherIdeas: read.otherIdeas, shots: [], verified: 0, dropped: 0, droppedClaims: [] };
   for (const s of read.shots) {
     const claims: StoryClaim[] = [];
     const lost: string[] = [];
@@ -260,6 +270,18 @@ function withoutRivals(draft: Draft, names: readonly string[], hookVisual?: stri
   });
   if (kept.length < 3) throw new StoryboardError("Scout could not write this reel without naming another shop. Try again.");
   return { ...draft, verified, dropped, shots: kept.map((s, k) => ({ ...s, n: k + 1 })) };
+}
+
+/**
+ * The reel advertises this business, so its closing band always carries the name as the profile writes it: a muted viewer has to know
+ * whom to visit. The writer is asked to do this; when it did not, the name goes in front of its band, or replaces a band too long to share.
+ */
+export function withBusinessName(shots: StoryShot[], name: string): StoryShot[] {
+  const brand = name.trim().replace(/\s+/g, " ").slice(0, 80);
+  const last = shots.at(-1);
+  if (!brand || !last || namesBusiness(last.onScreenText, brand)) return shots;
+  const joined = last.onScreenText ? `${brand} · ${last.onScreenText}` : brand;
+  return [...shots.slice(0, -1), { ...last, onScreenText: joined.length <= 80 ? joined : brand }];
 }
 
 /** Are the hook's words in the review, in order? Phrases are word pairs with filler words dropped ("service ... slow"). */
@@ -438,7 +460,8 @@ export function chooseHook(board: Storyboard, option: number): Storyboard | null
 }
 
 export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyboard> {
-  const language = o.language ?? "en-IN";
+  // Nobody picked a language: write it in the one the owner asked for this research in.
+  const language = o.language ?? requestLanguage(o.view) ?? "en-IN";
   const hook = o.hook?.trim().slice(0, 300) || undefined;
   const rivals = rivalNames(o.avoidNames ?? [], o.profile.name, [o.profile.location?.address, o.profile.location?.city].filter(Boolean).join(" "));
   const input = {
@@ -488,6 +511,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const asked = input.idea ?? "";
   draft = withoutColourism(draft, asked);
   draft = withoutRivals(draft, rivals, hook ? clip(`A close-up of ${safeIdea(asked || "the offering", "the offering")}, served in the shop, warm natural light`, 400) : undefined);
+  draft = { ...draft, shots: withBusinessName(draft.shots, o.profile.name) };
 
   // With nothing asked for, the storyboard keeps Scout's own concept, so the owner can read it, change it or clear it for a new one.
   const concept = draft.concept && !castingProblems(draft.concept).length && !namedRival([draft.concept], rivals) ? draft.concept : undefined;
@@ -496,6 +520,8 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
   const opening = draft.shots[0]!;
   const hookOptions = !hook && opening.beat === "hook" ? usableHooks(draft.hookOptions, opening, rivals, o.memory?.usedHooks ?? []) : [];
   const otherIdeas = usableIdeas(draft.otherIdeas, idea, rivals);
+  // The cast travels into every picture prompt, so one that asks for lighter skin is dropped rather than repeated in each shot.
+  const cast = draft.cast && !castingProblems(draft.cast.presenter, draft.cast.voice).length ? draft.cast : undefined;
 
   return Storyboard.parse({
     id: `sb_${randomUUID().slice(0, 12)}`,
@@ -507,6 +533,7 @@ export async function buildStoryboard(o: BuildStoryboardOptions): Promise<Storyb
     language,
     idea,
     shots: draft.shots,
+    ...(cast ? { cast } : {}),
     ...(hookOptions.length ? { hookOptions } : {}),
     ...(otherIdeas.length ? { otherIdeas } : {}),
     grounding: { verified: draft.verified, dropped: draft.dropped },

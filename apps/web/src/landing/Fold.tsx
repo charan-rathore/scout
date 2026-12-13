@@ -13,9 +13,16 @@ export function Fold({ id, title, teaser, children }: { id: string; title: strin
       setOpen(true);
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
     };
+    const follow = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(`a[href="#${id}"]`) && location.hash === `#${id}`) check();
+    };
     check();
+    document.addEventListener("click", follow);
     addEventListener("hashchange", check);
-    return () => removeEventListener("hashchange", check);
+    return () => {
+      document.removeEventListener("click", follow);
+      removeEventListener("hashchange", check);
+    };
   }, [id]);
   return (
     <section id={id} className={`fold${open ? " is-open" : ""}`} aria-label={title}>

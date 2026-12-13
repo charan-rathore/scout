@@ -4,6 +4,9 @@ import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib
 import { Bird } from "./Bird";
 import type { AnalysisLens } from "./tour";
 import { barWidth, customerView, median, offsetMetres, reviewBars, shortCount, showLang, type ShowLang } from "./street-viz";
+import { SourceMark } from "./SourceMark";
+import { sourceOf } from "./sources";
+import "../styles/street-charts.css";
 
 /**
  * The street report as an easy-to-scan analytical workspace: brief + walkthrough dock at the top, lens tabs to filter,
@@ -170,6 +173,23 @@ export function StreetCharts({
   );
 }
 
+/** Setup shows a few of these cards beside its steps, and only the ones with something in them. */
+export function StreetCards({ report, show }: { report: StreetReport; show: "customers" | "place" }) {
+  const lang = useShowLang();
+  const [selected, setSelected] = useState<string | null>(null);
+  if (show === "place") {
+    return <><StreetPlot report={report} lang={lang} selected={selected} onSelect={setSelected} compact />
+      {!!report.web?.mentions.length && <OnTheWeb web={report.web} lang={lang} />}</>;
+  }
+  const said = customerView(report);
+  return (
+    <>
+      {said.love.length + said.fix.length + said.catalogue.length > 0 && <CustomerSays report={report} lang={lang} />}
+      <ReviewBars report={report} lang={lang} selected={selected} onSelect={setSelected} />
+    </>
+  );
+}
+
 /** The first two sentences: what the owner needs at a glance. The rest waits until they ask. */
 export function summaryOf(text: string): { short: string; rest: boolean } {
   const parts = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?।])\s+/);
@@ -283,11 +303,13 @@ function StreetPlot({
   lang,
   selected,
   onSelect,
+  compact = false,
 }: {
   report: StreetReport;
   lang: ShowLang;
   selected: string | null;
   onSelect: (title: string | null) => void;
+  compact?: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
   const { shop } = report;
@@ -310,7 +332,7 @@ function StreetPlot({
   const closest = sortedPts[0]!;
   const within500 = sortedPts.filter((p) => p.dist <= 500).length;
   const listedPts = showAll ? sortedPts : sortedPts.slice(0, 6);
-  const indexByTitle = new Map(listedPts.map((p, idx) => [p.r.title, idx + 1]));
+  const indexByTitle = new Map((compact ? [] : listedPts).map((p, idx) => [p.r.title, idx + 1]));
   const activePt = sortedPts.find((p) => p.r.title === selected);
   const toggleSelect = (title: string) => onSelect(selected === title ? null : title);
   const fmtDist = (d: number) => (d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${d} m`);
@@ -332,7 +354,7 @@ function StreetPlot({
         </div>
       </figcaption>
 
-      <div className="sc-plot-kpis" aria-label={lang === "hi" ? "मुख्य आँकड़े" : "Street summary"}>
+      {!compact && <div className="sc-plot-kpis" aria-label={lang === "hi" ? "मुख्य आँकड़े" : "Street summary"}>
         <div className="sc-plot-kpi">
           <span>{lang === "hi" ? "सबसे नज़दीक" : "Closest rival"}</span>
           <b className="num">{fmtDist(closest.dist)}</b>
@@ -349,9 +371,9 @@ function StreetPlot({
             {ads.length} / {sortedPts.length}
           </b>
         </div>
-      </div>
+      </div>}
 
-      <div className="sc-plot-split">
+      <div className={compact ? undefined : "sc-plot-split"}>
         <div className="sc-plot-canvas">
           <svg viewBox="-175 -175 350 350" role="img" aria-label={`${shop.title} at the centre with ${pts.length} similar shops around it`}>
             <line x1={-158} y1={0} x2={158} y2={0} className="sc-axis" />
@@ -400,7 +422,7 @@ function StreetPlot({
           </svg>
         </div>
 
-        <div className="sc-plot-side">
+        {!compact && <div className="sc-plot-side">
           <div className="sc-rival-table-wrap">
             <table className="sc-rival-table">
               <thead>
@@ -453,10 +475,11 @@ function StreetPlot({
                   : `Show all ${sortedPts.length} shops`}
             </button>
           )}
-        </div>
+        </div>}
       </div>
       <p className="sc-note">
-        {lang === "hi" ? "नंबर मैप और तालिका दोनों से मेल खाते हैं · बड़ा गोला = ज़्यादा रिव्यू।" : "Numbers match the radar dots and table rows · Bigger dot = more reviews."}
+        {!compact && (lang === "hi" ? "नंबर मैप और तालिका दोनों से मेल खाते हैं · " : "Numbers match the radar dots and table rows · ")}
+        {lang === "hi" ? "बड़ा गोला = ज़्यादा रिव्यू।" : "Bigger dot = more reviews."}
         {ads.length
           ? ` ${lang === "hi" ? "गुलाबी घेरा = Meta ads चलाते हैं।" : "Pink ring = runs Meta ads."}`
           : ""}
@@ -488,7 +511,7 @@ function ReviewBars({
     <figure className="sc-card sc-bars" data-ask-card="bars">
       <figcaption>
         <div>
-          <b>{lang === "hi" ? "Google रिव्यू" : "Google reviews"}</b>
+          <b><SourceMark of="maps" />{lang === "hi" ? "Google रिव्यू" : "Google reviews"}</b>
           <span>
             {me && mid !== undefined
               ? ahead
@@ -696,8 +719,9 @@ function OnTheWeb({ web, lang }: { web: NonNullable<StreetReport["web"]>; lang: 
         {web.mentions.map((m) => (
           <li key={m.url} data-ask-key={m.site} className={`is-${m.kind}`}>
             <a href={m.url} target="_blank" rel="noreferrer">
-              <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
+              <span className="sc-web-mark"><SourceMark of={sourceOf(m.url)} /></span>
               <b>{m.site}</b>
+              <span className="sc-web-kind">{KIND_LABEL[m.kind]}</span>
               {m.stat && <span className="sc-web-stat">{m.stat}</span>}
             </a>
           </li>
@@ -880,7 +904,7 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
                           <span className={`sc-tone-tag is-${p.kind}`}>
                             {p.kind === "love" ? t.love : t.fix}
                           </span>
-                          <b className="sc-voice-phrase">“{p.phrase}”</b>
+                          <b className="sc-voice-phrase">{p.phrase}</b>
                           <span className="sc-voice-count num">{t.inReviews(p.reviews)}</span>
                         </div>
                         <div className="sc-voice-bar" aria-hidden="true">
@@ -902,7 +926,7 @@ function CustomerSays({ report, lang }: { report: StreetReport; lang: ShowLang }
                         {selected.rating !== undefined ? ` · ★ ${selected.rating.toFixed(1)}` : ""}
                       </span>
                     </div>
-                    <h4 className="sc-detail-title">“{selected.phrase}”</h4>
+                    <h4 className="sc-detail-title">{selected.phrase}</h4>
                     {selected.example ? (
                       <blockquote className="sc-detail-quote">“{selected.example}”</blockquote>
                     ) : null}

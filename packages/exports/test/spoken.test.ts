@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { phoneReply, spokenFinding, spokenInsight } from "../src/spoken.js";
+import { phoneReply, spokenFinding, spokenInsight, spokenNextStep, spokenSummary } from "../src/spoken.js";
 
 describe("spokenInsight", () => {
   it("speaks the known patterns in Hindi", () => {
@@ -45,24 +45,56 @@ describe("phoneReply", () => {
     it(`does not call a ${status} run ready, empty or settled`, () => {
       for (const lang of ["en-IN", "hi-IN"] as const) {
         const said = phoneReply(at(status), lang, { replay: true });
-        expect(said).not.toMatch(/\bready\b|तैयार|Nothing came back|कुछ नहीं मिला|main thing|सबसे अहम बात|white cast/i);
+        expect(said).not.toMatch(/\bready\b|तैयार|Nothing matched|मेल खाता नहीं मिला|main thing|सबसे अहम बात|white cast/i);
         expect(said).toMatch(lang === "hi-IN" ? /सैंपल डेटा/ : /recorded sample data/);
         expect(spokenFinding(at(status), lang)).toBeUndefined();
       }
     });
   }
   it("says which state the run is in", () => {
-    expect(phoneReply(at("running"), "en-IN", { replay: false })).toBe("I'm still working on revision 1. The search has not finished yet.");
-    expect(phoneReply(at("queued"), "hi-IN", { replay: false })).toBe("संशोधन 1 पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।");
-    expect(phoneReply(at("cancelled"), "en-IN", { replay: false })).toBe("Revision 1 was stopped before it finished.");
-    expect(phoneReply(at("failed"), "en-IN", { replay: false })).toBe("Revision 1 could not finish. So far I have 1 comparable ad.");
+    expect(phoneReply(at("running"), "en-IN", { replay: false })).toBe("I'm still working on the research. The search has not finished yet.");
+    expect(phoneReply(at("queued"), "hi-IN", { replay: false })).toBe("रिसर्च पर काम अभी चल रहा है। खोज अभी पूरी नहीं हुई।");
+    expect(phoneReply(at("cancelled"), "en-IN", { replay: false })).toBe("The research was stopped before it finished.");
+    expect(phoneReply(at("failed"), "en-IN", { replay: false })).toBe("The research could not finish. So far I have 1 comparable ad.");
   });
   it("still reads the pattern for a completed, partial or restored revision", () => {
     for (const status of ["completed", "partial"]) {
-      expect(phoneReply(at(status), "en-IN", { replay: false })).toMatch(/^Revision 1 is ready\..*The main thing: 4 of 6 customer posts/);
+      expect(phoneReply(at(status), "en-IN", { replay: false })).toMatch(/^Your research is ready\..*The main thing: 4 of 6 customer posts/);
       expect(spokenFinding(at(status), "hi-IN")).toBe('6 ग्राहक पोस्ट में से 4 में "white cast" का ज़िक्र है।');
     }
     // revision 3 restored an earlier one: the view carries revision 2's run, which says nothing about revision 3
     expect(phoneReply(at("cancelled", 3, 2), "en-IN", { replay: false })).toMatch(/^Revision 3 is ready\..*No new searches needed.*The main thing:/);
+  });
+});
+
+describe("after a voice research lands on the research page (VOICE-LAND)", () => {
+  const at = (status: string, evidence: Array<{ taskKind: string; applicability: string }>) =>
+    ({
+      investigation: { id: "i", title: "t", activeRevision: 1 },
+      revision: { number: 1, summary: [] },
+      evidence,
+      run: { revisionNumber: 1, status, stats: { externalCalls: 4, cacheHits: 0, reusedEvidence: 0 } },
+      insights: [],
+    }) as never;
+  const found = [{ taskKind: "comparable_ads", applicability: "active" }];
+
+  it("calls the first answer the research and points at the storyboard button", () => {
+    expect(spokenSummary(at("completed", found), "hi-IN", { replay: false })).toBe("रिसर्च तैयार है। 1 मिलते-जुलते विज्ञापन मिले।");
+    expect(spokenNextStep(at("completed", found), "hi-IN")).toMatch(/स्टोरीबोर्ड बनाना हो तो .*Create storyboard/);
+    expect(spokenNextStep(at("partial", found), "en-IN")).toBe("When you're ready, tap Create storyboard.");
+  });
+
+  it("says what to try when nothing matched, and that a storyboard can still be written from the profile", () => {
+    const empty = at("completed", [{ taskKind: "comparable_ads", applicability: "excluded" }]);
+    expect(spokenSummary(empty, "hi-IN", { replay: false })).toBe("रिसर्च तैयार है। इस खोज से कुछ मेल खाता नहीं मिला। आप क्या बेचते हैं, वो बताकर फिर से पूछिए।");
+    expect(spokenSummary(empty, "en-IN", { replay: false })).toBe("Your research is ready. Nothing matched this search. Ask again and name what you sell.");
+    expect(spokenNextStep(empty, "en-IN")).toBe("Or tap Create storyboard to write one from your shop profile.");
+  });
+
+  it("offers nothing while the run is unfinished, stopped or failed", () => {
+    for (const status of ["queued", "running", "cancelled", "failed"]) {
+      expect(spokenNextStep(at(status, found), "en-IN")).toBeUndefined();
+      expect(spokenNextStep(at(status, found), "hi-IN")).toBeUndefined();
+    }
   });
 });

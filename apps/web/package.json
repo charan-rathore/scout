@@ -19,6 +19,7 @@
     "@scout/compiler": "workspace:*",
     "@scout/contracts": "workspace:*",
     "@scout/creative": "workspace:*",
+    "@scout/onboarding": "workspace:*",
     "@scout/exports": "workspace:*",
     "leaflet": "1.9.4",
     "react": "^19.1.0",

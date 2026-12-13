@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ShopsHere, ShopsHereInput, StreetReport, StreetReportInput, WeeklyMove, WeeklyMoveInput, type ApiError, type StreetProgress } from "@scout/contracts";
-import { LinkError, ToolError, buildStreetReport, shopsHere, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, shopsHere, metresBetween, nearMe, type Near, lookupStreetShop, buildWeeklyMove, withOwnerAnswer, todayInIndia, type OnboardingTools, type ReviewSorter } from "@scout/onboarding";
 
 type Code = ApiError["error"]["code"];
 interface Opts {
@@ -17,6 +17,8 @@ interface Opts {
   corsHeader?: (origin: string | undefined) => Record<string, string>;
   firecrawlKey?: string;
   tavilyKey?: string;
+  /** A small model that sorts the reviews into love and complaints. */
+  sortReviews?: ReviewSorter;
 }
 
 /**
@@ -59,7 +61,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       }
     }
     const build = (async () => {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, sortReviews: tools.mode === "live" ? o.sortReviews : undefined, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return report;
@@ -144,19 +146,34 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
   /** "Use my location": the shops at the phone's GPS point, nearest first, from Google Maps and OpenStreetMap. One tap finds the shop. */
   const hereCache = new Map<string, { at: number; value: ShopsHere }>();
   app.post("/v1/shops-here", async (req, reply) => {
-    const { lat, lng } = ShopsHereInput.parse(req.body);
+    const { lat, lng, accuracyM } = ShopsHereInput.parse(req.body);
+    reply.header("Cache-Control", "private, no-store");
+    const radius = 500;
+    if (accuracyM !== undefined && accuracyM > radius) {
+      return o.fail(400, "validation_failed", "Location is too broad. Type your shop name and area.");
+    }
+    // A shared result must never return another phone's precise origin or distances.
+    const cell = { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) };
+    const forCaller = (value: ShopsHere): ShopsHere => ({
+      ...value, lat, lng,
+      shops: value.shops
+        .map(shop => ({ ...shop, distanceM: Math.round(metresBetween({ lat, lng }, shop)) }))
+        .filter(shop => shop.distanceM <= radius)
+        .sort((a, b) => a.distanceM - b.distanceM),
+    });
     const tools = o.tools;
     if (!tools) return o.fail(503, "provider_unavailable", "Finding shops by location needs live research or the replay sample.");
     // about 11 m cells: two taps from the same counter share one answer and one paid call
-    const key = `${tools.mode}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const key = `${tools.mode}:${cell.lat},${cell.lng}`;
     const hit = hereCache.get(key);
-    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(hit.value);
+    if (hit && now() - hit.at < cacheMs) return reply.header("x-scout-cache", "hit").send(forCaller(hit.value));
     await o.enterRun(req);
     try {
-      const value = ShopsHere.parse(await shopsHere({ lat, lng, tools, open: tools.mode === "live", fetchImpl: o.fetchImpl }));
+      // At four decimal places the farthest cell corner is under 8 m from its center.
+      const value = ShopsHere.parse(await shopsHere({ ...cell, maxM: radius + 8, tools, open: tools.mode === "live", fetchImpl: o.fetchImpl }));
       if (hereCache.size >= 500) hereCache.delete(hereCache.keys().next().value!);
       hereCache.set(key, { at: now(), value });
-      return reply.send(value);
+      return reply.send(forCaller(value));
     } catch (e) {
       if (e instanceof ToolError && e.status === 429) return o.fail(429, "budget_exceeded", e.message);
       app.log.error(e);

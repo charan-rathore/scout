@@ -30,6 +30,7 @@ import { RECORDED_READS, callEntry, entriesFor } from "./memory-capture.js";
 import { InProcessMemoryLog, type MemoryLog } from "./memory-log.js";
 import { InstagramNotConnected, connectInstagram, postReel, reelResults, sayResults } from "./instagram.js";
 import { registerAiRoutes } from "./ai/routes.js";
+import type { RealtimeContext, RealtimeSecret } from "./ai/realtime.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerMoveCall, type MoveCallOptions } from "./move-call.js";
 import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
@@ -41,14 +42,15 @@ import { registerInterviewRoutes, type CallProvider, type InterviewLimits, type 
 import { MemoryCalls, type CallRepo } from "./interview-calls.js";
 import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
+import { shopBrief } from "./shot-context.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
-import type { GeneratedImage } from "@scout/creative";
+import { ownerLanguage, type GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./business-photos.js";
 import { registerPhotoRoutes } from "./photo-routes.js";
 import type { PublicGet } from "./website-photos.js";
 import type { PhotoPicker } from "./ai/openai-photos.js";
-import { MemoryStoryboardImages, type StoryboardImages } from "./storyboard-images.js";
+import { MemoryStoryboardImages, lockBoard, type StoryboardImages } from "./storyboard-images.js";
 import { registerRenderRoutes, type ReelMedia, type RenderLimits, type RenderTools } from "./render-routes.js";
 import { MemoryRenders, type RenderRepo } from "./renders.js";
 import { MemoryFeed, registerFeedRoutes, type FeedRepo } from "./feed.js";
@@ -58,7 +60,7 @@ import type { ObjectStore } from "./object-store.js";
 import type { RenderInput, RenderResult, Voice } from "./render.js";
 import type { ClipProvider } from "./omni.js";
 import type { SpendGuard } from "./live-guard.js";
-import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools } from "@scout/onboarding";
+import { LinkError, ToolError, buildStreetReport, buildWeeklyMove, todayInIndia, type OnboardingTools, type ReviewSorter } from "@scout/onboarding";
 import type { Ai, Limits } from "./ai/index.js";
 import { replayProfile, replayStoryboard } from "./creative-replay.js";
 import type { CreativePrompting } from "./ai/openai-creative.js";
@@ -96,10 +98,14 @@ export class SqlCaptures implements CaptureRepo {
 const STREET_REUSE_MS = 24 * 60 * 60_000;
 
 export interface AppDeps {
+  /** Mints a short-lived key for one live Talk to Scout call (VOICE-RT); absent without an OpenAI key. */
+  realtime?: (c: RealtimeContext) => Promise<RealtimeSecret>;
   /** Firecrawl key for the street report's open-web step; absent means Maps and ads only. */
   firecrawlKey?: string;
   /** Tavily key for real shop photos and products in the street report. */
   tavilyKey?: string;
+  /** Sorts a street report's reviews into love and complaints; without it, word-counting rules do. */
+  reviewSorter?: ReviewSorter;
   /** Shop memory for signed-in workspaces (MongoDB Atlas or in-process). */
   memory?: () => Promise<import("./shop-memory.js").MemoryStore>;
   /** The user memory's log (MEM-01): Postgres in a deployment, in-process when omitted. */
@@ -197,6 +203,8 @@ class HttpError extends Error {
   }
 }
 
+/** The voice guide on the setup screens (VOICE-ONB): for a signed-in account that may not have a workspace yet. */
+const ACCOUNT_GUIDE = "/v1/account/guide";
 const ProjectHeader = z.string().regex(/^[a-z0-9_-]{2,60}$/i);
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -266,7 +274,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     const path = req.routeOptions.url;
     if (req.method === "OPTIONS" || !path?.startsWith("/v1/") || publicRoutes.has(path)) return;
-    if (path === GENERATED_REELS || path === GENERATED_REEL_FILE) return; // these routes authorize the account rather than an active workspace
+    // these routes authorize the account rather than an active workspace
+    if (path === GENERATED_REELS || path === GENERATED_REEL_FILE || path === ACCOUNT_GUIDE) return;
     if (!browserAuth) {
       const header = req.headers["x-scout-project"];
       if (typeof header === "string" && await deps.accounts?.isManaged(header)) {
@@ -384,7 +393,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return {
       investigation: v.investigation,
       revision: v.revision,
-      revisions: v.revisions.map((r) => ({ number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}) })),
+      revisions: v.revisions.map((r) => ({
+        number: r.number, parentNumber: r.parentNumber, summary: r.summary, createdAt: r.createdAt, ...(r.said ? { said: r.said } : {}),
+        ...(r.operation.operation === "restore_revision" ? { restoredFrom: r.operation.targetRevision } : {}),
+      })),
       run: v.runs.at(-1),
       evidence,
       insights,
@@ -406,11 +418,76 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { id: c.id, title: c.title, selectedText: c.selectedText };
   };
 
+  /**
+   * The owner's own business, so "make a reel like Cadbury's" researches what they sell. A profile that cannot be read leaves it out:
+   * understanding still works from the words alone.
+   */
+  const businessCtx = async (projectId: string): Promise<CompileContext["business"]> => {
+    const p = await (deps.profiles ?? defaultProfiles).latest(projectId).catch(() => null);
+    if (!p) return undefined;
+    return {
+      name: p.name,
+      ...(p.category ? { category: p.category } : {}),
+      ...(p.offerings.length ? { offerings: p.offerings.slice(0, 6) } : {}),
+      ...(p.location?.city ? { city: p.location.city } : {}),
+    };
+  };
+
+  // One live Talk to Scout call (VOICE-RT): a short-lived key for the browser, told who the owner is and what is on screen.
+  const RealtimeBody = z.object({ lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), research: z.object({ title: z.string().trim().min(1).max(200) }).optional() });
+  app.post("/v1/ai/realtime", async (req) => {
+    const projectId = project(req);
+    if (!deps.realtime) throw new HttpError(503, "provider_unavailable", "Live voice isn't set up on this server. Chat with Scout instead.");
+    const limit = await deps.aiLimits?.check(req.ip);
+    if (limit && !limit.ok) throw new HttpError(429, "budget_exceeded", "Too many voice calls. Try again in a moment.", { retryAfterSeconds: limit.retryAfterSeconds });
+    const p = RealtimeBody.safeParse(req.body ?? {});
+    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {lang: hi-IN | en-IN, research?: {title}}.", p.error.issues);
+    try {
+      return await deps.realtime({ lang: p.data.lang, business: await businessCtx(projectId), ...(p.data.research ? { research: p.data.research } : {}) });
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, "realtime session failed");
+      throw new HttpError(503, "provider_unavailable", "Scout's live voice couldn't start just now. Try again, or chat with Scout.");
+    }
+  });
+
+  // The voice guide on the setup screens (VOICE-ONB). A new owner has no workspace yet, so the account is what's checked.
+  const GuideBody = z.object({ screen: z.enum(["role", "setup", "steps"]), lang: z.enum(["hi-IN", "en-IN"]).default("hi-IN"), accountType: z.enum(["business", "freelancer", "agency"]).optional() });
+  const signedIn = async (req: FastifyRequest) => {
+    if (browserAuth) {
+      if (!(await browserAuth.identify(req))) throw new HttpError(401, "unauthorized", "Sign in to continue.");
+      if (req.method !== "GET" && req.headers.origin !== browserAuth.origin) throw new HttpError(403, "unauthorized", "Open Scout to make changes.");
+    } else if (deps.apiKey && req.headers.authorization !== `Bearer ${deps.apiKey}`) {
+      throw new HttpError(401, "unauthorized", "Missing or wrong API key.");
+    }
+  };
+  app.get(ACCOUNT_GUIDE, async (req, reply) => {
+    await signedIn(req);
+    reply.header("Cache-Control", "private, no-store");
+    return { realtime: deps.realtime ? "on" : "off" };
+  });
+  app.post(ACCOUNT_GUIDE, async (req, reply) => {
+    await signedIn(req);
+    reply.header("Cache-Control", "private, no-store");
+    if (!deps.realtime) throw new HttpError(503, "provider_unavailable", "Live voice isn't set up on this server. You can type instead.");
+    const limit = await deps.aiLimits?.check(req.ip);
+    if (limit && !limit.ok) throw new HttpError(429, "budget_exceeded", "Too many voice calls. Try again in a moment.", { retryAfterSeconds: limit.retryAfterSeconds });
+    const p = GuideBody.safeParse(req.body);
+    if (!p.success) throw new HttpError(400, "validation_failed", "Body must be {screen: role | setup | steps, lang?: hi-IN | en-IN, accountType?}.", p.error.issues);
+    const { lang, screen, accountType } = p.data;
+    try {
+      return await deps.realtime({ lang, guide: { screen, ...(accountType ? { accountType } : {}) } });
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, "voice guide session failed");
+      throw new HttpError(503, "provider_unavailable", "Scout's voice couldn't start just now. You can type instead.");
+    }
+  });
+
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
   /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
-  const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
+  /** Its language is what the client heard the owner speak, else what the words are in; the reel is written in it. */
+  const saidFrom = (body: { text: string; channel?: Said["channel"]; lang?: Said["lang"] }): Said => ({
     text: body.text.trim().slice(0, 2000),
-    ...(/[\u0900-\u097F]/.test(body.text) ? { lang: "hi-IN" } : {}),
+    lang: body.lang ?? ownerLanguage(body.text),
     channel: body.channel ?? "unknown",
   });
   const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget, said?: Said) => {
@@ -477,6 +554,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerAiRoutes(app, {
     ai: deps.ai,
     limits: deps.aiLimits,
+    realtime: !!deps.realtime,
     guard: (req) => void project(req),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
@@ -522,6 +600,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     tools: deps.onboardingTools,
     firecrawlKey: deps.firecrawlKey,
     tavilyKey: deps.tavilyKey,
+    sortReviews: deps.reviewSorter,
     corsHeader,
     enterRun,
     fail: (status, code, message, details) => {
@@ -561,6 +640,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     limits: deps.interview?.limits ?? { perProjectPerDay: 0, perDay: 0 },
     webhookSecret: deps.interview?.webhookSecret,
     onTranscript: (call, transcript, mode) => memory.record(call.projectId, [callEntry(call, transcript, mode)]),
+    onFacts: deps.memory && (async (call, facts, transcript) => {
+      // the call's entry takes the story lines first: no fact is kept that forgetting the call would leave behind
+      const { event, key } = callEntry(call, transcript, "live", facts.map((fact) => fact.text));
+      await memoryLog.add(call.projectId, event, key);
+      const store = await deps.memory!();
+      await Promise.all(facts.map((fact) => store.add(call.projectId, fact)));
+    }),
     fail: (status, code, message, details) => {
       throw new HttpError(status, code, message, details);
     },
@@ -568,6 +654,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const photos = deps.businessPhotos ?? new MemoryBusinessPhotos();
   const references = (projectId: string, profileId: string) => referenceImages(photos, { projectId, profileId });
+  // The business behind the storyboard's own profile. Profiles are read by latest only, so after the owner sets up another business the
+  // older storyboard gets no business brief rather than the new one's, which would contradict its photos.
+  const shop = async (projectId: string, profileId: string) => {
+    const profile = await (deps.profiles ?? defaultProfiles).latest(projectId);
+    return shopBrief(profile?.id === profileId ? profile : null);
+  };
   await registerCreativeRoutes(app, {
     project,
     enterRun,
@@ -576,6 +668,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     profiles: deps.profiles ?? defaultProfiles,
     storyboards,
     videoApproved: async (projectId, storyboardId) => Boolean(await renders.approvedAt({ projectId, storyboardId })),
+    lockBoard: (projectId, storyboardId) => lockBoard(stills, { projectId, storyboardId }),
     forgetPicture: (projectId, storyboardId, shot) => stills.remove({ projectId, storyboardId, shot }),
     memory: memory.digest,
     latestMove: async (projectId) => {
@@ -612,6 +705,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     generation: deps.imageGeneration,
     writePrompt: deps.creativePrompting?.writeShot,
     references,
+    shop,
     fail: (status, code, message) => {
       throw new HttpError(status, code, message);
     },
@@ -640,6 +734,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     motion: deps.render?.motion,
     references,
     writePrompt: deps.creativePrompting?.writeShot,
+    shop,
     background: deps.background,
     limits: deps.render?.limits ?? { perProjectPerDay: 3, perDay: 10 },
     tools: deps.render?.tools,
@@ -757,7 +852,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const projectId = project(req);
     await enterRun(req);
     const body = InstructionInput.parse(req.body);
-    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId) });
+    const op = await compileFor(body.text, { capture: await captureCtx(projectId, body.captureId), business: await businessCtx(projectId) });
     if (op.operation === "weekly_move") return weeklyMove(projectId, body.idempotencyKey, reply, saidFrom(body));
     if (op.operation !== "create_investigation") {
       throw new HttpError(422, "clarification_needed", "Open an investigation first, then ask me to change it.");
@@ -788,6 +883,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const op = await compileFor(body.text, {
       current: { revision: body.baseRevision, parentRevision: base.revision.parentNumber, scope: base.revision.scope },
       capture: await captureCtx(projectId, body.captureId),
+      business: await businessCtx(projectId),
     });
     return applyOp(projectId, req.params.id, op, body.idempotencyKey, reply, budgetFor(body.budget), saidFrom(body));
   });

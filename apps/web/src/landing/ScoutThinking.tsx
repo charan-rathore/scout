@@ -12,28 +12,29 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
   const [t0] = useState(() => performance.now());
   const [now, setNow] = useState(t0);
   useEffect(() => {
-    const id = setInterval(() => setNow(performance.now()), 100);
+    const id = setInterval(() => setNow(performance.now()), 1000);
     return () => clearInterval(id);
   }, []);
   const secs = (now - t0) / 1000;
   const frac = doneFraction(progress);
   const running = progress.steps.find((s) => s.state === "running");
   const lang = showLang();
+  const started = progress.steps.some(step => step.state !== "waiting");
 
   return (
     <section className="think" aria-label="Scout's progress" aria-busy="true">
       <header className="think-head">
-        <Bird size={44} tile={false} look="scan" />
+        <Bird size={70} tile={false} look="scan" />
         <div>
-          <p className="think-title">{running ? running.title : "Starting"}<span className="think-ellipsis" aria-hidden="true" /></p>
-          <p className="think-sub"><span lang="hi">{running?.hindi ?? "Shuru kar raha hoon"}</span> · <span className="think-q">{query}</span></p>
+          <p className="think-title">{running?.title ?? (started ? "Checking your results" : "Finding your shop")}<span className="think-ellipsis" aria-hidden="true" /></p>
+          <p className="think-sub"><span lang="hi">{running?.hindi ?? (started ? "नतीजों की जाँच" : "दुकान की खोज")}</span> · <span className="think-q">{progress.shop?.title ?? (/^https?:/i.test(query) ? "Maps link" : query)}</span></p>
         </div>
-        <span className="think-clock" aria-label={`${Math.floor(secs)} seconds`}>{secs.toFixed(1)}s</span>
+        <span className="think-clock" aria-label={`${Math.floor(secs)} seconds`}>{Math.floor(secs)}s</span>
       </header>
-      <div className="think-bar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.max(0.04, frac)})` }} /></div>
+      <div className="think-bar" aria-hidden="true"><i style={{ transform: `scaleX(${frac})` }} /></div>
 
       <ol className="think-steps">
-        {progress.steps.map((s) => (
+        {progress.steps.filter(s => s.state !== "waiting").map((s) => (
           <li key={s.id} className={`think-step is-${s.state}`}>
             <span className="think-mark" aria-hidden="true" />
             <div className="think-body">
@@ -62,7 +63,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
               )}
               {s.id === "reviews" && progress.phrases.length > 0 && (
                 <ul className="think-quotes" aria-label="Words customers use">
-                  {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>“{p}”</li>)}
+                  {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>{p}</li>)}
                 </ul>
               )}
               {s.id === "web" && progress.sites.length > 0 && (
@@ -79,7 +80,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
           </li>
         ))}
       </ol>
-      <p className="think-foot">Real calls to Google Maps, the Meta Ad Library and the open web. A full street usually takes 20 to 40 seconds.</p>
+
     </section>
   );
 }

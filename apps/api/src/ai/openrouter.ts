@@ -1,5 +1,5 @@
 import type { CompileContext, IntentModel } from "@scout/compiler";
-import { extractJson, INTENT_SYSTEM_PROMPT } from "./sarvam.js";
+import { extractJson, INTENT_SYSTEM_PROMPT, intentInput } from "./sarvam.js";
 import { STRUCTURED_TASKS, checkStructuredInput, type StructuredModel } from "./structured.js";
 import type { AiProviders } from "./types.js";
 
@@ -83,11 +83,7 @@ export function openrouterProviders(o: OpenRouterOptions): AiProviders {
   const understand: IntentModel = {
     name: `openrouter:${model}`,
     async propose(text: string, ctx: CompileContext) {
-      const user = JSON.stringify({
-        utterance: text,
-        current: ctx.current ? { revision: ctx.current.revision, scope: ctx.current.scope } : null,
-        capture: ctx.capture ? { title: ctx.capture.title, selectedText: ctx.capture.selectedText } : null,
-      });
+      const user = intentInput(text, ctx);
       return extractJson(await complete("understand", INTENT_SYSTEM_PROMPT, user, 700));
     },
   };

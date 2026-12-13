@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { api, type BusinessPhotoState, type PhotoSlot, type PhotoSource } from "../lib/api";
-import { photoData } from "../lib/photo-data";
+import { MEDIA_ACCEPT, photoData } from "../lib/photo-data";
+import type { PhotoFacts } from "../lib/guide";
 import { writeQueue } from "../lib/write-queue";
 
 const SLOTS: Array<{ kind: PhotoSlot; label: string }> = [
@@ -22,7 +23,7 @@ const FOUND: PhotoSource[] = ["website", "maps", "search"];
 const SHOWN = 8;
 /** The image and video models take at most this many reference photos. */
 const PICKS = 3;
-const TYPES = "image/jpeg,image/png,image/webp";
+const TYPES = MEDIA_ACCEPT;
 
 function Thumb({ id, label }: { id: string; label: string }) {
   const [url, setUrl] = useState<string>();
@@ -44,7 +45,11 @@ function Thumb({ id, label }: { id: string; label: string }) {
  * Pictures of the business. Scout marks the few it will show the image and video models.
  * During setup it asks for three, and looks online by itself while the owner carries on.
  */
-export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: boolean; lookNow: boolean; profileId: string }) {
+export default function BusinessPhotos({ setup, lookNow, profileId, onFacts }: {
+  setup: boolean; lookNow: boolean; profileId: string;
+  /** How many photos came from where, for the voice guide. */
+  onFacts?: (facts: PhotoFacts) => void;
+}) {
   const [state, setState] = useState<BusinessPhotoState>();
   const [working, setWorking] = useState("");
   const [finding, setFinding] = useState(false);
@@ -134,6 +139,11 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
       }
     });
   }
+
+  const count = (source: PhotoSource) => state?.photos.filter((photo) => photo.source === source).length ?? 0;
+  const facts = state && { website: count("website"), maps: count("maps"), search: count("search"), picked: state.photos.filter((photo) => photo.reference).length, looking: finding };
+  const factsKey = facts && JSON.stringify(facts);
+  useEffect(() => { if (facts) onFacts?.(facts); }, [factsKey, onFacts]);
 
   if (!state) return error ? <p className="creative-error" role="alert">{error}</p> : null;
 
@@ -237,7 +247,7 @@ export default function BusinessPhotos({ setup, lookNow, profileId }: { setup: b
         </button>
       )}
       <div className="bp-photo-actions">
-        <label className={setup ? "text-link" : "btn btn-quiet"} aria-disabled={busy || full}>
+        <label className={setup ? "text-link" : "btn btn-quiet"} aria-disabled={busy || full} data-guide="add_photos">
           {setup ? "Add more photos" : "Add photos"}
           <input className="sr-only" type="file" accept={TYPES} multiple disabled={busy || full}
             onChange={(event) => upload(event, state.limit - own)} />

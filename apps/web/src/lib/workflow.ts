@@ -50,12 +50,6 @@ export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", 
   return `${path}?${query}`;
 }
 
-export function voiceStoryboardHref({ investigation, revision, run, evidence }: InvestigationView) {
-  if (run?.revisionNumber !== revision.number || (run.status !== "completed" && run.status !== "partial")) return;
-  if (!evidence.some(({ applicability }) => applicability !== "excluded")) return;
-  return workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number });
-}
-
 export function weeklyMoveStoryboardHref({ investigation, revision }: InvestigationView) {
   if (!revision.move || revision.move.promote.basis === "ask_owner") return;
   return `${workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number })}&fromMove=1`;
