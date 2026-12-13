@@ -190,7 +190,7 @@ export async function once<T>(call: () => Promise<T>, signal?: AbortSignal, wait
 
 async function locateShop(o: StreetReportOptions, spend: (r: { costMicro: number }) => void): Promise<{ shop: PlaceRow; viaText: boolean }> {
   const q = o.query.trim();
-  const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|(maps\.)?google\.)/i.test(q);
+  const looksLikeLink = /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl\/maps|share\.google\/|(maps\.)?google\.)/i.test(q);
   if (looksLikeLink) {
     let link = parseLink(q);
     if (link.kind === "maps" && link.short) link = parseLink(await resolveMapsShortLink(link.url, o.fetchImpl, 8000, o.signal));

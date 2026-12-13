@@ -36,6 +36,8 @@ export function isMapsLink(link: string): boolean {
     const u = new URL(/^[a-z]+:\/\//i.test(link) ? link : `https://${link}`);
     const host = u.hostname.toLowerCase();
     if (host === "maps.app.goo.gl") return true;
+    // The Google app's Share button. Usually a listing; the server follows it and treats a shared web page as a website.
+    if (host === "share.google") return u.pathname.length > 1;
     if (host === "goo.gl") return u.pathname.startsWith("/maps");
     if (/^maps\.google\.(com|co\.in)$/.test(host)) return u.pathname.startsWith("/maps") ||
       (u.pathname === "/" && ["cid", "place_id", "query_place_id"].some((key) => Boolean(u.searchParams.get(key))));

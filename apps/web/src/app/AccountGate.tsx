@@ -130,14 +130,16 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   const siteRef = useRef<HTMLInputElement>(null);
   const mapsRef = useRef<HTMLInputElement>(null);
 
-  /** A Maps link pasted into the website box (or both pasted together) goes where it belongs. */
+  /**
+   * A Maps link pasted into the website box (or both pasted together) goes where it belongs. The Maps box keeps whatever
+   * else is pasted there: a link we don't recognise may still be a listing, so it is never moved out from under the owner.
+   */
   function sortPasted(from: "site" | "maps", text: string) {
     const found = linksFromText(text);
-    if (!found.website && !found.maps) return false;
+    if (!found.maps && (from === "maps" || !found.website)) return false;
     if (siteRef.current && found.website) siteRef.current.value = found.website;
     if (mapsRef.current && found.maps) mapsRef.current.value = found.maps;
     if (from === "site" && found.maps && !found.website && siteRef.current) siteRef.current.value = "";
-    if (from === "maps" && found.website && !found.maps && mapsRef.current) mapsRef.current.value = "";
     onLook(found.maps ? <>Got your Google Maps listing. That’s where your reviews live.</> : <>Got the website. Add the Maps link too, if you have one.</>, found.maps ? "right" : "left");
     return true;
   }
