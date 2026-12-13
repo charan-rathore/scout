@@ -1,4 +1,4 @@
-import { StoryBeat, type StoryShot } from "@scout/contracts";
+import { StoryBeat, type StoryCast, type StoryShot } from "@scout/contracts";
 import { CASTING_LINE, castingProblems, type Direction, type GeneratedImage, type StoryboardModel } from "@scout/creative";
 import { z } from "zod";
 import { STRUCTURED_TASKS, checkStructuredInput } from "./structured.js";
@@ -16,7 +16,7 @@ export interface ShotFrame {
  * direction, the owner's real photos, and the stills already made. The image or video model then gets one precise prompt for one shot.
  */
 export interface ShotContext {
-  reel?: { title: string; idea: string; language: string; shots: Array<Pick<StoryShot, "n" | "beat" | "seconds" | "visual" | "voiceover"> & { onScreenText?: string }> };
+  reel?: { title: string; idea: string; language: string; cast?: StoryCast; shots: Array<Pick<StoryShot, "n" | "beat" | "seconds" | "visual" | "voiceover"> & { onScreenText?: string }> };
   business?: { name: string; category?: string; city?: string; offerings: string[]; audience?: string; tone?: string };
   direction?: Direction;
   /** The owner's own photos of the business. */
@@ -51,6 +51,7 @@ const SHOT_CONTEXT = `The input may also carry the whole reel ("reel": title, id
 - "Owner's photo" pictures are real photos of this business, and the image or video model receives the same photos. Use them to know what is there and to stage it, but call a photographed product or place by its plain name ("the photographed kaju katli tray", "the shopfront in the photos") and say what happens to it; never re-describe its colours, shape, packaging or count, so the picture keeps the real one instead of a look-alike. Do not describe the people in them or copy a photo's framing.
 - "Earlier still" pictures are frames already made for this reel. Name the recurring person by what they look like there (age, build, hair, clothes) and keep the same place, objects and light, so the reel reads as one film.
 - "This shot's still" is the clip's opening frame: describe what is actually in it and the motion that follows from it. "Next shot's still" is where the story goes next: end on a moment that leads into it, without cutting to it.
+- "reel.cast", when present, is the one presenter of this reel. When this shot shows them, describe them with those exact details (age, build, skin tone, hair, clothes) so they are the same person in every shot. When this shot's visual does not mention them, show only the hands, product and place, not their face.
 - Follow the casting direction for anyone not in a picture.`;
 const SHOT_DIRECTION = {
   image: "Describe one opening frame with an immediate focal point, clear composition and natural texture, as a still from phone footage. People show the feeling the scene names (surprise, delight, curiosity) naturally, without exaggeration. Set up the action so the same frame can open a clip.",
@@ -67,6 +68,7 @@ function strictObject(properties: Record<string, unknown>) {
 const storyboardSchema = strictObject({
   title: string,
   concept: string,
+  cast: strictObject({ presenter: string, voice: string }),
   shots: {
     type: "array",
     items: strictObject({

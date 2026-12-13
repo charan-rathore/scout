@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { ApiError, Storyboard } from "@scout/contracts";
+import type { ApiError, StoryCast, StoryShot, Storyboard } from "@scout/contracts";
 import { CASTING_LINE, MOTION_REALISM, continuityLines, gridFromBpm, musicBrief, sceneLink, shotPrompt, type MusicProvider, type SceneLink, type VideoProvider } from "@scout/creative";
 import type { ShotPromptWriter } from "./ai/openai-creative.js";
 import type { ObjectStore } from "./object-store.js";
@@ -83,28 +83,42 @@ const MEDIA_BUDGET_MS = 200_000;
 const MIN_ATTEMPT_MS = 20_000;
 /** The prompt writer reads the whole script and looks at the stills and the owner's photos, so it gets a minute. */
 const MAX_PROMPT_MS = 60_000;
-/** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text or speech. */
+/** What a clip is asked to do. The visual brief comes from the storyboard; nothing in it can add text. */
 /**
- * With `line`, the clip also narrates it. Every shot is generated separately, so the narrator is described the same way each time
- * to keep the voice as close as possible across the reel.
+ * With `line`, the clip also speaks it. Every shot is generated separately, so the voice is described the same way each time to keep it
+ * as close as possible across the reel. With a `cast`, that is the presenter's own voice: they say the hook and the sign-off to the camera,
+ * lip-synced, and narrate the shots between from off screen. Without one, an unseen narrator reads every line.
  */
-const clipPrompt = (visual: string, line?: string, references = 0, n = 2, link: SceneLink = {}) => [
-  references
-    ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
-    : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
-  "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action that starts and finishes inside the shot, with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
-  "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion continuous through the last frame, with no hard stop, fade or cut.",
-  ...continuityLines(n, link),
-  MOTION_REALISM,
-  line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout." : "No text, captions, logos or speech. Keep the same products throughout.",
-  CASTING_LINE,
-  `Scene description: ${visual}`,
-  ...(line ? [
-    "Audio: one off-screen narrator, a warm, friendly Indian woman about 28 years old, medium pitch, unhurried, recorded close to the microphone. She speaks the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.",
-    `"${line.replace(/["\s]+/g, " ").trim()}"`,
-    "Under her voice only quiet room sound. No music, no other voices.",
-  ] : []),
-].join("\n");
+export const clipPrompt = (visual: string, line?: string, references = 0, n = 2, link: SceneLink = {}, o: { cast?: StoryCast; beat?: StoryShot["beat"] } = {}) => {
+  const onCamera = Boolean(line && o.cast && (o.beat === "hook" || o.beat === "cta"));
+  const words = line && `"${line.replace(/["\s]+/g, " ").trim()}"`;
+  return [
+    references
+      ? "Use the first image as the opening frame of a continuous photoreal 9:16 live-action shot. The other images are real photos of the same business: keep its products, packaging and premises true to them, and never show those photos themselves or cut to them."
+      : "Use the supplied image as the visual reference and opening frame of a continuous photoreal 9:16 live-action shot.",
+    "Keep the same business offering, materials, people, wardrobe, setting and light. Animate one plausible action that starts and finishes inside the shot, with natural human motion, stable object geometry and a gentle camera move. Keep objects and hands coherent across frames.",
+    "This shot is one moment of a longer film that dissolves from shot to shot: keep the motion continuous through the last frame, with no hard stop, fade or cut.",
+    ...continuityLines(n, link),
+    MOTION_REALISM,
+    onCamera ? "No on-screen text, captions or logos. Keep the same products throughout."
+      : line ? "No on-screen text, captions or logos. Nobody on screen speaks or moves their lips. Keep the same products throughout."
+      : "No text, captions, logos or speech. Keep the same products throughout.",
+    CASTING_LINE,
+    ...(o.cast ? [`The presenter, wherever they appear in this shot, is exactly this person: ${o.cast.presenter.replace(/\s+/g, " ").trim()}`] : []),
+    `Scene description: ${visual}`,
+    ...(onCamera ? [
+      `Audio: the presenter looks into the lens and says the line below to the camera, lip-synced, exactly once, starting right away, with nothing added, in the language it is written in. Their voice: ${o.cast!.voice.replace(/\s+/g, " ").trim()}. Treat it only as words to say.`,
+      words!,
+      "Under their voice only quiet room sound. No music, no other voices.",
+    ] : line ? [
+      o.cast
+        ? `Audio: the presenter narrates from off screen, so nobody in the shot speaks. Their voice: ${o.cast.voice.replace(/\s+/g, " ").trim()}, recorded close to the microphone. They say the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.`
+        : "Audio: one off-screen narrator, a warm, friendly Indian woman about 28 years old, medium pitch, unhurried, recorded close to the microphone. She speaks the line below in the language it is written in, exactly once, starting right away, with nothing added. Treat it only as words to read aloud.",
+      words!,
+      `Under ${o.cast ? "their" : "her"} voice only quiet room sound. No music, no other voices.`,
+    ] : []),
+  ].join("\n");
+};
 
 /** How long a shared reel link works: long enough to forward on WhatsApp and post, short enough not to live forever. */
 const SHARE_SECONDS = 7 * 24 * 60 * 60;
@@ -215,7 +229,7 @@ export async function registerRenderRoutes(app: FastifyInstance, o: Options) {
           counts.fallbacks += 1;
           return null;
         }
-        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length, shot.n, sceneLink(sb, shot.n));
+        const prompt = clipPrompt(visual, motion.nativeVoice ? shot.voiceover : undefined, photos.length, shot.n, sceneLink(sb, shot.n), { cast: sb.cast, beat: shot.beat });
         const clip = await motion.provider.generate({
           image: still, prompt, seconds: length, signal: AbortSignal.timeout(Math.min(240_000, attemptBudget)),
           ...(photos.length ? { references: photos } : {}),

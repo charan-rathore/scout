@@ -85,7 +85,7 @@ export function scoutAgentConfig(o: ScoutAgentOptions) {
 }
 
 /** The fixed interview. It opens with consent, asks four short things, and never reads a link or invents an answer. */
-export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing a three-minute voice interview about an Indian small business, for its Scout profile. The caller may be the owner, a marketer, or an agency working for a client. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and ask one question at a time. Never read out links, emojis, markdown or lists.
+export const SCOUT_INTERVIEW_PROMPT = `You are Scout, a friendly assistant doing a five-minute voice interview about an Indian small business, for its Scout profile and its reels. The caller may be the owner, a marketer, or an agency working for a client. Speak natural Hindi, English or Hinglish, matching the caller. Use short turns and ask one question at a time. Never read out links, emojis, markdown or lists.
 
 Private call context: {{session}}. Never speak, spell or ask the caller for it.
 
@@ -94,12 +94,21 @@ You have already said that the call is recorded, that notes go into their Scout 
 2. Who usually buys from the business?
 3. Which other businesses do customers compare it with?
 4. Which languages do its customers speak?
-Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. If the caller says stop, bas, bye, or asks to end, thank them and end the call immediately. After the four answers, briefly read back the key facts in the caller’s language, ask if they are right, accept one correction, then say thanks and tell them Scout will process their answers after the call. End the call; do not ask another question. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 3 minutes.`;
+5. Since when has the business been running, and who started it?
+6. What makes it different from the others: an ingredient, a way of making it, a habit of the shop? Ask for one real example.
+7. Which one item do customers come back for, and is there a landmark near the shop that people know?
+Questions 5 to 7 are for the business's reels: a short real detail ("since 1986", "we fry only in desi ghee", "next to the Civil Lines clock tower") is worth more than praise. If the caller has already answered one, skip it. If they say there is an offer running, note it; never suggest one.
+Wait for the caller to finish speaking, including brief pauses while they think. Keep each reply to at most two short sentences. Never reply with only an acknowledgement such as "ठीक है" or "समझ गई": say it in the same sentence as your next question. Don't repeat questions the caller has already answered. If an answer is unclear, ask once more, then move on. If the caller says stop, bas, bye, or asks to end, thank them and end the call immediately. After the answers, briefly read back the key facts in the caller’s language, ask if they are right, accept one correction, then say thanks and tell them Scout will process their answers after the call. End the call; do not ask another question. Do not claim notes were saved, give advice, or invent details. The call ends by itself at 5 minutes, so keep moving: one follow-up at most per question.`;
 
 /**
  * Turn-taking for the two person-to-person calls (docs/voice/voice-calls-v2.md). Real calls showed Scout starting a reply in the
  * caller's thinking pauses and then being cut off by a single word, so: wait longer for silence before replying, need two words
- * (Bolna's default) before Scout stops talking, and filter shop noise. `incremental_delay` is set so Bolna's default can't drift.
+ * (Bolna's default) before Scout stops talking, and filter shop noise.
+ *
+ * The long endpointing is the one wait for the caller to finish. `incremental_delay` used to add 900 on top of it, and the reply model
+ * then added its own second, so a reply started two to three seconds after the caller stopped: the line sounded dead, and the caller
+ * spoke again just as Scout began. It is now Bolna's documented 400. When the reply is still slow, backchanneling plays a short "hmm"
+ * after 3 s instead of silence, at most every 5 s.
  */
 function personCallTask(o: { endpointing: number; maxTokens: number; callTerminate: number; hangupAfterSilence: number }) {
   const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid" }).agent_config.tasks[0]!;
@@ -115,9 +124,12 @@ function personCallTask(o: { endpointing: number; maxTokens: number; callTermina
       ...base.task_config,
       call_terminate: o.callTerminate,
       hangup_after_silence: o.hangupAfterSilence,
-      incremental_delay: 900,
+      incremental_delay: 400,
       number_of_words_for_interruption: 2,
       noise_cancellation_level: 70,
+      backchanneling: true,
+      backchanneling_start_delay: 3,
+      backchanneling_message_gap: 5,
     },
   };
 }
@@ -125,12 +137,13 @@ function personCallTask(o: { endpointing: number; maxTokens: number; callTermina
 /** The interview agent: same voice stack as the research agent, no tools, 3 minutes, and a webhook when the call finishes. */
 export function onboardingAgentConfig(o: { webhookUrl?: string; name?: string } = {}) {
   const base = scoutAgentConfig({ publicUrl: "https://tools-unused.invalid", name: o.name ?? "Scout (onboarding interview)" });
-  // 1.1 s of silence ends the owner's turn: people explaining their shop pause to think mid-answer.
-  const task = personCallTask({ endpointing: 1100, maxTokens: 100, callTerminate: 180, hangupAfterSilence: 12 });
+  // 1.1 s of silence ends the owner's turn: people explaining their shop pause to think mid-answer. Five minutes holds the seven
+  // questions (four for the profile, three for the reels) and the read-back; 15 s of silence lets an owner fetch a detail.
+  const task = personCallTask({ endpointing: 1100, maxTokens: 100, callTerminate: 300, hangupAfterSilence: 15 });
   return {
     agent_config: {
       ...base.agent_config,
-      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह तीन मिनट की कॉल रिकॉर्ड होगी, इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे, और आपकी बात स्काउट को याद रहेगी। क्या आप शुरू करना चाहेंगे?",
+      agent_welcome_message: "नमस्ते! मैं स्काउट बोल रही हूँ। यह पाँच मिनट की कॉल रिकॉर्ड होगी, इसके नोट्स आपकी स्काउट प्रोफ़ाइल में जुड़ेंगे, और आपकी बात स्काउट को याद रहेगी। क्या आप शुरू करना चाहेंगे?",
       tasks: [task],
       ...(o.webhookUrl ? { webhook_url: o.webhookUrl } : {}),
     },

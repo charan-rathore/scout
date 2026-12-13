@@ -26,7 +26,7 @@ export const SCENE_MAX_SECONDS = 8;
 
 export type CheckLevel = "pass" | "warn";
 export interface StoryCheck {
-  id: "hook" | "engage" | "length" | "flow" | "pace" | "cta" | "brand" | "numbers" | "casting";
+  id: "hook" | "engage" | "repeat" | "length" | "flow" | "pace" | "cta" | "brand" | "numbers" | "casting";
   level: CheckLevel;
   /** One plain sentence for the owner. */
   text: string;
@@ -118,6 +118,22 @@ const squash = (s: string) => s.toLocaleLowerCase("en-IN").replace(/[^\p{L}\p{N}
 /** Does the closing band name the business? A name in another script than the band's is not matched; the band uses the name as written. */
 export const namesBusiness = (text: string | undefined, name: string): boolean => Boolean(text && squash(name) && squash(text).includes(squash(name)));
 
+/** The questions a line asks, squashed, so "पहले कौन-सी चटनी?" and "पहले कौन सी चटनी?" are the same question. */
+const questions = (text: string) => (text.match(/[^.!?？।]*[?？]/gu) ?? []).map(squash).filter((q) => q.length >= 6);
+
+/** Shots that repeat an earlier shot's on-screen label or ask a question an earlier shot already asked. */
+export function repeats(shots: Pick<StoryShot, "n" | "voiceover" | "onScreenText">[]): number[] {
+  const labels = new Set<string>(), asked = new Set<string>(), out: number[] = [];
+  for (const s of [...shots].sort((a, b) => a.n - b.n)) {
+    const label = s.onScreenText ? squash(s.onScreenText) : "";
+    const qs = questions(s.voiceover);
+    if ((label && labels.has(label)) || qs.some((q) => asked.has(q) || [...asked].some((a) => a.includes(q) || q.includes(a)))) out.push(s.n);
+    if (label) labels.add(label);
+    qs.forEach((q) => asked.add(q));
+  }
+  return out;
+}
+
 /** `business` is the shop's name as written in its profile; without it the brand check is skipped. */
 export function checkStoryboard(board: Pick<Storyboard, "shots">, o: { business?: string } = {}): StoryReport {
   const shots: StoryShot[] = [...board.shots].sort((a, b) => a.n - b.n);
@@ -136,15 +152,21 @@ export function checkStoryboard(board: Pick<Storyboard, "shots">, o: { business?
       : { id: "hook", level: "pass", text: `The hook is ${first.seconds} s and ${words} words, so it lands before the first swipe.`, shots: [first.n] });
   }
 
-  // Something for the viewer to answer, asked honestly.
+  // No engagement bait. A question for the viewer is welcome but not required: a reel that shows its proof plainly needs none.
   const said = (s: StoryShot) => `${s.voiceover} ${s.onScreenText ?? ""}`;
   const bait = shots.filter((s) => BAIT.test(said(s))).map((s) => s.n);
   const asks = shots.filter((s) => /[?？]/.test(said(s))).map((s) => s.n);
   if (shots.length) checks.push(
     bait.length ? { id: "engage", level: "warn", text: `${list(bait)} ${bait.length === 1 ? "asks" : "ask"} for likes, shares, follows or tags. Instagram shows those to fewer people, so ask a real question instead.`, shots: bait }
-    : asks.length ? { id: "engage", level: "pass", text: "It asks the viewer something.", shots: asks }
-    : { id: "engage", level: "warn", text: "Nothing asks the viewer a question, so there is little to answer in the comments." },
+    : asks.length ? { id: "engage", level: "pass", text: "It asks the viewer something, without begging for likes.", shots: asks }
+    : { id: "engage", level: "pass", text: "It never begs for likes, shares or follows." },
   );
+
+  // Every shot says something new: the same question or label twice reads as a loop, not a story.
+  const repeated = repeats(shots);
+  if (shots.length) checks.push(repeated.length
+    ? { id: "repeat", level: "warn", text: `${list(repeated)} ${repeated.length === 1 ? "repeats" : "repeat"} a question or label from an earlier shot. Give each shot something new to show or say.`, shots: repeated }
+    : { id: "repeat", level: "pass", text: "Every shot brings something new." });
 
   // Length.
   const totalSeconds = shots.reduce((t, s) => t + s.seconds, 0);

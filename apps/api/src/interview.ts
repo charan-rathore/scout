@@ -1,11 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { BusinessProfile, type ApiError } from "@scout/contracts";
+import { BusinessProfile, type ApiError, type ShopFactInput } from "@scout/contracts";
 import { createWebSession, getExecution, isQuietHours, placeCall, type BolnaExecution } from "./bolna.js";
 import type { Ai } from "./ai/index.js";
 import type { CallRecord, CallRepo } from "./interview-calls.js";
 import type { ProfileRepo } from "./profiles.js";
+import { STORY, storyFact } from "./shop-memory.js";
 
 /**
  * The 3-minute onboarding interview. Bolna talks to the owner (by phone or in the browser); when the call is over Scout reads the
@@ -102,6 +103,29 @@ const InterviewFields = z.object({
   languages: z.array(z.string().trim().min(1).max(30)).max(4).optional(),
 });
 
+const StoryFields = z.object({
+  story: z.object({
+    since: z.string().trim().min(2).max(200).optional(),
+    special: z.string().trim().min(2).max(200).optional(),
+    signature: z.string().trim().min(2).max(200).optional(),
+    landmark: z.string().trim().min(2).max(200).optional(),
+    offer: z.string().trim().min(2).max(200).optional(),
+  }).partial().optional().catch(undefined),
+});
+
+/**
+ * The owner's story from the interview, as shop facts: how it started, what makes it different, the item people come back for, a
+ * landmark and a running offer. The storyboard writer reads them as business data ("memory.told"), so a reel can say "since 1986".
+ * Each quotes its own line, which the call's memory entry also carries, so forgetting the call forgets them (user-memory.ts).
+ */
+export function interviewFacts(raw: unknown): ShopFactInput[] {
+  const story = StoryFields.safeParse(raw).data?.story ?? {};
+  return STORY.flatMap(({ key, label }) => {
+    const fact = story[key] && storyFact(`${label}: ${story[key]}`);
+    return fact ? [fact] : [];
+  });
+}
+
 /** Put the interview's answers on the profile. The owner's own edits (`manual`) are never overwritten; the profile goes back to unconfirmed. */
 export function mergeInterview(profile: BusinessProfile, raw: unknown) {
   const fields = InterviewFields.parse(raw);
@@ -126,8 +150,8 @@ export function mergeInterview(profile: BusinessProfile, raw: unknown) {
 type Code = ApiError["error"]["code"];
 const CALL_FAILED = new Set(["no-answer", "busy", "failed", "canceled", "error", "balance-low"]);
 const CALL_ENDING = new Set(["stopped", "call-disconnected"]);
-// Allow a minute for Bolna to finalize the transcript after the three-minute call limit.
-const TRANSCRIPT_DEADLINE_MS = 4 * 60_000;
+// Allow a minute for Bolna to finalize the transcript after the five-minute call limit.
+const TRANSCRIPT_DEADLINE_MS = 6 * 60_000;
 const RECOVERY_WINDOW_MS = 24 * 60 * 60_000;
 const NOT_ANSWERED = "The call wasn’t answered or ended early. You can try again.";
 const NO_ANSWERS = "Scout didn’t hear enough on the call to add anything. You can try again.";
@@ -152,6 +176,11 @@ interface Options {
   webhookSecret?: string;
   /** What was said, once a call has the owner's answers: the user memory keeps it (MEM-01). */
   onTranscript?: (call: CallRecord, transcript: string, mode: "live" | "replay") => Promise<void>;
+  /**
+   * The owner's story from the call (`interviewFacts`), kept as shop facts the storyboard writer reads. The call's memory entry
+   * must carry their lines first, so that forgetting the call forgets them too.
+   */
+  onFacts?: (call: CallRecord, facts: ShopFactInput[], transcript: string) => Promise<void>;
   now?: () => Date;
 }
 
@@ -179,6 +208,11 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
         return await finishFailed(c, "The business profile changed during the call. Start a new interview for this profile.");
       }
       const merged = mergeInterview(profile, answers);
+      const facts = interviewFacts(answers);
+      // A recorded sample's story is not this owner's, so only a live call adds to "What you told Scout".
+      const kept = facts.length && o.onFacts && provider?.mode !== "replay"
+        ? await o.onFacts(c, facts, transcript).then(() => true, (error) => (app.log.warn(error, "Could not keep the owner's story as shop facts"), false))
+        : false;
       const retrievedAt = new Date().toISOString();
       await o.profiles.put({
         ...merged.profile,
@@ -186,8 +220,9 @@ export async function registerInterviewRoutes(app: FastifyInstance, o: Options) 
         sources: [...merged.profile.sources, { kind: "interview", provider: "bolna", callId: c.id, mode: provider?.mode ?? "live", retrievedAt }],
         updatedAt: retrievedAt,
       });
-      await calls.finish(c.id, "done", merged.applied);
-      return { ...c, status: "done" as const, applied: merged.applied, error: null };
+      const applied = kept ? [...merged.applied, "story"] : merged.applied;
+      await calls.finish(c.id, "done", applied);
+      return { ...c, status: "done" as const, applied, error: null };
     } catch (error) {
       app.log.warn(error, "Could not turn the onboarding call into profile notes");
       return await finishFailed(c, "Scout couldn’t read the call notes. You can try again.");

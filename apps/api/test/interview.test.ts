@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { BusinessProfile } from "@scout/contracts";
+import { threadSlug } from "@scout/exports";
 import { createReplayTools, type OnboardingFixture } from "@scout/onboarding";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { MemoryStore, Rewind, pgliteClient } from "@scout/rewind";
@@ -8,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp, MemoryCaptures } from "../src/app.js";
 import { SCOUT_INTERVIEW_PROMPT, createWebSession, getExecution, onboardingAgentConfig } from "../src/bolna.js";
 import { MemoryCalls, SqlCalls } from "../src/interview-calls.js";
-import { REPLAY_TRANSCRIPT, liveCallProvider, mergeInterview, replayCalls, type CallProvider } from "../src/interview.js";
+import { REPLAY_TRANSCRIPT, interviewFacts, liveCallProvider, mergeInterview, replayCalls, type CallProvider } from "../src/interview.js";
+import { memoryStore } from "../src/shop-memory.js";
 import { MemoryProfiles } from "../src/profiles.js";
 
 const fixture = (path: string) => JSON.parse(readFileSync(new URL(`../../../packages/${path}`, import.meta.url), "utf8"));
@@ -32,22 +34,34 @@ const status = (app: App, id: string, headers = A) => app.inject({ url: `/v1/onb
 
 afterEach(() => vi.useRealTimers());
 
+describe("interviewFacts: the owner's story, as shop facts", () => {
+  it("labels each story answer and skips what the owner did not say or the model got wrong", () => {
+    expect(interviewFacts({ story: { since: "Since 1986", offer: "Diwali box at ₹499" } })).toEqual([
+      { kind: "note", text: "How it started: Since 1986", source: "owner", said: "How it started: Since 1986" },
+      { kind: "plan", text: "Offer running now: Diwali box at ₹499", source: "owner", said: "Offer running now: Diwali box at ₹499" },
+    ]);
+    expect(interviewFacts({ offerings: ["x"] })).toEqual([]);
+    expect(interviewFacts({ story: "a string" })).toEqual([]);
+    expect(interviewFacts(null)).toEqual([]);
+  });
+});
+
 describe("the Bolna onboarding agent and helpers", () => {
-  it("is a 3-minute, tool-free interview that opens with consent", () => {
+  it("is a 5-minute, tool-free interview that opens with consent and asks for the shop's story", () => {
     const config = onboardingAgentConfig({ webhookUrl: "https://scout.example/v1/onboarding/call/webhook/secret" });
     const task = config.agent_config.tasks[0]!;
-    expect(task.task_config.call_terminate).toBe(180);
+    expect(task.task_config.call_terminate).toBe(300);
     expect(task.tools_config).not.toHaveProperty("api_tools");
     // Turn-taking from real calls (docs/voice/voice-calls-v2.md): longer pause before replying, two words to interrupt, shorter replies.
     expect(task.tools_config.transcriber.endpointing).toBe(1100);
-    expect(task.task_config).toMatchObject({ number_of_words_for_interruption: 2, noise_cancellation_level: 70, incremental_delay: 900 });
+    expect(task.task_config).toMatchObject({ number_of_words_for_interruption: 2, noise_cancellation_level: 70, incremental_delay: 400, backchanneling: true, backchanneling_start_delay: 3 });
     expect(task.tools_config.llm_agent.llm_config.max_tokens).toBe(100);
     expect(SCOUT_INTERVIEW_PROMPT).toMatch(/at most two short sentences/);
     expect(config.agent_config.agent_welcome_message).toMatch(/रिकॉर्ड/);
     expect(config.agent_config.webhook_url).toBe("https://scout.example/v1/onboarding/call/webhook/secret");
     expect(onboardingAgentConfig().agent_config).not.toHaveProperty("webhook_url");
     expect(config.agent_prompts.task_1.system_prompt).toBe(SCOUT_INTERVIEW_PROMPT);
-    for (const topic of ["price range", "Who usually buys", "compare it with", "languages", "Wait for the caller to finish"]) expect(SCOUT_INTERVIEW_PROMPT).toContain(topic);
+    for (const topic of ["price range", "Who usually buys", "compare it with", "languages", "Since when", "makes it different", "come back for", "landmark", "Wait for the caller to finish"]) expect(SCOUT_INTERVIEW_PROMPT).toContain(topic);
   });
 
   it("reads an execution and opens a browser session against the documented endpoints", async () => {
@@ -252,6 +266,50 @@ describe("a live provider", () => {
       expect((await status(app, id)).json().status).toBe("calling");
       expect((await hook("a-long-enough-webhook-secret", finished)).statusCode).toBe(200);
       expect((await status(app, id)).json()).toMatchObject({ channel: "web", status: "done" });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("keeps the owner's story from a live call as shop facts the storyboard reads, and says so", async () => {
+    const store = memoryStore();
+    const story = { since: "Started in 1986 by my father, Ramesh ji", special: "Every laddoo is fried in pure desi ghee, never refined oil", signature: "Kesar kaju katli", landmark: "Next to the Civil Lines clock tower" };
+    const model = { async extract() { return { ...(await replayCalls.model.extract(REPLAY_TRANSCRIPT) as Record<string, unknown>), story }; } };
+    const app = await buildApp({
+      rewind: new Rewind(new MemoryStore()), captures: new MemoryCaptures(), storeKind: "memory",
+      provider: new ReplayProvider(fixture("research/fixtures/synthetic-sunscreen.json") as ReplayFixture),
+      onboardingTools: createReplayTools(fixture("onboarding/fixtures/sample-business.json") as OnboardingFixture),
+      replayCreativeSample: true, profiles: new MemoryProfiles(), interview: { ...interview, model }, memory: async () => store,
+    });
+    try {
+      await profile(app);
+      const { id } = (await app.inject({ method: "POST", url: "/v1/onboarding/call/web", headers: A, payload: { consent: true } })).json();
+      const finished = { id: "exec-9", status: "completed", transcript: REPLAY_TRANSCRIPT, context_details: { session: id } };
+      expect((await app.inject({ method: "POST", url: "/v1/onboarding/call/webhook/a-long-enough-webhook-secret", payload: finished })).statusCode).toBe(200);
+      expect((await status(app, id)).json().applied).toContain("story");
+      const facts = await store.list("project-a");
+      expect(facts.map((f) => [f.kind, f.text])).toEqual(expect.arrayContaining([
+        ["note", "How it started: Started in 1986 by my father, Ramesh ji"],
+        ["note", "What makes it different: Every laddoo is fried in pure desi ghee, never refined oil"],
+        ["product", "What customers come back for: Kesar kaju katli"],
+        ["note", "Landmark near the shop: Next to the Civil Lines clock tower"],
+      ]));
+      expect(facts.every((f) => f.source === "owner")).toBe(true);
+
+      // forgetting one story fact takes its line off the call's page too
+      const typed = (await app.inject({ method: "POST", url: "/v1/memory", headers: A, payload: { kind: "note", text: "Family run for three generations", source: "owner" } })).json();
+      const landmark = facts.find((f) => f.text.startsWith("Landmark near the shop"))!;
+      const pages = async () => JSON.stringify((await app.inject({ method: "GET", url: "/v1/memory/pages", headers: A })).json());
+      expect(await pages()).toContain("Kesar kaju katli");
+      expect(await pages()).toContain("Civil Lines clock tower");
+      expect((await app.inject({ method: "DELETE", url: `/v1/memory/${landmark.id}`, headers: A })).statusCode).toBe(204);
+      expect(await pages()).not.toContain("Civil Lines clock tower");
+
+      // forgetting the call forgets the rest of what it taught, and nothing typed in by hand
+      const forgot = await app.inject({ method: "DELETE", url: `/v1/memory/pages/${threadSlug({ type: "call", id })}`, headers: A });
+      expect(forgot.statusCode).toBe(200);
+      expect((await store.list("project-a")).map((f) => f.id)).toEqual([typed.id]);
+      expect(await pages()).not.toContain("Kesar kaju katli");
     } finally {
       await app.close();
     }

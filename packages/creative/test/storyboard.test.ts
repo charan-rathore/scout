@@ -413,3 +413,18 @@ describe("buildStoryboard: Indian casting", () => {
   });
 });
 
+
+describe("cast: one presenter, written once (0.27.0)", () => {
+  const cast = { presenter: "a woman of about 32, medium build, wheatish skin, hair in a low bun, a mustard cotton kurta, a steel watch", voice: "warm Indian woman, early 30s, brisk and friendly, light Bengaluru accent" };
+
+  it("keeps the writer's cast on the board, and reads none from a half-written one", async () => {
+    expect((await build({ ...GOOD, cast })).cast).toEqual(cast);
+    expect((await build({ ...GOOD, cast: { presenter: cast.presenter } })).cast).toBeUndefined();
+    expect(readProposal({ ...GOOD, cast: "a woman" })?.cast).toBeUndefined();
+  });
+
+  it("drops a cast that asks for lighter skin, rather than repeating it in every shot", async () => {
+    const sb = await build({ ...GOOD, cast: { ...cast, presenter: "a woman of about 30 with fair skin and a red saree" } });
+    expect(sb.cast).toBeUndefined();
+  });
+});

@@ -175,3 +175,22 @@ export function factsFromSaid(said: string): ShopFactInput[] {
   if (m) out.push({ kind: "product", text: m[1]!.trim(), said: s });
   return out;
 }
+
+/**
+ * The owner's story from the onboarding call (interview.ts), one labelled line per fact: "How it started: since 1986". The call's
+ * memory entry carries the same lines, and each fact quotes its line, so forgetting the call forgets the story it taught.
+ */
+export const STORY = [
+  { key: "since", kind: "note", label: "How it started" },
+  { key: "special", kind: "note", label: "What makes it different" },
+  { key: "signature", kind: "product", label: "What customers come back for" },
+  { key: "landmark", kind: "note", label: "Landmark near the shop" },
+  { key: "offer", kind: "plan", label: "Offer running now" },
+] as const satisfies ReadonlyArray<{ key: string; kind: ShopFactInput["kind"]; label: string }>;
+
+/** The story fact a line states, as the call wrote it. Anything else (a transcript turn, a typed fact) states none. */
+export function storyFact(line: string): ShopFactInput | undefined {
+  const s = line.replace(/\s+/g, " ").trim().slice(0, 400);
+  const story = STORY.find(({ label }) => s.startsWith(`${label}: `) && s.length > label.length + 3);
+  return story && { kind: story.kind, text: s, source: "owner", said: s };
+}

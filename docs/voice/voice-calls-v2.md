@@ -121,3 +121,20 @@ tsx --env-file=../../.env.local scripts/bolna-outreach-agent.ts --update "$BOLNA
 ```
 
 The agent id stays the same, so no env setting changes. Neither update places a call.
+
+## Problem 3: dead air, "the call breaks in between" (13 Dec 2026)
+
+The owner reported that both calls still feel broken mid-call. Nothing is wrong with the line itself: the browser SDK already asks for echo cancellation, noise suppression and auto gain, and Bolna carries the audio. The gaps come from the waits stacking up after the caller stops:
+
+| Wait | Before | After |
+| --- | --- | --- |
+| `transcriber.endpointing` (the one wait for the caller to finish) | 1100 / 900 ms | unchanged |
+| `incremental_delay` on top of it | 900 | **400**, the value in Bolna's own API examples |
+| Sarvam-105B writing the reply, then Bulbul's first audio | about 1 s | unchanged |
+| When the reply is still slow | silence | **backchanneling**: a short "hmm" after 3 s, at most every 5 s |
+
+Two to three seconds of silence after every answer made the line sound dropped, and the caller started talking again just as Scout began, which is the "both talking at once" feel from problem 1 coming back the other way.
+
+The onboarding interview also asks three more questions now (see `docs/voice/phone.md`), so it runs up to 5 minutes (`call_terminate: 300`) and hangs up after 15 s of silence instead of 12. Its answers become owner facts the storyboard writer reads.
+
+Not yet: applying these to the live agents (`--update`, below) and a real call of each kind. Update the onboarding agent only after the server with the 5-minute transcript deadline is deployed; the B2B agent can be updated any time. If gaps remain, the next lever is the reply model: Sarvam-105B is the slowest step, and a faster model in Bolna would cut another second.
