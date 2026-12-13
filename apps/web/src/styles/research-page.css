@@ -199,7 +199,7 @@
 .rp-searched .diff { display: grid; gap: 4px; margin: 0; }
 .rp-searched .diff span { padding: 0; font: 400 var(--t-sm) / 1.45 var(--sans); }
 
-/* ---- findings: the strongest pattern, then a card per source, white on paper like Profile's cards */
+/* ---- findings: the strongest pattern, then one card with a tab per kind of search */
 .rp .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 0; }
 .rp .insight {
   padding: 22px 24px;
@@ -221,42 +221,7 @@
   cursor: pointer;
 }
 
-.rp .board { gap: 22px; }
-.rp .col-head { align-items: baseline; padding-bottom: 10px; border-bottom: 0; }
-.rp .col-head h2 { font: 500 var(--t-xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
-.rp .cards { display: grid; gap: 10px; }
-.rp .cards li { border: 0; }
-.rp .card {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  padding: 16px 18px;
-  border: 0;
-  border-radius: var(--r-card);
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule);
-  text-align: left;
-  transition: box-shadow var(--base) var(--out), translate var(--base) var(--out);
-}
-@media (hover: hover) {
-  .rp .card:hover { background: var(--white); translate: 0 -2px; box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift); }
-}
-.rp .card.is-sel { background: var(--white); box-shadow: 0 0 0 2px var(--haldi), var(--shadow-card); }
-.rp .card.tone-out { background: var(--paper); box-shadow: 0 0 0 1px var(--rule); }
-/* the source kind leads the card, as "Customer voice" leads Profile's quote */
-.rp .card-top { order: -1; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font: 500 var(--t-xs) / 1 var(--mono); color: var(--ink-3); }
-.rp .card-top > span:first-child {
-  padding: 3px 8px;
-  border-radius: var(--r-tiny);
-  background: var(--paper-2);
-  color: var(--ink-2);
-}
-.rp .card-anecdote .card-top > span:first-child { background: var(--indigo-soft); color: var(--indigo); }
-.rp .card-inferred_pattern .card-top > span:first-child,
-.rp .card-hypothesis .card-top > span:first-child { background: color-mix(in srgb, var(--ochre) 12%, var(--white)); color: var(--ochre); }
-.rp .card-title { font: 600 var(--t-md) / 1.35 var(--sans); color: var(--ink); }
-.rp .card-snip { font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
-.rp .card-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--t-xs); color: var(--ink-3); }
+/* the findings themselves (tabs, source marks, rows) live in research-findings.css */
 .rp .fine { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
 
 /* ---- phones and narrow windows: one column; the next step and the ask come right after the title, the receipt after the findings */
