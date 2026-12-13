@@ -126,7 +126,6 @@
 @media (max-width: 900px) {
   .landing #main > .market-lane { opacity: .38; }
   .landing .who .sec-head { margin-bottom: 16px; }
-  .landing .who-card { gap: 0; }
 }
 
 @media (max-width: 640px) {
