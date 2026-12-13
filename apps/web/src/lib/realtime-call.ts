@@ -7,7 +7,7 @@
  * - the owner can talk over Scout at any time, and a pending landing waits for the next finished reply.
  */
 import type { InvestigationView } from "@scout/contracts";
-import { spokenFinding, spokenNextStep, spokenSummary } from "./voice-text";
+import { spokenNextStep, spokenSummary } from "./voice-text";
 
 export type CallPhase = "connecting" | "listening" | "thinking" | "speaking" | "working";
 export interface CallView {
@@ -90,8 +90,10 @@ export class CallBrain {
     if (this.ended) return;
     switch (e.type) {
       case "input_audio_buffer.speech_started":
-        // The owner is talking (over Scout too): a waiting landing holds until the next finished reply.
+        // The owner is talking (over Scout too): a waiting landing holds until the next finished reply, even when the reply
+        // they cut off had already finished generating and only its playback is being cleared.
         this.timers.clear(this.quietTimer);
+        this.landReady = false;
         return this.set({ phase: "listening", heard: "" });
       case "input_audio_buffer.speech_stopped":
         return this.set({ phase: "thinking" });
@@ -197,16 +199,15 @@ export const replyLanguage = (ownerSaid: string): "Hindi" | "English" | undefine
   !ownerSaid.trim() ? undefined : /[\u0900-\u097F]/.test(ownerSaid) ? "Hindi" : "English";
 
 /**
- * What a finished (or stopped) research gives Scout to say: the same plain summary the spoken read-out used, in English for the
- * model to put in the owner's language, and whether the Create storyboard button is on screen. Nothing it may invent.
+ * What a finished (or stopped) research gives Scout to say. Only text Scout itself writes from counts (the same plain summary the
+ * spoken read-out used) and flags: no insight, ad, advertiser or post text, because those come from providers and this goes to a
+ * model that can call tools (AGENTS.md: keep untrusted provider content outside tool-calling contexts). The finding stays on screen.
  */
 export function researchFacts(view: InvestigationView, replay: boolean): Record<string, unknown> {
   const found = view.evidence.filter((e) => e.applicability !== "excluded").length;
   return {
-    research: view.investigation.title,
     status: view.run?.status ?? "completed",
     summary: spokenSummary(view, "en-IN", { replay }),
-    main_finding: spokenFinding(view, "en-IN") ?? null,
     found_nothing: found === 0,
     create_storyboard_button_on_screen: spokenNextStep(view, "en-IN") !== undefined,
     ...(replay ? { recorded_sample_data: true } : {}),
