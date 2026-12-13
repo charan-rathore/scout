@@ -70,6 +70,45 @@ describe("resolveMapsShortLink: follows redirects only between Google hosts", ()
   });
 });
 
+describe("Google share links (share.google)", () => {
+  const hop = "https://www.google.com/share.google?q=AbC123";
+  /** Answers like Google does, and records what was fetched. */
+  const share = (target: string) => {
+    const map: Record<string, string> = { "https://share.google/AbC123": hop, [hop]: target };
+    const fetched: string[] = [];
+    const f = (async (url: string) => {
+      fetched.push(url);
+      return new Response(null, { status: map[url] ? 302 : 200, headers: map[url] ? { location: map[url] } : {} });
+    }) as never as typeof fetch;
+    return { f, fetched };
+  };
+  const resolve = (target: string) => resolveMapsShortLink("https://share.google/AbC123", share(target).f);
+
+  it("needs following before it says what was shared", () => {
+    expect(parseLink("https://share.google/AbC123")).toMatchObject({ kind: "maps", short: true });
+  });
+  it("turns a shared listing into a Maps search for its name", async () => {
+    const url = await resolve("https://www.google.com/search?kgmid=/g/11abc&q=Masala+%26+Co&source=sh/x/loc/uni/m1/1");
+    expect(parseLink(url)).toMatchObject({ kind: "maps", short: false, name: "Masala & Co" });
+  });
+  it("returns a shared web page without fetching it", async () => {
+    const { f, fetched } = share("https://masalaandco.example/menu");
+    expect(await resolveMapsShortLink("https://share.google/AbC123", f)).toBe("https://masalaandco.example/menu");
+    expect(fetched).toEqual(["https://share.google/AbC123", hop]);
+  });
+  it.each([
+    "https://www.google.com/search?si=opaque",
+    "https://www.google.com/search?q=chai",
+    "https://www.google.com/imgres?imgurl=x",
+    "https://consent.google.com/ml?continue=x",
+  ])("says so when no business is named: %s", async (target) => {
+    await expect(resolve(target)).rejects.toThrow(/Could not read a business/);
+  });
+  it("reports a dead link", async () => {
+    await expect(resolve("https://share.google/error")).rejects.toThrow(/could not open that share link/);
+  });
+});
+
 describe("quoteIndex: a quote must be in a real review", () => {
   const corpus = fx.reviews.map((r) => r.text);
   it("finds an exact, a case/punctuation-insensitive, and an ellipsis quote", () => {

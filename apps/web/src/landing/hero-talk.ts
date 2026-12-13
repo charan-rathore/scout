@@ -67,7 +67,7 @@ export function readHeard(said: string): Heard {
 }
 
 /** Speech recognisers drop commas: "ajanta sweets civil lines bareilly" still searches fine, so leave it as said. */
-export const isMapsLink = (s: string) => /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(s.trim());
+export const isMapsLink = (s: string) => /^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl\/maps|share\.google\/|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(s.trim());
 
 /**
  * Scout speaking up while it works, the way a helper beside you would: once when the shop is found, once when the

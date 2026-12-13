@@ -25,6 +25,12 @@ describe("links in what the owner pasted or said", () => {
     expect(linksFromText("maps.google.co.in?cid=1")).toEqual({ maps: "maps.google.co.in?cid=1" });
     expect(linksFromText("no links here")).toEqual({});
   });
+  it("treats a Google app share link as the listing", () => {
+    expect(linksFromText("Masala & Co https://share.google/AbC123")).toEqual({ maps: "https://share.google/AbC123" });
+    expect(isMapsLink("share.google/AbC123")).toBe(true);
+    expect(isMapsLink("https://share.google/")).toBe(false);
+    expect(isMapsLink("https://share.google.evil.example/AbC123")).toBe(false);
+  });
   it("only calls Google's own Maps hosts a Maps link", () => {
     expect(isMapsLink("maps.google.co.in/?cid=1")).toBe(true);
     expect(isMapsLink("https://maps.google.com/?place_id=ChIJabc")).toBe(true);
