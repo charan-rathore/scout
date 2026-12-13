@@ -201,6 +201,7 @@ Ownership is a proposal until Charan confirms it (§15).
 ### Signed-in screens and onboarding (owner review, 12 Dec 2026 night)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
+| LP-RESTORE | P1 | Restore hero street, sayings and footer folds with realistic shop examples | Codex | #309 | doing | Mobile and desktop replay, motion and links |
 | UI-APP-01 | P0 | First screen after sign-in: Scout alone on one screen that never scrolls, one talk control (the bird), no sound switch. The shop search is off this screen (Harsh, 12 Dec night; it was "first and big" in #284) | Claude | | review | Screenshots at 1440/390; no page or desk scroll; Space only starts the voice stage |
 | UI-SETUP-01 | P0 | Setup uses the full column with "What Scout knows so far"; header aligned with content | Claude | | review | Logo and title share an edge at 1440 and 390 |
 | UP-01 | P0 | Uploads take any image or video, refuse PDFs/documents/SVG | Claude | | review | `photo-data.test.ts` (types and names), API test for PDF/Word/zip/text bytes |
