@@ -61,7 +61,7 @@ export async function registerStreetRoutes(app: FastifyInstance, o: Opts) {
       }
     }
     const build = (async () => {
-      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, sortReviews: o.sortReviews, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
+      const report = StreetReport.parse(await buildStreetReport({ query, tools, fetchImpl: o.fetchImpl, onProgress, sortReviews: tools.mode === "live" ? o.sortReviews : undefined, firecrawlKey: tools.mode === "live" ? o.firecrawlKey : undefined, tavilyKey: tools.mode === "live" ? o.tavilyKey : undefined, osm: tools.mode === "live" }));
       if (cache.size > 500) cache.clear(); // a bounded cache: a visitor cannot grow memory without limit
       cache.set(key, { at: now(), report });
       return report;
