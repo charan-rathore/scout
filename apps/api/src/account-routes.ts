@@ -199,8 +199,9 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
       return privateReply(reply).header("Set-Cookie", set(googleCookieName, value, 600)).redirect(url.href);
     }
     const url = new URL("/auth/v1/authorize", config.supabaseUrl);
+    // Supabase passes `prompt` on to Google, so Google asks which account every time instead of reusing the last one.
     url.search = new URLSearchParams({ provider: "google", redirect_to: new URL(callbackPath, origin).href,
-      code_challenge: challengeFor(verifier), code_challenge_method: "s256" }).toString();
+      code_challenge: challengeFor(verifier), code_challenge_method: "s256", prompt: "select_account" }).toString();
     return privateReply(reply).header("Set-Cookie", setVerifier(pkceName, verifier, returnTo, 600)).redirect(url.href);
   });
 

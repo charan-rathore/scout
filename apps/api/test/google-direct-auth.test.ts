@@ -61,6 +61,7 @@ describe("Google sign-in on Scout's own origin", () => {
       expect(google.searchParams.get("redirect_uri")).toBe(`${origin}/v1/auth/google/callback`);
       expect(google.searchParams.get("client_id")).toBe(config.google.clientId);
       expect(google.searchParams.get("code_challenge_method")).toBe("S256");
+      expect(google.searchParams.get("prompt")).toBe("select_account");
       const flowCookie = String(begin.headers["set-cookie"]).split(";")[0]!;
       expect(flowCookie).toMatch(/^__Host-scout-google=/);
 
