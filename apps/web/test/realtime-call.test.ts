@@ -126,3 +126,12 @@ describe("a live Talk to Scout call (VOICE-RT)", () => {
     expect(c.last().error).toBe("boom");
   });
 });
+
+describe("the language a result is said in", () => {
+  it("follows the owner's last caption, not the English the facts are written in", async () => {
+    const { replyLanguage } = await import("../src/lib/realtime-call");
+    expect(replyLanguage("मेरी मिठाई की दुकान है, दिवाली के लिए gifting reel बनानी है")).toBe("Hindi");
+    expect(replyLanguage("Okay, thank you. That's all for now. Bye.")).toBe("English");
+    expect(replyLanguage("  ")).toBeUndefined();
+  });
+});

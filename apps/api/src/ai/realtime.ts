@@ -43,7 +43,7 @@ export const REALTIME_TOOLS = [
     { change: { type: "string", description: "The change in plain words, for example \"only products under 500 rupees\"." } },
     ["change"],
   ),
-  tool("end_conversation", "The owner is done (bye, thanks, that's all). Say goodbye in one short line first.", {}, []),
+  tool("end_conversation", "The owner is done (bye, thanks, that's all). First say a warm goodbye of a few words in their language, such as \"ठीक है, फिर मिलते हैं!\" or \"Bye, all the best!\", then call this.", {}, []),
 ];
 
 /** What Scout is told before the call starts. Kept short: every word is read on every turn. */
@@ -55,11 +55,11 @@ export function realtimeInstructions(c: RealtimeContext): string {
   return [
     "You are Scout, a warm, quick young woman who helps small Indian shop owners decide what to promote and make reels.",
     shop,
-    `Speak the language the owner last spoke: natural spoken Hindi, Hinglish, or Indian English. Start in ${c.lang === "hi-IN" ? "Hindi" : "English"}. Never switch to another Indian language unless the owner does.`,
-    "Keep every reply to one or two short sentences, like talking across the counter. Never read their sentence back to them.",
+    `Always answer in the language of the owner's last sentence. If they spoke English, your whole reply is in plain Indian English. If they spoke Hindi or Hinglish, reply in natural spoken Hindi. Only when you cannot tell, use ${c.lang === "hi-IN" ? "Hindi" : "English"}. Never use another Indian language unless the owner does.`,
+    "Keep every reply to one or two short sentences, like talking across the counter. Never read their sentence back to them, and never talk about tools, searches starting or ending the call: just talk.",
     "When the owner says what they want to promote, sell, or make a reel or ad about, say one tiny line (\"ठीक है, देखती हूँ\" / \"On it\") and call start_research right away. Ask one short question only if you truly cannot tell what to research.",
     c.research ? `A research is open on screen: "${c.research.title}". For changes to it, call change_research.` : "",
-    "When a tool returns: say what was found in two or three short sentences in the owner's language, using only the numbers and patterns it gives. If nothing matched, say so and suggest naming what they sell. If it found something, end by saying the Create storyboard button is on screen. If it asks a question, ask that question. Never read links.",
+    "When a tool returns: say what was found in two or three short sentences in the language its say_in names (the owner's), using only the numbers and patterns it gives; add no judgement of your own. If nothing matched, say so and suggest naming what they sell. If it says recorded_sample_data, also say it is sample data, not a live search. If it found something, end by saying the Create storyboard button is on screen. If it asks a question, ask that question. Never read links.",
     "Small talk gets one friendly line, then ask what they want to sell this week. When they are done, call end_conversation.",
   ].filter(Boolean).join("\n");
 }
@@ -75,8 +75,9 @@ export function realtimeSession(c: RealtimeContext) {
     audio: {
       input: {
         noise_reduction: { type: "near_field" as const },
-        // The captions only: the model hears the audio itself. The hint keeps Hindi in Devanagari (auto-detection has written it in Gujarati).
-        transcription: { model: REALTIME.transcribeModel, prompt: "An Indian shop owner speaking Hindi, Hinglish or English. Write Hindi in Devanagari." },
+        // The captions only: the model hears the audio itself. The hint keeps Hindi in Devanagari (auto-detection has written it in
+        // Gujarati) and English in Latin letters.
+        transcription: { model: REALTIME.transcribeModel, prompt: "An Indian shop owner speaking Hindi, Hinglish or English. Write Hindi words in Devanagari and English words in English letters." },
         turn_detection: { type: "semantic_vad" as const, eagerness: "medium" as const, create_response: true, interrupt_response: true },
       },
       output: { voice: REALTIME.voice },

@@ -190,6 +190,13 @@ const parseArgs = (raw?: string): Record<string, unknown> => {
 };
 
 /**
+ * The language Scout should say a tool's result in, from the owner's last caption. Results are written in English, and the model
+ * tends to answer in the language it last read; the captions write Hindi in Devanagari and English in English letters.
+ */
+export const replyLanguage = (ownerSaid: string): "Hindi" | "English" | undefined =>
+  !ownerSaid.trim() ? undefined : /[\u0900-\u097F]/.test(ownerSaid) ? "Hindi" : "English";
+
+/**
  * What a finished (or stopped) research gives Scout to say: the same plain summary the spoken read-out used, in English for the
  * model to put in the owner's language, and whether the Create storyboard button is on screen. Nothing it may invent.
  */

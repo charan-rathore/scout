@@ -238,6 +238,19 @@ with sync_playwright() as p:
     check("unsupported browser: typing works", not u.locator("#ask").evaluate("e => e.disabled"))
     uctx.close()
 
+    # ---------- VOICE-RT: a server without live voice ----------
+    # Talk to Scout is a live call when the API says `realtime: on`; without it the button opens the chat box and its mic.
+    fctx = b.new_context(viewport={"width": 1440, "height": 900})
+    fctx.add_init_script(MOCK)
+    f = fctx.new_page()
+    f.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "off", "speak": "off", "understand": "off", "label": "test", "realtime": "off"}))
+    f.goto(f"{BASE}/app")
+    f.get_by_role("button", name="Start voice research").click()
+    f.wait_for_selector("#ask", state="visible", timeout=5000)
+    check("without live voice, Talk to Scout opens the chat box and says why",
+          f.get_by_text("Live voice isn't available right now").count() > 0 and f.locator(".ws.is-voice-session").count() == 0)
+    fctx.close()
+
     # ---------- SCOUT-006: caption clips stop with the turn ----------
     rctx = b.new_context(viewport={"width": 1440, "height": 900})
     rctx.add_init_script(MOCK + RECORDER)

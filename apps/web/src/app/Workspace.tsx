@@ -33,7 +33,7 @@ import { ResearchNext } from "./ResearchNext";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { fixScoutWords } from "../lib/turn-taking";
 import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtime";
-import { researchFacts } from "../lib/realtime-call";
+import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
@@ -569,43 +569,68 @@ export function Workspace() {
 
   // Talk to Scout is one live call (VOICE-RT): the model hears the owner in Hindi, Hinglish or English, answers at once, and
   // starts the research itself through a tool. Once Scout has said the result, the call ends on the research page.
+  const ownerSaid = useRef(""); // the owner's last finished sentence in the call
   const callNo = useRef(0); // bumped when a call starts or ends, so a research finishing later speaks only into its own call
   const isReplay = (v: InvestigationView) => v.evidence.some((e) => e.provenance.mode === "replay") || health?.mode === "replay";
-  const landOn = (target: () => HTMLElement | null) => () => requestAnimationFrame(() => {
-    const card = target();
-    if (!card) return;
-    card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
-    card.focus({ preventScroll: true });
-  });
-  /** Follows a research until it has finished (or about three minutes pass), or until its call has ended. */
-  const settle = async (v: InvestigationView, call: number) => {
+  // The voice stage unmounts as the call ends; the card is focused once the page under it is back (retried once if not yet).
+  const landOn = (target: () => HTMLElement | null) => () => {
+    const go = (retry: boolean) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const card = target();
+      if (card && !card.closest("[hidden]")) {
+        card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+        card.focus({ preventScroll: true });
+      }
+      if (retry && document.activeElement !== card) setTimeout(() => go(false), 200);
+    }));
+    go(true);
+  };
+  const unfinished = (v: InvestigationView) => v.run?.status === "running" || v.run?.status === "queued";
+  /** Follows a research until it has finished (or `seconds` pass), or until its call has ended. */
+  const settle = async (v: InvestigationView, call: number, seconds = 180) => {
     let now = v;
-    for (let i = 0; i < 180 && (now.run?.status === "running" || now.run?.status === "queued"); i++) {
+    for (let i = 0; i < seconds && unfinished(now); i++) {
       await new Promise((r) => setTimeout(r, 1000));
       if (callNo.current !== call) return null;
       now = await refresh(now.investigation.id, undefined, true);
     }
     return callNo.current === call ? now : null;
   };
+  /** Every result tells Scout which language to say it in: the owner's, not the English the facts are written in. */
+  const sayIn = (output: Record<string, unknown>) => {
+    const lang = replyLanguage(ownerSaid.current);
+    return lang ? { ...output, say_in: lang } : output;
+  };
   const callTool = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+    const r = await runTool(name, args);
+    return { ...r, output: sayIn(r.output) };
+  };
+  const runTool = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
     const words = String(args.request ?? args.change ?? "").trim();
     if (!words) return { output: { error: "No request was given. Ask the owner what they want to promote." } };
     const call = callNo.current;
     const r = await runAsk(words, name === "start_research" ? true : undefined);
+    // "I heard" shows the owner's own sentence, not the search words the model wrote from it.
+    if ((r.kind === "view" || r.kind === "move") && ownerSaid.current)
+      setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
     if (r.kind === "ask") return { output: { needs_more: r.question, options: r.options ?? [] } };
     if (r.kind === "error") return { output: { error: r.message } };
     if (r.kind === "export") return { output: { brief_ready: true, where: "open on the right of the screen" } };
     if (r.kind === "move") return { output: { weekly_move: r.move.spoken }, land: landOn(() => moveCardRef.current) };
-    const status = r.view.run?.status;
-    if (status !== "running" && status !== "queued") return { output: researchFacts(r.view, isReplay(r.view)), land: landOn(() => nextRef.current) };
-    void settle(r.view, call).then((done) => {
-      if (done) realtime.tell(`The research has finished. Tell the owner what it found: ${JSON.stringify(researchFacts(done, isReplay(done)))}`, landOn(() => nextRef.current));
+    // A quick research is said in one go; a long one gets a "started" line now and its result as a message later.
+    const quick = unfinished(r.view) ? await settle(r.view, call, 8) : r.view;
+    if (!quick) return { output: { error: "The call ended." } };
+    if (!unfinished(quick)) return { output: researchFacts(quick, isReplay(quick)), land: landOn(() => nextRef.current) };
+    void settle(quick, call).then((done) => {
+      if (done) realtime.tell(`The research has finished. Tell the owner what it found: ${JSON.stringify(sayIn(researchFacts(done, isReplay(done))))}`, landOn(() => nextRef.current));
     }, () => undefined);
-    return { output: { status: "searching", research: r.view.investigation.title, note: "The search has started and usually takes under a minute. Say so in one short line; the results will arrive as a message." } };
+    return { output: { status: "searching", research: quick.investigation.title, note: "The search has started and usually takes under a minute. Say so in one short line; the results will arrive as a message." } };
   };
   const realtime = useRealtimeScout({
     onTool: callTool,
-    onHeard: remember,
+    onHeard: (said) => {
+      ownerSaid.current = said;
+      remember(said);
+    },
     onLevel: (v) => orbRef.current?.style.setProperty("--level", String(v)),
     onEnd: (reason, error) => {
       callNo.current++;
@@ -629,6 +654,7 @@ export function Workspace() {
     setNotice(null);
     setText("");
     callNo.current++;
+    ownerSaid.current = "";
     play("pop", 0.5);
     realtime.start({ lang: voiceLang, ...(view && !viewing ? { research: { title: view.investigation.title } } : {}) });
   };

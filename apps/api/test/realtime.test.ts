@@ -19,15 +19,17 @@ describe("the live Talk to Scout session (VOICE-RT)", () => {
     const text = realtimeInstructions(ajanta);
     expect(text).toContain("Ajanta Sweets, a sweet shop in Bareilly");
     expect(text).toContain("kaju katli");
-    expect(text).toMatch(/Start in Hindi/);
-    expect(text).toMatch(/language the owner last spoke/);
-    expect(realtimeInstructions({ lang: "en-IN" })).toMatch(/Start in English/);
+    expect(text).toMatch(/Always answer in the language of the owner's last sentence/);
+    expect(text).toMatch(/If they spoke English, your whole reply is in plain Indian English/);
+    expect(text).toMatch(/Only when you cannot tell, use Hindi/);
+    expect(realtimeInstructions({ lang: "en-IN" })).toMatch(/Only when you cannot tell, use English/);
   });
 
   it("starts research itself instead of asking for a yes, and only offers changes when a research is open", () => {
     const fresh = realtimeSession(ajanta);
     expect(fresh.tools.map((t) => t.name)).toEqual(["start_research", "change_research", "end_conversation"]);
     expect(fresh.instructions).toMatch(/call start_research right away/);
+    expect(fresh.instructions).toMatch(/recorded_sample_data, also say it is sample data/);
     expect(fresh.instructions).not.toMatch(/research is open on screen/);
     expect(realtimeSession({ ...ajanta, research: { title: "Sweet shop ads and Diwali gifting" } }).instructions).toContain('"Sweet shop ads and Diwali gifting"');
   });
@@ -36,7 +38,7 @@ describe("the live Talk to Scout session (VOICE-RT)", () => {
     const s = realtimeSession(ajanta);
     expect(s.model).toBe("gpt-realtime-2.1");
     expect(s.audio.input.turn_detection).toMatchObject({ type: "semantic_vad", create_response: true, interrupt_response: true });
-    expect(s.audio.input.transcription.prompt).toMatch(/Devanagari/);
+    expect(s.audio.input.transcription.prompt).toMatch(/Hindi words in Devanagari and English words in English letters/);
     expect(s.audio.output.voice).toBe(REALTIME.voice);
   });
 
