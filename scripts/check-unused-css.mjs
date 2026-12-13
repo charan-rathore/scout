@@ -3,7 +3,7 @@
 //
 //   node scripts/check-unused-css.mjs
 //
-// A class counts as used when its exact name appears in apps/web (src, test, lab, index.html), scripts or evals, or when web
+// A class counts as used when its exact name appears in apps/web (src, test, index.html), scripts or evals, or when web
 // code builds it from a prefix (`tone-${x}`, "tone-" + x). Classes inside :not(), :is(), :where() and :has() are not judged,
 // and leaflet-* classes belong to the map library's own DOM.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -20,7 +20,7 @@ const walk = (path) => {
 const read = (path) => readFileSync(join(root, path), "utf8");
 
 const webSources = walk("apps/web/src").map(read).join("\n");
-const corpus = [webSources, ...["apps/web/test", "apps/web/lab", "apps/web/index.html", "scripts", "evals"].flatMap(walk).map(read)].join("\n");
+const corpus = [webSources, ...["apps/web/test", "apps/web/index.html", "scripts", "evals"].flatMap(walk).map(read)].join("\n");
 const words = new Set(corpus.match(/[A-Za-z0-9_-]+/g));
 const prefixes = new Set([
   ...[...webSources.matchAll(/([A-Za-z0-9_-]+-)\$\{/g)].map((m) => m[1]),

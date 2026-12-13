@@ -908,10 +908,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { run };
   });
 
-  app.post("/v1/media/:id/index", async () => {
-    throw new HttpError(501, "provider_unavailable", "Media indexing runs in the Python worker (workers/media). The API endpoint lands with MF-03 in plan.md.");
-  });
-
   /** Server-sent events: progress hints for one investigation. */
   app.get<{ Params: { id: string }; Querystring: { after?: string; run?: string } }>("/v1/investigations/:id/events", async (req, reply) => {
     const projectId = project(req);
