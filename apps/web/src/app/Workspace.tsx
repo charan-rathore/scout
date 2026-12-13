@@ -42,6 +42,7 @@ import { AccountControls, AppBrand, inDemo } from "./AccountGate";
 import { chirp, useCue } from "../lib/feel";
 import { play } from "../lib/sound";
 import "../styles/app.css";
+import "../styles/research-page.css";
 import {
   recorderSupported,
   speakSmart,
@@ -908,6 +909,171 @@ export function Workspace() {
 
   const hasRail = !!view || list.length > 0;
 
+  // The ask box: under Scout before a research, and a card in the side column beside one.
+  const askForm = (
+          <form
+            hidden={inCall || (!view && !keyboard)}
+            className={`ask ${view ? "rp-card rp-ask" : "is-dock"} ${busy ? "is-busy" : ""}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {listening && (
+              <p className="ask-live" role="status">
+                <i aria-hidden /> Scout is listening. Bolte rahiye.
+              </p>
+            )}
+            <div className="sr-only" aria-live="polite">
+              {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
+            </div>
+            {view && !micOk && (
+              <p className="voice-note" role="status">
+                This browser can't record audio. You can still type here, or dictate with Wispr Flow.
+              </p>
+            )}
+            {voice.error && (
+              <p className="voice-note voice-note-error" role="alert">
+                {voice.error}
+              </p>
+            )}
+            {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change this research"}</h2>}
+            <div className="ask-shell">
+              <label htmlFor="ask" className="sr-only">
+                {view && !viewing ? "Change this investigation" : "What caught your attention?"}
+              </label>
+              <textarea
+                id="ask"
+                ref={askRef}
+                rows={1}
+                value={text}
+                placeholder={
+                  voice.listening
+                    ? "Listening…"
+                    : view && !viewing
+                      ? "Say it or type it: only under ₹500, Indian brands only…"
+                      : "Describe your research idea…"
+                }
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void submit();
+                  }
+                }}
+              />
+              <div className="ask-row">
+                {micControl}
+                {!view && busyListening && <span className="voice-status" role="status">{micStatus}</span>}
+                {view && (
+                  <button
+                    type="button"
+                    className="opts-toggle text-link"
+                    aria-expanded={optsOpen}
+                    onClick={() => setOptsOpen((o) => !o)}
+                  >
+                    {optsOpen ? "Fewer options" : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · Options`}
+                  </button>
+                )}
+                <button
+                  className={view ? "btn btn-quiet rp-send" : "btn btn-primary"}
+                  disabled={busy || opening || !text.trim()}
+                >
+                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+                </button>
+              </div>
+              {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
+            </div>
+            {!view && !opening && !busy && (
+              <div className="voice-tries" role="group" aria-label="Example investigations">
+                {SPOKEN_TRIES.map((q) => (
+                  <button key={q.label} type="button" disabled={busy || voice.listening} onClick={() => {
+                    if (q.sample) setCapture(DEMO.capture);
+                    setText(q.text);
+                    askRef.current?.focus({ preventScroll: true });
+                  }}>{q.label}</button>
+                ))}
+              </div>
+            )}
+            {!view && (
+              <details className="ask-more">
+                <summary>Voice options</summary>
+                <div className="voice-opts">{voiceOptions}</div>
+                <p className="ask-hint">
+                  Press <kbd>/</kbd> to focus this box, then hold your Wispr Flow key and speak. <kbd>⌘</kbd>{" "}
+                  <kbd>Enter</kbd> sends.
+                </p>
+              </details>
+            )}
+            {!view && !capture && (
+              <details className="ask-more">
+                <summary>Add a link or a picture</summary>
+                <div className="tray" aria-label="Show Scout what you saw">
+                  <div className="tray-link">
+                    <label htmlFor="link">Paste a link</label>
+                    <div>
+                      <input
+                        id="link"
+                        inputMode="url"
+                        placeholder="instagram.com/reel/… or an Amazon page"
+                        value={linkDraft}
+                        onChange={(e) => setLinkDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addLink();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-quiet"
+                        disabled={!linkDraft.trim()}
+                        onClick={() => addLink()}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                  <div className="tray-shot">
+                    <span>Or a screenshot</span>
+                    <div>
+                      <button type="button" className="btn btn-quiet" onClick={() => void shootScreen()}>
+                        Snap a screen
+                      </button>
+                      <label className="text-link">
+                        Choose image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = imageFrom(e.target.files);
+                            if (f) setShot(f, "Uploaded screenshot");
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <small>Paste with ⌘V or choose an image above. It stays in this browser.</small>
+                  </div>
+                </div>
+              </details>
+            )}
+            {view && !viewing && !running && (
+              <ul className="suggest rp-suggest" aria-label="Try saying">
+                {(view.investigation.activeRevision > 1 ? [...DEMO.next, DEMO.undo] : DEMO.next).map((s) => (
+                  <li key={s}>
+                    <button type="button" onClick={() => setText(s)}>
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </form>
+  );
+
   return (
     <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
@@ -1029,17 +1195,6 @@ export function Workspace() {
             onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />}
           <div className="desk-scroll" hidden={inCall}>
           {opening && <p role="status">Opening investigation…</p>}
-          {view && <header className="research-heading">
-            <div>
-              <h1>{view.investigation.title}</h1>
-              <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
-            </div>
-          </header>}
-          {view && research && !running && !viewing && (
-            <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
-              onCreate={() => askForReel(research.id)}
-              onAskAgain={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />
-          )}
           {capture && (
             <section className="context" aria-label="What you were looking at">
               {capture.image ? (
@@ -1221,87 +1376,63 @@ export function Workspace() {
           )}
 
           {view && (
-            <>
-              <section className="heard" aria-label="What I understood">
-                {heard &&
-                  heard.id === view.investigation.id &&
-                  heard.rev === view.revision.number && (
-                    <p className="heard-said">
-                      <span>I heard</span> “{heard.text}”
-                    </p>
-                  )}
-                <ul
-                  className="scope-chips"
-                  aria-label="What I am searching for"
-                >
-                  <li className="lead">Searching for</li>
-                  {scopeChips(view.revision.scope).map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </section>
-
-              {view.revision.number > 1 && (
-                <section
-                  className="diff"
-                  aria-label="What changed in this revision"
-                >
-                  {view.revision.summary.map((s) => (
-                    <span
-                      key={s}
-                      className={
-                        /retained|kept|Restored/i.test(s)
-                          ? "is-kept"
-                          : /refresh|will run/i.test(s)
-                            ? "is-run"
-                            : ""
-                      }
-                    >
-                      {s}
-                    </span>
-                  ))}
+            <div className="rp">
+              <header className="rp-head research-heading">
+                <h1>{view.investigation.title}</h1>
+                <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
+              </header>
+              <aside className="rp-side" aria-label="Next step and what Scout searched">
+                {research && !running && !viewing && (
+                  <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
+                    onCreate={() => askForReel(research.id)}
+                    onAskAgain={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />
+                )}
+                {askForm}
+                <section className="rp-card rp-searched heard" aria-label="What I understood">
+                  <h2 className="rp-card-title">What Scout searched</h2>
+                  <dl>
+                    {heard && heard.id === view.investigation.id && heard.rev === view.revision.number && (
+                      <div>
+                        <dt>You said</dt>
+                        <dd className="heard-said">“{heard.text}”</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Searched for</dt>
+                      <dd>
+                        <ul className="scope-chips rp-chips" aria-label="What I am searching for">
+                          {scopeChips(view.revision.scope).map((c) => <li key={c}>{c}</li>)}
+                        </ul>
+                      </dd>
+                    </div>
+                    {view.revision.number > 1 && (
+                      <div>
+                        <dt>This revision</dt>
+                        <dd className="diff" aria-label="What changed in this revision">
+                          {view.revision.summary.map((s) => (
+                            <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>{s}</span>
+                          ))}
+                        </dd>
+                      </div>
+                    )}
+                    {view.run && (
+                      <div>
+                        <dt>Receipt</dt>
+                        <dd className="receipt-line num" aria-label="Run receipt">
+                          <span>{running ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}</span>
+                          <span>{view.run.stats.externalCalls}{view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches</span>
+                          {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
+                          <span>{view.run.stats.reusedEvidence} reused</span>
+                          <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
+                          {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
+                          <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                 </section>
-              )}
-
-              {view.run && (
-                <p className="receipt-line num" aria-label="Run receipt">
-                  <b>Receipt</b>
-                  <span>
-                    {running
-                      ? "Searching"
-                      : view.run.status === "partial"
-                        ? "Partly finished"
-                        : view.run.status === "failed"
-                          ? "Couldn't finish"
-                          : "Done"}
-                  </span>
-                  <span>
-                    {view.run.stats.externalCalls}
-                    {view.run.stats.maxCalls
-                      ? ` of ${view.run.stats.maxCalls}`
-                      : ""}{" "}
-                    searches
-                  </span>
-                  {view.run.stats.cacheHits > 0 && (
-                    <span>{view.run.stats.cacheHits} from cache</span>
-                  )}
-                  <span>{view.run.stats.reusedEvidence} reused</span>
-                  <span>
-                    ${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent
-                  </span>
-                  {view.run.status !== "running" && (
-                    <span>
-                      {(view.run.stats.durationMs / 1000).toFixed(1)} s
-                    </span>
-                  )}
-                  <span>
-                    {view.run.mode === "live" ? "live" : "replay"} ·{" "}
-                    {health?.provider ?? ""}
-                  </span>
-                </p>
-              )}
-
-
+              </aside>
+              <div className="rp-main">
               {view.insights.length > 0 && (
                 <section
                   className="insights"
@@ -1459,171 +1590,11 @@ export function Workspace() {
                   , not a live search. Same engine, same rules.
                 </p>
               )}
-            </>
+              </div>
+            </div>
           )}
           </div>
-          <form
-            hidden={inCall || (!view && !keyboard)}
-            className={`ask is-dock ${busy ? "is-busy" : ""} ${view && !optsOpen ? "is-compact" : ""}`}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            {listening && (
-              <p className="ask-live" role="status">
-                <i aria-hidden /> Scout is listening. Bolte rahiye.
-              </p>
-            )}
-            <div className="sr-only" aria-live="polite">
-              {voice.listening ? "Listening" : useServer && recorder.transcribing ? "Understanding" : ""}
-            </div>
-            {view && !micOk && (
-              <p className="voice-note" role="status">
-                This browser can't record audio. You can still type here, or dictate with Wispr Flow.
-              </p>
-            )}
-            {voice.error && (
-              <p className="voice-note voice-note-error" role="alert">
-                {voice.error}
-              </p>
-            )}
-            <div className="ask-shell">
-              <label htmlFor="ask" className="sr-only">
-                {view && !viewing ? "Change this investigation" : "What caught your attention?"}
-              </label>
-              <textarea
-                id="ask"
-                ref={askRef}
-                rows={1}
-                value={text}
-                placeholder={
-                  voice.listening
-                    ? "Listening…"
-                    : view && !viewing
-                      ? "Change your mind out loud, or type it"
-                      : "Describe your research idea…"
-                }
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                    e.preventDefault();
-                    void submit();
-                  }
-                }}
-              />
-              <div className="ask-row">
-                {micControl}
-                {!view && busyListening && <span className="voice-status" role="status">{micStatus}</span>}
-                {view && (
-                  <button
-                    type="button"
-                    className="opts-toggle"
-                    aria-expanded={optsOpen}
-                    onClick={() => setOptsOpen((o) => !o)}
-                  >
-                    {optsOpen
-                      ? "Fewer options"
-                      : `${VOICE_LANGS.find((l) => l.code === voiceLang)?.label ?? ""} · options`}
-                  </button>
-                )}
-                <button
-                  className="btn btn-primary"
-                  disabled={busy || opening || !text.trim()}
-                >
-                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
-                </button>
-              </div>
-              {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
-            </div>
-            {!view && !opening && !busy && (
-              <div className="voice-tries" role="group" aria-label="Example investigations">
-                {SPOKEN_TRIES.map((q) => (
-                  <button key={q.label} type="button" disabled={busy || voice.listening} onClick={() => {
-                    if (q.sample) setCapture(DEMO.capture);
-                    setText(q.text);
-                    askRef.current?.focus({ preventScroll: true });
-                  }}>{q.label}</button>
-                ))}
-              </div>
-            )}
-            {!view && (
-              <details className="ask-more">
-                <summary>Voice options</summary>
-                <div className="voice-opts">{voiceOptions}</div>
-                <p className="ask-hint">
-                  Press <kbd>/</kbd> to focus this box, then hold your Wispr Flow key and speak. <kbd>⌘</kbd>{" "}
-                  <kbd>Enter</kbd> sends.
-                </p>
-              </details>
-            )}
-            {!view && !capture && (
-              <details className="ask-more">
-                <summary>Add a link or a picture</summary>
-                <div className="tray" aria-label="Show Scout what you saw">
-                  <div className="tray-link">
-                    <label htmlFor="link">Paste a link</label>
-                    <div>
-                      <input
-                        id="link"
-                        inputMode="url"
-                        placeholder="instagram.com/reel/… or an Amazon page"
-                        value={linkDraft}
-                        onChange={(e) => setLinkDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addLink();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-quiet"
-                        disabled={!linkDraft.trim()}
-                        onClick={() => addLink()}
-                      >
-                        Add
-                      </button>
-                    </div>
-                  </div>
-                  <div className="tray-shot">
-                    <span>Or a screenshot</span>
-                    <div>
-                      <button type="button" className="btn btn-quiet" onClick={() => void shootScreen()}>
-                        Snap a screen
-                      </button>
-                      <label className="text-link">
-                        Choose image
-                        <input
-                          type="file"
-                          accept="image/*"
-                          hidden
-                          onChange={(e) => {
-                            const f = imageFrom(e.target.files);
-                            if (f) setShot(f, "Uploaded screenshot");
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                    </div>
-                    <small>Paste with ⌘V or choose an image above. It stays in this browser.</small>
-                  </div>
-                </div>
-              </details>
-            )}
-            {view && !viewing && !running && (
-              <ul className="suggest" aria-label="Try saying">
-                {(view.investigation.activeRevision > 1 ? [...DEMO.next, DEMO.undo] : DEMO.next).map((s) => (
-                  <li key={s}>
-                    <button type="button" onClick={() => setText(s)}>
-                      {s}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </form>
+          {!view && askForm}
         </main>
 
         <aside

@@ -1,0 +1,279 @@
+/* The research page beside a result (owner, 13 Dec: "upgrade it with the kind of UI we have in the other screens, especially the
+   previous screen"). It borrows the business profile's language: the 1120 px column, findings on the left and a live side column
+   on the right, white surface cards with a hairline ring, labelled rows split by dashed rules, small source tags, serif card titles.
+   Scoped under .rp so the voice screen and the typed first screen keep their look. */
+
+.desk.has-thread .desk-scroll { padding-bottom: 32px; }
+/* the captured ad and any notice share the results' column edges */
+.desk.has-thread .desk-scroll > .context,
+.desk.has-thread .desk-scroll > .banner {
+  justify-self: center;
+  width: min(100%, 1120px);
+}
+
+.rp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  grid-template-areas:
+    "head head"
+    "main side";
+  gap: 28px clamp(24px, 3vw, 40px);
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  align-items: start;
+}
+
+/* ---- the title: Profile's heading scale, not a poster */
+.rp-head {
+  grid-area: head;
+  display: grid;
+  gap: 10px;
+  padding: 8px 0 0;
+  border: 0;
+}
+.rp-head h1 {
+  margin: 0;
+  max-width: 24ch;
+  font: 500 clamp(2rem, 1.4rem + 2vw, 2.9rem) / 1.04 var(--serif);
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.rp-head .research-meta { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+
+/* ---- the side column: next step, the ask, what was searched */
+.rp-side {
+  grid-area: side;
+  display: grid;
+  gap: 14px;
+}
+.rp-main {
+  grid-area: main;
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.rp-card {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 20px;
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -44px color-mix(in srgb, var(--stage-shade) 55%, transparent);
+}
+.rp-card-title {
+  margin: 0;
+  font: 500 var(--t-lg) / 1.2 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+/* the storyboard card, as a side card: heading, what it is built from, the page's one button at full width */
+.rp .research-next {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 20px 20px;
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -44px color-mix(in srgb, var(--stage-shade) 55%, transparent);
+}
+.rp .research-next-copy { flex: none; }
+.rp .research-next h2 { font-size: var(--t-xl); }
+.rp .research-next-actions { display: grid; gap: 10px; justify-items: center; }
+.rp .research-next-actions .btn { width: 100%; justify-content: center; min-height: 48px; }
+
+/* ---- the ask: Profile's link field (a tall rounded input) with the mic and Update under it */
+.rp-ask.ask {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  backdrop-filter: none;
+}
+.rp-ask .ask-shell {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 10px;
+  background: none;
+  box-shadow: none;
+}
+.rp-ask .ask-shell:focus-within { box-shadow: none; }
+.rp-ask textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  font: 400 var(--t-md) / 1.45 var(--sans);
+  color: var(--ink);
+  resize: none;
+  transition: box-shadow var(--fast) var(--out), background-color var(--fast) var(--out);
+}
+.rp-ask textarea::placeholder { color: var(--ink-3); }
+.rp-ask textarea:focus-visible { outline: 2px solid transparent; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.rp-ask .ask-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.rp-ask .ask-row .mic { flex: none; width: 44px; height: 44px; }
+.rp-ask .opts-toggle {
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 500 var(--t-sm) / 1 var(--sans);
+  cursor: pointer;
+}
+.rp-ask .opts-toggle:hover { color: var(--ink); }
+.rp-ask .rp-send { min-height: 44px; padding-inline: 18px; }
+.rp-ask .rp-send:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+.rp-ask .voice-opts { margin: 0; padding-top: 10px; border-top: 1px dashed var(--rule); }
+.rp-ask .voice-note { margin: 0; }
+
+/* try-saying chips under the field, instead of a line of underlined sentences */
+.rp-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-suggest button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font: 500 var(--t-xs) / 1.3 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--out), color var(--fast) var(--out);
+}
+.rp-suggest button:hover { background: var(--haldi-soft); color: var(--ink); }
+
+/* what Scout searched: Profile's labelled rows, split by dashed rules */
+.rp-searched dl { display: grid; margin: 0; }
+.rp-searched dl > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px dashed var(--rule);
+  font-size: var(--t-sm);
+}
+.rp-searched dt { color: var(--ink-3); }
+.rp-searched dd { margin: 0; min-width: 0; }
+.rp-searched .heard-said { color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.rp-chips.scope-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.rp-chips.scope-chips li {
+  padding: 3px 9px;
+  border-radius: var(--r-chip);
+  background: var(--paper-2);
+  font: 600 var(--t-xs) / 1.4 var(--sans);
+  color: var(--ink);
+}
+.rp-chips.scope-chips li:not(.lead) + li:not(.lead)::before { content: none; }
+.rp-searched .receipt-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 400 var(--t-xs) / 1.5 var(--mono);
+  color: var(--ink-2);
+}
+.rp-searched .receipt-line span:first-child { color: var(--forest); font-weight: 500; }
+.rp-searched .diff { display: grid; gap: 4px; margin: 0; }
+.rp-searched .diff span { padding: 0; font: 400 var(--t-sm) / 1.45 var(--sans); }
+
+/* ---- findings: the strongest pattern, then a card per source, white on paper like Profile's cards */
+.rp .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 0; }
+.rp .insight {
+  padding: 22px 24px;
+  border: 0;
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.rp .insight { display: grid; align-content: space-between; justify-items: start; gap: 14px; }
+.rp .insight p { margin: 0; font: 500 clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem) / 1.22 var(--serif); letter-spacing: -0.02em; }
+.rp .insight-basis {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--ochre) 12%, var(--white));
+  color: var(--ochre);
+  font: 500 var(--t-xs) / 1.2 var(--mono);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rp .board { gap: 22px; }
+.rp .col-head { align-items: baseline; padding-bottom: 10px; border-bottom: 0; }
+.rp .col-head h2 { font: 500 var(--t-xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
+.rp .cards { display: grid; gap: 10px; }
+.rp .cards li { border: 0; }
+.rp .card {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule);
+  text-align: left;
+  transition: box-shadow var(--base) var(--out), translate var(--base) var(--out);
+}
+@media (hover: hover) {
+  .rp .card:hover { background: var(--white); translate: 0 -2px; box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift); }
+}
+.rp .card.is-sel { background: var(--white); box-shadow: 0 0 0 2px var(--haldi), var(--shadow-card); }
+.rp .card.tone-out { background: var(--paper); box-shadow: 0 0 0 1px var(--rule); }
+/* the source kind leads the card, as "Customer voice" leads Profile's quote */
+.rp .card-top { order: -1; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font: 500 var(--t-xs) / 1 var(--mono); color: var(--ink-3); }
+.rp .card-top > span:first-child {
+  padding: 3px 8px;
+  border-radius: var(--r-tiny);
+  background: var(--paper-2);
+  color: var(--ink-2);
+}
+.rp .card-anecdote .card-top > span:first-child { background: var(--indigo-soft); color: var(--indigo); }
+.rp .card-inferred_pattern .card-top > span:first-child,
+.rp .card-hypothesis .card-top > span:first-child { background: color-mix(in srgb, var(--ochre) 12%, var(--white)); color: var(--ochre); }
+.rp .card-title { font: 600 var(--t-md) / 1.35 var(--sans); color: var(--ink); }
+.rp .card-snip { font-size: var(--t-sm); line-height: 1.5; color: var(--ink-2); }
+.rp .card-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--t-xs); color: var(--ink-3); }
+.rp .fine { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
+
+/* ---- phones and narrow windows: one column; the next step and the ask come right after the title, the receipt after the findings */
+@media (max-width: 980px) {
+  .rp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 16px;
+  }
+  .rp-head, .rp-main { grid-area: auto; }
+  .rp-side { display: contents; }
+  .rp-head { order: 0; }
+  .rp .research-next { order: 1; }
+  .rp-ask { order: 2; }
+  .rp-main { order: 3; }
+  .rp-searched { order: 4; }
+  .rp-card, .rp .research-next { padding: 18px 16px; }
+  .rp .insight { padding: 18px; }
+  .rp-searched dl > div { grid-template-columns: 84px minmax(0, 1fr); }
+}
