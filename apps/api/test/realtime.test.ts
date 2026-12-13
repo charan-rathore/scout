@@ -19,6 +19,7 @@ describe("the live Talk to Scout session (VOICE-RT)", () => {
     const text = realtimeInstructions(ajanta);
     expect(text).toContain("Ajanta Sweets, a sweet shop in Bareilly");
     expect(text).toContain("kaju katli");
+    expect(text).toMatch(/natural Indian accent/);
     expect(text).toMatch(/Always answer in the language of the owner's last sentence/);
     expect(text).toMatch(/If they spoke English, your whole reply is in plain Indian English/);
     expect(text).toMatch(/Only when you cannot tell, use Hindi/);

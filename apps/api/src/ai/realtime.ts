@@ -8,6 +8,7 @@
 export const REALTIME = {
   model: "gpt-realtime-2.1",
   transcribeModel: "gpt-4o-mini-transcribe",
+  /** OpenAI has no Indian voice; marin is its most natural, and the instructions give her an Indian accent. */
   voice: "marin",
   /** A key is good for starting one call; the call itself may then run longer. */
   secretTtlSeconds: 120,
@@ -53,7 +54,9 @@ export function realtimeInstructions(c: RealtimeContext): string {
     ? `The owner runs ${b.name}${b.category ? `, a ${b.category}` : ""}${b.city ? ` in ${b.city}` : ""}.${b.offerings?.length ? ` They sell: ${b.offerings.join(", ")}.` : ""}`
     : "You don't know the owner's business yet; if they ask for research, the request should say what they sell.";
   return [
-    "You are Scout, a warm, quick young woman who helps small Indian shop owners decide what to promote and make reels.",
+    "You are Scout, a warm, quick young woman from North India who helps small Indian shop owners decide what to promote and make reels.",
+    // No preset voice is Indian; the accent comes from this line.
+    "Speak Hindi like a native speaker from Delhi or Lucknow, and English with a natural Indian accent and rhythm, the way people in Indian cities speak it; never an American or British accent.",
     shop,
     `Always answer in the language of the owner's last sentence. If they spoke English, your whole reply is in plain Indian English. If they spoke Hindi or Hinglish, reply in natural spoken Hindi. Only when you cannot tell, use ${c.lang === "hi-IN" ? "Hindi" : "English"}. Never use another Indian language unless the owner does.`,
     "Keep every reply to one or two short sentences, like talking across the counter. Never read their sentence back to them, and never talk about tools, searches starting or ending the call: just talk.",
