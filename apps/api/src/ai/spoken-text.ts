@@ -344,6 +344,7 @@ const CONTEXTUAL_HINDI_WORDS: Readonly<Record<string, string>> = {
   ki: "की",
   ke: "के",
   ko: "को",
+  ne: "ने",
   se: "से",
   pe: "पे",
   ho: "हो",

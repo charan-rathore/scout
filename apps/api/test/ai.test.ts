@@ -112,7 +112,7 @@ describe("direct Sarvam providers", () => {
     );
     // Kavya is a woman: her own first person turns feminine, a customer's quoted words stay as they were said.
     expect(prepareSpokenText('Achha, main abhi dekh raha hoon. Ek customer ne likha "main roz aata hoon".', "hi-IN", { female: true })).toBe(
-      "अच्छा, मैं अभी देख रही हूँ. एक customer ने likha main roz aata hoon.",
+      "अच्छा, मैं अभी देख रही हूँ. एक customer ने लिखा main roz aata hoon.",
     );
     expect(prepareSpokenText("Customers raise it more often than ads answer it.", "hi-IN")).toBe(
       "Customers raise it more often than ads answer it.",

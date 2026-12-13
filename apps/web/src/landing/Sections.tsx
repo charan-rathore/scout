@@ -1,116 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { play } from "../lib/sound";
+import { Bird } from "./Bird";
 
 /* ------------------------------------------------------------------ things you could say */
 
 const SAYINGS: Array<[lang: string, text: string]> = [
-  ["Hinglish", "Meri bakery ke liye reel kaise shuru karun?"],
+  ["Hinglish", "Yeh opening interesting hai, similar ads dhoondo"],
   ["हिन्दी", "ग्राहक हमारी फ़िल्टर कॉफ़ी के बारे में क्या कहते हैं?"],
   ["English", "Do buyers complain about white cast under ₹500?"],
-  ["Hinglish", "Mithai ki dukaan ke liye gift ideas dhoondo"],
-  ["English", "How do other cafes show their coffee?"],
+  ["Hinglish", "Sirf Indian brands, aur Himalaya nahi"],
+  ["English", "Go back to the first version"],
+  ["हिन्दी", "असल में, सिर्फ़ ₹1,500 से कम वाले दिखाओ"],
+  ["Hinglish", "Customer research rakhna, ads dobara dekho"],
   ["English", "What do people hate about sticky moisturisers?"],
+  ["हिन्दी", "इस रील की पहली तीन सेकंड जैसे विज्ञापन ढूँढो"],
   ["Hinglish", "Diwali wale gifting ads kaise open karte hain?"],
 ];
 
-/** How far a row drifts each second, in px: slow enough to read a question before it leaves. */
-const DRIFT = 28;
-/** Copies of each row: the first is the real list, the others (hidden from screen readers and Tab) fill the loop. */
-const COPIES = 3;
-
-/**
- * The row drifts on its own, a little like a ticker, so the questions pass by without a click. It is still an ordinary
- * scroll row: a hover, a touch or keyboard focus stops it (so a question can be read and picked), a swipe or trackpad
- * scroll moves it by hand, and it picks up from there. It stops while off screen or in a background tab, and with
- * reduced motion it never moves. `dir` 1 drifts left, -1 drifts right.
- */
-function useDrift(dir: 1 | -1) {
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = row.current;
-    const list = el?.querySelector("ul");
-    if (!el || !list || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let held = false, seen = false, touchTimer = 0, raf = 0, last = 0;
-    const copy = () => list.scrollWidth / COPIES;
-    let pos = dir === 1 ? 0 : copy();
-    el.scrollLeft = pos;
-    el.classList.add("is-drifting");
-    const tick = (t: number) => {
-      raf = requestAnimationFrame(tick);
-      const dt = last ? Math.min(t - last, 64) : 0;
-      last = t;
-      if (held || !seen || document.hidden) return;
-      // a swipe or trackpad scroll moved it: carry on from where the owner left it
-      if (Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft;
-      const w = copy();
-      pos += (dir * DRIFT * dt) / 1000;
-      if (pos >= w) pos -= w;
-      if (pos <= 0) pos += w;
-      el.scrollLeft = pos;
-    };
-    raf = requestAnimationFrame(tick);
-    const io = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; });
-    io.observe(el);
-    const hold = () => { clearTimeout(touchTimer); held = true; };
-    const free = () => { held = false; };
-    const freeLater = () => { clearTimeout(touchTimer); touchTimer = window.setTimeout(free, 2500); };
-    const blur = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null)) free(); };
-    el.addEventListener("pointerenter", hold);
-    el.addEventListener("pointerleave", free);
-    el.addEventListener("touchstart", hold, { passive: true });
-    el.addEventListener("touchend", freeLater);
-    el.addEventListener("focusin", hold);
-    el.addEventListener("focusout", blur);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(touchTimer);
-      io.disconnect();
-      el.classList.remove("is-drifting");
-      el.removeEventListener("pointerenter", hold);
-      el.removeEventListener("pointerleave", free);
-      el.removeEventListener("touchstart", hold);
-      el.removeEventListener("touchend", freeLater);
-      el.removeEventListener("focusin", hold);
-      el.removeEventListener("focusout", blur);
-    };
-  }, [dir]);
-  return row;
-}
-
-function SayRow({ row, dir }: { row: typeof SAYINGS; dir: 1 | -1 }) {
-  const ref = useDrift(dir);
-  return (
-    <div ref={ref} className="say-row">
-      <ul>
-        {Array.from({ length: COPIES }, (_, c) => row.map(([lang, text]) => (
-          <li key={`${c}-${text}`} aria-hidden={c > 0 || undefined}>
-            <a
-              href={`/app/sign-in?q=${encodeURIComponent(text)}`}
-              tabIndex={c > 0 ? -1 : undefined}
-              onFocus={({ currentTarget }) => {
-                if (currentTarget.matches(":focus-visible")) {
-                  currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-                }
-              }}
-              lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
-              <i>{lang}</i>
-              {text}
-            </a>
-          </li>
-        )))}
-      </ul>
-    </div>
-  );
-}
-
+/** Two rows of sentences drifting in opposite directions. Hover pauses; a click starts that question. */
 export function Sayings() {
+  const rows = [SAYINGS.slice(0, 5), SAYINGS.slice(5)];
   return (
     <section className="say" aria-labelledby="say-h">
       <h2 id="say-h" className="say-h">
-        No prompts. <em>Start with a question.</em>
+        No prompts. <em>Say it the way you'd tell a colleague.</em>
       </h2>
-      <SayRow row={SAYINGS.slice(0, 4)} dir={1} />
-      <SayRow row={SAYINGS.slice(4)} dir={-1} />
+      {rows.map((row, r) => (
+        <div key={r} className={`say-row ${r ? "is-rev" : ""}`}>
+          <ul>
+            {[...row, ...row].map(([lang, text], i) => (
+              <li key={i} aria-hidden={i >= row.length}>
+                <a onFocus={({ currentTarget }) => {
+                  if (currentTarget.matches(":focus-visible")) currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+                }} href={`/app/sign-in?q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
+                  <i>{lang}</i>
+                  {text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
@@ -118,8 +48,8 @@ export function Sayings() {
 /* ------------------------------------------------------------------ who it's for */
 
 type Person = {
-  label: string; who: string; role: string; said: string; lang: string; langLabel: string;
-  gets: Array<[string, string]>; tone: "rani" | "haldi" | "indigo"; art: "block" | "cafe" | "tube";
+  label: string; who: string; role: string; said: string; lang: string;
+  tip: string; art: "block" | "cafe" | "tube";
 };
 const PEOPLE: Person[] = [
   {
@@ -128,9 +58,7 @@ const PEOPLE: Person[] = [
     role: "Jaipur",
     said: "अगर लोग पूछें कि प्रिंट हाथ से बना है, तो क्या दिखाऊँ?",
     lang: "hi",
-    langLabel: "हिन्दी",
-    gets: [["Check", "Look for questions about the printing process."], ["Show", "Press the block, then lift it in one uncut shot."], ["Verify", "Only call it handmade if that’s how you print it."]],
-    tone: "rani",
+    tip: "Show the block meeting the cloth, then lift it in one uncut shot so buyers see the print appear.",
     art: "block",
   },
   {
@@ -139,9 +67,7 @@ const PEOPLE: Person[] = [
     role: "Bengaluru",
     said: "Breakfast khatam hai. Ab filter coffee kaise dikhaun?",
     lang: "hi-Latn",
-    langLabel: "Hinglish",
-    gets: [["Keep", "Use the café’s own photos and menu."], ["Change", "Leave breakfast out of today’s post."], ["Show", "Film the coffee pour. Check stock before posting."]],
-    tone: "haldi",
+    tip: "Leave breakfast out of today’s post. Film the coffee pour and finish with the price on your menu.",
     art: "cafe",
   },
   {
@@ -150,45 +76,19 @@ const PEOPLE: Person[] = [
     role: "Mumbai",
     said: "Find Indian sunscreen ads under ₹500 and check if people complain about white cast.",
     lang: "en",
-    langLabel: "English",
-    gets: [["Compare", "Check the pack size and listed price."], ["Read", "Look for reviews that mention a white cast."], ["Show", "Film a real application in daylight, without a filter."]],
-    tone: "indigo",
+    tip: "Check the price for the same pack size. Then film the sunscreen going on in daylight, without a filter.",
     art: "tube",
   },
 ];
 
-/** Small original drawings for each case: a carved print block, a filter-coffee tumbler, a sunscreen tube. */
-function CaseArt({ art }: { art: Person["art"] }) {
-  const ink = "#141414";
-  if (art === "block") return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-    <rect x="9" y="20" width="30" height="16" rx="3" fill="#fff6ea" stroke={ink} strokeWidth="1.5" />
-    <rect x="19" y="9" width="10" height="12" rx="3" fill="#f4c9a0" stroke={ink} strokeWidth="1.5" />
-    <path d="M15 28c2-3 4-3 6 0s4 3 6 0 4-3 6 0" stroke="#d6195f" strokeWidth="2" fill="none" strokeLinecap="round" />
-    <circle cx="14" cy="40.5" r="1.6" fill="#d6195f" /><circle cx="24" cy="40.5" r="1.6" fill="#d6195f" /><circle cx="34" cy="40.5" r="1.6" fill="#d6195f" />
-  </svg>;
-  if (art === "cafe") return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-    <path d="M10 33h28l-3 6H13z" fill="#e7c38f" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M16 15h16l-2 18H18z" fill="#fff6ea" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M17 20h14" stroke="#9a6b12" strokeWidth="3" />
-    <path d="M21 6c-1.5 2 1.5 3 0 5M26 6c-1.5 2 1.5 3 0 5" stroke={ink} strokeWidth="1.3" fill="none" strokeLinecap="round" />
-  </svg>;
-  return <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-    <path d="M14 10h20l-3 28H17z" fill="#fff6ea" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" transform="rotate(-12 24 24)" />
-    <rect x="17" y="36" width="12" height="6" rx="1.5" fill="#3c5bd8" stroke={ink} strokeWidth="1.5" transform="rotate(-12 24 24)" />
-    <text x="20" y="27" fontSize="7" fontWeight="700" fill="#3c5bd8" transform="rotate(-12 24 24)" fontFamily="sans-serif">SPF</text>
-    <circle cx="37" cy="12" r="4" fill="#ffc233" stroke={ink} strokeWidth="1.3" />
-  </svg>;
-}
-
 export function WhoFor() {
   const [selected, select] = useState(0);
-  const [rewound, setRewound] = useState(false);
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
       <header className="sec-head">
-        <h2 id="who-h">Built for the people who make <span>India’s ads</span> <em className="who-hl">on a phone.</em></h2>
+        <h2 id="who-h">Built for the people who make <em>India’s ads on a phone.</em></h2>
         <p className="sec-lede">
-          Three fictional shops. One question each. See what to check before you pick up the camera.
+          Three sample shops. A question from each owner and one shot they could film today.
         </p>
       </header>
       <div className="who-select" role="group" aria-label="Choose a shop example">
@@ -198,50 +98,50 @@ export function WhoFor() {
       </div>
       <div className="who-grid">
         {PEOPLE.map((p, i) => (
-          <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className={`who-card t-${p.tone}`} style={{ ["--i" as string]: i }}>
+          <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className="who-card">
             <header>
-              <span className="who-av" aria-hidden="true"><CaseArt art={p.art} /></span>
-              <div>
-                <p>{p.role}</p>
+              <div className="who-photo" aria-hidden="true">
+                <img src="/shop-examples.jpg" alt="" loading="lazy" width="1024" height="1536" />
+              </div>
+              <div className="who-caption">
                 <h3>{p.who}</h3>
+                <span>{p.role}</span>
               </div>
             </header>
             <figure className="who-said">
-              <figcaption><span className="who-mic" aria-hidden />{p.langLabel}</figcaption>
               <blockquote lang={p.lang} className={p.lang === "hi" ? "is-deva" : ""}>
                 “{p.said}”
               </blockquote>
             </figure>
-            <div className="who-receipt">
-              <p className="who-gets">What to try</p>
-              <ul>
-                {p.gets.map(([big, line]) => (
-                  <li key={line}><b>{big}</b><span>{line}</span></li>
-                ))}
-              </ul>
-            </div>
+            <p className="who-tip">{p.tip}</p>
           </article>
         ))}
       </div>
-      <div className="who-shift" aria-label="Sunscreen research example" role="group">
-        <div className="shift-numbers">
-          <div><small>Before</small><b>9 tabs</b><p>Screenshot the ad, search Reddit, paste links, check prices, write the brief.</p></div>
-          <div><small>With Scout</small><b>1 sentence</b><p>“Find Indian sunscreen ads and check for complaints about white cast.”</p></div>
-          <div><small>When plans change</small><b>2 of 3</b><p>Ad and price checks ran. Scout kept the customer research.</p></div>
-        </div>
-        <div className="shift-rewind">
-          <div aria-live="polite">
-            <small>Rewind · recorded example</small>
-            <p>{rewound ? "“Go back to the original.”" : "“Only show products under ₹500.”"}</p>
-            <span>{rewound ? "Original scope restored. No new searches needed in this replay." : "The price changed. The customer question stayed the same."}</span>
-          </div>
-          <button type="button" aria-pressed={rewound} onClick={() => setRewound(!rewound)}>
-            {rewound ? "Apply ₹500 limit" : "↶  Rewind example"}
-          </button>
-        </div>
-        <a className="shift-source" href="https://github.com/charan-rathore/scout/blob/2dd8060/apps/api/test/api.test.ts">See the replay test on GitHub ↗</a>
-      </div>
     </section>
+  );
+}
+
+export function RewindExample() {
+  const [rewound, setRewound] = useState(false);
+  return (
+    <div className="who-shift" aria-label="Sunscreen research example" role="group">
+      <div className="shift-numbers">
+        <div><small>Before</small><b>9 tabs</b><p>Screenshot the ad, search Reddit, paste links, check prices, write the brief.</p></div>
+        <div><small>With Scout</small><b>1 sentence</b><p>“Find Indian sunscreen ads and check for complaints about white cast.”</p></div>
+        <div><small>When plans change</small><b>2 of 3</b><p>Ad and price checks ran. Scout kept the customer research.</p></div>
+      </div>
+      <div className="shift-rewind">
+        <div aria-live="polite">
+          <small>Rewind · recorded example</small>
+          <p>{rewound ? "“Go back to the original.”" : "“Only show products under ₹500.”"}</p>
+          <span>{rewound ? "Original scope restored. No new searches needed in this replay." : "The price changed. The customer question stayed the same."}</span>
+        </div>
+        <button type="button" aria-pressed={rewound} onClick={() => setRewound(!rewound)}>
+          {rewound ? "Apply ₹500 limit" : "↶  Rewind example"}
+        </button>
+      </div>
+      <a className="shift-source" href="https://github.com/charan-rathore/scout/blob/2dd8060/apps/api/test/api.test.ts">See the replay test on GitHub ↗</a>
+    </div>
   );
 }
 

@@ -26,6 +26,12 @@ try {
     const suggestion = page.locator(".ha-options button").first();
     await suggestion.waitFor({timeout: 3000});
     const shop = await suggestion.innerText();
+    await input.press("ArrowDown");
+    assert(await suggestion.evaluate(el => el === document.activeElement));
+    await page.keyboard.press("Escape");
+    assert(await input.evaluate(el => el === document.activeElement));
+    assert.equal(await input.inputValue(), "Ajanta");
+    await input.fill("Ajant");
     await suggestion.click();
     await page.locator(".search-drawing").waitFor();
     assert.equal(await input.inputValue(), shop);
