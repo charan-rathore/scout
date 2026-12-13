@@ -40,7 +40,7 @@ const occasionHits = (phrase: string, o: OccasionDef) => (o.keywords ?? []).filt
 const whenSpoken = (days: number) => (days === 0 ? "aaj" : days === 1 ? "kal" : `${days} din mein`);
 const whenText = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 
-const NOT_A_PRODUCT = /\b(service|services|staff|owner|owners|uncle|aunty|bhaiya|behaviou?r|ambien[ct]e|atmosphere|parking|location|place|shop|store|outlet|experience|team|management|manager|price|prices|pricing|value|clean|cleanliness|hygiene|hygienic|quality|quantity|packing|packaging|delivery|time|wait|waiting|queue|crowd|people|family|friendly|helpful|polite|rude|good|nice|best|great|awesome|amazing|excellent|tasty|delicious|super|worth|must|visit|recommend(ed)?|very|really|too|much|money|quick|fast|for|and|the|with)\b/gi;
+const NOT_A_PRODUCT = /\b(service|services|staff|owner|owners|uncle|aunty|bhaiya|behaviou?r|ambien[ct]e|atmosphere|parking|location|place|shop|store|outlet|experience|team|management|manager|price|prices|pricing|value|clean|cleanliness|hygiene|hygienic|quality|quantity|food|taste|freshness|packing|packaging|delivery|time|wait|waiting|queue|crowd|people|family|friendly|helpful|polite|rude|good|nice|best|great|awesome|amazing|excellent|tasty|delicious|super|worth|must|visit|recommend(ed)?|very|really|too|much|money|quick|fast|for|and|the|with)\b/gi;
 /** A phrase names a product when at least one of its words is not about service, staff, place, price or plain praise. */
 export function isProductPhrase(phrase: string): boolean {
   const words = phrase.toLowerCase().match(/[\p{L}]+/gu) ?? [];
