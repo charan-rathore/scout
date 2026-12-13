@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxText, formState, guideBox, guideCaption, guideRole, nextBox } from "../src/lib/guide";
+import { boxText, formState, guideBox, guideCaption, guideRole, nextBox, setupOpening } from "../src/lib/guide";
 import { roleFromSpeech } from "../src/lib/onboarding-intent";
 
 describe("the setup screens' voice guide (VOICE-ONB)", () => {
@@ -36,6 +36,16 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
     expect(nextBox({ agency: "", name: "", website: "", maps: "" })).toBe("agency");
     expect(nextBox({ name: "Babai Tiffins", website: "", maps: "" })).toBe("website");
     expect(nextBox({ name: "Babai Tiffins", website: "", maps: "maps.app.goo.gl/a" })).toBe("start");
+  });
+
+  it("carries on where it was after a trip to Google Maps, without asking about the website again", () => {
+    const state = formState({ name: "Babai Tiffins", website: "", maps: "" });
+    const back = setupOpening("back", state, "maps");
+    expect(back).toContain(state);
+    expect(back).toMatch(/already answered about the website, so do not ask about it again/);
+    expect(setupOpening("arrive", state, "website")).toMatch(/You were on the website box\. Do not go back/);
+    expect(setupOpening("arrive", state, "website")).not.toMatch(/just arrived/);
+    expect(setupOpening("arrive", state, null)).toMatch(/just arrived.*first empty box/);
   });
 
   it("captions Scout's words, and the owner's while Scout is thinking", () => {

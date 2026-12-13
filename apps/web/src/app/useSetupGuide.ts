@@ -1,12 +1,13 @@
 /** The voice guide on the business setup form (VOICE-ONB): it lights up one box at a time, types names, and follows what the owner types. */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { AccountType } from "../lib/accounts";
-import { boxText, formState, guideBox, nextBox, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
+import { boxText, formState, guideBox, nextBox, setupOpening, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
 import { useGuide } from "./useGuide";
 
 const NAMES = { agency: "agency", name: "shopName", website: "source", maps: "maps" } as const;
-/** Long enough that a link being typed by hand is not reported half-written. */
-const TYPING_MS = 1500;
+/** Long enough that a link or a name being typed by hand is not reported half-written. */
+const LINK_MS = 1500;
+const NAME_MS = 2500;
 
 export function useSetupGuide({ form, help, type, lang, firstTime }: {
   form: RefObject<HTMLFormElement | null>;
@@ -16,6 +17,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   firstTime: boolean;
 }) {
   const [pointed, setPointed] = useState<GuideBox | null>(null);
+  /** The box Scout had reached, kept when the call ends so a redial carries on from it. */
+  const step = useRef<GuideBox | null>(null);
   /** The form as Scout last heard it, so only real changes are passed on. */
   const told = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -32,9 +35,12 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   function show(box: GuideBox, take = true) {
     const target = box === "start" ? form.current?.querySelector<HTMLElement>('[data-box="start"]') ?? null : input(box);
     if (!target) return false;
+    step.current = box;
     setPointed(box);
     if (box === "maps" && help.current) help.current.open = true;
-    if (take && box !== "start") target.focus({ preventScroll: true });
+    // While the owner is typing, only the light moves: not the cursor, and not the page.
+    if (!take) return true;
+    if (box !== "start") target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     return true;
   }
@@ -46,9 +52,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
     firstTime,
     opening: (why) => {
       told.current = state();
-      return why === "back"
-        ? `They left the page for a moment and are back. ${told.current} Welcome them back in a few words and carry on with the next empty box.`
-        : `They just arrived on the form. ${told.current} Say one short line about what you'll do together, then ask about the first empty box.`;
+      if (step.current) show(step.current, false);
+      return setupOpening(why, told.current, step.current);
     },
     onTool: async (name, args) => {
       if (name === "point_to") {
@@ -82,7 +87,7 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
       latest.current.guide.tell(`They typed or pasted something. ${now} Carry on with the next step.`);
     }, ms);
   }, []);
-  const noteTyped = useCallback(() => noteSoon(TYPING_MS), [noteSoon]);
+  const noteTyped = useCallback((field: string) => noteSoon(field === NAMES.website || field === NAMES.maps ? LINK_MS : NAME_MS), [noteSoon]);
   const view = guide.view;
   useEffect(() => { if (!view) setPointed(null); }, [view]);
 

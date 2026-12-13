@@ -231,7 +231,10 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   if (busy) return <ScoutLoader lines={READING_LINES[reading]} />;
 
   return <form ref={form} className="account-form" onSubmit={submit} noValidate
-    onBlur={() => noteSoon(0)} onInput={(event) => { if (["source", "maps"].includes((event.target as HTMLInputElement).name)) noteTyped(); }}>
+    onBlur={() => noteSoon(0)} onInput={(event) => {
+      const field = event.target as HTMLInputElement;
+      if (field.type !== "radio") noteTyped(field.name);
+    }}>
     <fieldset>
       {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
       {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>

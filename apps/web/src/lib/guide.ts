@@ -64,6 +64,21 @@ export function formState(v: FormValues): string {
   ].filter(Boolean).join(" ");
 }
 
+/**
+ * What Scout is told when a call on the setup form opens. `step` is the box it had reached on this form before a redial
+ * (a trip to Google Maps, a change of language, a quiet spell), so it doesn't go back to what the owner already answered.
+ */
+export function setupOpening(why: "arrive" | "back", state: string, step: GuideBox | null): string {
+  const first = why === "back" ? "They left the page for a moment and are back." : step ? "You are talking with them again on the form." : "They just arrived on the form.";
+  if (!step) return `${first} ${state} ${why === "back" ? "Welcome them back in a few words and carry on with the next empty box." : "Say one short line about what you'll do together, then ask about the first empty box."}`;
+  const where = step === "maps"
+    ? "You were on the Google Maps link: they have already answered about the website, so do not ask about it again. Help them paste the Maps link."
+    : step === "start"
+      ? "You had reached the \"Let Scout read it\" button."
+      : `You were on the ${step} box. Do not go back to boxes before it, even empty ones: they have already answered about those.`;
+  return `${first} ${state} ${where} If that is now filled, go to the next step. Carry on in a few words, without greeting them again.`;
+}
+
 /** What the bubble shows during the call: Scout's words, or the owner's own while Scout is thinking about them. */
 export function guideCaption(view: CallView, lang: GuideLang): string {
   if (view.phase === "connecting") return lang === "hi-IN" ? "एक second…" : "One second…";
