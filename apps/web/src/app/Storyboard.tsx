@@ -5,6 +5,7 @@ import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
+import { requestLanguage } from "@scout/creative/language";
 import { WorkflowShell } from "./WorkflowShell";
 import { ShareMenu } from "./ShareMenu";
 import { DownloadStoryboard, useStills, useStoryboardImages } from "./StoryboardImages";
@@ -99,6 +100,8 @@ export function StoryboardPage() {
   const move = fromMove ? context?.view.revision.move : undefined;
   const replay = context?.health.mode === "replay";
   const runPending = context?.view.run?.status === "running" || context?.view.run?.status === "queued";
+  // The reel speaks the language the owner asked for this research in; the account's language only when that isn't known.
+  const askedIn = (context && requestLanguage(context.view)) ?? (currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN");
   useEffect(() => {
     if (!runPending || !id) return;
     const controller = new AbortController();
@@ -172,8 +175,8 @@ export function StoryboardPage() {
     autoWrite.current = false;
     reelRequestTaken();
     if (current) return;
-    // no `idea` here: the writer reads what the owner asked from the research question
-    void generate({ language: currentWorkspace()?.language === "hi-IN" ? "hi-IN" : "en-IN" });
+    // no `idea` here: the writer reads what the owner asked from the research question, in the language they asked in
+    void generate({ language: askedIn });
     // runs once when everything has loaded; `generate` reads that render's state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context, profile, runPending, research?.revision, busy]);
@@ -189,14 +192,14 @@ export function StoryboardPage() {
 
   const languageName = (language: string) => language === "hi-IN" ? "Hindi" : "English";
   const form = (rewrite: boolean) => profile && !runPending && (
-    <form className="sbx-form" onSubmit={write} key={current?.id}>
+    <form className="sbx-form" onSubmit={write} key={`${current?.id ?? "new"}-${askedIn}`}>
       <label className="creative-field">
         What should the reel say?
         <textarea name="idea" rows={4} maxLength={400} disabled={busy} placeholder="Leave it empty and Scout comes up with the idea" defaultValue={current?.idea ?? move?.promote.what.slice(0, 400) ?? ""} />
       </label>
       <label className="creative-field">
         Voice-over language
-        <select name="language" disabled={busy} defaultValue={current?.language ?? currentWorkspace()?.language ?? "en-IN"}>
+        <select name="language" disabled={busy} defaultValue={current?.language ?? askedIn}>
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
         </select>

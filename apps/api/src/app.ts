@@ -44,7 +44,7 @@ import { MemoryProfiles, type ProfileRepo } from "./profiles.js";
 import { registerCreativeRoutes, storyboardModel } from "./creative.js";
 import { shopBrief } from "./shot-context.js";
 import { MemoryStoryboards, type StoryboardRepo } from "./storyboards.js";
-import type { GeneratedImage } from "@scout/creative";
+import { ownerLanguage, type GeneratedImage } from "@scout/creative";
 import { registerImageRoutes, type ImageGeneration } from "./creative-images.js";
 import { MemoryBusinessPhotos, referenceImages, type BusinessPhotos } from "./business-photos.js";
 import { registerPhotoRoutes } from "./photo-routes.js";
@@ -444,9 +444,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   /** Apply a compiled op to an existing investigation and (if needed) start research. */
   /** The words behind an instruction, kept on the revision it makes (VGIT-01). */
-  const saidFrom = (body: { text: string; channel?: Said["channel"] }): Said => ({
+  /** Its language is what the client heard the owner speak, else what the words are in; the reel is written in it. */
+  const saidFrom = (body: { text: string; channel?: Said["channel"]; lang?: Said["lang"] }): Said => ({
     text: body.text.trim().slice(0, 2000),
-    ...(/[\u0900-\u097F]/.test(body.text) ? { lang: "hi-IN" } : {}),
+    lang: body.lang ?? ownerLanguage(body.text),
     channel: body.channel ?? "unknown",
   });
   const applyOp = async (projectId: string, id: string, op: ResearchOp, idempotencyKey: string, reply: FastifyReply, budget?: Budget, said?: Said) => {

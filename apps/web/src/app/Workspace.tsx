@@ -34,6 +34,7 @@ import ResearchVoiceStage from "./ResearchVoiceStage";
 import { fixScoutWords } from "../lib/turn-taking";
 import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtime";
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
+import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
 import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
@@ -434,7 +435,7 @@ export function Workspace() {
    * Runs one request through Scout: a new research, or a change to the one open. Updates the page and returns what happened,
    * so the typed box, dictation and the live call can each say it their own way.
    */
-  const runAsk = async (words: string, fresh = !view || !!viewing): Promise<Ran> => {
+  const runAsk = async (words: string, fresh = !view || !!viewing, lang?: "hi-IN" | "en-IN"): Promise<Ran> => {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
@@ -443,7 +444,7 @@ export function Workspace() {
     try {
       const captureId = await ensureCapture();
       if (fresh || !view) {
-        const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET);
+        const v = await api.create(words, captureId, RESEARCH_CALL_BUDGET, lang);
         setText("");
         const move = moveAnswer(v);
         if (move) {
@@ -459,7 +460,7 @@ export function Workspace() {
         ]);
         return { kind: "view", view: v };
       }
-      const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, RESEARCH_CALL_BUDGET);
+      const r = await api.revise(view.investigation.id, words, view.investigation.activeRevision, captureId, RESEARCH_CALL_BUDGET, lang);
       setText("");
       const move = moveAnswer(r);
       if (move && "investigation" in r) {
@@ -609,7 +610,8 @@ export function Workspace() {
     const words = String(args.request ?? args.change ?? "").trim();
     if (!words) return { output: { error: "No request was given. Ask the owner what they want to promote." } };
     const call = callNo.current;
-    const r = await runAsk(words, name === "start_research" ? true : undefined);
+    // The request is the model's words, often English; the reel follows the language the owner actually spoke.
+    const r = await runAsk(words, name === "start_research" ? true : undefined, ownerSaid.current.trim() ? ownerLanguage(ownerSaid.current) : undefined);
     // "I heard" shows the owner's own sentence, not the search words the model wrote from it.
     if ((r.kind === "view" || r.kind === "move") && ownerSaid.current)
       setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
