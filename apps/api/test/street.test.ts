@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { MemoryStore, Rewind } from "@scout/rewind";
 import { ReplayProvider, type ReplayFixture } from "@scout/research";
@@ -179,3 +179,29 @@ describe("nearby shop accuracy and isolation", () => {
     } finally { await app.close(); }
   });
 });
+
+describe("review sorting by a model", () => {
+  const ask = async (mode: "replay" | "live") => {
+    let calls = 0;
+    // live mode also reads OpenStreetMap; no network here
+    vi.stubGlobal("fetch", async () => { throw new Error("offline"); });
+    const app = await make({
+      onboardingTools: { ...createReplayTools(sample), mode },
+      reviewSorter: async () => { calls++; return []; },
+    });
+    const res = await app.inject({ method: "POST", url: "/v1/street-report", payload: { query: sample.place.title } });
+    expect(res.statusCode).toBe(201);
+    await app.close();
+    vi.unstubAllGlobals();
+    return calls;
+  };
+
+  it("never calls the model in replay, so a recorded report stays offline", async () => {
+    expect(await ask("replay")).toBe(0);
+  });
+
+  it("calls it for a live report", async () => {
+    expect(await ask("live")).toBe(1);
+  });
+});
+

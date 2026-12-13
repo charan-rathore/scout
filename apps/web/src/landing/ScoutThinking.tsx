@@ -63,7 +63,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
               )}
               {s.id === "reviews" && progress.phrases.length > 0 && (
                 <ul className="think-quotes" aria-label="Words customers use">
-                  {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>“{p}”</li>)}
+                  {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>{p}</li>)}
                 </ul>
               )}
               {s.id === "web" && progress.sites.length > 0 && (
