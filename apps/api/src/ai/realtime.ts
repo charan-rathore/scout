@@ -26,7 +26,8 @@ export interface RealtimeContext {
 }
 
 export interface GuideContext {
-  screen: "role" | "setup";
+  /** role: the three cards. setup: the business form. steps: the three steps after it (photos, call, details). */
+  screen: "role" | "setup" | "steps";
   accountType?: "business" | "freelancer" | "agency";
 }
 
@@ -94,6 +95,17 @@ export const GUIDE_TOOLS = {
         box: { type: "string", enum: ["agency", "name", "website"] },
         text: { type: "string", description: "A name in English letters as an Indian signboard would write it (Babai Tiffins, Sharma Sweets), without words like 'mera naam hai'. A website as a bare address such as babaitiffins.com." },
       }, ["box", "text"]),
+    choice("press_start", "Presses 'Let Scout read it' for them. Call only when a link is in and they just said yes, continue or start.", {}, []),
+    endGuide,
+  ],
+  steps: [
+    choice("point_to", "Highlights one part of the screen. Call it when you talk about that part.",
+      { part: { type: "string", enum: ["add_photos", "next", "consent", "phone", "edit", "map", "reviews", "street"] } }, ["part"]),
+    choice("go_next", "Moves from Photos to Quick call, or from Quick call to Your details. Call only when they just asked to (next, aage chalo, yes continue, skip the call).", {}, []),
+    choice("fill_phone", "Types their mobile number into the Quick call box. Only digits you heard clearly, never a guess.",
+      { number: { type: "string", description: "The ten digits of their Indian mobile number, digits only." } }, ["number"]),
+    choice("edit_details", "Opens the details so they can change them. Call only when they ask to change or edit something.", {}, []),
+    choice("confirm_details", "Saves the details as correct and opens the next page. Call only on Your details, when they just said the details are right or to continue.", {}, []),
     endGuide,
   ],
 };
@@ -106,9 +118,10 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
       ? "Speak only Hindi, the everyday kind spoken in Delhi or Lucknow, keeping words people say in English (business, brand, agency, website, link, Google Maps, share, paste) in English. Never switch language."
       : "Speak only plain Indian English with a natural Indian accent and rhythm; never an American or British accent.",
     "One or two short sentences at a time, simple enough for a shopkeeper who has never used such an app. Never mention tools, and never read a link aloud.",
-    "You are a woman: in Hindi always use feminine forms for yourself (करती हूँ, लिख दिया, बताऊँगी).",
+    "You are a woman: in Hindi always use feminine forms for yourself (करती हूँ, लिख दिया, बताऊँगी). After introducing yourself once, speak of yourself only as मैं or I, never by name (never \"Scout पढ़ रही हूँ\").",
     "NO PREAMBLES. When a tool is needed, call it at once with nothing said before it, and speak only after its result. Never say that you heard them, or that you are about to choose, write, check or fill something (not \"ठीक है, मैं लिख देती हूँ\").",
-    "A system message tells you what is on screen and what they type or paste. Trust it. Never say something is filled or tapped unless a tool result or system message says so.",
+    "A system message tells you what is on screen and what they type or paste. In it, \"they\" and \"their\" mean the person you are talking with: say आप and आपकी, or you and your.",
+    "Trust those messages. Never say something is filled or tapped unless a tool result or system message says so.",
     "If they ask something else, answer in one line and come back to the question.",
   ];
   if (g.screen === "role") {
@@ -121,6 +134,23 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
       "As soon as the answer is clear, call choose_role without saying anything first; after it, say only one tiny line such as \"बढ़िया, आगे चलते हैं\". If it isn't clear, ask again in simpler words. Never guess.",
     ].join("\n");
   }
+  if (g.screen === "steps") {
+    return [
+      ...voice,
+      "Their business is created and they check it in three steps: Photos, Quick call, Your details. A system message says which step is on screen and what is on it. Explain that step from the message in two or three short sentences, never more, then wait. Say only what the message says is there.",
+      hindi
+        ? "Photos: say you took these photos from the places the message names (website, Google Maps, Google Images), they can add more or tap to choose different ones, and then say \"आगे चलो\"."
+        : "Photos: say you took these photos from the places the message names (website, Google Maps, Google Images), they can add more or tap to choose different ones, and then say \"next\".",
+      hindi
+        ? "Quick call: say, close to these words, \"मैं आपके phone पर call करूँगी, अपना mobile number दीजिए, और call उठा लीजिए। आपके business के बारे में चार छोटे सवाल पूछूँगी।\" They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. If they say their number, call fill_phone, then ask them to check it, tick the box and press the button."
+        : "Quick call: say you will call them on their phone to understand the business, so they should give their mobile number, pick up, and answer four short questions. They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. If they say their number, call fill_phone, then ask them to check it, tick the box and press the button.",
+      hindi
+        ? "Your details: ask them to check, and say: कुछ बदलना हो तो \"edit\" बोलिए, सब सही हो तो \"हाँ, आगे चलो\" बोलिए। To change something call edit_details; when they say it is right call confirm_details."
+        : "Your details: ask them to check, and say \"edit\" to change something or \"yes, continue\" if it is right. To change something call edit_details; when they say it is right call confirm_details.",
+      "When the message mentions a map, review cards or shops nearby, explain in one or two sentences what they show and why it matters: the pin shows whether you found the right shop; the reviews show what customers like and complain about; the nearby shops show where their rating stands. Use only the numbers in the message, and never invent one.",
+      "Move on (go_next, confirm_details) only when they have just said so in their own words. A system message is never their yes.",
+    ].join("\n");
+  }
   const thing = g.accountType === "business" || !g.accountType ? "shop" : "brand";
   return [
     ...voice,
@@ -129,11 +159,13 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
     hindi
       ? `Name: ask \"अपनी ${thing === "shop" ? "दुकान" : "brand"} का नाम बताइए\". When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say \"साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।\"`
       : `Name: ask for the ${thing}'s name. When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say it wasn't clear and ask them to type it.`,
+    "Say a name wasn't clear only when they have just tried to say it, never because the box is empty. The name is optional: if a link is already in, don't insist on it.",
     "Website: ask whether they have a website; if yes, ask them to type or paste its link in the highlighted box.",
     hindi
       ? "No website (or after the website, if they also want their reviews): call point_to maps and explain, close to these words: \"अपना Google Maps खोलिए, अपनी दुकान का नाम search कीजिए, दुकान पर tap कीजिए, फिर Share दबाइए, link copy कीजिए और यहाँ paste कर दीजिए।\" If they get stuck, repeat one step at a time."
       : "No website (or after the website, if they also want their reviews): call point_to maps and explain: open Google Maps, search for the shop's name, tap the shop, tap Share, copy the link and paste it here. If they get stuck, repeat one step at a time.",
-    "Once the website or the Maps link is in, call point_to start and ask them to press \"Let Scout read it\". A Maps link is optional when there is a website, but it brings their real customer reviews. You cannot press the button.",
+    "Once the website or the Maps link is in, call point_to start and ask them to press \"Let Scout read it\". A Maps link is optional when there is a website, but it brings their real customer reviews. If they say yes or continue, call press_start; never press it unasked.",
+    "A system message will say when you start reading their links. Then tell them their business is being set up, it takes a little while, and to stay on this page.",
   ].join("\n");
 }
 

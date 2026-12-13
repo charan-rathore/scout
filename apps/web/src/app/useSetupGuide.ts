@@ -1,7 +1,7 @@
 /** The voice guide on the business setup form (VOICE-ONB): it lights up one box at a time, types names, and follows what the owner types. */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { AccountType } from "../lib/accounts";
-import { boxText, formState, guideBox, nextBox, setupOpening, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
+import { boxText, formState, guideBox, nextBox, readingNote, readyToRead, setupOpening, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
 import { useGuide } from "./useGuide";
 
 const NAMES = { agency: "agency", name: "shopName", website: "source", maps: "maps" } as const;
@@ -23,6 +23,10 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const told = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  /** Set while the business is being created: the form is gone and a redial only says to wait. */
+  const waiting = useRef<string | null>(null);
+  /** Scout pressed the button, so its own tool result already tells it to announce the wait. */
+  const voiced = useRef(false);
 
   const input = (box: keyof typeof NAMES) => form.current?.querySelector<HTMLInputElement>(`input[name="${NAMES[box]}"]`) ?? null;
   const values = (): FormValues => {
@@ -51,11 +55,20 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
     lang,
     firstTime,
     opening: (why) => {
+      if (waiting.current) return waiting.current;
       told.current = state();
       if (step.current) show(step.current, false);
       return setupOpening(why, told.current, step.current);
     },
-    onTool: async (name, args) => {
+    onTool: async (name, args, asked) => {
+      if (name === "press_start") {
+        if (!asked) return { output: { error: "They haven't said yes. Ask them first." } };
+        if (!readyToRead(values())) return { output: { error: "Something is still missing or isn't a link. Ask them to check the boxes." } };
+        voiced.current = true;
+        // After this result has gone back, so the screen changes under a settled call.
+        setTimeout(() => form.current?.requestSubmit(), 0);
+        return { output: { pressed: true, now: "You are reading their links and setting up the business, which takes a little while. Tell them that and ask them to stay on this page." }, spent: true };
+      }
       if (name === "point_to") {
         const box = guideBox(args.box);
         return { output: box && show(box) ? { highlighted: box } : { error: "That box is not on this form." } };
@@ -80,6 +93,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const noteSoon = useCallback((ms: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      // Once the loader has replaced the form there is nothing to report.
+      if (!form.current) return;
       const now = latest.current.state();
       if (!latest.current.guide.view || now === told.current) return;
       told.current = now;
@@ -91,5 +106,21 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const view = guide.view;
   useEffect(() => { if (!view) setPointed(null); }, [view]);
 
-  return { guide, pointed, noteTyped, noteSoon };
+  /** The form was accepted: say what is happening while the business is created. */
+  const reading = useCallback((from: "website" | "maps" | "both") => {
+    clearTimeout(timer.current);
+    waiting.current = readingNote(from);
+    const byVoice = voiced.current;
+    voiced.current = false;
+    if (byVoice) return;
+    if (latest.current.guide.view) latest.current.guide.tell(waiting.current);
+    else latest.current.guide.wake();
+  }, []);
+  /** Creating it failed and the form is back. */
+  const failed = useCallback(() => {
+    waiting.current = null;
+    latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to check the link and try again.");
+  }, []);
+
+  return { guide, pointed, noteTyped, noteSoon, reading, failed };
 }

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ProfileEditInput, type BusinessProfile, type StreetReport, type WeeklyMove } from "@scout/contracts";
-import { currentWorkspace } from "../lib/accounts";
-import { api } from "../lib/api";
+import { currentAccountType, currentWorkspace } from "../lib/accounts";
+import { api, type InterviewInfo } from "../lib/api";
+import { guideCaption, type PhotoFacts, type StepFacts } from "../lib/guide";
 import { play } from "../lib/sound";
 import BusinessPhotos from "./BusinessPhotos";
 import { Interview } from "./Interview";
@@ -10,6 +11,11 @@ import { mapEmbedUrl } from "../landing/LiveMap";
 import { recallWhere, remember } from "../landing/shop-memory";
 import { SourceMark } from "../landing/SourceMark";
 import { StreetCards } from "../landing/StreetCharts";
+import { median } from "../landing/street-viz";
+import { Bird } from "../landing/Bird";
+import { GuideButton } from "./Onboarding";
+import type { Guide } from "./useGuide";
+import { useStepsGuide } from "./useStepsGuide";
 import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
 import "../styles/move-card.css";
 import "../styles/setup.css";
@@ -66,6 +72,10 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [callAvailable, setCallAvailable] = useState<boolean>();
+  const [sampleCall, setSampleCall] = useState(false);
+  const [onCall, setOnCall] = useState(false);
+  const [photos, setPhotos] = useState<PhotoFacts>();
+  const root = useRef<HTMLDivElement>(null);
   const street = useShopStreet(profile, readStreet);
   const interviewed = profile.sources.some(({ kind }) => kind === "interview");
   const at = STEPS.findIndex(({ id }) => id === step);
@@ -77,9 +87,14 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
     setStep(next);
     setEditing(false);
     setError("");
+    setOnCall(false);
     scrollTo({ top: 0 });
   }, []);
   const toDetails = useCallback(() => go("details"), [go]);
+  const onAvailability = useCallback((available: boolean, info: InterviewInfo) => {
+    setCallAvailable(available);
+    setSampleCall(info.mode === "replay");
+  }, []);
 
   async function save(update: ProfileEditInput, then: (saved: BusinessProfile) => void) {
     const result = ProfileEditInput.safeParse(update);
@@ -111,11 +126,45 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
 
   const confirm = () => void save({ confirmed: true }, () => {
     play("done");
+    guide.finish();
     location.assign(nextPage);
   });
 
+  /** The same, said aloud: the page changes once Scout has answered, or after a few seconds if that never comes. */
+  const confirmByVoice = () => new Promise<(() => void) | undefined>((resolve) => {
+    void save({ confirmed: true }, () => {
+      play("done");
+      let gone = false;
+      const leave = () => {
+        if (gone) return;
+        gone = true;
+        guide.finish();
+        location.assign(nextPage);
+      };
+      setTimeout(leave, 8000);
+      resolve(leave);
+    }).then(() => resolve(undefined));
+  });
+
+  const rated = street?.rivals.flatMap((rival) => (rival.rating ? [rival.rating.value] : [])) ?? [];
+  const facts: StepFacts = {
+    photos,
+    call: interviewed || callAvailable !== undefined ? { available: callAvailable !== false, sample: sampleCall, done: interviewed } : undefined,
+    map: Boolean(profile.location?.address),
+    rating: profile.rating,
+    street: street && { reviewsRead: street.reviewsRead, nearby: street.rivals.length, middle: median(rated) },
+  };
+  const lang = currentWorkspace()?.language ?? "hi-IN";
+  const guide = useStepsGuide({
+    root, step, facts, editing, onCall, lang,
+    accountType: currentAccountType() ?? undefined,
+    onNext: go,
+    onEdit: () => setEditing(true),
+    onConfirm: confirmByVoice,
+  });
+
   return (
-    <div className="su">
+    <div className="su" ref={root}>
       <header className="su-head">
         <h1>{profile.name}</h1>
         <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p>
@@ -133,14 +182,16 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
         ))}
       </ol>
 
+      {!onCall && <GuideBar guide={guide} lang={lang} />}
+
       {error && <p className="creative-error" role="alert">{error}</p>}
 
       <div className="su-card" key={step}>
-        {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} />}
+        {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} onFacts={setPhotos} />}
 
         {step === "call" && (
           <div className="su-call">
-            <Interview key={profile.id} primary onApplied={onRefresh} onAvailability={setCallAvailable} onFinished={toDetails} />
+            <Interview key={profile.id} primary onApplied={onRefresh} onAvailability={onAvailability} onBusy={setOnCall} onFinished={toDetails} />
             <ul className="su-asks" aria-label="What Scout asks on the call">
               <li>What do you sell?</li>
               <li>Who buys it?</li>
@@ -154,7 +205,7 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
           <section aria-labelledby="su-details-title">
             <div className="bp-section-head">
               <h2 id="su-details-title">Is this right?</h2>
-              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => setEditing(true)}>Edit details</button>}
+              {!editing && <button type="button" className="text-link" data-guide="edit" disabled={busy} onClick={() => setEditing(true)}>Edit details</button>}
             </div>
             <p className="su-why">{interviewed ? "Includes what you told Scout on the call. " : ""}Your reels are written from these, so fix anything that’s off.</p>
             {!editing && profile.location?.address && <ShopMap name={profile.name} address={profile.location.address} mapsUrl={profile.mapsUrl} />}
@@ -174,7 +225,7 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
       </div>
 
       {street && step !== "photos" && !editing && (
-        <div className="su-street sc-sheet" aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
+        <div className="su-street sc-sheet" data-guide={step === "call" ? "reviews" : "street"} aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
           <StreetCards report={street} show={step === "call" ? "customers" : "place"} />
         </div>
       )}
@@ -183,12 +234,12 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
         {at > 0
           ? <button type="button" className="text-link" onClick={() => go(STEPS[at - 1]!.id)}>← {STEPS[at - 1]!.label}</button>
           : currentWorkspace() ? <a className="text-link" href="/app/account/business">Not your shop?</a> : <span />}
-        {step === "photos" && <button type="button" className="btn btn-primary btn-lg" onClick={() => go("call")}>Next <span aria-hidden="true">→</span></button>}
+        {step === "photos" && <button type="button" className="btn btn-primary btn-lg" data-guide="next" onClick={() => go("call")}>Next <span aria-hidden="true">→</span></button>}
         {step === "call" && (interviewed || callAvailable === false
-          ? <button type="button" className="btn btn-primary btn-lg" onClick={toDetails}>Check your details <span aria-hidden="true">→</span></button>
-          : <button type="button" className="text-link" onClick={toDetails}>Skip the call</button>)}
+          ? <button type="button" className="btn btn-primary btn-lg" data-guide="next" onClick={toDetails}>Check your details <span aria-hidden="true">→</span></button>
+          : <button type="button" className="text-link" data-guide="next" onClick={toDetails}>Skip the call</button>)}
         {step === "details" && !editing && (
-          <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={confirm}>
+          <button type="button" className="btn btn-primary btn-lg" data-guide="next" disabled={busy} onClick={confirm}>
             {busy ? "Saving…" : "Yes, continue"} <span aria-hidden="true">→</span>
           </button>
         )}
@@ -200,10 +251,28 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   );
 }
 
+/** Scout beside the steps: what it is saying, and the button that starts or ends the call. */
+function GuideBar({ guide, lang }: { guide: Guide; lang: "hi-IN" | "en-IN" }) {
+  if (guide.available === false) return null;
+  const hi = lang === "hi-IN";
+  const { view } = guide;
+  const say = view ? view.error || guideCaption(view, lang)
+    : guide.note || (hi ? "मैं हर step बोलकर समझा सकती हूँ।" : "I can talk you through each step.");
+  return (
+    // The row keeps its place while the server is asked about voice, so the card doesn't jump.
+    <div className="su-guide" style={guide.available ? undefined : { visibility: "hidden" }}>
+      <Bird size={56} tile={false} look={view ? "scan" : undefined} title="Scout" />
+      {/* A live caption keeps one box however long Scout talks, and isn't read out twice by a screen reader. */}
+      <div className="su-guide-say" lang={hi ? "hi" : "en"} aria-live={view ? "off" : "polite"}><div><p>{say}</p></div></div>
+      <GuideButton guide={guide} idle={hi ? "बोलकर आगे बढ़िए" : "Guide me by voice"} />
+    </div>
+  );
+}
+
 /** Where Scout thinks the shop is, so a wrong listing is caught before any reel is made from it. */
 function ShopMap({ name, address, mapsUrl }: { name: string; address: string; mapsUrl?: string }) {
   return (
-    <figure className="su-map">
+    <figure className="su-map" data-guide="map">
       <iframe title={`Map of ${name}`} src={mapEmbedUrl(`${name}, ${address}`, 17)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
       {mapsUrl && <figcaption><SourceMark of="maps" /><a href={mapsUrl} target="_blank" rel="noreferrer">Open in Google Maps</a></figcaption>}
     </figure>
