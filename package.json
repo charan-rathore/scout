@@ -39,5 +39,13 @@
     "@scout/contracts": "workspace:*",
     "@scout/research": "workspace:*",
     "@scout/rewind": "workspace:*"
+  },
+  "prettier": {
+    "printWidth": 140,
+    "semi": true,
+    "singleQuote": false,
+    "trailingComma": "all",
+    "arrowParens": "always",
+    "endOfLine": "lf"
   }
 }
