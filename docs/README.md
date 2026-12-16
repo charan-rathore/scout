@@ -20,7 +20,7 @@ Dated owner briefs go in `roadmap/` and reviews in `reviews/` (`YYYY-MM-DD-topic
 
 ## Elsewhere in the repo
 
-- [README](../README.md): the product story · [AGENTS.md](../AGENTS.md): rules for every agent · [CHANGELOG.md](CHANGELOG.md): what changed, by release
+- [README](../README.md): the product story, the provider APIs and the `/v1` surface · [AGENTS.md](../AGENTS.md): rules for every agent · [CHANGELOG.md](CHANGELOG.md): what changed, by release
 - Community files, where GitHub looks for them: [CONTRIBUTING.md](../.github/CONTRIBUTING.md): PR checks · [SECURITY.md](../.github/SECURITY.md): how to report a vulnerability · [CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md)
 - Settings: [.env.example](../.env.example) · Shared config: [config/](../config/README.md) (TypeScript base, design-lint rules; what stays at the root and why) · Containers: [deploy/Dockerfile](../deploy/Dockerfile), [docker-compose.yml](../docker-compose.yml) · Vercel: [vercel.json](../vercel.json)
 - Evaluations: [evals/](../evals) (intent benchmark, voice, agent context, [agnost](../evals/agnost)) · Film tools: [scripts/film](../scripts/film)

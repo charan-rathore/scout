@@ -80,7 +80,84 @@ The hosted check is [`scripts/live-check.mjs`](scripts/live-check.mjs), run ever
 
 Diagram sources live in [`docs/assets/diagram`](docs/assets/diagram) and re-render with `python scripts/render-diagram.py`.
 
-The web app (React 19 + Vite) talks to one Fastify API (a modular monolith that runs as a single Vercel function). The API keeps durable state in Postgres (Supabase, or PGlite locally) and stores rendered media in Cloudflare R2. Sarvam, OpenAI, Gemini, Treg, Bolna and Composio are providers behind it. Scout owns the decisions about how they're combined, what they're allowed to do, and how their failures are handled.
+The web app (React 19 + Vite 7) talks to one Fastify 5 API. That API is a modular monolith: a local server, the process inside Docker, or a single Vercel function at `/v1/*`. It keeps durable state in Postgres (Supabase, or PGlite locally) and stores rendered media in Cloudflare R2. Sarvam, OpenAI, Gemini, Treg, Bolna and Composio sit behind it. Scout owns how they are combined, what they are allowed to do, and how a failure is handled. The browser never holds a provider key.
+
+## How a request moves
+
+1. **The owner speaks or types.** Hindi, Hinglish or English. Talk to Scout is one OpenAI Realtime call (`gpt-realtime-2.1` over WebRTC). The browser receives a 120-second client secret from `POST /v1/ai/realtime`; the long-lived key stays on the server. The model can be interrupted, and it starts research through a tool. The tool result sent back to it is a plain summary (counts, whether a storyboard can be made, the replay label). Ad copy, posts and review text stay out of that model. Typing uses the same investigation routes. Wispr Flow, if the owner has it, types into the focused field. Scout does not call Wispr's developer API.
+2. **The API validates the body** with the Zod schemas in [`packages/contracts`](packages/contracts) (`CONTRACTS_VERSION` 0.27.0). A body that does not match the contract is `400 validation_failed`. A sentence the compiler cannot turn into one operation is `422 clarification_needed`, with options, rather than a guessed search.
+3. **A model may propose; rules decide.** Understanding tries, in order, OpenRouter (when `OPENROUTER_API_KEY` is set), then OpenAI `gpt-6.2-sol` (when `OPENAI_API_KEY` is set), then Sarvam `sarvam-105b-conversations`, then the hosted Scout gateway. [`guardModelOp`](packages/compiler/src/model.ts) puts back every explicit constraint: price, negation, market, restore, export. If every model is slow, down or wrong, the rules compile the sentence alone. Speech never goes to OpenRouter. Speech is Sarvam, then the gateway, then the browser.
+4. **Rewind commits an immutable revision.** It plans tasks, compares them with the parent, and reuses evidence whose cache key did not change. A price change does not buy the customer-discussion search again. Restore writes a new revision and makes no provider call when the old evidence still applies. The commit is compare-and-swap. A stale base is `409 revision_conflict`.
+5. **The executor calls providers inside a budget.** The default run cap is 8 calls and 50,000 micro-USD (`BUDGET_MAX_CALLS`, `BUDGET_MAX_COST_MICRO_USD`). Live mode can also set a site-wide daily cap. Each call reserves a price for its kind, then settles to the cost the provider reports. If that counter cannot be read, the call is refused. Results for a cancelled run are dropped.
+6. **The view is computed, not stored as a join.** For each task, evidence comes from successful runs for that cache key, then each item is marked active, reused, preserved, excluded or needs check against this revision's scope. Synthesis counts what is visible and cites a source on every card. It does not call a model.
+7. **The browser refetches that view.** `GET /v1/investigations/:id/events` is a server-sent hint stream. The investigation payload is the authority.
+8. **A reel is a later step the owner asks for.** Craft rules in [`packages/creative`](packages/creative) check the script (hook, cast, claims, a shot per owner fact). Stills and optional clips run only after the storyboard exists, and FFmpeg renders the 9:16 file only after approval. Nothing is posted, sent or charged without an explicit yes.
+
+## APIs Scout calls
+
+Every paid API stays off until its variable is set. With none of them, `docker compose up` runs on labelled replay fixtures. Names, defaults and the "leave this blank" behaviour are in [`.env.example`](.env.example).
+
+| API | What Scout uses it for | How it is called | On when |
+| --- | --- | --- | --- |
+| **[Treg](https://treg.to)** | Maps listings, reviews, listing photos, image search, Meta ads, Reddit, Amazon.in prices, Google Trends, a page's text | `GET` or `POST https://treg.to/call/<endpoint>` with `X-Treg-Token`. Cost returns in `X-Treg-Cost-Micro`, the call id in `X-Treg-Call-Id` | `TREG_TOKEN`. Research also needs `SCOUT_MODE=live` |
+| **[Sarvam](https://docs.sarvam.ai)** | Speech to text (`saaras:v4`), Scout's voice (`bulbul:v4-flash`, Kavya), reel narration (`bulbul:v3`), fallback chat (`sarvam-105b-conversations`) | `sarvamai` SDK, server-side. `/v1/ai/listen` relays mic PCM so the key never reaches the browser | `SARVAM_API_KEY`, otherwise the hosted gateway |
+| **[OpenAI](https://platform.openai.com)** | Talk to Scout (`gpt-realtime-2.1`, captions via `gpt-4o-mini-transcribe`). Storyboards, shot prompts and intent (`gpt-6.2-sol`). Photo ranking and review notes (`gpt-6-luna`) | `POST https://api.openai.com/v1/responses` and `POST /v1/realtime/client_secrets` | `OPENAI_API_KEY` |
+| **[OpenRouter](https://openrouter.ai)** | First stop for understanding and JSON tasks (profile, interview notes, structured writes) when a key is set. Speech does not go here | `POST https://openrouter.ai/api/v1/chat/completions` | `OPENROUTER_API_KEY` |
+| **[Gemini](https://ai.google.dev)** | Storyboard stills (`gemini-nano-banana-3`). Omni clips (`GEMINI_VIDEO_MODEL`, default `gemini-omni-1.2-flash`; the beat-synced path uses `gemini-omni-1.1-flash`). Optional Lyria bed (`lyria-3-clip-preview`) | `generativelanguage.googleapis.com` | `GEMINI_API_KEY`, plus `SCOUT_STORYBOARD_IMAGES`, `SCOUT_VIDEO_CLIPS` or `SCOUT_REEL_MUSIC` |
+| **[Voyager](https://voyager.so)** | Optional replacement for those stills and clips (default image `nano-banana-2.1`, video `seedance-2.0`) | `POST https://api.voyager.so/v1/jobs` | `SCOUT_MEDIA_PROVIDER=voyager` and `VOYAGER_API_KEY` |
+| **[Bolna](https://www.bolna.ai)** | The setup call (phone or in the browser), "Scout, call me" on the weekly move, and B2B test calls. Real outreach dials only `OUTREACH_TEST_NUMBERS` | `https://api.bolna.ai` | `BOLNA_API_KEY` and that call's agent id |
+| **[Composio](https://composio.dev)** | A Google Doc of the brief (`GOOGLEDOCS_CREATE_DOCUMENT_MARKDOWN`). Instagram connect, publish and insights, one Composio user per workspace | Session API at `https://backend.composio.dev` | `COMPOSIO_API_KEY` |
+| **[Firecrawl](https://www.firecrawl.dev)** | The street report reads the shop's site, listings and Instagram | `https://api.firecrawl.dev` | `FIRECRAWL_API_KEY` |
+| **[Tavily](https://tavily.com)** | More pages, products and photos of the same shop | `POST https://api.tavily.com/search` | `TAVILY_API_KEY` |
+| **Supabase** | Postgres, and Google or email-password sign-in | `DATABASE_URL` (session pooler) and Supabase Auth. Google's screen can name Scout when `GOOGLE_OAUTH_CLIENT_ID` is set | Database URL, and the three auth origins together |
+| **Cloudflare R2** | Private stills, clips and finished reels. The API checks the workspace, then serves the file | S3 API. The bucket has no public URL | `CLOUDFLARE_S3_ENDPOINT` and both keys |
+| **OpenStreetMap** | The report map, shops near the owner, and what sits around the shop (schools, stops, markets) | Leaflet in the browser. Nominatim for a reverse geocode. Overpass for nearby places. A Google embed is the fallback when a listing has no coordinates | No key |
+| **FFmpeg** | Assembles the 9:16 reel: stills, clips, captions, voice-over | On `PATH` locally, or bundled into the Vercel function with `SCOUT_BUNDLE_FFMPEG=1` | A render is requested |
+
+Treg catalogue ids. Each one can be overridden because the catalogue moves; the defaults live next to the callers in [`packages/research/src/providers.ts`](packages/research/src/providers.ts) and [`packages/onboarding/src/tools.ts`](packages/onboarding/src/tools.ts).
+
+| Job | Endpoint |
+| --- | --- |
+| Google Maps search | `treg.google.serp.maps` |
+| Maps reviews | `crawl4ai.google.maps.reviews` |
+| Listing photos | `litescrape.google.serp.maps` |
+| Google Images | `serper.google.serp.images` |
+| Meta Ad Library | `anyapi.facebook.ads_search` |
+| Reddit discussions | `scrapecreators.reddit.search.posts` |
+| Amazon.in prices | `crawl4ai.amazon.search.products` |
+| Google Trends, country level, last 3 months | `serpapi.x.google-trends` |
+| A page's text | `treg.web.extract` |
+
+Wispr Flow is the dictation app an owner may already run. It types into Scout's fields. Its REST API is approval-gated, and Scout does not depend on it.
+
+Agnost (`AGNOST_PROJECT_ID`) can record spoken-instruction turns for local tests. It stays off unless that id is set, and it is not for a deployed environment.
+
+## Scout's HTTP API
+
+All routes are under `/v1`. Locally the API listens on port 8787. Bodies are parsed with the contracts. Routes are registered in [`apps/api/src/app.ts`](apps/api/src/app.ts) and the `register*` modules next to it.
+
+| Area | Routes | What they do |
+| --- | --- | --- |
+| Health | `GET /v1/health`, `GET /v1/stats` | Mode (`live` or `replay`), store, which providers are configured, and the remaining live budget. Stats are counts only: no shop text, ids or URLs |
+| Sign-in | `GET /v1/auth/google`, `/v1/auth/callback`, `/v1/auth/google/callback`, `GET /v1/auth/session`, `POST /v1/auth/password`, `POST /v1/auth/logout`, `POST /v1/auth/workspaces`, `PATCH` and `DELETE /v1/auth/workspaces/:id` | Google goes through Supabase and always asks which account (`prompt=select_account`). Password confirmation uses the same callback |
+| Free shop lookup | `POST /v1/weekly-move/stream`, `POST /v1/weekly-move`, `POST /v1/street-report`, `POST /v1/shops-here` | No sign-in. The landing page streams the weekly move. `POST /v1/shop-lookup` and `GET /v1/near-me` are the narrower lookups and follow the workspace session when sign-in is on |
+| Research | `POST /v1/captures`, `GET` and `POST /v1/investigations`, `GET /v1/investigations/:id`, `.../revisions`, `POST .../revise`, `.../restore`, `.../export`, `GET .../events`, `POST /v1/runs/:id/cancel` | Create, revise, restore, export. Export is Markdown, an Obsidian vault, or a Google Doc when Composio is connected. The event stream is a hint; the client refetches the view |
+| Speech | `GET /v1/ai/capabilities`, `POST /v1/ai/transcribe`, `/v1/ai/speak`, `/v1/ai/understand`, `/v1/ai/structure`, `POST /v1/ai/realtime`, WebSocket `/v1/ai/listen` | Speak, understand and structure can be borrowed from the hosted gateway when this process has no Sarvam key. The listen socket requires a signed-in workspace |
+| Profile and photos | `POST` and `PUT /v1/business/profile`, `GET /v1/business/contacts`, `GET`, `POST` and `DELETE /v1/business/photos`, `POST .../import`, `POST .../references` | Uploads, or photos found on the shop's site, its Maps listing and Google Images. The owner removes any of them |
+| Storyboard and reel | `POST` and `GET /v1/investigations/:id/storyboard`, `POST .../hook`, `GET` and `POST .../images/:shot`, `POST .../approve`, `POST` and `GET .../render`, `GET /v1/reels`, `GET /v1/account/reels` | A hosted render needs a database and R2. Caps default to 3 renders per workspace per day and 10 across the site |
+| Memory | `GET` and `POST /v1/memory`, `POST /v1/memory/said`, `GET /v1/memory/pages`, `POST /v1/memory/did`, `DELETE /v1/memory`, `DELETE /v1/memory/:id`, `DELETE /v1/memory/pages/:slug` | Linked markdown, compiled when it is read. The owner can download it or delete a page, one event, or the whole book |
+| Calls | `GET` and `POST /v1/onboarding/call/...`, `POST /v1/move/call`, `POST /v1/outreach/calls`, `GET /v1/outreach/calls/:id`, `POST /v1/phone/ask` | Each Bolna route exists only when its agent id is set. `/v1/phone/ask` is Bolna calling back into Scout with an HMAC session. Outbound calls are refused between 22:00 and 08:00 IST |
+| Share and feed | `POST /v1/share/instagram/connect`, `POST /v1/share/instagram/reel`, `GET /v1/share/instagram/results/:mediaId`, `GET` and `PUT /v1/business/page`, `POST /v1/business/posts`, `GET /v1/feed`, `GET /v1/businesses/:handle` | The feed and the public business page are readable without sign-in, and they contain only what an owner posted |
+
+## Auth, tenancy and storage
+
+When Google sign-in is configured, a private route needs the session cookie and a workspace the person belongs to. The workspace id is the `x-scout-project` header. A viewer can read. A write needs a member role, and the request's `Origin` must be Scout's own origin. If `SCOUT_DEMO_PROJECT` is set, that one workspace is readable by anyone signed out and writable by no one who is signed out.
+
+Without that auth config, a deployment can require `Authorization: Bearer $SCOUT_API_KEY` and then take the workspace from `x-scout-project`. A project id that belongs to a real account is rejected on that path, so a shared key cannot open someone else's workspace.
+
+Durable state is Postgres: Supabase when `DATABASE_URL` is set, otherwise PGlite in `.data/pglite`. Migrations in [`supabase/migrations`](supabase/migrations) create the tables (projects, revisions, evidence, task results, profiles, storyboards, renders, photos, memory, the feed) and turn on row-level security where Supabase Auth exists. Shop facts can also sit in MongoDB (`MONGODB_URI`); without it they stay in Postgres. Rendered media sits in a private R2 bucket, or in Postgres when R2 is unset. There is no queue, Redis or vector store. A revision is an immutable row. Which evidence belongs to it is computed when the revision is read, from its plan plus append-only task results. That is why restore does not re-run research, and why a late result cannot leak into a newer scope.
+
+The trust rule for models: user input and every retrieved ad, post, review and page are untrusted. Retrieved text is stored and shown with its source. It is not passed into a tool-calling model. The only model use on the research path is compiling the owner's own words, and that output is schema-checked. An external write (a Google Doc, an Instagram post, a phone call) happens only after an explicit action, and phone calls also sit behind the quiet hours and the daily caps.
 
 ## What we build vs. what we rent
 
