@@ -33,6 +33,7 @@ This file is the **only** place to start. Everything else is an appendix. If two
 ---
 
 ## 1. Decision log
+- 2026-12-16 · Owner · The root README keeps the product story and now also names the request path, the provider APIs (with catalogue ids), Scout's `/v1` surface, and where auth and state live. It stays an entry point: the long form is still [architecture.md](architecture/architecture.md). This supersedes the "short entry point" length in the 2026-12-12 README decision; root tool paths stay put.
 - 2026-12-13 · Codex · Integrate Leaflet and the street report controls after a confirmed match. Keep the local search illustration, shop example cards and owner correction flow from `main`. [PR #322](https://github.com/charan-rathore/scout/pull/322)
 - 2026-12-13 · Codex · Require fresh server confirmation and browser support before the onboarding guide requests microphone access, so typed setup stays quiet when voice is disabled. [PR #319 review](https://github.com/charan-rathore/scout/pull/319#discussion_r4902754176)
 - 2026-12-13 · Harsh + Claude · The voice guide goes all the way through setup: it announces the wait, explains the photos, the call and the details (including the map), and moves on when the owner says so. A phone call still needs the owner's tick and tap, and no review or listing text is given to the voice model.
