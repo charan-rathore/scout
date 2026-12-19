@@ -1,3 +1,4 @@
+import { beginTurn, type Turn } from "../lib/turn-clock";
 import { useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "../lib/hooks";
 import { Bird } from "./Bird";
@@ -20,7 +21,9 @@ const localExamples = (n: NearInfo): string[] =>
 type Phase = "idle" | "greeting" | "listening" | "thinking";
 
 /** `struggle`: how many lookups have failed in a row. The location finder and the Maps-link guide appear only then. */
-export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
+export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fixedExample }: { text: string; setText: (t: string) => void; onAsk: (q: string, o?: { voice?: HeroLang; turn?: Turn }) => void; busy: boolean; struggle?: number; /** the one shop the examples may offer when this server can only answer that one (replay) */ example?: string }) {
+  const turn = useRef<Turn | undefined>(undefined);
+  const [audible, setAudible] = useState(false);
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [lang, setLang] = useState<HeroLang>("hinglish");
@@ -61,7 +64,12 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
 
   const say = (words: string, then?: () => void, language = lang) => {
     setLine(words);
-    void speakSmart(words, HERO_LANGS.find(l => l.id === language)!.speak, true, () => then?.()).catch(() => then?.());
+    const mark = turn.current;
+    if (!then) mark?.("ackRequest");
+    void speakSmart(words, HERO_LANGS.find(l => l.id === language)!.speak, true, () => then?.(), {
+      start: () => { setAudible(true); if (!then) mark?.("ackAudio"); },
+      stop: () => setAudible(false),
+    }).catch(() => then?.());
   };
 
   // Two ears. The browser's recogniser types live but streams to its maker's servers, so on a weak signal or in a
@@ -70,12 +78,15 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   // fallback when the server has no speech key.
   const [useRec, setUseRec] = useState(() => recorderSupported());
   const ears = {
+    begin: (input: "browser" | "recorder") => turn.current = beginTurn("shop", input),
     lang: "hi-IN" as const, // Sarvam codemix hears Hindi, Hinglish and English in one turn: no switch needed
     onInterim: (t: string) => setText(fixScoutWords(t)),
     onFinal: (said: string) => {
+      turn.current?.("final");
       const language = heroLangOf(said, lang);
       setLang(language);
       const heard = readHeard(fixScoutWords(said));
+      turn.current?.("intent");
       if (heard.kind === "help") {
         // The guide speaks each step itself; Scout stops listening until the owner comes back with a link.
         setText("");
@@ -91,9 +102,9 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
       setText(heard.query);
       setPhase("thinking");
       say(SEARCHING_SAID[language](heard.query), undefined, language);
-      onAsk(heard.query, { voice: language });
+      onAsk(heard.query, { voice: language, turn: turn.current });
     },
-    onTurnEnd: (o: TurnOutcome) => { if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
+    onTurnEnd: (o: TurnOutcome) => { if (o !== "said") turn.current?.(o === "quiet" ? "quiet" : "failed"); if (o !== "said") setPhase((p) => (p === "listening" ? "idle" : p)); },  };
   const browserEar = useVoiceInput(ears);
   // A shop name for a Maps search: ask Sarvam for Roman letters ("Asha Tiffins"), not "आशा टिफिन्स".
   const recorderEar = useRecorderInput({ ...ears, onLevel: value => { level.current = value; }, script: "roman", onFinal: (said: string) => ears.onFinal(said), onUnavailable: () => {
@@ -140,8 +151,10 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   };
   const stopTalk = () => {
     setLine("");
+    turn.current?.("interrupt");
     voice.cancel();
     stopSpeaking();
+    turn.current?.("stopped");
     setPhase("idle");
   };
   useEffect(() => { if (!busy && phase === "thinking") { setLine(""); setPhase("idle"); } }, [busy, phase]);
@@ -243,7 +256,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
         </div>
         <button ref={birdRef} type="submit" className={`ha-bird${hearing ? " is-talking" : ""}`} disabled={busy}
           aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
-          <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
+          <Bird size={84} tile={false} pose={hearing || audible ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
           <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
         </button>
       </form>

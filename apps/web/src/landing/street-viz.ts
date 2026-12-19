@@ -51,6 +51,8 @@ export const emptyProgress = (): Progress => ({
 
 /** Fold one streamed event into the progress shown on screen. */
 export function applyStep(p: Progress, e: StepEvent): Progress {
+  const prior = p.steps.find(s => s.id === e.step);
+  if (prior?.state === "done" || prior?.state === "skip") return p;
   const state: StepView["state"] = e.state === "start" ? "running" : e.state;
   const known = p.steps.some((s) => s.id === e.step) ? p.steps : [...p.steps.slice(0, 1), { id: e.step, title: TITLES[e.step][0], hindi: TITLES[e.step][1], why: WHY[e.step], state: "waiting" as const }, ...p.steps.slice(1)];
   const steps = known.map((s) => (s.id === e.step ? { ...s, state, detail: e.detail ?? s.detail, at: e.state === "start" ? s.at : e.at } : s));

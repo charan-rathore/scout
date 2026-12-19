@@ -31,9 +31,10 @@ const words = (text: string) => text.toLowerCase().replace(/[.,!?।'"“”‘�
 export function endOfTurnDelay(text: string): number {
   const t = text.trim();
   if (!t) return PATIENT_END_MS;
-  if (/[?？]$/.test(t) || /[.!।]$/.test(t)) return QUICK_END_MS;
   const w = words(t);
   const last = w[w.length - 1] ?? "";
+  if (/^(aur|और|matlab|मतलब|lekin|लेकिन|and|but)$/.test(last)) return PATIENT_END_MS;
+  if (/[?？.!।]$/.test(t)) return QUICK_END_MS;
   if (TRAILING.has(last)) return PATIENT_END_MS;
   if (quickReply(t, "en-IN") || quickReply(t, "hi-IN")) return QUICK_END_MS; // "hi", "namaste", "thank you": answer straight away
   // A short phrase without punctuation might be the start of a longer request; three words or more usually isn't.

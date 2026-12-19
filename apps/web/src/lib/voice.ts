@@ -1,11 +1,7 @@
-/**
- * Browser voice: speech in (Web Speech API SpeechRecognition) and speech out
- * (speechSynthesis). No keys, no server. Works in Chrome and Edge; where it is
- * missing the UI says so and typing (or Wispr Flow dictation) still works.
- *
- * Privacy: Chrome streams microphone audio to Google's speech service for
- * recognition. Scout stores no audio, only the transcript the user sends.
+/** Streaming captions, final transcription and interruptible cloud or device playback.
+ * Recognition can send audio to a provider. Turn timing never includes its contents.
  */
+import type { Turn } from "./turn-clock";
 import { openLiveListen, type LiveListen } from "./live-listen";
 import { useVoskInput, voskPossible } from "./vosk-ear";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -78,7 +74,7 @@ const IDLE_SETTLE_MS = 300; // a beat after our voice stops, so the mic does not
 // "keep talking" conversation would stall silently, so every reply gets one, sized to its length and capped.
 let watchdog: ReturnType<typeof setTimeout> | undefined;
 export const speechDeadlineMs = (text: string) => Math.min(30_000, 8_000 + text.length * 90);
-export type Playback = { start?: () => void; stop?: () => void };
+export type Playback = { turn?: Turn; start?: () => void; stop?: () => void };
 let active: AbortController | undefined;
 let playback: Playback | undefined;
 function armWatchdog(generation: number, text: string, onEnd?: (ok: boolean) => void) {
@@ -205,6 +201,7 @@ export async function speakSmart(text: string, lang: VoiceLang, server: boolean,
       if (generation !== speechGeneration || completed) return;
     }
   }
+  if (server) events?.turn?.("fallback");
   speakDevice(text, lang, generation, onEnd);
 }
 
@@ -318,7 +315,7 @@ export interface VoiceInput {
 export const PATIENCE_MS = 2400;
 
 /** Push-to-talk style: one utterance per start. `onFinal` fires once with the full transcript. */
-type VoiceOpts = { lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void; onSilent?: () => boolean };
+type VoiceOpts = { begin?: (input: "browser" | "recorder") => Turn; lang: VoiceLang; onInterim: (text: string) => void; onFinal: (text: string, isFinal: boolean) => void; onTurnEnd?: (o: TurnOutcome) => void; onSilent?: () => boolean };
 
 function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): VoiceInput {
   const [listening, setListening] = useState(false);
@@ -340,6 +337,7 @@ function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): Voice
     if (!Ctor) return false;
     if (recRef.current) return false; // one session at a time: a second tap or a reopen must not stack mics
     stopSpeaking(); // never transcribe our own voice
+    const mark = handlers.current.begin?.("browser");
     const rec = new Ctor();
     recRef.current = rec;
     rec.lang = handlers.current.lang;
@@ -364,6 +362,7 @@ function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): Voice
       if (recRef.current !== rec) return;
       setError(null);
       setPending(false);
+      mark?.("capture");
       setListening(true);
     };
     rec.onresult = (e) => {
@@ -395,6 +394,7 @@ function useBrowserVoiceInput(opts: VoiceOpts & { onBroken: () => void }): Voice
     rec.onend = () => {
       clearTimeout(patience);
       if (recRef.current !== rec) return; // superseded or unmounted: stay silent
+      mark?.("end");
       recRef.current = null;
       setPending(false);
       setListening(false);
@@ -469,6 +469,7 @@ export function useVoiceInput(opts: VoiceOpts): VoiceInput {
   };
   const browser = useBrowserVoiceInput({ ...opts, onBroken: fallBack });
   const recorder = useRecorderInput({
+    begin: opts.begin,
     lang: opts.lang,
     onFinal: (t) => handlers.current.onFinal(t, true),
     onInterim: (t) => handlers.current.onInterim(t),
@@ -531,6 +532,7 @@ export interface RecorderInput extends VoiceInput {
  * switch to the browser recogniser. `onLevel` (0..1) is called every frame without re-rendering.
  */
 export function useRecorderInput(opts: {
+  begin?: VoiceOpts["begin"];
   script?: "roman";
   lang: VoiceLang;
   /** Let the speech service detect the language (Hindi, English or both mixed) instead of being told the picker's. */
@@ -568,6 +570,7 @@ export function useRecorderInput(opts: {
     const g = guard.current;
     const mine = g.begin();
     if (mine === null) return;
+    const mark = handlers.current.begin?.("recorder");
     const stale = () => cancelled.current || g.isStale(mine);
     const turnEnd = (o: TurnOutcome) => { if (!stale()) handlers.current.onTurnEnd?.(o); };
     stopSpeaking(); // never record our own voice
@@ -672,6 +675,7 @@ export function useRecorderInput(opts: {
     let rolling: MediaRecorder | null = null;
     let rollTimer = 0;
     const rollText: string[] = [];
+    let captionPending = false;
     const rollAbort = new AbortController();
     const rollClip = (n: number) => {
       if (stopped || browserCaption) return;
@@ -687,14 +691,16 @@ export function useRecorderInput(opts: {
         // The turn is over (finished, cancelled, the tab hidden): this clip is never sent. Only the full clip of a turn
         // the owner let finish is transcribed after that.
         if (stopped) return;
-        if (lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
+        if (captionPending || lastVoice < started || browserCaption) return; // silence, or the browser's own captions came back
+        captionPending = true; // drop a speculative clip instead of queueing behind a slow network
         void aiApi.transcribe(new Blob(parts, { type: r.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, rollAbort.signal, handlers.current.script)
           .then((x) => {
             if (!x.text || stopped || stale() || browserCaption || finalPending.current) return;
             rollText[n] = x.text;
             handlers.current.onInterim?.(rollText.filter(Boolean).join(" "));
           })
-          .catch(() => { /* a dropped clip only loses a caption; the final transcript is separate */ });
+          .catch(() => { /* a dropped clip only loses a caption; the final transcript is separate */ })
+          .finally(() => { captionPending = false; });
       };
       r.start();
       rollTimer = window.setTimeout(() => {
@@ -777,6 +783,7 @@ export function useRecorderInput(opts: {
       stopRef.current = null;
       if (stale()) { guard.current.end(); return; }
       setListening(false);
+      mark?.("end");
       if (hold && performance.now() - t0 > HELD_MIN_MS) heard = true; // the owner held Space and spoke: always send it
       if (!heard) {
         guard.current.end();
@@ -789,10 +796,12 @@ export function useRecorderInput(opts: {
       finalPending.current = true;
       const controller = new AbortController();
       transcription.current = controller;
+      const deadline = setTimeout(() => controller.abort(), 30_000);
       let outcome: TurnOutcome = "error";
       try {
         const r = await aiApi.transcribe(new Blob(chunks, { type: rec.mimeType || "audio/webm" }), handlers.current.detect ? "auto" : handlers.current.lang, controller.signal, handlers.current.script);
         if (stale()) return;
+        if (controller.signal.aborted) throw new Error("Transcription timed out. Tap to retry.");
         if (!r.text) { setError("I couldn't make that out. Tap the mic and try again."); outcome = "quiet"; }
         else { handlers.current.onFinal(r.text, r.language); outcome = "said"; }
       } catch (e) {
@@ -805,6 +814,7 @@ export function useRecorderInput(opts: {
         }
         else setError(err.message);
       } finally {
+        clearTimeout(deadline);
         transcription.current = null;
         finalPending.current = false;
         guard.current.end();
@@ -825,6 +835,7 @@ export function useRecorderInput(opts: {
       return;
     }
     setPending(false);
+    mark?.("capture");
     setListening(true);
     raf = requestAnimationFrame(tick);
   }, []);

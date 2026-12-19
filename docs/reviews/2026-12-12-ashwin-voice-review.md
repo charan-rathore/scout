@@ -13,14 +13,18 @@ Source-only review, 12 December 2026; Scout baseline [5db1e6b](https://github.co
 | Intake | Multi-field extraction, deterministic read-back, explicit unclear state | Profile and memory plus typed intent | Extract once, ask only what changes the decision; confirm critical values |
 | Translation | Masks up to 10 spans, then segment fallback | Structured scope, claims, evidence and typed corrections | Prefer typed facts plus validation over brittle masks |
 
-## Proposed follow-up (coordinate with VF-AUDIT and existing voice PRs)
+## Local verification, 13 December (VF-PLAY / VF-TRACE)
 
-1. Instrument a single turn ID across microphone permission, capture, end-of-turn, STT final, intent, first verified evidence, TTS request, first playback and stop. Record monotonic durations locally or sanitized traces; no raw audio, transcripts or coordinates in metrics. Report p50/p95, provider calls and failures separately by mode and device.
-2. Compare real speech paths on authorized test devices (Android Chrome, iOS Safari, desktop), including deployed relay unavailable, browser fallback, Hindi/Hinglish names and fillers, noise, denied permissions and reconnect. No provider calls without approval. A 900 ms provider setting is not a measured latency or a guarantee of semantic completion.
-3. Frontend owns microphone lifecycle, immediate acknowledgment, captions, playback and accessible UI. API owns authorization, typed state transitions, budgets, evidence and durable approvals. Tie each reply to turn ID + workspace + revision. Verify stale events cannot play audio, update UI or dispatch actions.
-4. Release a short verified answer first. Stream actual evidence progress; do not speak every event. If chunking TTS, preserve sentence order, cap concurrency, cancel on interruption, and never cache owner-private speech across tenants. Compare against current prefetch before adding a new pipeline.
-5. Separate owner-stated facts from inferred facts. Example: “40 kurtis, ₹1,200, weekend” yields quantity, price and deadline; ask about the one decision-critical missing detail. Preserve values in translation, speech and creative output using typed facts, exact amount/unit validation, and explicit confirmation before side effects. Do not use uncalibrated confidence as a probability.
-6. Companion motion follows real states: permission requested, listening (measured energy), thinking (actual stage), speaking (playback), interruption, uncertainty and completion. Keep the chosen Kavya voice, honor mute/reduced motion, and never reopen a microphone after cancel or route change. Use short context-aware utterances rather than repeated filler. Typed queries stay quiet by default.
+Run [the replay check](../../scripts/e2e-answer-audio.py) with the web app on 127.0.0.1 port 5273 and a replay API. Set CHROME_PATH if necessary. Browser recognition and audio are simulated. The first spoken search uses a real local HTTP handler. Each row is **one sample**, with a synthetic 100 ms playback delay.
+
+| Chromium viewport | Result to TTS request before | After | Recognition end to answer playing after | Stop handler to local cleanup |
+| --- | ---: | ---: | ---: | ---: |
+| 390 × 844 | 1573 ms | 550 ms | 739 ms | 0.2 ms |
+| 1440 × 900 | 1576 ms | 579 ms | 734 ms | 0.2 ms |
+
+The 1200 ms answer delay overlapped a separate idle gate. Use 200 ms and retain the idle gate. The browser's playing event and synchronous stop cleanup cannot measure sound at the speaker. A cached result can skip intermediate steps.
+
+Observe `window.addEventListener("scout:turn", e => console.table(e.detail))`. Group by tab-local turn and sequence. Each mark is the first occurrence in milliseconds since input start. Intent marks local routing, research includes API work, evidence marks first observed data and result marks completion. Acknowledgment and answer have separate marks. Missing stages stay absent. No persistent store or content logging. Offline Vosk and provider-internal timings remain unmeasured.
 
 ## Acceptance tests
 
@@ -34,5 +38,3 @@ Source-only review, 12 December 2026; Scout baseline [5db1e6b](https://github.co
 
 - Ashwin: [audio.ts](https://github.com/soumikbaksi18/Ashwin/blob/ef85fcc/frontend/src/lib/audio.ts), [agent.py](https://github.com/soumikbaksi18/Ashwin/blob/ef85fcc/backend/app/services/agent.py), [intake.py](https://github.com/soumikbaksi18/Ashwin/blob/ef85fcc/backend/app/services/intake.py), [interpret.py](https://github.com/soumikbaksi18/Ashwin/blob/ef85fcc/backend/app/services/interpret.py), [sarvam.py](https://github.com/soumikbaksi18/Ashwin/blob/ef85fcc/backend/app/services/sarvam.py).
 - Scout: [live-listen](../../apps/web/src/lib/live-listen.ts), [voice-session](../../apps/web/src/lib/voice-session.ts), [voice](../../apps/web/src/lib/voice.ts), [speech queue](../../apps/web/src/lib/speech-queue.ts), [relay](../../apps/api/src/listen-relay.ts), [persona](../product/scout-persona.md), [voice memory](../architecture/voice-memory-and-agency.md).
-
-No production code, settings, dependencies or deployment changes in this documentation pass. Existing root paths remain stable.

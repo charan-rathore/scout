@@ -19,6 +19,14 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
   const frac = doneFraction(progress);
   const running = progress.steps.find((s) => s.state === "running");
   const lang = showLang();
+  const phrase = progress.phrases[0];
+  const shop = progress.shop;
+  const finding = phrase
+    ? lang === "hi" ? `रिव्यू में “${phrase}” मिला। क्या आपकी कोई फ़ोटो यह बात दिखाती है?`
+      : `A review mentions “${phrase}”. Which photo would show a customer what that means?`
+    : shop ? lang === "hi" ? `${shop.title} मिला। पता जाँच लें ताकि हम सही दुकान की राय पढ़ें।`
+      : `I found ${shop.title}. Check the address so we read the right shop’s reviews.`
+    : "";
   const started = progress.steps.some(step => step.state !== "waiting");
 
   return (
@@ -33,6 +41,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
       </header>
       <div className="think-bar" aria-hidden="true"><i style={{ transform: `scaleX(${frac})` }} /></div>
 
+      {finding && <p className="think-detail" role="status" lang={lang}>{finding}</p>}
       <ol className="think-steps">
         {progress.steps.filter(s => s.state !== "waiting").map((s) => (
           <li key={s.id} className={`think-step is-${s.state}`}>
@@ -48,7 +57,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
 
               {s.id === "locate" && progress.shop && (
                 <div className="think-shop">
-                  <b>{progress.shop.title}</b>
+                  <b>{progress.shop.address || progress.shop.title}</b>
                   <span>{[progress.shop.category, progress.shop.rating && `★ ${progress.shop.rating.value.toFixed(1)} · ${shortCount(progress.shop.rating.count)} reviews`].filter(Boolean).join(" · ")}</span>
                 </div>
               )}
@@ -61,9 +70,9 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
                   ))}
                 </ul>
               )}
-              {s.id === "reviews" && progress.phrases.length > 0 && (
+              {s.id === "reviews" && progress.phrases.length > 1 && (
                 <ul className="think-quotes" aria-label="Words customers use">
-                  {progress.phrases.map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>“{p}”</li>)}
+                  {progress.phrases.slice(1, 4).map((p, i) => <li key={p} style={{ animationDelay: `${i * 90}ms` }}>“{p}”</li>)}
                 </ul>
               )}
               {s.id === "web" && progress.sites.length > 0 && (

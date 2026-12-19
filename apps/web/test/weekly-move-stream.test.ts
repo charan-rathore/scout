@@ -20,3 +20,17 @@ describe("weekly move browser deadlines", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 });
+
+it("settles at the first terminal event even if the socket never closes", async () => {
+  const cancel = vi.fn();
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(new TextEncoder().encode('{"type":"error","code":"budget_exceeded","message":"Stop"}\n{"type":"step","step":"street","state":"start"}\n'));
+    }, cancel,
+  });
+  vi.stubGlobal("fetch", async () => new Response(body));
+  const step = vi.fn();
+  await expect(weeklyMoveLive("shop", step)).rejects.toMatchObject({ status: 429 });
+  expect(step).not.toHaveBeenCalled();
+  expect(cancel).toHaveBeenCalledOnce();
+});

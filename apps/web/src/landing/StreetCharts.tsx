@@ -1,3 +1,4 @@
+import type { Turn } from "../lib/turn-clock";
 import { useEffect, useRef, useState, type Ref } from "react";
 import type { StreetReport } from "@scout/contracts";
 import { prefetchSpeech, speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
@@ -58,10 +59,10 @@ export function inTwoParts(text: string): string[] {
 }
 
 /** Long enough to see the answer arrive, short enough that it feels like Scout telling you. */
-export const AUTO_SPEAK_MS = 1200;
+export const AUTO_SPEAK_MS = 200;
 
 /** Scout tells the answer out loud by itself, after a beat. Stop, replay: the button or Space. */
-export function ScoutSays({ text, replay, cardRef, auto = false }: { text: string; auto?: boolean; replay?: boolean; cardRef?: Ref<HTMLDivElement> }) {
+export function ScoutSays({ text, replay, cardRef, auto = false, turn }: { turn?: Turn; text: string; auto?: boolean; replay?: boolean; cardRef?: Ref<HTMLDivElement> }) {
   const [audible, setAudible] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [open, setOpen] = useState(false);
@@ -69,10 +70,11 @@ export function ScoutSays({ text, replay, cardRef, auto = false }: { text: strin
   const said = useRef(false);
   const parts = inTwoParts(text);
   const sayFrom = (i: number) => {
+    turn?.("tts");
     void speakSmart(parts[i]!, "hi-IN", true, (playedToEnd) => {
       if (playedToEnd && i + 1 < parts.length) sayFrom(i + 1);
       else setSpeaking(false);
-    }, { start: () => setAudible(true), stop: () => setAudible(false) }).catch(() => setSpeaking(false));
+    }, { turn, start: () => { turn?.("audio"); setAudible(true); }, stop: () => setAudible(false) }).catch(() => setSpeaking(false));
     if (parts[i + 1]) prefetchSpeech(parts[i + 1]!, "hi-IN");
   };
   const play = () => {
@@ -82,7 +84,9 @@ export function ScoutSays({ text, replay, cardRef, auto = false }: { text: strin
   };
   const toggle = () => {
     if (speaking) {
+      turn?.("interrupt");
       stopSpeaking();
+      turn?.("stopped");
       return setSpeaking(false);
     }
     play();

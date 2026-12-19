@@ -1,3 +1,4 @@
+import { beginTurn, type Turn } from "../lib/turn-clock";
 import { moveAnswer, moveStreet } from "../lib/move-answer";
 import { MoveCard } from "../landing/MoveCard";
 import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-reel";
@@ -168,6 +169,7 @@ export function Workspace() {
   // asked for the owner, so there is nothing to show them.
   const [keyboard, setKeyboard] = useState(() => params.has("q") && !readMoveIntent());
   const [voiceMode, setVoiceMode] = useState(false);
+  const [audible, setAudible] = useState(false);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
   const voiceSession = useRef<number | null>(null);
   const sessionCount = useRef(0);
@@ -237,7 +239,9 @@ export function Workspace() {
   );
   // The revision a voice request produced. Armed only once that revision exists, and spoken only for exactly that one,
   // so a re-render with the previous (already finished) view can never read out the wrong result.
-  const speakNext = useRef<{ id: string; rev: number; session: number | null } | null>(null);
+  const clock = useRef<Turn | undefined>(undefined);
+  const begin = (input: "browser" | "recorder") => clock.current = beginTurn("workspace", input);
+  const speakNext = useRef<{ id: string; rev: number; session: number | null; turn?: Turn } | null>(null);
   // Continuous turns: opt-in, started only by the owner's own mic tap. `convRef` holds the live conversation (null = mic closed).
   const [keepTalking, setKeepTalking] = useState(false);
   const convRef = useRef<Conversation | null>(null);
@@ -424,6 +428,13 @@ export function Workspace() {
   const serverSpeech =
     !!caps && caps.transcribe !== "off" && recorderSupported() && !serverFailed;
   const serverVoiceOut = !!caps && caps.speak !== "off" && !serverFailed;
+  // Keep the queue busy while loading, but the companion speaks only during audio.
+  const say = (line: string, lang: VoiceLang, end?: (ok: boolean) => void, turn = clock.current) => {
+    turn?.("tts");
+    return speakSmart(line, lang, serverVoiceOut, end, {
+      turn, start: () => { turn?.("audio"); setAudible(true); }, stop: () => setAudible(false),
+    });
+  };
   const tell = (line: string) => {
     if (readAloud) void speakSmart(line, langNow.current, serverVoiceOut);
   };
@@ -435,7 +446,7 @@ export function Workspace() {
     let playedToEnd = false;
     setVoiceSpeaking(true);
     cancelReplyWait.current();
-    void speakSmart(next ? `${reply} ${cue}` : reply, langNow.current, serverVoiceOut, (played) => { playedToEnd = played; })
+    void say(next ? `${reply} ${cue}` : reply, langNow.current, played => { playedToEnd = played; })
       .catch(() => { if (voiceSession.current === session) stopSpeaking(); });
     cancelReplyWait.current = whenSpeechIdle(() => {
       if (voiceSession.current !== session) return;
@@ -461,6 +472,7 @@ export function Workspace() {
 
   /** A weekly-move answer: the full card when its street report was kept, otherwise the spoken line with a link to the storyboard. */
   const showMove = (reply: InvestigationView, move: WeeklyMove, viaVoice: boolean, session: number | null) => {
+    if (viaVoice && session === voiceSession.current) clock.current?.("result");
     const report = moveStreet(reply);
     const reelHref = weeklyMoveStoryboardHref(reply);
     if (report) {
@@ -483,6 +495,8 @@ export function Workspace() {
     const words = said.trim();
     revokeConfirm();
     if (!words || busy || opening) return;
+    const turn = viaVoice ? clock.current : undefined;
+    turn?.("research");
     const session = viaVoice ? voiceSession.current : null;
     const canReply = () => viaVoice && (session === null ? readAloud : voiceSession.current === session);
     const reply = (line: string) => {
@@ -509,7 +523,7 @@ export function Workspace() {
           speakNext.current = {
             id: v.investigation.id,
             rev: v.revision.number,
-            session,
+            session, turn,
           };
         setView(v);
         setViewing(null);
@@ -546,7 +560,7 @@ export function Workspace() {
             speakNext.current = {
               id: r.investigation.id,
               rev: r.revision.number,
-              session,
+              session, turn,
             };
           setView(r);
           setHeard({
@@ -605,6 +619,7 @@ export function Workspace() {
     if (reason && reason !== "error") setNotice({ tone: "info", text: endNotice(reason) });
   };
   const handleTurnEnd = (outcome: TurnOutcome) => {
+    if (outcome !== "said") clock.current?.(outcome === "quiet" ? "quiet" : "failed");
     const c = convRef.current;
     if (!c) return;
     // Without send-on-stop the owner edits each turn by hand, so there is nothing to continue into.
@@ -625,7 +640,7 @@ export function Workspace() {
     setQuickLine(line);
     setVoiceSpeaking(true);
     cancelReplyWait.current();
-    void speakSmart(line, lang, serverVoiceOut).catch(() => stopSpeaking());
+    void say(line, lang).catch(() => stopSpeaking());
     cancelReplyWait.current = whenSpeechIdle(() => {
       setVoiceSpeaking(false);
       if (keep) return;
@@ -657,20 +672,21 @@ export function Workspace() {
     revokeConfirm();
     const pending = asked && asked.session === voiceSession.current ? asked.text : null;
     const answer = confirmAnswer(words);
+    clock.current?.("intent");
     if (pending) {
       // A short answer keeps the request's language: a Hindi request approved with "Start the research" is still answered in Hindi.
       if (answer === "yes") return void submit(pending, true);
       if (answer === "no") {
         setText("");
         setQuickLine("");
-        return void speakSmart(confirmLines.dropped(lang), lang, serverVoiceOut).catch(() => {});
+        return void say(confirmLines.dropped(lang), lang).catch(() => {});
       }
       // Small talk ("hello") moves on and withdraws the question; only a few words that are neither are asked about again.
       if (answer === "unclear" && !quickReply(said, lang)) {
         confirmAsk.current = asked;
         setConfirming(true);
         setQuickLine(confirmLines.heard(lang, pending));
-        return void speakSmart(confirmLines.again(lang), lang, serverVoiceOut).catch(() => {});
+        return void say(confirmLines.again(lang), lang).catch(() => {});
       }
     }
     // A new request or small talk in another language moves the picker, so Scout listens and replies in it from now on.
@@ -680,7 +696,7 @@ export function Workspace() {
       const line = confirmLines.nothingWaiting(lang);
       setQuickLine(line);
       setNotice({ tone: "info", text: line });
-      return void speakSmart(line, lang, serverVoiceOut).catch(() => {});
+      return void say(line, lang).catch(() => {});
     }
     remember(said);
     const instant = quickReply(said, lang);
@@ -697,17 +713,23 @@ export function Workspace() {
       confirmAsk.current = { text: said, session };
       setConfirming(true);
       setQuickLine(confirmLines.heard(lang, said));
-      void speakSmart(confirmLines.ask(lang), lang, serverVoiceOut).catch(() => {});
+      void say(confirmLines.ask(lang), lang).catch(() => {});
     } else if (autoSend) void submit(said, true);
   };
-  const onHeard = (rawSaid: string) => onSaid(fixScoutWords(rawSaid));
+  const onHeard = (rawSaid: string) => {
+    clock.current?.("final");
+    const words = fixScoutWords(rawSaid);
+    onSaid(words);
+  };
   const browserVoice = useVoiceInput({
+    begin,
     lang: voiceLang,
     onInterim: setText,
     onFinal: (t) => { heardLanguage.current = undefined; onHeard(t); },
     onTurnEnd: handleTurnEnd,
   });
   const recorder = useRecorderInput({
+    begin,
     lang: voiceLang,
     detect: true,
     onFinal: (t, language) => { heardLanguage.current = language; onHeard(t); },
@@ -755,6 +777,8 @@ export function Workspace() {
   function leaveVoiceMode() {
     const session = voiceSession.current;
     if (session === null) return;
+    const interrupted = voiceSpeaking || busyListening || voice.pending || busy || running;
+    if (interrupted) clock.current?.("interrupt");
     voiceSession.current = null;
     voiceClarification.current = "";
     revokeConfirm(); // "Chat with Scout", End voice, Escape or a hidden tab: the readback is no longer waiting for a yes
@@ -764,6 +788,7 @@ export function Workspace() {
     browserVoice.cancel();
     recorder.cancel();
     stopSpeaking();
+    if (interrupted) clock.current?.("stopped");
     setVoiceMode(false);
     setVoiceSpeaking(false);
   }
@@ -907,12 +932,14 @@ export function Workspace() {
       view.revision.number !== target.rev
     )
       return; // not the revision we asked for
+    if (view.evidence.length) target.turn?.("evidence");
     const st = view.run?.status;
     if (st === "running" || st === "queued") return;
+    target.turn?.("result");
     speakNext.current = null;
     const summary = spokenSummary(view, voiceLang, { replay: !!replay });
     if (target.session === null) {
-      void speakSmart(summary, voiceLang, serverVoiceOut);
+      void say(summary, voiceLang, undefined, target.turn);
       return;
     }
     // spokenFinding and spokenNextStep are silent for a stopped or failed run, so an unfinished result is never offered as done
@@ -1191,8 +1218,8 @@ export function Workspace() {
             </p>
           )}
           {voiceMode && <ResearchVoiceStage active
-            phase={voiceSpeaking ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
-            status={voiceSpeaking ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
+            phase={audible ? "speaking" : voice.listening ? "listening" : voice.pending ? "connecting" : "thinking"}
+            status={audible ? "Scout is speaking" : voice.listening ? "Listening" : voice.pending ? "Waiting for the microphone…" : busy || running ? "Researching…" : "Getting ready…"}
             heard={voice.listening ? text : ""}
             reply={notice?.tone === "ask" || notice?.tone === "error" ? notice.text : quickLine || undefined}
             available={micOk} busy={busy} language={voiceLang} onLanguage={pickLang}
