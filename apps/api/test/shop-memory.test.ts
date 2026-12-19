@@ -87,3 +87,12 @@ describe("memory routes", () => {
     await app.close();
   });
 });
+
+it("keeps multiple product-price-unit pairs and a closure from one utterance", () => {
+  const facts = factsFromSaid("Kaju katli ₹1,200 per kilo aur लड्डू 400 रुपये किलो, Sunday ko band");
+  expect(facts.map(f => f.text)).toEqual(["Kaju katli: ₹1200 per kilo", "लड्डू: ₹400 per किलो", "closed on Sunday"]);
+});
+
+it.each(["Bread 40 packets", "Bread 40 packet", "Bread ₹50 per packet?", "Bread ₹50 per packet nahi", "Bread ₹50 per packet, Bread ₹55 per packet"])("does not file an uncertain price from %s", said => {
+  expect(factsFromSaid(said).filter(f => f.kind === "price")).toEqual([]);
+});

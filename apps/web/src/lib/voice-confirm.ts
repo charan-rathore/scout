@@ -71,6 +71,8 @@ export type ConfirmAnswer ="yes" | "no" | "unclear" | "new";
 export function confirmAnswer(text: string): ConfirmAnswer {
   const t = withoutEcho(squash(text));
   if (!t) return "unclear";
+  // A price or count changes the readback, even after “yes, start the research for…”.
+  if (/\p{N}|₹/u.test(text)) return "new";
   const tokens = t.split(" ");
   const words = tokens.length;
   const hasYes = YES_CORE.test(t);

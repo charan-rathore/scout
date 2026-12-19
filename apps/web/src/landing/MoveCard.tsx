@@ -1,3 +1,4 @@
+import { ownerOffer } from "@scout/onboarding/owner-answer";
 import { useEffect, useState, type Ref } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { speakSmart, stopSpeaking } from "../lib/voice";
@@ -15,13 +16,14 @@ import "../styles/move-card.css";
  *
  * `reelHref` is where "Make this reel" goes; leave it out and the button is not shown. `onClose` adds a quiet Close button.
  */
-export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, original, onUndo }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement>; onAnswer?: (said: string) => boolean; original?: Move; onUndo?: () => void }) {
+export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, original, ownerWords, onUndo }: { report: StreetReport; move: Move; reelHref?: string; onClose?: () => void; cardRef?: Ref<HTMLDivElement>; onAnswer?: (said: string) => boolean; original?: Move; ownerWords?: string; onUndo?: () => void }) {
   const [copy, setCopy] = useState<"idle" | "done" | "manual">("idle");
-  const draft = /[\u0900-\u097f]/.test(move.promote.what)
+  const offer = ownerWords ? ownerOffer(ownerWords) : null;
+  const draft = offer ? `${report.shop.title} — ${offer.said}` : /[\u0900-\u097f]/.test(move.promote.what)
     ? `${move.promote.what} चाहिए? आज की उपलब्धता और दाम के लिए ${report.shop.title} को मैसेज करें।`
     : `Looking for ${move.promote.what}? Message ${report.shop.title} for today’s price and availability.`;
   const [editing, setEditing] = useState(false);
-  const [retry, setRetry] = useState(false);
+  const [retry, setRetry] = useState("");
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => stopSpeaking(), []);
 
@@ -80,10 +82,10 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
         <div className="move-correction">
           {original && <p role="status">Changed from {original.promote.what}. Kept the same reviews and nearby shops. No new search.</p>}
           <button type="button" className="btn btn-quiet" aria-expanded={editing} onClick={() => {
-            stopSpeaking(); setSpeaking(false); setRetry(false); setEditing(!editing);
+            stopSpeaking(); setSpeaking(false); setRetry(""); setEditing(!editing);
           }}>{editing ? "Close" : move.askOwner ? "Answer Scout" : "Change product"}</button>
           {original && <button type="button" className="btn btn-quiet" onClick={() => {
-            stopSpeaking(); setEditing(false); setRetry(false); onUndo?.();
+            stopSpeaking(); setEditing(false); setRetry(""); onUndo?.();
           }}>Undo</button>}
           {original && !editing && (
             <div className="move-draft">
@@ -96,12 +98,14 @@ export function MoveCard({ report, move, reelHref, onClose, cardRef, onAnswer, o
               <span role="status">{copy === "done" ? " Copied" : copy === "manual" ? " Select the text above to copy it." : ""}</span>
             </div>
           )}
-          {editing && <AnswerBox label="What can you offer today?" placeholder="Say or type one product" send="Use this" onAnswer={said => {
-            if (!onAnswer(said)) { setRetry(true); return; }
-            setRetry(false);
+          {editing && <AnswerBox label="What can you offer today?" placeholder="40 kurtis, ₹1,200 each, weekend" send="Use this" onAnswer={said => {
+            if (!onAnswer(said)) { setRetry(/[₹\p{N}]/u.test(said)
+              ? "Which price and quantity go together? Say one item, its count and the price in rupees."
+              : "Which product is available? Say just its name. Nothing has changed yet."); return; }
+            setRetry("");
             setEditing(false);
           }} />}
-          {retry && <p role="alert">Which product is available? Say just its name. Nothing has changed yet.</p>}
+          {retry && <p role="alert">{retry}</p>}
         </div>
       )}
       </div>

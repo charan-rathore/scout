@@ -402,3 +402,19 @@ describe("buildStoryboard: Indian casting", () => {
   });
 });
 
+
+describe("owner terms survive a language change", () => {
+  const idea = "40 kurtis, ₹1,200 each, weekend";
+  const proposal = (onScreenText: string) => ({ ...GOOD, shots: GOOD.shots.map((s, i) => i === 2 ? { ...s, onScreenText } : s) });
+  it("keeps the literal owner offer in a Hindi reel", async () => {
+    const board = await build(proposal(idea), { idea, language: "hi-IN" });
+    expect(board.shots[2]!.onScreenText).toBe(idea);
+  });
+  it.each(["400 kurtis, ₹1,200 each, weekend", "40 kurtis, ₹120 each, weekend", "40 kurtis, ₹1,200 each, today", "free delivery"])("rejects %s", async text => {
+    await expect(build(proposal(text), { idea })).rejects.toThrow(/offer/);
+  });
+  it.each(["Tea ₹90 per cup", "Chai ₹90 per kilo", "Chai ₹900 per cup", "50% off"])("keeps research from changing a remembered price or veto to %s", async line => {
+    const memory = { told: ["Chai: ₹90 per cup"], avoid: ["no discount"], asked: [], results: [], usedHooks: [] };
+    await expect(build(proposal(line), { memory })).rejects.toThrow(/offer/);
+  });
+});

@@ -38,7 +38,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; query: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: StreetReport; move: Move; original?: Move; savedAt?: number; query?: string; rememberedAt?: number };
+  | { kind: "done"; report: StreetReport; move: Move; original?: Move; ownerWords?: string; savedAt?: number; query?: string; rememberedAt?: number };
 
 
 /**
@@ -151,7 +151,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
     if (move === original) return false;
     invalidate();
     stopSpeaking();
-    setState({ ...state, original, move });
+    setState({ ...state, original, move, ownerWords: said });
     return true;
   };
 
@@ -328,8 +328,8 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         <div className="move-answer-root">
           <div data-ask-card="move">
             <MoveCard report={done.report} move={done.move} reelHref={done.original ? undefined : moveReelEntry()}
-              cardRef={result} onAnswer={answerOwner} original={done.original}
-              onUndo={() => { if (done.original) setState({ ...done, move: done.original, original: undefined }); }} />
+              cardRef={result} onAnswer={answerOwner} original={done.original} ownerWords={done.ownerWords}
+              onUndo={() => { if (done.original) setState({ ...done, move: done.original, original: undefined, ownerWords: undefined }); }} />
           </div>
           {callOn && !done.original && <CallMe report={done.report} move={done.move} />}
           <AskScout root={answerRoot} report={done.report} moveSpoken={done.move.spoken} />
