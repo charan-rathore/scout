@@ -216,6 +216,7 @@ Ownership is a proposal until Charan confirms it (§15).
 | VF-PLAY | P1 | Bound speech requests and align the answer bird with playback | Codex | #294 | review | Replay browser and regression checks |
 | VF-TRACE | P1 | Measure the first spoken search and explain ordered findings | Codex | #294 | review | Replay browser and regression checks |
 | VF-FACTS | P1 | Capture grouped owner facts and reject changed offer terms in scripts | Codex | #294 | review | Replay browser and regression checks |
+| VF-CLEAN | P1 | Separate answer playback from charts and retire orphaned chart code | Codex | #294 | review | Replay browser and regression checks |
 | VF-AUDIT | P1 | Audit engineering, product and voice; verify research; deliver bounded reliability fixes and a measured roadmap | Vorflux | canonical a4f01a7 | in progress | Shared findings with reproduction and coverage boundaries; no provider spend, merge or deployment; independent review and replay/browser regressions before delivery |
 
 Priorities: **P0** = demo path · **P1** = after the vertical slice works · **P2** = deferred.
@@ -648,6 +649,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+- 2026-12-13 · Codex · VF-CLEAN · VF-PLAY through VF-CLEAN on 8e0193d. Lint, typecheck, web build and relative links passed. Vitest split runs with two workers and temporary FFmpeg 7.1 passed 147 files plus 8 memory/storyboard/answer files. After cleanup all 52 web files passed (301 tests). scripts/e2e-answer-audio.py passed at 390 and 1440 including out-of-order progress and stale failure. Chromium simulation only. No physical phone, live providers or deployment.
 - 2026-12-13 · Codex · VF-FACTS · 136 targeted tests passed including memory, approvals and creative validation. Replay at 390 and 1440 exercised ambiguity, original copy, private draft and undo. Bounded English, Hindi and Hinglish patterns only. No live model or posting.
 - 2026-12-13 · Codex · VF-TRACE · 303 web tests and web typecheck passed before the caption concurrency cap. Replay timings and limitations in docs/reviews/2026-12-12-ashwin-voice-review.md. Full suite crossed a main sync and needs a stable rerun.
 - 2026-12-13 · Codex · VF-PLAY · Replay at 390 and 1440 passed simulated buffering, interruption, late completion and 503. Typecheck and speech tests passed. Full suite hit timeouts and sandbox socket errors, rerun pending. No live speech.

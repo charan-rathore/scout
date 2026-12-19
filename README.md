@@ -59,6 +59,6 @@ Root build, agent, deployment and submission files intentionally stay where thei
 
 ## Review and contribute
 
-[Voice architecture](docs/architecture/voice-memory-and-agency.md) · [Design system](docs/design/design-system.md) · [Verification](docs/operations/verification.md) · [Direction](docs/direction.md) · [Contributing](.github/CONTRIBUTING.md)
+[Voice timing and replay checks](docs/reviews/2026-12-12-ashwin-voice-review.md) · [Voice architecture](docs/architecture/voice-memory-and-agency.md) · [Design system](docs/design/design-system.md) · [Verification](docs/operations/verification.md) · [Direction](docs/direction.md) · [Contributing](.github/CONTRIBUTING.md)
 
 Team: Charan Rathore, Harsh Sinha and Dhruv — Scaler × Wispr Flow, Livelihoods and Small Business. [MIT licence](LICENSE).

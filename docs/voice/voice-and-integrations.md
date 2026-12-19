@@ -1,6 +1,6 @@
 # Voice and integrations
 
-This guide preserves the detailed operational explanation from the product README. See [voice research](../archive/voice-research.md) for proposed improvements and [the plan](../plan.md) for verified status.
+See [voice timing and replay checks](../reviews/2026-12-12-ashwin-voice-review.md) for the browser procedure and [the plan](../../plan.md) for workstream status.
 
 ## Wispr Flow
 
@@ -24,7 +24,7 @@ A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*
 
 | | |
 |---|---|
-| **Speech in** | With AI available: Sarvam Saaras v4 on a recorded clip (stops when you stop speaking, live level meter; requires compatible microphone capture). Otherwise the browser's SpeechRecognition (Chrome/Edge) with live transcript. Hindi (`hi-IN`) or Indian English (`en-IN`) switch; optional *send when I stop*. |
+| **Speech in** | When recording is available, Scout can stream captions over the relay or use browser captions and bounded rolling clips. The final recording determines the transcript. Browser recognition and offline Vosk are fallback options on supported devices. |
 | **Hindi understanding** | Devanagari is normalised before parsing: Hindi digits and number words (*पाँच सौ* = 500, *डेढ़ हज़ार* = 1500), *से कम* (under) vs *कम से कम* (at least), and the verb *दो* (give) is never read as the number two. Known gap: brand names in Devanagari are not transliterated yet. |
 | **Speech out** | Sarvam audio when AI is available (Scout's voice is Bulbul v4 Flash `kavya_hi_conversational` tuned for a warm, convincing influencer tone across `hi-IN` and `en-IN`; reel voice-overs use the adult Bulbul v3 voice), otherwise the device voice via speechSynthesis, pitched warmly where the device has one. It reads a short summary (counts, what was reused), speaks clarifying questions and options, and says out loud when data is recorded replay. Toggle off any time. |
 | **When voice fails** | Blocked mic, nothing heard, offline, or an unsupported browser each show a plain message; typing and Wispr Flow still work. |
@@ -32,9 +32,7 @@ A badge next to the mic shows the live tier (*AI · Sarvam*, *AI · Scout cloud*
 
 ## Phone
 
-Scout can take a phone call: a Bolna voice agent (Sarvam speech, Sarvam-105B) talks to the caller and calls `POST /v1/phone/ask` mid-call. Sessions are signed per call, there is no public "create session" endpoint, and the call script is a dry run that refuses to dial between 22:00 and 08:00 IST. Setup and safety: [phone.md](phone.md).
-
-
+See the [phone runbook](phone.md) for Bolna setup, consent, call limits and dry runs.
 
 ## Verification boundaries
 

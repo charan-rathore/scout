@@ -1,6 +1,6 @@
 # Verification and release gates
 
-This guide supplements the living [plan](../plan.md), not a second backlog. It describes current coverage and proposed acceptance tests. A scenario listed here is not evidence that a test has passed.
+The [plan](../../plan.md) tracks ownership and completed checks. It describes current coverage and proposed acceptance tests. A scenario listed here is not evidence that a test has passed.
 
 ## Reproduce the baseline
 
@@ -15,6 +15,10 @@ pnpm demo:replay
 In a Python virtual environment, run `cd workers/media && python -m pip install -e ".[dev]" && python -m pytest` in a separate shell. For the packaged app, run `docker compose up --build` and inspect the health endpoint at http://localhost:8080/v1/health. In a second shell, install Playwright in a virtual environment (`python -m pip install playwright`, `python -m playwright install chromium`), then run `python scripts/e2e-voice.py` from the repository root. This script substitutes browser speech services; it is not a microphone or speech-quality test. Use a fresh disposable demo project/database for tests; never delete a user's volume as part of a test.
 
 The [baseline CI run](https://github.com/charan-rathore/scout/actions/runs/46293550222) on `331e4e0` passed Node and Python jobs (90 Vitest tests). Browser and Docker verification recorded in plan.md is historical, not a CI gate on that commit.
+
+## Voice replay
+
+See the [browser procedure and timing samples](../reviews/2026-12-12-ashwin-voice-review.md#local-verification-13-december-vf-play--vf-trace) for the phone and desktop checks.
 
 ## Regression matrix
 

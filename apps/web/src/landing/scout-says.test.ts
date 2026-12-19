@@ -6,7 +6,7 @@ vi.mock("../lib/voice", () => ({
   stopSpeaking: vi.fn(),
   whenSpeechIdle: (run: () => void) => { idle.push(run); return () => { idle.splice(idle.indexOf(run), 1); }; },
 }));
-const { AUTO_SPEAK_MS, inTwoParts, speakAfterABeat } = await import("./StreetCharts");
+const { AUTO_SPEAK_MS, inTwoParts, speakAfterABeat } = await import("./ScoutSays");
 
 describe("inTwoParts", () => {
   it("cuts after the first sentence and loses nothing", () => {
