@@ -348,7 +348,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         )}
         {done && (
           <div className="move-stage is-done">
-            <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} />
+            <ScoutSays text={done.report.spoken} replay={done.report.mode === "replay"} auto={!!voiceLang.current && !done.savedAt} />
             <button type="button" className={`tour-replay${offerTour && !coachOn ? " is-offer" : ""}`} onClick={() => { setOfferTour(false); replayTour(); }}>
               <span aria-hidden="true" className="tour-dot" /> {showLang() === "hi" ? "Scout से समझिए (30 सेकंड)" : "Let Scout walk you through it (30 s)"}
             </button>
