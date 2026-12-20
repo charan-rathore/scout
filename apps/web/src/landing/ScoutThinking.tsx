@@ -19,6 +19,17 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
   const frac = doneFraction(progress);
   const running = progress.steps.find((s) => s.state === "running");
   const lang = showLang();
+  // Say the first thing Scout found in the owner's words, so the wait has a
+  // subject: a customer's phrase when reviews are in, otherwise the shop it
+  // located and the address it wants checked.
+  const phrase = progress.phrases[0];
+  const shop = progress.shop;
+  const finding = phrase
+    ? lang === "hi" ? `रिव्यू में “${phrase}” मिला। क्या आपकी कोई फ़ोटो यह बात दिखाती है?`
+      : `A review mentions “${phrase}”. Which photo would show a customer what that means?`
+    : shop ? lang === "hi" ? `${shop.title} मिला। पता जाँच लें ताकि हम सही दुकान की राय पढ़ें।`
+      : `I found ${shop.title}. Check the address so we read the right shop’s reviews.`
+    : "";
   const started = progress.steps.some(step => step.state !== "waiting");
 
   return (
@@ -33,6 +44,7 @@ export function ScoutThinking({ progress, query }: { progress: Progress; query: 
       </header>
       <div className="think-bar" aria-hidden="true"><i style={{ transform: `scaleX(${frac})` }} /></div>
 
+      {finding && <p className="think-detail" role="status" lang={lang}>{finding}</p>}
       <ol className="think-steps">
         {progress.steps.filter(s => s.state !== "waiting").map((s) => (
           <li key={s.id} className={`think-step is-${s.state}`}>

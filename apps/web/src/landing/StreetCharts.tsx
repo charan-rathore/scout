@@ -210,10 +210,13 @@ export function ScoutSays({
   text,
   replay,
   cardRef,
+  auto = false,
 }: {
   text: string;
   replay?: boolean;
   cardRef?: Ref<HTMLDivElement>;
+  /** Speak the answer on arrival only when the owner asked out loud. A typed search stays quiet. */
+  auto?: boolean;
 }) {
   const [speaking, setSpeaking] = useState(false);
   const [open, setOpen] = useState(false);
@@ -239,10 +242,10 @@ export function ScoutSays({
     play();
   };
   useEffect(() => {
-    if (!text) return;
+    if (!text || !auto) return;
     for (const part of parts) prefetchSpeech(part, "hi-IN");
     return speakAfterABeat(play);
-  }, [text]);
+  }, [text, auto]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
