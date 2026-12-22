@@ -14,13 +14,13 @@ if (lockBefore !== lock()) throw new Error("The frozen install changed pnpm-lock
 run("pnpm", ["lint"]);
 run("pnpm", ["exec", "tsc", "-p", "tsconfig.json", "--noEmit", "--noUnusedLocals", "--noUnusedParameters"]);
 run("pnpm", ["--filter", "@scout/web", "exec", "tsc", "--noEmit", "--noUnusedLocals", "--noUnusedParameters"]);
-run("pnpm", ["exec", "vitest", "run", "packages/contracts/test"]);
+run("pnpm", ["test", "packages/contracts/test"]);
 run("node", ["scripts/check-unused-web-exports.mjs"]);
 // The pipeline must account for every stage on the replay sample, and must not spend in replay.
-run("pnpm", ["exec", "vitest", "run", "packages/onboarding/test/stages.test.ts"]);
+run("pnpm", ["test", "packages/onboarding/test/stages.test.ts"]);
 run("python3", ["-m", "unittest", "scripts/geo/test_build_pincode_index.py"]);
 
-const checkedPins = JSON.parse(readFileSync("data/geo/pincode-index.json", "utf8"));
+const checkedPins = JSON.parse(readFileSync("scripts/geo/pincode-index.json", "utf8"));
 for (const [pin, record] of Object.entries(checkedPins)) {
   if (!/^\d{6}$/.test(pin) || !Number.isInteger(record.offices) || record.offices < 1 || !Array.isArray(record.districts) || !record.districts.length) {
     throw new Error(`Invalid tracked PIN index row: ${pin}`);

@@ -4,10 +4,10 @@
 
 **Product:** Scout: turn what you notice into what you know.
 **Event:** Scaler × Wispr Flow, Build for Bharat. Round 1 closes 29 Nov 2026, 23:59 IST · Round 2 build due 30 Nov · shortlist 2 Dec · on-campus finale 13 Dec *(dates as shown on our dashboard; re-check before relying on them).*
-**Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/architecture/backend-plan.md](docs/architecture/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/archive/handoff.md](docs/archive/handoff.md).**
-**Start here (every agent, every tool): [docs/direction.md](docs/direction.md)**: decisions, the problem as we now understand it, how we differ from Scalio, the WhatsApp + voice entry point, demo rules (made by hand), backend plan, open bugs and the ordered pick-up list. Update it with every discussion.
-**Finale plan (due 11 Dec, plain words):** [docs/product/finale-plan.md](docs/product/finale-plan.md): what each piece is, day by day, and what is simulated.
-**Proposed Scout 2.0 roadmap:** [docs/archive/scout-v2-plan.md](docs/archive/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs are reconciled into [§8 Scout 2.0](#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd); claim the ID listed there. The Halo track is not being pursued (owner decision 2026-12-05). This living plan remains the status authority.
+**Backend plan v2 (onboarding, media, reels, jobs, costs, phone): [docs/architecture/backend-plan.md](architecture/backend-plan.md). Handoff (state, blockers, what is left, how the repo works): [docs/archive/handoff.md](archive/handoff.md).**
+**Start here (every agent, every tool): [docs/direction.md](direction.md)**: decisions, the problem as we now understand it, how we differ from Scalio, the WhatsApp + voice entry point, demo rules (made by hand), backend plan, open bugs and the ordered pick-up list. Update it with every discussion.
+**Finale plan (due 11 Dec, plain words):** [docs/product/finale-plan.md](product/finale-plan.md): what each piece is, day by day, and what is simulated.
+**Proposed Scout 2.0 roadmap:** [docs/archive/scout-v2-plan.md](archive/scout-v2-plan.md) covers the voice-first growth platform, admin discovery/CRM, eligible outreach, site/social delivery and Halo training/evals. Its proposed IDs are reconciled into [§8 Scout 2.0](#scout-20-reconciled-2026-12-05-from-docsscout-v2-planmd); claim the ID listed there. The Halo track is not being pursued (owner decision 2026-12-05). This living plan remains the status authority.
 **Repo:** https://github.com/charan-rathore/scout (public, MIT) · **Owner:** Charan Rathore · **Collaborator:** Harsh Sinha (`harshsinha-12`, write access)
 
 ---
@@ -15,7 +15,7 @@
 ## 0. How to use this file
 
 1. Pick a ready backlog item and read the run-log entries relevant to it. Claim it with **Owner** and `doing` in the first commit.
-2. Use the [verification guide](docs/operations/verification.md) and the item's acceptance criteria. Update its status and log the result, including evidence still needed.
+2. Use the [verification guide](operations/verification.md) and the item's acceptance criteria. Update its status and log the result, including evidence still needed.
 
 Status values: `todo` · `doing` · `review` (PR open) · `done` (merged and verified) · `blocked` (say why).
 
@@ -110,7 +110,7 @@ PROV-01 Treg token → PROV-02 captured fixture → DEP-01..03 hosted URL → EX
 
 ## 4. Architecture
 
-Full diagram, trust boundaries and component responsibilities: **[docs/architecture/architecture.md](docs/architecture/architecture.md)**.
+Full diagram, trust boundaries and component responsibilities: **[docs/architecture/architecture.md](architecture/architecture.md)**.
 
 ```
  Wispr Flow dictation ─┐                          (types into any text field)
@@ -268,7 +268,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 |---|---|---|---|---|---|---|
 | QUAL-01 | P1 | Enforce workspace import boundaries and remove unused dependencies | Codex | HARNESS-01 | review | CI rejects undeclared workspace imports and imports that bypass package exports; frozen install and replay checks pass after dependency cleanup. |
 | QUAL-02 | P1 | Verify outreach eligibility regardless of when CI starts | Codex | HARNESS-01 | review | Test call eligibility uses a fixed clock and asserts both sides of the India time window. |
-| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](evals/agent-context/README.md) and [scorecard](evals/agent-context/results.json). |
+| HARNESS-01 | P1 | Evidence-based Scout agent context and a reusable `high-agency` skill | Codex | | done | Merged in PR #118. Audited tracked text, enforced checkable PR policy, and ran the registered blind context ablation. Domain-only selected. [Harness](../evals/agent-context/README.md) and [scorecard](../evals/agent-context/results.json). |
 | DOCS-13 | P0 | Scout 2.0 product roadmap and Halo intelligence workstream | ChatGPT | | done | Merged in PR #104 (landed via #113). Spec linked from the living plan header and `docs/README.md`; backlog reconciled in §8 Scout 2.0 (PR #119). The Halo workstream is not pursued (owner decision 2026-12-05). Implementation and external verification are tracked per V2 row. |
 | DOC-01 | P0 | Judge-first README, repository map and verification guide | ChatGPT | | done | Merged in #5. Links and commands checked against main |
 | DOC-02 | P0 | README navigation, shared deployment migration and voice research roadmap | ChatGPT | | done | Merged in #56. Verify docs links and owner setup blocker |
@@ -342,7 +342,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | STORY-05 | **P0** | Reels that advertise the business: expressive demand-led hook, real product by shot 2, the shop named, sign-off with name and area; 4 to 6 continuous takes that join (owner request 2026-12-12) | Claude | STORY-03, REEL-04 | verified with stubs | `craft.ts`, `reel-plan.ts` (`sceneLink`, `MOTION_REALISM`), `checks.ts` (`flow`, `brand`). No live writer or video call yet. |
 | TREND-01 | P1 | Search-trend research for hooks: a `search_trends` task on Google Trends rising queries (Treg `serpapi.x.google-trends`, `RELATED_QUERIES`; the routed `google.keywords.trends` returns only time series), national or state geo, never city; noise (jobs, meme sentences, excluded terms) filtered; shown as evidence cards the hook can quote | Claude (scout-6) | STORY-05 | review | Contract 0.25.0 (#296), then the provider PR: request, `normaliseTrends`, replay fixtures, default task set, a Search trends column, and up to six trend cards kept in what the storyboard writer sees. Not yet run through `TregProvider` with a live token. A paid spike (6 calls, $0.09, 2026-12-13) found festival peaks and product-level rising queries useful at national level, broad seeds and niche crafts at state level noisy or empty. The festival calendar (time series for posting dates) is TREND-02. |
 | TREND-02 | P2 | Festival calendar: a 12-month Google Trends series per category (routed `google.keywords.trends`, about $0.001 a call) so the weekly move names the week to post before Raksha Bandhan, Diwali or the category's own peak | | TREND-01 | todo | The spike showed mithai at about 3x and kaju katli at 6 to 7x their usual interest in festival weeks; café terms at Karnataka level peak at New Year and Christmas. Feed it to the weekly move, not to every storyboard. |
-| MCP-01 | P1 | [Scout MCP server for Claude and ChatGPT](docs/archive/scout-v2-plan.md#64-scout-mcp-server-for-claude-and-chatgpt) (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: local stdio and authenticated remote HTTP; both clients can run the replay journey with workspace-scoped access |
+| MCP-01 | P1 | [Scout MCP server for Claude and ChatGPT](archive/scout-v2-plan.md#64-scout-mcp-server-for-claude-and-chatgpt) (create / revise / read an investigation, read the profile, export the brief) | | | todo | AC: local stdio and authenticated remote HTTP; both clients can run the replay journey with workspace-scoped access |
 | OBS-01 | P1 | Langfuse tracing for every model call, plus Benchmark A as a tracked eval | | | todo (needs Langfuse keys from the owner) | AC: a trace per compile / understand / profile call with cost, latency and prompt version |
 | PHONE-02 | P2 | Bolna onboarding interview (3 minutes, `call_terminate: 180`), by phone or in the browser, that fills the profile | Claude | ONB-02, AUTH-01 | done | Agent config, call and browser-session routes, post-call extraction marked `interview`, webhook, consent, quiet hours, daily caps. See `docs/voice/phone.md`. Real onboarding calls placed 30 Nov to 5 Dec (Bolna call records); turn-taking retuned in voice calls v2 part A (#130) |
 | PHONE-03 | P1 | Give callers room to finish, preserve answers after disconnect, and remove the default workspace interview cap | Codex | PHONE-02 | done | Merged in #75. Live agent thresholds verified and a completed browser interview recovered. Tests cover transcript finalization, recovery, and a third call in one workspace. |
@@ -363,7 +363,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | COST-01 | **P0** | No credits: per-provider daily spend caps (Treg, image, video, call minutes), a usage ledger for every paid call, a per-provider kill switch | | | todo | AC: a public visitor cannot exceed the caps; the ledger gives the real cost of a profile, a storyboard and a reel |
 | JOBS-01 | **P0** | A durable job runner (Postgres `jobs` table, `FOR UPDATE SKIP LOCKED`, retries, idempotency, progress, cancel) for image batches, voice-over, reel assembly and call post-processing | | | todo | AC: a job survives a function or worker restart; a stuck job is reaped; progress reaches the UI |
 | STORE-01 | P1 | Private media storage (Cloudflare R2, bucket `scout-media`) for images, audio, reels, thumbnails | Claude | JOBS-01 (stills slice needs no job runner) | doing | **Stills done** (merged in #58, #59): new stills go to R2, older Postgres stills move on first read, `/v1/health` reports `media`. Audio, reels and thumbnails follow. AC: generated media outlives the provider's expiring URLs |
-| AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | done | Merged in #57. Verified with mocked OAuth and replay. Google provider setup and cutover are in [the accounts runbook](docs/operations/accounts.md). |
+| AUTH-01 | P1 | Google sign-in, business/freelancer/agency onboarding, project memberships and legacy draft transfer | Codex | ONB-02 | done | Merged in #57. Verified with mocked OAuth and replay. Google provider setup and cutover are in [the accounts runbook](operations/accounts.md). |
 | AUTH-02 | P0 | Complete Scout sign-in after Supabase email confirmation and route older links to password sign-in | Codex | AUTH-01 | review | API tests cover browser-bound confirmation, session creation and code replay. Chromium replay verifies the older-link redirect. |
 | AUTH-03 | P1 | Distinguish the email sign-in and account creation screens | Codex | AUTH-01 | review | Chromium replay verifies the headings, email form, and switch at 1440 and 390 px. |
 | ONB-04 | **P0** | Two-path onboarding after Google sign-in: a marketer starts with nothing to fill in and goes straight to ad inspiration (the brand is asked for when they write a storyboard); a business gives a website or Google Maps link first | Claude | AUTH-01 | done | Verified with simulated Google sign-in, desktop and mobile. See `docs/operations/accounts.md`. Phone interview is PHONE-02 |
@@ -458,7 +458,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | EXP-02 | P0 | Obsidian vault zip + JSON Canvas | Claude | | done | exports tests; zip writer |
 | EXP-03 | P1 | Open the vault in Obsidian, fix anything odd; screenshot for README | Harsh | | todo | AC: canvas renders, links resolve |
 
-### Onboarding redesign, voice memory and Scout acting on its own app (owner request 2026-12-01; design in [docs/architecture/voice-memory-and-agency.md](docs/architecture/voice-memory-and-agency.md))
+### Onboarding redesign, voice memory and Scout acting on its own app (owner request 2026-12-01; design in [docs/architecture/voice-memory-and-agency.md](architecture/voice-memory-and-agency.md))
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | ONB-07 | P0 | Website **and** Google Maps link at onboarding; the Maps link pins the exact listing and its reviews | Claude | | done | Merged in #93. `buildProfile({ link, mapsLink })`; 3 new onboarding tests (pins a listing whose site differs, refuses a non-Maps link and a wrong place id, ignores the field when the main link is Maps). Profile page offers "Add your Google Maps listing" when a draft has no reviews and keeps the owner's/call's fields. Not run against live Treg. |
@@ -479,7 +479,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | REEL-05 | P0 | GPT-6.2 writes every image and video prompt from the whole brief: the full script, the business and casting direction, the owner's photos and the stills already made (owner request 2026-12-13) | Claude | REEL-04 | done | `openai-creative.test.ts`, `storyboard-images.test.ts`, `render-motion.test.ts`; see the 2026-12-13 run log |
 | REEL-03 | P1 | Trending music: `/ig_audio` trending list filtered by emotion and BPM; Lyria bed in preview, `audio_id` at publish | | Instagram connect | todo | Needs a Business/Creator account via Facebook Login; no download of trending audio |
 
-### GitHub for what you said (owner request 2026-12-01; design in [docs/architecture/voice-git.md](docs/architecture/voice-git.md))
+### GitHub for what you said (owner request 2026-12-01; design in [docs/architecture/voice-git.md](architecture/voice-git.md))
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | VGIT-01 | P0 | Every revision keeps the exact words (text, language, channel) that made it; exposed on the investigation view | Claude | | done | Merged in #94 and #111. Contracts 0.7.0 (additive); migration 0010 plus add-on-first-use in SqlStore, falls back if the role cannot alter; tests on both stores (create, revise, restore, button restore has no words, replay keeps original words) and the API journey |
@@ -501,7 +501,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 | OPS-02 | P0 | Restore Vercel Build Output from the merged landing PR head | Codex | | done | AC: static landing and workspace plus a working Node /v1 handler |
 | DEP-01 | P0 | Web on Vercel (static Vite build, `VITE_SCOUT_API`) | Charan | | done | Deployed with the API as a Node function on the same origin (https://scout-cloud.vercel.app). AC "loads < 2 s on 4G" **not measured**. |
 | DEP-02 | P0 | API on a long-running host (Render / Railway / Fly; pick by current free tier) | Charan + Claude | DB-01 | done (serverless) | Runs as a Vercel Node function with `store: postgres`; runs use waitUntil and the web app polls (SSE falls back to polling), verified by the real-AI browser test on the live URL. A long-running host was not needed. |
-| DEP-03 | P0 | Demo rehearsal checklist ([docs/archive/demo.md](docs/archive/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
+| DEP-03 | P0 | Demo rehearsal checklist ([docs/archive/demo.md](archive/demo.md)) run twice, live + replay | All | DEP-02 | todo | AC: both runs under 3 min, no restarts |
 | EVAL-01 | P0 | Benchmark A in CI | Claude | | done | vitest |
 | EVAL-02 | P0 | Benchmark B (Rewind invariants) in CI | Claude | | done | vitest |
 | EVAL-03 | P1 | Benchmark C (fingerprint recall@K, timestamp error) on 3 labelled clips | Harsh | MF-02 | todo | |
@@ -512,7 +512,7 @@ Every P0 item lists acceptance criteria (AC) and the tests that prove them.
 
 ### Scout 2.0 (reconciled 2026-12-05 from docs/archive/scout-v2-plan.md)
 
-Source: [Scout 2.0 roadmap §8](docs/archive/scout-v2-plan.md#8-execution-backlog-and-acceptance-criteria). The 13 Dec finale comes first. Every finale P0 above ranks ahead of this section. The priorities below rank items within the Scout 2.0 product sprints. Where the roadmap repeated an existing item, claim the existing ID. The roadmap's ID is recorded only in the disposition table.
+Source: [Scout 2.0 roadmap §8](archive/scout-v2-plan.md#8-execution-backlog-and-acceptance-criteria). The 13 Dec finale comes first. Every finale P0 above ranks ahead of this section. The priorities below rank items within the Scout 2.0 product sprints. Where the roadmap repeated an existing item, claim the existing ID. The roadmap's ID is recorded only in the disposition table.
 
 **Disposition of the 29 roadmap IDs:** 20 new rows below, 4 folded into existing items, and 5 Halo items not pursued.
 
@@ -566,7 +566,7 @@ Branch, compare, tag and merge (roadmap §6.1) are already RW-GIT-03 to RW-GIT-0
 
 ## 10. Live demo path and fallbacks
 
-Step-by-step script and rehearsal checklist: **[docs/archive/demo.md](docs/archive/demo.md)**.
+Step-by-step script and rehearsal checklist: **[docs/archive/demo.md](archive/demo.md)**.
 
 | Failure | What the user sees | How |
 |---|---|---|
@@ -601,9 +601,9 @@ Never present replay as live. The badge and every card's provenance say which it
 - **Branches + PRs:** `<owner>/<ID>-slug`. No direct pushes to `main` once branch protection is on (§15). Small PRs (< ~400 lines changed where possible).
 - **Contracts change first:** a change to `packages/contracts` gets its own PR, bumps `CONTRACTS_VERSION`, and is noted in the run log. Then the code.
 - **Tests are part of done.** `pnpm check` green. Python: `pytest`.
-- **Decisions:** anything a newcomer would ask "why?" about goes in [docs/architecture/decisions.md](docs/architecture/decisions.md) as a dated entry.
+- **Decisions:** anything a newcomer would ask "why?" about goes in [docs/architecture/decisions.md](architecture/decisions.md) as a dated entry.
 - **Honesty:** report what you verified and how. Fixtures are labelled. Never fabricate evidence, numbers or integrations.
-- **Agents:** read [AGENTS.md](AGENTS.md). Claude also reads [CLAUDE.md](CLAUDE.md) (which only points back here).
+- **Agents:** read [AGENTS.md](../AGENTS.md). Claude also reads [CLAUDE.md](../.claude/CLAUDE.md) (which only points back here).
 
 ---
 
@@ -653,6 +653,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+- 2026-12-22 · ROOT-TIDY (Claude, Opus 5.6): the repo root went from 20 loose files to 14. `plan.md`, `DESIGN.md`, `CLAUDE.md`, the pitch deck, the test config and the PIN-code index moved into `docs/`, `.claude/`, `config/` and `scripts/geo/`; `.nvmrc` and `.vscode` were removed (`engines` now says Node 22, which CI already used). README cut from 250 lines to about 80, with the technical sections moved unchanged into `docs/`. The policy check reads the plan from either place, so older branches still work. Verified: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the policy test, and every relative Markdown link resolves. Screenshots taken from a local replay run at 1440 px. No product code changed. Not verified: the hosted site.
 - 2026-12-20 · VF-PLAY/VF-TRACE port, CI answer: the "not verified here" line in the entry below is now answered rather than rewritten. [PR #328](https://github.com/charan-rathore/scout/pull/328) merged as `738be7a1` (merge commit of `ef90b96` and `f5be145`), and at `f5be145` all eight checks were green: node, python, compose-smoke, vercel-smoke, dependencies, rules and Vercel Preview Comments success, review skipped. So the full monorepo suite, the API suite and both smokes are confirmed by CI even though this sandbox could not run them; the fail-before/pass-after pair was independently reproduced on two machines (4 passed at head against 3 failed at base).
 - 2026-12-20 · VF-PLAY/VF-TRACE port ([PR #328](https://github.com/charan-rathore/scout/pull/328), Codex): the stack's voice loop was built on the session machinery VOICE-RT removed, so #304 could not merge; three behaviours were ported onto `main` instead and nothing else. A typed search no longer speaks on its own (`ScoutSays` takes `auto`, passed from `WeeklyMove`'s spoken-question ref), the thinking panel names the first finding (a customer's phrase when reviews are in, otherwise the shop and the address to check), and `scripts/e2e-answer-audio.py` measures the quiet rule in a replay browser. Not ported, because each depends on the removed loop: `turn-clock.ts` (all eleven call sites sat in the session machinery, and an unused export fails `pnpm lint`) and the branch e2e's buffering/interruption/retry block, which reads the branch's `audible` state. Verified: typecheck clean; web suite 311/311 across 55 files; lint clean (unused CSS and unused web exports none); replay browser at 390 and 1440 showed 0 speech calls for a typed search and 1 after the button, and the same check fails with the change reverted (2 calls); the new tests fail 3 of 4 on `main`'s component and pass 4/4 after. Not verified here: the full monorepo suite and the API suite - `packages/rewind/test` and `apps/api/test/ai.test.ts` kill the vitest worker in this sandbox, while the other 56 API files pass alone (323 tests); CI must confirm. #304-#307 left open.
 - 2026-12-16 · README review fix ([PR #327](https://github.com/charan-rathore/scout/pull/327)): the storyboard action routes are documented on `/v1/investigations/:id/storyboards/:storyboardId`, separate from `POST` and `GET /v1/investigations/:id/storyboard`. Checked against `creative.ts`, `creative-images.ts` and `render-routes.ts`. Docs only.
@@ -729,7 +730,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - **Review fix (PR #269):** quick photo picks could be saved out of order, so the reel used other photos than the ones shown. Picks and removals are now sent one at a time (`write-queue.ts`), and an unsaved pick survives the online-search refresh. Reproduced and checked in Chrome with the first save delayed.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · User memory as linked markdown (MEM-01)
-- **Built:** a per-workspace log of requests, voice lines, profile and photo edits, scripts, pictures, renders, posts, shares, outreach and the onboarding call transcript; linked markdown compiled on read (no cron); a digest fed to the storyboard writer; "Scout's memory" on the profile page (follow links, download, forget). Stated facts now persist in Postgres when MongoDB is not set. Design: [user-memory.md](docs/architecture/user-memory.md).
+- **Built:** a per-workspace log of requests, voice lines, profile and photo edits, scripts, pictures, renders, posts, shares, outreach and the onboarding call transcript; linked markdown compiled on read (no cron); a digest fed to the storyboard writer; "Scout's memory" on the profile page (follow links, download, forget). Stated facts now persist in Postgres when MongoDB is not set. Design: [user-memory.md](architecture/user-memory.md).
 - **Changed behaviour:** onboarding call transcripts were read once and dropped; they are now kept (phone numbers and emails removed). The consent box and the agent's spoken line say so.
 - **Verified:** full test suite, typecheck and import check locally; replay screenshots at 1440 and 390 px. Not verified: a live Postgres or MongoDB, a live Bolna call, a live model using the digest, and the account-menu link (needs sign-in).
 - **Owner action:** re-run the onboarding agent script (`apps/api/scripts/bolna-onboarding-agent.ts`) so Bolna speaks the new disclosure.
@@ -840,7 +841,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ### 2026-12-10 · Claude (Sonnet 5.5) · Photos from Maps and Google Images, and a photo step in setup (REEL-02, in part)
 
-- **Changed:** the photo import now looks at the website, the Google Maps listing (`litescrape.google.serp.maps` through Treg; cover and review photos, reviewer avatars dropped) and Google Images (`serper.google.serp.images`) in parallel, keeps up to 10 from each, and continues after the owner leaves the page. Setup has three optional slots (shopfront, best-seller, inside) and starts the search by itself. `gpt-6-luna` is told each photo's source, prefers the owner's own, and skips possible other shops and close-ups of faces. Decision and its copyright and terms risk: [direction](docs/direction.md#1-decision-log).
+- **Changed:** the photo import now looks at the website, the Google Maps listing (`litescrape.google.serp.maps` through Treg; cover and review photos, reviewer avatars dropped) and Google Images (`serper.google.serp.images`) in parallel, keeps up to 10 from each, and continues after the owner leaves the page. Setup has three optional slots (shopfront, best-seller, inside) and starts the search by itself. `gpt-6-luna` is told each photo's source, prefers the owner's own, and skips possible other shops and close-ups of faces. Decision and its copyright and terms risk: [direction](direction.md#1-decision-log).
 - **Verified live** (MTR, Bengaluru, local server): 27 photos (7 website, 10 Maps, 10 Images) in 12 s for $0.0013 of Treg calls; the picker chose the shopfront and two dishes over menus and text-covered posts; an uploaded shopfront kept its slot after reload. Screenshots at 1440 and 390 px reviewed; no overflow or page errors.
 - **Seen, not changed:** a Maps link naming “Mavalli Tiffin Room” built a profile for a different restaurant (“Central Tiffin Room”), and its photos would follow that profile.
 - **Not verified:** the signed-in `/app/onboarding` screen, and the import on Vercel with Postgres and R2.
@@ -939,7 +940,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ### 2026-12-10 · Codex · Business photos for storyboard shots (feasibility)
 
 - Checked profile ingestion, the still-image provider, private media storage and the video renderer. The profile reads website text and listing details. The still-image request sends text. The renderer can animate the saved shot image.
-- Checked Google's Place Photos restrictions and Gemini's reference-image support. Recorded the proposed owner upload and approved website photo path in [direction](docs/direction.md#1-decision-log). This was a source and code review.
+- Checked Google's Place Photos restrictions and Gemini's reference-image support. Recorded the proposed owner upload and approved website photo path in [direction](direction.md#1-decision-log). This was a source and code review.
 
 ### 2026-12-10 · Codex · Picture generation beneath the shot scripts (UI-02)
 
@@ -1006,7 +1007,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - `pnpm check` (927 tests), `pnpm demo:replay`, the Vercel browser smoke and taste-lint pass; screenshots at 1440 and 390 px of the hero and of onboarding after double-tapping Space.
 ### 2026-12-10 · Claude · Owner brief split into workstreams; adversarial review
 
-- Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](docs/roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](docs/reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
+- Split the owner's 10 Dec brief into nine ordered workstreams in [docs/roadmap/2026-12-10-owner-brief.md](roadmap/2026-12-10-owner-brief.md), with what fits before the 11 Dec freeze. Wrote a hard review of the product and repo in [docs/reviews/2026-12-10-adversarial-review.md](reviews/2026-12-10-adversarial-review.md): 26 findings, P0 to P2, with evidence and a fix order.
 - Verified on `main` at `5aa1807`: `pnpm lint`, `pnpm typecheck` and `pnpm test` (926 tests) pass; Vercel build served in replay mode and screenshotted at 1440 and 390 px. The live site was not reachable from the review machine, so live-only findings come from the owner's screenshots.
 
 ### 2026-12-10 · Claude · Storyboard as the reel stage (UI-02, second pass)
@@ -1126,7 +1127,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ### 2026-12-09 · Claude · Storyboard craft: prompt, checks, interactive preview
 
 - **Why:** the storyboard prompt was generic and the page was a static list. The team's Hinglish ad-script skill has craft Scout can use (hook levers, one line per shot, a pace budget, a self-check), minus its product-specific prices and claims.
-- **Changed:** `STORYBOARD.system` now carries story shape, hook levers, line-equals-shot, 2.6 words/s pacing, spoken Hindi and visual rules, with the grounding rules untouched. New `checkStoryboard` (`@scout/creative/checks`, browser-safe subpath) reports hook, length, pace, call to action and unsourced numbers. The storyboard page has a preview: play at planned length, jump from a timeline, checks beside the frame. No contract change. See [storyboard-craft.md](docs/architecture/storyboard-craft.md).
+- **Changed:** `STORYBOARD.system` now carries story shape, hook levers, line-equals-shot, 2.6 words/s pacing, spoken Hindi and visual rules, with the grounding rules untouched. New `checkStoryboard` (`@scout/creative/checks`, browser-safe subpath) reports hook, length, pace, call to action and unsourced numbers. The storyboard page has a preview: play at planned length, jump from a timeline, checks beside the frame. No contract change. See [storyboard-craft.md](architecture/storyboard-craft.md).
 - **Verified:** 8 new checker tests and 3 prompt-consistency tests; full vitest 770 pass; `pnpm typecheck`, `pnpm lint`, taste-lint 0 new findings. Replay API + web in Chrome at 1440 and 390 px: play, pause, jump to shot 3, the hook warning on the scripted 4 s hook, no console errors, no horizontal overflow at 390.
 - **Not verified:** the new prompt against a live model (replay storyboard is scripted); the preview with generated stills (images were off). Hook variations with a picker need a contract field and are left for their own PR.
 - **Follow-up (same PR): project skill and Indian casting.** The craft rules moved into `packages/creative/src/craft.ts`, the one source the model prompt, the Gemini still prompt, the video prompt (`shotPrompt`) and the project skill `.claude/skills/scout-storyboards/SKILL.md` all read (a test keeps the skill's rules block equal to the code). Every request now carries a deterministic `direction` (Indian cast for the shop's city, natural range of skin tones, pace). A new `casting` check flags fair/lighter-skin wording in English, Hinglish and Devanagari; `buildStoryboard` sends such a draft back once and then neutralises it. Tests: casting and direction in `storyboard.test.ts`, `casting-prompts.test.ts`, `skill.test.ts`, regex cases in `checks.test.ts`. **Not verified:** that live generated stills show a range of Indian skin tones (needs a person looking at real output).
@@ -1564,7 +1565,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 - Review fixes (#121): contracts moved to their own PR (#123), which #121 now stacks on. A real call that ends before Bolna's transcript is ready stays `calling` for up to 4 minutes from the start (the start time is carried, signed, in the call id), like the onboarding call, instead of reading as no answer. Market reasons are capped at 200 characters and name three Google categories at most. Draft pitches fit `Pitch`'s limits for the longest valid profile. "Dobara call kijiye" is now a callback; only a refusal ("dobara call mat karna") is an opt-out. New tests for each; 28 outreach tests and 105 onboarding tests pass.
 - CI: compose-smoke had been red on `main` since #115 (`scripts/e2e-voice.py` clicked "English", which now sits behind the collapsed `.opts-toggle` options). The script opens the options first and picks English from the "Speech language" group; 22/22 checks pass locally against replay (`SCOUT_URL=http://localhost:5191`).
-- Finale plan in plain words: [docs/product/finale-plan.md](docs/product/finale-plan.md) (due 11 Dec), linked from the plan header and the docs index.
+- Finale plan in plain words: [docs/product/finale-plan.md](product/finale-plan.md) (due 11 Dec), linked from the plan header and the docs index.
 - Onboarding now suggests who a business sells to (B2C, B2B or both) from its Google category, website and offerings, with a plain reason; the profile model may propose it too. The owner's tap is saved as `market` (`manual`). Prospect search and calls refuse until the owner has confirmed B2B or both.
 - Treg: one live `treg.google.serp.maps` call for "bakery in HSR Layout, Bengaluru" returned 100 places with phone, latitude and longitude, served by DataForSEO, cost 1,400 µ$ (call id `01a2454f…`). Maps rows now keep the phone (E.164) and coordinates.
 - Prospect search: one Maps search per kind of customer (max 3), interleaved, deduplicated, the owner's own listing left out, distance from the owner's listing (one more Maps search), callable first. Replay sample gained deliberately invalid phones (+91 0…) and coordinates.
@@ -1586,7 +1587,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - Checked `main` after the conflicted merges of #117 and #115: no conflict markers in the tree, all three new run-log entries present, the Finale and Scout 2.0 sections of §8 intact, and no new duplicate backlog IDs (the older REEL-02 duplicate remains). Documentation only; no code run.
 
 ### 2026-12-04 · ChatGPT · CI-02 runtime verification
-- Proposed adding existing scripted voice browser checks to keyless Compose CI and documented [feature map](docs/product/feature-map.md). No app, provider, or deployment changes.
+- Proposed adding existing scripted voice browser checks to keyless Compose CI and documented [feature map](product/feature-map.md). No app, provider, or deployment changes.
 - Verification pending: draft PR CI; existing baseline CI passed on `f129af1`. No physical microphone, live provider, or production isolation claim.
 - Next: inspect CI output and screenshots; repair stale driver assertions only against intended behavior before making the check required.
 
@@ -1702,9 +1703,9 @@ Check each host's current free tier before choosing; record the choice in docs/a
 
 ### 2026-12-03 · ChatGPT · Scout 2.0 roadmap (DOCS-13)
 
-- Added [visual companion](docs/archive/scout-v2-visuals.md) with Mermaid architecture, acquisition and training flows, static dashboard and voice wireframes, reward and credit charts, and delivery sequence. All are proposals or illustrative data; no UI code or live metrics added. GitHub rendering not yet visually verified.
+- Added [visual companion](archive/scout-v2-visuals.md) with Mermaid architecture, acquisition and training flows, static dashboard and voice wireframes, reward and credit charts, and delivery sequence. All are proposals or illustrative data; no UI code or live metrics added. GitHub rendering not yet visually verified.
 
-- Added the requested standalone [Scout 2.0 proposal](docs/archive/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
+- Added the requested standalone [Scout 2.0 proposal](archive/scout-v2-plan.md), including voice-first UX, admin lead discovery and CRM, website/social growth tools, consent-aware calling, Scout Brain/Gym/Bench, phased delivery, credits and 23 proposed backlog items.
 - Linked the proposal from the living plan and documentation index. Existing task owners and implementation statuses are unchanged; reconcile proposed V2 IDs with existing tasks before claiming implementation work. Competition and commercial funding remain separate.
 - Verification: documentation-only; checked roadmap content and repository references. No runtime changes, external API calls, training, publishing or outreach performed. Local `pnpm check` and demo replay not run in the connector; CI and independent review pending.
 

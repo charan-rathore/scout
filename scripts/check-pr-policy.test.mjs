@@ -5,7 +5,7 @@ import { checkPrPolicy } from "./check-pr-policy.mjs";
 const plan = "## 8. Backlog\n\n| ONB-02 | done |\n\n## 16. Run log\n\n- An existing entry.\n";
 const version = (value) => `export const CONTRACTS_VERSION = "${value}";\n`;
 const base = {
-  changedPaths: ["plan.md"],
+  changedPaths: ["docs/plan.md"],
   basePlan: plan,
   headPlan: plan + "\n- The new change passed its focused tests.\n",
   baseContracts: version("0.7.0"),
@@ -21,7 +21,7 @@ test("requires a meaningful run-log change when plan updates are required", () =
 });
 
 test("requires an actual version increase for contract changes", () => {
-  const change = { ...base, changedPaths: ["plan.md", "packages/contracts/src/index.ts"] };
+  const change = { ...base, changedPaths: ["docs/plan.md", "packages/contracts/src/index.ts"] };
   for (const headContracts of [version("0.7.0"), version("0.6.9"), "// No version"]) {
     assert.equal(checkPrPolicy({ ...change, headContracts }).length, 1);
   }
@@ -34,5 +34,5 @@ test("rejects local configuration and raw samples even with the plan exception",
     changedPaths: [".env", "apps/api/.env.local", "workers/media/samples/device.wav", ".env.example", "apps/api/.env.dev.example"],
   });
   assert.equal(failures.length, 3);
-  assert.deepEqual(checkPrPolicy({ ...base, changedPaths: ["plan.md", ".env"], survivingPaths: ["plan.md"] }), []);
+  assert.deepEqual(checkPrPolicy({ ...base, changedPaths: ["docs/plan.md", ".env"], survivingPaths: ["docs/plan.md"] }), []);
 });

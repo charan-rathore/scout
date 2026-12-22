@@ -59,7 +59,7 @@ The input, fake provider delay and daily cap stayed the same.
 Focused verification on the candidate:
 
 ```bash
-pnpm exec vitest run apps/api/test/move-call.test.ts apps/api/test/move-call-limits.test.ts --maxWorkers=2
+pnpm test apps/api/test/move-call.test.ts apps/api/test/move-call-limits.test.ts --maxWorkers=2
 pnpm exec tsc -p tsconfig.json --noEmit
 pnpm lint
 ```

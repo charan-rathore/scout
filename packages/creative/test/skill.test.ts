@@ -15,7 +15,7 @@ describe("the project skill and the code follow the same rules", () => {
       writeFileSync(path, file.replace(/<!-- craft-rules:start -->[\s\S]*?<!-- craft-rules:end -->/, `${START}\n${renderCraftRules()}\n${END}`));
     }
     const now = readFileSync(path, "utf8");
-    expect(block(now), "SKILL.md is stale: run UPDATE_SKILL=1 pnpm exec vitest run packages/creative/test/skill.test.ts").toBe(renderCraftRules());
+    expect(block(now), "SKILL.md is stale: run UPDATE_SKILL=1 pnpm test packages/creative/test/skill.test.ts").toBe(renderCraftRules());
   });
 
   it("has the frontmatter a project skill needs", () => {

@@ -46,7 +46,7 @@ Design serves these. A beautiful screen that hides a failure, or a clever animat
 
 ## Ground rules (non-negotiable)
 
-1. Read `DESIGN.md` first and use its tokens. Never hard-code a colour, radius, shadow or duration that has a token.
+1. Read `docs/design/DESIGN.md` first and use its tokens. Never hard-code a colour, radius, shadow or duration that has a token.
    Run `node scripts/taste-lint.mjs --ratchet HEAD <files>` on every stylesheet or component you touch; fix every
    finding or mark it `taste-allow <rule>: <reason>`.
 2. Screenshot every screen you change at **1440 x 900 and 390 x 844** (Playwright with system Chrome,

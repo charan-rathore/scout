@@ -1,7 +1,7 @@
 /**
  * @scout/contracts — the single source of truth for every shape that crosses a
  * module, process or network boundary. Change a schema here first, then the
- * code that uses it. Bump CONTRACTS_VERSION on any breaking change and log it in plan.md.
+ * code that uses it. Bump CONTRACTS_VERSION on any breaking change and log it in docs/plan.md.
  */
 import { z } from "zod";
 

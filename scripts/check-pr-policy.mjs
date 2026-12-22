@@ -24,8 +24,8 @@ export function checkPrPolicy({ changedPaths, survivingPaths = changedPaths, bas
   const failures = [];
   if (!allowNoPlanUpdate) {
     const previous = new Set(runLog(basePlan));
-    if (!changedPaths.includes("plan.md") || !runLog(headPlan).some((line) => !previous.has(line))) {
-      failures.push("Update the plan.md run log with what changed and how it was verified.");
+    if (!changedPaths.includes("docs/plan.md") || !runLog(headPlan).some((line) => !previous.has(line))) {
+      failures.push("Update the docs/plan.md run log with what changed and how it was verified.");
     }
   }
   if (changedPaths.some((path) => path.startsWith("packages/contracts/"))
@@ -45,13 +45,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [base, exception] = process.argv.slice(2);
   if (!base || !/^[0-9a-f]{40}$/.test(base)) throw new Error("Pass the full PR base commit SHA.");
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+  // the plan lived at the repo root until December 2026, so an older base still has it there
+  const planAt = (rev) => {
+    try { return git("show", `${rev}:docs/plan.md`); } catch { return git("show", `${rev}:plan.md`); }
+  };
   const fork = git("merge-base", base, "HEAD").trim();
   const failures = checkPrPolicy({
     changedPaths: git("diff", "--name-only", "--no-renames", "-z", fork, "HEAD").split("\0").filter(Boolean),
     survivingPaths: git("diff", "--name-only", "--no-renames", "--diff-filter=ACMRT", "-z", fork, "HEAD")
       .split("\0").filter(Boolean),
-    basePlan: git("show", `${fork}:plan.md`),
-    headPlan: git("show", "HEAD:plan.md"),
+    basePlan: planAt(fork),
+    headPlan: planAt("HEAD"),
     baseContracts: git("show", `${fork}:packages/contracts/src/index.ts`),
     headContracts: git("show", "HEAD:packages/contracts/src/index.ts"),
     allowNoPlanUpdate: exception === "true",

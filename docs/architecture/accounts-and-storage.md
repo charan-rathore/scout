@@ -1,0 +1,9 @@
+# Accounts, tenancy and storage
+
+When Google sign-in is configured, a private route needs the session cookie and a workspace the person belongs to. The workspace id is the `x-scout-project` header. A viewer can read. A write needs a member role, and the request's `Origin` must be Scout's own origin. If `SCOUT_DEMO_PROJECT` is set, that one workspace is readable by anyone signed out and writable by no one who is signed out.
+
+Without that auth config, a deployment can require `Authorization: Bearer $SCOUT_API_KEY` and then take the workspace from `x-scout-project`. A project id that belongs to a real account is rejected on that path, so a shared key cannot open someone else's workspace.
+
+Durable state is Postgres: Supabase when `DATABASE_URL` is set, otherwise PGlite in `.data/pglite`. Migrations in [`supabase/migrations`](../../supabase/migrations) create the tables (projects, revisions, evidence, task results, profiles, storyboards, renders, photos, memory, the feed) and turn on row-level security where Supabase Auth exists. Shop facts can also sit in MongoDB (`MONGODB_URI`); without it they stay in Postgres. Rendered media sits in a private R2 bucket, or in Postgres when R2 is unset. There is no queue, Redis or vector store. A revision is an immutable row. Which evidence belongs to it is computed when the revision is read, from its plan plus append-only task results. That is why restore does not re-run research, and why a late result cannot leak into a newer scope.
+
+The trust rule for models: user input and every retrieved ad, post, review and page are untrusted. Retrieved text is stored and shown with its source. It is not passed into a tool-calling model. The only model use on the research path is compiling the owner's own words, and that output is schema-checked. An external write (a Google Doc, an Instagram post, a phone call) happens only after an explicit action, and phone calls also sit behind the quiet hours and the daily caps.
