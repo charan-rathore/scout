@@ -198,6 +198,11 @@ Ownership is a proposal until Charan confirms it (§15).
 
 ## 8. Backlog
 
+### Design checks
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| CSS-AUDIT | P2 | Run the documented token audit on Python 3.9–3.12 and flag empty scans | Codex | | doing | Compare the existing stylesheet counts and exercise unmatched globs |
+
 ### Signed-in screens and onboarding (owner review, 12 Dec 2026 night)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
