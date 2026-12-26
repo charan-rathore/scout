@@ -769,3 +769,32 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 /* the shop's own Instagram, posted through Composio: one quiet action under WhatsApp, its states in plain words */
 .share-insta { display: grid; gap: 6px; }
 .share-insta p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* ---- redesign step 7: page heading, status chips, the phone's title bar and the pinned action */
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.page-head > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.creative-main .page-head h1 { margin: 0; font: 500 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
+.page-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+.bar-title { flex: 1; min-width: 0; margin: 0; font: 700 var(--t-lg) / 1.3 var(--sans); letter-spacing: -0.01em; }
+.workspace-header:has(.bar-title) .header-end { margin-left: 0; }
+@media (max-width: 640px) {
+  /* the mark alone says Scout here; the page's name takes the words' place (the link keeps its name) */
+  html:has(.phone-tabs) header.workspace-header.workspace-header:has(.bar-title) .creative-brand { font-size: 0 !important; /* taste-allow font-size-literal: hides the words, keeps the link name */ }
+  /* --disc is the room the raised Scout takes above the tab bar; the pin covers it, so nothing shows through */
+  .creative-workspace:has(.pin-action) { --disc: calc(var(--workspace-dock-height) - var(--tabbar-height, var(--workspace-dock-height))); }
+  .creative-main:has(.pin-action) { padding-bottom: 88px; }
+  .creative-main:has(.ox-selection.pin-action) { padding-bottom: 116px; }
+  .pin-action {
+    position: fixed;
+    inset: auto 0 var(--tabbar-height, var(--workspace-dock-height)) 0;
+    z-index: 15;
+    display: grid;
+    gap: 6px;
+    padding: 12px 16px calc(12px + var(--disc, 0px));
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  /* the bar leaves for the keyboard; the action goes back to its place in the page */
+  .creative-workspace:has(.phone-tabs[hidden]) .pin-action { position: static; padding: 0; }
+}
+.pin-action .btn { justify-content: center; min-height: 52px; }

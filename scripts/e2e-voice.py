@@ -82,12 +82,19 @@ def spoken(said, since=0):
     return " ".join(entry["text"] for entry in said[since:])
 
 def wait_hist(page, n, timeout=20000):
-    """Wait for the history to reach n revisions without failing the run: the
+    """Wait for the page to be on revision n without failing the run: the
     check below is what reports a missing revision."""
     try:
-        page.wait_for_function("n => document.querySelectorAll('.hist').length >= n", arg=n, timeout=timeout)
+        page.get_by_role("button", name=f"Revision {n}", exact=True).wait_for(timeout=timeout)
     except Exception:
         pass
+
+def revisions(page):
+    """How many revisions History lists."""
+    page.locator(".rp-tools button").nth(1).click()
+    n = page.locator(".sheet .hist").count()
+    page.get_by_role("button", name="Close", exact=True).click()
+    return n
 
 def say(page, text):
     page.get_by_role("button", name="Start speaking").click()
@@ -132,7 +139,9 @@ with sync_playwright() as p:
     said = page.evaluate("() => window.__said")
     reply2 = spoken(said, n_said)
     check("rev 2 spoken: under ₹500 + keep customer research", "संशोधन 2 तैयार" in reply2, reply2)
-    check("history shows two revisions", page.locator(".hist").count() == 2, str(page.locator(".hist").count()))
+    wait_hist(page, 2)
+    listed = revisions(page)
+    check("history shows two revisions", listed == 2, str(listed))
     diff = page.locator(".diff").inner_text() if page.locator(".diff").count() else ""
     check("customer research was kept (not re-searched)", ("Retained" in page.content() or "Kept" in page.content() or "kept" in diff.lower() or "retained" in diff.lower()), diff[:120])
     page.screenshot(path=f"{T}/desktop-rev2.png")
@@ -142,7 +151,8 @@ with sync_playwright() as p:
     say(page, "पहले वाले पर वापस जाओ")
     page.wait_for_function("n => window.__said.length > n", arg=n_said, timeout=20000)
     wait_hist(page, 3)
-    check("restore by voice made revision 3", page.locator(".hist").count() == 3, str(page.locator(".hist").count()))
+    listed = revisions(page)
+    check("restore by voice made revision 3", listed == 3, str(listed))
 
     # 4) English utterance after switching language (the language buttons sit behind "options" once a view is open)
     toggle = page.locator(".opts-toggle")
@@ -158,9 +168,10 @@ with sync_playwright() as p:
     check("English reply is spoken in English", all(entry["lang"] == "en-IN" for entry in said[n_said:]) and "Revision 4 is ready" in reply4, reply4)
 
     # 5) clarification is spoken, not only shown
-    page.get_by_role("button", name="New investigation").click()
+    page.get_by_role("button", name="Past searches").click()
+    page.get_by_role("button", name="New search").click()
     prompt = page.get_by_role("button", name="Start voice research")
-    check("New investigation really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card, .find").count() == 0)
+    check("New search really starts fresh (not undone by a late refresh)", prompt.is_visible() and page.locator(".card, .find").count() == 0)
     page.get_by_role("button", name="Type instead").click()
     page.get_by_role("button", name="Remove captured context").click()
     n_said = len(page.evaluate("() => window.__said"))

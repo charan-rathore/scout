@@ -54,15 +54,11 @@
 .creative-workspace:has(.phone-tabs.has-disc), .ws:has(.phone-tabs.has-disc) { --workspace-dock-height: calc(var(--tabbar-height) + 38px); }
 .creative-workspace:has(.phone-tabs[hidden]), .ws:has(.phone-tabs[hidden]) { --tabbar-height: 0px; --workspace-dock-height: 0px; }
 html:has(.phone-tabs) { scroll-padding-block: 72px 110px; }
-/* the sidebar menu ends on the bar itself; its last row scrolls clear of the disc */
-.ws:has(.phone-tabs) .rail, .ws:has(.phone-tabs) .rail-scrim { bottom: var(--tabbar-height); }
-.ws:has(.phone-tabs.has-disc) .rail { padding-bottom: 48px; }
 /* the demo's Sign in is a tab, so its strip only says where you are, on a line of its own under the header */
 html:has(.phone-tabs) .demo-pill .btn { display: none; }
 html:has(.phone-tabs) :is(.ws-actions, .header-end):has(.demo-pill) { display: contents; }
 html:has(.phone-tabs) .demo-pill { order: 1; flex-basis: 100%; }
 html:has(.phone-tabs) .demo-pill span { flex: 1; }
-html:has(.phone-tabs) .ws-top .research-export { margin-left: auto; }
 
 /* One header on every tab. Only Research loads app.css, so without this the logo and height changed from tab to tab. */
 html:has(.phone-tabs) header.workspace-header.workspace-header { min-height: 65px; align-content: center; gap: 4px 12px; padding: 10px 16px; }

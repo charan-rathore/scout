@@ -1,7 +1,5 @@
-/* The research page beside a result (owner, 13 Dec: "upgrade it with the kind of UI we have in the other screens, especially the
-   previous screen"). It borrows the business profile's language: the 1120 px column, findings on the left and a live side column
-   on the right, white surface cards with a hairline ring, labelled rows split by dashed rules, small source tags, serif card titles.
-   Scoped under .rp so the voice screen and the typed first screen keep their look. */
+/* The findings page (Figma P06, P06b, P07, P35, D03, D04b, D24). One column on phones with the next step pinned above the
+   tab bar; list, receipt and next step side by side from 1000 px. Scoped under .rp. */
 
 .desk.has-thread .desk-scroll { padding-bottom: 32px; }
 /* the captured ad and any notice share the results' column edges */
@@ -11,78 +9,60 @@
   width: min(100%, 1120px);
 }
 
-.rp {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-  grid-template-areas:
-    "head head"
-    "main side";
-  gap: 28px clamp(24px, 3vw, 40px);
-  width: min(100%, 1120px);
-  margin-inline: auto;
-  align-items: start;
-}
+.rp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(100%, 1120px); margin-inline: auto; align-items: start; }
+.rp-head { display: grid; justify-items: start; gap: 10px; padding-top: 8px; }
+.rp-head h1, .rp-none h1 { margin: 0; max-width: 20ch; font: 600 clamp(2.125rem, 1.7rem + 1.2vw, 2.441rem) / 1.17 var(--serif); letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.rp-head p { margin: 0; max-width: 65ch; color: var(--ink-2); }
+.rp-head .rp-head-replay { display: none; }
+.rp-head .research-meta { font-size: var(--t-sm); }
+.rp.is-empty .research-meta { display: none; }
+.rp-ask-hint { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+/* on phones the replay or live label is the chip in the header */
+@media (max-width: 640px) { .rp-head .research-meta .mode { display: none; } }
+.rp-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.rp-tools button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-chip); background: var(--paper-2); color: var(--ink); font: 600 var(--t-sm) / 1.2 var(--sans); white-space: nowrap; cursor: pointer; }
+.restore-error { margin: 0; color: var(--plum); font-size: var(--t-sm); text-align: center; }
+.rp-claim { position: relative; min-height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font: 500 var(--t-xs) / 1.3 var(--sans); cursor: pointer; }
+/* drawn as a small chip, pressed as a 44 px target */
+.rp-claim::after { content: ""; position: absolute; inset: -8px 0; }
+.old-strip { margin: 0; padding: 10px 12px; border-radius: var(--r-control); background: var(--haldi-soft); font-size: var(--t-xs); font-weight: 700; }
+.rp-main, .rp-side, .rp-detail { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-width: 0; }
+.rp-spoken { margin: 0; }
 
-/* ---- the title: Profile's heading scale, not a poster */
-.rp-head {
-  grid-area: head;
-  display: grid;
-  gap: 10px;
-  padding: 8px 0 0;
-  border: 0;
-}
-.rp-head h1 {
-  margin: 0;
-  max-width: 24ch;
-  font: 500 clamp(2rem, 1.4rem + 2vw, 2.9rem) / 1.04 var(--serif);
-  font-variation-settings: "opsz" 72;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-.rp-head .research-meta { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.rp-card { display: grid; gap: 8px; margin: 0; padding: 18px 16px; border-radius: var(--r-card); background: var(--paper-2); }
+.rp-card-title { margin: 0; font: 700 var(--t-lg) / 1.2 var(--sans); }
 
-/* ---- the side column: next step, the ask, what was searched */
-.rp-side {
-  grid-area: side;
-  display: grid;
-  gap: 14px;
-}
-.rp-main {
-  grid-area: main;
-  display: grid;
-  gap: 22px;
-  min-width: 0;
-}
+/* the one next step */
+.research-next { display: grid; gap: 14px; padding: 20px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); }
+.research-next:focus { outline: none; }
+.research-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
+.research-next h2 { margin: 0; font: 700 var(--t-lg) / 1.25 var(--sans); }
+.research-next-copy p { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
+.research-next-actions { display: grid; justify-items: center; gap: 4px; }
+.research-next-actions .btn { justify-content: center; width: 100%; min-height: 54px; border-radius: var(--r-card); }
+.research-next-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: 700 var(--t-md) / 1.3 var(--sans); cursor: pointer; }
 
-.rp-card {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 20px;
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -44px color-mix(in srgb, var(--stage-shade) 55%, transparent);
-}
-.rp-card-title {
-  margin: 0;
-  font: 500 var(--t-lg) / 1.2 var(--serif);
-  letter-spacing: -0.015em;
-}
+/* one receipt in full */
+.receipt-detail { display: grid; gap: 12px; overflow-wrap: anywhere; }
+.rp-detail .receipt-detail { padding: 20px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); }
+.receipt-detail p { margin: 0; }
+.receipt-detail h3 { margin: 0; font: 600 var(--t-xl) / 1.25 var(--serif); }
+.receipt-detail dl { display: grid; gap: 4px; margin: 0; font-size: var(--t-sm); }
+.receipt-detail dl div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+.receipt-detail dt, .receipt-backs small { color: var(--ink-3); }
+.receipt-detail dd { margin: 0; }
+.receipt-backs { display: grid; font-weight: 700; font-size: var(--t-sm); }
+.receipt-detail > .text-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.rp-detail h2 { margin: 4px 0 10px; font: 700 var(--t-sm) / 1.3 var(--sans); }
+.rp-detail section { display: grid; gap: 12px; }
 
-/* the storyboard card, as a side card: heading, what it is built from, the page's one button at full width */
-.rp .research-next {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 22px 20px 20px;
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule), 0 30px 60px -44px color-mix(in srgb, var(--stage-shade) 55%, transparent);
-}
-.rp .research-next-copy { flex: none; }
-.rp .research-next h2 { font-size: var(--t-xl); }
-.rp .research-next-actions { display: grid; gap: 10px; justify-items: center; }
-.rp .research-next-actions .btn { width: 100%; justify-content: center; min-height: 48px; }
+/* nothing to show */
+.rp-none { display: grid; justify-items: center; gap: 14px; max-width: 420px; margin: 0 auto; padding-block: clamp(16px, 8vh, 72px); text-align: center; }
+.rp-none svg { width: 96px; height: 96px; padding: 32px; border-radius: 50%; background: var(--paper-2); fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+.rp-none h1 { font-size: var(--t-xl); }
+.rp-none p { margin: 0; color: var(--ink-2); }
+.rp-none .btn { justify-content: center; width: 100%; min-height: 54px; border-radius: var(--r-card); }
+.rp-none .text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 
 /* ---- the ask: Profile's link field (a tall rounded input) with the mic and Update under it */
 .rp-ask.ask {
@@ -165,6 +145,7 @@
 
 /* what Scout searched: Profile's labelled rows, split by dashed rules */
 .rp-searched dl { display: grid; margin: 0; }
+.rp-searched summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp-searched dl > div {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);
@@ -199,46 +180,34 @@
 .rp-searched .diff { display: grid; gap: 4px; margin: 0; }
 .rp-searched .diff span { padding: 0; font: 400 var(--t-sm) / 1.45 var(--sans); }
 
-/* ---- findings: the strongest pattern, then one card with a tab per kind of search */
-.rp .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 0; }
-.rp .insight {
-  padding: 22px 24px;
-  border: 0;
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule);
-}
-.rp .insight { display: grid; align-content: space-between; justify-items: start; gap: 14px; }
-.rp .insight p { margin: 0; font: 500 clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem) / 1.22 var(--serif); letter-spacing: -0.02em; }
-.rp .insight-basis {
-  padding: 4px 10px;
-  border: 0;
-  border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--ochre) 12%, var(--white));
-  color: var(--ochre);
-  font: 500 var(--t-xs) / 1.2 var(--mono);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-/* the findings themselves (tabs, source marks, rows) live in research-findings.css */
 .rp .fine { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
 
-/* ---- phones and narrow windows: one column; the next step and the ask come right after the title, the receipt after the findings */
-@media (max-width: 980px) {
-  .rp {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: none;
-    gap: 16px;
-  }
-  .rp-head, .rp-main { grid-area: auto; }
-  .rp-side { display: contents; }
-  .rp-head { order: 0; }
-  .rp .research-next { order: 1; }
-  .rp-ask { order: 2; }
-  .rp-main { order: 3; }
-  .rp-searched { order: 4; }
-  .rp-card, .rp .research-next { padding: 18px 16px; }
-  .rp .insight { padding: 18px; }
-  .rp-searched dl > div { grid-template-columns: 84px minmax(0, 1fr); }
+/* three columns only where the receipt in the middle keeps room to be read: the findings' own width, not the window's,
+   since the sidebar and the export panel take from it (Findings.tsx asks the same width). Not on phones, where size
+   containment would be a risk to the pinned next step. */
+@media (min-width: 641px) { .rp-box { container: findings / inline-size; min-width: 0; } }
+@container findings (min-width: 880px) {
+  .rp { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.4fr) minmax(220px, 0.9fr); gap: 20px 24px; }
+  .rp-head, .old-strip { grid-column: 1 / -1; }
+  .rp-head .rp-head-replay { display: inline; }
+  /* the toolbar sits at the top right, beside the answer */
+  .rp-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+  .rp-head > * { grid-column: 1; }
+  .rp-head > .rp-tools { grid-area: 1 / 2; align-self: start; margin-top: 0; }
+  .rp-head h1 { max-width: 28ch; font-size: var(--t-2xl); }
+  .rp-main:has(.move-card) { grid-column: span 2; }
+  .rp.is-empty { grid-template-columns: minmax(0, 560px); justify-content: center; }
+}
+@media (min-width: 641px) { .old-strip { display: none; } }
+
+/* phones: the next step stays above the tab bar; its words are for screen readers, the button says it all */
+@media (max-width: 640px) {
+  .rp .research-next { position: fixed; inset: auto 0 var(--tabbar-height, 0px); z-index: 15; gap: 0; padding: 12px 16px 44px; border-top: 1px solid var(--rule); border-radius: 0; background: var(--paper); box-shadow: none; }
+  .rp .research-next-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .desk.has-thread .desk-scroll:has(.research-next) { padding-bottom: 130px; }
+  .desk.has-thread .desk-scroll:has(.research-next-actions > :nth-child(2)) { padding-bottom: 180px; }
+  /* the keyboard takes the bar away, and the pinned step with it goes back into the page */
+  .ws:has(.phone-tabs[hidden]) .rp .research-next { position: static; padding: 0; border: 0; }
+  .rp .research-next:has(.research-next-actions > :nth-child(2)) { padding-bottom: 36px; }
+  .desk.has-thread .desk-scroll:has(.restore-error) { padding-bottom: 210px; }
 }

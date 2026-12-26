@@ -1,83 +1,25 @@
-/* The findings on the research page: one surface card with a tab per kind of search, replacing the loose columns
-   (owner, 13 Dec: "it feels very messy"). Tabs carry each source's mark and a count; the panel lists findings as rows split by
-   dashed rules, like Profile's rows, each led by its source. Nothing inside the card gets its own box or shadow. */
+/* What Scout found (Figma P06, D03, receipt card 2:690): a segmented tab per kind of search, then one white card per
+   receipt, led by its source. Blue is what a customer said, ochre what Scout inferred. */
 
-.rp-card.finds {
-  gap: 0;
-  padding: 6px 0 10px;
-}
-
-/* ---- tabs: one hairline row; the open tab is ink with an ink underline */
-.finds-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--rule);
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
+.finds { display: grid; gap: 12px; min-width: 0; }
+.finds-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--paper-2); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .finds-tabs::-webkit-scrollbar { display: none; }
-.finds-tab {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 12px 9px;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: 500 var(--t-sm) / 1.2 var(--sans);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--fast) var(--out);
-}
-.finds-tab:hover { color: var(--ink); }
-.finds-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: var(--r-control); }
-.finds-tab.is-on { color: var(--ink); font-weight: 600; }
-.finds-tab.is-on::after {
-  content: "";
-  position: absolute;
-  inset: auto 9px -1px;
-  height: 2px;
-  border-radius: var(--r-tiny);
-  background: var(--ink);
-}
-.finds-tab.is-empty:not(.is-on) .finds-tab-name { color: var(--ink-3); }
-.finds-marks { display: inline-flex; align-items: center; gap: 3px; }
-.finds-marks .src-mark { width: 14px; height: 14px; vertical-align: 0; }
-.finds-marks .src-mark[data-source="zomato"] { width: 28px; height: 6px; }
-.finds-count {
-  min-width: 22px;
-  padding: 2px 7px;
-  border-radius: var(--r-chip);
-  background: var(--paper-2);
-  color: var(--ink-2);
-  font: 500 var(--t-xs) / 1.3 var(--mono);
-  text-align: center;
-}
-.finds-tab.is-on .finds-count { background: var(--ink); color: var(--white); }
-.finds-tab.is-empty .finds-count { color: var(--ink-3); }
+.finds-tab { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink-2); font: 600 var(--t-sm) / 1.2 var(--sans); white-space: nowrap; cursor: pointer; }
+.finds-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.finds-tab.is-on { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
 .finds-count.is-run { color: var(--ochre); }
 .finds-count.is-out { color: var(--plum); }
 
-/* ---- the panel */
-.finds-panel { display: grid; padding: 0 20px; }
-.finds-status {
-  margin: 14px 0 6px;
-  color: var(--ink-3);
-  font-size: var(--t-sm);
-}
+.finds-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.finds-status { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
 .finds-status b { font-weight: 600; }
 .finds-status .num { white-space: nowrap; }
 .finds-status .state-new { color: var(--ink); }
-.finds-from { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); white-space: nowrap; }
+.finds-from { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--ink-2); overflow-wrap: anywhere; }
 .finds-from .src-mark { width: 13px; height: 13px; flex: none; }
 .finds-from .src-mark[data-source="zomato"] { width: 26px; height: 6px; }
-.finds-empty { margin: 4px 0 14px; max-width: 60ch; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
-.finds-skeleton { display: grid; gap: 8px; margin: 6px 0 12px; }
+.finds-empty { margin: 0; max-width: 60ch; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
+.finds-skeleton { display: grid; gap: 8px; margin: 0; }
 .finds-skeleton i {
   height: 72px;
   border-radius: var(--r-card);
@@ -87,30 +29,18 @@
 }
 @media (prefers-reduced-motion: reduce) { .finds-skeleton i { animation: none; } }
 
-.finds-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.finds-list li + li { border-top: 1px dashed var(--rule); }
+.finds-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 
-/* a finding: its source first (mark, name, where in it), then the claim, a two-line excerpt and any price */
-.find {
-  display: grid;
-  gap: 6px;
-  width: calc(100% + 20px);
-  margin: 4px -10px;
-  padding: 12px 10px;
-  border: 0;
-  border-radius: var(--r-card);
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--fast) var(--out);
-}
-@media (hover: hover) { .find:hover { background: var(--paper); } }
-.find:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.find.is-sel { background: var(--haldi-soft); }
+.find { display: grid; gap: 8px; width: 100%; padding: 16px; border: 0; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); color: var(--ink); text-align: left; cursor: pointer; }
+.find:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@container findings (min-width: 880px) { .find.is-sel { box-shadow: 0 0 0 1.5px var(--ink); } }
+.find-src::after { content: ""; width: 7px; height: 7px; flex: none; margin-left: auto; margin-right: 3px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.find-src:has(.find-tags)::after { margin-left: 0; }
+.claim-anecdote .find-src-name { color: var(--indigo); }
+.claim-inferred_pattern .find-src-name, .claim-hypothesis .find-src-name { color: var(--ochre); }
+/* one line on a card: a long source or place name gives way; the receipt wraps them in full */
 .find-src {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
@@ -118,10 +48,12 @@
   line-height: 1.3;
 }
 .find-src .src-mark { width: 15px; height: 15px; vertical-align: 0; }
-.find-src-name { font-weight: 600; color: var(--ink); }
-.find-src-where { color: var(--ink-3); overflow-wrap: anywhere; }
+.find-src-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: var(--t-sm); }
+.receipt-detail .find-src { flex-wrap: wrap; }
+.receipt-detail .find-src-name { white-space: normal; }
+.find-src-where { flex: 0 1000 auto; min-width: 0; overflow: hidden; color: var(--ink-3); white-space: nowrap; text-overflow: ellipsis; }
 .find-src-where::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
-.find-tags { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.find-tags { display: inline-flex; flex: none; gap: 8px; align-items: center; margin-left: auto; }
 .find-tags .badge { padding: 0; font-size: var(--t-xs); }
 .find-claim {
   padding: 2px 7px;
@@ -138,7 +70,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-  font: 600 var(--t-md) / 1.38 var(--sans);
+  font: 400 var(--t-md) / 1.5 var(--sans);
   color: var(--ink);
   text-wrap: pretty;
 }
@@ -152,23 +84,11 @@
   font-size: var(--t-sm);
   line-height: 1.5;
 }
-.find-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-3); font-size: var(--t-xs); }
+.find-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-3); font: 400 var(--t-xs) / 1.4 var(--mono); }
 .find-meta b { color: var(--ink); font-weight: 500; }
 .find-note { color: var(--ink-2); font-size: var(--t-xs); }
+.tone-out .find-note, .tone-check .find-note { color: var(--plum); }
 .find.tone-out .find-title,
 .find.tone-out .find-snip { color: var(--ink-3); }
 
-.finds-more { justify-self: start; margin: 6px 0 4px; padding: 4px 0; border: 0; background: none; font: 500 var(--t-sm) / 1.4 var(--sans); color: var(--ink-2); cursor: pointer; }
-.finds-more:hover { color: var(--ink); }
-
-/* the inspector names the source with its mark too */
-.insp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-
-/* phones: the tabs scroll sideways when they don't fit; the tab cut by the screen edge says there is more */
-@media (max-width: 640px) {
-  .rp-card.finds { padding: 2px 0 8px; }
-  .finds-tabs { padding: 0 6px; }
-  .finds-tab { padding: 12px 9px; gap: 7px; }
-  .finds-panel { padding: 0 16px; }
-  .find { width: calc(100% + 16px); margin: 4px -8px; padding: 12px 8px; }
-}
+.finds-more { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; font: 600 var(--t-sm) / 1.4 var(--sans); color: var(--ink-2); cursor: pointer; }

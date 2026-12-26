@@ -30,8 +30,9 @@ const accountPage = "/app/account";
 type SignedIn = Extract<AccountSession, { signedIn: true }>;
 export const AccountControls = createContext<ReactNode>(null);
 
-export function AppBrand({ className = "creative-brand" }: { className?: string }) {
-  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={38} /> Scout</a>;
+/** The mark and, beside it, "Scout" or the name of the page a phone is on. */
+export function AppBrand({ className = "creative-brand", children = "Scout" }: { className?: string; children?: ReactNode }) {
+  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={38} /> {children}</a>;
 }
 
 const roles = {
