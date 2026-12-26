@@ -148,8 +148,25 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("textbox", name="Change this investigation")).to_be_focused()
     page.close()
 
+    # A search that only partly ran says why, and does not claim that nothing matches.
+    broke = {**nothing, "run": {**view["run"], "status": "partial", "errors": [{"task": "comparable_ads", "message": "The ad search timed out."}]}}
+    page, errors = open_page(browser, project, path, view=broke)
+    expect(heading(page)).to_have_text("The search did not finish")
+    expect(page.get_by_role("alert")).to_have_text("The ad search timed out.")
+    page.close()
+
+    # Between the phone and the three columns, the receipt is a sheet; where it is a column it is wide enough to read.
+    for width in (1024, 1200):
+        page, errors = open_page(browser, project, path, width, 800)
+        expect(page.locator(".rp-claim")).to_be_visible()
+        expect(page.locator(".rp-detail")).to_have_count(1 if width >= 1200 else 0)
+        if width >= 1200:
+            assert page.locator(".rp-detail").bounding_box()["width"] >= 340
+        check_page(page, errors, f"mid-{width}")
+        page.close()
+
     # This week's move leads with the pick when there is one, and asks Scout's question when there is not.
-    move = {"id": "mov_1", "reportId": "rep_1", "generatedAt": "2026-12-01T00:00:00.000Z", "shop": "Masala & Co.", "vertical": "food",
+    move = {"id": "mov_1", "reportId": "rep_1", "generatedAt": "2026-12-01T00:00:00.000Z", "shop": "Masala & Co.", "vertical": "cafe",
             "promote": {"what": "filter coffee", "hook": "best filter coffee", "basis": "customer_phrase"},
             "reasons": [{"kind": "reviews", "text": "Reviews praise the coffee.", "spoken": "Reviews praise the coffee.", "evidence": []}],
             "format": {"kind": "reel", "seconds": 15, "cta": "Visit", "channels": ["instagram"]},
@@ -165,8 +182,23 @@ with sync_playwright() as playwright:
               "askOwner": "Which dish do you want more people to try this week?"}
     page, errors = open_page(browser, project, path, view={**weekly, "revision": {**weekly["revision"], "move": unsure}})
     expect(heading(page)).to_have_text(unsure["askOwner"])
-    expect(button(page, "Answer Scout")).to_be_visible()
+    # no street report, so no card to answer on: nothing is offered that could not work
+    expect(button(page, "Answer Scout")).to_have_count(0)
+    expect(page.locator(".research-next")).to_have_count(0)
     check_page(page, errors, "move-question")
+    page.close()
+    # With its street report the question is answered on the card, and no storyboard is offered that the server would refuse.
+    street = {"report": {"shop": {"title": "Masala & Co."}, "search": "cafe", "mode": "replay", "reviewsRead": 8,
+                         "rivals": [], "findings": [], "phrases": [], "notes": []}}
+    asked = {**weekly, "revision": {**weekly["revision"], "move": unsure, "street": street}}
+    page, errors = open_page(browser, project, path, view=asked)
+    expect(page.get_by_role("link", name=re.compile("Create storyboard"))).to_have_count(0)
+    page.locator(".research-next").get_by_role("button", name="Answer Scout").click()
+    page.get_by_role("textbox", name="What can you offer today?").fill("filter coffee")
+    button(page, "Use this").click()
+    expect(heading(page)).to_have_text("Try promoting filter coffee.")
+    expect(page.locator(".research-next")).to_have_count(0)
+    check_page(page, errors, "move-answered")
     page.close()
 
     # The demo can look, and is offered nothing that would write.

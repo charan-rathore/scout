@@ -33,7 +33,7 @@
 
 .find { display: grid; gap: 8px; width: 100%; padding: 16px; border: 0; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); color: var(--ink); text-align: left; cursor: pointer; }
 .find:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (min-width: 1000px) { .find.is-sel { box-shadow: 0 0 0 1.5px var(--ink); } }
+@media (min-width: 1200px) { .find.is-sel { box-shadow: 0 0 0 1.5px var(--ink); } }
 .find-src::after { content: ""; width: 7px; height: 7px; flex: none; margin-left: auto; margin-right: 3px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
 .find-src:has(.find-tags)::after { margin-left: 0; }
 .claim-anecdote .find-src-name { color: var(--indigo); }

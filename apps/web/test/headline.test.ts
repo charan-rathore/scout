@@ -41,6 +41,7 @@ describe("findings headline", () => {
 
   it("says when there is too little to pick", () => {
     expect(headline(view({ evidence: [found("a")] }))).toMatchObject({ sub: "Scout found too little to pick for you.", thin: "little" });
+    expect(headline(view({ evidence: [found("a", "consumer_discussions", "excluded")] })).thin).toBe("little");
     expect(headline(view({})).thin).toBeUndefined();
   });
 

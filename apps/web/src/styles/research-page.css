@@ -179,8 +179,9 @@
 
 .rp .fine { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
 
-@media (min-width: 1000px) {
-  .rp { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(240px, 280px); gap: 20px 24px; }
+/* three columns only where the receipt in the middle keeps room to be read */
+@media (min-width: 1200px) {
+  .rp { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.4fr) minmax(220px, 0.9fr); gap: 20px 24px; }
   .rp-head, .old-strip { grid-column: 1 / -1; }
   .rp-head .rp-head-replay { display: inline; }
   .rp-head h1 { max-width: 28ch; font-size: var(--t-2xl); }

@@ -57,7 +57,8 @@ export function headline(view: InvestigationView): Headline {
     const label = insight.claimType === "hypothesis" ? ("Hypothesis" as const) : ("Inferred" as const);
     return { title: insight.text, sub: `Your search: ${view.investigation.title}.`, claim: { label, sources: basis.length }, basis };
   }
-  const thin = live.size === 1;
+  // none left in scope is as thin as one; a search with no receipts at all has its own screen
+  const thin = view.evidence.length > 0 && live.size <= 1;
   const counts = evidenceCounts(view.evidence);
   return {
     title: view.investigation.title,

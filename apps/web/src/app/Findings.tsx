@@ -1,5 +1,6 @@
-import { useMemo, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
-import type { EvidenceView, InvestigationView, TaskKind } from "@scout/contracts";
+import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { withOwnerAnswer } from "@scout/onboarding/owner-answer";
+import type { EvidenceView, InvestigationView, TaskKind, WeeklyMove } from "@scout/contracts";
 import { MoveCard } from "../landing/MoveCard";
 import { headline } from "../lib/headline";
 import { play } from "../lib/sound";
@@ -12,7 +13,7 @@ import { ResearchNext } from "./ResearchNext";
 import { Sheet } from "./Sheet";
 
 /** The list, the receipt in full and the next step sit side by side from here up; below it the receipt is a sheet. */
-const WIDE = "(min-width: 1000px)";
+const WIDE = "(min-width: 1200px)";
 const watchWide = (changed: () => void) => {
   const query = matchMedia(WIDE);
   query.addEventListener("change", changed);
@@ -53,11 +54,25 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
   const { move, street, number } = view.revision;
   const lead = useMemo(() => headline(view), [view]);
   const empty = !running && !move && view.evidence.length === 0;
-  const unfinished = view.run?.status === "failed" || view.run?.status === "cancelled";
+  const errors = [...new Set(view.run?.errors.map((e) => e.message))];
+  const unfinished = view.run?.status === "failed" || view.run?.status === "cancelled" || (view.run?.status === "partial" && errors.length > 0);
+  // the owner's answer to Scout's question, shown on this screen only: no route saves it to a stored move
+  const at = `${view.investigation.id}:${number}`;
+  const [pick, setPick] = useState<{ at: string; move: WeeklyMove }>();
+  const picked = pick?.at === at ? pick.move : undefined;
+  /** The storyboard route refuses a move Scout still has a question about. */
+  const unanswered = !viewing && move?.promote.basis === "ask_owner";
+  const card = useRef<HTMLDivElement>(null);
+  const answer = (said: string) => {
+    const next = withOwnerAnswer(move!, said);
+    if (next === move) return false;
+    setPick({ at, move: next });
+    return true;
+  };
   const planned = view.revision.plan;
   const kinds = TAB_ORDER.filter((k) => planned.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0);
-  const title = viewing ? view.investigation.title : lead.title;
-  const sub = viewing ? (viewing === 1 ? "Your first search, as it was." : `Revision ${viewing}, as it was.`)
+  const title = viewing ? view.investigation.title : picked ? `Try promoting ${picked.promote.what}.` : lead.title;
+  const sub = picked ? "Your choice. The reviews have not checked it, and it is not saved." : viewing ? (viewing === 1 ? "Your first search, as it was." : `Revision ${viewing}, as it was.`)
     : running && !view.insights.length ? "Scout is still searching." : lead.sub;
   const storyboardHref = weeklyMoveStoryboardHref(view) ?? workflowHref("/app/storyboard", { id: view.investigation.id, revision: number });
 
@@ -68,6 +83,11 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
   const alsoBacks = backs ? lead.basis.filter((id) => id !== shown!.id).map(byId).filter((e): e is EvidenceView => !!e) : [];
   const open = (e: EvidenceView) => { play("flip", 0.7); setSelected(e); };
   const ask = () => { setAsking(true); onAsk(); };
+  // a question about this week's move is answered on its card, not in the change box, which only changes research
+  const answerOnCard = () => {
+    card.current?.querySelector<HTMLButtonElement>(".move-correction [aria-expanded=false]")?.click();
+    card.current?.scrollIntoView({ block: "start" });
+  };
 
   const old = viewing ? `You're looking at revision ${viewing}. Your current work is still revision ${view.investigation.activeRevision}.` : "";
 
@@ -89,13 +109,17 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
         <section className="rp-none" aria-labelledby="rp-none-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
           <h1 id="rp-none-title">{unfinished ? "The search did not finish" : "Nothing matched yet"}</h1>
-          <p>Tell me what your shop sells, and ask again.</p>
+          <p>{unfinished && errors.length ? "Scout could not finish part of the search." : "Tell me what your shop sells, and ask again."}</p>
+          {unfinished && errors.map((m) => <p key={m} role="alert">{m}</p>)}
           {!demo && !viewing && <button type="button" className="btn btn-primary" onClick={ask}>Ask again</button>}
           {!viewing && <a className="text-link" href={storyboardHref} onClick={onCreate}>Make a reel from my profile</a>}
         </section>
       ) : (
         <div className="rp-main">
-          {move && (street ? <MoveCard report={street.report} move={move} /> : <p className="rp-spoken">{move.spoken}</p>)}
+          {move && (street ? (
+            <MoveCard report={street.report} move={picked ?? move} cardRef={card} original={picked ? move : undefined}
+              onAnswer={viewing ? undefined : answer} onUndo={() => setPick(undefined)} />
+          ) : <p className="rp-spoken">{move.spoken}</p>)}
           <ResearchFindings
             key={view.investigation.id}
             kinds={kinds}
@@ -146,8 +170,9 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
               <button type="button" className="text-link" onClick={onBackToCurrent}>Back to current</button>
             </div>
           </section>
-        ) : !running && !empty && (
-          <ResearchNext view={view} href={storyboardHref} thin={lead.thin} cardRef={nextRef} onCreate={onCreate} onAsk={demo ? undefined : ask} />
+        ) : !running && !empty && !(unanswered && (picked || !street)) && (
+          <ResearchNext view={view} href={unanswered ? undefined : storyboardHref} thin={lead.thin} cardRef={nextRef} onCreate={onCreate}
+            onAsk={move && lead.thin === "question" ? (street ? answerOnCard : undefined) : demo ? undefined : ask} />
         )}
         {(!empty || asking) && change}
         <details className="rp-searched heard">
