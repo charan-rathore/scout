@@ -37,7 +37,37 @@ The sign-in screen also has a quiet email and password form under **Continue wit
 3. Passwords are 8 to 72 characters (72 is the longest the hash behind Supabase reads). Raise the minimum under **Authentication → Providers → Email** if you want a stricter rule; Scout shows "Choose a longer password that is harder to guess." when Supabase refuses one.
 4. A person who first signed up with Google and later uses the same email with a password gets a separate Supabase user unless **Authentication → Settings → Link accounts** is on. Turn it on if you want one email to be one account.
 
-Scout never repeats Supabase's own error text: a wrong password and an unknown email give the same answer. There is no password reset or "change password" yet; for now use Supabase's dashboard, or sign in with Google.
+Scout never repeats Supabase's own error text: a wrong password and an unknown email give the same answer.
+
+## Forgot password
+
+**Off until you switch it on.** With `SCOUT_PASSWORD_RESET` unset there is no "Forgot password?" link and the three routes below do not exist, so this code can be merged and deployed before Supabase is ready.
+
+### Settings to change, in this order
+
+1. **Database:** run `pnpm db:migrate` (session pooler connection) to add `scout_recoveries` (migration `0017`).
+2. **Redirect allowlist** (Supabase → Authentication → URL Configuration → Redirect URLs): add `https://scout-cloud.vercel.app/v1/auth/recovery/callback`, and `http://127.0.0.1:5173/v1/auth/recovery/callback` for local testing. If it is missing, Supabase silently sends people to the Site URL instead. [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+3. **Email template** (Authentication → Email Templates → Reset password): the link must be `{{ .ConfirmationURL }}`, which is the default. Do not switch it to a `{{ .TokenHash }}` link. Suggested subject: `Reset your Scout password`. Suggested body: `<p>Open this in the same browser where you asked, within 5 minutes:</p><p><a href="{{ .ConfirmationURL }}">Choose a new password</a></p><p>If you did not ask, ignore this email.</p>`
+4. **Sending** (Authentication → Emails → SMTP Settings): set a custom SMTP sender. Supabase's built-in mailer is for testing: it sends a couple of messages an hour and only to the project team's own addresses. [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+5. **Sending limits** (Authentication → Rate Limits): set emails per hour to what your SMTP plan allows (30 is a sensible start). Keep the 60-second minimum interval per user. [Rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+6. **Vercel Production:** set `SCOUT_PASSWORD_RESET=on`, keep `TRUST_PROXY=on`, redeploy. Signed out, `/v1/auth/session` now reports `passwordReset: true`. Then reset your own test account once, opening the link on the same phone or computer.
+
+To switch it off again, unset the variable and redeploy.
+
+### How it works
+
+- `POST /v1/auth/recover` answers `202` whether or not the account exists, and no sooner than 2.5 s. Supabase only throttles or fails to send for real accounts, so those errors are logged (code only) and not shown. A Supabase outage, checked with `/auth/v1/health`, says "try again".
+- The emailed link lands on `GET /v1/auth/recovery/callback`, which exchanges the PKCE code at once. Supabase's access token is encrypted into `scout_recoveries` for 10 minutes; only an HttpOnly cookie in that browser can open it. Nobody is signed in.
+- `POST /v1/auth/recovery/password` uses that row once, saves the password, ends every Scout session of the account, asks Supabase to revoke its own refresh tokens (`scope=global`), and starts a new Scout session. Supabase access tokens already issued stay valid until they expire (an hour by default); Scout never accepts them as a session.
+- **An account that only uses Google** gets no password. The email still arrives (Supabase cannot tell Scout beforehand), and opening it shows "Continue with Google".
+- Scout's limits: 5 requests a minute per visitor and 2 per email, 10 password saves a minute per visitor, with daily caps across everyone (`reset-*` rows in `ai_usage`).
+
+### Known limits
+
+- **The link has to be opened within 5 minutes of asking.** Supabase's PKCE code expires 300 s after the request for recovery ([source](https://github.com/supabase/auth/blob/master/internal/models/flow_state.go)); the email OTP expiry setting does not extend it.
+- It only works in the browser that asked. A mail app that opens links in its own browser gets "Open it where you asked".
+- Mail scanners that open links (Microsoft Safe Links, for example) use the link up before the person does. [Supabase's note](https://supabase.com/docs/guides/auth/auth-email-templates)
+- Supabase's own per-IP limit on these calls is shared by everyone, because they all come from Scout's server.
 
 ## Verify a previous storyboard
 
