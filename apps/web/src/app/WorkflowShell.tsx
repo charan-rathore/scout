@@ -20,17 +20,20 @@ export function WorkflowShell({ page, research, title, tag, children }: {
   const phone = usePhone();
   // The rail reads before the page; the tab bar at the bottom reads after it.
   const rail = useRailLayout();
+  const showRail = rail && page !== "onboarding";
   const nav = page !== "onboarding" && <WorkspaceNav page={page} research={reach} />;
   return (
     <div className={page === "onboarding" ? "creative-workspace creative-onboarding" : "creative-workspace"}>
       <a className="skip" href="#main">Skip to content</a>
-      {rail && nav}
-      <header className="creative-header workspace-header">
-        <AppBrand />
-        {phone && title && <h1 className="bar-title">{title}</h1>}
-        {phone && tag}
-        <div className="header-end">{account}</div>
-      </header>
+      {showRail && nav}
+      {!showRail && (
+        <header className="creative-header workspace-header">
+          <AppBrand />
+          {phone && title && <h1 className="bar-title">{title}</h1>}
+          {phone && tag}
+          <div className="header-end">{account}</div>
+        </header>
+      )}
       <main className="creative-main" id="main" tabIndex={-1}>{children}</main>
       {!rail && nav}
     </div>

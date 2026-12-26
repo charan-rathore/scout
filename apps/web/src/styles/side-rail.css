@@ -61,7 +61,7 @@
 .side-foot .demo-pill .btn { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font-weight: 700; text-decoration: underline; }
 
 /* The rail replaces the page header on desktop. */
-.has-side-rail header.workspace-header { display: none; }
+.has-side-rail .ws { --ws-top-h: 0px; }
 /* a hidden header takes no room, and the page keeps the stretching row */
 .has-side-rail .ws-body { grid-row: 2; }
 /* the rail already says this is a replay, so the talk screen does not say it twice */

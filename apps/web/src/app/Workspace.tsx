@@ -38,7 +38,7 @@ import { useRealtimeScout, type ToolResult } from "../lib/realtime";
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
-import { useOwnerLang, usePhone } from "../lib/phone";
+import { useOwnerLang, usePhone, useRailLayout } from "../lib/phone";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -146,6 +146,7 @@ export function Workspace() {
   const workspace = currentWorkspace();
   const account = useContext(AccountControls);
   const phone = usePhone();
+  const rail = useRailLayout();
   const params = new URLSearchParams(location.search);
   const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
@@ -1151,18 +1152,20 @@ export function Workspace() {
   return (
     <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
-      <header ref={topRef} className="ws-top workspace-header">
-        {phone && chat ? (
-          <div className="chat-bar">
-            <button type="button" aria-label="Back" onClick={closeChat}>‹</button>
-            <span aria-hidden="true">{t("Type to Scout", "Scout को लिखिए")}</span>
+      {!rail && (
+        <header ref={topRef} className="ws-top workspace-header">
+          {phone && chat ? (
+            <div className="chat-bar">
+              <button type="button" aria-label="Back" onClick={closeChat}>‹</button>
+              <span aria-hidden="true">{t("Type to Scout", "Scout को लिखिए")}</span>
+            </div>
+          ) : <AppBrand className="ws-brand">{phone && view && !covered ? (view.revision.move ? "This week" : "Findings") : undefined}</AppBrand>}
+          <div className="ws-actions">
+            {phone && !chat && researchMode}
+            {account}
           </div>
-        ) : <AppBrand className="ws-brand">{phone && view && !covered ? (view.revision.move ? "This week" : "Findings") : undefined}</AppBrand>}
-        <div className="ws-actions">
-          {phone && !chat && researchMode}
-          {account}
-        </div>
-      </header>
+        </header>
+      )}
 
       {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={fresh || covered} onTalk={() => startCall()} />}
 
