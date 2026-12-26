@@ -53,9 +53,15 @@ with sync_playwright() as playwright:
         response = page.goto(f"{base_url}/app")
         assert response and response.ok
         workspace_nav = page.get_by_role("navigation", name="Workspace", exact=True)
-        expect(workspace_nav.get_by_role("link", name="Research")).to_have_attribute("aria-current", "page")
-        expect(workspace_nav.get_by_role("link", name="Profile", exact=True)).to_be_visible()
-        expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
+        phone = width < 640
+        if phone:
+            expect(workspace_nav.get_by_role("button", name="Tap Scout")).to_have_attribute("aria-current", "page")
+            expect(workspace_nav.get_by_role("link")).to_have_text(["Findings", "Reels", "Calls", "Shop"])
+            expect(workspace_nav.get_by_role("link", name="Reels")).to_have_attribute("href", "/app/storyboard")
+        else:
+            expect(workspace_nav.get_by_role("link", name="Research")).to_have_attribute("aria-current", "page")
+            expect(workspace_nav.get_by_role("link", name="Profile", exact=True)).to_be_visible()
+            expect(workspace_nav.locator(".is-locked")).to_contain_text("Storyboard")
         expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
         expect(page.get_by_label("What caught your attention?")).to_be_hidden()
         page.get_by_role("button", name="Chat with Scout").click()
@@ -66,7 +72,9 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Investigate").click()
         expect(page.get_by_text("Replay mode: these findings", exact=False)).to_be_visible(timeout=20_000)
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
-        expect(workspace_nav.get_by_role("link", name="Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
+        expect(workspace_nav.get_by_role("link", name="Reels" if phone else "Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
+        if phone:
+            expect(workspace_nav.get_by_role("link", name="Findings")).to_have_attribute("aria-current", "page")
         expect(page.get_by_role("link", name="Create storyboard")).to_be_visible()
         expect(page.locator(".card, .find").first).to_be_visible()
         assert not errors, errors

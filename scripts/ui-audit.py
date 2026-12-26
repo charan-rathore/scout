@@ -14,7 +14,7 @@ Exit code 1 when anything is found, so CI can gate on it. Run it at the start of
 import json, os, sys
 from playwright.sync_api import sync_playwright
 
-PAGES = ["/", "/how", "/app/sign-in", "/app", "/app/profile", "/app/storyboard", "/app/outreach", "/app/onboarding", "/app/account"]
+PAGES = ["/", "/how", "/app/sign-in", "/app", "/app/profile", "/app/storyboard", "/app/outreach", "/app/offer", "/app/onboarding", "/app/account"]
 SIZES = [(1440, 900), (390, 844)]
 CONTROLS = ":is(a[href], button, [role=button], input:not([type=hidden]), select, textarea, summary):not(.skip):not(.say-row *)"
 

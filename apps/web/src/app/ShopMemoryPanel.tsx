@@ -6,21 +6,25 @@ const KIND: Record<ShopFact["kind"], string> = {
   product: "Sells", price: "Price", timing: "Timings", plan: "Plan", avoid: "Don't show", customer: "Customers", result: "Result", note: "Note",
 };
 
-/**
- * "Scout ko yaad hai": everything Scout keeps for this shop, each with where it came from, private to the workspace.
- * The owner can remove one fact or all of them. Shown in the account menu.
- */
-export function ShopMemoryPanel() {
+export function useShopMemory() {
   const [facts, setFacts] = useState<ShopFact[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     api.memory().then((m) => setFacts(m.facts), () => setError("Scout's memory can't be reached right now."));
   }, []);
+  return { facts, error, setFacts };
+}
+
+/**
+ * What Scout remembers: everything it keeps for this shop, each with where it came from, private to the workspace.
+ * The owner can remove one fact or all of them. Shown in the account menu.
+ */
+export function ShopMemoryPanel({ memory: { facts, error, setFacts } }: { memory: ReturnType<typeof useShopMemory> }) {
   if (error) return <p className="memory-note">{error}</p>;
   if (!facts) return null;
   return (
     <section className="memory-panel" aria-labelledby="memory-h">
-      <h3 id="memory-h">Scout ko yaad hai <small>only you see this</small></h3>
+      <h3 id="memory-h">What Scout remembers <small>only you see this</small></h3>
       {facts.length === 0 ? (
         <p className="memory-note">Nothing yet. Tell Scout a price, your timings or a festival plan, and it will remember.</p>
       ) : (
@@ -44,7 +48,7 @@ export function ShopMemoryPanel() {
           Forget everything
         </button>
       )}
-      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>
+      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
         Open Scout's memory
       </a>
     </section>
