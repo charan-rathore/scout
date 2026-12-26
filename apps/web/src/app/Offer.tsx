@@ -31,7 +31,9 @@ export function OfferPage() {
     <div className={`offer-fact offer-${key}`}>
       <label htmlFor={`offer-${key}`}>{label}</label>
       <span className="offer-value">{(key === "price" || key === "cost") && <b aria-hidden="true">₹</b>}
-        <input id={`offer-${key}`} maxLength={100} inputMode={key === "product" ? "text" : "decimal"} placeholder={key === "product" ? "Product, brand and pack size" : "0"} value={input[key]} onChange={e => update(key, e.target.value)} /></span>
+        {key === "product" && !phone
+          ? <textarea id="offer-product" rows={2} maxLength={100} placeholder="Product, brand and pack size" value={input.product} onChange={e => update("product", e.target.value.replace(/[\r\n]+/g, " "))} />
+          : <input id={`offer-${key}`} maxLength={100} inputMode={key === "product" ? "text" : "decimal"} placeholder={key === "product" ? "Product, brand and pack size" : "0"} value={input[key]} onChange={e => update(key, e.target.value)} />}</span>
       <button type="button" className="offer-edit" aria-label={`Edit ${label}`} onClick={() => document.getElementById(`offer-${key}`)?.focus()}>Edit</button>
       {note && <small>{note}</small>}
       {more}

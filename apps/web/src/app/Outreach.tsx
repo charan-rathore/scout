@@ -418,7 +418,7 @@ function OutreachFlow({ profile, onProfileSaved, step, setStep, onReplay }: {
                 <header><h2 id="ox-say">What Scout will say</h2>{!phone && languages}</header>
                 {!chosen[0] && <p className="ox-note">Example with a sample business name</p>}
                 {opening(pitch!, example).map((line) => <p className="ox-bubble" key={line}><small>Scout</small>{line}</p>)}
-                {(step === "find" || step === "pick") && <label className="creative-field"><span>Your offer</span><input value={pitch!.offer} onChange={edit("offer")} maxLength={200} /></label>}
+                {(step === "find" || step === "pick") && <label className="creative-field"><span>Your offer</span><textarea rows={2} value={pitch!.offer} onChange={edit("offer")} maxLength={200} /></label>}
               </section>
             )}
             {showPhone && <TryOnPhone pitch={pitch!} prospect={chosen[0]!} />}

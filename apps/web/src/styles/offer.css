@@ -1,5 +1,6 @@
 /* Price and stock (/app/offer), redesign step 7 (Figma 4:1230, 6:1012): the four facts as rows on phones and tiles on
    computers, with the WhatsApp message and the owner's approval beside them. */
+.creative-workspace:has(.offer-main) { background: var(--paper); }
 .offer-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .offer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .offer-grid section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-width: 0; }
@@ -20,7 +21,7 @@
 .offer-edit { grid-column: 2; grid-row: 1 / span 2; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--t-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .offer-value { grid-column: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
 .offer-value b { font-weight: 400; }
-.offer-value input { width: 100%; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-tiny); background: none; color: var(--ink); font: inherit; }
+.offer-value :is(input, textarea) { width: 100%; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-tiny); background: none; color: var(--ink); font: inherit; resize: none; }
 .offer-fact small { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--t-xs); }
 .offer-until, .offer-field { display: grid; grid-column: 1 / -1; gap: 6px; font-size: var(--t-sm); }
 .offer-until { color: var(--ink-3); font-size: var(--t-xs); }

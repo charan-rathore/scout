@@ -271,7 +271,7 @@
   font-size: var(--t-sm);
   font-weight: 600;
 }
-.ox-selection .btn {
+.ox-main .pin-action .btn {
   width: 100%;
 }
 
