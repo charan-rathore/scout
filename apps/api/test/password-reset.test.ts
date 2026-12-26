@@ -1,11 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { pgliteClient } from "@scout/rewind";
+import { pgliteClient, Rewind, SqlStore } from "@scout/rewind";
+import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import Fastify from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { registerAccountRoutes, type GoogleAuthConfig, type ResetOptions } from "../src/account-routes.js";
 import { Accounts } from "../src/accounts.js";
 import { createLimits } from "../src/ai/limits.js";
+import { buildApp } from "../src/app.js";
 import { applyMigrations } from "../src/migrations.js";
 
 const origin = "https://scout.local.test";
@@ -23,9 +26,13 @@ function supabase() {
   const state = {
     userId: randomUUID(), providers: ["email"], calls: [] as string[], passwords: [] as string[], challenge: "",
     code: randomUUID(), spent: false,
-    fail: {} as Partial<Record<"recover" | "health" | "token" | "user" | "password", [number, string?]>>,
+    fail: {} as Partial<Record<"recover" | "health" | "token" | "user", [number, string?]>> & { password?: [number, string?] | "timeout" },
   };
-  const failed = (name: keyof typeof state.fail) => state.fail[name] && Response.json({ error_code: state.fail[name]![1] }, { status: state.fail[name]![0] });
+  const failed = (name: keyof typeof state.fail) => {
+    const fail = state.fail[name];
+    if (fail === "timeout") throw new DOMException("The operation timed out.", "TimeoutError");
+    return fail && Response.json({ error_code: fail[1] }, { status: fail[0] });
+  };
   const send: typeof fetch = async (url, options) => {
     const target = new URL(String(url));
     const path = target.pathname.replace("/auth/v1/", "");
@@ -240,6 +247,38 @@ describe("forgot password", () => {
     expect(await accounts.identify(other.token)).toBe(s.state.userId); // nothing changed, so nobody is signed out
     s.state.fail = {};
     expect((await s.save(cookie)).statusCode).toBe(200);
+  });
+
+  it("is reachable through the whole app, signed out or signed in, despite the workspace check", async () => {
+    const db = pgliteClient(lite);
+    const stub = supabase();
+    const fixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8")) as ReplayFixture;
+    const app = await buildApp({ auth: config, accounts, authFetch: stub.send, passwordReset: { answerFloorMs: 0 }, demoProject: "demo",
+      rewind: new Rewind(new SqlStore(db)), provider: new ReplayProvider(fixture), storeKind: "pglite" });
+    const signedIn = `__Host-scout-session=${(await accounts.startSession(randomUUID())).token}`;
+    const post = (url: string, payload: object, cookie: string) => app.inject({ method: "POST", url, payload, headers: { origin, cookie } });
+    for (const session of ["", signedIn]) {
+      stub.state.spent = false;
+      const asked = await post("/v1/auth/recover", { email }, session);
+      expect(asked.statusCode).toBe(202);
+      const opened = await app.inject({ url: `/v1/auth/recovery/callback?code=${stub.state.code}`, headers: { cookie: [kept(asked), session].filter(Boolean).join("; ") } });
+      expect(opened.headers.location).toBe(page(""));
+      expect((await post("/v1/auth/recovery/password", { password }, [kept(opened), session].filter(Boolean).join("; "))).statusCode).toBe(200);
+    }
+    await app.close();
+  });
+
+  it("ends other sessions when a lost answer may have changed the password, and keeps the reset open", async () => {
+    for (const lost of ["timeout", 500] as const) {
+      const s = await scout();
+      const other = await accounts.startSession(s.state.userId);
+      const { cookie } = await ready(s);
+      s.state.fail.password = lost === "timeout" ? "timeout" : [lost];
+      expect((await s.save(cookie)).statusCode).toBe(502);
+      expect(await accounts.identify(other.token)).toBeUndefined();
+      s.state.fail = {};
+      expect((await s.save(cookie)).statusCode).toBe(200);
+    }
   });
 
   it("is absent until it is switched on", async () => {

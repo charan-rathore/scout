@@ -432,6 +432,8 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
         const refused = code === "weak_password" ? "Choose a longer password that is harder to guess."
           : code === "same_password" ? "Choose a password different from your old one." : undefined;
         if (!refused && response && response.status < 500 && response.status !== 429) return gone();
+        // A lost or broken answer may follow a saved password, so the old sessions cannot be trusted to stay.
+        if (!response || [500, 502, 504].includes(response.status)) await store.endAllSessions(claim.userId).catch(() => undefined);
         await claim.restore().catch(() => undefined);
         return refused ? refuse(reply, 400, refused, "validation_failed") : unavailable(reply);
       }

@@ -58,7 +58,7 @@ To switch it off again, unset the variable and redeploy.
 
 - `POST /v1/auth/recover` answers `202` whether or not the account exists, and no sooner than 2.5 s. Supabase only throttles or fails to send for real accounts, so those errors are logged (code only) and not shown. A Supabase outage, checked with `/auth/v1/health`, says "try again".
 - The emailed link lands on `GET /v1/auth/recovery/callback`, which exchanges the PKCE code at once. Supabase's access token is encrypted into `scout_recoveries` for 10 minutes; only an HttpOnly cookie in that browser can open it. Nobody is signed in.
-- `POST /v1/auth/recovery/password` uses that row once, saves the password, ends every Scout session of the account, asks Supabase to revoke its own refresh tokens (`scope=global`), and starts a new Scout session. Supabase access tokens already issued stay valid until they expire (an hour by default); Scout never accepts them as a session.
+- `POST /v1/auth/recovery/password` uses that row once, saves the password, ends every Scout session of the account (also when Supabase's answer to the save is lost, since the password may have changed), asks Supabase to revoke its own refresh tokens (`scope=global`), and starts a new Scout session. Supabase access tokens already issued stay valid until they expire (an hour by default); Scout never accepts them as a session.
 - **An account that only uses Google** gets no password. The email still arrives (Supabase cannot tell Scout beforehand), and opening it shows "Continue with Google".
 - Scout's limits: 5 requests a minute per visitor and 2 per email, 10 password saves a minute per visitor, with daily caps across everyone (`reset-*` rows in `ai_usage`).
 
