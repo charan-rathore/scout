@@ -107,7 +107,7 @@ export function Contrast() {
             <i />
             <i />
           </span>
-          {closed < TABS.length && typed === 0 && <p className="cx-wait">Scout sun raha hai…</p>}
+          {closed < TABS.length && typed === 0 && <p className="cx-wait">Scout sun rahi hai…</p>}
           <p className="cx-said" lang="hi-Latn">
             “{SAID.slice(0, typed)}
             {done ? "”" : <span className="caret" />}

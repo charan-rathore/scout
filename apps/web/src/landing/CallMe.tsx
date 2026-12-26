@@ -31,7 +31,7 @@ export function CallMe({ report, move }: { report: StreetReport; move: WeeklyMov
   if (state.kind === "done") {
     return (
       <p className="call-me is-done" role="status">
-        <span className="call-ring" aria-hidden="true" /> Scout aapko call kar raha hai ({state.to}). Phone uthaiye, do minute ki baat hai.
+        <span className="call-ring" aria-hidden="true" /> Scout aapko call kar rahi hai ({state.to}). Phone uthaiye, do minute ki baat hai.
       </p>
     );
   }
@@ -49,7 +49,7 @@ export function CallMe({ report, move }: { report: StreetReport; move: WeeklyMov
             <span className="call-me-cc">+91</span>
             <input id="call-me-phone" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={16} />
             <button className="btn btn-primary" disabled={state.kind === "calling" || phone.replace(/\D/g, "").length < 10}>
-              {state.kind === "calling" ? "Lagaa raha hoon…" : "Call me"}
+              {state.kind === "calling" ? "Lagaa rahi hoon…" : "Call me"}
             </button>
           </div>
           <p className="call-me-note">{state.kind === "error" ? state.message : "Scout ek AI helper hai. Sirf isi plan ke liye ek call, aur kuch nahi."}</p>
