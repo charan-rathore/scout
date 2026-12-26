@@ -34,12 +34,16 @@ import { APPLICABILITY, CLAIM, ResearchFindings } from "./ResearchFindings";
 import { findingSource } from "./finding-source";
 import { SourceMark } from "../landing/SourceMark";
 import ResearchVoiceStage from "./ResearchVoiceStage";
+import { CallStage } from "./CallStage";
+import { FoundSoFar, partlyFound, Searching, TalkAside, TalkProblem } from "./TalkStates";
+import { takeCallIntent } from "../lib/call-intent";
+import { setShowLang } from "../landing/street-viz";
 import { fixScoutWords } from "../lib/turn-taking";
-import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtime";
+import { useRealtimeScout, type ToolResult } from "../lib/realtime";
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
-import { usePhone } from "../lib/phone";
+import { useOwnerLang, usePhone } from "../lib/phone";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -135,14 +139,6 @@ const SPOKEN_TRIES: Array<{ label: string; text: string; sample?: boolean }> = [
   },
 ];
 
-const CALL_STATUS: Record<CallView["phase"], string> = {
-  connecting: "Connecting…",
-  listening: "Listening",
-  thinking: "Thinking…",
-  speaking: "Scout is speaking",
-  working: "Researching…",
-};
-
 /** What one request to Scout came to. */
 type Ran =
   | { kind: "view"; view: InvestigationView }
@@ -231,6 +227,21 @@ export function Workspace() {
   const [caps, setCaps] = useState<AiCapabilities | null>(null); // which AI tier serves speech and understanding
   const [serverFailed, setServerFailed] = useState(false); // server speech failed once: stay on browser speech this session
   const micRef = useRef<HTMLButtonElement>(null);
+  // The talk screen speaks the language the owner chose, or their workspace's; otherwise the one the app already shows them.
+  const [chosenLang] = useState(() => !!(pref("scout.voiceLang", null, (v): v is VoiceLang => typeof v === "string" && isVoiceLang(v)) ?? workspace?.language));
+  const ownerLang = useOwnerLang();
+  const lang = chosenLang ? (voiceLang === "hi-IN" ? "hi" : "en") : ownerLang;
+  const t = (en: string, hi: string) => (lang === "hi" ? hi : en);
+  useEffect(() => { if (chosenLang) setShowLang(lang); }, [chosenLang, lang]); // the tab bar follows
+  /** Why the owner is looking at a problem screen instead of Scout. */
+  const [trouble, setTrouble] = useState<{ kind: "mic" | "call"; text?: string } | null>(null);
+  /** A tap (or a start by the page) that arrived before the server said what it can do. */
+  const wanted = useRef<{ auto: boolean } | null>(null);
+  const [tapToStart, setTapToStart] = useState(false);
+  /** The research asked for on this screen: it gets the searching screen, and says so if it only partly finishes. */
+  const fromTalk = useRef<{ id: string; request: string; lang?: "hi-IN" | "en-IN" }>(undefined);
+  const [asked, setAsked] = useState("");
+  const [seenRun, setSeenRun] = useState<string>();
 
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
@@ -422,12 +433,14 @@ export function Workspace() {
    * Runs one request through Scout: a new research, or a change to the one open. Updates the page and returns what happened,
    * so the typed box, dictation and the live call can each say it their own way.
    */
-  const runAsk = async (words: string, fresh = !view || !!viewing, lang?: "hi-IN" | "en-IN"): Promise<Ran> => {
+  const runAsk = async (words: string, fresh = !view || !!viewing, lang?: "hi-IN" | "en-IN", shown = words): Promise<Ran> => {
     stopSpeaking();
     setBusy(true);
     setNotice(null);
     play("whoosh", 0.6);
     speakNext.current = null;
+    setTrouble(null);
+    if (fresh || !view) setAsked(shown);
     try {
       const captureId = await ensureCapture();
       if (fresh || !view) {
@@ -438,6 +451,7 @@ export function Workspace() {
           showMove(v, move);
           return { kind: "move", move, view: v };
         }
+        fromTalk.current = { id: v.investigation.id, request: words, lang };
         setView(v);
         setViewing(null);
         setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
@@ -545,7 +559,6 @@ export function Workspace() {
   const useServer = serverSpeech;
   const voice = useServer ? recorder : browserVoice;
   const micOk = useServer || browserVoice.supported;
-  const busyListening = voice.listening || (useServer && recorder.transcribing);
   const toggleMic = (event?: { currentTarget: Element }) => {
     if (voice.listening || voice.pending) return voice.stop();
     setNotice(null);
@@ -598,7 +611,7 @@ export function Workspace() {
     if (!words) return { output: { error: "No request was given. Ask the owner what they want to promote." } };
     const call = callNo.current;
     // The request is the model's words, often English; the reel follows the language the owner actually spoke.
-    const r = await runAsk(words, name === "start_research" ? true : undefined, ownerSaid.current.trim() ? ownerLanguage(ownerSaid.current) : undefined);
+    const r = await runAsk(words, name === "start_research" ? true : undefined, ownerSaid.current.trim() ? ownerLanguage(ownerSaid.current) : undefined, ownerSaid.current || words);
     // "I heard" shows the owner's own sentence, not the search words the model wrote from it.
     if ((r.kind === "view" || r.kind === "move") && ownerSaid.current)
       setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
@@ -624,14 +637,29 @@ export function Workspace() {
     onLevel: (v) => orbRef.current?.style.setProperty("--level", String(v)),
     onEnd: (reason, error) => {
       callNo.current++;
-      if (reason === "error" && error) setNotice({ tone: "error", text: error });
+      if (reason === "no-mic") setTrouble({ kind: "mic", text: error });
+      else if (reason === "error" && error) setTrouble({ kind: "call", text: error });
+      // a call the page started was refused mic or sound: Scout stands ready, one tap away
+      else if (reason === "blocked") setTapToStart(true);
     },
   });
   const inCall = realtime.view !== null;
   // The call needs the server's live voice, a mic and WebRTC; without them Talk to Scout opens the chat box and its dictation mic.
   const callOk = caps?.realtime === "on" && !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== "undefined";
-  const startCall = () => {
-    if (!caps || busy || opening || inCall) return;
+  const startCall = (auto = false) => {
+    if (inCall) return;
+    setTrouble(null);
+    setTapToStart(false);
+    if (!caps) {
+      wanted.current = { auto }; // starts as soon as the server has answered
+      return;
+    }
+    if (busy || opening) {
+      setNotice({ tone: "info", text: busy
+        ? t("Scout is still searching. Tap again when this is done.", "Scout अभी खोज रहा है। पूरा होने पर फिर टैप करें।")
+        : t("Still opening your research. Tap again in a moment.", "आपकी खोज खुल रही है। ज़रा रुककर फिर टैप करें।") });
+      return;
+    }
     if (!callOk) {
       // No live voice on this server: the chat box, with its dictation mic, does the same job.
       setNotice({ tone: "info", text: "Live voice isn't available right now. Type to Scout, or tap the mic in the box to dictate." });
@@ -646,13 +674,33 @@ export function Workspace() {
     callNo.current++;
     ownerSaid.current = "";
     play("pop", 0.5);
-    realtime.start({ lang: voiceLang, ...(view && !viewing ? { research: { title: view.investigation.title } } : {}) });
+    realtime.start({ lang: voiceLang, auto, ...(view && !viewing ? { research: { title: view.investigation.title } } : {}) });
   };
+
+  // Scout was tapped on another page: try once, after the server has said what it can do. The demo never starts by itself.
+  useEffect(() => {
+    if (takeCallIntent() && params.has("talk") && !inDemo()) startCall(true);
+    // taken once, as the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const want = wanted.current;
+    if (!caps || !want) return;
+    wanted.current = null;
+    if (want.auto && document.hidden) return setTapToStart(true);
+    startCall(want.auto);
+    // startCall reads the state of the render that brought the capabilities
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caps]);
 
   function handleKeyboard() {
     realtime.stop();
+    wanted.current = null;
+    setTrouble(null);
     setKeyboard(true);
   }
+  const typeInstead = () => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); };
+  const closeChat = () => { voice.cancel(); setKeyboard(false); };
 
   // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
@@ -692,6 +740,7 @@ export function Workspace() {
   useEffect(() => bindSpaceHold(spaceHandlers), []);
 
   function pickLang(l: VoiceLang) {
+    setShowLang(l === "hi-IN" ? "hi" : "en");
     langNow.current = l;
     setVoiceLang(l);
     savePref("scout.voiceLang", l);
@@ -789,6 +838,7 @@ export function Workspace() {
   micStops.current = (escape) => {
     if (realtime.view) return realtime.stop();
     if (escape) return;
+    wanted.current = null;
     browserVoice.cancel();
     recorder.cancel();
   };
@@ -803,13 +853,6 @@ export function Workspace() {
     };
   }, []);
 
-  const micStatus = voice.listening
-    ? "Listening. Tap when done"
-    : useServer && recorder.transcribing
-      ? "Understanding…"
-      : busy
-        ? "Working"
-        : "Tap Scout or press Space";
   const micDisabled = !micOk || busy || (useServer && recorder.transcribing);
   const micControl = (
     <button
@@ -898,10 +941,30 @@ export function Workspace() {
 
   const hasRail = !!view || list.length > 0;
 
+  const runState = view?.run?.status;
+  const talkRun = !!view && !viewing && view.revision.number === 1 && fromTalk.current?.id === view.investigation.id;
+  const searching = !inCall && !trouble && ((busy && !view) || (talkRun && running));
+  const partly = !inCall && !trouble && !busy && talkRun && (runState === "partial" || runState === "failed") && view.run?.id !== seenRun;
+  const covered = searching || partly || !!trouble; // one of those screens stands in for the thread
+  const fresh = !view && !opening;
+  const headerToggle = hasRail && !(phone && fresh); // the phone talk screen has "Past searches" instead
+  const chat = fresh && keyboard && !covered;
+  const tries = !view && !opening && !busy && (
+    <div className="voice-tries" role="group" aria-label="Example investigations">
+      {SPOKEN_TRIES.map((q) => (
+        <button key={q.label} type="button" disabled={voice.listening} onClick={() => {
+          if (q.sample) setCapture(DEMO.capture);
+          setText(q.text);
+          askRef.current?.focus({ preventScroll: true });
+        }}>{q.label}</button>
+      ))}
+    </div>
+  );
+
   // The ask box: under Scout before a research, and a card in the side column beside one.
   const askForm = (
           <form
-            hidden={inCall || (!view && !keyboard)}
+            hidden={inCall || covered || (!view && !keyboard)}
             className={`ask ${view ? "rp-card rp-ask" : "is-dock"} ${busy ? "is-busy" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
@@ -927,6 +990,7 @@ export function Workspace() {
               </p>
             )}
             {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change this research"}</h2>}
+            {tries}
             <div className="ask-shell">
               <label htmlFor="ask" className="sr-only">
                 {view && !viewing ? "Change this investigation" : "What caught your attention?"}
@@ -953,7 +1017,6 @@ export function Workspace() {
               />
               <div className="ask-row">
                 {micControl}
-                {!view && busyListening && <span className="voice-status" role="status">{micStatus}</span>}
                 {view && (
                   <button
                     type="button"
@@ -965,25 +1028,16 @@ export function Workspace() {
                   </button>
                 )}
                 <button
-                  className={view ? "btn btn-quiet rp-send" : "btn btn-primary"}
+                  className={view ? "btn btn-quiet rp-send" : "ask-send"}
                   disabled={busy || opening || !text.trim()}
+                  aria-label={view ? undefined : "Investigate"}
                 >
-                  {busy ? "Working" : view && !viewing ? "Update" : "Investigate"}
+                  {view ? (busy ? "Working" : !viewing ? "Update" : "Investigate")
+                    : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" /></svg>}
                 </button>
               </div>
               {view && optsOpen && <div className="voice-opts">{voiceOptions}</div>}
             </div>
-            {!view && !opening && !busy && (
-              <div className="voice-tries" role="group" aria-label="Example investigations">
-                {SPOKEN_TRIES.map((q) => (
-                  <button key={q.label} type="button" disabled={busy || voice.listening} onClick={() => {
-                    if (q.sample) setCapture(DEMO.capture);
-                    setText(q.text);
-                    askRef.current?.focus({ preventScroll: true });
-                  }}>{q.label}</button>
-                ))}
-              </div>
-            )}
             {!view && (
               <details className="ask-more">
                 <summary>Voice options</summary>
@@ -1067,10 +1121,16 @@ export function Workspace() {
     <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
-        {hasRail && !phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
-        <AppBrand className="ws-brand" />
-        {hasRail && phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
+        {headerToggle && !phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
+        {phone && chat ? (
+          <div className="chat-bar">
+            <button type="button" aria-label="Back" onClick={closeChat}>‹</button>
+            <span aria-hidden="true">{t("Type to Scout", "Scout को लिखिए")}</span>
+          </div>
+        ) : <AppBrand className="ws-brand" />}
+        {headerToggle && phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <div className="ws-actions">
+          {phone && !view && !chat && researchMode}
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">
@@ -1086,7 +1146,7 @@ export function Workspace() {
         </div>
       </header>
 
-      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={!view && !opening} onTalk={startCall} />}
+      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={fresh || covered} onTalk={() => startCall()} />}
 
       <div className={!inCall && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (
@@ -1107,6 +1167,8 @@ export function Workspace() {
               setText("");
               setKeyboard(false);
               setNotice(null);
+              setTrouble(null);
+              wanted.current = null;
             }}
           >
             New investigation
@@ -1166,22 +1228,30 @@ export function Workspace() {
           )}
         </aside>}
 
-        <main className={`desk ${!view && !opening ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
+        <main className={`desk ${fresh || covered ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
           {remembered.length > 0 && (
             <p className="memory-toast" role="status">
               <b>Scout yaad rakhega</b> {remembered.join(" · ")}
             </p>
           )}
-          {realtime.view && <ResearchVoiceStage active
-            phase={realtime.view.phase === "working" ? "thinking" : realtime.view.phase}
-            status={CALL_STATUS[realtime.view.phase]}
-            heard={realtime.view.phase === "listening" ? realtime.view.heard : ""}
-            reply={realtime.view.said || undefined}
-            error={realtime.view.error}
-            available busy={busy} language={voiceLang} onLanguage={pickLang}
-            onStart={startCall} onEnd={realtime.stop} orb={orbRef} sourceMode={researchMode}
-            onKeyboard={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />}
+          {realtime.view && <CallStage call={realtime.view} lang={lang} levelRef={orbRef} sourceMode={researchMode} onEnd={realtime.stop}
+            found={view && <FoundSoFar view={view} lang={lang} />} />}
           <div className="desk-scroll" hidden={inCall}>
+          {searching && <Searching lang={lang} asked={asked} view={view} note={notice?.text}
+            onStop={view?.run && running ? () => void api.cancel(view.run!.id).then(() => refresh(view.investigation.id)).catch((e: Error) => setNotice({ tone: "error", text: e.message })) : undefined} />}
+          {partly && <TalkProblem lang={lang} icon="warn" title={t("Some of it did not load", "कुछ चीज़ें नहीं मिलीं")} body={partlyFound(view, lang)}
+            primary={{ label: t("Search again", "फिर से खोजिए"), onClick: () => void runAsk(fromTalk.current!.request, true, fromTalk.current!.lang, asked) }}
+            secondary={{ label: t("See what was found", "जो मिला वह देखिए"), onClick: () => setSeenRun(view.run?.id) }} />}
+          {trouble && <TalkProblem lang={lang} icon={trouble.kind === "mic" ? "mic" : "warn"}
+            title={trouble.kind === "mic" ? t("Scout cannot hear you", "Scout आपको सुन नहीं पा रहा") : t("The call did not go through", "कॉल नहीं लग पाई")}
+            body={trouble.kind === "mic" && !/No microphone/.test(trouble.text ?? "")
+              ? t("Allow the microphone in your browser, or type instead.", "ब्राउज़र में माइक की अनुमति दीजिए, या लिखकर बताइए।")
+              : trouble.text ?? ""}
+            primary={{ label: trouble.kind === "mic" ? t("Try the mic again", "माइक फिर आज़माइए") : t("Try again", "फिर कोशिश कीजिए"), onClick: () => startCall() }}
+            secondary={view
+              ? { label: t("Back to findings", "नतीजों पर वापस"), onClick: () => setTrouble(null) }
+              : { label: t("Type instead", "लिखकर बताइए"), onClick: typeInstead }} />}
+          <div className="desk-thread" hidden={covered}>
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
             <section className="context" aria-label="What you were looking at">
@@ -1331,21 +1401,18 @@ export function Workspace() {
             </div>
           )}
 
-          {!view && !opening && !inCall && (
+          {fresh && !inCall && !covered && (
             <ResearchVoiceStage
-              typing={keyboard}
-              status={busy ? "Researching…" : !caps ? "Checking microphone support…" : callOk || micOk ? "" : "Voice input is unavailable in this browser."}
-              error={keyboard ? null : voice.error /* the text box shows it */} available={!!caps && (callOk || micOk)} busy={busy} language={voiceLang} onLanguage={pickLang}
-              onStart={startCall} onCaptureTalk={() => void captureAndTalk()} onEnd={realtime.stop} orb={orbRef} sourceMode={researchMode}
-              onKeyboard={() => {
-                if (keyboard) {
-                  voice.cancel();
-                  setKeyboard(false);
-                  return;
-                }
-                handleKeyboard();
-                requestAnimationFrame(() => askRef.current?.focus());
-              }}
+              lang={lang} typing={keyboard}
+              status={tapToStart ? t("Tap Scout to start talking.", "बात शुरू करने के लिए Scout को टैप करें।")
+                : !caps ? t("Checking microphone support…", "माइक देखा जा रहा है…")
+                  : callOk || micOk ? "" : t("Voice input is unavailable in this browser.", "इस ब्राउज़र में आवाज़ नहीं चलेगी।")}
+              error={voice.error} available={!!caps && (callOk || micOk)} busy={busy} language={voiceLang} onLanguage={pickLang}
+              onStart={() => startCall()} onCaptureTalk={typeof navigator.mediaDevices?.getDisplayMedia === "function" ? () => void captureAndTalk() : undefined}
+              sourceMode={phone && !keyboard ? undefined : researchMode}
+              past={phone && list.length > 0 ? { open: rail.open, toggle: rail.toggle, ref: rail.toggleRef } : undefined}
+              aside={!phone && <TalkAside lang={lang} latest={list[0]?.id} />}
+              onKeyboard={keyboard ? closeChat : typeInstead}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
               onDragLeave={() => setDropping(false)}
@@ -1373,7 +1440,7 @@ export function Workspace() {
                 {research && !running && !viewing && (
                   <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
                     onCreate={() => askForReel(research.id)}
-                    onAskAgain={() => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); }} />
+                    onAskAgain={typeInstead} />
                 )}
                 {askForm}
                 <section className="rp-card rp-searched heard" aria-label="What I understood">
@@ -1471,6 +1538,7 @@ export function Workspace() {
               </div>
             </div>
           )}
+          </div>
           </div>
           {!view && askForm}
         </main>

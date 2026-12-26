@@ -1,101 +1,100 @@
-import { Bilingual } from "../lib/Bilingual";
-import { useEffect, useRef, type DragEventHandler, type ReactNode, type RefObject } from "react";
+import type { DragEventHandler, ReactNode, RefObject } from "react";
 import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
+import type { ShowLang } from "../landing/street-viz";
 import { chirp } from "../lib/feel";
 import { ScoutMic } from "./ScoutMic";
-import { ListeningScene } from "./ListeningScene";
 import { GaliBackdrop } from "./GaliBackdrop";
 import "../styles/voice-scene.css";
+import "../styles/talk.css";
 
+/** The talk screen before a thread: Scout to tap, or the greeting over the text box once the owner chooses to type. */
 export default function ResearchVoiceStage({
-  active, phase, heard = "", status, reply, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onEnd,
-  onKeyboard, typing, orb, sourceMode, dropping, onDragOver, onDragLeave, onDrop,
+  lang, status, error, available, busy, language, onLanguage, onStart, onCaptureTalk, onKeyboard, typing, past, aside,
+  sourceMode, dropping, onDragOver, onDragLeave, onDrop,
 }: {
-  active?: boolean;
-  phase?: "connecting" | "listening" | "thinking" | "speaking";
-  /** What the owner has said so far this turn, live. */
-  heard?: string;
+  lang: ShowLang;
   status: string;
-  reply?: string;
   error?: string | null;
   available: boolean;
   busy: boolean;
   language: VoiceLang;
-  onLanguage: (languageIgnore: VoiceLang) => void;
+  onLanguage: (language: VoiceLang) => void;
   onStart: () => void;
   /** Capture the reel being watched (a frame, its title and a copied link), then listen. */
   onCaptureTalk?: () => void;
-  onEnd: () => void;
-  /** Opens the text box under Scout, or closes it again. */
+  /** Opens the text box, or goes back to Scout. */
   onKeyboard: () => void;
-  /** The text box is open: Scout makes room for it and the other ways in step aside. */
   typing?: boolean;
-  orb: RefObject<HTMLDivElement | null>;
+  /** Opens the past searches, where the header has no sidebar button. */
+  past?: { open: boolean; toggle: () => void; ref: RefObject<HTMLButtonElement | null> };
+  aside?: ReactNode;
   sourceMode?: ReactNode;
   dropping?: boolean;
   onDragOver?: DragEventHandler<HTMLElement>;
   onDragLeave?: DragEventHandler<HTMLElement>;
   onDrop?: DragEventHandler<HTMLElement>;
 }) {
-  const endButton = useRef<HTMLButtonElement>(null);
-  // Once Scout is listening, focus waits on End voice.
-  useEffect(() => {
-    if (active) endButton.current?.focus({ preventScroll: true });
-  }, [active]);
-
+  const t = (en: string, hi: string) => (lang === "hi" ? hi : en);
+  const section = {
+    className: `talk${dropping ? " is-drop" : ""}${typing ? " is-typing" : ""}`,
+    lang, "aria-labelledby": "talk-title", onDragOver, onDragLeave, onDrop,
+  };
+  if (typing) {
+    return (
+      <section {...section}>
+        <h1 id="talk-title" className="talk-chat-title">{t("Type to Scout", "Scout को लिखिए")}</h1>
+        <button type="button" className="text-link talk-back" onClick={onKeyboard}>{t("Back to Scout", "Scout पर वापस")}</button>
+        <p className="talk-card">{t("Tell me what you want to sell, or an ad you liked.", "बताइए क्या बेचना है, या कोई विज्ञापन जो पसंद आया।")}</p>
+        {sourceMode}
+      </section>
+    );
+  }
+  const label = VOICE_LANGS.find((l) => l.code === language)?.label;
   return (
-    <section className={`voice-stage${dropping ? " is-drop" : ""}${typing ? " is-typing" : ""}`} aria-labelledby="voice-stage-title"
-      onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      {active ? <h1 id="voice-stage-title" className="sr-only">Research with Scout</h1> : (
-        <div className="voice-stage-intro">
-          <h1 id="voice-stage-title"><Bilingual en="Talk to Scout" hi="Scout से बात कीजिए" /></h1>
-          <p id="voice-stage-direction" className="voice-direction">
-            <Bilingual en="What to sell this week, or an ad you liked: just say it, in any language." hi="इस हफ़्ते क्या बेचना है, या कोई विज्ञापन जो पसंद आया: बस बता दीजिए, किसी भी भाषा में।" ms={5200} />
-          </p>
-        </div>
-      )}
-      <GaliBackdrop phase={active ? phase ?? "listening" : "idle"} />
-      {active ? (
-        <ListeningScene phase={phase ?? "listening"} heard={heard} stageRef={orb} />
-      ) : (
-        // Scout himself is the way in: a soft halo and a speech bubble pointing at him, no separate "talk" button.
-        <div className="voice-bird-call">
-          <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="voice-stage-direction"
-            onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
-          {available && !busy && !typing && (
-            <button type="button" className="voice-bird-tip" tabIndex={-1} aria-hidden="true" onClick={onStart} data-space-ok>
-              <Bilingual en="Tap me and speak" hi="मुझे टैप करके बोलिए" />
-              <small className="voice-bird-key">or hold <kbd>Space</kbd></small>
+    <section {...section}>
+      <GaliBackdrop phase="idle" />
+      <div className="talk-intro">
+        <h1 id="talk-title">{t("What will you sell this week?", "इस हफ़्ते क्या बेचना है?")}</h1>
+        <p id="talk-direction">{t("Just say it, in any language.", "किसी भी भाषा में बस बोलिए।")}</p>
+        {past && (
+          <button type="button" ref={past.ref} className="talk-past" onClick={past.toggle} aria-expanded={past.open} aria-controls="ws-rail">
+            {t("Past searches", "पुरानी खोजें")}
+          </button>
+        )}
+      </div>
+      <div className="talk-zone">
+        {/* Scout himself is the way in: a soft halo and a speech bubble pointing at him, no separate "talk" button. */}
+        {available && !busy && (
+          <button type="button" className="talk-tip" tabIndex={-1} aria-hidden="true" onClick={onStart} data-space-ok>
+            {t("Tap me and speak", "मुझे टैप करके बोलिए")} <small>{t("or hold", "या दबाए रखें")} <kbd>Space</kbd></small>
+          </button>
+        )}
+        <ScoutMic listening={false} disabled={!available || busy} label="Start voice research" describedBy="talk-direction"
+          onToggle={(event) => { chirp(event.currentTarget); onStart(); }} />
+        <p className="talk-status" role="status">{status}</p>
+        {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
+        <div className="talk-ways">
+          <button type="button" className="talk-way" onClick={onKeyboard}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="2" /><path d="M5 8h.01M8 8h.01M11 8h.01M14 8h.01M7 12h6" /></svg>
+            <span>{t("Type instead", "लिखकर बताइए")}</span>
+          </button>
+          {available && !busy && onCaptureTalk && (
+            <button type="button" className="talk-way" onClick={onCaptureTalk} data-space-ok>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
+              <span>{t("Show a reel", "रील दिखाइए")}</span>
             </button>
           )}
         </div>
-      )}
-      <p className="voice-status" role="status">{status}</p>
-      {active && phase === "listening" && !reply && !heard && (
-        <p className="voice-direction">Say hi, or tell Scout what you want to sell this week.</p>
-      )}
-      {reply && <p className="voice-reply">{reply}</p>}
-      {error && <p className="voice-note voice-note-error" role="alert">{error}</p>}
-      <div className="voice-stage-actions">
-        {active && <button className="btn btn-quiet" type="button" ref={endButton} data-space-ok onClick={onEnd}>End voice</button>}
-        {!active && !typing && available && !busy && onCaptureTalk && (
-          <button type="button" className="voice-capture" onClick={onCaptureTalk} data-space-ok>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="11" rx="2" /><path d="M7 18h6M10 15v3" /></svg>
-            <Bilingual en="Watching a reel? Show Scout your screen" hi="रील देख रहे हैं? Scout को स्क्रीन दिखाइए" />
-          </button>
-        )}
-        <button className="text-link voice-chat" type="button" onClick={onKeyboard}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" /></svg>
-          {typing ? <Bilingual en="Hide chat" hi="चैट बंद कीजिए" /> : <Bilingual en="Chat with Scout" hi="Scout से चैट कीजिए" />}
-        </button>
-        {!active && (
+        <label className="talk-lang">
+          <span aria-hidden="true">{label} · <u>{t("change", "बदलें")}</u></span>
           <select aria-label="Speech language" value={language} disabled={busy}
             onChange={(event) => { if (isVoiceLang(event.target.value)) onLanguage(event.target.value); }}>
-            {VOICE_LANGS.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+            {VOICE_LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
-        )}
+        </label>
         {sourceMode}
       </div>
+      {aside}
     </section>
   );
 }

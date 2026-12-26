@@ -3,6 +3,7 @@ import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
+import { askForCall } from "../lib/call-intent";
 import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, TALK_HREF, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { requestLanguage } from "@scout/creative/language";
@@ -79,7 +80,7 @@ function NoResearchPicked() {
       <div aria-hidden="true"><i /><i /><i /></div>
       <h2>Pick up a reel or start one</h2>
       <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
-      <a className="btn btn-primary" href={TALK_HREF}>Talk to Scout</a>
+      <a className="btn btn-primary" href={TALK_HREF} onClick={askForCall}>Talk to Scout</a>
       {owner && <a className="text-link" href="/app/profile#generated-reels">Saved reels</a>}
       {latest && <a className="text-link" href={workflowHref("/app", { id: latest })}>Latest research</a>}
     </section>

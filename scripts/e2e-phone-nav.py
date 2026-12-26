@@ -134,6 +134,178 @@ with sync_playwright() as playwright:
     assert not errors, errors
     page.close()
 
+    # Scout tapped on another tab opens the talk screen and starts one call. The browser stands in for the mic, the peer
+    # connection and sound; no provider is reached.
+    CALL_MOCK = """
+    window.__mics = 0;
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.__mics++;
+      if (sessionStorage.getItem('test.mic') === 'no') throw new DOMException('denied', 'NotAllowedError');
+      return new AudioContext().createMediaStreamDestination().stream;
+    };
+    window.RTCPeerConnection = class {
+      iceGatheringState = 'complete'; connectionState = 'new'; localDescription = { sdp: 'offer' };
+      addTrack() {} addEventListener() {} removeEventListener() {} close() {}
+      createDataChannel() { return { readyState: 'open', addEventListener() {}, send() {}, close() {} }; }
+      async createOffer() { return {}; } async setLocalDescription() {}
+      async setRemoteDescription() { this.ontrack({ streams: [new AudioContext().createMediaStreamDestination().stream] }); }
+    };
+    HTMLMediaElement.prototype.play = async () => {
+      if (sessionStorage.getItem('test.sound') === 'no') throw new DOMException('no tap yet', 'NotAllowedError');
+    };
+    """
+
+    def call_page(demo=False, slow_capabilities=False):
+        context = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        context.add_init_script(f'localStorage.setItem("scout.project", "call-{uuid4().hex}");' + CALL_MOCK)
+        held = []
+        answer = {"transcribe": "off", "speak": "off", "understand": "off", "label": "test", "realtime": "on"}
+        context.route("**/v1/ai/capabilities", lambda route: held.append(route) if slow_capabilities else route.fulfill(json=answer))
+        context.route("**/v1/ai/realtime", lambda route: route.fulfill(json={"clientSecret": "test"}))
+        context.route("https://api.openai.com/**", lambda route: route.fulfill(body="answer", headers={"access-control-allow-origin": "*"}))
+        if demo:
+            context.add_init_script('sessionStorage.setItem("scout.demo", "on");')
+            context.route("**/v1/auth/session", lambda route: route.fulfill(json={"enabled": True, "signedIn": False, "demo": WORKSPACES[0]}))
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        return page, errors, held, answer
+
+    def mics(page):
+        page.wait_for_load_state("networkidle")
+        return page.evaluate("window.__mics")
+
+    def ready(page):
+        expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
+        expect(page.locator(".call")).to_have_count(0)
+        expect(page.locator(".talk-state")).to_have_count(0)
+
+    def tap_scout_from(page, path):
+        page.goto(base_url + path)
+        bar(page).get_by_role("link", name="Scout", exact=True).click()
+
+    page, errors, held, answer = call_page(slow_capabilities=True)
+    tap_scout_from(page, "/app/profile")
+    ready(page)  # the server has not said what it can do, so nothing starts yet
+    assert page.evaluate("window.__mics") == 0
+    page.wait_for_timeout(500)
+    for route in held:
+        route.fulfill(json=answer)
+    expect(page.get_by_role("button", name="End call")).to_be_focused()
+    assert mics(page) == 1, "one tap, one call"
+    page.get_by_role("button", name="End call").click()
+    ready(page)
+    page.context.unroute("**/v1/ai/capabilities")
+    page.context.route("**/v1/ai/capabilities", lambda route: route.fulfill(json=answer))
+    for again in (page.reload, lambda: page.goto(base_url + "/app/offer"), page.go_back):
+        again()
+        page.wait_for_load_state("networkidle")
+        if page.url.endswith("talk=1"):
+            ready(page)
+            assert mics(page) == 0, "a refresh or Back must not start a call"
+    page.goto(base_url + "/app?talk=1")  # a shared link, or a restored tab
+    ready(page)
+    assert mics(page) == 0
+    page.goto(base_url + "/app/storyboard")
+    page.get_by_role("link", name="Talk to Scout").click()
+    expect(page.get_by_role("button", name="End call")).to_be_visible()
+    assert mics(page) == 1
+    assert not errors, errors
+    page.context.close()
+
+    # A browser that refuses the mic or the sound after a page load: Scout stands ready, with no error, for one tap.
+    for refused in ("mic", "sound"):
+        page, errors, _, _ = call_page()
+        page.goto(base_url + "/app/profile")
+        page.evaluate(f"sessionStorage.setItem('test.{refused}', 'no')")
+        bar(page).get_by_role("link", name="Scout", exact=True).click()
+        expect(page.get_by_text("Tap Scout to start talking.")).to_be_visible()
+        ready(page)
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert mics(page) == 1, "it tries once"
+        page.evaluate(f"sessionStorage.removeItem('test.{refused}')")
+        page.get_by_role("button", name="Start voice research").click()
+        expect(page.get_by_role("button", name="End call")).to_be_visible()
+        assert not errors, errors
+        page.context.close()
+
+    # Refused after a tap, it says so, and both ways on work.
+    page, errors, _, _ = call_page()
+    page.goto(base_url + "/app")
+    page.evaluate("sessionStorage.setItem('test.mic', 'no')")
+    page.get_by_role("button", name="Start voice research").click()
+    expect(page.get_by_role("heading", name="Scout cannot hear you")).to_be_focused()
+    check_fits(page)
+    page.screenshot(path=screenshots / "phone-no-mic.png")
+    page.get_by_role("button", name="Type instead").click()
+    expect(page.locator("#ask")).to_be_focused()
+    page.get_by_role("button", name="Back").click()
+    page.get_by_role("button", name="Start voice research").click()
+    page.evaluate("sessionStorage.removeItem('test.mic')")
+    page.get_by_role("button", name="Try the mic again").click()
+    expect(page.get_by_role("button", name="End call")).to_be_visible()
+    page.get_by_role("button", name="End call").click()
+
+    # A research that only partly finishes says what is missing, and both ways on work.
+    def partly(route):
+        reply = route.fetch()
+        body = reply.json()
+        if body.get("run"):
+            body["run"].update(status="partial", errors=[{"task": "comparable_ads", "message": "timed out"}])
+        route.fulfill(response=reply, json=body)
+    page.context.route(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"), partly)
+    page.get_by_role("button", name="Type instead").click()
+    page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
+    page.get_by_role("button", name="Investigate").click()
+    expect(page.get_by_role("heading", name="Some of it did not load")).to_be_focused()
+    expect(page.get_by_text("Did not load: Comparable ads.")).to_be_visible()
+    page.screenshot(path=screenshots / "phone-partial.png")
+    page.get_by_role("button", name="Search again").click()
+    expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
+    page.get_by_role("button", name="See what was found").click()
+    expect(page.locator(".rp")).to_be_visible()
+    page.context.unroute(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"))
+
+    # A research still running can be stopped, which cancels its run and shows what there is.
+    state = {"status": "running"}
+    def running(route):
+        reply = route.fetch()
+        body = reply.json()
+        if body.get("run"):
+            body["run"]["status"] = state["status"]
+        route.fulfill(response=reply, json=body)
+    def cancel(route):
+        state["status"] = "cancelled"
+        route.fulfill(json={})
+    page.context.route(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"), running)
+    page.context.route("**/v1/runs/*/cancel", cancel)
+    page.goto(base_url + "/app")
+    page.get_by_role("button", name="Type instead").click()
+    page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
+    page.get_by_role("button", name="Investigate").click()
+    expect(page.get_by_role("heading", name="Looking around your street")).to_be_visible()
+    page.get_by_role("button", name="Stop").click()
+    expect(page.locator(".rp")).to_be_visible()
+    assert state["status"] == "cancelled"
+
+    # On the talk screen, past searches open from their own button and Escape gives it back.
+    page.goto(base_url + "/app")
+    past = page.get_by_role("button", name="Past searches")
+    past.click()
+    expect(page.locator("#ws-rail")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(past).to_be_focused()
+    check_fits(page)
+    assert not errors, errors
+    page.context.close()
+
+    # The demo never starts a call by itself.
+    page, errors, _, _ = call_page(demo=True)
+    tap_scout_from(page, "/app/profile")
+    ready(page)
+    assert mics(page) == 0
+    page.context.close()
+
     # The account sheet: everything the menu holds, kept inside the sheet by the keyboard, closed back to its button.
     session = {"enabled": True, "signedIn": True, "accountType": "business", "agencyName": None, "workspaces": WORKSPACES}
     page, errors = open_page(browser, "/app", session=session)
