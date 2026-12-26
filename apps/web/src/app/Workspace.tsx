@@ -169,6 +169,7 @@ export function Workspace() {
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
   const [notice, setNotice] = useState<{
+    waiting?: boolean;
     tone: "ask" | "error" | "info";
     text: string;
     options?: string[];
@@ -242,6 +243,8 @@ export function Workspace() {
   const fromTalk = useRef<{ id: string; request: string; lang?: "hi-IN" | "en-IN" }>(undefined);
   const [asked, setAsked] = useState("");
   const [seenRun, setSeenRun] = useState<string>();
+  // "Tap again in a moment" goes once that moment has passed.
+  useEffect(() => { if (!busy && !opening) setNotice((n) => (n?.waiting ? null : n)); }, [busy, opening]);
 
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
@@ -655,7 +658,7 @@ export function Workspace() {
       return;
     }
     if (busy || opening) {
-      setNotice({ tone: "info", text: busy
+      setNotice({ tone: "info", waiting: true, text: busy
         ? t("Scout is still searching. Tap again when this is done.", "Scout अभी खोज रहा है। पूरा होने पर फिर टैप करें।")
         : t("Still opening your research. Tap again in a moment.", "आपकी खोज खुल रही है। ज़रा रुककर फिर टैप करें।") });
       return;
@@ -706,6 +709,7 @@ export function Workspace() {
   const startHeld = () => {
     if (inCall || voice.listening || voice.pending || busy) return;
     if (!view && !keyboard) return startCall();
+    if (covered) return; // the box it would dictate into is hidden
     if (!micOk || (useServer && recorder.transcribing)) return;
     play("pop", 0.5);
     setNotice(null);
@@ -720,7 +724,7 @@ export function Workspace() {
     onHoldStart: startHeld,
     onHoldEnd: finishHeld,
     onTap: (now: number) => {
-      const canListen = micOk && !busy && !(useServer && recorder.transcribing);
+      const canListen = !covered && micOk && !busy && !(useServer && recorder.transcribing);
       if (lastTap.current !== undefined && now - lastTap.current <= 350) {
         lastTap.current = undefined;
         if (inCall) realtime.stop();
@@ -1182,6 +1186,7 @@ export function Workspace() {
                   className={`rail-item ${i.id === id ? "is-on" : ""}`}
                   onClick={() => {
                     rail.close();
+                    setTrouble(null);
                     void refresh(i.id).then(() => setViewing(null));
                   }}
                 >
@@ -1205,6 +1210,7 @@ export function Workspace() {
                       <button
                         onClick={() => {
                           rail.close();
+                          setTrouble(null);
                           void openRevision(r.number);
                         }}
                         aria-current={shown ? "true" : undefined}
