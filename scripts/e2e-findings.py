@@ -138,6 +138,23 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("textbox", name="Change this investigation")).to_be_focused()
     page.close()
 
+    # A source known only by a long hostname gives way on its card and is written out in the receipt.
+    host = "a-very-long-neighbourhood-shop-name-with-no-short-form.example.co.in"
+    first = next(e for e in view["evidence"] if e["taskKind"] == "consumer_discussions")
+    long = {**view, "evidence": [{**first, "url": f"https://{host}/p", "attributes": {}, "applicability": "preserved"}], "insights": []}
+    for width in (360, 390):
+        page, errors = open_page(browser, project, path, width, view=long)
+        card = page.locator(".finds-list .find").first
+        expect(card.locator(".find-src-name")).to_have_text(host)
+        assert card.evaluate("n => { const edge = n.getBoundingClientRect().right; return [...n.querySelectorAll('.find-src *')].every(c => c.getBoundingClientRect().right <= edge); }"), width
+        assert page.locator(".finds-status").evaluate("n => [...n.querySelectorAll('*')].every(c => c.getBoundingClientRect().right <= n.getBoundingClientRect().right + 1)"), width
+        check_page(page, errors, f"long-source-{width}")
+        card.click()
+        name = page.locator(".receipt-detail .find-src-name")
+        expect(name).to_contain_text(host)
+        assert name.evaluate("n => n.scrollWidth <= n.clientWidth + 1"), width
+        page.close()
+
     # Nothing found at all.
     nothing = {**view, "evidence": [], "insights": []}
     page, errors = open_page(browser, project, path, view=nothing)
