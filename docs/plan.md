@@ -198,6 +198,11 @@ Ownership is a proposal until Charan confirms it (§15).
 
 ## 8. Backlog
 
+### Design checks
+| ID | Pri | Item | Owner | Deps | Status | AC / tests |
+|---|---|---|---|---|---|---|
+| CSS-AUDIT | P2 | Run the documented token audit on Python 3.9–3.12 and flag empty scans | Codex | | review | Compare the existing stylesheet counts and exercise unmatched globs |
+
 ### Signed-in screens and onboarding (owner review, 12 Dec 2026 night)
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
@@ -654,6 +659,7 @@ Check each host's current free tier before choosing; record the choice in docs/a
 ---
 
 ## 16. Run log
+- 2026-12-24 · CSS-AUDIT (Codex) · Removed the Python 3.12-only f-string syntax. An empty file selection now exits with an error. Both CLI tests failed on Python 3.9 before the change. Both pass on 3.9, 3.11 and 3.12. The 34-file report matched the original 3.12 output byte for byte on each interpreter. Counts are observations, not a visual review. No app UI changed.
 - 2026-12-22 · MAP-ALIGN (Claude, Opus 5.6, issue #255): while Scout searched, the map sat 106 px below the panel beside it and covered the "With Scout" card. It was meant to be sticky under the header but was set to `relative`, so `top: 88px` moved it. Measured in Chromium with the lookup held open: panel and map now share the same top at 1440 and 1024 px, 390 px is unchanged, and the finished report still uses its static map. Not verified: the live site.
 - 2026-12-22 · ROOT-TIDY (Claude, Opus 5.6): the repo root went from 20 loose files to 14. `plan.md`, `DESIGN.md`, `CLAUDE.md`, the pitch deck, the test config and the PIN-code index moved into `docs/`, `.claude/`, `config/` and `scripts/geo/`; `.nvmrc` and `.vscode` were removed (`engines` now says Node 22, which CI already used). README cut from 250 lines to about 80, with the technical sections moved unchanged into `docs/`. The policy check reads the plan from either place, so older branches still work. Verified: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the policy test, and every relative Markdown link resolves. Screenshots taken from a local replay run at 1440 px. No product code changed. Not verified: the hosted site.
 - 2026-12-20 · VF-PLAY/VF-TRACE port, CI answer: the "not verified here" line in the entry below is now answered rather than rewritten. [PR #328](https://github.com/charan-rathore/scout/pull/328) merged as `738be7a1` (merge commit of `ef90b96` and `f5be145`), and at `f5be145` all eight checks were green: node, python, compose-smoke, vercel-smoke, dependencies, rules and Vercel Preview Comments success, review skipped. So the full monorepo suite, the API suite and both smokes are confirmed by CI even though this sandbox could not run them; the fail-before/pass-after pair was independently reproduced on two machines (4 passed at head against 3 failed at base).

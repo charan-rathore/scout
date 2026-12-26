@@ -9,6 +9,8 @@ and a duration over 300 ms only on a scroll-story beat, a reveal of a large elem
 import collections, glob, re, sys
 
 files = [f for p in sys.argv[1:] for f in glob.glob(p, recursive=True) if "node_modules" not in f]
+if not files:
+    sys.exit("No CSS files matched. Pass a CSS file or glob from the repository root.")
 lines = [ln for f in files for ln in open(f, encoding="utf-8").read().split("\n")]
 used = "\n".join(ln for ln in lines if not re.match(r"\s*--[\w-]+\s*:", ln))
 allcss = "\n".join(lines)
@@ -18,7 +20,9 @@ ms = lambda x: float(x[:-2]) if x.endswith("ms") else float(x[:-1]) * 1000
 durs = [ms(x) for x in re.findall(r"(?<![\w.-])\d*\.?\d+m?s\b", allcss)]
 print(f"files                     {len(files)}")
 print(f"colour literals (unique)  {len(colours)}   (outside token definitions)")
-print(f"font sizes (unique)       {len(set(re.findall(r'font-size:\s*([^;}]+?)\s*(?=[;}])', allcss)))}")
-print(f"radii (unique)            {len(set(re.findall(r'border-radius:\s*([^;}]+?)\s*(?=[;}])', allcss)))}")
+sizes = set(re.findall(r'font-size:\s*([^;}]+?)\s*(?=[;}])', allcss))
+radii = set(re.findall(r'border-radius:\s*([^;}]+?)\s*(?=[;}])', allcss))
+print(f"font sizes (unique)       {len(sizes)}")
+print(f"radii (unique)            {len(radii)}")
 print(f"durations over 300 ms     {sum(d > 300 for d in durs)} of {len(durs)}")
 print(f"reduced-motion blocks     {allcss.count('prefers-reduced-motion')}")
