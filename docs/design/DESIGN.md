@@ -2,7 +2,7 @@
 name: Scout
 version: 1
 spec: design.md (Google Labs, alpha)
-updated: 2026-12-08
+updated: 2026-12-26
 colors:
   paper: "#FAF9F6"
   paper-2: "#F1EFEA"
@@ -83,7 +83,7 @@ A colour that is not in this table does not fill a large area. Colours inside dr
 
 ## Layout
 
-- The first screen on desktop and on a 390 px phone shows the headline and the working demo. On a phone the order is headline, demo, paragraph, action.
+- The landing page's first screen shows the headline and the one action. On a 390 px phone the order is headline, sentence, **Talk to Scout**, shop lookup, then the demo; from 1000 px the demo sits in its own column beside them.
 - One demo per screen. Never name the same three things three times in one viewport.
 - Sections follow the story: notice, say it, Scout checks, change your mind, get the reel. A section that does not move that story belongs on `/how` or in the README.
 
@@ -113,7 +113,7 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
   <!-- 2026-12-12, owner: a header that was see-through at the top and solid further down read as two headers; he asked for one solid floating bar, as venture-backed product sites do. -->
 - **Research card:** the shop and where it was read, then the pick beside its numbers, then one ruled column per reason headed by its source (owner, 13 Dec). Numbers are set as type between hairlines; nothing inside the card gets its own box, tint or shadow. Every outside source named on the card and the chart cards under it carries its own mark in the brand's colour, from Simple Icons (`SourceMark`). A source with no published mark gets a plain drawn icon, never an imitation, and a mark appears only where Scout really read from that source. On phones the columns become rows, since every reason has to be seen.
 - **Street report (one sheet):** the panels under the answer are entries on one white sheet, divided by hairlines, not separate cards (owner, 13 Dec). No coloured stripes, inner boxes, pills over photos or per-panel shadows. The one bold element is what customers say: each word large (indigo for praise, ink for complaints), a tally stroke per review, and one real review line under it. In bar charts only the shop's own bar is coloured. A list with nothing in it is left out. Styles live in `styles/street-charts.css`.
-- **Demo stage:** one hero per page. The demo is the headline's product shot, not a second introduction with its own headline and button. Below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
+- **Demo stage:** one hero per page. The demo is the headline's product shot, not a second introduction with its own headline and button: it sits as a `rani` panel (The Set) with paper props, and has no buttons of its own. The hero's one action is the **Talk to Scout** pill; the shop lookup under it is a quieter field with an arrow. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one, and the panel says *Illustration*.
 - **Footer:** the tagline and three link columns (Product, Company, Resources), a hairline, then the copyright line with the made-for badge, over a band of block-print flowers drawn in code. Only real links; no invented social accounts.
 - **How it works:** four numbered steps (say it, Scout checks, change your mind, get the reel) as a plain section at `#story`. On phones it is one folded line. There is no scroll story (owner, 26 Dec: the playing demo stays and the scroll story goes).
 - **Built with strip:** on the landing page it closes the questions card, and on `/how` it follows the questions: a slow strip of the services Scout really calls (Treg, Gemini, Sarvam, Bolna, Vercel, Supabase and the rest, each with a three-word role). It is the honest answer to a "trusted by" row: no customer logos, no endorsements. Each name sits beside its own mark in `/public/brand/stack/`, all in one ink colour so the strip reads as a set: Simple Icons (CC0) where it has one, otherwise the icon file the service publishes on its own site. Marks are there only to say "we use this", never redrawn or recoloured per brand; a service without a real mark stays in plain type. It drifts at 70 s a loop, pauses under the pointer, and with reduced motion becomes a wrapped static list. Add a name only when the repo calls that service.
@@ -128,7 +128,8 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 - **Business profile:** Business details lead. Sources sit alongside the fields they support, and customer quotes sit in a receipt panel. The photos for the reel can be re-picked here. The way into a reel is Scout himself ("Tap Scout and say which reel you want"), not a form. A price of zero is a missing price and is never shown.
 - **Business calls:** A rani band says what the page is for ("Crack your next deal"). One step shows at a time (Find, Shortlist, Script, Rehearse), with finished steps open to go back to. Kinds of business are chips, prospects are cards to tick, and the shortlist action stays stuck to the bottom. The script sits beside a dark preview of how the call opens, as chat bubbles, with the phone test under it. Results are three counts, a card per call and the transcript as a chat. The page keeps saying the calls are simulated.
 - **Storyboard:** The shots are white-framed photos on a cream road, slightly tilted, joined by dashed loops with a few hand-drawn sparks; empty frames hold their place while the script is written. One bar stuck to the bottom holds the only button: make the pictures, then "Create reel". While the video renders, a drawn phone plays a snake game (it plays itself until the owner takes over; with reduced motion it waits to be started) above the progress. The finished reel plays in the same phone with share and download. The script, its receipts and the brief fold away under "Script and sources".
-- **Hero demo:** four steps (Say it, Scout searches, Change your mind, Get the reel), auto-advancing, paused by any touch. Empty columns say what will land in them.
+- **Hero demo** (owner, 26 Dec; Figma `18:1084`): six beats in about 10.5 s under three steps, Say it, Scout checks, Get the reel: she speaks, Scout shows what it understood, the two receipts land one at a time, then the reel. It starts once about 60% of it is in view, plays once and holds on the finished reel. Holding a finger or the pointer on it, or focusing it from the keyboard, pauses it and says *Paused*. With reduced motion it shows the finished reel and never plays. Screen readers get one plain-text account of the whole demo; the animated picture is hidden from them. Every beat has the same box, and places that are still empty say what will land in them. The beat times live in `landing/demo-beats.ts`.
+- **Landing sections**, in order: the hero (a shop lookup's answer, street report and map open full width under it), "No prompts." (three sentences to say, each a link), Business calls (behind its flag), "Built for people who sell from a phone." (three cards, a swipe row on phones), How it works, and the closing with its single Talk to Scout. On phones the contrast with a chatbot and How it works are folded lines, followed by a link to `/how`.
 
 ## Do's and Don'ts
 
@@ -141,7 +142,7 @@ Motion:
 - Do lay out a board of columns as a swipe row on phones, with the next column peeking in, instead of stacking it into a tall page.
 - Don't put two buttons side by side. Each view has one button; a second action is a `.text-link`. The nav's Sign in + demo pair is the one exception. (Checked: `banned:two-button-row` in `config/taste.json`.)
   <!-- 2026-12-04: the hero and the closing each had a filled and an outlined button; "a hero with two buttons" is on the field's banned lists. -->
-- Do keep the one action on the first phone screen: on phones "Talk to Scout" sits right under the headline, before the demo.
+- Do keep the one action on the first phone screen: on phones "Talk to Scout" sits above the demo.
   <!-- 2026-12-04: at 390 px the action was about 1.5 screens down, below the demo and the paragraph; Scout's buyer is on her phone. -->
 - Don't put a small label above a heading (an eyebrow) or number cards that are not a sequence; the heading says it alone.
 

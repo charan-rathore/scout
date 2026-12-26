@@ -29,13 +29,11 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Replay: invented shop", exact=True)).to_be_visible(timeout=20_000)
         expect(page.locator(".move-answer")).to_be_visible()
         page.screenshot(path=screenshots / f"landing-{width}.png")
-        page.locator(".hd-steps").get_by_role("button", name="Get the reel").click()
-        page.get_by_label("The reel Scout made, three shots").scroll_into_view_if_needed()
-        caption = page.get_by_text("Thap. The block hits the cloth.")
+        # The demo holds on the finished reel (reduced motion here); e2e-hero-demo.py drives the playing one.
+        caption = page.locator(".hd").get_by_text("Thap. The block hits the cloth.", exact=True)
+        caption.scroll_into_view_if_needed()
         expect(caption).to_be_in_viewport(ratio=0.99)
-        expect(caption).to_have_css("color", "rgb(255, 246, 234)")
-        page.screenshot(path=screenshots / f"reel-{width}.png")
-
+        expect(page.locator(".hd").get_by_text("Your price", exact=True)).to_be_visible()
         footer = page.get_by_role("contentinfo")
         footer_menu = footer.locator("details > summary")
         # The disclosure is a phone thing: on a desktop the columns are already open and the summary is hidden.

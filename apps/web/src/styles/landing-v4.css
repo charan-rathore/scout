@@ -27,59 +27,6 @@
   border-radius: var(--r-chip);
 }
 
-/* ---- headline: the second half is the same face, muted (large text, so 3:1 is enough) */
-.move-primary h1 em {
-  font-style: normal;
-  font-weight: 500;
-  color: color-mix(in srgb, var(--ink) 56%, var(--paper));
-}
-
-/* ---- one hero: the lookup is the headline and the action; the demo sits right under it on a colour panel
-   (the Set register: paper props on rani) and the proof points close the block */
-.landing .hero-badge {
-  display: flex;
-  justify-content: center;
-  padding: clamp(88px, 9vw, 104px) var(--gutter) 0;
-}
-.landing .move-primary {
-  padding-top: clamp(28px, 4vw, 48px);
-}
-/* the badge is 426 px wide at full size: smaller marks keep it on one line on a 390 px screen */
-.landing .hero-badge .madefor-marks img {
-  height: 16px;
-}
-.landing .demo-stage {
-  display: grid;
-  gap: clamp(24px, 3vw, 40px);
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 0 var(--gutter) clamp(48px, 6vw, 88px);
-}
-.demo-stage .hero-stage {
-  /* landing.css orders .hero-stage last on phones, for the old two-column hero; here it comes first */
-  order: 0;
-  width: 100%;
-  padding: clamp(16px, 4vw, 56px);
-  border-radius: var(--r-surface);
-  /* bandhani: tie-dye dots on flat rani, printed cloth rather than a glow (the haldi glow read as a stock gradient) */
-  background:
-    radial-gradient(circle, color-mix(in srgb, var(--cream) 22%, transparent) 1.6px, transparent 2.2px) 0 0 / 22px 22px,
-    radial-gradient(circle, color-mix(in srgb, var(--cream) 12%, transparent) 1.2px, transparent 1.8px) 11px 11px / 22px 22px,
-    var(--rani);
-}
-.demo-stage .hero-stage > :first-child {
-  width: min(100%, 920px);
-  margin-inline: auto;
-  text-align: left;
-}
-.demo-stage .hero-hint {
-  color: var(--cream);
-}
-.demo-stage .hero-proof {
-  justify-content: center;
-  text-align: center;
-}
-
 /* ---- footer: a sign-off, link columns held to the page width, a hairline, then a block-printed border */
 .landing .foot {
   display: block;
@@ -168,13 +115,5 @@
 @media (max-width: 520px) {
   .landing .foot-top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* the demo's receipt strip wraps to a third line at "Scout searches" on a phone (51 to 68 px), pushing everything below it.
-   Reserve the three lines from the start so every step keeps the same box (DESIGN.md: layout shift stays under 0.01) */
-@media (max-width: 760px) {
-  .landing .hd-receipt {
-    min-height: calc(3lh + 18px);
   }
 }

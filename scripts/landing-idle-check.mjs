@@ -10,19 +10,17 @@ try {
     await p.route("**/v1/**", r => r.fulfill({status: 503, json: {}}));
     await p.clock.install();
     await p.goto(url);
-    await p.locator(".who-shift").waitFor();
+    await p.locator("#impact").waitFor();
     await p.evaluate(() => document.fonts.ready);
-    await p.locator(".who-shift").evaluate(e => window.scrollTo({top:e.getBoundingClientRect().top + scrollY - 108, behavior:"instant"}));
-    await p.locator(".shift-rewind button").click();
+    // a visitor who has scrolled on to the shop examples is never pulled back or talked over
+    await p.locator("#impact").evaluate(e => window.scrollTo({top:e.getBoundingClientRect().top + scrollY - 108, behavior:"instant"}));
+    const before = await p.evaluate(() => scrollY);
     await p.clock.fastForward(21_000);
     await p.clock.fastForward(500);
     assert.equal(await p.locator(".coach").count(), 0);
-    assert(await p.locator(".shift-rewind button").evaluate(e => {
-      const r = e.getBoundingClientRect();
-      return r.top > 80 && r.bottom <= innerHeight;
-    }));
+    assert.equal(await p.evaluate(() => scrollY), before);
     if (process.env.EVIDENCE_DIR) await p.screenshot({path: process.env.EVIDENCE_DIR + "/sc14afterIdle" + width + ".png"});
-    console.log(width, "Rewind remains visible after 21 seconds");
+    console.log(width, "the page stays where the reader left it after 21 seconds");
     await p.close();
   }
 } finally { await b.close(); }

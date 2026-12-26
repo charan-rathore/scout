@@ -1,46 +1,32 @@
 import { useState } from "react";
 import { play } from "../lib/sound";
-import { Bird } from "./Bird";
 
 /* ------------------------------------------------------------------ things you could say */
 
-const SAYINGS: Array<[lang: string, text: string]> = [
-  ["Hinglish", "Yeh opening interesting hai, similar ads dhoondo"],
-  ["हिन्दी", "ग्राहक हमारी फ़िल्टर कॉफ़ी के बारे में क्या कहते हैं?"],
-  ["English", "Do buyers complain about white cast under ₹500?"],
-  ["Hinglish", "Sirf Indian brands, aur Himalaya nahi"],
-  ["English", "Go back to the first version"],
-  ["हिन्दी", "असल में, सिर्फ़ ₹1,500 से कम वाले दिखाओ"],
-  ["Hinglish", "Customer research rakhna, ads dobara dekho"],
-  ["English", "What do people hate about sticky moisturisers?"],
-  ["हिन्दी", "इस रील की पहली तीन सेकंड जैसे विज्ञापन ढूँढो"],
-  ["Hinglish", "Diwali wale gifting ads kaise open karte hain?"],
+const SAYINGS: Array<[label: string, lang: string, text: string]> = [
+  ["Hinglish", "hi-Latn", "Yeh opening interesting hai, similar ads dhoondo"],
+  ["हिन्दी", "hi", "असल में, सिर्फ़ ₹1,500 से कम वाले दिखाओ"],
+  ["English", "en", "Do buyers complain about white cast under ₹500?"],
 ];
 
-/** Two rows of sentences drifting in opposite directions. Hover pauses; a click starts that question. */
+/** Three sentences in three languages. Each one starts that question. */
 export function Sayings() {
-  const rows = [SAYINGS.slice(0, 5), SAYINGS.slice(5)];
   return (
     <section className="say" aria-labelledby="say-h">
-      <h2 id="say-h" className="say-h">
-        No prompts. <em>Say it the way you'd tell a colleague.</em>
-      </h2>
-      {rows.map((row, r) => (
-        <div key={r} className={`say-row ${r ? "is-rev" : ""}`}>
-          <ul>
-            {[...row, ...row].map(([lang, text], i) => (
-              <li key={i} aria-hidden={i >= row.length}>
-                <a onFocus={({ currentTarget }) => {
-                  if (currentTarget.matches(":focus-visible")) currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-                }} href={`/app/sign-in?q=${encodeURIComponent(text)}`} tabIndex={i >= row.length ? -1 : 0} lang={lang === "हिन्दी" ? "hi" : lang === "Hinglish" ? "hi-Latn" : "en"}>
-                  <i>{lang}</i>
-                  {text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <header>
+        <h2 id="say-h">No prompts.</h2>
+        <p>Say it like you would to a colleague.</p>
+      </header>
+      <ul>
+        {SAYINGS.map(([label, lang, text]) => (
+          <li key={lang}>
+            <a href={`/app/sign-in?q=${encodeURIComponent(text)}`} lang={lang}>
+              <i>{label}</i>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -69,76 +55,29 @@ export function HowSteps() {
 
 /* ------------------------------------------------------------------ who it's for */
 
-type Person = {
-  label: string; who: string; role: string; said: string; lang: string;
-  tip: string; art: "block" | "cafe" | "tube";
-};
-const PEOPLE: Person[] = [
-  {
-    label: "Studio",
-    who: "Block-print studio",
-    role: "Jaipur",
-    said: "अगर लोग पूछें कि प्रिंट हाथ से बना है, तो क्या दिखाऊँ?",
-    lang: "hi",
-    tip: "Show the block meeting the cloth, then lift it in one uncut shot so buyers see the print appear.",
-    art: "block",
-  },
-  {
-    label: "Café",
-    who: "Filter coffee café",
-    role: "Bengaluru",
-    said: "Breakfast khatam hai. Ab filter coffee kaise dikhaun?",
-    lang: "hi-Latn",
-    tip: "Leave breakfast out of today’s post. Film the coffee pour and finish with the price on your menu.",
-    art: "cafe",
-  },
-  {
-    label: "Skincare",
-    who: "Skincare brand",
-    role: "Mumbai",
-    said: "Find Indian sunscreen ads under ₹500 and check if people complain about white cast.",
-    lang: "en",
-    tip: "Check the price for the same pack size. Then film the sunscreen going on in daylight, without a filter.",
-    art: "tube",
-  },
+const PEOPLE = [
+  { art: "block", who: "Block-print studio · Jaipur", lang: "hi", said: "अगर लोग पूछें कि प्रिंट हाथ से बना है, तो क्या दिखाऊँ?" },
+  { art: "cafe", who: "Filter coffee café · Bengaluru", lang: "hi-Latn", said: "Breakfast khatam hai. Ab filter coffee kaise dikhaun?" },
+  { art: "tube", who: "Skincare brand · Mumbai", lang: "en", said: "Find Indian sunscreen ads under ₹500." },
 ];
 
+/** Three sample shops and what each owner asks. On a phone they are a swipe row. */
 export function WhoFor() {
-  const [selected, select] = useState(0);
   return (
     <section className="who" id="impact" aria-labelledby="who-h">
-      <header className="sec-head">
-        <h2 id="who-h">Built for the people who make <em>India’s ads on a phone.</em></h2>
-        <p className="sec-lede">
-          Three sample shops. A question from each owner and one shot they could film today.
-        </p>
-      </header>
-      <div className="who-select" role="group" aria-label="Choose a shop example">
-        {PEOPLE.map((p, i) => (
-          <button key={p.art} type="button" aria-pressed={i === selected} aria-controls={`case-${p.art}`} onClick={() => select(i)}>{p.label}</button>
+      <h2 id="who-h">Built for people who sell from a phone.</h2>
+      {/* focusable so a keyboard can scroll the row */}
+      <ul tabIndex={0} aria-label="Three sample shops">
+        {PEOPLE.map((p) => (
+          <li key={p.art} className={`who-card is-${p.art}`}>
+            <div className="who-photo" aria-hidden="true">
+              <img src="/shop-examples.jpg" alt="" loading="lazy" width="1024" height="1536" />
+            </div>
+            <h3>{p.who}</h3>
+            <blockquote lang={p.lang}>“{p.said}”</blockquote>
+          </li>
         ))}
-      </div>
-      <div className="who-grid">
-        {PEOPLE.map((p, i) => (
-          <article key={p.who} id={`case-${p.art}`} data-selected={i === selected} className="who-card">
-            <header>
-              <div className="who-photo" aria-hidden="true">
-                <img src="/shop-examples.jpg" alt="" loading="lazy" width="1024" height="1536" />
-              </div>
-              <div className="who-caption">
-                <h3>{p.who}</h3>
-                <span>{p.role}</span>
-              </div>
-            </header>
-            <figure className="who-said">
-              <blockquote lang={p.lang} className={p.lang === "hi" ? "is-deva" : ""}>
-                “{p.said}”
-              </blockquote>
-            </figure>
-            <p className="who-tip">{p.tip}</p>
-          </article>
-        ))}
-      </div>
+      </ul>
     </section>
   );
 }

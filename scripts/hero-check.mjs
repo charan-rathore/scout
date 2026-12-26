@@ -40,7 +40,7 @@ try {
     assert.deepEqual(calls, []);
     assert.deepEqual(errors, []);
     console.log(width, "short names retained, no lookup or speech calls");
-    const submit = page.locator(".ha-bird");
+    const submit = page.locator(".ha-go");
     const progress = page.locator(".think");
     const begin = async () => {
       const request = page.waitForRequest("**/v1/weekly-move/stream");

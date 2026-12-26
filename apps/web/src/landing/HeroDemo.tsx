@@ -1,335 +1,158 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../lib/hooks";
-import { play, setSound, soundOn } from "../lib/sound";
-import { AdPhone } from "./AdPhone";
+import { HOLD, demoFrame } from "./demo-beats";
+import "../styles/hero-demo.css";
 
 /**
- * The hero's product stage: the whole Scout loop in one window you can drive.
- * Four steps play on their own (story-style progress bars) and pause the moment you touch anything.
- * Every card tilts toward the pointer and flips to its receipt on click. Brands and posts are invented.
+ * The landing demo: she says it, Scout checks, the reel arrives with its receipts. It plays once when most of it is in
+ * view, then holds on the finished reel. Hovering, pressing or focusing it pauses; letting go resumes where it stopped.
+ * Every beat is the same box: whatever has not arrived is in place but invisible. Shop, posts and prices are invented.
  */
 
-type Lang = "en" | "hi" | "hinglish";
-const LANGS: Array<[Lang, string]> = [["hinglish", "Hinglish"], ["hi", "हिन्दी"], ["en", "English"]];
-/** What Scout heard: before her revision, and after it. Both sets keep their room so the panel never resizes. */
-type Chip = [label: string, value: string, tone: string];
-const HEARD: [Chip[], Chip[]] = [
-  [["Product", "Block-print kurtas", ""], ["Angle", "Is it real hand block?", ""], ["Will research", "Ads · Reddit · Amazon.in", "f"]],
-  [["Kept", "Customer research", "k"], ["Under", "₹1,500", ""], ["Search again", "Ads only", "r"]],
-];
-const SAID: Record<Lang, [first: string, revise: string]> = {
-  hinglish: ["Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.", "Actually, sirf ₹1,500 ke neeche. Customer research rakhna."],
-  hi: ["यह ओपनिंग दिलचस्प है। ऐसे ही ब्लॉक-प्रिंट कुर्ता विज्ञापन ढूँढो, और देखो ग्राहक किस बात की शिकायत करते हैं।", "असल में, सिर्फ़ ₹1,500 से कम वाले। ग्राहकों वाली रिसर्च रहने देना।"],
-  en: ["This opening is interesting. Find similar block-print kurta ads and check what buyers complain about.", "Actually, only under ₹1,500. Keep the customer research."],
-};
-const STEPS = ["Say it", "Scout searches", "Change your mind", "Get the reel"] as const;
-const DUR = [5200, 5200, 5600, 5200];
-
-type Col = "ads" | "voices" | "prices";
-interface Ev { id: string; col: Col; kind: string; title: string; meta: string; receipt: [string, string][]; fate?: "out" | "new" | "kept" }
-const EV: Ev[] = [
-  { id: "a1", col: "ads", kind: "Ad", title: "Printed by hand. Not by machine.", meta: "Sanganer Studio · ₹1,299", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Seen", "3 variants"]] },
-  { id: "a2", col: "ads", kind: "Ad", title: "Dabu indigo from Bagru", meta: "Neel Ghar · ₹1,890", fate: "out", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Set aside", "Over ₹1,500"]] },
-  { id: "a3", col: "ads", kind: "Ad", title: "Cotton block print under ₹999", meta: "Jaipur Haat · ₹949", fate: "new", receipt: [["Source", "Meta Ad Library"], ["Via", "Treg"], ["Added in", "Revision 2"]] },
-  { id: "v1", col: "voices", kind: "Customer", title: "“Colour ran in the first wash. Was it even hand block?”", meta: "r/IndianFashionAddicts", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
-  { id: "v2", col: "voices", kind: "Customer", title: "“How do I tell real hand block from screen print?”", meta: "r/jaipur", fate: "kept", receipt: [["Source", "Reddit search"], ["Via", "Treg"], ["Reused", "No new search"]] },
-  { id: "p1", col: "prices", kind: "Verified price", title: "Indigo dabu kurta, cotton, M", meta: "Amazon.in · ₹1,299", receipt: [["Source", "Amazon.in listing"], ["Via", "Treg"], ["Matched to", "Sanganer Studio"]] },
-  { id: "p2", col: "prices", kind: "Inferred", title: "5 of 8 buyer posts doubt it's real hand block", meta: "Counted by Scout · 5 sources", receipt: [["Method", "Counted, not guessed"], ["Sources", "5 posts"], ["Label", "Inferred pattern"]] },
-];
-/** The reel Meera gets back: three shots, each answering what buyers doubted. Invented, like the rest of the demo. */
-const REEL: Array<[string, string]> = [
-  ["0–3 s", "Thap. The block hits the cloth."],
-  ["3–9 s", "“Asli haath ka block. Dekh lo.”"],
-  ["9–15 s", "Jaipur cotton, ₹1,199."],
-];
-const GHOST: Record<Col, string> = { ads: "Rival ads land here, each with its library link", voices: "Buyer posts, quoted word for word", prices: "Prices checked on Amazon.in" };
-const COLS: Array<[Col, string]> = [["ads", "Comparable ads"], ["voices", "What customers said"], ["prices", "Prices and patterns"]];
-
-function Card({ ev, step, i }: { ev: Ev; step: number; i: number }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [flip, setFlip] = useState(false);
-  const shows = ev.fate === "new" ? step >= 2 : step >= 1;
-  const fate = step >= 2 ? ev.fate : undefined;
-  const tilt = (e: RPointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--rx", `${(-y * 14).toFixed(1)}deg`);
-    el.style.setProperty("--ry", `${(x * 16).toFixed(1)}deg`);
-    el.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(0)}%`);
-    el.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(0)}%`);
-  };
-  const reset = () => {
-    ref.current?.style.setProperty("--rx", "0deg");
-    ref.current?.style.setProperty("--ry", "0deg");
-  };
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={`hd-card k-${ev.col} ${shows ? "on" : ""} ${fate ? `is-${fate}` : ""} ${flip ? "is-flipped" : ""}`}
-      style={{ transitionDelay: shows ? `${(ev.fate === "new" ? 500 : 0) + i * 90}ms` : "0ms" }}
-      onPointerMove={tilt}
-      onPointerLeave={reset}
-      onClick={() => {
-        setFlip((f) => !f);
-        play("flip");
-      }}
-      aria-label={`${ev.kind}: ${ev.title}. ${flip ? "Showing receipt" : "Click for its receipt"}`}
-      tabIndex={shows ? 0 : -1}
-    >
-      <span className="hd-face hd-front">
-        <span className="hd-title">{ev.title}</span>
-        <span className="hd-line">{ev.meta}</span>
-        <span className="hd-folder">
-          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>
-            <path d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h3.4l1.4 1.4h5.8c.7 0 1.2.5 1.2 1.2v6.6c0 .7-.5 1.2-1.2 1.2H2.7c-.6 0-1.2-.5-1.2-1.2z" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          </svg>
-          <span className="hd-kind-label">{ev.kind}</span>
-          {fate === "out" && <em className="t-out">Over ₹1,500</em>}
-          {fate === "new" && <em className="t-new">New</em>}
-          {fate === "kept" && <em className="t-kept">Kept</em>}
-        </span>
-      </span>
-      <span className="hd-face hd-back" aria-hidden={!flip}>
-        <span className="hd-kind">Receipt</span>
-        <span className="hd-rows">
-          {ev.receipt.map(([k, v]) => (
-            <span key={k}>
-              <i>{k}</i>
-              <b>{v}</b>
-            </span>
-          ))}
-        </span>
-        <span className="hd-meta">Illustration · invented example</span>
-      </span>
-    </button>
-  );
-}
+const SAID = "Yeh opening interesting hai. Find similar block-print kurta ads and check what buyers complain about.";
+const HEARD = [["Product", "Block-print kurtas"], ["Angle", "Is it real hand block?"], ["Will research", "Ads · Reddit · Amazon.in"]] as const;
+const CHECKS = ["Buyer posts", "Rival ads", "Prices on Amazon.in"] as const;
+const POST = "How do I tell real hand block from screen print?";
+const AD = "Printed by hand. Not by machine. ₹1,299";
+/** The reel she gets back. */
+const SHOTS = [["0–3 s", "Thap. The block hits the cloth."], ["3–9 s", "“Asli haath ka block. Dekh lo.”"], ["9–15 s", "Jaipur cotton, ₹1,199."]] as const;
+const STEPS = ["Say it", "Scout checks", "Get the reel"] as const;
+const WAVE = [14, 26, 40, 22, 48, 30, 16, 36, 24, 44, 20, 12, 28, 18];
 
 export function HeroDemo() {
   const reduced = useReducedMotion();
-  const [lang, setLang] = useState<Lang>("hinglish");
-  const [step, setStep] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [typed, setTyped] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
+  const panel = useRef<HTMLDivElement>(null);
+  const clock = useRef(0);
+  const [playing, setPlaying] = useState(() => demoFrame(0, SAID.length));
+  const [inView, setInView] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const held = hover || touch || focus;
+  // With reduced motion the finished state is the only state.
+  const { beat, typed } = reduced ? demoFrame(Infinity, SAID.length) : playing;
+  const running = !reduced && inView && !held && beat < HOLD;
 
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setVisible(!!e?.isIntersecting), { threshold: 0.15 });
-    io.observe(el);
+    const io = new IntersectionObserver(([entry]) => {
+      // 60% of the panel, or 60% of a screen too short to ever hold that much of it.
+      if (entry) setInView(entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= innerHeight * 0.6);
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    io.observe(panel.current!);
     return () => io.disconnect();
   }, []);
 
-  // the clock: advances the step and the typing; paused by interaction, off-screen or reduced motion
   useEffect(() => {
-    if (reduced) {
-      setTyped(999);
-      return;
-    }
-    if (paused || !visible) return;
-    let raf = 0, last = performance.now();
-    const loop = (now: number) => {
-      const dt = now - last;
+    if (!running) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      // A hidden tab stops frames; the long one on return must not skip beats.
+      clock.current += Math.min(100, Math.max(0, now - last));
       last = now;
-      setElapsed((e) => {
-        const next = e + dt;
-        if (next >= DUR[step]!) {
-          setStep((s) => (s + 1) % STEPS.length);
-          return 0;
-        }
-        return next;
-      });
-      raf = requestAnimationFrame(loop);
+      const next = demoFrame(clock.current, SAID.length);
+      setPlaying((was) => (was.beat === next.beat && was.typed === next.typed ? was : next));
+      if (next.beat < HOLD) frame = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [paused, visible, step, reduced]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [running]);
 
-  const line = step >= 2 ? SAID[lang][1] : SAID[lang][0];
-  useEffect(() => {
-    if (!reduced) setTyped(0);
-  }, [line, reduced]);
-  useEffect(() => {
-    if (reduced || typed >= line.length) return;
-    const id = setTimeout(() => {
-      setTyped((t) => t + 1);
-      if (typed % 3 === 0 && line[typed] !== " ") play("key", 0.5, root.current);
-    }, lang === "hi" ? 34 : 24);
-    return () => clearTimeout(id);
-  }, [typed, line, reduced, lang]);
-
-  // a whoosh between steps, and a chime when the evidence has landed
-  const [sound, setSnd] = useState(soundOn);
-  useEffect(() => {
-    const on = (e: Event) => setSnd((e as CustomEvent<boolean>).detail);
-    addEventListener("scout:sound", on);
-    return () => removeEventListener("scout:sound", on);
-  }, []);
-  useEffect(() => {
-    play("whoosh", 0.6, root.current);
-    if (step !== 1) return;
-    const id = setTimeout(() => play("done", 0.8, root.current), 900);
-    return () => clearTimeout(id);
-  }, [step]);
-
-  const go = (s: number) => {
-    setStep(s);
-    setElapsed(0);
-    setPaused(true);
-    // With reduced motion nothing types: the whole sentence stays visible, so stepping must not blank it.
-    if (s === 0 || s === 2) setTyped(reduced ? 999 : 0);
-    play("tick");
-  };
-  const speaking = typed < line.length && (step === 0 || step === 2);
-
+  const step = beat < 2 ? 0 : beat < 4 ? 1 : 2;
+  const on = (shown: boolean) => (shown ? " is-on" : "");
   return (
     <div
-      className={`hd hd-s${step}`}
-      ref={root}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      aria-label="An interactive walk through Scout. Illustration with invented brands and posts."
+      ref={panel}
+      className={`hd${held ? " is-held" : ""}`}
+      data-beat={beat + 1}
       role="group"
+      aria-label={reduced ? "Demo of Scout, with an invented shop" : "Demo of Scout, with an invented shop. It pauses while focused."}
+      aria-describedby="hd-text"
+      tabIndex={reduced ? undefined : 0}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }}
+      onPointerLeave={() => { setHover(false); setTouch(false); }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") setTouch(true); }}
+      onPointerUp={() => setTouch(false)}
+      onPointerCancel={() => setTouch(false)}
+      onContextMenu={(e) => e.preventDefault()}
+      onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))}
+      onBlur={() => setFocus(false)}
     >
-      <div className="hd-bar">
-        <span className="hd-lights" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="hd-url">scout · block-print kurta ads</span>
-        <button type="button" className={`hd-sound ${sound ? "is-on" : ""}`} onClick={() => setSound(!sound)} aria-pressed={sound}>
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="currentColor">
-            <path d="M3 6h2.5L9 3v10L5.5 10H3z" />
-            {sound ? <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.6 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /> : <path d="m11 6 3 4m0-4-3 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />}
-          </svg>
-          {sound ? "Sound on" : "Turn on sound"}
-        </button>
-        <span className="hd-tag">Illustration</span>
-      </div>
-
-      <div className="hd-body">
-        <figure className="hd-phone" aria-label="The ad she was watching, frozen at 0:03">
-          <div className="hd-phone-scale">
-            <AdPhone captured />
-          </div>
-          <figcaption>
-            <span className="num">0:03</span> when she spoke
-          </figcaption>
-        </figure>
-        <div className="hd-voice">
-          <div className="hd-voice-top">
-            <span className={`hd-wave ${speaking ? "is-live" : ""}`} aria-hidden>
-              {Array.from({ length: 14 }, (_, i) => (
-                <i key={i} style={{ ["--i" as string]: i }} />
-              ))}
-            </span>
-            <span className="hd-who">{step >= 2 ? "Next morning, revision 2" : "9:40 pm, Meera, Jaipur"}</span>
-            <div className="hd-lang" role="radiogroup" aria-label="Language she speaks in">
-              {LANGS.map(([k, label]) => (
-                <button key={k} type="button" role="radio" aria-checked={lang === k} className={lang === k ? "is-on" : ""} onClick={() => {
-                  setLang(k);
-                  setPaused(true);
-                  play("tick", 0.6);
-                }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className={`hd-said ${lang === "hi" ? "is-deva" : ""}`} lang={lang === "hi" ? "hi" : lang === "hinglish" ? "hi-Latn" : "en"}>
-            {SAID[lang].map((l) => (
-              <span key={l} className="hd-said-room" aria-hidden>“{l}”</span>
-            ))}
-            <span className="hd-said-live">
-              “{line.slice(0, typed)}
-              {speaking ? <span className="caret" /> : "”"}
-            </span>
-          </p>
-          <div className="hd-heard-wrap">
-          <ul className="hd-heard hd-heard-room" aria-hidden>
-            {HEARD[step >= 2 ? 0 : 1].map(([k, v, t]) => (
-              <li key={k} className={`hd-chip ${t ? `c-${t}` : ""}`}>
-                <i>{k}</i> {v}
-              </li>
-            ))}
-          </ul>
-          <ul className="hd-heard" aria-label="What Scout understood">
-            {HEARD[step >= 2 ? 1 : 0].map(([k, v, t], i) => (
-              <li key={`${step >= 2}${k}`} className={`hd-chip ${t ? `c-${t}` : ""} ${typed > 12 || reduced ? "on" : ""}`} style={{ transitionDelay: `${i * 80}ms` }}>
-                <i>{k}</i> {v}
-              </li>
-            ))}
-          </ul>
-          </div>
+      <div className="hd-view" aria-hidden="true">
+        <div className="hd-head">
+          <span>9:40 pm, Meera, Jaipur</span>
+          <span className="hd-tags">
+            {held && !reduced && beat < HOLD && <span className="hd-tag hd-paused">Paused</span>}
+            <span className="hd-tag">Illustration</span>
+          </span>
         </div>
-
-        <div className="hd-board">
-          {COLS.map(([c, label]) => (
-            <section key={c} className="hd-col" aria-label={label}>
-              <h4>
-                {label}
-                <span className={`hd-spin ${step === 1 || (step === 2 && c === "ads") ? "is-on" : ""}`} aria-hidden />
-              </h4>
-              <div className="hd-cards">
-                {EV.filter((e) => e.col === c).map((e, i) => (
-                  <Card key={e.id} ev={e} step={step} i={i} />
-                ))}
-                {step === 0 && <span className="hd-ghost">{GHOST[c]}</span>}
-              </div>
-            </section>
-          ))}
-        </div>
-
-        <p className="hd-receipt num" aria-live="polite">
-          {step === 0 && <>Waiting for you to finish the sentence</>}
-          {step === 1 && <>3 of 4 searches · inside your budget · every card linked to its source</>}
-          {step >= 2 && (
-            <>
-              <b>Revision 2</b> 2 searches · 1 reused · 2 ads set aside, still in history
-            </>
-          )}
+        <p className="hd-said" lang="hi-Latn">
+          “{SAID.slice(0, typed)}
+          <span className={typed < SAID.length ? "hd-unsaid" : undefined}>{SAID.slice(typed)}”</span>
         </p>
-
-        <div className={`hd-brief hd-reel ${step === 3 ? "on" : ""}`} aria-hidden={step !== 3}>
-          <div className="hd-reel-frame" aria-label="The reel Scout made, three shots">
-            {REEL.map(([t, line], i) => (
-              <p key={t} className="hd-shot" style={{ ["--n" as string]: i }}>
-                <small className="num">{t}</small>
-                <span>{line}</span>
-              </p>
-            ))}
-            <i className="hd-reel-bar" aria-hidden />
+        <div className="hd-stage">
+          <div className={`hd-layer hd-listen${on(beat === 0)}`}>
+            <span className="hd-wave">
+              {WAVE.map((height, i) => <i key={i} style={{ height, ["--i" as string]: i }} />)}
+            </span>
+            <b>Listening</b>
           </div>
-          <div className="hd-reel-copy">
-            <small>Reel · 30 s · 9:16 · Hinglish voice-over</small>
-            <h4>Meera's shop, under ₹1,500</h4>
-            <p>
-              Opens on the block hitting the cloth, because buyers doubt it's real hand block<sup>1–3</sup>.
-            </p>
-            <span className="hd-brief-out">Storyboard · every line sourced · yours to post</span>
+          <div className={`hd-layer hd-rows${on(beat === 1)}`}>
+            <b>What Scout understood</b>
+            {HEARD.map(([label, value]) => <p key={label}><small>{label}</small>{value}</p>)}
+          </div>
+          <div className={`hd-layer hd-rows${on(beat === 2 || beat === 3)}`}>
+            <b>Scout is checking</b>
+            {CHECKS.map((label, i) => (
+              <p key={label}><small>{label}</small>{i === 0 ? "Found" : beat < 3 ? "Searching" : i === 1 ? "Found" : "Checked"}</p>
+            ))}
+          </div>
+          <div className={`hd-layer hd-reel${on(beat >= 4)}`}>
+            <ol>
+              {SHOTS.map(([time, line], i) => (
+                <li key={time} className={on(beat >= HOLD || (beat === 4 && i < 2)).trim()}>
+                  <small>{time}</small>
+                  <span>{line}</span>
+                  {i === 2 && <em>Your price</em>}
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
+        <div className="hd-slot hd-post">
+          <span className="hd-wait">Buyer posts, quoted word for word</span>
+          <div className={`hd-card${on(beat >= 2)}`}>
+            <b className="hd-voice">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z" /></svg>
+              Buyer post · r/jaipur
+            </b>
+            <p>“{POST}”</p>
+            <small>invented example</small>
+          </div>
+        </div>
+        <div className="hd-slot hd-ad">
+          <span className="hd-wait">Rival ads land here, each with its library link</span>
+          <div className={`hd-card${on(beat >= 3)}`}>
+            <b>
+              <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="m10 8.5 5.5 3.5-5.5 3.5z" /></svg>
+              Rival ad · Sanganer Studio
+            </b>
+            <p>{AD}</p>
+            <small>invented example</small>
+          </div>
+        </div>
+        <ol className="hd-steps">
+          {STEPS.map((name, i) => (
+            <li key={name} className={`${i <= step ? "is-done" : ""}${i === step ? " is-now" : ""}`}>{name}</li>
+          ))}
+        </ol>
       </div>
-
-      <ol className="hd-steps">
-        {STEPS.map((s, i) => (
-          <li key={s}>
-            <button type="button" className={i === step ? "is-on" : i < step ? "is-done" : ""} onClick={() => go(i)} aria-current={i === step ? "step" : undefined}>
-              <span className="hd-prog" aria-hidden>
-                <i style={{ transform: `scaleX(${i < step ? 1 : i === step ? (reduced ? 1 : Math.min(1, elapsed / DUR[i]!)) : 0})` }} />
-              </span>
-              <span className="num">{i + 1}</span> {s}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div id="hd-text" className="sr-only">
+        <p>Illustration with an invented shop, not a real customer. At 9:40 pm Meera in Jaipur says: <span lang="hi-Latn">“{SAID}”</span></p>
+        <p>Scout understood: {HEARD.map(([label, value]) => `${label}: ${value}`).join(". ")}.</p>
+        <p>It finds a buyer post on r/jaipur: “{POST}” It finds a rival ad from Sanganer Studio: “{AD}” It checks prices on Amazon.in.</p>
+        <p>The reel has three shots. {SHOTS.map(([time, line], i) => `${time}: ${line}${i === 2 ? " (your price)" : ""}`).join(" ")}</p>
+      </div>
     </div>
   );
 }

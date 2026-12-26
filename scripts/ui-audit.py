@@ -16,11 +16,11 @@ from playwright.sync_api import sync_playwright
 
 PAGES = ["/", "/how", "/app/sign-in", "/app", "/app/profile", "/app/storyboard", "/app/outreach", "/app/offer", "/app/onboarding", "/app/account"]
 SIZES = [(1440, 900), (390, 844)]
-CONTROLS = ":is(a[href], button, [role=button], input:not([type=hidden]), select, textarea, summary):not(.skip):not(.say-row *)"
+CONTROLS = ":is(a[href], button, [role=button], input:not([type=hidden]), select, textarea, summary):not(.skip)"
 
 PROBE = """(sel) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
-    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && !e.closest('[aria-hidden=true],[inert],.say-row,.sr-only') && !e.matches('.skip'); };
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && !e.closest('[aria-hidden=true],[inert],.sr-only') && !e.matches('.skip'); };
   const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.value || (e.getAttribute('href') ? 'EMPTY LINK ' + e.getAttribute('href') : e.tagName)).trim().replace(/\\s+/g,' ').slice(0, 48);
   const tag = (e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).slice(0,2).join('.') : '');
   const out = { covered: [], offscreen: [], overlap: [] }; const W = innerWidth;

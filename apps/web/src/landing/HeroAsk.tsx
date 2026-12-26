@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "../lib/hooks";
+import { api } from "../lib/api";
 import { Bird } from "./Bird";
 import { voskPossible } from "../lib/vosk-ear";
 import { NO_EAR_MESSAGE, recognitionSupported, recorderSupported, speakSmart, stopSpeaking, useRecorderInput, useVoiceInput } from "../lib/voice";
@@ -35,12 +36,18 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   const show = lang === "hindi" ? "hi" : "en";
   useEffect(() => { setShowLang(show); }, [show]);
 
-  // Examples from the visitor's own city when the backdrop found real shops around them ("Iyengar Bakery, Bengaluru").
+  // Examples from the visitor's own city, when real shops are found around them ("Iyengar Bakery, Bengaluru"). Once a visit.
   const [localTry, setLocalTry] = useState<string[]>(() => localExamples(sessionNear()));
   useEffect(() => {
-    const on = (e: Event) => setLocalTry(localExamples((e as CustomEvent).detail));
-    addEventListener("scout:near", on);
-    return () => removeEventListener("scout:near", on);
+    if (sessionNear()) return;
+    const ctl = new AbortController();
+    api.nearMe(ctl.signal).then((n) => {
+      if (!n.roads.length && !n.shops.length) return;
+      const near = { city: n.city, roads: n.roads, shops: n.shops };
+      try { sessionStorage.setItem("scout.near", JSON.stringify(near)); } catch { /* private mode */ }
+      setLocalTry(localExamples(near));
+    }).catch(() => {});
+    return () => ctl.abort();
   }, []);
   // Keep the target stable while the owner reads or focuses it.
   const examples = fixedExample ? [fixedExample] : [...new Set([...localTry, ...TRY_SHOPS])];
@@ -170,16 +177,16 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   useEffect(() => { if (!busy && phase === "thinking") { setLine(""); setPhase("idle"); } }, [busy, phase]);
 
   const [needsArea, setNeedsArea] = useState(false);
-  const onBird = () => {
+  const lookUp = () => {
     if (busy) return;
-    if (phase === "listening" || phase === "greeting") return stopTalk();
+    if (talking) stopTalk();
     const q = text.trim();
     if (picked.current?.title === q) return onAsk(picked.current.query);
     if (q.length >= 3) { setLang((cur) => heroLangOf(q, cur)); onAsk(q); }
-    else if (q) {
-      setNeedsArea(true);
+    else {
+      setNeedsArea(!!q);
       input.current?.focus();
-    } else startTalk();
+    }
   };
 
   // Space anywhere outside a field: start talking (the same as tapping Scout).
@@ -191,7 +198,7 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
       }
       if (e.code !== "Space" || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || busy || (phase === "idle" && text.trim())) return;
       const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, button, a, [contenteditable='true']")) return;
+      if (t?.closest("input, textarea, select, button, a, [contenteditable='true'], [tabindex]:not([tabindex='-1'])")) return;
       // Only while the hero is on screen.
       const r = input.current?.getBoundingClientRect();
       if (!r || r.bottom < 0 || r.top > window.innerHeight) return;
@@ -225,27 +232,17 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
   const status = phase === "greeting" ? "Scout’s greeting"
     : processing ? "Understanding your words…"
     : hearing ? "Listening…" : "Waiting for microphone…";
-  // Scout's circle lights up as the pointer comes near it: --near goes 0 → 1 within 260 px of its centre.
-  const birdRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (window.matchMedia("(hover: none)").matches) return;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const b = birdRef.current;
-        if (!b) return;
-        const r = b.getBoundingClientRect();
-        const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-        b.style.setProperty("--near", Math.max(0, Math.min(1, 1 - (d - 56) / 260)).toFixed(3));
-      });
-    };
-    addEventListener("pointermove", onMove, { passive: true });
-    return () => { removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
-  }, []);
   return (
     <div className={`hero-ask is-${phase}`}>
-      <form className="ha-row" onSubmit={(e) => { e.preventDefault(); onBird(); }}>
+      {/* The one primary action: tap the bird and say the shop. Typing sits directly under it. */}
+      <button type="button" className={`ha-bird${hearing ? " is-talking" : ""}`} disabled={busy} aria-keyshortcuts="Space"
+        onClick={() => (talking ? stopTalk() : startTalk())}>
+        <span className="ha-disc">
+          <Bird size={46} tile={false} pose={talking ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
+        </span>
+        <span className="ha-bird-label">{talking ? "Stop" : "Talk to Scout"}</span>
+      </button>
+      <form className="ha-row" onSubmit={(e) => { e.preventDefault(); lookUp(); }}>
         <label htmlFor={id} className="sr-only">Your shop's name and area, or its Google Maps link</label>
         <div className={`ha-field${hearing ? " is-live" : ""}`}>
           <input
@@ -265,16 +262,14 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
             onChange={(e) => { picked.current = null; setFocused(true); if (talking) stopTalk(); setNeedsArea(false); setText(e.target.value); }}
             aria-invalid={needsArea || undefined}
             aria-describedby={needsArea ? id + "-area" : undefined}
-            placeholder={rotate && hint ? hint : show === "hi" ? "दुकान का नाम और इलाका" : "Shop name and area"}
+            placeholder={rotate && hint ? hint : show === "hi" ? "या दुकान का नाम और इलाका लिखें" : "Or type shop name and area"}
             autoComplete="off"
             enterKeyHint="go"
           />
+          <button type="submit" className="ha-go" aria-label="Look up this shop" disabled={busy}>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
-        <button ref={birdRef} type="submit" className={`ha-bird${hearing ? " is-talking" : ""}`} disabled={busy}
-          aria-label={talking ? "Stop talking to Scout" : text.trim() ? "Ask Scout" : "Talk to Scout"}>
-          <Bird size={84} tile={false} pose={talking ? "stand" : "sit"} voice={hearing && useRec && !reduced ? level : undefined} look={!reduced && (processing || busy) ? "scan" : undefined} />
-          <span className="ha-bird-label">{talking ? "Stop" : text.trim() ? "Ask Scout" : "Talk"}</span>
-        </button>
       </form>
 
       <div className="ha-under">
@@ -295,13 +290,11 @@ export function HeroAsk({ text, setText, onAsk, busy, struggle = 0, example: fix
           onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
           {matching.map(item => <button key={item} type="button" onClick={() => tryShop(item)}>{item}</button>)}
         </div>}
-        <p className="ha-nudge">
+        {(talking || text.trim()) && <p className="ha-nudge">
           {talking ? (
             <span className="ha-live" role="status">{hearing && <i aria-hidden="true" />} {status}</span>
-          ) : (
-            text.trim() ? (busy ? "Looking up your shop…" : "Tap Scout or press Enter to search") : <>Tap <b>Scout</b> to talk<span className="ha-desk"> or press <kbd>Space</kbd></span></>
-          )}
-        </p>
+          ) : busy ? "Looking up your shop…" : "Press Enter or the arrow to search"}
+        </p>}
         {!talking && !busy && (!text.trim() || struggle > 0 || here || help) && (<>
         <button type="button" className="ha-here" onClick={() => { setHelp(false); setHere((h) => !h); }} aria-expanded={here}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z" /><circle cx="10" cy="8" r="2.2" /></svg>

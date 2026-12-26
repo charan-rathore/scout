@@ -14,13 +14,11 @@ try {
     await page.locator("#who-h").waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (width === 390 || width === 1440) {
-      assert.equal(await page.locator(".say-row ul").first().evaluate(el => getComputedStyle(el).animationName), "none");
+      // the placeholder types a shop name by itself, only when motion is welcome, and never fills the field
+      assert.equal(await page.locator(".ha-input").getAttribute("placeholder"), "Or type shop name and area");
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.waitForFunction(() => document.querySelector(".ha-input").placeholder !== "Shop name and area", null, {timeout: 7000});
+      await page.waitForFunction(() => document.querySelector(".ha-input").placeholder !== "Or type shop name and area", null, {timeout: 7000});
       assert.equal(await page.locator(".ha-input").inputValue(), "");
-      await page.locator(".say").evaluate(el => el.scrollIntoView({behavior: "instant"}));
-      await page.waitForFunction(() => [...document.querySelectorAll(".say-row ul")].every(el =>
-        el.getAnimations().some(animation => animation.playState === "running" && animation.currentTime > 100)));
       await page.emulateMedia({ reducedMotion: "reduce" });
     }
     if (width <= 860) {
@@ -31,47 +29,47 @@ try {
       assert(await trigger.evaluate(el => el === document.activeElement));
       assert.equal(await trigger.getAttribute("aria-expanded"), "false");
     }
-    assert.equal(await page.locator("#main > .folds:last-child .fold-head[aria-expanded=false]").count(), width <= 760 ? 2 : 1);
+    // phones keep the longer explanations folded; wider screens show the four steps and have no folds
+    const phone = width <= 760;
+    assert.equal(await page.locator(".fold-head[aria-expanded=false]").count(), phone ? 2 : 0);
     assert.equal(await page.locator(".market-lane, .faq, .fold-body").count(), 0);
-    await page.locator("#why .fold-head").click();
-    const rewind = page.locator(".shift-rewind button");
-    await rewind.click();
-    assert.match(await page.locator(".shift-rewind").innerText(), /Original scope restored/);
-    await rewind.click();
-    assert.match(await page.locator(".shift-rewind").innerText(), /customer question stayed/);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    await page.locator("#why .fold-head").click();
+    assert.equal(await page.locator("#main a.inside-link[href='/how']").count(), phone ? 1 : 0);
+    if (phone) {
+      await page.locator("#why .fold-head").click();
+      const rewind = page.locator(".shift-rewind button");
+      await rewind.click();
+      assert.match(await page.locator(".shift-rewind").innerText(), /Original scope restored/);
+      await rewind.click();
+      assert.match(await page.locator(".shift-rewind").innerText(), /customer question stayed/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.locator("#why .fold-head").click();
+    }
     if (width <= 860) await page.locator(".nav-browse").click();
     await page.locator('#shop-sections a[href="#story"]').click();
-    if (width <= 760) { // phones: one folded line that a #story link opens
+    if (phone) { // one folded line that a #story link opens
       await page.locator("#story-body").waitFor({timeout: 3000});
       await page.locator("#story .fold-head").click();
       assert.equal(await page.locator(".fold-body").count(), 0);
     } else await page.waitForFunction(() => Math.abs(document.getElementById("story").getBoundingClientRect().top - 94) < 4);
-    assert.deepEqual(await page.locator(".how-steps h3").allInnerTexts(), width <= 760 ? [] : ["Say it", "Scout checks", "Change your mind", "Get the reel"]);
-    assert.equal(await page.locator(".who-card").first().evaluate(el => getComputedStyle(el, "::before").content), "none");
-    const links = page.locator(".say-row li[aria-hidden=false] a");
-    assert.equal(await links.count(), 10);
+    assert.deepEqual(await page.locator(".how-steps h3").allInnerTexts(), phone ? [] : ["Say it", "Scout checks", "Change your mind", "Get the reel"]);
+    const links = page.locator(".say a");
+    assert.equal(await links.count(), 3);
     await links.first().focus();
     for (const link of await links.all()) {
       assert(await link.evaluate(a => {
         const r = a.getBoundingClientRect();
-        return a === document.activeElement && r.left >= 0 && r.right <= innerWidth && r.height >= 44;
+        return a === document.activeElement && r.left >= 0 && r.right <= innerWidth && r.height >= 44 && a.href.includes("/app/sign-in?q=");
       }), await link.innerText());
       await page.keyboard.press("Tab");
     }
-    if (width <= 900) {
-      for (const button of await page.locator(".who-select button").all()) {
-        await button.focus();
-        await page.keyboard.press("Enter");
-        const id = await button.getAttribute("aria-controls");
-        assert.equal(await button.getAttribute("aria-pressed"), "true");
-        assert.equal(await page.locator(".who-card:visible").getAttribute("id"), id);
-        assert(await page.locator("#"+id).evaluate(card => card.scrollWidth <= card.clientWidth));
-      }
-    } else assert.equal(await page.locator(".who-card:visible").count(), 3);
-    assert(await page.locator(".hero-map").evaluate(el =>
-      el.getBoundingClientRect().bottom <= document.querySelector(".demo-why").getBoundingClientRect().top + 1));
+    assert.equal(await page.locator(".who-card:visible").count(), 3);
+    if (phone) { // a swipe row: the next shop peeks in, the page itself does not scroll sideways
+      const row = page.locator(".who ul");
+      assert(await row.evaluate(el => el.scrollWidth > el.clientWidth && el.children[1].getBoundingClientRect().left < innerWidth));
+      await row.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(() => document.querySelector(".who ul").scrollLeft > 0);
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.deepEqual(errors, []);
     console.log(width, "questions, cases, street coverage, overflow and page errors passed");

@@ -4,16 +4,7 @@
  * Every sound is under 80 ms and quieter than -18 dBFS.
  */
 let ctx: AudioContext | null = null;
-let on = read();
-
-function read(): boolean {
-  // Always on: the device's own volume and silent switch decide what is heard (owner request, 12 Dec). A web page cannot
-  // read the silent switch, so Scout has no sound switch of its own; an old "off" from the removed toggle is cleared.
-  try { localStorage.removeItem("scout.sound"); } catch { /* private mode */ }
-  return true;
-}
-
-export const soundOn = () => on;
+// Always on: the device's own volume and silent switch decide what is heard (owner request, 12 Dec), so there is no switch.
 
 /**
  * Wakes audio on the visitor's first click or key (the earliest a browser allows sound) and runs `then`.
@@ -34,17 +25,6 @@ export function onFirstGesture(then: () => void) {
   return remove;
 }
 
-export function setSound(next: boolean) {
-  on = next;
-  try {
-    localStorage.setItem("scout.sound", next ? "on" : "off");
-  } catch {
-    /* private mode: keep it in memory */
-  }
-  if (next) audio()?.resume();
-  window.dispatchEvent(new CustomEvent("scout:sound", { detail: next }));
-}
-
 function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -61,7 +41,6 @@ export type Sound = "tick" | "pop" | "land" | "done" | "flip" | "key" | "print" 
 export function play(kind: Sound, gain = 1, auto?: Element | null) {
   // No breathy noise: the whoosh read as "air" and felt cheap. Kept in the type so callers stay unchanged.
   if (kind === "whoosh") return;
-  if (!on) return;
   // never from a background tab, and never from a section the reader has scrolled away from
   if (typeof document !== "undefined" && document.hidden) return;
   if (auto && !inView(auto)) return;

@@ -124,7 +124,6 @@ export function GaliBackdrop({ phase }: { phase: "idle" | "connecting" | "listen
       const v = { city: n.city, roads: n.roads, shops: n.shops };
       try { sessionStorage.setItem("scout.near", JSON.stringify(v)); } catch { /* private mode */ }
       setNear(v);
-      dispatchEvent(new CustomEvent("scout:near", { detail: v })); // the search box offers these shops as examples
     }).catch(() => {});
     return () => ctl.abort();
   }, [near]);

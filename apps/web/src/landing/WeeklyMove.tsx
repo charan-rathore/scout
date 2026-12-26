@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { StreetReport, WeeklyMove as Move } from "@scout/contracts";
 import { api, ScoutApiError, weeklyMoveLive } from "../lib/api";
 import { withOwnerAnswer } from "@scout/onboarding/owner-answer";
 import { MoveCard } from "./MoveCard";
 import { Coach, coachSeen } from "../lib/coach";
 import { tourFor } from "./tour";
+import { MadeFor } from "./Sections";
 import { Journey, journeyAt } from "./Journey";
 import { CallMe } from "./CallMe";
 import { speakSmart, stopSpeaking, whenSpeechIdle } from "../lib/voice";
@@ -45,7 +46,7 @@ type State =
  * answer, every line linked to where it came from. It is the free taste of Scout's research that brings owners to sign up.
  * The answer is the decision (what to promote and why); making the reel is the next step, in the app.
  */
-export function WeeklyMove({ primary = false }: { primary?: boolean }) {
+export function WeeklyMove({ primary = false, aside }: { primary?: boolean; /** what stands beside the hero on a wide screen, and under the answer on a phone */ aside?: ReactNode }) {
   const Heading = primary ? "h1" : "h2";
   const id = useId();
   const [text, setDraft] = useState("");
@@ -220,9 +221,11 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
 
   return (
     <section ref={root} className={`band move${primary ? " move-primary" : ""}`} id="this-week" aria-labelledby="move-h">
+      <div className="move-hero-copy">
+      {primary && <div className="hero-badge"><MadeFor compact /></div>}
       <header className="move-head">
         <Heading id="move-h" className="move-one-line" aria-label={HERO_LINE}>Grow your shop. <em>Start with your street.</em></Heading>
-        <p className="sec-lede">Say your shop name and area. Find out what locals love and what to offer next.</p>
+        <p className="sec-lede">Say what you sell. Scout checks what people nearby love, and hands you a reel to post.</p>
       </header>
 
       {primary ? (
@@ -269,8 +272,9 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         )}
       </form>
       )}
+      </div>
 
-
+      <div className="move-results">
       <div className="move-status" aria-live="polite">
         {state.kind === "error" && <p ref={failure} tabIndex={-1} className="move-error">{state.message}</p>}
         {done?.rememberedAt && done.query && (
@@ -373,6 +377,8 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
           </div>
         )}
       </div>
+      </div>
+      {aside && <div className="move-aside">{aside}</div>}
     </section>
   );
 }

@@ -1,0 +1,91 @@
+/* The landing demo: one rani panel, one box in every beat. Phone layout by default, two columns from 1000 px.
+   Layers cross-fade in place (280 ms, ease out), so nothing outside or inside the panel moves. */
+.hd {
+  background: var(--rani);
+  color: var(--cream);
+  padding: 20px 20px 16px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.hd:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; box-shadow: none; border-radius: 0; }
+.hd-view {
+  display: grid;
+  grid-template-areas: "head" "said" "stage" "post" "ad" "steps";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  max-width: 390px;
+  margin-inline: auto;
+}
+.hd p, .hd ol { margin: 0; padding: 0; }
+.hd-head { grid-area: head; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; font-size: var(--t-sm); font-weight: 600; }
+.hd-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-tag { padding: 4px 12px; border-radius: var(--r-chip); background: var(--cream); color: var(--ochre); font-size: var(--t-xs); font-weight: 500; }
+.hd-paused { color: var(--ink); }
+
+.hd-said, .hd-card { background: var(--white); color: var(--ink); }
+.hd .hd-said { grid-area: said; min-height: 96px; padding: 12px 16px; border-radius: var(--r-surface); font-weight: 600; }
+.hd-unsaid { visibility: hidden; }
+
+.hd-stage { grid-area: stage; display: grid; min-height: 288px; border-radius: var(--r-surface); overflow: hidden; background: color-mix(in srgb, var(--white) 3%, var(--rani)); }
+.hd-layer { grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity 280ms var(--out), visibility 0s 280ms; }
+.hd-layer.is-on { opacity: 1; visibility: visible; transition: opacity 280ms var(--out); }
+.hd-listen { display: grid; place-content: center; justify-items: center; gap: 24px; font-size: var(--t-lg); }
+.hd-wave { display: flex; align-items: center; gap: 6px; height: 48px; }
+.hd-wave i { width: 5px; border-radius: var(--r-tiny); background: var(--cream); }
+.hd-listen.is-on .hd-wave i { animation: hd-wave 900ms var(--out) calc(var(--i) * -110ms) infinite alternate; }
+.hd.is-held .hd-wave i { animation-play-state: paused; }
+@keyframes hd-wave { from { transform: scaleY(0.45); } }
+.hd-rows { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 16px; }
+.hd-rows b { text-align: center; color: var(--white); margin-bottom: 8px; }
+.hd-rows p { padding: 8px 12px; border-radius: var(--r-control); background: var(--cream); color: var(--ink); font-weight: 600; font-size: var(--t-sm); }
+.hd-rows p small { display: block; color: var(--ink-2); font-weight: 500; font-size: var(--t-xs); }
+
+.hd-reel { display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; background: url("/shop-examples.jpg") 30% 0 / auto 300% no-repeat; }
+.hd-reel ol { display: grid; gap: 8px; list-style: none; }
+.hd-reel li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: var(--r-control); background: var(--white); color: var(--ink); font-size: var(--t-sm); font-weight: 600; opacity: 0; transition: opacity 280ms var(--out); }
+.hd-reel li.is-on { opacity: 1; }
+.hd-reel small { font: 500 var(--t-xs) / 1.4 var(--mono); color: var(--ink-2); min-width: 3.6em; }
+.hd .hd-reel em { margin-left: auto; padding: 2px 8px; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font-style: normal; font-size: var(--t-xs); }
+
+.hd-slot { display: grid; }
+.hd-post { grid-area: post; }
+.hd-ad { grid-area: ad; }
+.hd-wait, .hd-card { grid-area: 1 / 1; }
+/* gone at once, so its words never show through a card that is still fading in */
+.hd-slot:has(> .is-on) .hd-wait { visibility: hidden; }
+.hd-wait { display: grid; place-content: center; padding: 16px; text-align: center; font-size: var(--t-xs); color: var(--white); border: 1px dashed color-mix(in srgb, var(--cream) 55%, transparent); border-radius: var(--r-card); }
+.hd-card { display: grid; align-content: start; gap: 8px; padding: 16px; border-radius: var(--r-card); opacity: 0; transition: opacity 280ms var(--out); }
+.hd-card.is-on { opacity: 1; }
+.hd-card b { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); font-weight: 600; }
+.hd-card b.hd-voice { color: var(--indigo); }
+.hd-card svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.hd-card small { font: 400 var(--t-xs) / 1.4 var(--mono); color: var(--ink-3); }
+
+.hd-steps { grid-area: steps; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; font-size: var(--t-xs); font-weight: 500; }
+.hd-steps li { border-top: 3px solid color-mix(in srgb, var(--cream) 35%, transparent); padding-top: 6px; }
+.hd-steps li.is-done { border-top-color: var(--cream); }
+.hd-steps li.is-now { font-weight: 700; }
+
+@media (min-width: 1000px) {
+  .hd { border-radius: var(--r-surface); padding: 24px 20px 16px; }
+  .hd:focus-visible { border-radius: var(--r-surface); }
+  .hd-view {
+    grid-template-areas: "stage head" "stage said" "stage post" "stage ad" "steps steps";
+    grid-template-columns: minmax(0, 1.4fr) minmax(200px, 1fr);
+    grid-template-rows: auto auto 1fr 1fr auto;
+    column-gap: 20px;
+    max-width: none;
+    min-height: 588px;
+  }
+  .hd-head { flex-direction: column; align-items: flex-start; }
+  .hd .hd-said { min-height: 128px; font-size: var(--t-sm); }
+  .hd-card { padding: 12px; }
+  .hd-card p { font-size: var(--t-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-layer, .hd-layer.is-on, .hd-card, .hd-reel li { transition: none; }
+  .hd-listen.is-on .hd-wave i { animation: none; }
+}
