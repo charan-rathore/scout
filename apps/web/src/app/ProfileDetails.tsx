@@ -2,7 +2,7 @@ import type { BusinessProfile, ProfileSourceKind } from "@scout/contracts";
 
 /* The business details, to read or to edit. Setup and the profile page show the same ones. */
 
-const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
+export const SOURCE_LABEL: Record<ProfileSourceKind, string> = {
   maps: "Google Maps", website: "Website", interview: "Interview", manual: "Manual edit",
 };
 export const PROFILE_FIELDS: Array<{

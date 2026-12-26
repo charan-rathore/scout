@@ -207,6 +207,7 @@ Ownership is a proposal until Charan confirms it (§15).
 | ID | Pri | Item | Owner | Deps | Status | AC / tests |
 |---|---|---|---|---|---|---|
 | UI-PHONE-01 | P0 | Phone-first redesign, step 1: a Findings, Reels, Scout, Calls, Shop tab bar (desktop keeps its navigation until step 8), an account button and sheet, Reels empty state, no "Crack a deal" header pill | Claude | | review | `scripts/e2e-phone-nav.py`, `workflow.test.ts`; screenshots at 1440, 390, 360 and 390x660 in `docs/design/redesign/step-1/` |
+| UI-PHONE-05 | P0 | Phone-first redesign, step 5: shop setup (role, shop, reading, photos, call, check) to the Figma frames | Claude | UI-PHONE-01 | review | `scripts/e2e-setup.py`; screenshots in `docs/design/redesign/step-5/` |
 | UI-PHONE-07A | P0 | Phone-first redesign, step 7, sign-in page only (Figma `jkja64Mdz1B6f6aAzh7pKa`, note 47:10): Google first, email opens in place, photo on desktop, Scout links home | Claude | UI-PHONE-01 (independent) | review | `scripts/e2e-signin.py`; screenshots at 1440, 390, 360 and 390x660 in `docs/design/redesign/sign-in/` |
 | LP-RESTORE | P1 | Restore hero street, sayings and footer folds with realistic shop examples | Codex | #309 | review | Mobile and desktop replay, motion and links |
 | UI-APP-01 | P0 | First screen after sign-in: Scout alone on one screen that never scrolls, one talk control (the bird), no sound switch. The shop search is off this screen (Harsh, 12 Dec night; it was "first and big" in #284) | Claude | | review | Screenshots at 1440/390; no page or desk scroll; Space only starts the voice stage |
@@ -722,6 +723,12 @@ Check each host's current free tier before choosing; record the choice in docs/a
 - 2026-12-11 · health: `/v1/health` now reports the live research budget (`budget.dailyCapMicroUsd`, `budget.remainingMicroUsd`, null when unknown) and whether web enrichment is configured (`webEnrichment`), and `SpendGuard.remaining()` reads the same daily counter the cap uses. Verified: `pnpm exec tsc -p tsconfig.json --noEmit` clean; `vitest run apps/api/test/health-budget.test.ts` 3 pass (cap, settle, no-cap-is-null, floor at zero). Not verified: provider reachability and a per-run hard cap are not implemented, so the endpoint still cannot prove a lookup will stay inside a per-run cost.
 
 - 2026-12-11 · CSS cleanup after #233: removed 131 orphaned rules/spacing lines specific to the deleted AskBox component; the two active demos still share the surviving `mic` keyframe. A pinned scan of all 171 web source/test files located AskBox selectors only in the old stylesheet rules; exact rule-group deletion was checked statically. Packaged browser CI and visual comparison remain the merge gate. No provider calls or deploys.
+
+### 2026-12-26 · Claude (Sonnet 5.6) · Phone-first setup steps, step 5 part A (UI-PHONE-05)
+
+- Photos, call and check follow Figma P12 to P15 and D07 to D09. Call my phone says why when it is grey, and the replay server shows the phone form for its sample call. No API or contract change.
+- Keeps the setup-save data-loss fix from #339; its `SetupSteps.test.ts` passes against the new screens.
+- Checked: new `scripts/e2e-setup.py` (1440, 390, 360, 390x660 and a keyless sample run; added to CI). Results for the other checks are in the PR.
 
 ### 2026-12-12 · Claude (Sonnet 5.5) · One first screen: Talk to Scout (MOVE-02, VOICE)
 - **Changed:** the separate typed research page ("What would you like to research?") is gone (owner request). "Type instead", a pasted or dropped picture, and a landing sample question open the text box under Scout on "Talk to Scout". "Make this reel" (`move=1`) shows no box: Scout stays on screen with "Researching…".

@@ -1,0 +1,200 @@
+"""The three setup steps, end to end, on a phone and on a desktop.
+
+    python3 scripts/e2e-setup.py <base-url> <screenshot-dir>
+
+The signed-in journey runs on synthetic answers (no account, provider or phone call); the last pass runs the real keyless
+replay server with its sample business.
+"""
+import base64
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+
+base_url, out = sys.argv[1].rstrip("/"), Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+MAPS = "https://maps.app.goo.gl/synthetic"
+ADDRESS = "12th Main Rd, Indiranagar, Bengaluru"
+NOW = "2026-12-01T00:00:00.000Z"
+
+
+def profile():
+    return {
+        "id": "p1", "projectId": "w1", "name": "Masala & Co. Café", "category": "Café", "confirmed": False,
+        "location": {"address": ADDRESS, "city": "Bengaluru"}, "rating": {"value": 4.4, "count": 1280},
+        "offerings": ["Filter coffee", "Masala chai", "Ragi pancakes"], "tone": "Warm and unhurried",
+        "audience": "Diners and students", "languages": ["English", "Hindi", "Kannada"], "competitors": [],
+        "customerVoice": [], "sources": [], "fieldSources": {"rating": "maps"}, "createdAt": NOW, "updatedAt": NOW,
+    }
+
+
+def mock(page, state):
+    """Every /v1 call setup makes, answered from `state`. Anything else is refused, so nothing reaches a provider."""
+    def answer(route):
+        request = route.request
+        path = re.sub(r"^.*?/v1/", "", request.url).split("?")[0]
+        method = request.method
+        body = request.post_data_json if request.post_data else None
+        state["calls"].append((method, path, body))
+        send = lambda data, status=200: route.fulfill(status=status, json=data)
+        fail = lambda message, status=502: send({"error": {"code": "provider_unavailable", "message": message}}, status)
+        if path == "auth/session":
+            return send({"enabled": True, "signedIn": True, "agencyName": None, "workspaces": state["workspaces"],
+                         "accountType": state["type"]})
+        if path == "health":
+            return send({"ok": True, "mode": "live"})
+        if path == "business/contacts":
+            return send(None)
+        if path == "account/guide":
+            return send({"realtime": "off"})
+        if path == "business/profile" and method == "GET":
+            return send(state["profile"]) if state["profile"] else fail("No profile", 404)
+        if path == "business/profile" and method == "PUT":
+            if state["refuse_save"]:
+                state["refuse_save"] -= 1
+                return fail("Could not save just now.")
+            state["profile"] = {**state["profile"], **body}
+            return send(state["profile"])
+        if path == "business/photos":
+            return send({"photos": state["photos"], "canImport": False, "limit": 12})
+        if path == "business/photos/references":
+            for photo in state["photos"]:
+                photo["reference"] = photo["id"] in body["ids"]
+            return send({"photos": state["photos"], "canImport": False, "limit": 12})
+        if path.startswith("business/photos/"):
+            return route.fulfill(body=PIXEL, content_type="image/png")
+        if path == "onboarding/call":
+            return send({"available": True, "mode": "live", "remaining": None})
+        if path == "onboarding/call/phone":
+            if state["refuse_call"]:
+                state["refuse_call"] -= 1
+                return fail("Scout couldn’t place the call right now. Check the number, or try again in a moment.")
+            return send({"id": "c1", "status": "calling"}, 201)
+        if path == "onboarding/call/c1":
+            return send({"id": "c1", "channel": "phone", "status": state["call"], "applied": ["offerings"], "error": None})
+        return fail("Not part of this check", 503)
+
+    page.route("**/v1/**", answer)
+
+
+def fresh(**over):
+    return {"calls": [], "workspaces": [], "type": None, "profile": None, "photos": [], "refuse_call": 0, "refuse_save": 0, "call": "calling", **over}
+
+
+def no_overflow(page, label):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{label}: sideways scroll"
+
+
+def shot(page, width, name):
+    no_overflow(page, name)
+    page.wait_for_timeout(150)
+    page.screenshot(path=out / f"setup-{name}-{width}.png")
+
+
+def sent(state, method, path):
+    return [body for m, p, body in state["calls"] if (m, p) == (method, path)]
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
+    errors = []
+
+    def open_page(width, height):
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_default_timeout(15_000)
+        return page
+
+    for width, height in [(1440, 900), (390, 844), (360, 780), (390, 660)]:
+        size = f"{width}x{height}" if height == 660 else width
+        page, state = open_page(width, height), fresh(type="business", profile=profile(), refuse_call=1, workspaces=[
+            {"projectId": "w1", "name": "Masala", "sourceLink": MAPS, "language": "en-IN", "goal": "reels"}])
+        mock(page, state)
+        page.goto(f"{base_url}/app/onboarding")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
+        # Photos: none picked, so the way on says so. A reload comes back to the step it was on.
+        expect(page.get_by_text("Add your best seller")).to_be_visible()
+        shot(page, size, "photos")
+        state["photos"] = [{"id": "ph1", "source": "product", "reference": True}]
+        page.reload()
+        expect(page.get_by_role("button", name="Next", exact=True)).to_be_visible()
+        state["photos"] = []
+        page.reload()
+        page.get_by_role("button", name="Next, without photos").click()
+
+        # The call: grey with a reason until there is a number and a tick, and it survives a refused call.
+        expect(page.get_by_role("heading", level=1)).to_have_text("A 3 minute call")
+        page.reload()
+        expect(page.get_by_role("button", name="Quick call")).to_have_attribute("aria-current", "step")
+        call, number = page.get_by_role("button", name="Call my phone"), page.get_by_label("Your mobile number")
+        expect(call).to_be_disabled()
+        number.fill("98765 43")
+        expect(page.get_by_text("Enter your ten-digit mobile number to call.")).to_be_visible()
+        number.fill("98765 43210")
+        expect(call).to_be_disabled()
+        expect(page.get_by_text("Tick the box to let the call be recorded.")).to_be_visible()
+        shot(page, size, "call-consent")
+        page.get_by_role("checkbox").check()
+        expect(call).to_be_enabled()
+        shot(page, size, "call-ready")
+        call.click()
+        expect(page.get_by_role("alert")).to_contain_text("couldn’t place the call")
+        expect(number).to_have_value("98765 43210")
+        expect(call).to_be_enabled()
+        call.click()
+        expect(page.get_by_role("heading", name="Scout is calling you")).to_be_visible()
+        assert sent(state, "POST", "onboarding/call/phone")[-1] == {"phone": "+919876543210", "consent": True}
+        shot(page, size, "calling")
+        page.get_by_role("button", name="Back to photos").click()
+        page.get_by_role("button", name="Next, without photos").click()
+        page.get_by_role("button", name="Skip the call").click()
+
+        # The check: every row can be fixed, the way back works, and yes confirms.
+        expect(page.get_by_role("heading", level=1)).to_have_text("Is this right?")
+        shot(page, size, "check")
+        page.get_by_role("button", name="Edit tone").click()
+        tone = page.get_by_label("Tone of voice")
+        expect(tone).to_be_focused()
+        tone.fill("Cheerful and quick")
+        # A refused save re-renders the form; that must not drag focus back to the field first opened.
+        state["refuse_save"] = 1
+        page.get_by_role("button", name="Save changes").click()
+        expect(page.get_by_text("Could not save just now.")).to_be_visible()
+        expect(tone).not_to_be_focused()
+        page.get_by_role("button", name="Save changes").click()
+        expect(page.get_by_text("Cheerful and quick")).to_be_visible()
+        page.get_by_role("button", name="Back to the call").click()
+        expect(number).to_be_visible()
+        state["call"] = "done"
+        number.fill("9876543210")
+        page.get_by_role("checkbox").check()
+        call.click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Is this right?")
+        page.get_by_role("button", name="Yes, this is my shop").click()
+        expect(page).to_have_url(f"{base_url}/app")
+        assert sent(state, "PUT", "business/profile")[-1] == {"confirmed": True}
+        page.close()
+
+    # The keyless replay server itself: the sample business, a sample call, and the check.
+    for width, height in [(1440, 900), (390, 844)]:
+        page = open_page(width, height)
+        page.add_init_script(f'localStorage.setItem("scout.project", "setup-{uuid4().hex}");')
+        page.goto(f"{base_url}/app/onboarding")
+        page.get_by_role("button", name="Use sample business").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop", timeout=30_000)
+        page.get_by_role("button", name=re.compile("^Next")).click()
+        page.get_by_label("Your mobile number").fill("9876543210")
+        page.get_by_role("checkbox").check()
+        page.get_by_role("button", name="Call my phone").click()
+        expect(page.get_by_text("Sample interview. No real call is placed.")).to_be_visible()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Is this right?", timeout=30_000)
+        shot(page, width, "replay-check")
+        page.close()
+    browser.close()
+    assert not errors, errors
+print("setup: ok")

@@ -1,251 +1,115 @@
-/* Setup (/app/onboarding): photos, a call, a check of the details. One card at a time, one way forward.
-   Scoped under .bp-page .su; it is also a profile page, so it undoes what that page does to the call card. */
+/* Setup (/app/onboarding), phone first: one step at a time, the one action at the bottom. Scoped to .su, so the Shop page keeps its own look. */
+.shop-why { margin: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; }
+.su .interview .creative-field input {
+  min-height: 54px; width: 100%; padding: 0 16px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); font-size: var(--t-md);
+}
+.su .interview .creative-field input:focus { border-color: var(--ink); }
+.su .btn { justify-content: center; min-height: 54px; border-radius: var(--r-card); font-size: var(--t-md); font-weight: 700; }
+.shop-actions { display: grid; justify-items: center; gap: 4px; }
+.shop-actions > .btn { width: 100%; justify-self: stretch; }
+.su button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 
-.su {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  /* as wide as the header above it, so the logo, the title and "Sign out" line up */
-  width: 100%;
-  margin: 0 auto;
-}
-/* The step on the left; what Scout knows so far on the right, filling in as the owner goes. */
-.su-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 32px; align-items: start; }
-/* The steps, the card and Next share the left column's two edges. */
-/* One column no wider than the left track: an implicit `auto` column grows to its widest child's minimum, and the photo grid's
-   auto-fill (capped at 860 px) asks for seven tiles, which pushed the card and Next under the panel beside it. */
-.su-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
-/* In setup the three photo slots fill the card's width instead of a 480 px strip. */
-.bp-page .su-card .bp-photo-slots { max-width: none; gap: 16px; }
-.su-knows {
-  display: grid; gap: 14px; padding: 22px; border-radius: var(--r-surface);
-  background: var(--white); box-shadow: 0 1px 0 var(--rule), 0 18px 40px -26px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.su-knows-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
-.su-knows-head b { display: block; font-size: var(--t-lg); line-height: 1.2; }
-.su-knows-head small { color: var(--ink-2); font-size: var(--t-sm); }
-.su-knows-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-card); background: var(--haldi); color: var(--ink); font: 700 var(--t-lg) var(--sans); }
-.su-knows-meter { height: 6px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
-.su-knows-meter span { display: block; height: 100%; border-radius: inherit; background: var(--rani); transition: transform 400ms var(--out); }
-.su-knows-note { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
-.su-knows-list { display: grid; gap: 0; margin: 0; }
-.su-knows-list div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
-.su-knows-list dt { color: var(--ink-2); font-size: var(--t-sm); }
-.su-knows-list dd { margin: 0; font-size: var(--t-sm); line-height: 1.4; }
-.su-knows-list .is-missing dd { color: var(--ink-3); font-style: italic; }
-.su-knows-quote { margin: 0; padding: 12px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--haldi) 14%, var(--white)); font-size: var(--t-sm); line-height: 1.45; }
-.su-knows-quote cite { display: block; margin-top: 6px; color: var(--ink-2); font-style: normal; font-size: var(--t-xs, 12px); }
-@media (max-width: 1000px) {
-  .su-body { grid-template-columns: minmax(0, 1fr); }
-  .su-knows { order: -1; }
-  .su-knows-list, .su-knows-quote { display: none; }
-}
-.bp-page .su-head h1 {
-  margin: 0 0 4px;
-  font: 500 var(--t-3xl) / 1.08 var(--serif);
-  letter-spacing: -0.03em;
-}
-.bp-page .su-head p {
-  margin: 0;
-  color: var(--ink-2);
-}
+/* Scout and its words: a bird in a ring, a white bubble beside it */
+.setup-say { display: flex; align-items: center; gap: 12px; }
+.setup-say-bird { display: grid; flex: 0 0 auto; place-items: center; width: 68px; height: 68px; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); }
+.setup-bubble { min-width: 0; padding: 12px 16px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); font-size: var(--t-sm); line-height: 1.45; }
+.setup-bubble p { margin: 0; }
+/* A live caption keeps one box, a whole number of lines, showing the newest words. */
+.setup-bubble.is-live { flex: 1; }
+.setup-bubble.is-live > div { display: flex; flex-direction: column; justify-content: flex-end; height: 4.35em; overflow: hidden; }
+.setup-bubble.is-live > div > * { flex: none; margin: 0 0 auto; }
 
-/* the three steps, joined by a stitched line */
-/* One row, edge to edge with the card below: the first step starts on its left edge, the last ends on its right,
-   the dashed lines stretch between them. */
-.bp-page .su-steps {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bp-page .su-steps li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.bp-page .su-steps li + li { flex: 1; padding-left: 12px; }
-.bp-page .su-steps li + li::before {
-  content: "";
-  flex: 1;
-  border-top: 2px dashed var(--rule);
-}
-.bp-page .su-steps li[data-done] + li::before {
-  border-color: var(--rani);
-}
-.bp-page .su-steps button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-.bp-page .su-steps button > span {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1.5px solid var(--rule);
-  border-radius: 50%;
-  background: var(--white);
-  font-weight: 600;
-  transition: background-color var(--fast) var(--out), border-color var(--fast) var(--out);
-}
-.bp-page .su-steps li[data-done] button span {
-  border-color: var(--rani);
-  color: var(--rani-deep);
-}
-.bp-page .su-steps button[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.bp-page .su-steps button[aria-current] span {
-  border-color: var(--rani);
-  background: var(--rani);
-  color: var(--white);
-}
-.bp-page .su-steps button:focus-visible {
-  outline: 2px solid var(--haldi);
-  outline-offset: 3px;
-}
+/* ---------------------------------------------------------------- the call: Scout in a haldi ring */
+.su-calling { display: grid; justify-items: center; align-content: start; gap: 14px; width: min(100%, 420px); margin: 0 auto; padding-block: 24px; text-align: center; }
+.su-calling h2 { margin: 0; font: 800 var(--t-xl) / 1.2 var(--serif); }
+.su-calling p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.setup-ring { position: relative; display: grid; place-items: center; width: 160px; height: 160px; margin: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-card), 0 0 0 18px var(--haldi-soft); }
+.setup-ring::after { content: ""; position: absolute; inset: -12px; border: 4px solid transparent; border-top-color: var(--haldi); border-right-color: var(--haldi); border-radius: 50%; animation: setup-spin 1.6s linear infinite; }
+@keyframes setup-spin { to { transform: rotate(1turn); } }
+.su-calling ul { display: grid; width: 100%; margin: 0; padding: 8px 18px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); list-style: none; text-align: left; }
+.su-calling li { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: var(--t-sm); }
+.su-calling li > span { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--paper-2); }
 
-.bp-page .su-card {
-  padding: clamp(18px, 3.5vw, 32px);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-  animation: su-in 0.28s var(--out) both;
-}
-@keyframes su-in {
-  from { opacity: 0; transform: translateY(8px); }
-}
-.bp-page .su-card h2 {
-  margin: 0 0 4px;
-  font: 500 var(--t-2xl) / 1.15 var(--serif);
-}
-.bp-page .su-card .bp-photos {
-  padding: 0;
-  border: 0;
-}
-/* the upload boxes are as small as a found photo, so the photos to pick from stay on the first screen */
-.bp-page .su-card .bp-photo-slots {
-  max-width: none;
-  grid-template-columns: repeat(3, minmax(0, 112px));
-}
-.bp-page .su-card .bp-photo-slot {
-  font-size: var(--t-xl);
-}
-.bp-page .su-card .bp-photo-grid {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-}
-.bp-page .su-why {
-  margin: 0 0 8px;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
+/* ---------------------------------------------------------------- the three steps */
+.su { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.su[data-step="details"] { grid-template-columns: minmax(0, 1fr); }
+.su-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: calc(100svh - 190px); }
+.bp-page .su h1 { margin: 0; font: 800 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; }
+.su[data-step="call"] h1 { font-size: var(--t-xl); }
 
-/* Scout guiding by voice: the bird, its words in a box that keeps one height (newest lines showing), one pill. */
-.bp-page .su-guide {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-}
-.bp-page .su-guide-say {
-  padding: 10px 14px;
-  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
-  background: color-mix(in srgb, var(--haldi) 14%, var(--white));
-  font-size: var(--t-sm);
-  line-height: 1.5;
-}
-/* The inner box is a whole number of lines, so older text is cut between lines and never through one. */
-.bp-page .su-guide-say > div { display: flex; flex-direction: column; justify-content: flex-end; height: 4.5em; overflow: hidden; }
-/* A short line starts at the top; a long one overflows upwards, keeping the newest words in view. */
-.bp-page .su-guide-say p { margin: 0 0 auto; color: var(--ink); line-height: 1.5; }
+/* progress: three bars, each one the way to its step (a 44 px target around a 6 px line) */
+.bp-page .su-steps { display: flex; gap: 4px; margin: -18px 0 -30px; padding: 0; list-style: none; }
+.su-steps li { flex: 1; }
+.su-steps button { display: block; width: 100%; height: 44px; padding: 0; border: 0; background: linear-gradient(var(--rule), var(--rule)) center / 100% 6px no-repeat; cursor: pointer; }
+.su-steps button[data-done] { background-image: linear-gradient(var(--ink), var(--ink)); }
+.su-steps button:focus-visible { outline: 2px solid var(--haldi); outline-offset: -8px; }
+.su-at { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.su-at p { margin: 0; color: var(--ink-2); font-size: var(--t-xs); font-weight: 500; }
+.su-guide { display: grid; justify-items: start; gap: 8px; }
+.su-guide .setup-say { width: 100%; }
+
 /* What Scout is talking about: a rani ring with two beats, then still. */
 .bp-page .su [data-lit] {
-  outline: 2px solid var(--rani);
-  outline-offset: 4px;
-  border-radius: var(--r-tiny);
-  /* clear of the header above and the Next bar below when it is brought into view */
-  scroll-margin: 90px 0 110px;
-  animation: su-point 560ms var(--out) 2;
+  outline: 2px solid var(--rani); outline-offset: 4px; border-radius: var(--r-tiny);
+  scroll-margin: 90px 0 140px; animation: su-point 560ms var(--out) 2;
 }
-.bp-page .su .btn[data-lit] { border-radius: var(--r-chip); }
 @keyframes su-point { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--rani) 14%, transparent); } }
 
-/* the call */
-.bp-page .su-call .interview-call { display: grid; justify-items: start; gap: 12px; }
-.bp-page .su-call .interview-call .creative-field { width: min(100%, 280px); }
-.bp-page .su-call .interview-wait { min-height: 29rem; }
-.bp-page .su-call {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(20px, 4vw, 40px);
-}
-.bp-page .su-call .interview {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.bp-page .su-asks {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* speech bubbles: what Scout will say */
-.bp-page .su-asks li {
-  justify-self: start;
-  padding: 10px 14px;
-  border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-tiny);
-  background: color-mix(in srgb, var(--rani) 8%, var(--white));
-  font-size: var(--t-sm);
-}
-.bp-page .su-asks li:nth-child(even) {
-  justify-self: end;
-}
+/* photos: the best seller leads, the shopfront and the inside beside it */
+.bp-page .su .bp-photos { padding: 0; border: 0; }
+.bp-page .su .bp-photos-why { font-size: var(--t-md); }
+.bp-page .su .bp-photo-slots { grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; max-width: none; }
+.bp-page .su .bp-photo-slots .bp-photo-tile, .bp-page .su .bp-photo-slot { aspect-ratio: auto; height: 190px; border-radius: var(--r-card); }
+.bp-page .su .bp-photo-slot { align-content: center; gap: 8px; background: var(--white); color: var(--ink); text-align: center; }
+.bp-page .su .bp-photo-slot b { padding: 0 6px; font-size: var(--t-sm); }
+.bp-page .su .bp-photo-slots img { width: 100%; height: 100%; object-fit: cover; }
+.su .bp-photo-slots .bp-photo-from { display: none; }
+.bp-page .su .bp-photo-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 
-.bp-page .su-foot {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(8px);
-}
+/* the call: the number and its button on the left, what Scout will ask on the right */
+.su-call { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.su-call.is-on-call { grid-template-columns: minmax(0, 1fr); }
+.creative-onboarding .su .interview { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.su .interview-call { display: grid; gap: 10px; }
+.su .interview-call .creative-field { width: 100%; font-weight: 600; }
+.su .account-bring { align-items: flex-start; font-size: var(--t-sm); line-height: 1.45; }
+.su .account-bring input { width: 24px; height: 24px; margin: 2px 4px 0 0; accent-color: var(--forest); }
+.su .interview-call .btn { width: 100%; justify-self: stretch; }
+.su-talk-here { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.su .interview-wait { min-height: 24rem; }
+.su-asks { padding: 14px 16px; border-radius: var(--r-card); background: var(--paper-2); }
+.bp-page .su-asks h2 { margin: 0; color: var(--ink-2); font-size: var(--t-xs); }
+.su-asks ul { margin: 0; padding: 0; list-style: none; }
+.su-asks li { padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: var(--t-sm); }
+.su-asks li:last-child { border: 0; }
 
-@media (max-width: 680px) {
-  .bp-page .su-call {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .bp-page .su-call .interview-wait { min-height: 33rem; }
+/* check the details: ruled rows, two columns where there is room */
+.su-why { margin: 0 0 8px; color: var(--ink-2); font-size: var(--t-sm); }
+.su-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; margin: 0; }
+.su-rows > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 0 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.su-rows dt { grid-column: 1; color: var(--ink-2); font-size: var(--t-xs); }
+.su-rows dt small { margin-left: 6px; color: var(--ink-3); }
+.su-rows dd { grid-column: 1; margin: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.su-rows .su-row-edit { grid-column: 2; grid-row: 1 / span 2; }
+.su-rows .text-link { min-width: 44px; min-height: 44px; font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; }
+
+/* beside the step on a wide screen */
+.su-knows { display: grid; gap: 6px; padding: 16px 18px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); }
+.bp-page .su-knows h2 { margin: 0; font-size: var(--t-md); }
+.su-knows dl { margin: 0; }
+.su-knows dl div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.su-knows dt { grid-column: 1; color: var(--ink-2); font-size: var(--t-xs); }
+.su-knows dd { grid-column: 1; margin: 0; font-size: var(--t-sm); }
+.su-knows .su-knows-from { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-3); font-size: var(--t-xs); }
+
+/* the one action, held at the bottom; the way back is a link beside it, or under it on a phone */
+.su-foot {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 4px 16px;
+  margin-top: auto; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--paper);
 }
-@media (prefers-reduced-motion: reduce) {
-  .bp-page .su-card, .bp-page .su [data-lit] { animation: none; }
-}
-@media (max-width: 560px) {
-  .bp-page .su-guide { grid-template-columns: auto minmax(0, 1fr); }
-  .bp-page .su-guide-say > div { height: 6em; }
-  .bp-page .su-guide .onb-mic { grid-column: 1 / -1; justify-self: start; }
-}
-/* On a phone only the current step keeps its label beside the number; the others are numbers on the line. */
-@media (max-width: 560px) {
-  .bp-page .su-steps button:not([aria-current]) .su-step-label { display: none; }
-}
-.bp-page .su-steps .su-step-label { font-weight: inherit; }
+.su-foot .btn { min-width: 200px; }
+.su-foot > :only-child.su-skip, .su-foot > .su-back:only-child { margin-inline: auto; }
+.su-foot .text-link { min-height: 44px; }
 
 /* The shop's street under steps 2 and 3: the home page's ruled sheet, one column wide. Empty when nothing was found. */
 .bp-page .su-street { grid-template-columns: minmax(0, 1fr); }
@@ -256,3 +120,27 @@
 .bp-page .su-map iframe { width: 100%; height: clamp(200px, 26vw, 260px); border: 0; border-radius: var(--r-card); background: var(--paper); }
 .bp-page .su-map figcaption { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); }
 .bp-page .su-map figcaption a { color: var(--ink); text-underline-offset: 3px; }
+
+@media (max-width: 860px) {
+  .su { grid-template-columns: minmax(0, 1fr); }
+  .su-knows { display: none; }
+  .su-rows { grid-template-columns: minmax(0, 1fr); }
+  .su-call { grid-template-columns: minmax(0, 1fr); }
+}
+/* A phone follows the frames: no card of questions before the call, and the action is as wide as the screen. */
+@media (max-width: 640px) {
+  .su-main { min-height: calc(100svh - 150px); }
+  .su-asks { display: none; }
+  .su-foot { flex-direction: column; justify-content: flex-start; }
+  .su-foot .btn { width: 100%; }
+  .bp-page .su .bp-photo-slots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .bp-page .su .bp-photo-slots li:first-child { grid-column: 1 / -1; }
+  .bp-page .su .bp-photo-slots li:first-child > * { height: 210px; }
+  .bp-page .su .bp-photo-slots li:not(:first-child) > * { height: 115px; }
+  .interview-key { display: none; }
+}
+.creative-onboarding .creative-main { padding-block: 24px 0; }
+.creative-onboarding .creative-replay { justify-self: start; }
+@media (prefers-reduced-motion: reduce) {
+  .setup-ring::after, .bp-page .su [data-lit] { animation: none; }
+}
