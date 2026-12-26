@@ -41,7 +41,7 @@ export function Searching({ lang, asked, view, note, sourceMode, onStop }: {
   return (
     <section className="talk-state" lang={lang} aria-labelledby="state-title">
       <ScoutDisc state="thinking" />
-      <h1 id="state-title" ref={heading} tabIndex={-1}>{t("Looking around your street", "आपके आस-पास देख रहा हूँ")}</h1>
+      <h1 id="state-title" ref={heading} tabIndex={-1}>{t("Looking around your street", "आपके आस-पास देख रही हूँ")}</h1>
       {asked && <p className="talk-asked">“{asked}”</p>}
       {sourceMode}
       {view && (
@@ -52,7 +52,7 @@ export function Searching({ lang, asked, view, note, sourceMode, onStop }: {
             return (
               <li key={kind} className={found && !failed ? "is-done" : undefined}>
                 <i aria-hidden="true" />{taskName(kind, lang)}
-                <span className="num">{failed ? t("did not load", "नहीं मिला") : found ? t(`${found} read`, `${found} पढ़े`) : t("reading", "पढ़ रहा है")}</span>
+                <span className="num">{failed ? t("did not load", "नहीं मिला") : found ? t(`${found} read`, `${found} पढ़े`) : t("reading", "पढ़ रही है")}</span>
               </li>
             );
           })}

@@ -279,7 +279,12 @@ with sync_playwright() as playwright:
         page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
         page.get_by_role("button", name="Investigate").click()
         expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
+    held = []
+    page.context.route(re.compile(r".*/v1/investigations$"), lambda route: held.append(route) if route.request.method == "POST" else route.fallback())
     page.get_by_role("button", name="Search again").click()
+    expect(page.get_by_role("heading", name="Looking around your street")).to_be_visible()  # not the old results
+    page.context.unroute(re.compile(r".*/v1/investigations$"))
+    held[0].fallback()
     expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
     page.get_by_role("button", name="See what was found").click()
     expect(page.locator(".rp")).to_be_visible()
@@ -309,6 +314,12 @@ with sync_playwright() as playwright:
     page.locator('[aria-controls="ws-rail"]').click()
     page.locator(".rail-item").first.click()
     expect(page.get_by_role("heading", name="Scout cannot hear you")).to_have_count(0)
+    page.goto(base_url + "/app")  # no research open: the problem screen still leads to past searches
+    page.evaluate("sessionStorage.setItem('test.mic', 'no')")
+    page.get_by_role("button", name="Start voice research").click()
+    page.locator('[aria-controls="ws-rail"]').click()
+    page.locator(".rail-item").first.click()
+    expect(page.locator(".rp")).to_be_visible()
     page.context.unroute(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"))
 
     # A research still running can be stopped, which cancels its run and shows what there is.

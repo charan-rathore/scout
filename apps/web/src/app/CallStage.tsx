@@ -7,11 +7,11 @@ import "../styles/voice-scene.css";
 import "../styles/talk.css";
 
 const STATUS: Record<CallView["phase"], [string, string]> = {
-  connecting: ["Connecting…", "जुड़ रहा है…"],
-  listening: ["Listening", "सुन रहा है"],
-  thinking: ["Thinking…", "सोच रहा है…"],
-  speaking: ["Scout is speaking", "Scout बोल रहा है"],
-  working: ["Researching…", "खोज रहा है…"],
+  connecting: ["Connecting…", "जुड़ रही है…"],
+  listening: ["Listening", "सुन रही है"],
+  thinking: ["Thinking…", "सोच रही है…"],
+  speaking: ["Scout is speaking", "Scout बोल रही है"],
+  working: ["Researching…", "खोज रही है…"],
 };
 
 /** Time on the line, as a phone call shows it. */
@@ -60,7 +60,7 @@ export function CallStage({ call, lang, levelRef, sourceMode, found, onEnd }: {
       <div className="call-zone">
         <ScoutDisc state={phase} />
         <div className="call-bars" aria-hidden="true">{[3, 5, 9, 7, 11, 8, 4, 10, 6, 3, 5].map((h, i) => <i key={i} style={{ ["--h" as string]: h }} />)}</div>
-        <p>{t("Speak any time. Scout stops to listen.", "कभी भी बोलिए। Scout रुककर सुनेगा।")}</p>
+        <p>{t("Speak any time. Scout stops to listen.", "कभी भी बोलिए। Scout रुककर सुनेगी।")}</p>
         <button type="button" className="call-end" ref={end} data-space-ok onClick={onEnd}>{t("End call", "कॉल खत्म करें")}</button>
       </div>
     </section>
