@@ -438,9 +438,11 @@ with sync_playwright() as playwright:
             assert past.bounding_box()["height"] >= 44 and link.bounding_box()["height"] >= 44
             page.screenshot(path=screenshots / "phone-reels-signed-in.png")
             page.set_viewport_size({"width": 1440, "height": 900})
+            expect(page.locator(".side-rail")).to_be_visible()
             check_fits(page)
             page.screenshot(path=screenshots / "desktop-reels-signed-in.png")
             page.set_viewport_size({"width": 390, "height": 844})
+            expect(page.locator(".phone-tabs")).to_be_visible()
         else:
             page.wait_for_load_state("networkidle")
             expect(past).to_have_count(0)
@@ -451,15 +453,14 @@ with sync_playwright() as playwright:
         assert not errors, errors
         page.close()
 
-    # A computer keeps the dropdown and the Profile, Research, Storyboard bar; Business calls stays under Tools.
+    # A computer uses the left rail and the Account panel instead of the phone tab bar.
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.route("**/v1/auth/session", lambda route: route.fulfill(json=session))
     page.goto(base_url + "/app")
-    expect(bar(page).get_by_role("link", name="Research")).to_have_attribute("aria-current", "page")
-    expect(page.locator("details.account-menu summary", has_text="Account")).to_be_visible()
+    expect(page.locator(".side-rail")).to_be_visible()
     expect(page.locator(".phone-tabs")).to_have_count(0)
-    bar(page).get_by_role("button", name="Tools").click()
-    expect(page.get_by_role("link", name="Business calls")).to_be_visible()
+    expect(bar(page).get_by_role("link", name="Business calls")).to_be_visible()
+    expect(page.get_by_role("button", name="Account", exact=True)).to_be_visible()
     page.close()
     browser.close()
 

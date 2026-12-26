@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { blocksUntilProfileConfirmed, businessSetupHref, lastResearch, rememberResearch, setupDestination } from "../src/lib/workflow";
 import { openWorkspace, type WorkspaceSummary } from "../src/lib/accounts";
-import { phoneTabs, type WorkspacePage } from "../src/lib/tabs";
+import { phoneTabs, railItems, type WorkspacePage } from "../src/lib/tabs";
 
 /** The helpers read the page address, so each case stands in for the page it is on. */
 function at(pathname: string, search = "") {
@@ -119,5 +119,36 @@ describe("the phone tab bar", () => {
     const tabs = phoneTabs({ page: "research", demo: true });
     expect(ids(tabs)).toEqual(["findings", "reels", "scout", "shop", "signin"]);
     expect(tabs[4]!.href).toBe("/app/sign-in");
+  });
+});
+
+describe("the computer rail", () => {
+  const research = { id: "inv_1", revision: 2 };
+  const current = (items: ReturnType<typeof railItems>) => items.filter((i) => i.current).map((i) => i.id);
+
+  it("gives Price and stock its own place and links where the phone bar links", () => {
+    const items = railItems({ page: "research", research });
+    expect(items.map((i) => i.label.en)).toEqual(["Findings", "Reels", "Business calls", "Price and stock", "Your shop"]);
+    const tabs = phoneTabs({ page: "research", research });
+    for (const id of ["findings", "reels", "calls", "shop"] as const) {
+      expect(items.find((i) => i.id === id)!.href).toBe(tabs.find((t) => t.id === id)!.href);
+    }
+    expect(items.find((i) => i.id === "offer")!.href).toBe("/app/offer");
+  });
+
+  it("marks one place per route", () => {
+    const expected: Record<WorkspacePage, string> = { research: "findings", storyboard: "reels", outreach: "calls", profile: "shop", offer: "offer" };
+    for (const [page, id] of Object.entries(expected)) expect(current(railItems({ page: page as WorkspacePage }))).toEqual([id]);
+  });
+
+  it("lists Talk only while the big bird is on stage", () => {
+    const items = railItems({ page: "research", talk: true });
+    expect(items[0]!.id).toBe("talk");
+    expect(current(items)).toEqual(["talk"]);
+    expect(railItems({ page: "research" }).some((i) => i.id === "talk")).toBe(false);
+  });
+
+  it("drops Business calls and Price and stock for a demo visitor", () => {
+    expect(railItems({ page: "profile", demo: true }).map((i) => i.id)).toEqual(["findings", "reels", "shop"]);
   });
 });
