@@ -64,6 +64,10 @@ html:has(.phone-tabs) .demo-pill { order: 1; flex-basis: 100%; }
 html:has(.phone-tabs) .demo-pill span { flex: 1; }
 html:has(.phone-tabs) .ws-top .research-export { margin-left: auto; }
 
+/* One header on every tab. Only Research loads app.css, so without this the logo and height changed from tab to tab. */
+html:has(.phone-tabs) header.workspace-header.workspace-header { min-height: 65px; align-content: center; gap: 4px 12px; padding: 10px 16px; }
+html:has(.phone-tabs) header.workspace-header :is(.ws-brand, .creative-brand) { min-height: 44px; gap: 10px !important; font: 700 var(--t-lg)/1 var(--sans) !important; }
+
 .shop-offer { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; font-weight: 600; }
 
 /* Reels before there is any research (P21). */
@@ -119,12 +123,21 @@ html:has(.account-sheet[open]) { overflow: hidden; }
   text-decoration: none;
   cursor: pointer;
 }
-.account-row small { color: var(--ink-2); font-size: var(--t-xs); }
-.account-signout { justify-self: start; min-height: 52px; color: var(--ink); font-size: var(--t-md); }
+.account-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.account-row small { grid-column: 1; color: var(--ink-2); font-size: var(--t-xs); }
+.account-row::after { content: ""; grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 7px; height: 7px; margin-right: 3px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.account-sheet-body::before { content: ""; width: 40px; height: 4px; margin-bottom: 6px; border-radius: var(--r-tiny); background: var(--rule); }
+.account-note { margin: 0 0 4px; color: var(--ink-2); font-size: var(--t-xs); }
 .account-workspaces { margin: 8px 0; padding: 0; list-style: none; }
 .account-workspaces button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .account-workspaces [aria-current="true"] { background: var(--paper-2); font-weight: 650; }
-.account-sheet .memory-panel { border-top: 0; }
+.account-sheet .memory-panel { justify-items: start; padding-top: 4px; border-top: 0; }
 .account-sheet .memory-panel h3 { display: none; }
-.account-sheet .memory-panel ul { max-height: none; }
-.account-sheet .account-text-action { min-height: 44px; color: var(--ink); }
+.account-sheet .memory-panel ul { justify-self: stretch; max-height: none; }
+.account-sheet .memory-panel li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; font-size: var(--t-md); }
+.account-sheet .memory-kind, .account-sheet .memory-text { grid-column: 1; }
+.account-sheet .memory-panel li button { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-content: flex-end; }
+/* text buttons start on the rows' left edge: no browser padding, and still 44 px wide */
+.account-sheet .account-text-action { justify-content: flex-start; justify-self: start; min-width: 44px; min-height: 48px; padding-inline: 0; color: var(--ink); font-size: var(--t-md); font-weight: 700; }
+.account-sheet header .account-text-action { min-height: 44px; font-size: var(--t-sm); font-weight: 600; }
+.account-sheet .account-sheet-close { justify-content: flex-end; }

@@ -112,7 +112,7 @@ describe("the phone tab bar", () => {
   it("opens Reels without any research instead of locking it, and sends Scout to the research page from elsewhere", () => {
     const tabs = phoneTabs({ page: "profile" });
     expect(tabs[1]!.href).toBe("/app/storyboard");
-    expect(tabs[2]!.href).toBe("/app");
+    expect(tabs[2]!.href).toBe("/app?talk=1");
   });
 
   it("gives a demo visitor Sign in as the fifth slot, with no Calls", () => {

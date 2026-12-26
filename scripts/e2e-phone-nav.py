@@ -86,6 +86,30 @@ with sync_playwright() as playwright:
     # A demo visitor: five slots ending in Sign in, no Calls, no second Sign in, no Price and stock, no account.
     demo = {"enabled": True, "signedIn": False, "demo": WORKSPACES[0]}
     page, errors = open_page(browser, "/app", session=demo, demo=True)
+    # the demo has research, which Research opens on its own
+    page.route("**/v1/investigations", lambda route: route.fulfill(json={"investigations": [{"id": "inv_demo", "title": "Demo research", "activeRevision": 1}]}))
+    page.route("**/v1/investigations/inv_demo*", lambda route: route.fulfill(status=404, json={"error": {"code": "not_found", "message": "Not found"}}))
+    page.reload()
+    expect(page).to_have_url(re.compile("investigation=inv_demo"))
+
+    # asking for Scout from another tab reaches the talk screen instead, without starting a call
+    for path, name in (("/app/profile", "Scout"), ("/app/storyboard", "Talk to Scout")):
+        page.goto(base_url + path)
+        page.get_by_role("link", name=name, exact=True).click()
+        expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
+        page.wait_for_load_state("networkidle")
+        assert "investigation=" not in page.url, page.url
+        expect(page.locator(".ws.is-voice-session")).to_have_count(0)
+
+    # the logo and the header stay put from tab to tab, with the sidebar button on Research
+    heads = {}
+    for path in ("/app?talk=1", "/app/storyboard", "/app/profile", "/app/offer"):
+        page.goto(base_url + path)
+        page.wait_for_load_state("networkidle")
+        heads[path] = (page.get_by_role("link", name="Scout home").locator("svg").bounding_box(), round(page.locator("header.workspace-header").bounding_box()["height"]))
+    expect(page.get_by_role("link", name="Scout home")).to_be_visible()
+    assert len({(round(box["x"]), round(box["y"]), height) for box, height in heads.values()}) == 1, heads
+    page.goto(base_url + "/app?talk=1")
     expect(bar(page).locator(".phone-tab")).to_have_text(["Findings", "Reels", re.compile("Scout"), "Shop", "Sign in"])
     expect(page.get_by_text("read-only", exact=False)).to_be_visible()
     expect(page.get_by_role("link", name="Sign in")).to_have_count(1)
@@ -118,6 +142,11 @@ with sync_playwright() as playwright:
         assert page.evaluate("!!document.activeElement.closest('dialog')"), f"{key} left the sheet"
     page.screenshot(path=screenshots / "phone-account.png")
 
+    # text buttons start on the same left edge as the rows above them
+    def left(locator):
+        return locator.evaluate("e => { const r = document.createRange(); r.selectNodeContents(e.querySelector('small') || e); return Math.round(r.getBoundingClientRect().left); }")
+    assert left(sheet.get_by_role("button", name="Sign out")) == left(sheet.locator(".account-row").first)
+
     sheet.get_by_role("button", name=re.compile("^Workspace")).first.click()
     expect(sheet.get_by_role("heading", name="Workspace")).to_be_focused()
     expect(sheet.get_by_role("button", name="Masala & Co. Koramangala")).to_be_visible()
@@ -126,6 +155,9 @@ with sync_playwright() as playwright:
     sheet.get_by_role("button", name="Remove from my list").click()
     expect(sheet.get_by_role("button", name="Remove", exact=True)).to_be_visible()
     sheet.get_by_role("button", name="Keep").click()
+    edge = left(sheet.get_by_text("Name", exact=True))
+    for name in ("Back", "Remove from my list"):
+        assert left(sheet.get_by_role("button", name=name)) == edge, name
     page.screenshot(path=screenshots / "phone-account-workspace.png")
     sheet.get_by_role("button", name="Back").click()
     sheet.get_by_role("button", name=re.compile("What Scout remembers")).click()
@@ -133,6 +165,7 @@ with sync_playwright() as playwright:
     expect(sheet.get_by_role("button", name="Forget Open till 10 pm")).to_be_visible()
     expect(sheet.get_by_role("button", name="Forget everything")).to_be_visible()
     expect(sheet.get_by_role("link", name="Open Scout's memory")).to_be_visible()
+    assert left(sheet.get_by_role("button", name="Forget everything")) == left(sheet.get_by_text("Only you see this", exact=True))
     page.screenshot(path=screenshots / "phone-account-memory.png")
 
     page.keyboard.press("Escape")

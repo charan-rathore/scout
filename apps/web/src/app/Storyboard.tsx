@@ -3,7 +3,7 @@ import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, TALK_HREF, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { requestLanguage } from "@scout/creative/language";
 import { WorkflowShell } from "./WorkflowShell";
@@ -313,7 +313,7 @@ export function StoryboardPage() {
             <div aria-hidden="true"><i /><i /><i /></div>
             <h2>No reel yet</h2>
             <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
-            <a className="btn btn-primary" href="/app">Talk to Scout</a>
+            <a className="btn btn-primary" href={TALK_HREF}>Talk to Scout</a>
           </section>
         )}
         {previous && <p className="sbx-meta"><a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open the storyboard saved for revision {previous.revision}</a></p>}

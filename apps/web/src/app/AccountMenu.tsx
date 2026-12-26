@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { accountsApi, selectionKey, type WorkspaceSummary } from "../lib/accounts";
-import { useOwnerLang, usePhone } from "../lib/phone";
+import { usePhone } from "../lib/phone";
 import { ShopMemoryPanel, useShopMemory } from "./ShopMemoryPanel";
 import "../styles/phone-nav.css";
 
@@ -105,7 +105,7 @@ function AccountSheet(props: Props) {
           <div className="account-sheet-body">
             <header>
               {view !== "menu" && <button type="button" className="account-text-action" onClick={() => setView("menu")}>Back</button>}
-              <h2 id="account-sheet-title" ref={title} tabIndex={-1}>{view === "menu" ? "Account" : view === "workspace" ? "Workspace" : <MemoryTitle />}</h2>
+              <h2 id="account-sheet-title" ref={title} tabIndex={-1}>{view === "menu" ? "Account" : view === "workspace" ? "Workspace" : "What Scout remembers"}</h2>
               <button type="button" className="account-text-action account-sheet-close" onClick={() => dialog.current?.close()}>Close</button>
             </header>
             {view === "menu" && <SheetMenu {...props} onView={setView} />}
@@ -122,7 +122,10 @@ function AccountSheet(props: Props) {
               </ul>
               <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
             </>}
-            {view === "memory" && <MemoryList key={`m-${workspace.projectId}`} />}
+            {view === "memory" && <>
+              <p className="account-note">Only you see this</p>
+              <MemoryList key={`m-${workspace.projectId}`} />
+            </>}
             {view === "menu" && <>
               <ReelsLink className="account-row"><small>Reels</small>Generated reels</ReelsLink>
               <ManageLink {...props} className="account-row"><small>Workspaces</small>{managing ? "Back to research" : "Manage workspaces"}</ManageLink>
@@ -136,17 +139,13 @@ function AccountSheet(props: Props) {
   );
 }
 
-function MemoryTitle() {
-  return useOwnerLang() === "hi" ? <span lang="hi">Scout को क्या याद है</span> : <>What Scout remembers</>;
-}
-
 function SheetMenu({ workspace, onView }: Props & { onView: (view: View) => void }) {
   const { facts, error } = useShopMemory();
   return (
     <>
       <button type="button" className="account-row" onClick={() => onView("workspace")}><small>Workspace</small>{workspace.name}</button>
       <button type="button" className="account-row" onClick={() => onView("memory")}>
-        <small><MemoryTitle /> · only you see this</small>
+        <small>What Scout remembers · only you see this</small>
         {error ? "Can’t be reached right now" : !facts ? "Reading…" : facts.length === 0 ? "Nothing yet" : `${facts.length} ${facts.length === 1 ? "thing" : "things"} about this shop`}
       </button>
     </>

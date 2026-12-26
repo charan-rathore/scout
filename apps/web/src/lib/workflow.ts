@@ -50,6 +50,9 @@ export function workflowHref(path: "/app" | "/app/profile" | "/app/storyboard", 
   return `${path}?${query}`;
 }
 
+/** The talk screen. Asked for by name, so the demo does not open its latest research over it. */
+export const TALK_HREF = "/app?talk=1";
+
 export function weeklyMoveStoryboardHref({ investigation, revision }: InvestigationView) {
   if (!revision.move || revision.move.promote.basis === "ask_owner") return;
   return `${workflowHref("/app/storyboard", { id: investigation.id, revision: revision.number })}&fromMove=1`;

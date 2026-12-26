@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ShopFact } from "@scout/contracts";
 import { api } from "../lib/api";
-import { useOwnerLang } from "../lib/phone";
 
 const KIND: Record<ShopFact["kind"], string> = {
   product: "Sells", price: "Price", timing: "Timings", plan: "Plan", avoid: "Don't show", customer: "Customers", result: "Result", note: "Note",
@@ -21,12 +20,11 @@ export function useShopMemory() {
  * The owner can remove one fact or all of them. Shown in the account menu.
  */
 export function ShopMemoryPanel({ memory: { facts, error, setFacts } }: { memory: ReturnType<typeof useShopMemory> }) {
-  const hindi = useOwnerLang() === "hi";
   if (error) return <p className="memory-note">{error}</p>;
   if (!facts) return null;
   return (
     <section className="memory-panel" aria-labelledby="memory-h">
-      <h3 id="memory-h">{hindi ? <span lang="hi">Scout को क्या याद है</span> : "What Scout remembers"} <small>only you see this</small></h3>
+      <h3 id="memory-h">What Scout remembers <small>only you see this</small></h3>
       {facts.length === 0 ? (
         <p className="memory-note">Nothing yet. Tell Scout a price, your timings or a festival plan, and it will remember.</p>
       ) : (

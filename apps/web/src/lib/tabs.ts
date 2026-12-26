@@ -1,4 +1,4 @@
-import { workflowHref, type ResearchLocation } from "./workflow";
+import { TALK_HREF, workflowHref, type ResearchLocation } from "./workflow";
 
 export type WorkspacePage = "research" | "storyboard" | "profile" | "outreach" | "offer";
 export type TabId = "findings" | "reels" | "scout" | "calls" | "shop" | "signin";
@@ -19,7 +19,7 @@ export function phoneTabs({ page, research, demo, talk }: { page: WorkspacePage;
   return [
     tab("findings", "Findings", "खोज", workflowHref("/app", research)),
     tab("reels", "Reels", "रीलें", workflowHref("/app/storyboard", research)),
-    tab("scout", talk ? "Tap Scout" : "Scout", talk ? "बोलिए" : "Scout", page === "research" ? undefined : "/app"),
+    tab("scout", talk ? "Tap Scout" : "Scout", talk ? "बोलिए" : "Scout", page === "research" ? undefined : TALK_HREF),
     ...(demo ? [] : [tab("calls", "Calls", "कॉल", "/app/outreach")]),
     tab("shop", "Shop", "दुकान", workflowHref("/app/profile", research)),
     ...(demo ? [tab("signin", "Sign in", "साइन इन", "/app/sign-in")] : []),
