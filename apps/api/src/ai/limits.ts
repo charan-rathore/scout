@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 export interface LimitConfig {
   perIpPerMinute: number;
   dailyCalls: number;
+  /** A daily cap for each key on its own, for the few things a per-minute rate cannot protect (guessing a code). */
+  perKeyPerDay?: number;
   now?: () => number;
   /** Separates this limiter's counters from another's in the shared table (the AI limiter uses none, to keep its existing rows). */
   name?: string;
@@ -18,6 +20,7 @@ export function createLimits(cfg: LimitConfig) {
   const perIp = new Map<string, number[]>();
   let day = "";
   let used = 0;
+  const usedBy = new Map<string, number>();
   const today = () => new Date(now()).toISOString().slice(0, 10);
 
   return {
@@ -26,8 +29,10 @@ export function createLimits(cfg: LimitConfig) {
       if (today() !== day) {
         day = today();
         used = 0;
+        usedBy.clear();
       }
       if (used >= cfg.dailyCalls) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
+      if (cfg.perKeyPerDay !== undefined && (usedBy.get(ip) ?? 0) >= cfg.perKeyPerDay) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
       const recent = (perIp.get(ip) ?? []).filter((x) => t - x < 60_000);
       if (recent.length >= cfg.perIpPerMinute) {
         perIp.set(ip, recent);
@@ -36,6 +41,7 @@ export function createLimits(cfg: LimitConfig) {
       recent.push(t);
       perIp.set(ip, recent);
       used += 1;
+      usedBy.set(ip, (usedBy.get(ip) ?? 0) + 1);
       // keep the map small
       if (perIp.size > 5000) for (const [k, v] of perIp) if (!v.some((x) => t - x < 60_000)) perIp.delete(k);
       return { ok: true };
@@ -88,6 +94,7 @@ export function createSqlLimits(db: SqlLike, cfg: LimitConfig): Limits {
           return { ok: false, reason: "rate", retryAfterSeconds: Math.max(1, 60 - Math.floor((t % 60_000) / 1000)) };
         }
         const day = new Date(t).toISOString().slice(0, 10);
+        if (cfg.perKeyPerDay !== undefined && (await bump(`${ns}k:${hash(ip)}:${day}`)) > cfg.perKeyPerDay) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
         if ((await bump(`${ns}d:${day}`)) > cfg.dailyCalls) return { ok: false, reason: "daily", retryAfterSeconds: 3600 };
         if (Math.random() < 0.01) await db.query("delete from ai_usage where created_at < now() - interval '2 days'").catch(() => undefined);
         return { ok: true };

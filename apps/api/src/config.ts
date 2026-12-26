@@ -15,6 +15,8 @@ const Env = z.object({
   SUPABASE_AUTH_URL: z.url().optional(),
   SUPABASE_AUTH_PUBLISHABLE_KEY: z.string().optional(),
   /** Scout's own Google OAuth web client (optional). Set both so Google's sign-in screen names Scout, not the Supabase host. */
+  // "Forgot password?": leave off until the Supabase settings and migration 0017 are in place (docs/operations/accounts.md).
+  SCOUT_PASSWORD_RESET: z.enum(["on", "off"]).default("off"),
   GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
   ALLOWED_ORIGINS: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
