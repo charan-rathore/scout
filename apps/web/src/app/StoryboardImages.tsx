@@ -91,7 +91,7 @@ export function useStills(board: Storyboard | null, ready: number[] | undefined)
 
 const extension: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-export function DownloadStoryboard({ board, ready }: { board: Storyboard; ready?: number[] }) {
+export function DownloadStoryboard({ board, ready, label = "Download storyboard" }: { board: Storyboard; ready?: number[]; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save() {
@@ -115,7 +115,7 @@ export function DownloadStoryboard({ board, ready }: { board: Storyboard; ready?
   }
   return (
     <>
-      <button className="text-link" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Packing storyboard…" : "Download storyboard"}</button>
+      <button className="text-link" type="button" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Packing storyboard…" : label}</button>
       {!!error && <p className="creative-error" role="alert">{error}</p>}
     </>
   );
