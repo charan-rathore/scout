@@ -152,48 +152,6 @@ export function play(kind: Sound, gain = 1, auto?: Element | null) {
   }
 }
 
-/**
- * Wheels on the ribbon: a looped band of filtered noise whose level follows the skater's speed.
- * `level` is 0..1. Kept very quiet (peak about -30 dBFS) so it reads as texture, not as noise.
- */
-let rollGain: GainNode | null = null;
-let rollFilter: BiquadFilterNode | null = null;
-export function roll(level: number) {
-  // The wheels' noise loop is off for good (it was the "air sound" while scrolling). Silence any loop already running.
-  if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
-  if (level >= 0) return;
-  if (!on) {
-    if (rollGain && ctx) rollGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
-    return;
-  }
-  const a = audio();
-  if (!a || a.state !== "running") return;
-  if (!rollGain) {
-    const n = a.sampleRate * 2;
-    const buf = a.createBuffer(1, n, a.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < n; i++) d[i] = last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; // brown-ish noise
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    rollFilter = a.createBiquadFilter();
-    rollFilter.type = "bandpass";
-    rollFilter.Q.value = 0.8;
-    rollGain = a.createGain();
-    rollGain.gain.value = 0;
-    src.connect(rollFilter).connect(rollGain).connect(a.destination);
-    src.start();
-    // animation frames stop in a hidden tab but Web Audio keeps playing: silence the loop at once so it cannot drone in the background
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && rollGain) rollGain.gain.setTargetAtTime(0, a.currentTime, 0.02);
-    });
-  }
-  const l = Math.max(0, Math.min(1, level));
-  rollGain.gain.setTargetAtTime(l * 0.35, a.currentTime, 0.08);
-  rollFilter!.frequency.setTargetAtTime(220 + l * 520, a.currentTime, 0.1);
-}
-
 /** At least a third of the element is inside the viewport. */
 export function inView(el: Element) {
   const r = el.getBoundingClientRect();

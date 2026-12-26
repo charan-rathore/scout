@@ -2,7 +2,7 @@
 
 > The current tokens, story and rules are in [`DESIGN.md`](DESIGN.md) (machine-readable for agents). This page keeps the motion rigs in depth.
 
-Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-white, black type, colour only where it carries meaning. **The Set** for story (the camera move, the closing): a rani-pink tabletop with paper props, marigold string and grain. Never more than one loud thing on screen.
+Two registers. **Paper & Ink** for clarity (hero, proof, receipts, FAQ): near-white, black type, colour only where it carries meaning. **The Set** for story (the demo panel, the closing): a rani-pink tabletop with paper props. Never more than one loud thing on screen.
 
 ## Colour (apps/web/src/styles/tokens.css)
 | Token | Hex | Meaning |
@@ -28,13 +28,9 @@ Our own tiles, never other companies' logos. iOS-style superellipse (|x|⁵ + |y
 Every motion is either a **pure function of time/scroll** or a **spring**. Nothing eases in.
 | Piece | Technique |
 |---|---|
-| Story camera | Centripetal Catmull-Rom rail through chapter keyframes; smootherstep (C2) hold-then-glide; SmoothDamp lag (critically damped); log-space zoom; bank ∝ lateral velocity; subject framed right of centre to leave room for the caption |
-| Threads | G1-continuous cubic Bézier fans; SVG `pathLength=1` dash reveal |
-| Ticker ribbon | Text on a Bézier via SVG `textPath`, animated `startOffset` |
 | Prop entrances | A real damped spring sampled into CSS `linear()` (`springEasing`) |
 | Hero tiles | Underdamped springs at a fixed 240 Hz substep; pointer magnet; click impulse gives volume-preserving squash and stretch |
 | Product window | Scroll-linked rotateX → 0 through SmoothDamp |
-| Koi | Follow-the-leader joint chain with distance + bend constraints; Catmull-Rom outline; contact shadow |
 | Globe | Orthographic sphere; depth-sorted glyphs foreshortened by normal·z; slerped great-circle arcs lifted by sin(πt); orbit sway around India |
 | Odometers | Digit reels rolling on a spring easing |
 

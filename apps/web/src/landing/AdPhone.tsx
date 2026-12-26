@@ -7,8 +7,6 @@
  * The set labels the brand and handle as an illustration.
  */
 export const PHONE = { w: 236, h: 492 };
-/** Where the captured moment sits on the scrubber, in phone coordinates (threads start here). */
-export const PHONE_PIN = { x: 18 + (PHONE.w - 36) * 0.2, y: PHONE.h - 30 };
 
 export function AdPhone({ captured }: { captured: boolean }) {
   return (
