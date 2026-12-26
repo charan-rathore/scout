@@ -29,11 +29,11 @@ export function SnakeGame() {
     const colour = (name: string) => getComputedStyle(canvas.current!).getPropertyValue(name).trim();
     const { body, food } = game.current;
     context.clearRect(0, 0, WIDTH * CELL, HEIGHT * CELL);
-    context.fillStyle = colour("--haldi");
+    context.fillStyle = colour("--snake-food");
     context.beginPath();
     context.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.38, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = colour("--rani");
+    context.fillStyle = colour("--snake");
     body.forEach((cell, i) => {
       context.globalAlpha = i === 0 ? 1 : Math.max(0.45, 1 - i * 0.04);
       context.beginPath();
@@ -106,6 +106,7 @@ export function SnakeGame() {
     <div className="snake" onPointerDown={(event) => { swipe.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={release}>
       <canvas ref={canvas} width={WIDTH * CELL} height={HEIGHT * CELL} role="img" aria-label="Snake game to play while your reel is made. Use the arrow keys or swipe." />
       <p className="snake-score">Score <b>{score}</b></p>
+      <p className="snake-hint" aria-hidden="true"><span>Swipe to play</span><span>Arrow keys to play</span></p>
       {over && <button type="button" className="snake-again" onClick={restart}>Play again</button>}
       {!running && !over && <button type="button" className="snake-again" onClick={() => steer("right")}>Play snake</button>}
     </div>

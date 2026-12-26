@@ -1,353 +1,257 @@
-/* Making the reel: the pictures as photos along a trail, one button under them, then the reel on a phone.
+/* The reel (Figma P17-P22, D10-D12b): a list of shots, one step under it, the video when it is made.
    Scoped to /app/storyboard. */
 
-/* ---- the trail: white-framed photos, tilted, joined by dashed loops */
-.sbx .trail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 210px));
-  justify-content: center;
-  gap: 64px 72px;
-  margin: 0;
-  padding: 48px 24px;
-  border-radius: var(--r-surface);
-  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 18px 18px, var(--cream);
-  list-style: none;
-}
-.trail li {
-  position: relative;
-  grid-column: var(--col);
-  grid-row: var(--row);
-}
-.sbx .polaroid {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 10px 12px;
-  border: 0;
-  border-radius: var(--r-tiny);
-  background: var(--white);
-  box-shadow: var(--shadow-lift);
-  transform: rotate(var(--tilt));
-  transition: transform var(--base) var(--out);
-}
-@media (hover: hover) {
-  .sbx .polaroid:hover {
-    transform: rotate(0deg) scale(1.04);
-  }
-}
-.polaroid-photo {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--paper-2);
-}
-.polaroid-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation: polaroid-develop 0.7s var(--out) both;
-}
-@keyframes polaroid-develop {
-  from { opacity: 0; transform: scale(1.08); }
-}
-.polaroid-photo p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  padding: 0 12px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  line-clamp: 6;
-  color: var(--ink-2);
-  font-size: var(--t-xs);
-  line-height: 1.5;
-  text-align: center;
-}
-/* a picture being made: a soft band of light crosses the frame */
-.polaroid-photo[data-busy]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--rani) 18%, transparent) 50%, transparent 70%);
-  animation: polaroid-wait 1.4s linear infinite;
-}
-@keyframes polaroid-wait {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(100%); }
-}
-.sbx .polaroid figcaption {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-height: 4.2em;
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--t-xs);
-  line-height: 1.4;
-}
-.polaroid figcaption b {
-  color: var(--rani-deep);
-}
-.polaroid figcaption span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-.polaroid figcaption i {
-  height: 8px;
-  border-radius: var(--r-tiny);
-  background: var(--paper-2);
-}
-.polaroid figcaption i + i {
-  width: 60%;
-}
-
-.trail-link {
-  position: absolute;
-  top: 38%;
-  width: 72px;
-  height: 48px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-.trail-link path {
-  stroke-dasharray: 4 4;
-}
-.trail-link circle {
-  fill: var(--ink);
-  stroke: none;
-}
-.trail li[data-next="right"] .trail-link {
-  left: 100%;
-}
-.trail li[data-next="left"] .trail-link {
-  right: 100%;
-  transform: scaleX(-1);
-}
-.trail li[data-next="down"] .trail-link {
-  top: calc(100% + 8px);
-  left: calc(50% - 36px);
-  transform: rotate(90deg);
-}
-.trail-doodle {
-  position: absolute;
-  z-index: 2;
-  width: 30px;
-  height: 30px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.trail-doodle.is-spark {
-  top: -26px;
-  right: -14px;
-}
-.trail-doodle.is-heart {
-  right: -22px;
-  bottom: -18px;
-  stroke: var(--rani);
-}
-
-/* ---- the one next step, kept in reach above the page dock */
-.sbx .reel-next {
-  position: sticky;
-  bottom: calc(var(--workspace-dock-height, 0px) + 10px);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 28px;
-  width: min(100%, 720px);
-  margin-inline: auto;
-  padding: 16px 20px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: var(--shadow-lift);
-}
-.reel-next > div {
-  display: grid;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.sbx .reel-next h2 {
-  margin: 0;
-  font: 500 var(--t-xl) / 1.15 var(--serif);
-  letter-spacing: -0.015em;
-}
-.reel-next p {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
-.reel-next progress,
-.reel-side progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--rani);
-}
-
-/* ---- the reel on a phone */
-.reel {
+.sbx-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 28px clamp(28px, 7vw, 88px);
-  padding: 8px 0;
+  gap: 4px 12px;
 }
-.iphone {
-  position: relative;
-  flex: none;
-  /* never taller than the screen it is shown on, with room for the header and the page dock */
-  width: clamp(220px, calc((100dvh - 250px) * 0.49), 300px);
-  padding: 10px;
-  border-radius: calc(var(--r-device) + 10px);
-  background: var(--ink);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--white) 24%, var(--ink)), var(--shadow-lift);
-}
-.iphone-screen {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 9 / 18.4;
-  overflow: hidden;
-  border-radius: var(--r-device);
-  background: var(--black);
-  color: var(--cream);
-}
-.iphone-screen video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.iphone-island {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  width: 82px;
-  height: 22px;
+.sbx .sbx-head h1 { margin: 0 auto 0 0; }
+.reel-replay, .reel-chip {
+  margin: 0;
+  padding: 5px 12px;
   border-radius: var(--r-chip);
-  background: var(--black);
-  transform: translateX(-50%);
-  pointer-events: none;
+  background: var(--haldi-soft);
+  color: var(--ochre);
+  font-size: var(--t-xs);
+  font-weight: 500;
 }
-.iphone-wait {
-  margin: 0;
-  font-size: var(--t-sm);
-}
-.reel-side {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  width: min(100%, 340px);
-}
-.sbx .reel-side h2 {
-  margin: 0;
-  font: 500 var(--t-3xl) / 1.08 var(--serif);
-  letter-spacing: -0.025em;
-}
-.reel-side p {
-  margin: 0;
-  color: var(--ink-2);
-}
-.reel-side .sbx-progress {
-  width: 100%;
-}
+.reel-chip { justify-self: start; background: var(--paper-2); color: var(--ink-2); }
+.sbx-head .text-link, .reel-side .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* ---- snake, on the phone's screen */
+/* ---- the columns: shots (or the video) beside what to do with them */
+.reel-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 20px 32px;
+}
+.reel-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.reel-folds { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.reel-side {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.reel-side p, .reel-about p { margin: 0; overflow-wrap: anywhere; }
+.reel-about { display: grid; justify-items: start; gap: 6px; }
+.reel-cols.is-done { grid-template-columns: minmax(0, 300px) minmax(0, 420px); justify-content: center; }
+.reel-cols.is-rendering, .reel-cols.is-failed { grid-template-columns: minmax(0, 1fr); }
+.is-rendering > *, .is-failed > * { grid-column: 1; grid-row: auto; }
+.is-rendering > .reel-side, .is-failed > .reel-side { justify-items: center; }
+.is-rendering > .reel-side:empty { display: none; }
+.is-rendering > .reel-folds, .is-failed > .reel-folds { width: min(100%, 720px); margin-inline: auto; }
+
+.reel-folds > details > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.reel-folds > details[open] > summary { margin-bottom: 8px; }
+
+/* ---- the shots */
+.shots, .shot-receipts, .reel-lines ul { margin: 0; padding: 0; list-style: none; }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.shot-item, .shot.is-ghost {
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.creative-workspace .shot-item summary.shot, .shot {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--r-card);
+  color: var(--ink);
+  font-weight: 400;
+  list-style: none;
+}
+.shot-item summary { cursor: pointer; }
+.shot-item summary::-webkit-details-marker { display: none; }
+/* says a row opens */
+.shot-item summary .shot-words b { position: relative; padding-right: 20px; }
+.shot-item summary .shot-words b::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+.shot-item details[open] summary .shot-words b::after { top: 8px; rotate: 225deg; }
+.shot-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 128px;
+  overflow: hidden;
+  border-radius: var(--r-control);
+  background: var(--paper-2);
+}
+.shot-frame[data-empty] { border: 1px dashed var(--ink-3); }
+.shot-frame img { width: 100%; height: 100%; object-fit: cover; animation: shot-in var(--base) var(--out) both; }
+.shot-frame svg { width: 22px; height: 22px; fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
+/* a picture being made: a soft band of light crosses the frame */
+.shot-frame[data-busy]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--haldi) 45%, transparent) 50%, transparent 70%);
+  animation: shot-wait 1.4s linear infinite;
+}
+@keyframes shot-in { from { opacity: 0; } }
+@keyframes shot-wait { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.shot-words { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.shot-words b { font-size: var(--t-sm); font-weight: 600; }
+.shot-words strong { font-size: var(--t-md); font-weight: 600; line-height: 1.5; }
+.shot-words span { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; }
+.shot-words .shot-warn { color: var(--ochre); font-size: var(--t-xs); }
+.shot-words small { color: var(--ink-3); font: 400 var(--t-xs) / 1.4 var(--mono); }
+.shot-more { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding: 6px 12px 12px 96px; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.shot-more p, .shot-more figure, .shot-more blockquote { margin: 0; }
+.shot-more .text-link { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.shot-receipts { display: grid; gap: 8px; width: 100%; }
+.shot-receipts li { display: grid; justify-items: start; gap: 6px; padding: 12px; border-radius: var(--r-control); background: var(--paper-2); }
+.shot-more figcaption { color: var(--ink-2); font: 400 var(--t-xs) / 1.4 var(--mono); }
+.shot-receipts a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-xs); }
+
+/* ---- writing: empty rows where the shots will be */
+.reel-writing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.reel-writing > p { margin: 0; color: var(--ink-2); }
+.reel-writing > svg { display: none; }
+/* a computer waits on one mark, not on empty rows (D10b) */
+@media (min-width: 641px) {
+  .reel-writing { justify-items: center; padding-block: clamp(24px, 16vh, 160px); text-align: center; }
+  .reel-writing > svg { display: block; width: 68px; height: 68px; padding: 22px; border-radius: 50%; background: var(--paper-2); fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .reel-writing > ol { display: none; }
+  .is-shots .reel-next { position: sticky; bottom: calc(var(--workspace-dock-height, 0px) + 12px); z-index: 3; box-shadow: var(--shadow-lift); }
+}
+.shot.is-ghost .shot-frame { height: 96px; }
+.shot.is-ghost > span:last-child { display: grid; gap: 12px; padding-top: 8px; }
+.shot.is-ghost i { height: 12px; width: 90px; border-radius: var(--r-tiny); background: var(--paper-2); }
+.shot.is-ghost i + i { width: 100%; }
+.shot.is-ghost i + i + i { width: 78%; }
+
+/* ---- the one next step */
+.reel-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.sbx .reel-next h2 { margin: 0; font-size: var(--t-md); font-weight: 700; }
+.reel-next p { color: var(--ink-2); font-size: var(--t-sm); }
+.reel-next .btn, .reel-failed .btn, .reel-side > .btn { justify-content: center; width: 100%; min-height: 54px; }
+.reel-next progress, .reel-making progress { width: 100%; height: 8px; accent-color: var(--ink); }
+
+/* ---- making the video */
+.reel-making { display: grid; justify-items: center; gap: 14px; width: min(100%, 360px); margin-inline: auto; text-align: center; }
+.sbx .reel-making h2, .sbx .reel-failed h2 { margin: 0; font: 500 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+.reel-making .sbx-progress { width: 100%; color: var(--ink-2); font-size: var(--t-sm); }
+.reel-game {
+  width: min(232px, 62vw, calc((100dvh - 390px) * 0.54));
+  min-width: 150px;
+  aspect-ratio: 232 / 430;
+  overflow: hidden;
+  border: 8px solid var(--ink);
+  border-radius: var(--r-device);
+}
 .snake {
+  --snake: var(--cream);
+  --snake-food: var(--haldi);
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--forest);
+  color: var(--cream);
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
-.snake canvas {
-  width: 100%;
-  height: auto;
-  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 0) 0 0 / calc(100% / 12) calc(100% / 20);
-}
-.snake-score {
-  position: absolute;
-  bottom: 8px;
-  margin: 0;
-  font-size: var(--t-xs);
-}
-.snake-again {
-  position: absolute;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: var(--r-chip);
-  background: var(--ink);
-  color: var(--white);
-  font-weight: 600;
-  cursor: pointer;
+.snake canvas { width: 100%; height: auto; }
+.snake-score, .snake-hint { position: absolute; margin: 0; font-size: var(--t-xs); }
+.snake-score { top: 12px; }
+.snake-hint { bottom: 14px; }
+.snake-hint span + span { display: none; }
+.snake-again { position: absolute; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-chip); background: var(--white); color: var(--ink); font-weight: 600; }
+/* a computer has arrow keys, and the game sits on a card */
+@media (min-width: 641px) {
+  .reel-game { width: 228px; min-width: 0; aspect-ratio: 232 / 380; border: 0; border-radius: var(--r-surface); box-shadow: var(--shadow-card); }
+  .snake { --snake: var(--forest); background: var(--white); color: var(--ink-2); }
+  .snake-hint span { display: none; }
+  .snake-hint span + span { display: inline; }
 }
 
-/* ---- the script, folded away until someone wants it */
-.sbx-more > summary {
-  cursor: pointer;
-  font-weight: 600;
+/* ---- the finished reel */
+.reel-video {
+  display: block;
+  width: min(100%, calc(min(60dvh, 520px) * 9 / 16));
+  min-width: 200px;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  border-radius: var(--r-surface);
+  background: var(--black);
+  color: var(--cream);
+  object-fit: contain;
 }
-.sbx-more[open] > summary {
-  margin-bottom: 12px;
-}
+p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
+.reel-quote { font: 500 var(--t-xl) / 1.25 var(--serif); }
+.reel-facts { color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
+.reel-side > .btn-primary { min-height: 54px; }
+.sbx .reel-lines h2 { margin: 0; color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; }
+.reel-lines li { display: grid; justify-items: start; gap: 2px; padding-block: 8px; border-bottom: 1px dashed var(--rule); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.reel-lines span { color: var(--ink-3); font-size: var(--t-xs); }
+.reel-lines a { display: inline-flex; align-items: center; min-height: 44px; }
+.reel-lines b { font-weight: 500; }
+
+/* ---- the video did not finish */
+.reel-failed { display: grid; justify-items: center; gap: 14px; width: min(100%, 390px); margin-inline: auto; padding-block: clamp(8px, 6vh, 64px); text-align: center; }
+.reel-failed > svg { width: 88px; height: 88px; padding: 26px; border-radius: 50%; background: var(--plum-soft); fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.reel-failed p { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.reel-failed p.creative-error { color: var(--plum); font-size: var(--t-sm); }
+.reel-failed .text-link { min-height: 44px; }
 
 @media (max-width: 899px) {
-  .sbx .trail {
-    grid-template-columns: minmax(0, 200px);
-    gap: 56px;
-    padding: 32px 36px;
-  }
-  .trail li {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .trail li:nth-child(odd) { left: -14px; }
-  .trail li:nth-child(even) { left: 14px; }
-  .trail li[data-next] .trail-link {
-    top: calc(100% + 4px);
-    right: auto;
-    left: calc(50% - 36px);
-    transform: rotate(90deg);
-  }
+  .reel-cols, .reel-cols.is-done { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .reel-cols > * { grid-column: 1; grid-row: auto; }
 }
-@media (max-width: 600px) {
-  .sbx .reel-next {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
+
+/* ---- phones: one column, and the step stays above the tab bar */
+@media (max-width: 640px) {
+  .creative-main:has(.reel-cols) { padding-bottom: 0; }
+  .sbx .sbx-head h1 { font-size: var(--t-2xl); }
+  .sbx .reel-making h2 { font-size: var(--t-xl); }
+  /* the video leaves room for Share and Download on the first screen; its own caption says the line */
+  .reel-video { width: calc(clamp(250px, 100dvh - 420px, 452px) * 9 / 16); min-width: 0; }
+  .reel-quote { display: none; }
+  .is-done .reel-facts { text-align: center; }
+  .reel-cols, .reel-cols.is-done { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  /* one column: what the reel is, the shots, other openings, the folds, and the step last so it can stay on screen */
+  .is-shots > .reel-side, .is-shots > .reel-side > .reel-about { display: contents; }
+  .is-shots .reel-chip { order: -2; align-self: flex-start; }
+  .is-shots .reel-main { order: -1; }
+  .is-shots .reel-about > :not(.reel-chip) { align-self: flex-start; }
+  .is-shots .reel-folds { order: 1; }
+  .is-shots .reel-next {
+    order: 2;
+    position: sticky;
+    bottom: var(--tabbar-height, 0px);
+    z-index: 3;
+    margin-inline: -16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--paper);
+    box-shadow: none;
   }
-  .reel-next .btn {
-    justify-content: center;
-  }
-  .reel-side {
-    justify-items: center;
-    text-align: center;
-  }
+  /* room for Scout's disc, which stands over the bar */
+  .creative-workspace:has(.phone-tabs.has-disc) .is-shots .reel-next { padding-bottom: 44px; }
+  .creative-workspace:has(.phone-tabs[hidden]) .is-shots .reel-next { position: static; }
+  .creative-main:has(.reel-cols:not(.is-shots)) { padding-bottom: var(--workspace-dock-height, 0px); }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .polaroid-photo img,
-  .polaroid-photo[data-busy]::after {
-    animation: none;
-  }
+  .shot-frame img, .shot-frame[data-busy]::after { animation: none; }
 }
