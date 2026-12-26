@@ -41,6 +41,13 @@ def bar(page):
     return page.get_by_role("navigation", name="Workspace", exact=True)
 
 
+def check_reels_empty(page):
+    """With no research picked, Reels cannot know there are none, so it must not say so."""
+    expect(page.get_by_role("heading", name="Pick up a reel or start one")).to_be_visible()
+    expect(page.get_by_text(re.compile("no reel", re.I))).to_have_count(0)
+    expect(page.get_by_role("link", name="Talk to Scout")).to_be_visible()
+
+
 def check_fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{page.url} scrolls sideways"
 
@@ -50,8 +57,8 @@ with sync_playwright() as playwright:
 
     # One current tab per route, Reels open with no research, and Price and stock reached from Shop.
     page, errors = open_page(browser, "/app/storyboard")
-    expect(page.get_by_role("heading", name="No reel yet")).to_be_visible()
-    expect(page.get_by_role("link", name="Talk to Scout")).to_be_visible()
+    check_reels_empty(page)
+    expect(page.get_by_role("link", name="Saved reels")).to_have_count(0)  # no account, nothing to list
     expect(bar(page).get_by_role("link", name="Reels")).to_have_attribute("aria-current", "page")
     expect(bar(page).locator("[aria-current]")).to_have_count(1)
     check_fits(page)
@@ -95,6 +102,11 @@ with sync_playwright() as playwright:
     # asking for Scout from another tab reaches the talk screen instead, without starting a call
     for path, name in (("/app/profile", "Scout"), ("/app/storyboard", "Talk to Scout")):
         page.goto(base_url + path)
+        if path == "/app/storyboard":
+            check_reels_empty(page)
+            page.wait_for_load_state("networkidle")
+            for quiet in ("Saved reels", "Latest research"):
+                expect(page.get_by_role("link", name=quiet)).to_have_count(0)
         page.get_by_role("link", name=name, exact=True).click()
         expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
         page.wait_for_load_state("networkidle")
@@ -177,6 +189,39 @@ with sync_playwright() as playwright:
     expect(button).to_be_focused()
     assert not errors, errors
     page.close()
+
+    # A new tab has no research picked: an owner with saved reels is not told there are none, and can reach them.
+    reel = {"id": "render_" + "a" * 20, "projectId": WORKSPACES[0]["projectId"], "workspace": WORKSPACES[0]["name"],
+            "title": "Filter coffee at 6 am", "completedAt": "2026-12-01T00:00:00.000Z", "durationSeconds": 12,
+            "hasPoster": False, "replay": True}
+    research = {"id": "inv_saved", "title": "Saved research", "activeRevision": 1, "updatedAt": "2026-12-01T00:00:00.000Z"}
+    for saved in ([research], []):
+        page, errors = open_page(browser, "/app/account", session=session)
+        page.add_init_script(f'sessionStorage.setItem("scout.confirmed", "{WORKSPACES[0]["projectId"]}");')
+        page.route("**/v1/account/reels", lambda route: route.fulfill(json={"reels": [reel]}))
+        page.route("**/v1/investigations", lambda route: route.fulfill(json={"investigations": saved}))
+        page.goto(base_url + "/app/storyboard")
+        check_reels_empty(page)
+        link = page.get_by_role("link", name="Saved reels")
+        expect(link).to_be_visible()
+        past = page.get_by_role("link", name="Latest research")
+        if saved:
+            expect(past).to_have_attribute("href", "/app?investigation=inv_saved")
+            assert past.bounding_box()["height"] >= 44 and link.bounding_box()["height"] >= 44
+            page.screenshot(path=screenshots / "phone-reels-signed-in.png")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            check_fits(page)
+            page.screenshot(path=screenshots / "desktop-reels-signed-in.png")
+            page.set_viewport_size({"width": 390, "height": 844})
+        else:
+            page.wait_for_load_state("networkidle")
+            expect(past).to_have_count(0)
+        check_fits(page)
+        link.click()
+        page.wait_for_url("**/app/profile#generated-reels")
+        expect(page.get_by_role("list", name="Finished reels").get_by_role("heading", name=reel["title"])).to_be_visible()
+        assert not errors, errors
+        page.close()
 
     # A computer keeps the dropdown and the Profile, Research, Storyboard bar; Business calls stays under Tools.
     page = browser.new_page(viewport={"width": 1440, "height": 900})
