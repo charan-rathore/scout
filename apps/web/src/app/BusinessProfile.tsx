@@ -84,6 +84,9 @@ export function BusinessProfilePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
     ? "Scout couldn’t read the business website. Check the link and try again." : "");
+  /** What the last read threw; a setup that sent us here with `sourceError` could not read the link. */
+  const [cause, setCause] = useState<unknown>(() => new URLSearchParams(location.search).has("sourceError")
+    ? { status: 502, code: "provider_unavailable" } : undefined);
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
@@ -124,6 +127,7 @@ export function BusinessProfilePage() {
   const contactSource = publicSource(contacts?.sourceUrl);
 
   async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
+    setCause(undefined);
     const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
     if (!result.success) {
       setError("Enter a website or Google Maps link up to 500 characters.");
@@ -149,6 +153,7 @@ export function BusinessProfilePage() {
       setEditing(false);
     } catch (e) {
       setError((e as Error).message);
+      setCause(e);
     } finally {
       setBusy(false);
       setBuilding(undefined);
@@ -196,7 +201,7 @@ export function BusinessProfilePage() {
           {replay && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
           {building && <ReadingShop from={building} sample={replay} />}
           <div hidden={Boolean(building)}>
-            <ShopStart busy={busy} replay={replay} error={error} saved={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined}
+            <ShopStart busy={busy} replay={replay} error={error} cause={cause} saved={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined}
               create={(link, mapsLink) => void createProfile(link, mapsLink)} sample={() => void createProfile(SAMPLE_LINK)} />
           </div>
         </div>

@@ -121,7 +121,7 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   /** Creating it failed and the form is back. */
   const failed = useCallback(() => {
     waiting.current = null;
-    latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to check the link and try again.");
+    latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to try again.");
   }, []);
 
   return { guide, pointed, noteTyped, noteSoon, reading, failed };

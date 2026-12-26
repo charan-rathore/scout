@@ -9,7 +9,7 @@ import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
-import { failedBox, isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
+import { isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
 import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, useGuideBubble } from "./Onboarding";
 import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type Gaze, type ShopFound } from "./SetupParts";
 import { useSetupGuide } from "./useSetupGuide";
@@ -116,6 +116,9 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   /** A listing found from the shop's name, waiting for the owner's yes. */
   const [match, setMatch] = useState<ShopFound>();
   const [finding, setFinding] = useState(false);
+  /** Counts edits, so a lookup answered after one is thrown away. */
+  const edits = useRef(0);
+  const unmatch = () => { edits.current += 1; setMatch(undefined); };
   const [bad, setBad] = useState<"website" | "maps">();
   const [language, setLanguage] = useState<WorkspaceSummary["language"]>("hi-IN");
   const form = useRef<HTMLFormElement>(null);
@@ -138,7 +141,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     if (!found.maps && (from === "maps" || !found.website)) return false;
     if (siteRef.current && found.website) siteRef.current.value = found.website;
     if (mapsRef.current && found.maps) mapsRef.current.value = found.maps;
-    setMatch(undefined); // set by code, so the form's onInput never hears it
+    unmatch(); // set by code, so the form's onInput never hears it
     if (from === "site" && found.maps && !found.website && siteRef.current) siteRef.current.value = "";
     if (found.maps) hint(<>Got your Google Maps listing. That’s where your reviews live.</>, "Google Maps link मिल गया। आपके reviews वहीं से आएँगे।", "right");
     else hint(<>Got the website. Add the Maps link too, if you have one.</>, "Website मिल गई। Google Maps link हो तो वो भी डाल दीजिए।", "left");
@@ -184,8 +187,10 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       }
       setFinding(true);
       setError("");
+      const asked = edits.current;
       try {
-        setMatch(await lookUpShop(typedName));
+        const found = await lookUpShop(typedName);
+        if (asked === edits.current) setMatch(found);
       } catch (e) {
         setError((e as Error).message);
       } finally {
@@ -238,8 +243,8 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       await leave(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
-      setBad(failedBox(e instanceof Error ? e.message : "", typed.website, typed.maps));
-      onLook(hi ? hindi("यह नहीं हो पाया। Link check करके फिर कोशिश करें?") : <>That didn’t work. Check the link and try again?</>, undefined);
+      setBad(undefined); // the server only checks a link's shape here, so this failure says nothing about either box
+      onLook(hi ? hindi("यह नहीं हो पाया। फिर कोशिश करें?") : <>That didn’t work. Try again?</>, undefined);
       announceFailure();
       setBusy(false);
     }
@@ -264,7 +269,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       onBlur={() => noteSoon(0)} onInput={(event) => {
         const field = event.target as HTMLInputElement;
         if (field.type === "radio") return;
-        setMatch(undefined);
+        unmatch();
         noteTyped(field.name);
       }}>
       <fieldset disabled={busy}>

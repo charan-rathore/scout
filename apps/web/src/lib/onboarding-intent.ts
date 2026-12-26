@@ -50,10 +50,15 @@ export function isMapsLink(link: string): boolean {
 export const NOT_A_MAPS_LINK = "This isn’t a Google Maps link. Put your website in the box below.";
 
 /**
- * Which of the two boxes holds the link that couldn't be read. With one filled it is that one; with both, the reader's
- * errors about a listing always name Maps, the share link or the listing. Undefined when neither box was used.
+ * Which of the two boxes to blame for a failed read. Undefined when the failure wasn't about reading a link (no
+ * connection, a server fault), or when both are filled and nothing says which one it was.
  */
-export function failedBox(message: string, website: string, maps: string): "website" | "maps" | undefined {
+export function failedBox(error: unknown, website: string, maps: string): "website" | "maps" | undefined {
+  const { status, code, message = "" } = (error ?? {}) as { status?: number; code?: string; message?: string };
+  const refused = status === 400 && code === "validation_failed"; // the link reader turned it down
+  const unread = status === 502 && code === "provider_unavailable"; // the business couldn't be read from it
+  if (!refused && !unread) return undefined;
   if (!website || !maps) return website ? "website" : maps ? "maps" : undefined;
-  return /maps|short link|share link|listing/i.test(message) ? "maps" : "website";
+  // The reader's refusals of a listing always name Maps, the share link or the listing.
+  return refused ? (/maps|short link|share link|listing/i.test(message) ? "maps" : "website") : undefined;
 }

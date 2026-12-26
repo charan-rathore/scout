@@ -42,7 +42,7 @@ def mock(page, state):
         body = request.post_data_json if request.post_data else None
         state["calls"].append((method, path, body))
         send = lambda data, status=200: route.fulfill(status=status, json=data)
-        fail = lambda message, status=502: send({"error": {"code": "provider_unavailable", "message": message}}, status)
+        fail = lambda message, status=502, code="provider_unavailable": send({"error": {"code": code, "message": message}}, status)
         if path == "auth/session":
             return send({"enabled": True, "signedIn": True, "agencyName": None, "workspaces": state["workspaces"],
                          "accountType": state["type"]})
@@ -63,7 +63,7 @@ def mock(page, state):
             return send(state["profile"]) if state["profile"] else fail("No profile", 404)
         if path == "business/profile" and method == "POST":
             if state.get("unreadable") and "goo.gl/broken" in json.dumps(body):
-                return fail("Could not open that short link.")
+                return fail("Could not open that short link.", 400, "validation_failed")
             if state.get("unreadable") and "broken-site" in json.dumps(body):
                 return fail("Scout could not read that page.")
             state["profile"] = profile()
@@ -150,6 +150,17 @@ with sync_playwright() as playwright:
             el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); }""")
         expect(page.get_by_role("group", name="Is this your shop?")).to_have_count(0)
         page.get_by_label("Google Maps link").fill("")
+        # An edit made while the lookup is still out: its late answer is not shown.
+        held = []
+        page.route("**/v1/shop-lookup*", lambda route: held.append(route))
+        read.click()
+        expect(page.get_by_role("button", name="Finding your shop…")).to_be_visible()
+        page.get_by_label("Shop name and area").fill("Another shop, Indiranagar")
+        held[0].fulfill(json={"mode": "live", "shop": SHOP})
+        expect(read).to_be_enabled()
+        expect(page.get_by_role("group", name="Is this your shop?")).to_have_count(0)
+        page.unroute("**/v1/shop-lookup*")
+        page.get_by_label("Shop name and area").fill("Masala & Co., Indiranagar")
         read.click()
         page.get_by_role("button", name="Not my shop").click()
         expect(read).to_be_visible()
@@ -256,6 +267,23 @@ with sync_playwright() as playwright:
         expect(website).to_have_value("")
         expect(page.get_by_role("alert")).to_contain_text("name and area")
         page.close()
+
+        # A lost connection says nothing about the website: it stays, and the way on is another try.
+        for workspaces in [[], [{"projectId": "w1", "name": "Masala", "sourceLink": None, "language": "en-IN", "goal": "reels"}]]:
+            page, state = open_page(width, height), fresh(type="business", workspaces=workspaces)
+            mock(page, state)
+            route = "**/v1/business/profile" if workspaces else "**/v1/auth/workspaces"
+            page.route(route, lambda r: r.abort() if r.request.method == "POST" else r.fallback())
+            page.goto(f"{base_url}/app/onboarding" if workspaces else f"{base_url}/app/account/business")
+            website = page.get_by_label("Website")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Which shop is yours?")
+            website.fill("https://masala.example/")
+            page.get_by_role("button", name="Let Scout read it").click()
+            expect(page.get_by_role("alert")).to_be_visible()
+            expect(website).to_have_value("https://masala.example/")
+            assert website.get_attribute("aria-invalid") is None
+            expect(page.get_by_role("button", name="Continue without the link")).to_have_count(0)
+            page.close()
 
         # A business with no workspace: a pasted Maps link needs no lookup.
         page, state = open_page(width, height), fresh(type="business")
