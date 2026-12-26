@@ -39,7 +39,6 @@ import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtim
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
-import { CallsInvite } from "./CallsInvite";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -1069,8 +1068,6 @@ export function Workspace() {
         {hasRail && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <AppBrand className="ws-brand" />
         <div className="ws-actions">
-          <CallsInvite />
-          
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">
@@ -1086,7 +1083,7 @@ export function Workspace() {
         </div>
       </header>
 
-      <WorkspaceNav page="research" research={research ?? lastResearch()} />
+      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={!view && !opening} onTalk={startCall} />}
 
       <div className={!inCall && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (

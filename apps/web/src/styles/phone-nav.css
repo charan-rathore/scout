@@ -1,0 +1,130 @@
+/* The phone tab bar and account sheet (Figma 2:412, 26:2745). Both are rendered only at phone widths. */
+.phone-tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  padding: 0 8px env(safe-area-inset-bottom);
+  background: var(--white);
+  border-top: 1px solid var(--rule);
+}
+.phone-tabs ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.phone-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 62px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 500 var(--t-xs)/1.3 var(--sans);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.phone-tab [lang="hi"] { font: 600 var(--t-sm)/1.4 var(--deva); }
+.phone-tab[aria-current="page"] { color: var(--ink); font-weight: 650; }
+.phone-tab-scout { justify-content: flex-end; padding-bottom: 8px; color: var(--ink); }
+.phone-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--rani); border-radius: var(--r-control); }
+.phone-disc {
+  position: absolute;
+  top: -37px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  transform: translateX(-50%);
+  transition: transform var(--fast) var(--out);
+}
+/* a bird under the thumb all day stays still */
+.phone-disc .bird .bird-bob { animation: none; }
+.phone-tab-scout:active .phone-disc { transform: translateX(-50%) scale(0.95); }
+
+/* Room for the bar, and for the disc above it where there is one, so nothing pinned or last on a page sits under them. */
+.creative-workspace:has(.phone-tabs), .ws:has(.phone-tabs) { --tabbar-height: calc(63px + env(safe-area-inset-bottom)); --workspace-dock-height: var(--tabbar-height); }
+.creative-workspace:has(.phone-tabs.has-disc), .ws:has(.phone-tabs.has-disc) { --workspace-dock-height: calc(var(--tabbar-height) + 38px); }
+.creative-workspace:has(.phone-tabs[hidden]), .ws:has(.phone-tabs[hidden]) { --tabbar-height: 0px; --workspace-dock-height: 0px; }
+html:has(.phone-tabs) { scroll-padding-block: 72px 110px; }
+/* the sidebar menu ends on the bar itself; its last row scrolls clear of the disc */
+.ws:has(.phone-tabs) .rail, .ws:has(.phone-tabs) .rail-scrim { bottom: var(--tabbar-height); }
+.ws:has(.phone-tabs.has-disc) .rail { padding-bottom: 48px; }
+/* the demo's Sign in is a tab, so its strip only says where you are, on a line of its own under the header */
+html:has(.phone-tabs) .demo-pill .btn { display: none; }
+html:has(.phone-tabs) :is(.ws-actions, .header-end):has(.demo-pill) { display: contents; }
+html:has(.phone-tabs) .demo-pill { order: 1; flex-basis: 100%; }
+html:has(.phone-tabs) .demo-pill span { flex: 1; }
+html:has(.phone-tabs) .ws-top .research-export { margin-left: auto; }
+
+.shop-offer { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; font-weight: 600; }
+
+/* Reels before there is any research (P21). */
+.reels-empty { display: grid; justify-items: center; gap: 14px; max-width: 420px; margin: 0 auto; padding-block: clamp(16px, 8vh, 72px); text-align: center; }
+.reels-empty div { display: flex; gap: 8px; }
+.reels-empty i { width: 72px; height: 128px; border: 1px dashed var(--ink-3); border-radius: var(--r-control); background: var(--white); }
+.reels-empty h2, .reels-empty p { margin: 0; }
+.reels-empty p { color: var(--ink-2); }
+.reels-empty .btn { justify-content: center; width: 100%; }
+
+/* The account button and its sheet. */
+.account-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.account-button span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 var(--t-sm)/1 var(--sans); }
+.account-button:focus-visible { border-radius: 50%; }
+html:has(.account-sheet[open]) { overflow: hidden; }
+.account-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: min(88dvh, 640px);
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-surface);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.account-sheet::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.account-sheet[open] { animation: sheet-in var(--base) var(--drawer); }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .account-sheet[open] { animation: none; } }
+.account-sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); padding: 8px 20px max(20px, env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+.account-sheet header { display: flex; align-items: center; gap: 12px; }
+.account-sheet header h2 { flex: 1; margin: 0; font-size: var(--t-lg); line-height: 1.25; }
+.account-sheet header h2:focus-visible { box-shadow: none; }
+.account-row {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  align-content: center;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--rule);
+  background: none;
+  color: var(--ink);
+  font: 400 var(--t-md)/1.35 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.account-row small { color: var(--ink-2); font-size: var(--t-xs); }
+.account-signout { justify-self: start; min-height: 52px; color: var(--ink); font-size: var(--t-md); }
+.account-workspaces { margin: 8px 0; padding: 0; list-style: none; }
+.account-workspaces button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.account-workspaces [aria-current="true"] { background: var(--paper-2); font-weight: 650; }
+.account-sheet .memory-panel { border-top: 0; }
+.account-sheet .memory-panel h3 { display: none; }
+.account-sheet .memory-panel ul { max-height: none; }
+.account-sheet .account-text-action { min-height: 44px; color: var(--ink); }

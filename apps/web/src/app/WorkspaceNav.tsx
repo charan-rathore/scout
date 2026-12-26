@@ -1,10 +1,53 @@
 import { workflowHref, type ResearchLocation } from "../lib/workflow";
-import { inDemo } from "./AccountGate";
+import { phoneTabs, type WorkspacePage } from "../lib/tabs";
+import { useKeyboardOpen, useOwnerLang, usePhone } from "../lib/phone";
+import { inDemo, leaveDemo } from "./AccountGate";
 import { LockIcon } from "./LockIcon";
+import { TabIcon } from "./TabIcon";
+import { Bird } from "../landing/Bird";
+import "../styles/phone-nav.css";
 
-export type WorkspacePage = "research" | "storyboard" | "profile" | "outreach" | "offer";
+interface Props {
+  page: WorkspacePage;
+  research?: ResearchLocation;
+  /** The big Scout is on screen, so the bar shows no second bird (phones). */
+  talk?: boolean;
+  /** Starts the call on the page that owns it; elsewhere Scout is a link to that page. */
+  onTalk?: () => void;
+}
 
-export function WorkspaceNav({ page, research }: { page: WorkspacePage; research?: ResearchLocation }) {
+export function WorkspaceNav(props: Props) {
+  return usePhone() ? <PhoneTabs {...props} /> : <WorkflowDock {...props} />;
+}
+
+function PhoneTabs({ page, research, talk, onTalk }: Props) {
+  const keyboard = useKeyboardOpen();
+  const lang = useOwnerLang();
+  return (
+    <footer className={talk ? "phone-tabs" : "phone-tabs has-disc"} hidden={keyboard}>
+      <nav aria-label="Workspace">
+        <ul>
+          {phoneTabs({ page, research, demo: inDemo(), talk }).map(({ id, label, href, current }) => {
+            const inside = <>
+              {id !== "scout" ? <TabIcon id={id} /> : !talk && <span className="phone-disc"><Bird size={62} tile={false} blink={false} /></span>}
+              <span lang={lang === "hi" ? "hi" : undefined}>{label[lang]}</span>
+            </>;
+            const shared = { className: id === "scout" ? "phone-tab phone-tab-scout" : "phone-tab", "aria-current": current ? "page" as const : undefined };
+            return (
+              <li key={id}>
+                {href
+                  ? <a {...shared} href={href} onClick={id === "signin" ? leaveDemo : undefined}>{inside}</a>
+                  : <button {...shared} type="button" onClick={onTalk} data-space-ok>{inside}</button>}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </footer>
+  );
+}
+
+function WorkflowDock({ page, research }: Props) {
   const onTool = page === "outreach" || page === "offer";
   return (
     <footer className="workspace-dock">

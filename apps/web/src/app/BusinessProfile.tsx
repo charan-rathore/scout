@@ -12,6 +12,7 @@ import BusinessPhotos from "./BusinessPhotos";
 import { readMoveIntent } from "../lib/move-reel";
 import { ScoutMic } from "./ScoutMic";
 import { inDemo } from "./AccountGate";
+import { usePhone } from "../lib/phone";
 import { Interview } from "./Interview";
 import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
 import SetupSteps, { useShopStreet } from "./SetupSteps";
@@ -73,6 +74,7 @@ function ProfileStreet({ profile, enabled }: { profile: BusinessProfile; enabled
 
 export function BusinessProfilePage() {
   const guided = location.pathname.replace(/\/$/, "") === "/app/onboarding";
+  const phone = usePhone();
   const research = readResearchLocation();
   const [health, setHealth] = useState<Health>();
   const [profile, setProfile] = useState<BusinessProfile | null>();
@@ -214,6 +216,7 @@ export function BusinessProfilePage() {
             <a className="btn btn-primary" href="/app/onboarding">Finish setup <span aria-hidden="true">→</span></a>}
         </div>}
       </div>
+      {phone && !inDemo() && !guided && <a className="shop-offer text-link" href="/app/offer">Price and stock offer</a>}
       {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
@@ -284,7 +287,7 @@ export function BusinessProfilePage() {
 
       {profile && !building && (
         <>
-        {!editing && !inDemo() && !returnToJourney && (
+        {!phone && !editing && !inDemo() && !returnToJourney && (
           <section className="bp-talk" aria-labelledby="bp-talk-title">
             <ScoutMic listening={false} label="Tell Scout the reel you want" describedBy="bp-talk-say" onToggle={() => location.assign("/app")} />
             <div>
