@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { withOwnerAnswer } from "@scout/onboarding/owner-answer";
 import type { EvidenceView, InvestigationView, TaskKind, WeeklyMove } from "@scout/contracts";
 import { MoveCard } from "../landing/MoveCard";
@@ -13,14 +13,24 @@ import { ResearchNext } from "./ResearchNext";
 import { receiptParts, summaryTone } from "./ResearchSheets";
 import { Sheet } from "./Sheet";
 
-/** The list, the receipt in full and the next step sit side by side from here up; below it the receipt is a sheet. */
-const WIDE = "(min-width: 1200px)";
-const watchWide = (changed: () => void) => {
-  const query = matchMedia(WIDE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
-const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => false);
+/**
+ * The list, the receipt in full and the next step sit side by side once the findings have this much room, which the
+ * sidebar and the export panel both take from; with less, the receipt is a sheet. The stylesheet asks for the same width.
+ */
+const WIDE = 880;
+function useWide() {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    if (!box) return;
+    const measure = () => setWide(box.clientWidth >= WIDE);
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(box);
+    measure();
+    return () => sizes.disconnect();
+  }, [box]);
+  return [setBox, wide] as const;
+}
 
 export interface FindingsProps {
   view: InvestigationView;
@@ -45,14 +55,16 @@ export interface FindingsProps {
   restoreError?: string;
   onPanel: (panel: "past" | "history" | "export") => void;
   onAsk: () => void;
+  /** Opens a new search with these words in the box, for the owner to send. */
+  onSearchAgain: (words: string) => void;
   onCreate: () => void;
   onBringBack: (revision: number) => void;
   onBackToCurrent: () => void;
 }
 
 /** The findings of one research: what it comes to, the receipts behind it, and the one next step. */
-export function Findings({ view, viewing, running, busy, demo, grouped, stateOf, sourceMode, replayNote, provider, heard, change, nextRef, restoreError, onPanel, onAsk, onCreate, onBringBack, onBackToCurrent }: FindingsProps) {
-  const wide = useWide();
+export function Findings({ view, viewing, running, busy, demo, grouped, stateOf, sourceMode, replayNote, provider, heard, change, nextRef, restoreError, onPanel, onAsk, onSearchAgain, onCreate, onBringBack, onBackToCurrent }: FindingsProps) {
+  const [box, wide] = useWide();
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [asking, setAsking] = useState(false);
   const { move, street, number } = view.revision;
@@ -96,6 +108,7 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
   const old = viewing ? `You're looking at revision ${viewing}. Your current work is still revision ${view.investigation.activeRevision}.` : "";
 
   return (
+    <div className="rp-box" ref={box}>
     <div className={`rp${empty ? " is-empty" : ""}`}>
       {old && <p className="old-strip" role="status">{old}</p>}
       <header className="rp-head">
@@ -180,8 +193,10 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
               <button type="button" className="text-link" onClick={onBackToCurrent}>Back to current</button>
             </div>
           </section>
-        ) : !running && !empty && !(unanswered && (picked || !street)) && (
-          <ResearchNext view={view} href={unanswered ? undefined : storyboardHref} thin={lead.thin} cardRef={nextRef} onCreate={onCreate}
+        ) : !running && !empty && !(unanswered && !street) && !(picked && demo) && (
+          // a reel would be built from the stored move, so none is offered once the owner has picked something else
+          <ResearchNext view={view} href={unanswered || picked ? undefined : storyboardHref}
+            again={picked ? () => onSearchAgain(`Find ads and customer posts about ${picked.promote.what}`) : undefined} thin={lead.thin} cardRef={nextRef} onCreate={onCreate}
             onAsk={move && lead.thin === "question" ? (street ? answerOnCard : undefined) : demo ? undefined : ask} />
         )}
         {(!empty || asking) && change}
@@ -218,6 +233,7 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
           <ReceiptDetail item={shown} backs={backs} />
         </Sheet>
       )}
+    </div>
     </div>
   );
 }

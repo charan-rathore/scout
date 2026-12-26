@@ -164,6 +164,7 @@ export function Workspace() {
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(Boolean(entry));
   const [notice, setNotice] = useState<{
+    waiting?: boolean;
     tone: "ask" | "error" | "info";
     text: string;
     options?: string[];
@@ -176,9 +177,9 @@ export function Workspace() {
   useEffect(() => {
     if (moveCard) moveCardRef.current?.focus({ preventScroll: false });
   }, [moveCard]);
-  const [exported, setExported] = useState<ExportResult | null>(null);
-  const [exporting, setExporting] = useState<ExportResult["format"] | null>(null);
-  const [exportError, setExportError] = useState("");
+  /** The last export asked for, and which search and revision it belongs to: it is shown only over that one. */
+  const [exportJob, setExportJob] = useState<{ of: string; busy?: ExportResult["format"]; error?: string; result?: ExportResult } | null>(null);
+  const exportable = useRef("");
   const [restoreError, setRestoreError] = useState("");
   const [linkDraft, setLinkDraft] = useState("");
   const [optsOpen, setOptsOpen] = useState(false);
@@ -232,6 +233,9 @@ export function Workspace() {
   const fromTalk = useRef<{ id: string; request: string; lang?: "hi-IN" | "en-IN" }>(undefined);
   const [asked, setAsked] = useState("");
   const [seenRun, setSeenRun] = useState<string>();
+  const [retrying, setRetrying] = useState(false); // "Search again": the old results give way to the searching screen
+  // "Tap again in a moment" goes once that moment has passed.
+  useEffect(() => { if (!busy && !opening) setNotice((n) => (n?.waiting ? null : n)); }, [busy, opening]);
 
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
@@ -465,8 +469,10 @@ export function Workspace() {
         return { kind: "move", move, view: r };
       }
       if ("export" in r) {
-        setExported(r.export);
-        setPanel("export");
+        // the words were said over this search; if another is on screen by now, its brief stays unshown
+        const of = view ? `${view.investigation.id}:${view.revision.number}` : "";
+        setExportJob({ of, result: r.export });
+        if (exportable.current === of) setPanel("export");
         return { kind: "export" };
       }
       setView(r);
@@ -651,8 +657,8 @@ export function Workspace() {
       return;
     }
     if (busy || opening) {
-      setNotice({ tone: "info", text: busy
-        ? t("Scout is still searching. Tap again when this is done.", "Scout अभी खोज रहा है। पूरा होने पर फिर टैप करें।")
+      setNotice({ tone: "info", waiting: true, text: busy
+        ? t("Scout is still searching. Tap again when this is done.", "Scout अभी खोज रही है। पूरा होने पर फिर टैप करें।")
         : t("Still opening your research. Tap again in a moment.", "आपकी खोज खुल रही है। ज़रा रुककर फिर टैप करें।") });
       return;
     }
@@ -697,11 +703,23 @@ export function Workspace() {
   }
   const typeInstead = () => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); };
   const closeChat = () => { voice.cancel(); setKeyboard(false); };
+  /** Leaves the research on screen for a new one. With words, they wait in the box for the owner to send. */
+  const startSearch = (words = "") => {
+    setView(null);
+    setViewing(null);
+    setText(words);
+    setKeyboard(!!words);
+    setNotice(null);
+    setTrouble(null);
+    wanted.current = null;
+    if (words) requestAnimationFrame(() => askRef.current?.focus());
+  };
 
   // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
     if (inCall || voice.listening || voice.pending || busy) return;
     if (!view && !keyboard) return startCall();
+    if (covered) return; // the box it would dictate into is hidden
     if (!micOk || (useServer && recorder.transcribing)) return;
     play("pop", 0.5);
     setNotice(null);
@@ -716,7 +734,7 @@ export function Workspace() {
     onHoldStart: startHeld,
     onHoldEnd: finishHeld,
     onTap: (now: number) => {
-      const canListen = micOk && !busy && !(useServer && recorder.transcribing);
+      const canListen = !covered && micOk && !busy && !(useServer && recorder.transcribing);
       if (lastTap.current !== undefined && now - lastTap.current <= 350) {
         lastTap.current = undefined;
         if (inCall) realtime.stop();
@@ -780,30 +798,28 @@ export function Workspace() {
   };
   const newSearch = () => {
     setPanel(null);
-    setView(null);
-    setViewing(null);
-    setText("");
-    setKeyboard(false);
-    setNotice(null);
-    setTrouble(null);
-    wanted.current = null;
+    startSearch();
   };
 
   const doExport = async (format: ExportResult["format"]) => {
     if (!view) return;
-    setExporting(format);
-    setExportError("");
+    const of = `${view.investigation.id}:${view.revision.number}`;
+    const settle = (next: { result?: ExportResult; error?: string }) =>
+      setExportJob((job) => job?.of !== of ? job : exportable.current === of ? { of, ...next } : null);
+    setExportJob({ of, busy: format });
     try {
       const r = await api.exportBrief(view.investigation.id, view.revision.number, format);
-      setExported(r.export);
+      settle({ result: r.export });
+      // another search is on screen: nothing of this one is shown or saved there
+      if (exportable.current !== of) return;
       play("print");
       if (r.export.format === "obsidian") download("Scout-Vault.zip", zip(r.export.files));
     } catch (e) {
-      setExportError((e as Error).message);
-    } finally {
-      setExporting(null);
+      settle({ error: (e as Error).message });
     }
   };
+  exportable.current = view ? `${view.investigation.id}:${view.revision.number}` : "";
+  const exportShown = exportJob?.of === exportable.current ? exportJob : null;
 
   const grouped = useMemo(() => {
     const g = new Map<TaskKind, EvidenceView[]>();
@@ -960,7 +976,7 @@ export function Workspace() {
 
   const runState = view?.run?.status;
   const talkRun = !!view && !viewing && view.revision.number === 1 && fromTalk.current?.id === view.investigation.id;
-  const searching = !inCall && !trouble && ((busy && !view) || (talkRun && running));
+  const searching = !inCall && !trouble && ((busy && (!view || retrying)) || (talkRun && running));
   const partly = !inCall && !trouble && !busy && !notice && talkRun && (runState === "partial" || runState === "failed") && view.run?.id !== seenRun;
   const covered = searching || partly || !!trouble; // one of those screens stands in for the thread; a notice brings the thread back
   const fresh = !view && !opening;
@@ -1167,13 +1183,13 @@ export function Workspace() {
           {realtime.view && <CallStage call={realtime.view} lang={lang} levelRef={orbRef} sourceMode={researchMode} onEnd={realtime.stop}
             found={view && <FoundSoFar view={view} lang={lang} />} />}
           <div className="desk-scroll" hidden={inCall}>
-          {searching && <Searching lang={lang} asked={asked} view={view} note={notice?.text} sourceMode={view && researchMode}
+          {searching && <Searching lang={lang} asked={asked} view={retrying ? null : view} note={notice?.text} sourceMode={view && researchMode}
             onStop={view?.run && running ? () => void api.cancel(view.run!.id).then(() => refresh(view.investigation.id)).catch((e: Error) => setNotice({ tone: "error", text: e.message })) : undefined} />}
           {partly && <TalkProblem lang={lang} icon="warn" title={t("Some of it did not load", "कुछ चीज़ें नहीं मिलीं")} body={partlyFound(view, lang)} sourceMode={researchMode}
-            primary={{ label: t("Search again", "फिर से खोजिए"), onClick: () => void runAsk(fromTalk.current!.request, true, fromTalk.current!.lang, asked) }}
+            primary={{ label: t("Search again", "फिर से खोजिए"), onClick: () => { setRetrying(true); void runAsk(fromTalk.current!.request, true, fromTalk.current!.lang, asked).finally(() => setRetrying(false)); } }}
             secondary={{ label: t("See what was found", "जो मिला वह देखिए"), onClick: () => setSeenRun(view.run?.id) }} />}
           {trouble && <TalkProblem lang={lang} icon={trouble.kind === "mic" ? "mic" : "warn"}
-            title={trouble.kind === "mic" ? t("Scout cannot hear you", "Scout आपको सुन नहीं पा रहा") : t("The call did not go through", "कॉल नहीं लग पाई")}
+            title={trouble.kind === "mic" ? t("Scout cannot hear you", "Scout आपको सुन नहीं पा रही") : t("The call did not go through", "कॉल नहीं लग पाई")}
             body={trouble.kind === "mic" && !/No microphone/.test(trouble.text ?? "")
               ? t("Allow the microphone in your browser, or type instead.", "ब्राउज़र में माइक की अनुमति दीजिए, या लिखकर बताइए।")
               : trouble.text ?? ""}
@@ -1352,12 +1368,12 @@ export function Workspace() {
               nextRef={nextRef}
               restoreError={restoreError}
               onPanel={(next) => {
-                setExported(null);
-                setExportError("");
+                setExportJob((job) => job?.busy ? job : null);
                 if (next === "past") loadList();
                 setPanel(next);
               }}
               onAsk={typeInstead}
+              onSearchAgain={startSearch}
               onCreate={() => askForReel(view.investigation.id)}
               onBringBack={(n) => void bringBack(n)}
               onBackToCurrent={() => void openRevision(view.investigation.activeRevision)}
@@ -1378,7 +1394,7 @@ export function Workspace() {
       )}
       {panel === "export" && view && (
         <ExportSheet revision={view.revision.number} googleDocs={!!health?.googleDocs} demo={inDemo()} running={running}
-          busy={exporting} error={exportError} result={exported} onExport={(format) => void doExport(format)} onClose={() => setPanel(null)} />
+          busy={exportShown?.busy ?? null} error={exportShown?.error ?? ""} result={exportShown?.result ?? null} onExport={(format) => void doExport(format)} onClose={() => setPanel(null)} />
       )}
     </div>
   );

@@ -196,7 +196,7 @@ export function buildWeeklyMove(o: WeeklyMoveOptions): WeeklyMove {
 
   const cta = "Order on WhatsApp or visit today";
   const spokenParts = [
-    confidence === "thin" ? "Abhi data kam hai, isliye main pehle aapse poochunga." : `Iss hafte "${promote.what}" promote karo.`,
+    confidence === "thin" ? "Abhi data kam hai, isliye main pehle aapse poochungi." : `Iss hafte "${promote.what}" promote karo.`,
     ...reasons.slice(0, 3).map((r) => r.spoken),
     promote.hook && promote.basis === "customer_phrase" ? `Reel ka pehla line hoga: "${promote.hook}".` : "",
     avoid?.spoken ?? "",

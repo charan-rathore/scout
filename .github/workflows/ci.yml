@@ -50,6 +50,8 @@ jobs:
           python scripts/e2e-phone-nav.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-signin.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-findings.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
+          python scripts/e2e-reset.py "$RUNNER_TEMP/scout-smoke"
+          python scripts/e2e-setup.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           contract="$(sed -n 's/^export const CONTRACTS_VERSION = "\([0-9]\+\.[0-9]\+\.[0-9]\+\)";$/\1/p' packages/contracts/src/index.ts)"
           test -n "$contract"
           python scripts/e2e-typed-lookup.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke" --expect-contract "$contract"

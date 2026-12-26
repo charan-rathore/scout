@@ -5,27 +5,28 @@ import { api, type InterviewInfo } from "../lib/api";
 import { guideCaption, type PhotoFacts, type StepFacts } from "../lib/guide";
 import { play } from "../lib/sound";
 import BusinessPhotos from "./BusinessPhotos";
-import { Interview } from "./Interview";
+import { Interview, QUESTIONS } from "./Interview";
 import { sameShop, streetQuery } from "./setup-street";
 import { mapEmbedUrl } from "../landing/LiveMap";
 import { recallWhere, remember } from "../landing/shop-memory";
 import { SourceMark } from "../landing/SourceMark";
 import { StreetCards } from "../landing/StreetCharts";
 import { median } from "../landing/street-viz";
-import { Bird } from "../landing/Bird";
 import { GuideButton } from "./Onboarding";
+import { SayBubble } from "./SetupParts";
 import type { Guide } from "./useGuide";
 import { useStepsGuide } from "./useStepsGuide";
-import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import { PROFILE_FIELDS, ProfileInputs, priceText, profileChanges, SOURCE_LABEL } from "./ProfileDetails";
 import "../styles/move-card.css";
 import "../styles/setup.css";
 
 const STEPS = [
-  { id: "photos", label: "Photos" },
-  { id: "call", label: "Quick call" },
-  { id: "details", label: "Your details" },
+  { id: "photos", label: "Photos", short: "Photos", title: "Show me your shop" },
+  { id: "call", label: "Quick call", short: "Quick call", title: "A 3 minute call" },
+  { id: "details", label: "Your details", short: "Check", title: "Is this right?" },
 ] as const;
 type Step = (typeof STEPS)[number]["id"];
+const BACK: Record<Step, string> = { photos: "", call: "Back to photos", details: "Back to the call" };
 
 /** The step is kept in the address, so a reload comes back to it. */
 const stepFromAddress = (): Step => STEPS.find(({ id }) => id === new URLSearchParams(location.search).get("step"))?.id ?? "photos";
@@ -68,7 +69,8 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   onRefresh: () => void;
 }) {
   const [step, setStep] = useState(stepFromAddress);
-  const [editing, setEditing] = useState(false);
+  /** The field being fixed; the whole form opens with the cursor in it. */
+  const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [callAvailable, setCallAvailable] = useState<boolean>();
@@ -76,16 +78,20 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   const [onCall, setOnCall] = useState(false);
   const [photos, setPhotos] = useState<PhotoFacts>();
   const root = useRef<HTMLDivElement>(null);
+  const editForm = useRef<HTMLFormElement>(null);
+  // Only when a field is opened: a re-render must not pull focus back from the field the owner moved to.
+  useEffect(() => { if (editing !== undefined) editForm.current?.querySelector<HTMLElement>(`[name="${editing}"]`)?.focus(); }, [editing]);
   const street = useShopStreet(profile, readStreet);
   const interviewed = profile.sources.some(({ kind }) => kind === "interview");
   const at = STEPS.findIndex(({ id }) => id === step);
+  const current = STEPS[at]!;
 
   const go = useCallback((next: Step) => {
     const url = new URL(location.href);
     url.searchParams.set("step", next);
     history.replaceState(null, "", url);
     setStep(next);
-    setEditing(false);
+    setEditing(undefined);
     setError("");
     setOnCall(false);
     scrollTo({ top: 0 });
@@ -117,11 +123,11 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   function saveEdits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const changes = profileChanges(new FormData(event.currentTarget), profile);
-    if (!Object.keys(changes).length) { setEditing(false); return; }
+    if (!Object.keys(changes).length) { setEditing(undefined); return; }
     void save(changes, (saved) => {
       onProfile(saved);
       setBusy(false);
-      setEditing(false);
+      setEditing(undefined);
     });
   }
 
@@ -157,116 +163,146 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   };
   const lang = currentWorkspace()?.language ?? "hi-IN";
   const guide = useStepsGuide({
-    root, step, facts, editing, onCall, lang,
+    root, step, facts, editing: editing !== undefined, onCall, lang,
     accountType: currentAccountType() ?? undefined,
     onNext: go,
-    onEdit: () => setEditing(true),
+    onEdit: () => setEditing("name"),
     onConfirm: confirmByVoice,
   });
+  const primaryNext = step === "call" && (interviewed || callAvailable === false);
 
   return (
-    <div className="su" ref={root}>
-      <header className="su-head">
-        <h1>{profile.name}</h1>
-        <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p>
-      </header>
-
-      <div className="su-body">
+    <div className="su" ref={root} data-step={step}>
       <div className="su-main">
-      <ol className="su-steps" aria-label="Setup steps">
-        {STEPS.map(({ id, label }, i) => (
-          <li key={id} data-done={i < at || undefined}>
-            <button type="button" aria-current={id === step ? "step" : undefined} onClick={() => go(id)}>
-              <span aria-hidden="true">{i < at ? "✓" : i + 1}</span><b className="su-step-label">{label}</b>
-            </button>
-          </li>
-        ))}
-      </ol>
+        <ol className="su-steps" aria-label="Setup steps">
+          {STEPS.map(({ id, label }, i) => (
+            <li key={id}>
+              <button type="button" aria-label={label} data-done={i <= at || undefined} aria-current={id === step ? "step" : undefined} onClick={() => go(id)} />
+            </li>
+          ))}
+        </ol>
+        <div className="su-at">
+          <p>Step {at + 1} of {STEPS.length} · {current.short}</p>
+          {!onCall && guide.available !== false && !guide.view && !guide.note &&
+            <span style={guide.available ? undefined : { visibility: "hidden" }}><GuideButton guide={guide} idle={lang === "hi-IN" ? "बोलकर आगे बढ़िए" : "Guide me by voice"} /></span>}
+        </div>
+        {!onCall && <GuideBar guide={guide} lang={lang} />}
+        {!onCall && <h1>{current.title}</h1>}
+        {error && <p className="creative-error" role="alert">{error}</p>}
 
-      {!onCall && <GuideBar guide={guide} lang={lang} />}
+        <div className="su-card" key={step}>
+          {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup flow lookNow={lookNow} onFacts={setPhotos} />}
 
-      {error && <p className="creative-error" role="alert">{error}</p>}
+          {step === "call" && (
+            <div className={onCall ? "su-call is-on-call" : "su-call"}>
+              <Interview key={profile.id} primary onApplied={onRefresh} onAvailability={onAvailability} onBusy={setOnCall} onFinished={toDetails} />
+              {!onCall && (
+                <section className="su-asks" aria-labelledby="su-asks-title">
+                  <h2 id="su-asks-title">Scout will ask</h2>
+                  <ul>{QUESTIONS.map((question) => <li key={question}>{question}</li>)}</ul>
+                </section>
+              )}
+            </div>
+          )}
 
-      <div className="su-card" key={step}>
-        {step === "photos" && <BusinessPhotos key={profile.id} profileId={profile.id} setup lookNow={lookNow} onFacts={setPhotos} />}
+          {step === "details" && (
+            <section aria-label="Your details">
+              {interviewed && <p className="su-why">Includes what you told Scout on the call.</p>}
+              {editing !== undefined ? (
+                <form onSubmit={saveEdits} ref={editForm}>
+                  <fieldset className="creative-edit" disabled={busy}>
+                    <ProfileInputs profile={profile} />
+                    <div className="shop-actions">
+                      <button className="btn btn-primary">{busy ? "Saving…" : "Save changes"}</button>
+                      <button className="text-link" type="button" onClick={() => { setEditing(undefined); setError(""); }}>Cancel</button>
+                    </div>
+                  </fieldset>
+                </form>
+              ) : (
+                <>
+                  <DetailRows profile={profile} busy={busy} onEdit={setEditing} />
+                  {profile.location?.address && <ShopMap name={profile.name} address={profile.location.address} mapsUrl={profile.mapsUrl} />}
+                </>
+              )}
+            </section>
+          )}
+        </div>
 
-        {step === "call" && (
-          <div className="su-call">
-            <Interview key={profile.id} primary onApplied={onRefresh} onAvailability={onAvailability} onBusy={setOnCall} onFinished={toDetails} />
-            <ul className="su-asks" aria-label="What Scout asks on the call">
-              <li>What do you sell?</li>
-              <li>Who buys it?</li>
-              <li>Who do you compete with?</li>
-              <li>Which languages do your customers speak?</li>
-            </ul>
+        {street && step !== "photos" && editing === undefined && !onCall && (
+          <div className="su-street sc-sheet" data-guide={step === "call" ? "reviews" : "street"} aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
+            <StreetCards report={street} show={step === "call" ? "customers" : "place"} />
           </div>
         )}
 
-        {step === "details" && (
-          <section aria-labelledby="su-details-title">
-            <div className="bp-section-head">
-              <h2 id="su-details-title">Is this right?</h2>
-              {!editing && <button type="button" className="text-link" data-guide="edit" disabled={busy} onClick={() => setEditing(true)}>Edit details</button>}
-            </div>
-            <p className="su-why">{interviewed ? "Includes what you told Scout on the call. " : ""}Your reels are written from these, so fix anything that’s off.</p>
-            {!editing && profile.location?.address && <ShopMap name={profile.name} address={profile.location.address} mapsUrl={profile.mapsUrl} />}
-            {editing ? (
-              <form onSubmit={saveEdits}>
-                <fieldset className="creative-edit" disabled={busy}>
-                  <ProfileInputs profile={profile} />
-                  <div className="creative-actions">
-                    <button className="btn btn-primary">{busy ? "Saving…" : "Save changes"}</button>
-                    <button className="text-link" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
-                  </div>
-                </fieldset>
-              </form>
-            ) : <ProfileFacts profile={profile} />}
-          </section>
+        {!(step === "details" && editing !== undefined) && (
+          <footer className="su-foot">
+            {step === "photos" && (
+              <button type="button" className={photos?.picked === 0 ? "btn btn-quiet" : "btn btn-primary"} data-guide="next" onClick={() => go("call")}>
+                {photos?.picked === 0 ? "Next, without photos" : "Next"}
+              </button>
+            )}
+            {step === "call" && (primaryNext
+              ? <button type="button" className="btn btn-primary" data-guide="next" onClick={toDetails}>Check your details</button>
+              : <button type="button" className="text-link su-skip" data-guide="next" onClick={toDetails}>Skip the call</button>)}
+            {step === "details" && (
+              <button type="button" className="btn btn-primary" data-guide="next" disabled={busy} onClick={confirm}>
+                {busy ? "Saving…" : "Yes, this is my shop"}
+              </button>
+            )}
+            {at > 0
+              ? <button type="button" className="text-link su-back" onClick={() => go(STEPS[at - 1]!.id)}>{BACK[step]}</button>
+              : currentWorkspace() ? <a className="text-link su-back" href="/app/account/business">Not your shop?</a> : null}
+          </footer>
         )}
       </div>
-
-      {street && step !== "photos" && !editing && (
-        <div className="su-street sc-sheet" data-guide={step === "call" ? "reviews" : "street"} aria-label={step === "call" ? "What your reviews say" : "Your street"} role="group">
-          <StreetCards report={street} show={step === "call" ? "customers" : "place"} />
-        </div>
-      )}
-
-      <footer className="su-foot">
-        {at > 0
-          ? <button type="button" className="text-link" onClick={() => go(STEPS[at - 1]!.id)}>← {STEPS[at - 1]!.label}</button>
-          : currentWorkspace() ? <a className="text-link" href="/app/account/business">Not your shop?</a> : <span />}
-        {step === "photos" && <button type="button" className="btn btn-primary btn-lg" data-guide="next" onClick={() => go("call")}>Next <span aria-hidden="true">→</span></button>}
-        {step === "call" && (interviewed || callAvailable === false
-          ? <button type="button" className="btn btn-primary btn-lg" data-guide="next" onClick={toDetails}>Check your details <span aria-hidden="true">→</span></button>
-          : <button type="button" className="text-link" data-guide="next" onClick={toDetails}>Skip the call</button>)}
-        {step === "details" && !editing && (
-          <button type="button" className="btn btn-primary btn-lg" data-guide="next" disabled={busy} onClick={confirm}>
-            {busy ? "Saving…" : "Yes, continue"} <span aria-hidden="true">→</span>
-          </button>
-        )}
-      </footer>
-      </div>
-      <SetupKnows profile={profile} interviewed={interviewed} />
-      </div>
+      {step !== "details" && <SetupKnows profile={profile} />}
     </div>
   );
 }
 
-/** Scout beside the steps: what it is saying, and the button that starts or ends the call. */
+/** Scout under the step's number while it is talking; before that the pill beside the number starts it. */
 function GuideBar({ guide, lang }: { guide: Guide; lang: "hi-IN" | "en-IN" }) {
-  if (guide.available === false) return null;
-  const hi = lang === "hi-IN";
   const { view } = guide;
-  const say = view ? view.error || guideCaption(view, lang)
-    : guide.note || (hi ? "मैं हर step बोलकर समझा सकती हूँ।" : "I can talk you through each step.");
+  if (guide.available === false || (!view && !guide.note)) return null;
+  const say = view ? view.error || guideCaption(view, lang) : guide.note;
   return (
-    // The row keeps its place while the server is asked about voice, so the card doesn't jump.
-    <div className="su-guide" style={guide.available ? undefined : { visibility: "hidden" }}>
-      <Bird size={56} tile={false} look={view ? "scan" : undefined} title="Scout" />
-      {/* A live caption keeps one box however long Scout talks, and isn't read out twice by a screen reader. */}
-      <div className="su-guide-say" lang={hi ? "hi" : "en"} aria-live={view ? "off" : "polite"}><div><p>{say}</p></div></div>
-      <GuideButton guide={guide} idle={hi ? "बोलकर आगे बढ़िए" : "Guide me by voice"} />
+    <div className="su-guide">
+      <SayBubble look={view ? "scan" : undefined} live><p lang={lang === "hi-IN" ? "hi" : "en"}>{say}</p></SayBubble>
+      <GuideButton guide={guide} idle={lang === "hi-IN" ? "बोलकर आगे बढ़िए" : "Guide me by voice"} />
     </div>
+  );
+}
+
+/** What Scout has, one ruled row each, in the order an owner checks it. Every row it can change says Edit. */
+function DetailRows({ profile, busy, onEdit }: { profile: BusinessProfile; busy: boolean; onEdit: (field: string) => void }) {
+  const list = (items: string[]) => items.join(", ");
+  const rows: Array<[label: string, value: string | undefined, source: string, edit?: string]> = [
+    ["Shop", profile.name, "name", "name"],
+    ["Where", profile.location?.address, "location"],
+    ["Sells", list(profile.offerings), "offerings", "offerings"],
+    ["Tone", profile.tone, "tone", "tone"],
+    ["Customers", profile.audience, "audience", "audience"],
+    ["Languages", list(profile.languages), "languages", "languages"],
+    ["Category", profile.category, "category", "category"],
+    ["About", profile.summary, "summary", "summary"],
+    ["Rivals", list(profile.competitors), "competitors", "competitors"],
+    ["Price range", priceText(profile.priceRange), "priceRange"],
+    ["Rating", profile.rating && `${profile.rating.value} / 5 · ${profile.rating.count.toLocaleString("en-IN")} reviews`, "rating"],
+  ];
+  return (
+    <dl className="su-rows" data-guide="edit">
+      {rows.map(([label, value, field, edit]) => {
+        if (!value) return null;
+        const source = profile.fieldSources[field];
+        return (
+          <div key={label}>
+            <dt>{label}{source && <small>{SOURCE_LABEL[source]}</small>}</dt>
+            <dd>{value}</dd>
+            {edit && <dd className="su-row-edit"><button type="button" className="text-link" aria-label={`Edit ${label.toLowerCase()}`} disabled={busy} onClick={() => onEdit(edit)}>Edit</button></dd>}
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -280,42 +316,29 @@ function ShopMap({ name, address, mapsUrl }: { name: string; address: string; ma
   );
 }
 
-/**
- * What Scout knows so far, beside the step: it fills in from the listing, the photos and the call, so the owner sees
- * Scout building the profile and only has to check it, not type it.
- */
-function SetupKnows({ profile, interviewed }: { profile: BusinessProfile; interviewed: boolean }) {
-  const rows: Array<[string, string | undefined]> = [
-    ["Sells", profile.offerings.slice(0, 4).join(", ") || undefined],
-    ["Customers", profile.audience],
-    ["Rating", profile.rating ? `${profile.rating.value.toFixed(1)}★ from ${profile.rating.count.toLocaleString("en-IN")} reviews` : undefined],
-    ["Where", profile.location?.address ?? profile.location?.city],
-    ["Languages", profile.languages.join(", ") || undefined],
-    ["Rivals", profile.competitors.slice(0, 3).join(", ") || undefined],
+/** Beside the photos and the call on a wide screen: what Scout already has, so the owner only checks it later. */
+function SetupKnows({ profile }: { profile: BusinessProfile }) {
+  const rows: Array<[string, string | undefined, string]> = [
+    ["Shop", profile.name, "name"],
+    ["Where", profile.location?.address ?? profile.location?.city, "location"],
+    ["Sells", profile.offerings.slice(0, 4).join(", "), "offerings"],
+    ["Rating", profile.rating && `${profile.rating.value.toFixed(1)} of 5 from ${profile.rating.count.toLocaleString("en-IN")} reviews`, "rating"],
   ];
-  const known = rows.filter(([, v]) => v).length;
-  const voice = profile.customerVoice[0];
+  const sample = profile.sources.some(({ mode }) => mode === "replay");
   return (
-    <aside className="su-knows" aria-label="What Scout knows so far">
-      <div className="su-knows-head">
-        <span className="su-knows-mark" aria-hidden="true">{profile.name.trim().charAt(0).toUpperCase()}</span>
-        <div>
-          <b>{profile.name}</b>
-          <small>{[profile.category, profile.location?.city].filter(Boolean).join(" · ") || "Category and city still to find"}</small>
-        </div>
-      </div>
-      <div className="su-knows-meter" role="img" aria-label={`${known} of ${rows.length} details known`}>
-        <span style={{ width: `${Math.round((known / rows.length) * 100)}%` }} />
-      </div>
-      <p className="su-knows-note">{known} of {rows.length} details found{interviewed ? ", including your call" : ". The call fills in the rest"}.</p>
-      <dl className="su-knows-list">
-        {rows.map(([k, v]) => (
-          <div key={k} className={v ? undefined : "is-missing"}><dt>{k}</dt><dd>{v ?? "Scout will ask"}</dd></div>
-        ))}
+    <aside className="su-knows" aria-labelledby="su-knows-title">
+      <h2 id="su-knows-title">What Scout knows so far</h2>
+      <dl>
+        {rows.map(([label, value, field]) => {
+          const source = profile.fieldSources[field];
+          return (
+            <div key={label}>
+              <dt>{label}</dt><dd>{value || "Scout will ask"}</dd>
+              {value && (sample || source) && <dd className="su-knows-from">{sample ? "sample" : SOURCE_LABEL[source!]}</dd>}
+            </div>
+          );
+        })}
       </dl>
-      {voice?.quotes[0] && (
-        <blockquote className="su-knows-quote">“{voice.quotes[0].text}”<cite>{voice.theme}</cite></blockquote>
-      )}
     </aside>
   );
 }

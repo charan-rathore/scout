@@ -279,9 +279,46 @@ with sync_playwright() as playwright:
         page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
         page.get_by_role("button", name="Investigate").click()
         expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
+    held = []
+    page.context.route(re.compile(r".*/v1/investigations$"), lambda route: held.append(route) if route.request.method == "POST" else route.fallback())
     page.get_by_role("button", name="Search again").click()
+    expect(page.get_by_role("heading", name="Looking around your street")).to_be_visible()  # not the old results
+    page.context.unroute(re.compile(r".*/v1/investigations$"))
+    held[0].fallback()
     expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
     page.get_by_role("button", name="See what was found").click()
+    expect(page.locator(".rp")).to_be_visible()
+    assert page.evaluate("getComputedStyle(document.body.appendChild(Object.assign(document.createElement('p'), {className: 'memory-toast'}))).position") == "fixed"
+    # Tapping Scout while the first request is out says so, and that note does not outlive the request.
+    page.add_init_script("window.__dictations = 0; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.__dictations++; } stop() {} abort() {} };")
+    page.goto(base_url + "/app")
+    page.get_by_role("button", name="Type instead").click()
+    page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
+    sent = []
+    page.context.route(re.compile(r".*/v1/investigations$"), lambda route: sent.append(route) if route.request.method == "POST" else route.fallback())
+    page.get_by_role("button", name="Investigate").click()
+    page.get_by_role("button", name="Tap Scout").click()
+    expect(page.get_by_text("Scout is still searching.").first).to_be_visible()
+    page.context.unroute(re.compile(r".*/v1/investigations$"))
+    sent[0].fallback()
+    expect(page.get_by_role("heading", name="Some of it did not load")).to_be_focused()
+    # The ask box is hidden here, so Space must not dictate into it.
+    page.keyboard.press("Space")
+    page.wait_for_timeout(600)
+    assert page.evaluate("window.__dictations") == 0
+    # A past search picked from the sidebar replaces a problem screen.
+    page.get_by_role("button", name="See what was found").click()
+    page.evaluate("sessionStorage.setItem('test.mic', 'no')")
+    page.locator(".phone-tab-scout").click()
+    expect(page.get_by_role("heading", name="Scout cannot hear you")).to_be_visible()
+    page.locator('[aria-controls="ws-rail"]').click()
+    page.locator(".rail-item").first.click()
+    expect(page.get_by_role("heading", name="Scout cannot hear you")).to_have_count(0)
+    page.goto(base_url + "/app")  # no research open: the problem screen still leads to past searches
+    page.evaluate("sessionStorage.setItem('test.mic', 'no')")
+    page.get_by_role("button", name="Start voice research").click()
+    page.locator('[aria-controls="ws-rail"]').click()
+    page.locator(".rail-item").first.click()
     expect(page.locator(".rp")).to_be_visible()
     page.context.unroute(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"))
 

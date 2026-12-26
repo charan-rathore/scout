@@ -160,9 +160,9 @@ with sync_playwright() as playwright:
     expect(page.locator(".onb-say-form")).to_have_count(0)
     page.get_by_label("Your website").fill(workspace["sourceLink"])
     page.get_by_role("button", name="Let Scout read it").click()
-    expect(page.get_by_role("heading", name="Pick the photos for your reel")).to_be_visible()
+    expect(page.get_by_role("heading", name="Show me your shop")).to_be_visible()
     assert page.evaluate('sessionStorage.getItem("test.micRequested")') is None
-    page.get_by_role("button", name="Next").click()
+    page.get_by_role("button", name=re.compile(r"^Next")).click()
     expect(page.get_by_role("button", name="Quick call")).to_have_attribute("aria-current", "step")
     assert page.evaluate('sessionStorage.getItem("test.micRequested")') is None
     page.close()

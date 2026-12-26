@@ -199,6 +199,32 @@ with sync_playwright() as playwright:
         check_page(page, errors, f"vault-{name}")
         page.close()
 
+    # A slow export belongs to the search it was made from: nothing of it, brief or error, shows over another search.
+    other = context.post(f"{base_url}/v1/investigations", headers={"x-scout-project": project},
+                         data={"text": "Find Indian sunscreen ads about white cast for my shop.", "idempotencyKey": uuid4().hex}).json()
+    late = ({"status": 200, "json": {"export": {"format": "markdown", "files": [{"path": "brief.md", "content": "# Late brief"}]}}},
+            {"status": 500, "json": {"error": {"code": "internal", "message": "Late failure."}}})
+    for reply in late:
+        page, errors = open_page(browser, project, path)
+        held = []
+        page.route("**/export", lambda route: held.append(route))
+        button(page, "Export").click()
+        button(page, "Make the brief").click()
+        button(page, "Close").click()
+        button(page, "Past searches").click()
+        page.get_by_role("dialog", name="Past searches").locator(".sheet-row:not([aria-current])").first.click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        expect(button(page, "Revision 1")).to_be_visible()
+        button(page, "Export").click()
+        sheet = page.get_by_role("dialog", name="Export")
+        expect(sheet.get_by_role("button", name="Make the brief")).to_be_enabled()
+        held[0].fulfill(**reply)
+        page.wait_for_timeout(500)
+        expect(sheet.get_by_role("button", name="Make the brief")).to_be_enabled()
+        expect(sheet).not_to_contain_text("Late")
+        expect(sheet.get_by_role("alert")).to_have_count(0)
+        page.close()
+
     files = [{"path": "brief.md", "content": "# Creative brief\n\nReplay data."}]
     docs = {"format": "google_docs", "url": "https://docs.google.com/document/d/sample", "files": files}
     fallback = {"format": "markdown", "fallbackFrom": "google_docs", "reason": "Google Docs did not respond.", "files": files}
@@ -228,6 +254,23 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("textbox", name="Change this investigation")).to_be_focused()
     page.close()
 
+    # A source known only by a long hostname gives way on its card and is written out in the receipt.
+    host = "a-very-long-neighbourhood-shop-name-with-no-short-form.example.co.in"
+    first = next(e for e in view["evidence"] if e["taskKind"] == "consumer_discussions")
+    long = {**view, "evidence": [{**first, "url": f"https://{host}/p", "attributes": {}, "applicability": "preserved"}], "insights": []}
+    for width in (360, 390):
+        page, errors = open_page(browser, project, path, width, view=long)
+        card = page.locator(".finds-list .find").first
+        expect(card.locator(".find-src-name")).to_have_text(host)
+        assert card.evaluate("n => { const edge = n.getBoundingClientRect().right; return [...n.querySelectorAll('.find-src *')].every(c => c.getBoundingClientRect().right <= edge); }"), width
+        assert page.locator(".finds-status").evaluate("n => [...n.querySelectorAll('*')].every(c => c.getBoundingClientRect().right <= n.getBoundingClientRect().right + 1)"), width
+        check_page(page, errors, f"long-source-{width}")
+        card.click()
+        name = page.locator(".receipt-detail .find-src-name")
+        expect(name).to_contain_text(host)
+        assert name.evaluate("n => n.scrollWidth <= n.clientWidth + 1"), width
+        page.close()
+
     # Nothing found at all.
     nothing = {**view, "evidence": [], "insights": []}
     page, errors = open_page(browser, project, path, view=nothing)
@@ -246,12 +289,18 @@ with sync_playwright() as playwright:
     page.close()
 
     # Between the phone and the three columns, the receipt is a sheet; where it is a column it is wide enough to read.
-    for width in (1024, 1200):
+    # The columns follow the findings' own width.
+    for width in (1000, 1024, 1100, 1200, 1280, 1440):
         page, errors = open_page(browser, project, path, width, 800)
         expect(page.locator(".rp-claim")).to_be_visible()
-        expect(page.locator(".rp-detail")).to_have_count(1 if width >= 1200 else 0)
-        if width >= 1200:
-            assert page.locator(".rp-detail").bounding_box()["width"] >= 340
+        room = page.locator(".rp-box").bounding_box()["width"]
+        expect(page.locator(".rp-detail")).to_have_count(1 if room >= 880 else 0)
+        if room >= 880:
+            assert page.locator(".rp-detail").bounding_box()["width"] >= 340, (width, room)
+        side = page.locator(".rp-side").bounding_box()
+        box = page.locator(".rp-box").bounding_box()
+        assert side["x"] + side["width"] <= box["x"] + box["width"] + 1, (width, side, box)
+        assert page.evaluate("() => [...document.querySelectorAll('.desk-scroll')].every(n => n.scrollWidth <= n.clientWidth)"), width
         check_page(page, errors, f"mid-{width}")
         page.close()
 
@@ -287,8 +336,25 @@ with sync_playwright() as playwright:
     page.get_by_role("textbox", name="What can you offer today?").fill("filter coffee")
     button(page, "Use this").click()
     expect(heading(page)).to_have_text("Try promoting filter coffee.")
-    expect(page.locator(".research-next")).to_have_count(0)
+    expect(page.get_by_role("link", name=re.compile("Create storyboard"))).to_have_count(0)
     check_page(page, errors, "move-answered")
+    button(page, "Search again with this").click()
+    expect(page.get_by_role("textbox", name=re.compile("."))).to_have_value("Find ads and customer posts about filter coffee")
+    page.close()
+
+    # The same on a move Scout did pick: the replaced product gets no reel, and Undo brings the button back.
+    picked = {**weekly, "revision": {**weekly["revision"], "street": street}}
+    page, errors = open_page(browser, project, path, view=picked)
+    expect(page.get_by_role("link", name="Create storyboard", exact=True)).to_be_visible()
+    button(page, "Change product").click()
+    page.get_by_role("textbox", name="What can you offer today?").fill("masala chai")
+    button(page, "Use this").click()
+    expect(heading(page)).to_have_text("Try promoting masala chai.")
+    expect(page.get_by_role("link", name=re.compile("Create storyboard"))).to_have_count(0)
+    expect(button(page, "Search again with this")).to_be_visible()
+    button(page, "Undo").click()
+    expect(page.get_by_role("link", name="Create storyboard", exact=True)).to_be_visible()
+    expect(button(page, "Search again with this")).to_have_count(0)
     page.close()
 
     # The demo can look, and is offered nothing that would write.
