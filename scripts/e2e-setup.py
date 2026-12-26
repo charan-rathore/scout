@@ -55,6 +55,9 @@ def mock(page, state):
         if path == "business/profile" and method == "GET":
             return send(state["profile"]) if state["profile"] else fail("No profile", 404)
         if path == "business/profile" and method == "PUT":
+            if state["refuse_save"]:
+                state["refuse_save"] -= 1
+                return fail("Could not save just now.")
             state["profile"] = {**state["profile"], **body}
             return send(state["profile"])
         if path == "business/photos":
@@ -80,7 +83,7 @@ def mock(page, state):
 
 
 def fresh(**over):
-    return {"calls": [], "workspaces": [], "type": None, "profile": None, "photos": [], "refuse_call": 0, "call": "calling", **over}
+    return {"calls": [], "workspaces": [], "type": None, "profile": None, "photos": [], "refuse_call": 0, "refuse_save": 0, "call": "calling", **over}
 
 
 def no_overflow(page, label):
@@ -158,6 +161,11 @@ with sync_playwright() as playwright:
         tone = page.get_by_label("Tone of voice")
         expect(tone).to_be_focused()
         tone.fill("Cheerful and quick")
+        # A refused save re-renders the form; that must not drag focus back to the field first opened.
+        state["refuse_save"] = 1
+        page.get_by_role("button", name="Save changes").click()
+        expect(page.get_by_text("Could not save just now.")).to_be_visible()
+        expect(tone).not_to_be_focused()
         page.get_by_role("button", name="Save changes").click()
         expect(page.get_by_text("Cheerful and quick")).to_be_visible()
         page.get_by_role("button", name="Back to the call").click()
