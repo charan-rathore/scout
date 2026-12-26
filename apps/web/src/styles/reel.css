@@ -1,42 +1,16 @@
 /* The reel (Figma P17-P22, D10-D12b): a list of shots, one step under it, the video when it is made.
    Scoped to /app/storyboard. */
 
-.sbx-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
+.sbx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .sbx .sbx-head h1 { margin: 0 auto 0 0; }
-.reel-replay, .reel-chip {
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: var(--r-chip);
-  background: var(--haldi-soft);
-  color: var(--ochre);
-  font-size: var(--t-xs);
-  font-weight: 500;
-}
+.reel-replay, .reel-chip { margin: 0; padding: 5px 12px; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font-size: var(--t-xs); font-weight: 500; }
 .reel-chip { justify-self: start; background: var(--paper-2); color: var(--ink-2); }
 .sbx-head .text-link, .reel-side .text-link { display: inline-flex; align-items: center; min-height: 44px; }
-
 /* ---- the columns: shots (or the video) beside what to do with them */
-.reel-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  gap: 20px 32px;
-}
+.reel-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); grid-template-rows: auto 1fr; align-items: start; gap: 20px 32px; }
 .reel-main { grid-column: 1; grid-row: 1; min-width: 0; }
 .reel-folds { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.reel-side {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
+.reel-side { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .reel-side p, .reel-about p { margin: 0; overflow-wrap: anywhere; }
 .reel-about { display: grid; justify-items: start; gap: 6px; }
 .reel-cols.is-done { grid-template-columns: minmax(0, 300px) minmax(0, 420px); justify-content: center; }
@@ -48,54 +22,23 @@
 
 .reel-folds > details > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .reel-folds > details[open] > summary { margin-bottom: 8px; }
-
 /* ---- the shots */
 .shots, .shot-receipts, .reel-lines ul { margin: 0; padding: 0; list-style: none; }
 .shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.shot-item, .shot.is-ghost {
-  border-radius: var(--r-card);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-}
-.creative-workspace .shot-item summary.shot, .shot {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  margin: 0;
-  padding: 12px;
-  border-radius: var(--r-card);
-  color: var(--ink);
-  font-weight: 400;
-  list-style: none;
-}
+.shot-item, .shot.is-ghost { border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); }
+.creative-workspace .shot-item summary.shot, .shot { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0; padding: 12px; border-radius: var(--r-card); color: var(--ink); font-weight: 400; list-style: none; }
 .shot-item summary { cursor: pointer; }
 .shot-item summary::-webkit-details-marker { display: none; }
 /* says a row opens */
 .shot-item summary .shot-words b { position: relative; padding-right: 20px; }
 .shot-item summary .shot-words b::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
 .shot-item details[open] summary .shot-words b::after { top: 8px; rotate: 225deg; }
-.shot-frame {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 128px;
-  overflow: hidden;
-  border-radius: var(--r-control);
-  background: var(--paper-2);
-}
+.shot-frame { position: relative; display: grid; place-items: center; width: 72px; height: 128px; overflow: hidden; border-radius: var(--r-control); background: var(--paper-2); }
 .shot-frame[data-empty] { border: 1px dashed var(--ink-3); }
 .shot-frame img { width: 100%; height: 100%; object-fit: cover; animation: shot-in var(--base) var(--out) both; }
 .shot-frame svg { width: 22px; height: 22px; fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
 /* a picture being made: a soft band of light crosses the frame */
-.shot-frame[data-busy]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--haldi) 45%, transparent) 50%, transparent 70%);
-  animation: shot-wait 1.4s linear infinite;
-}
+.shot-frame[data-busy]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--haldi) 45%, transparent) 50%, transparent 70%); animation: shot-wait 1.4s linear infinite; }
 @keyframes shot-in { from { opacity: 0; } }
 @keyframes shot-wait { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .shot-words { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
@@ -111,7 +54,6 @@
 .shot-receipts li { display: grid; justify-items: start; gap: 6px; padding: 12px; border-radius: var(--r-control); background: var(--paper-2); }
 .shot-more figcaption { color: var(--ink-2); font: 400 var(--t-xs) / 1.4 var(--mono); }
 .shot-receipts a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-xs); }
-
 /* ---- writing: empty rows where the shots will be */
 .reel-writing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .reel-writing > p { margin: 0; color: var(--ink-2); }
@@ -128,48 +70,18 @@
 .shot.is-ghost i { height: 12px; width: 90px; border-radius: var(--r-tiny); background: var(--paper-2); }
 .shot.is-ghost i + i { width: 100%; }
 .shot.is-ghost i + i + i { width: 78%; }
-
 /* ---- the one next step */
-.reel-next {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--r-surface);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-}
+.reel-next { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-card); }
 .sbx .reel-next h2 { margin: 0; font-size: var(--t-md); font-weight: 700; }
 .reel-next p { color: var(--ink-2); font-size: var(--t-sm); }
 .reel-next .btn, .reel-failed .btn, .reel-side > .btn { justify-content: center; width: 100%; min-height: 54px; }
 .reel-next progress, .reel-making progress { width: 100%; height: 8px; accent-color: var(--ink); }
-
 /* ---- making the video */
 .reel-making { display: grid; justify-items: center; gap: 14px; width: min(100%, 360px); margin-inline: auto; text-align: center; }
 .sbx .reel-making h2, .sbx .reel-failed h2 { margin: 0; font: 500 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
 .reel-making .sbx-progress { width: 100%; color: var(--ink-2); font-size: var(--t-sm); }
-.reel-game {
-  width: min(232px, 62vw, calc((100dvh - 390px) * 0.54));
-  min-width: 150px;
-  aspect-ratio: 232 / 430;
-  overflow: hidden;
-  border: 8px solid var(--ink);
-  border-radius: var(--r-device);
-}
-.snake {
-  --snake: var(--cream);
-  --snake-food: var(--haldi);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  background: var(--forest);
-  color: var(--cream);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
+.reel-game { width: min(232px, 62vw, calc((100dvh - 390px) * 0.54)); min-width: 150px; aspect-ratio: 232 / 430; overflow: hidden; border: 8px solid var(--ink); border-radius: var(--r-device); }
+.snake { --snake: var(--cream); --snake-food: var(--haldi); position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: var(--forest); color: var(--cream); cursor: grab; touch-action: none; user-select: none; }
 .snake canvas { width: 100%; height: auto; }
 .snake-score, .snake-hint { position: absolute; margin: 0; font-size: var(--t-xs); }
 .snake-score { top: 12px; }
@@ -183,19 +95,8 @@
   .snake-hint span { display: none; }
   .snake-hint span + span { display: inline; }
 }
-
 /* ---- the finished reel */
-.reel-video {
-  display: block;
-  width: min(100%, calc(min(60dvh, 520px) * 9 / 16));
-  min-width: 200px;
-  aspect-ratio: 9 / 16;
-  margin: 0 auto;
-  border-radius: var(--r-surface);
-  background: var(--black);
-  color: var(--cream);
-  object-fit: contain;
-}
+.reel-video { display: block; width: min(100%, calc(min(60dvh, 520px) * 9 / 16)); min-width: 200px; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: var(--r-surface); background: var(--black); color: var(--cream); object-fit: contain; }
 p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
 .reel-quote { font: 500 var(--t-xl) / 1.25 var(--serif); }
 .reel-facts { color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
@@ -205,7 +106,6 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
 .reel-lines span { color: var(--ink-3); font-size: var(--t-xs); }
 .reel-lines a { display: inline-flex; align-items: center; min-height: 44px; }
 .reel-lines b { font-weight: 500; }
-
 /* ---- the video did not finish */
 .reel-failed { display: grid; justify-items: center; gap: 14px; width: min(100%, 390px); margin-inline: auto; padding-block: clamp(8px, 6vh, 64px); text-align: center; }
 .reel-failed > svg { width: 88px; height: 88px; padding: 26px; border-radius: 50%; background: var(--plum-soft); fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -217,7 +117,6 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
   .reel-cols, .reel-cols.is-done { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .reel-cols > * { grid-column: 1; grid-row: auto; }
 }
-
 /* ---- phones: one column, and the step stays above the tab bar */
 @media (max-width: 640px) {
   .creative-main:has(.reel-cols) { padding-bottom: 0; }
@@ -234,18 +133,7 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
   .is-shots .reel-main { order: -1; }
   .is-shots .reel-about > :not(.reel-chip) { align-self: flex-start; }
   .is-shots .reel-folds { order: 1; }
-  .is-shots .reel-next {
-    order: 2;
-    position: sticky;
-    bottom: var(--tabbar-height, 0px);
-    z-index: 3;
-    margin-inline: -16px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--rule);
-    border-radius: 0;
-    background: var(--paper);
-    box-shadow: none;
-  }
+  .is-shots .reel-next { order: 2; position: sticky; bottom: var(--tabbar-height, 0px); z-index: 3; margin-inline: -16px; padding: 12px 16px; border-top: 1px solid var(--rule); border-radius: 0; background: var(--paper); box-shadow: none; }
   /* room for Scout's disc, which stands over the bar */
   .creative-workspace:has(.phone-tabs.has-disc) .is-shots .reel-next { padding-bottom: 44px; }
   .creative-workspace:has(.phone-tabs[hidden]) .is-shots .reel-next { position: static; }

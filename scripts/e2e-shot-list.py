@@ -23,18 +23,15 @@ SEED = """async () => {
     if (!response.ok) throw new Error(path + " " + response.status + " " + await response.text());
     return response.json();
   };
-  const made = await send("/v1/investigations", { text: "Find similar Indian sunscreen ads and check complaints about white cast.", idempotencyKey: crypto.randomUUID() });
   await send("/v1/business/profile", { link: "https://masala.example.com" });
+  const made = await send("/v1/investigations", { text: "Find similar Indian sunscreen ads and check complaints about white cast.", idempotencyKey: crypto.randomUUID() });
   return made.investigation?.id ?? made.id;
 }"""
 
 
 def clear_of_the_bar(page):
     """The pinned step sits on the tab bar, its button clear of Scout's disc, with nothing showing in between."""
-    step = page.locator(".reel-next").bounding_box()
-    bar = page.locator(".phone-tabs").bounding_box()
-    button = page.locator(".reel-next .btn").bounding_box()
-    disc = page.locator(".phone-disc").bounding_box()
+    step, bar, button, disc = (page.locator(css).bounding_box() for css in (".reel-next", ".phone-tabs", ".reel-next .btn", ".phone-disc"))
     assert abs(step["y"] + step["height"] - bar["y"]) <= 1.5, (step, bar)
     assert button["y"] + button["height"] <= disc["y"], (button, disc)
     assert button["height"] >= 44, button
@@ -62,21 +59,16 @@ with sync_playwright() as playwright:
             route.fulfill(body=PICTURE, content_type="image/jpeg")
 
         def renders(route):
-            url = route.request.url.split("?")[0]
+            url, method = route.request.url.split("?")[0], route.request.method
             if url.endswith("/approve"):
                 render["approvedAt"] = "2026-12-01T00:00:00.000Z"
-                return route.fulfill(json=render)
-            if url.endswith("/links"):
-                return route.fulfill(json={"links": {"reel": "/none.mp4", "download": "/none.mp4", "poster": "/shop-examples.jpg"}, "durationSeconds": 20})
-            if url.endswith("/share"):
-                return route.fulfill(json={"path": "/v1/reels?t=test", "expiresAt": "2026-12-08T00:00:00.000Z"})
-            if url.endswith("/render") and route.request.method == "POST":
+            if url.endswith("/render") and method == "POST":
                 job.update(status="running", error=None)
                 render["job"] = job
-                return route.fulfill(json={"job": job})
-            if url.endswith("/render"):
-                return route.fulfill(json=render)
-            route.fulfill(json={"job": job})
+            replies = {"approve": render, "render": render if method == "GET" else {"job": job},
+                       "links": {"links": {"reel": "/none.mp4", "download": "/none.mp4", "poster": "/shop-examples.jpg"}, "durationSeconds": 20},
+                       "share": {"path": "/v1/reels?t=test", "expiresAt": "2026-12-08T00:00:00.000Z"}}
+            route.fulfill(json=replies.get(url.rsplit("/", 1)[-1], {"job": job}))
 
         page.route(re.compile(r"/storyboards/[^/]+/images"), images)
         page.route(re.compile(r"/storyboards/[^/]+/(approve|render)"), renders)
@@ -94,10 +86,7 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Write the script").click()
         expect(page.get_by_role("heading", name="Writing your reel…")).to_be_visible()
         shot("making")
-        for _ in range(50):
-            if held:
-                break
-            page.wait_for_timeout(100)
+        page.wait_for_timeout(500)
         held[0].continue_()
 
         # ready: the pictures are made as soon as the script is written
@@ -131,8 +120,7 @@ with sync_playwright() as playwright:
             clear_of_the_bar(page)
             # the last thing above the step scrolls clear of it
             page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
-            brief = page.locator(".reel-folds").bounding_box()
-            step = page.locator(".reel-next").bounding_box()
+            brief, step = (page.locator(css).bounding_box() for css in (".reel-folds", ".reel-next"))
             assert brief["y"] + brief["height"] <= step["y"] + 1, (brief, step)
             page.evaluate("scrollTo(0, 0)")
         shot("pictures")
@@ -157,7 +145,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Where the lines came from")).to_be_visible()
         page.wait_for_load_state("networkidle")
         shot("finished")
-        for summary in ("Shots and sources", "Preview and checks"):
+        for summary in ("Shots and sources", "Preview and checks"):  # the script stays reachable after the video
             page.get_by_text(summary, exact=True).click()
         expect(page.get_by_role("button", name="Play preview")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways"

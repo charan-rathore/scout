@@ -43,14 +43,7 @@ function ClaimSource({ claim, view, profile }: { claim: StoryClaim; view: Invest
   );
 }
 
-function Camera() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </svg>
-  );
-}
+const camera = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 
 const inOrder = (board: Storyboard) => [...board.shots].sort((a, b) => a.n - b.n);
 
@@ -77,11 +70,7 @@ export function ShotList({ board, stills = {}, images, view, profile }: {
   profile?: BusinessProfile | null;
 }) {
   if (!board || !view) {
-    return (
-      <ol className="shots is-writing" aria-hidden="true">
-        {[1, 2, 3, 4].map((n) => <li key={n} className="shot is-ghost"><span className="shot-frame" /><span><i /><i /><i /></span></li>)}
-      </ol>
-    );
+    return <ol className="shots is-writing" aria-hidden="true">{[1, 2, 3, 4].map((n) => <li key={n} className="shot is-ghost"><span className="shot-frame" /><span><i /><i /><i /></span></li>)}</ol>;
   }
   const report = checkStoryboard(board);
   const painting = images?.batch?.busy ? images.batch.painting : undefined;
@@ -98,7 +87,7 @@ export function ShotList({ board, stills = {}, images, view, profile }: {
         const row = (
           <>
             <span className="shot-frame" data-busy={busy || undefined} data-empty={!still || undefined}>
-              {still ? <img src={still} alt="" width={720} height={1280} /> : <Camera />}
+              {still ? <img src={still} alt="" width={720} height={1280} /> : camera}
               {busy && <span className="sr-only">Making this picture…</span>}
             </span>
             <span className="shot-words">
@@ -125,17 +114,12 @@ export function ShotList({ board, stills = {}, images, view, profile }: {
   );
 }
 
-function ShotMore({ shot, view, profile, makeOne, images }: {
-  shot: StoryShot; view: InvestigationView; profile: BusinessProfile | null; makeOne: boolean; images?: StoryboardImages;
-}) {
+type MoreProps = { shot: StoryShot; view: InvestigationView; profile: BusinessProfile | null; makeOne: boolean; images?: StoryboardImages };
+function ShotMore({ shot, view, profile, makeOne, images }: MoreProps) {
   return (
     <div className="shot-more">
       {shot.onScreenText && <p><b>On screen</b> {shot.onScreenText}</p>}
-      {shot.claims.length > 0 && (
-        <ul className="shot-receipts" aria-label={`Sources for shot ${shot.n}`}>
-          {shot.claims.map((claim, i) => <ClaimSource key={i} claim={claim} view={view} profile={profile} />)}
-        </ul>
-      )}
+      {shot.claims.length > 0 && <ul className="shot-receipts" aria-label={`Sources for shot ${shot.n}`}>{shot.claims.map((claim, i) => <ClaimSource key={i} claim={claim} view={view} profile={profile} />)}</ul>}
       {makeOne && (
         <button type="button" className="text-link" disabled={images?.batch?.busy} onClick={() => void images?.generateOne(shot.n)}>
           {images?.batch?.painting === shot.n && images.batch.busy ? "Making this picture…" : "Make this picture only"}
