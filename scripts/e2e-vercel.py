@@ -71,6 +71,7 @@ with sync_playwright() as playwright:
         )
         page.get_by_role("button", name="Investigate").click()
         expect(page.get_by_text("Replay mode: these findings", exact=False)).to_be_visible(timeout=20_000)
+        page.get_by_text("What Scout searched", exact=True).click()
         expect(page.get_by_label("Run receipt").get_by_text("Done", exact=True)).to_be_visible(timeout=20_000)
         expect(workspace_nav.get_by_role("link", name="Reels" if phone else "Storyboard")).to_have_attribute("href", re.compile(r"investigation="))
         if phone:

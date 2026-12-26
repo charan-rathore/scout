@@ -26,13 +26,9 @@ import {
 import { download, zip } from "../lib/zip";
 import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
-import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
-import { ResearchNext } from "./ResearchNext";
-import { APPLICABILITY, CLAIM, ResearchFindings } from "./ResearchFindings";
-import { findingSource } from "./finding-source";
-import { SourceMark } from "../landing/SourceMark";
+import { Findings } from "./Findings";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { CallStage } from "./CallStage";
 import { FoundSoFar, partlyFound, Searching, TalkAside, TalkProblem } from "./TalkStates";
@@ -182,7 +178,6 @@ export function Workspace() {
   useEffect(() => {
     if (moveCard) moveCardRef.current?.focus({ preventScroll: false });
   }, [moveCard]);
-  const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [exported, setExported] = useState<ExportResult | null>(null);
   const [showOut, setShowOut] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
@@ -194,7 +189,7 @@ export function Workspace() {
   // the panel scrolls by itself, so each new finding starts at its heading
   useEffect(() => {
     if (inspectorRef.current) inspectorRef.current.scrollTop = 0;
-  }, [selected, showOut]);
+  }, [showOut]);
   // and sits right under the sticky bar, which wraps to two lines when the account controls don't fit
   const topRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -705,6 +700,17 @@ export function Workspace() {
   }
   const typeInstead = () => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); };
   const closeChat = () => { voice.cancel(); setKeyboard(false); };
+  /** Leaves the research on screen for a new one. With words, they wait in the box for the owner to send. */
+  const startSearch = (words = "") => {
+    setView(null);
+    setViewing(null);
+    setText(words);
+    setKeyboard(!!words);
+    setNotice(null);
+    setTrouble(null);
+    wanted.current = null;
+    if (words) requestAnimationFrame(() => askRef.current?.focus());
+  };
 
   // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
@@ -756,7 +762,6 @@ export function Workspace() {
     if (!view) return;
     const v = await refresh(view.investigation.id, n);
     setViewing(n === v.investigation.activeRevision ? null : n);
-    setSelected(null);
   };
 
   const bringBack = async (n: number) => {
@@ -994,7 +999,8 @@ export function Workspace() {
                 {voice.error}
               </p>
             )}
-            {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change this research"}</h2>}
+            {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change something?"}</h2>}
+            {view && !viewing && <p className="rp-ask-hint">Tell Scout, or type it here.</p>}
             {tries}
             <div className="ask-shell">
               <label htmlFor="ask" className="sr-only">
@@ -1132,10 +1138,10 @@ export function Workspace() {
             <button type="button" aria-label="Back" onClick={closeChat}>‹</button>
             <span aria-hidden="true">{t("Type to Scout", "Scout को लिखिए")}</span>
           </div>
-        ) : <AppBrand className="ws-brand" />}
+        ) : <AppBrand className="ws-brand">{phone && view && !covered ? (view.revision.move ? "This week" : "Findings") : undefined}</AppBrand>}
         {headerToggle && phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <div className="ws-actions">
-          {phone && !view && !chat && researchMode}
+          {phone && !chat && researchMode}
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">
@@ -1166,14 +1172,7 @@ export function Workspace() {
             disabled={opening}
             onClick={() => {
               rail.close();
-              setView(null);
-              setViewing(null);
-              setSelected(null);
-              setText("");
-              setKeyboard(false);
-              setNotice(null);
-              setTrouble(null);
-              wanted.current = null;
+              startSearch();
             }}
           >
             New investigation
@@ -1382,32 +1381,6 @@ export function Workspace() {
 
           {moveCard && <MoveCard report={moveCard.report} move={moveCard.move} reelHref={moveCard.reelHref} onClose={() => setMoveCard(null)} cardRef={moveCardRef} />}
 
-          {viewing && view && (
-            <div className="banner banner-info" role="status">
-              <p>
-                You're looking at revision {viewing}. Your current work is still
-                revision {view.investigation.activeRevision}.
-              </p>
-              <div className="banner-options">
-                <button
-                  className="btn btn-primary"
-                  onClick={() => void bringBack(viewing)}
-                  disabled={busy}
-                >
-                  Bring back revision {viewing}
-                </button>
-                <button
-                  className="btn btn-quiet"
-                  onClick={() =>
-                    void openRevision(view.investigation.activeRevision)
-                  }
-                >
-                  Back to current
-                </button>
-              </div>
-            </div>
-          )}
-
           {fresh && !inCall && !covered && (
             <ResearchVoiceStage
               lang={lang} typing={keyboard}
@@ -1438,112 +1411,27 @@ export function Workspace() {
           )}
 
           {view && (
-            <div className="rp">
-              <header className="rp-head research-heading">
-                <h1>{view.investigation.title}</h1>
-                <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
-              </header>
-              <aside className="rp-side" aria-label="Next step and what Scout searched">
-                {research && !running && !viewing && (
-                  <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
-                    onCreate={() => askForReel(research.id)}
-                    onAskAgain={typeInstead} />
-                )}
-                {askForm}
-                <section className="rp-card rp-searched heard" aria-label="What I understood">
-                  <h2 className="rp-card-title">What Scout searched</h2>
-                  <dl>
-                    {heard && heard.id === view.investigation.id && heard.rev === view.revision.number && (
-                      <div>
-                        <dt>You said</dt>
-                        <dd className="heard-said">“{heard.text}”</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Searched for</dt>
-                      <dd>
-                        <ul className="scope-chips rp-chips" aria-label="What I am searching for">
-                          {scopeChips(view.revision.scope).map((c) => <li key={c}>{c}</li>)}
-                        </ul>
-                      </dd>
-                    </div>
-                    {view.revision.number > 1 && (
-                      <div>
-                        <dt>This revision</dt>
-                        <dd className="diff" aria-label="What changed in this revision">
-                          {view.revision.summary.map((s) => (
-                            <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>{s}</span>
-                          ))}
-                        </dd>
-                      </div>
-                    )}
-                    {view.run && (
-                      <div>
-                        <dt>Receipt</dt>
-                        <dd className="receipt-line num" aria-label="Run receipt">
-                          <span>{running ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}</span>
-                          <span>{view.run.stats.externalCalls}{view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches</span>
-                          {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
-                          <span>{view.run.stats.reusedEvidence} reused</span>
-                          <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
-                          {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
-                          <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </section>
-              </aside>
-              <div className="rp-main">
-              {view.insights.length > 0 && (
-                <section
-                  className="insights"
-                  aria-label="What the evidence suggests"
-                >
-                  {view.insights.map((i) => (
-                    <article
-                      key={i.text}
-                      className={`insight insight-${i.claimType}`}
-                    >
-                      <p>{i.text}</p>
-                      <button
-                        className="insight-basis"
-                        onClick={() => {
-                          play("flip", 0.7);
-                          setSelected(view.evidence.find((e) => e.id === i.basis[0]) ?? null);
-                        }}
-                        aria-label={`Show the ${i.basis.length} sources behind this`}
-                      >
-                        {i.claimType === "hypothesis" ? "Hypothesis" : "Inferred"}
-                        {" · "}
-                        {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
-                      </button>
-                    </article>
-                  ))}
-                </section>
-              )}
-
-              <ResearchFindings
-                key={view.investigation.id}
-                kinds={COLUMNS.filter((k) => plan.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0)}
-                grouped={grouped}
-                stateOf={taskState}
-                revision={view.revision.number}
-                running={running}
-                selectedId={selected?.id}
-                onSelect={(e) => { play("flip", 0.7); setSelected(e); }}
-              />
-              {replay && (
-                <p className="fine">
-                  Replay mode: these findings come from recorded data
-                  {health?.provider.includes("synthetic")
-                    ? " with invented brands"
-                    : ""}
-                  , not a live search. Same engine, same rules.
-                </p>
-              )}
-              </div>
-            </div>
+            <Findings
+              key={view.investigation.id}
+              view={view}
+              viewing={viewing}
+              running={running}
+              busy={busy}
+              demo={inDemo()}
+              grouped={grouped}
+              stateOf={taskState}
+              sourceMode={researchMode}
+              replayNote={replay ? (health?.provider.includes("synthetic") ? "sample" : "recorded") : undefined}
+              provider={health?.provider}
+              heard={heard && heard.id === view.investigation.id && heard.rev === view.revision.number ? heard.text : undefined}
+              change={inDemo() ? null : askForm}
+              nextRef={nextRef}
+              onAsk={typeInstead}
+              onSearchAgain={startSearch}
+              onCreate={() => askForReel(view.investigation.id)}
+              onBringBack={(n) => void bringBack(n)}
+              onBackToCurrent={() => void openRevision(view.investigation.activeRevision)}
+            />
           )}
           </div>
           </div>
@@ -1552,7 +1440,7 @@ export function Workspace() {
 
         <aside
           ref={inspectorRef}
-          className={`inspector ${selected || showOut ? "is-open" : ""}`}
+          className={`inspector ${showOut ? "is-open" : ""}`}
           aria-label="Details"
         >
           {showOut && exported ? (
@@ -1618,98 +1506,6 @@ export function Workspace() {
                   </div>
                 </>
               )}
-            </div>
-          ) : selected ? (
-            <div className="insp">
-              <header>
-                <span
-                  className={`badge badge-${APPLICABILITY[selected.applicability].tone}`}
-                >
-                  {APPLICABILITY[selected.applicability].label}
-                </span>
-                <button
-                  className="x"
-                  onClick={() => setSelected(null)}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
-              </header>
-              <h2>{selected.title}</h2>
-              {selected.snippet && (
-                <p className="insp-snip">{selected.snippet}</p>
-              )}
-              {selected.note && <p className="card-note">{selected.note}</p>}
-              <dl>
-                <dt>Kind</dt>
-                <dd>{CLAIM[selected.claimType]}</dd>
-                {selected.attributes.brand && (
-                  <>
-                    <dt>Brand</dt>
-                    <dd>
-                      {selected.attributes.brand}
-                      {selected.attributes.brandOrigin &&
-                      selected.attributes.brandOrigin !== "unknown"
-                        ? `, ${selected.attributes.brandOrigin}`
-                        : ""}
-                    </dd>
-                  </>
-                )}
-                {selected.attributes.priceInr && (
-                  <>
-                    <dt>Price</dt>
-                    <dd className="num">
-                      ₹{selected.attributes.priceInr.toLocaleString("en-IN")}
-                    </dd>
-                  </>
-                )}
-                {selected.attributes.matchedTopics?.length ? (
-                  <>
-                    <dt>Mentions</dt>
-                    <dd>{selected.attributes.matchedTopics.join(", ")}</dd>
-                  </>
-                ) : null}
-                {selected.attributes.variants ? (
-                  <>
-                    <dt>Variants</dt>
-                    <dd>
-                      The same creative runs as {selected.attributes.variants}{" "}
-                      ads from this advertiser; shown once.
-                    </dd>
-                  </>
-                ) : null}
-                <dt>Source</dt>
-                <dd className="insp-src">
-                  {(({ mark, name, where }) => (
-                    <><SourceMark of={mark} />{name}{where ? ` · ${where}` : ""}</>
-                  ))(findingSource(selected))}
-                </dd>
-                <dt>Found by</dt>
-                <dd>
-                  {selected.provenance.provider} using{" "}
-                  {selected.provenance.endpoint}
-                </dd>
-                <dt>Retrieved</dt>
-                <dd className="num">
-                  {new Date(selected.provenance.retrievedAt).toLocaleString(
-                    "en-IN",
-                  )}
-                </dd>
-                <dt>Mode</dt>
-                <dd>
-                  {selected.provenance.mode === "live"
-                    ? "Live search"
-                    : "Recorded replay"}
-                </dd>
-              </dl>
-              <a
-                className="btn btn-quiet"
-                href={selected.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open the source
-              </a>
             </div>
           ) : null}
         </aside>
