@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { registerAccountRoutes, type GoogleAuthConfig, type ResetOptions } from "../src/account-routes.js";
 import { Accounts } from "../src/accounts.js";
 import { createLimits } from "../src/ai/limits.js";
-import { buildApp } from "../src/app.js";
+import { buildApp, SqlCaptures } from "../src/app.js";
 import { applyMigrations } from "../src/migrations.js";
 
 const origin = "https://scout.local.test";
@@ -253,7 +253,7 @@ describe("forgot password", () => {
     const db = pgliteClient(lite);
     const stub = supabase();
     const fixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8")) as ReplayFixture;
-    const app = await buildApp({ auth: config, accounts, authFetch: stub.send, passwordReset: { answerFloorMs: 0 }, demoProject: "demo",
+    const app = await buildApp({ auth: config, accounts, authFetch: stub.send, passwordReset: { answerFloorMs: 0 }, demoProject: "demo", captures: new SqlCaptures(db),
       rewind: new Rewind(new SqlStore(db)), provider: new ReplayProvider(fixture), storeKind: "pglite" });
     const signedIn = `__Host-scout-session=${(await accounts.startSession(randomUUID())).token}`;
     const post = (url: string, payload: object, cookie: string) => app.inject({ method: "POST", url, payload, headers: { origin, cookie } });
