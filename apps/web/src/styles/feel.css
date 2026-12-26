@@ -56,7 +56,6 @@
 .account-path,
 .heard,
 .receipt-line,
-.insight,
 .col,
 .card,
 .banner,
@@ -73,14 +72,13 @@
   animation: feel-pop 420ms var(--spring, var(--out)) backwards;
 }
 
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(2) { animation-delay: 60ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(3) { animation-delay: 120ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(4) { animation-delay: 180ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(5) { animation-delay: 240ms; }
-:is(.creative-layout, .bp-gets, .insights, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(n + 6) { animation-delay: 300ms; }
+:is(.creative-layout, .bp-gets, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(2) { animation-delay: 60ms; }
+:is(.creative-layout, .bp-gets, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(3) { animation-delay: 120ms; }
+:is(.creative-layout, .bp-gets, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(4) { animation-delay: 180ms; }
+:is(.creative-layout, .bp-gets, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(5) { animation-delay: 240ms; }
+:is(.creative-layout, .bp-gets, .board, .cards, .rail-list, .history ol, .scope-chips, .empty, .creative-intro) > :nth-child(n + 6) { animation-delay: 300ms; }
 
 /* ---- touch: surfaces lift a little under the pointer, buttons press in (tokens.css), like the landing cards */
-.insight,
 .account-path,
 .bp-gets > * {
   transition:
@@ -89,8 +87,7 @@
     border-color var(--fast) var(--out);
 }
 @media (hover: hover) {
-  .insight:hover,
-  .account-path:hover,
+    .account-path:hover,
   .bp-gets > *:hover {
     translate: 0 -3px;
     box-shadow: var(--shadow-lift);
@@ -132,8 +129,7 @@
   .account-path,
   .heard,
   .receipt-line,
-  .insight,
-  .col,
+    .col,
   .card,
   .banner,
   .hist-node,
@@ -143,8 +139,7 @@
   .mode {
     animation: none;
   }
-  .insight:hover,
-  .account-path:hover,
+    .account-path:hover,
   .bp-gets > *:hover {
     translate: none;
   }

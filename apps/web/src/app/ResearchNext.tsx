@@ -1,56 +1,35 @@
 import type { Ref } from "react";
 import type { InvestigationView } from "@scout/contracts";
+import { evidenceCounts, type Headline } from "../lib/headline";
 
-const KINDS: [string, string, string][] = [
-  ["comparable_ads", "comparable ad", "comparable ads"],
-  ["consumer_discussions", "customer post", "customer posts"],
-  ["price_check", "price listing", "price listings"],
-  ["search_trends", "search trend", "search trends"],
-];
-
-/** "6 comparable ads, 4 customer posts and 3 search trends": what the storyboard will be written from. */
-export function evidenceCounts(evidence: InvestigationView["evidence"]): string {
-  const live = evidence.filter((e) => e.applicability !== "excluded");
-  const parts = KINDS.map(([kind, one, many]) => {
-    const n = live.filter((e) => e.taskKind === kind).length;
-    return n ? `${n} ${n === 1 ? one : many}` : "";
-  }).filter(Boolean);
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0] ?? "";
-}
+export { evidenceCounts };
 
 /**
- * The research page's one next step: write the storyboard. Shown once the run has stopped. With nothing found it says so,
- * suggests asking again with what the shop sells, and still offers a storyboard written from the shop's profile.
+ * The research page's one next step, pinned above the tab bar on phones. Usually the storyboard; when Scout found too
+ * little to pick, answering it (or asking again) comes first and the storyboard stays one quiet tap away.
  */
-export function ResearchNext({ view, href, onCreate, onAskAgain, cardRef }: {
+export function ResearchNext({ view, href, thin, onCreate, onAsk, cardRef }: {
   view: InvestigationView;
   href: string;
+  thin?: Headline["thin"];
   onCreate: () => void;
-  onAskAgain: () => void;
+  /** Opens the change box. Absent in the read-only demo. */
+  onAsk?: () => void;
   cardRef?: Ref<HTMLElement>;
 }) {
-  const from = evidenceCounts(view.evidence);
-  const unfinished = view.run?.status === "failed" || view.run?.status === "cancelled";
+  const from = evidenceCounts(view.evidence) || (view.revision.move ? "this week's move" : "your business profile");
+  const ask = thin && onAsk;
   return (
-    <section className="research-next" aria-labelledby="research-next-title" ref={cardRef} tabIndex={-1} data-empty={!from || undefined}>
+    <section className="research-next" aria-labelledby="research-next-title" ref={cardRef} tabIndex={-1}>
       <div className="research-next-copy">
-        {from ? (
-          <>
-            <h2 id="research-next-title">Turn this research into a reel</h2>
-            <p>Scout writes a 15 to 30 second storyboard from {from}.</p>
-          </>
-        ) : (
-          <>
-            <h2 id="research-next-title">{unfinished ? "The search did not finish" : "Nothing matched this search"}</h2>
-            <p>Ask again and name what you sell, such as “Diwali mithai gift boxes”. Or write the storyboard from your business profile.</p>
-          </>
-        )}
+        <h2 id="research-next-title">Turn this research into a reel</h2>
+        <p>Scout writes a 15 to 30 second storyboard from {from}.</p>
       </div>
       <div className="research-next-actions">
-        <a className="btn btn-primary" href={href} onClick={onCreate}>
-          Create storyboard <span aria-hidden="true">→</span>
+        {ask && <button type="button" className="btn btn-primary" onClick={onAsk}>{thin === "question" ? "Answer Scout" : "Ask again"}</button>}
+        <a className={ask ? "text-link" : "btn btn-primary"} href={href} onClick={onCreate}>
+          {ask ? "Create storyboard anyway" : "Create storyboard"}
         </a>
-        {!from && <button type="button" className="text-link" onClick={onAskAgain}>Ask again</button>}
       </div>
     </section>
   );
