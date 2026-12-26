@@ -63,7 +63,6 @@
   .reel-writing { justify-items: center; padding-block: clamp(24px, 16vh, 160px); text-align: center; }
   .reel-writing > svg { display: block; width: 68px; height: 68px; padding: 22px; border-radius: 50%; background: var(--paper-2); fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .reel-writing > ol { display: none; }
-  .is-shots .reel-next { position: sticky; bottom: calc(var(--workspace-dock-height, 0px) + 12px); z-index: 3; box-shadow: var(--shadow-lift); }
 }
 .shot.is-ghost .shot-frame { height: 96px; }
 .shot.is-ghost > span:last-child { display: grid; gap: 12px; padding-top: 8px; }
@@ -87,11 +86,12 @@
 .snake-score { top: 12px; }
 .snake-hint { bottom: 14px; }
 .snake-hint span + span { display: none; }
-.snake-again { position: absolute; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-chip); background: var(--white); color: var(--ink); font-weight: 600; }
+.snake-again { position: absolute; bottom: 44px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-chip); background: var(--white); color: var(--ink); font-weight: 600; }
 /* a computer has arrow keys, and the game sits on a card */
 @media (min-width: 641px) {
   .reel-game { width: 228px; min-width: 0; aspect-ratio: 232 / 380; border: 0; border-radius: var(--r-surface); box-shadow: var(--shadow-card); }
   .snake { --snake: var(--forest); background: var(--white); color: var(--ink-2); }
+  .snake-again { background: var(--ink); color: var(--white); }
   .snake-hint span { display: none; }
   .snake-hint span + span { display: inline; }
 }
@@ -122,9 +122,23 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
 .sbx .saved-grid h2 { margin: 4px 0 0; font-size: var(--t-md); font-weight: 600; line-height: 1.35; }
 .saved-grid p { color: var(--ink-2); font-size: var(--t-xs); }
 .saved-grid div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+/* The side column stays on screen beside the shots: the openings scroll inside it and the step keeps its own room under them. */
+@media (min-width: 900px) {
+  .is-shots > .reel-side { position: sticky; top: 80px; display: flex; flex-direction: column; max-height: max(380px, calc(100dvh - 208px - var(--workspace-dock-height, 64px))); }
+  .is-shots > .reel-side > * { flex: none; }
+  .is-shots > .reel-side > .sbx-alts { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-inline: -6px; padding: 6px; }
+}
 @media (max-width: 899px) {
   .reel-cols, .reel-cols.is-done { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .reel-cols > * { grid-column: 1; grid-row: auto; }
+  /* one column: what the reel is, the shots, other openings, the folds, and the step last so it can stay on screen */
+  .reel-cols.is-shots { display: flex; flex-direction: column; align-items: stretch; }
+  .is-shots > .reel-side, .is-shots > .reel-side > .reel-about { display: contents; }
+  .is-shots .reel-chip { order: -2; align-self: flex-start; }
+  .is-shots .reel-main { order: -1; }
+  .is-shots .reel-about > :not(.reel-chip) { align-self: flex-start; }
+  .is-shots .reel-folds { order: 1; }
+  .is-shots .reel-next { order: 2; position: sticky; bottom: calc(var(--workspace-dock-height, 0px) + 10px); z-index: 3; box-shadow: var(--shadow-lift); }
 }
 /* ---- phones: one column, and the step stays above the tab bar */
 @media (max-width: 640px) {
@@ -136,14 +150,7 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
   .reel-quote { display: none; }
   .is-done .reel-facts { text-align: center; }
   .reel-cols, .reel-cols.is-done { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
-  /* one column: what the reel is, the shots, other openings, the folds, and the step last so it can stay on screen */
-  .is-shots > .reel-side, .is-shots > .reel-side > .reel-about { display: contents; }
-  .is-shots .reel-chip { order: -2; align-self: flex-start; }
-  .is-shots .reel-main { order: -1; }
-  .is-shots .reel-about > :not(.reel-chip) { align-self: flex-start; }
-  .is-shots .reel-folds { order: 1; }
-  .is-shots .reel-next { order: 2; position: sticky; bottom: var(--tabbar-height, 0px); z-index: 3; margin-inline: -16px; padding: 12px 16px; border-top: 1px solid var(--rule); border-radius: 0; background: var(--paper); box-shadow: none; }
-  /* room for Scout's disc, which stands over the bar */
+  .is-shots .reel-next { bottom: var(--tabbar-height, 0px); margin-inline: -16px; padding: 12px 16px; border-top: 1px solid var(--rule); border-radius: 0; background: var(--paper); box-shadow: none; }
   .creative-workspace:has(.phone-tabs.has-disc) .is-shots .reel-next { padding-bottom: 44px; }
   .creative-workspace:has(.phone-tabs[hidden]) .is-shots .reel-next { position: static; }
   .creative-main:has(.reel-cols:not(.is-shots)) { padding-bottom: var(--workspace-dock-height, 0px); }
