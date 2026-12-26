@@ -106,7 +106,8 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
     setBusy(true);
     setError("");
     try {
-      then(await api.editProfile(result.data));
+      // Send `update`, not `result.data`: Zod fills empty lists into a partial, and the server saves every field it receives.
+      then(await api.editProfile(update));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

@@ -78,6 +78,23 @@ describe("business profile API", () => {
     expect((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload: { name: "" } })).statusCode).toBe(400);
   });
 
+  it("keeps the lists an edit leaves out, and clears one only when it is sent empty", async () => {
+    const app = await make({ ai: fakeAi({ ...PROPOSAL, languages: ["Hindi"], competitors: ["Third Wave"] }) });
+    const drafted = BusinessProfile.parse((await post(app, LINK)).json());
+    const lists = ({ offerings, languages, competitors, customerVoice }: BusinessProfile) => ({ offerings, languages, competitors, customerVoice });
+    for (const list of Object.values(lists(drafted))) expect(list).not.toHaveLength(0);
+    const put = async (payload: object) => BusinessProfile.parse((await app.inject({ method: "PUT", url: "/v1/business/profile", headers: A, payload })).json());
+
+    for (const payload of [{ confirmed: true }, { tone: "Warm" }]) {
+      const saved = await put(payload);
+      expect(lists(saved)).toEqual(lists(drafted));
+      for (const key of Object.keys(lists(drafted))) expect(saved.fieldSources[key]).toBe(drafted.fieldSources[key]);
+    }
+    const cleared = await put({ competitors: [] });
+    expect(lists(cleared)).toEqual({ ...lists(drafted), competitors: [] });
+    expect(cleared.fieldSources.competitors).toBe("manual");
+  });
+
   it("keeps source-backed public website contacts with the profile across an edit", async () => {
     const link = "https://coffee.example/";
     const app = await make({ onboardingTools: {
