@@ -116,7 +116,7 @@ def offer(browser, size, project):
     expect(page.get_by_text("You keep ₹50.00 a unit, before fixed costs")).to_be_visible()
     page.get_by_role("button", name="English").click()
     expect(page.locator(".offer-message")).to_contain_text("At our shop: Filter coffee powder, 250 g")
-    page.get_by_role("button", name="Edit Selling price (₹)").click()
+    page.locator(".offer-price").get_by_role("button", name="Edit").click()
     expect(page.get_by_role("textbox", name="Selling price (₹)")).to_be_focused()
     consent = page.get_by_role("checkbox", name=re.compile("I confirm the stock"))
     consent.check()
