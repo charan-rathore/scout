@@ -48,7 +48,7 @@ export function ShopMemoryPanel({ memory: { facts, error, setFacts } }: { memory
           Forget everything
         </button>
       )}
-      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
+      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); }}>
         Open Scout's memory
       </a>
     </section>

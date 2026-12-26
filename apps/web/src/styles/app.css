@@ -1211,7 +1211,6 @@
 .ws .ask[hidden],
 .ws .desk-scroll[hidden],
 .ws.is-voice-session .ws-top,
-.ws.is-voice-session .workspace-dock,
 .ws.is-voice-session .rail,
 .ws.is-voice-session .inspector,
 .ws.is-voice-session .ws-body > .banner { display: none; }

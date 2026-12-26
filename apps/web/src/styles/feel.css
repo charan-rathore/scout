@@ -96,9 +96,6 @@
     box-shadow: var(--shadow-lift);
   }
 }
-.workspace-nav a {
-  transition: color var(--fast) var(--out), background-color var(--fast) var(--out);
-}
 
 /* ---- the bird in app headers chirps on hover too (Bird.tsx + tokens.css do the beak and bob) */
 .creative-brand,

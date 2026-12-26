@@ -1,15 +1,24 @@
 import { useSyncExternalStore } from "react";
 import { showLang, type ShowLang } from "../landing/street-viz";
 
-/** Phones get the tab bar and the account sheet; anything wider keeps the desktop navigation. */
+/** Phones get the phone layouts and the account sheet. */
 const PHONE = "(max-width: 640px)";
+/** From here up the left rail replaces the tab bar and the top bar: its 248 px leaves a page at least 776 px. */
+const RAIL = "(min-width: 1024px)";
 
-const watchPhone = (changed: () => void) => {
-  const query = matchMedia(PHONE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
-export const usePhone = () => useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false);
+function useMedia(media: string) {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = matchMedia(media);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => matchMedia(media).matches,
+    () => false,
+  );
+}
+export const usePhone = () => useMedia(PHONE);
+export const useRailLayout = () => useMedia(RAIL);
 
 /**
  * Read from the visual viewport, not from focus: the keyboard is what takes the room, and the bar must not move when

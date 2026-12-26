@@ -1,4 +1,4 @@
-/* The phone tab bar and account sheet (Figma 2:412, 26:2745). Both are rendered only at phone widths. */
+/* The tab bar (below the rail's width) and the account sheet (Figma 2:412, 26:2745). */
 .phone-tabs {
   position: fixed;
   inset: auto 0 0;
@@ -81,7 +81,8 @@ html:has(.phone-tabs) header.workspace-header :is(.ws-brand, .creative-brand) { 
 
 /* The account button and its sheet. */
 .account-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.account-button span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 var(--t-sm)/1 var(--sans); }
+.account-name { display: none; }
+.account-initial { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 var(--t-sm)/1 var(--sans); }
 .account-button:focus-visible { border-radius: 50%; }
 html:has(.account-sheet[open]) { overflow: hidden; }
 .account-sheet {
@@ -142,3 +143,10 @@ html:has(.account-sheet[open]) { overflow: hidden; }
 .account-sheet .account-text-action { justify-content: flex-start; justify-self: start; min-width: 44px; min-height: 48px; padding-inline: 0; color: var(--ink); font-size: var(--t-md); font-weight: 700; }
 .account-sheet header .account-text-action { min-height: 44px; font-size: var(--t-sm); font-weight: 600; }
 .account-sheet .account-sheet-close { justify-content: flex-end; }
+@media (min-width: 1024px) {
+  .account-sheet { width: 360px; max-height: min(80dvh, 640px); margin: 68px 20px auto auto; border: 1px solid var(--rule); border-radius: var(--r-surface); }
+  .account-sheet::backdrop { background: transparent; }
+  .account-sheet[open] { animation: none; }
+  .account-sheet-body { padding-top: 16px; }
+  .account-sheet-body::before { display: none; }
+}

@@ -28,7 +28,7 @@ import { Markdown } from "./Markdown";
 import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
 import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
-import { askForReel, lastResearch, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
+import { askForReel, lastResearch, modeLabel, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
 import { ResearchNext } from "./ResearchNext";
 import { APPLICABILITY, CLAIM, ResearchFindings } from "./ResearchFindings";
 import { findingSource } from "./finding-source";
@@ -938,9 +938,7 @@ export function Workspace() {
 
   const researchMode = health && (
     <span className={`mode mode-${health.mode}`} title={`${health.provider} · ${health.store}`}>
-      {health.mode === "live"
-        ? "Live research"
-        : `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`}
+      {modeLabel(health)}
     </span>
   );
 

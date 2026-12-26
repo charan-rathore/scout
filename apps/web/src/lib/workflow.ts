@@ -1,5 +1,11 @@
 import type { InvestigationView } from "@scout/contracts";
-import { project } from "./api";
+import { project, type Health } from "./api";
+
+/** How the owner is told what kind of data is on screen. */
+export function modeLabel(health: Pick<Health, "mode" | "provider">) {
+  if (health.mode === "live") return "Live research";
+  return `Replay${health.provider.includes("synthetic") ? ": sample data" : health.provider.includes("captured") ? ": recorded live data" : ""}`;
+}
 
 // The server cap also applies to every run.
 export const RESEARCH_CALL_BUDGET = 4;
