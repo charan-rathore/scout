@@ -7,6 +7,7 @@ import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, TAL
 import { readFromMove } from "../lib/move-reel";
 import { requestLanguage } from "@scout/creative/language";
 import { WorkflowShell } from "./WorkflowShell";
+import { inDemo } from "./AccountGate";
 import { ShareMenu } from "./ShareMenu";
 import { DownloadStoryboard, useStills, useStoryboardImages } from "./StoryboardImages";
 import { RenderProgress, useReelRender } from "./RenderPanel";
@@ -60,6 +61,30 @@ function Phone({ children }: { children: ReactNode }) {
 
 /** The Instagram caption: the reel's title and idea, as the owner approved them. */
 const reelCaption = (b: { title: string; idea: string }) => [b.title, b.idea].filter(Boolean).join("\n\n").slice(0, 2200);
+
+/**
+ * The Reels tab before any research is picked in this tab, as in a new one. It doesn't know whether the owner has reels,
+ * so it never says they have none. Finished videos are on the profile; a storyboard without one is reached through its research.
+ */
+function NoResearchPicked() {
+  const owner = !inDemo() && !!currentWorkspace();
+  const [latest, setLatest] = useState<string>();
+  useEffect(() => {
+    if (!owner) return;
+    // if the list can't be read, the link is left out
+    api.list().then(({ investigations }) => setLatest(investigations[0]?.id), () => undefined);
+  }, [owner]);
+  return (
+    <section className="reels-empty">
+      <div aria-hidden="true"><i /><i /><i /></div>
+      <h2>Pick up a reel or start one</h2>
+      <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
+      <a className="btn btn-primary" href={TALK_HREF}>Talk to Scout</a>
+      {owner && <a className="text-link" href="/app/profile#generated-reels">Saved reels</a>}
+      {latest && <a className="text-link" href={workflowHref("/app", { id: latest })}>Latest research</a>}
+    </section>
+  );
+}
 
 export function StoryboardPage() {
   const requested = readResearchLocation();
@@ -308,14 +333,7 @@ export function StoryboardPage() {
 
         {!!error && <p className="creative-error" role="alert">{error}</p>}
         {id && !context && !error && <p className="sbx-loading" role="status">Loading your storyboard…</p>}
-        {!id && (
-          <section className="reels-empty">
-            <div aria-hidden="true"><i /><i /><i /></div>
-            <h2>No reel yet</h2>
-            <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
-            <a className="btn btn-primary" href={TALK_HREF}>Talk to Scout</a>
-          </section>
-        )}
+        {!id && <NoResearchPicked />}
         {previous && <p className="sbx-meta"><a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open the storyboard saved for revision {previous.revision}</a></p>}
 
         {context && (
