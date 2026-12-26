@@ -93,8 +93,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const noteSoon = useCallback((ms: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      // Once the loader has replaced the form there is nothing to report.
-      if (!form.current) return;
+      // While the shop is being read the form is out of sight and there is nothing to report.
+      if (!form.current || waiting.current) return;
       const now = latest.current.state();
       if (!latest.current.guide.view || now === told.current) return;
       told.current = now;

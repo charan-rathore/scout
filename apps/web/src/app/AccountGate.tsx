@@ -18,7 +18,8 @@ import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type Account
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
 import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
-import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, ScoutStage, useGuideBubble, type Gaze } from "./Onboarding";
+import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, useGuideBubble } from "./Onboarding";
+import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type Gaze, type ShopFound } from "./SetupParts";
 import { useSetupGuide } from "./useSetupGuide";
 import { ScoutLoader } from "./ScoutLoader";
 import "../styles/workflow.css";
@@ -42,44 +43,44 @@ export function AppBrand({ className = "creative-brand" }: { className?: string 
 }
 
 const roles = {
-  business: { label: "Business", description: "Create campaigns for your own business.", title: "Set up your business" },
-  freelancer: { label: "Marketer", description: "Create campaigns for a brand you work with.", title: "Set up the brand you market" },
-  agency: { label: "Marketing agency", description: "Set up a workspace for a client.", title: "Set up a client business" },
-} satisfies Record<AccountType, { label: string; description: string; title: string }>;
+  business: { title: "Which shop is yours?" },
+  freelancer: { title: "Which brand do you market?" },
+  agency: { title: "Which client is this?" },
+} satisfies Record<AccountType, { title: string }>;
 const roleChoices: AccountType[] = ["business", "freelancer", "agency"];
 
 function remember(id: string) {
   try { sessionStorage.setItem(selectionKey, id); } catch { /* reopen the first workspace if storage is disabled */ }
 }
 
-function AccountScreen({ title, lede, controls, back, variant, aside, children }: {
-  title: string; lede?: ReactNode; controls?: ReactNode; back?: string; variant?: "signin"; aside?: ReactNode; children: ReactNode;
+function AccountScreen({ title, lede, controls, back, variant, say, footer, children }: {
+  title: string; lede?: ReactNode; controls?: ReactNode; back?: string; variant?: "signin" | "setup"; say?: ReactNode; footer?: ReactNode; children: ReactNode;
 }) {
-  const panel = <section className="account-panel" aria-labelledby="account-heading">
-    {back && <a className="account-back" href={back}><span aria-hidden="true">←</span> Choose a different role</a>}
-    <h1 id="account-heading" aria-live={variant === "signin" ? "polite" : undefined}>{title}</h1>
-    {lede && <p className="account-lede">{lede}</p>}
-    {children}
-  </section>;
-  return <div className="account-screen">
+  return <div className={variant === "setup" ? "account-screen shop-setup" : "account-screen"}>
     <header className="creative-header"><AppBrand /><div className="header-end">{controls}</div></header>
-    <main className={`account-main ${variant === "signin" ? "account-main-signin" : ""} ${aside ? "account-main-onb" : ""}`}>
-      {aside ? <div className="onb-grid">{aside}{panel}</div> : panel}
+    <main className={variant === "setup" ? "shop-main" : `account-main ${variant === "signin" ? "account-main-signin" : ""}`}>
+      <section className={variant === "setup" ? "shop-panel" : "account-panel"} aria-labelledby="account-heading">
+        {back && <a className="account-back" href={back}><span aria-hidden="true">←</span> Choose a different role</a>}
+        {say}
+        <h1 id="account-heading" aria-live={variant === "signin" ? "polite" : undefined}>{title}</h1>
+        {lede && <p className="account-lede">{lede}</p>}
+        {children}
+        {footer}
+      </section>
     </main>
   </div>;
 }
 
-/** Scout's bubble and gaze, shared by the stage and the form beside it. */
+/** Scout's bubble and gaze, shared by the bubble and the form under it. */
 function useStage(initial: ReactNode) {
   const [stage, setStage] = useState<{ say: ReactNode; look: Gaze; listening?: boolean; live?: boolean }>({ say: initial, look: undefined });
   const onLook = useCallback((say: ReactNode, look: Gaze, listening?: boolean, live?: boolean) => setStage({ say, look, listening, live }), []);
-  return [stage, onLook] as const;
+  return [<SayBubble look={stage.look} listening={stage.listening} live={stage.live}>{stage.say}</SayBubble>, onLook] as const;
 }
 
 function RoleScreen({ controls, setupQuery, firstTime }: { controls: ReactNode; setupQuery: string; firstTime: boolean }) {
-  const [stage, onLook] = useStage(hindi(ROLE_QUESTION));
-  return <AccountScreen title="How will you use Scout?" lede="Pick one, or say it. You can add more workspaces later." controls={controls}
-    aside={<ScoutStage say={stage.say} look={stage.look} listening={stage.listening} live={stage.live} />}>
+  const [say, onLook] = useStage(hindi(ROLE_QUESTION));
+  return <AccountScreen variant="setup" title="How will you use Scout?" lede="Pick one, or say it. You can add more workspaces later." controls={controls} say={say}>
     <RolePicker choices={roleChoices} hrefFor={(type) => `${accountPage}/${type}${setupQuery}`} onLook={onLook} firstTime={firstTime} />
   </AccountScreen>;
 }
@@ -87,11 +88,9 @@ function RoleScreen({ controls, setupQuery, firstTime }: { controls: ReactNode; 
 function SetupScreen({ session, type, controls, back, footer }: {
   session: SignedIn; type: AccountType; controls: ReactNode; back?: string; footer?: ReactNode;
 }) {
-  const [stage, onLook] = useStage(setupGreeting("hi-IN", type));
-  return <AccountScreen title={roles[type].title} lede="Scout reads the page and the listing, then drafts a profile you can correct." controls={controls} back={back}
-    aside={<ScoutStage say={stage.say} look={stage.look} listening={stage.listening} live={stage.live} />}>
+  const [say, onLook] = useStage(setupGreeting("hi-IN"));
+  return <AccountScreen variant="setup" title={roles[type].title} controls={controls} back={back} say={say} footer={footer}>
     <WorkspaceForm session={session} type={type} onLook={onLook} />
-    {footer}
   </AccountScreen>;
 }
 
@@ -113,25 +112,19 @@ function readLink(raw: string): URL | null {
   return source;
 }
 
-const READING_LINES = {
-  website: ["Opening your website…", "Reading what you sell and how you talk…", "Looking for your Google Maps listing…", "Collecting real customer reviews…", "Drafting your profile…"],
-  maps: ["Opening your Google Maps listing…", "Reading your rating and reviews…", "Visiting the website on your listing…", "Picking out what customers say, word for word…", "Drafting your profile…"],
-  both: ["Opening your website…", "Pinning your Google Maps listing…", "Collecting real customer reviews…", "Picking out what customers say, word for word…", "Drafting your profile…"],
-} as const;
-
 /** What Scout's bubble says on the setup screen before anything is typed or said. */
-function setupGreeting(lang: WorkspaceSummary["language"], type: AccountType) {
-  if (lang === "en-IN") return type === "business"
-    ? <>Paste your <b>website</b>, your <b>Google Maps</b> listing, or both. Maps brings your real customer reviews.</>
-    : <>Give me the brand’s website or Google Maps listing. I’ll read it and draft a profile you can correct.</>;
-  return hindi(type === "business"
-    ? <>अपनी <b>website</b> या <b>Google Maps</b> का link डालिए, दोनों हों तो और अच्छा। Maps से आपके customers के असली reviews आते हैं।</>
-    : <>Brand की website या Google Maps link दीजिए। मैं पढ़कर एक profile बनाऊँगी, जिसे आप ठीक कर सकते हैं।</>);
+function setupGreeting(lang: WorkspaceSummary["language"]) {
+  return lang === "en-IN" ? <>Say your shop name, or type it. I will read the rest.</>
+    : hindi("अपनी दुकान का नाम बोलिए या लिखिए। बाकी मैं पढ़ लूँगी।");
 }
 
 function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: AccountType; onLook: (say: ReactNode, look: Gaze, listening?: boolean, live?: boolean) => void }) {
   const [busy, setBusy] = useState(false);
-  const [reading, setReading] = useState<keyof typeof READING_LINES>("website");
+  const [reading, setReading] = useState<{ name?: string; from: "website" | "maps" | "both" }>({ from: "website" });
+  /** A listing found from the shop's name, waiting for the owner's yes. */
+  const [match, setMatch] = useState<ShopFound>();
+  const [finding, setFinding] = useState(false);
+  const [badLink, setBadLink] = useState(false);
   const [language, setLanguage] = useState<WorkspaceSummary["language"]>("hi-IN");
   const form = useRef<HTMLFormElement>(null);
   const help = useRef<HTMLDetailsElement>(null);
@@ -139,7 +132,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   const mapsRef = useRef<HTMLInputElement>(null);
   const hi = language === "hi-IN";
   const { guide, pointed, noteTyped, noteSoon, reading: announceReading, failed: announceFailure } = useSetupGuide({ form, help, type, lang: language, firstTime: session.workspaces.length === 0 });
-  useGuideBubble(guide, language, setupGreeting(language, type), onLook);
+  useGuideBubble(guide, language, setupGreeting(language), onLook);
   /** A field's own hint, which would talk over a live caption. */
   const hint = (en: ReactNode, hiText: ReactNode, look: Gaze) => { if (!guide.view) onLook(hi ? hindi(hiText) : en, look); };
   const box = (name: string) => (pointed === name ? "creative-field onb-link is-lit" : "creative-field onb-link");
@@ -164,7 +157,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || finding) return;
     const data = new FormData(event.currentTarget);
     let site: URL | null;
     let maps: URL | null;
@@ -172,26 +165,44 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       site = readLink(String(data.get("source") ?? ""));
       maps = readLink(String(data.get("maps") ?? ""));
     } catch {
+      setBadLink(true);
       setError("That doesn’t look like a website or a Google Maps link. Paste the full link, e.g. https://yourshop.com.");
       return;
     }
     if (site && isMapsLink(site.href) && !maps) { maps = site; site = null; }
     if (maps && !isMapsLink(maps.href)) {
-      setError("That second link isn’t a Google Maps link. Put the website in the first box.");
+      setBadLink(true);
+      setError("That second link isn’t a Google Maps link. Put the website in the website box.");
       return;
     }
+    setBadLink(false);
+    const typedName = String(data.get("shopName") ?? "").trim().slice(0, 100);
+    // No link at all: the name and area are looked up, and the owner says whether the listing is theirs.
+    if (!site && !maps && match) maps = new URL(match.mapsUrl);
     const source = site ?? maps;
     if (!source) {
-      setError("Add your website or your Google Maps link. Both is best.");
-      hint(<>I need at least one link to start. Your Google Maps link is enough.</>, "शुरू करने के लिए कम से कम एक link चाहिए। सिर्फ़ Google Maps वाला भी चलेगा।", undefined);
+      if (typedName.length < 3) {
+        setError("Type your shop’s name and area, or paste its Google Maps link.");
+        hint(<>Your shop’s name and area is enough to start.</>, "दुकान का नाम और इलाका काफ़ी है।", undefined);
+        return;
+      }
+      setFinding(true);
+      setError("");
+      try {
+        setMatch(await lookUpShop(typedName));
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setFinding(false);
+      }
       return;
     }
     const mapsLink = site && maps ? maps.href : undefined;
     const input = {
       accountType: type,
       agencyName: type === "agency" ? session.agencyName ?? String(data.get("agency")) : undefined,
-      // the owner's own words for the shop win; a link only names it when they left the box empty
-      name: String(data.get("shopName") ?? "").trim().slice(0, 100) || nameFromLink(source),
+      // the listing's title when the name was only a way to find it; else the owner's words, else the link's
+      name: match && !site ? match.title.slice(0, 100) : typedName || nameFromLink(source),
       sourceLink: source.href,
       language,
       goal: "Find creative ideas and build a campaign for this business.",
@@ -199,7 +210,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     const body = JSON.stringify(input);
     if (request.current?.body !== body) request.current = { body, id: crypto.randomUUID() };
     const from = site && maps ? "both" : site ? "website" : "maps";
-    setReading(from);
+    setReading({ name: input.name, from });
     setBusy(true);
     setError("");
     if (!guide.view) onLook(hi ? hindi("आपका business set up हो रहा है, थोड़ा समय लगेगा…") : <>Setting up your business. This takes a little while…</>, "scan");
@@ -231,65 +242,85 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       await leave(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
+      setBadLink(Boolean(maps));
       onLook(hi ? hindi("यह नहीं हो पाया। Link check करके फिर कोशिश करें?") : <>That didn’t work. Check the link and try again?</>, undefined);
       announceFailure();
       setBusy(false);
     }
   }
 
-  if (busy) return <ScoutLoader lines={READING_LINES[reading]} />;
 
-  return <form ref={form} className="account-form" onSubmit={submit} noValidate
-    onBlur={() => noteSoon(0)} onInput={(event) => {
-      const field = event.target as HTMLInputElement;
-      if (field.type !== "radio") noteTyped(field.name);
-    }}>
-    <fieldset>
-      {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
-      {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>
-        <GuideButton guide={guide} idle={hi ? "Set this up by talking" : "Set this up by talking in English"} />
-        <span className="onb-say-hint" lang={hi ? "hi" : "en"}>{hi ? "Scout हिन्दी में पूछेगी, आप बोलकर बताइए।" : "Scout asks, you answer."}</span>
-      </div>}
-      {type === "agency" && !session.agencyName && <label className={pointed === "agency" ? "creative-field is-lit" : "creative-field"}>Agency name
-        <input name="agency" required maxLength={100} autoComplete="organization" />
-      </label>}
-      <label className={pointed === "name" ? "creative-field is-lit" : "creative-field"}>
-        {type === "business" ? "What should Scout call your shop?" : "What should Scout call this brand?"} <small>optional</small>
-        <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Ajanta Sweets"
-          onFocus={() => hint(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "मैं आपसे बात करते हुए यही नाम लूँगी।", "left")} />
-      </label>
-      <div className="onb-links">
+  /** Drops the Maps link that wouldn't open and carries on with what else was typed. */
+  function withoutLink() {
+    if (mapsRef.current) mapsRef.current.value = "";
+    setBadLink(false);
+    setError("");
+    form.current?.requestSubmit();
+  }
+
+  // The form stays in the page while the shop is read, so a failure comes back to what was typed.
+  return <>
+    {busy && <ReadingShop {...reading} />}
+    <form ref={form} className="account-form" hidden={busy} onSubmit={submit} noValidate
+      onBlur={() => noteSoon(0)} onInput={(event) => {
+        const field = event.target as HTMLInputElement;
+        if (field.type === "radio") return;
+        setMatch(undefined);
+        noteTyped(field.name);
+      }}>
+      <fieldset disabled={busy}>
+        {type === "agency" && !session.agencyName && <label className={pointed === "agency" ? "creative-field is-lit" : "creative-field"}>Agency name
+          <input name="agency" required maxLength={100} autoComplete="organization" />
+        </label>}
+        <label className={pointed === "name" ? "creative-field is-lit" : "creative-field"}>
+          Shop name and area
+          <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Masala & Co., Indiranagar"
+            onFocus={() => hint(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "मैं आपसे बात करते हुए यही नाम लूँगी।", "left")} />
+        </label>
+        {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
+        {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>
+          <GuideButton guide={guide} idle={hi ? "Or say it to Scout" : "Or say it to Scout in English"} />
+        </div>}
+        <label className={box("maps")}>
+          <span>Google Maps link <small>(optional)</small></span>
+          <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
+            aria-invalid={badLink || undefined} aria-describedby={badLink ? "shop-error" : "maps-why"}
+            onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
+            onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
+        </label>
+        {badLink ? <p className="shop-bad" id="shop-error" role="alert">{error}</p> : <p className="shop-why" id="maps-why">Brings your real reviews.</p>}
+        <MapsHelp ref={help} lang={language} />
         <label className={box("website")}>
-          <span className="onb-link-label"><span className="onb-link-icon onb-link-web" aria-hidden="true" />{type === "business" ? "Your website" : "Brand website"} <small>optional if you add Maps</small></span>
+          <span>{type === "business" ? "Your website" : "Brand website"} <small>(optional)</small></span>
           <input ref={siteRef} name="source" inputMode="url" maxLength={500} placeholder="your-business.com" autoComplete="url"
             onFocus={() => hint(<>Your website tells me what you sell and how you talk.</>, "Website से मुझे पता चलता है कि आप क्या बेचते हैं और कैसे बात करते हैं।", "left")}
             onPaste={(event) => { if (sortPasted("site", event.clipboardData.getData("text"))) event.preventDefault(); }} />
         </label>
-        <label className={box("maps")}>
-          <span className="onb-link-label"><span className="onb-link-icon onb-link-maps" aria-hidden="true" />Google Maps link <small>brings real reviews</small></span>
-          <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
-            onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
-            onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
-        </label>
-        <MapsHelp ref={help} lang={language} />
-      </div>
-      <div className="creative-field" role="radiogroup" aria-label="Preferred language">
-        <span>Scout speaks to you in</span>
-        <div className="onb-lang">
-          {([["hi-IN", "हिन्दी"], ["en-IN", "English"]] as const).map(([value, label]) =>
-            <label key={value} className={language === value ? "is-on" : undefined}>
-              <input type="radio" name="language" value={value} checked={language === value} onChange={() => {
-                setLanguage(value);
-                play("tick", 0.5);
-                if (!guide.view) onLook(setupGreeting(value, type), undefined);
-              }} />{label}
-            </label>)}
+        <div className="creative-field" role="radiogroup" aria-label="Preferred language">
+          <span>Scout speaks to you in</span>
+          <div className="onb-lang">
+            {([["hi-IN", "हिन्दी"], ["en-IN", "English"]] as const).map(([value, label]) =>
+              <label key={value} className={language === value ? "is-on" : undefined}>
+                <input type="radio" name="language" value={value} checked={language === value} onChange={() => {
+                  setLanguage(value);
+                  play("tick", 0.5);
+                  if (!guide.view) onLook(setupGreeting(value), undefined);
+                }} />{label}
+              </label>)}
+          </div>
         </div>
-      </div>
-      {error && <p className="creative-error" role="alert">{error}</p>}
-      <button className={pointed === "start" ? "btn btn-primary is-lit" : "btn btn-primary"} data-box="start">Let Scout read it <span aria-hidden="true">→</span></button>
-    </fieldset>
-  </form>;
+        {match && <ShopMatch shop={match} />}
+        {error && !badLink && <p className="creative-error" role="alert">{error}</p>}
+        <div className="shop-actions">
+          <button className={pointed === "start" ? "btn btn-primary is-lit" : "btn btn-primary"} data-box="start" disabled={finding}>
+            {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : badLink ? "Try again" : "Let Scout read it"}
+          </button>
+          {match && <button type="button" className="text-link" onClick={() => setMatch(undefined)}>Not my shop</button>}
+          {badLink && <button type="button" className="text-link" onClick={withoutLink}>Continue without the link</button>}
+        </div>
+      </fieldset>
+    </form>
+  </>;
 }
 
 export function AccountGate({ children }: { children: ReactNode }) {
