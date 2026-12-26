@@ -21,6 +21,14 @@ OUT = {"enabled": True, "signedIn": False, "demo": DEMO}
 MOVE = "/app/sign-in?q=Iss+hafte+kya+promote+karu%3F&move=1"
 CONFIRM_NOTE = "If you confirmed your email, sign in with your password."
 SENT_NOTE = "We sent you a link."
+RESETTABLE = {**OUT, "passwordReset": True}
+PROBLEMS = {
+    "expired": "That link no longer works",
+    "browser": "Open it where you asked",
+    "retry": "Scout couldn’t check the link",
+    "unavailable": "Password reset didn’t finish",
+    "google": "Use Google for this account",
+}
 
 
 def open_page(browser, path, size="390", session=OUT, password=None, init=None):
@@ -203,6 +211,84 @@ def states(browser, size):
     page.close()
 
 
+def reset_states(browser, size):
+    """Forgot password: ask, sent, choose, done, and each way the emailed link can fail."""
+    page, seen = open_page(browser, "/app/sign-in", size, session=RESETTABLE)
+    asked = []
+    page.route("**/v1/auth/recover", lambda route: (asked.append(route.request.post_data_json), route.fulfill(status=202, json={"status": "sent"})))
+    open_email(page)
+    page.get_by_label("Email", exact=True).fill("meera@example.com")
+    shot(page, "forgot-link", size)
+    page.get_by_role("button", name="Forgot password?").click()
+    title(page, "Reset your password")
+    expect(page.get_by_label("Email", exact=True)).to_have_value("meera@example.com")
+    page.go_back()
+    title(page)
+    expect(page.get_by_label("Email", exact=True)).to_have_value("meera@example.com")
+    page.go_forward()
+    shot(page, "reset-ask", size)
+    page.get_by_role("button", name="Send reset link").click()
+    expect(page.get_by_role("status")).to_contain_text("If that email has an account, we sent a link.")
+    assert asked == [{"email": "meera@example.com", "returnTo": "/app/sign-in"}], asked
+    assert "meera" not in page.url
+    shot(page, "reset-sent", size)
+    page.get_by_role("button", name="Back to sign in").click()
+    title(page)
+    expect(page.get_by_role("button", name="Forgot password?")).to_be_visible()
+    page.close()
+
+    page, seen = open_page(browser, "/app/sign-in?signin=reset", size, session=RESETTABLE)
+    answers = [(400, {"error": {"message": "Choose a longer password that is harder to guess."}}), (200, {"status": "signed-in", "returnTo": "/doubts"})]
+    page.route("**/v1/auth/recovery/password", lambda route: route.fulfill(status=answers[0][0], json=answers.pop(0)[1]))
+    title(page, "Choose a new password")
+    secret = page.get_by_label("New password", exact=True)
+    expect(secret).to_have_attribute("autocomplete", "new-password")
+    expect(page.get_by_text("At least 8 characters.")).to_be_visible()
+    secret.fill("synthetic-password")
+    page.get_by_role("button", name="Show password").click()
+    expect(secret).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Hide password").click()
+    shot(page, "reset-new", size)
+    page.get_by_role("button", name="Save password").click()
+    expect(page.get_by_role("alert")).to_have_text("Choose a longer password that is harder to guess.")
+    page.get_by_role("button", name="Save password").click()
+    title(page, "Password changed")
+    shot(page, "reset-done", size)
+    page.get_by_role("link", name="Continue to Scout").click()
+    page.wait_for_url(f"{base_url}/doubts")
+    assert not seen["errors"], seen["errors"]
+    page.close()
+
+    # a reset that ran out while the form was open
+    page, _ = open_page(browser, "/app/sign-in?signin=reset", size, session=RESETTABLE)
+    page.route("**/v1/auth/recovery/password", lambda route: route.fulfill(status=410, json={"error": {"message": "That link no longer works."}}))
+    page.get_by_label("New password", exact=True).fill("synthetic-password")
+    page.get_by_role("button", name="Save password").click()
+    title(page, PROBLEMS["expired"])
+    page.close()
+
+    for state, heading in PROBLEMS.items():
+        page, seen = open_page(browser, f"/app/sign-in?signin=reset-{state}#", size, session=RESETTABLE)
+        title(page, heading)
+        shot(page, f"reset-{state}", size)
+        if state == "google":
+            expect(page.get_by_role("link", name="Continue with Google")).to_be_visible()
+        elif state == "retry":
+            expect(page.get_by_role("link", name="Try again")).to_have_attribute("href", "/v1/auth/recovery/callback")
+        else:
+            page.get_by_role("button", name="Send a new link").click()
+            title(page, "Reset your password")
+            assert "signin=" not in page.url, page.url
+        assert not seen["errors"], seen["errors"]
+        page.close()
+
+    # a browser that is still signed in gets the reset screen, not its workspace
+    signed_in = {"enabled": True, "signedIn": True, "accountType": None, "agencyName": None, "workspaces": []}
+    page, _ = open_page(browser, "/app/sign-in?signin=reset", size, session=signed_in)
+    title(page, "Choose a new password")
+    page.close()
+
+
 def behaviour(browser):
     # Back returns from the email form to the main screen, and focus follows the swap
     page, seen = open_page(browser, "/app/sign-in?q=chai", "1440")
@@ -291,6 +377,7 @@ with sync_playwright() as playwright:
     chrome = playwright.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
     for size in SIZES:
         states(chrome, size)
+        reset_states(chrome, size)
         print("states ok", size)
     behaviour(chrome)
     chrome.close()

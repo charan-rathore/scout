@@ -73,6 +73,7 @@
 .signin .text-link:hover { text-decoration: underline; }
 .signin button:disabled { cursor: not-allowed; color: var(--ink-3); }
 .signin-links { display: grid; justify-items: center; }
+.signin .signin-forgot { justify-self: end; margin-block: -8px; }
 .signin-demo-note { color: var(--ink-2); font-size: var(--t-xs); }
 
 .signin .creative-field { gap: 8px; text-align: start; }

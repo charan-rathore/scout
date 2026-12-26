@@ -290,6 +290,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const path = location.pathname.replace(/\/$/, "");
   const signIn = path === "/app/sign-in";
+  // An emailed reset link shows its own screens, also in a browser that is still signed in.
+  const resetting = signIn && /^reset(-|$)/.test(new URLSearchParams(location.search).get("signin") ?? "");
   const setup = path === "/app/onboarding";
   const managing = path === accountPage;
   const role = roleChoices.find((type) => path === `${accountPage}/${type}`);
@@ -320,6 +322,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
           setSession(result);
           return;
         }
+        if (resetting && result.enabled) {
+          setSession(result);
+          return;
+        }
         const signedIn = result.enabled && result.signedIn;
         const selected = signedIn ? selectWorkspace(result.workspaces) : undefined;
         openWorkspace(selected, signedIn ? result.accountType : undefined);
@@ -345,7 +351,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
     }
     void load();
     return () => controller.abort();
-  }, [managing, role, setup, signIn]);
+  }, [managing, resetting, role, setup, signIn]);
 
   async function logout() {
     try {
@@ -369,6 +375,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
       <a className="btn btn-primary" href="/app">Open Scout</a>
     </div></AccountScreen>;
   }
+  if (resetting) return <SignIn demo={false} canReset onDemo={setDemo} />;
   if (!session.signedIn) {
     if (session.demo && workspace && inDemo() && !signIn) {
       const demoControls = <div className="demo-pill">
@@ -377,7 +384,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
       </div>;
       return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
     }
-    return <SignIn demo={Boolean(session.demo)} onDemo={setDemo} />;
+    return <SignIn demo={Boolean(session.demo)} canReset={Boolean(session.passwordReset)} onDemo={setDemo} />;
   }
 
   const signOut = <button type="button" className="account-text-action" onClick={() => void logout()}>Sign out</button>;
