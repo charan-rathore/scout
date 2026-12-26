@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TASK_LABEL, type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
 import { api } from "../lib/api";
 import { workflowHref } from "../lib/workflow";
@@ -26,11 +26,13 @@ function useHeading(key?: string) {
 }
 
 /** A research in progress: what was asked, what has come back, and a way to stop. */
-export function Searching({ lang, asked, view, note, onStop }: {
+export function Searching({ lang, asked, view, note, sourceMode, onStop }: {
   lang: ShowLang;
   asked: string;
   view: InvestigationView | null;
   note?: string;
+  /** The replay or live badge, once there are results to label. */
+  sourceMode?: ReactNode;
   /** Missing until the research exists: there is nothing to stop yet. */
   onStop?: () => void;
 }) {
@@ -41,6 +43,7 @@ export function Searching({ lang, asked, view, note, onStop }: {
       <ScoutDisc state="thinking" />
       <h1 id="state-title" ref={heading} tabIndex={-1}>{t("Looking around your street", "आपके आस-पास देख रहा हूँ")}</h1>
       {asked && <p className="talk-asked">“{asked}”</p>}
+      {sourceMode}
       {view && (
         <ul className="talk-tasks">
           {view.revision.plan.map(({ kind }) => {
@@ -62,11 +65,12 @@ export function Searching({ lang, asked, view, note, onStop }: {
 }
 
 /** Something went wrong: what, and the two ways on. */
-export function TalkProblem({ lang, icon, title, body, primary, secondary }: {
+export function TalkProblem({ lang, icon, title, body, sourceMode, primary, secondary }: {
   lang: ShowLang;
   icon: "mic" | "warn";
   title: string;
   body: string;
+  sourceMode?: ReactNode;
   primary: { label: string; onClick: () => void };
   secondary: { label: string; onClick: () => void };
 }) {
@@ -80,6 +84,7 @@ export function TalkProblem({ lang, icon, title, body, primary, secondary }: {
       </svg>
       <h1 id="state-title" ref={heading} tabIndex={-1}>{title}</h1>
       <p>{body}</p>
+      {sourceMode}
       <button type="button" className="btn btn-primary" onClick={primary.onClick}>{primary.label}</button>
       <button type="button" className="talk-second" onClick={secondary.onClick}>{secondary.label}</button>
     </section>

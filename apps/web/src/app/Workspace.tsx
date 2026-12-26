@@ -944,8 +944,8 @@ export function Workspace() {
   const runState = view?.run?.status;
   const talkRun = !!view && !viewing && view.revision.number === 1 && fromTalk.current?.id === view.investigation.id;
   const searching = !inCall && !trouble && ((busy && !view) || (talkRun && running));
-  const partly = !inCall && !trouble && !busy && talkRun && (runState === "partial" || runState === "failed") && view.run?.id !== seenRun;
-  const covered = searching || partly || !!trouble; // one of those screens stands in for the thread
+  const partly = !inCall && !trouble && !busy && !notice && talkRun && (runState === "partial" || runState === "failed") && view.run?.id !== seenRun;
+  const covered = searching || partly || !!trouble; // one of those screens stands in for the thread; a notice brings the thread back
   const fresh = !view && !opening;
   const headerToggle = hasRail && !(phone && fresh); // the phone talk screen has "Past searches" instead
   const chat = fresh && keyboard && !covered;
@@ -1237,9 +1237,9 @@ export function Workspace() {
           {realtime.view && <CallStage call={realtime.view} lang={lang} levelRef={orbRef} sourceMode={researchMode} onEnd={realtime.stop}
             found={view && <FoundSoFar view={view} lang={lang} />} />}
           <div className="desk-scroll" hidden={inCall}>
-          {searching && <Searching lang={lang} asked={asked} view={view} note={notice?.text}
+          {searching && <Searching lang={lang} asked={asked} view={view} note={notice?.text} sourceMode={view && researchMode}
             onStop={view?.run && running ? () => void api.cancel(view.run!.id).then(() => refresh(view.investigation.id)).catch((e: Error) => setNotice({ tone: "error", text: e.message })) : undefined} />}
-          {partly && <TalkProblem lang={lang} icon="warn" title={t("Some of it did not load", "कुछ चीज़ें नहीं मिलीं")} body={partlyFound(view, lang)}
+          {partly && <TalkProblem lang={lang} icon="warn" title={t("Some of it did not load", "कुछ चीज़ें नहीं मिलीं")} body={partlyFound(view, lang)} sourceMode={researchMode}
             primary={{ label: t("Search again", "फिर से खोजिए"), onClick: () => void runAsk(fromTalk.current!.request, true, fromTalk.current!.lang, asked) }}
             secondary={{ label: t("See what was found", "जो मिला वह देखिए"), onClick: () => setSeenRun(view.run?.id) }} />}
           {trouble && <TalkProblem lang={lang} icon={trouble.kind === "mic" ? "mic" : "warn"}

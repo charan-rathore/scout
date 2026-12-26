@@ -259,7 +259,26 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Investigate").click()
     expect(page.get_by_role("heading", name="Some of it did not load")).to_be_focused()
     expect(page.get_by_text("Did not load: Comparable ads.")).to_be_visible()
+    expect(page.locator(".talk-state .mode")).to_contain_text("Replay")  # results on screen say they are not current
     page.screenshot(path=screenshots / "phone-partial.png")
+    # A retry that fails, or comes back with a question, is shown rather than the old screen again.
+    for code, message, options in [("provider_unavailable", "Search is down just now.", []),
+                                   ("clarification_needed", "Which sunscreen do you mean?", ["Face", "Body"])]:
+        def refuse(route, request, code=code, message=message, options=options):
+            if request.method != "POST":
+                return route.fallback()
+            route.fulfill(status=422, json={"error": {"code": code, "message": message, "details": {"options": options}}})
+        page.context.route(re.compile(r".*/v1/investigations$"), refuse)
+        page.get_by_role("button", name="Search again").click()
+        expect(page.get_by_text(message)).to_be_visible()
+        for option in options:
+            expect(page.get_by_role("button", name=option, exact=True)).to_be_visible()
+        page.context.unroute(re.compile(r".*/v1/investigations$"))
+        page.goto(base_url + "/app")
+        page.get_by_role("button", name="Type instead").click()
+        page.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
+        page.get_by_role("button", name="Investigate").click()
+        expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
     page.get_by_role("button", name="Search again").click()
     expect(page.get_by_role("heading", name="Some of it did not load")).to_be_visible()
     page.get_by_role("button", name="See what was found").click()
