@@ -41,33 +41,54 @@ Scout never repeats Supabase's own error text: a wrong password and an unknown e
 
 ## Forgot password
 
-**Off until you switch it on.** With `SCOUT_PASSWORD_RESET` unset there is no "Forgot password?" link and the three routes below do not exist, so this code can be merged and deployed before Supabase is ready.
+The owner asks for a code, reads it in any mail app, types it on the screen where they asked, and chooses a new password. **Off until you switch it on:** with `SCOUT_PASSWORD_RESET` unset there is no "Forgot password?" link and the three routes below do not exist, so this code can be merged and deployed before Supabase is ready.
 
 ### Settings to change, in this order
 
 1. **Database:** run `pnpm db:migrate` (session pooler connection) to add `scout_recoveries` (migration `0017`).
-2. **Redirect allowlist** (Supabase → Authentication → URL Configuration → Redirect URLs): add `https://scout-cloud.vercel.app/v1/auth/recovery/callback`, and `http://127.0.0.1:5173/v1/auth/recovery/callback` for local testing. If it is missing, Supabase silently sends people to the Site URL instead. [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
-3. **Email template** (Authentication → Email Templates → Reset password): the link must be `{{ .ConfirmationURL }}`, which is the default. Do not switch it to a `{{ .TokenHash }}` link. Suggested subject: `Reset your Scout password`. Suggested body: `<p>Open this in the same browser where you asked, within 5 minutes:</p><p><a href="{{ .ConfirmationURL }}">Choose a new password</a></p><p>If you did not ask, ignore this email.</p>`
-4. **Sending** (Authentication → Emails → SMTP Settings): set a custom SMTP sender. Supabase's built-in mailer is for testing: it sends a couple of messages an hour and only to the project team's own addresses. [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-5. **Sending limits** (Authentication → Rate Limits): set emails per hour to what your SMTP plan allows (30 is a sensible start). Keep the 60-second minimum interval per user. [Rate limits](https://supabase.com/docs/guides/auth/rate-limits)
-6. **Vercel Production:** set `SCOUT_PASSWORD_RESET=on`, keep `TRUST_PROXY=on`, redeploy. Signed out, `/v1/auth/session` now reports `passwordReset: true`. Then reset your own test account once, opening the link on the same phone or computer.
+2. **Sending** (Supabase → Authentication → Emails → SMTP Settings): set a custom SMTP sender. The built-in mailer only delivers to the project team's own addresses, a few an hour, and Free projects created on or after 3 June 2026 cannot edit templates while using it. [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+3. **Email template** (Authentication → Email Templates → Reset password). It must send `{{ .Token }}` and must not contain `{{ .ConfirmationURL }}`, or the email carries a link again instead of a code.
 
-To switch it off again, unset the variable and redeploy.
+   Subject: `Your Scout password reset code`
+
+   Body:
+
+   ```html
+   <h2>Your Scout reset code</h2>
+   <p>Type this code on the Scout screen where you asked for it:</p>
+   <p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
+   <p>It works for 15 minutes. Do not share it. If you did not ask, ignore this email.</p>
+   ```
+
+4. **Code settings** (Authentication → Providers → Email): **Email OTP Length** 6 (Scout accepts 6 to 10). Leave **Email OTP Expiration** at an hour or lower, and not under 900 seconds: Scout stops accepting a code after 15 minutes, and the same setting times the sign-up confirmation link.
+5. **Sending limits** (Authentication → Rate Limits): set emails per hour to what your SMTP plan allows (30 is a sensible start). Keep the 60-second minimum interval per user. [Rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+6. **Vercel Production:** set `SCOUT_PASSWORD_RESET=on`, keep `TRUST_PROXY=on`, redeploy. Signed out, `/v1/auth/session` now reports `passwordReset: true`. Then reset your own test account once.
+
+**No redirect URL is needed:** the email has no link. To switch reset off again, unset the variable and redeploy.
 
 ### How it works
 
-- `POST /v1/auth/recover` answers `202` whether or not the account exists, and no sooner than 2.5 s. Supabase only throttles or fails to send for real accounts, so those errors are logged (code only) and not shown. A Supabase outage, checked with `/auth/v1/health`, says "try again".
-- The emailed link lands on `GET /v1/auth/recovery/callback`, which exchanges the PKCE code at once. Supabase's access token is encrypted into `scout_recoveries` for 10 minutes; only an HttpOnly cookie in that browser can open it. Nobody is signed in.
-- `POST /v1/auth/recovery/password` uses that row once, saves the password, ends every Scout session of the account (also when Supabase's answer to the save is lost, since the password may have changed), asks Supabase to revoke its own refresh tokens (`scope=global`), and starts a new Scout session. Supabase access tokens already issued stay valid until they expire (an hour by default); Scout never accepts them as a session.
-- **An account that only uses Google** gets no password. The email still arrives (Supabase cannot tell Scout beforehand), and opening it shows "Continue with Google".
-- Scout's limits: 5 requests a minute per visitor and 2 per email, 10 password saves a minute per visitor, with daily caps across everyone (`reset-*` rows in `ai_usage`).
+- `POST /v1/auth/recover` answers `202` whether or not the account exists, and no sooner than 2.5 s, and sets an HttpOnly cookie for this browser. Supabase only throttles or fails to send for real accounts, so those errors are logged (code only) and not shown. A Supabase outage, checked with `/auth/v1/health`, says "try again".
+- `POST /v1/auth/recovery/code` checks the typed code on the server with Supabase's `/auth/v1/verify` (`type: recovery`). On success, Supabase's access token is encrypted into `scout_recoveries` for 10 minutes; only that browser's cookie can open it. Nobody is signed in.
+- `POST /v1/auth/recovery/password` uses that row once, saves the password, ends every Scout session of the account, asks Supabase to revoke its refresh tokens (`scope=global`), and starts a new Scout session. If the save gets no answer, the sessions are ended anyway and sending the same password again finishes. Supabase access tokens already issued stay valid until they expire; Scout never accepts them as a session.
+- **An account that only uses Google** gets no password. The email still arrives (Supabase cannot tell Scout beforehand), and entering the code shows "Continue with Google".
+
+### Limits
+
+| What | Per minute | Per day |
+|---|---|---|
+| Guesses at one code | 5 in all | |
+| Guesses for one email, across codes and browsers | 5 | 20 |
+| Guesses from one visitor | 10 | 50 |
+| Codes asked for one email | 1 | 10 |
+| Codes asked by one visitor | 5 | 30 |
+
+With 6 digits and 20 guesses a day, the chance of guessing into an account is about 1 in 50,000 per day of trying. Someone who knows an email address can use up that address's allowance and block its reset until the next UTC day.
 
 ### Known limits
 
-- **The link has to be opened within 5 minutes of asking.** Supabase's PKCE code expires 300 s after the request for recovery ([source](https://github.com/supabase/auth/blob/master/internal/models/flow_state.go)); the email OTP expiry setting does not extend it.
-- It only works in the browser that asked. A mail app that opens links in its own browser gets "Open it where you asked".
-- Mail scanners that open links (Microsoft Safe Links, for example) use the link up before the person does. [Supabase's note](https://supabase.com/docs/guides/auth/auth-email-templates)
-- Supabase's own per-IP limit on these calls is shared by everyone, because they all come from Scout's server.
+- Scout's guess limits only cover requests through Scout. Anyone holding the publishable key can call Supabase's `/verify` directly, where the guard is Supabase's per-IP limit. Scout never sends that key to a browser. An 8-digit code adds margin if you want it.
+- Supabase's per-IP limits on Scout's own calls are shared by everyone, because they all come from Scout's server.
 
 ## Verify a previous storyboard
 
