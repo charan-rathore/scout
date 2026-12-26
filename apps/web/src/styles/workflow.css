@@ -780,18 +780,21 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 @media (max-width: 640px) {
   /* the mark alone says Scout here; the page's name takes the words' place (the link keeps its name) */
   html:has(.phone-tabs) header.workspace-header.workspace-header:has(.bar-title) .creative-brand { font-size: 0 !important; /* taste-allow font-size-literal: hides the words, keeps the link name */ }
+  /* --disc is the room the raised Scout takes above the tab bar; the pin covers it, so nothing shows through */
+  .creative-workspace:has(.pin-action) { --disc: calc(var(--workspace-dock-height) - var(--tabbar-height, var(--workspace-dock-height))); }
   .creative-main:has(.pin-action) { padding-bottom: 88px; }
+  .creative-main:has(.ox-selection.pin-action) { padding-bottom: 116px; }
   .pin-action {
     position: fixed;
-    inset: auto 0 var(--workspace-dock-height) 0;
+    inset: auto 0 var(--tabbar-height, var(--workspace-dock-height)) 0;
     z-index: 15;
     display: grid;
     gap: 6px;
-    padding: 12px 16px;
+    padding: 12px 16px calc(12px + var(--disc, 0px));
     border-top: 1px solid var(--rule);
     background: var(--paper);
   }
   /* the bar leaves for the keyboard; the action goes back to its place in the page */
-  .creative-workspace:has(.phone-tabs[hidden]) .pin-action { position: static; padding-inline: 0; }
+  .creative-workspace:has(.phone-tabs[hidden]) .pin-action { position: static; padding: 0; }
 }
 .pin-action .btn { justify-content: center; min-height: 52px; }

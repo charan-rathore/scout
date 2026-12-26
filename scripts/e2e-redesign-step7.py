@@ -48,6 +48,18 @@ def uncovered(locator):
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!hit && (el === hit || el.contains(hit)); }"""), locator
 
 
+def pinned(page):
+    """On a phone the pinned area reaches the tab bar, and everything else on the page scrolls clear above it."""
+    gap, hidden, last = page.evaluate("""() => { scrollTo(0, document.documentElement.scrollHeight);
+        const pin = document.querySelector('.pin-action'), box = pin.getBoundingClientRect();
+        const rest = [...document.querySelectorAll('#main *')].filter(el => !pin.contains(el) && !el.contains(pin) && el.checkVisibility() && el.getClientRects().length && getComputedStyle(el).position !== 'fixed');
+        const last = rest.reduce((a, b) => b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a);
+        return [document.querySelector('.phone-tabs').getBoundingClientRect().top - box.bottom,
+                last.getBoundingClientRect().bottom - box.top, location.pathname + ' ' + last.tagName + '.' + last.className]; }""")
+    assert gap <= 1, f"{gap}px of page shows under the pinned action"
+    assert hidden <= 1, f"the last {hidden}px cannot be scrolled clear of the pinned action: {last}"
+
+
 def shot(page, name):
     page.screenshot(path=screenshots / f"{name}.png")
 
@@ -65,6 +77,8 @@ def calls(browser, size, project):
     uncovered(find)
     check(page, errors)
     shot(page, f"calls-find-{size}")
+    if phone:
+        pinned(page)
     find.click()
     expect(page.get_by_role("heading", name="Pick who to call")).to_be_visible()
     expect(page.get_by_text("Replay: sample", exact=True)).to_be_visible()
@@ -72,6 +86,8 @@ def calls(browser, size, project):
     uncovered(review)
     check(page, errors)
     shot(page, f"calls-pick-{size}")
+    if phone:
+        pinned(page)
     review.click()
     expect(page.get_by_role("heading", name="Approve what Scout says")).to_be_visible()
     approve = page.get_by_role("button", name=re.compile("^Approve and rehearse"))
@@ -84,9 +100,16 @@ def calls(browser, size, project):
     for label in ("interested", "later", "no"):
         expect(page.locator(".ox-score dt", has_text=re.compile(f"^{label}$"))).to_be_visible()
     expect(page.get_by_text("Invented business · simulated call").first).to_be_visible()
+    done = int(re.match(r"(\d+) of", page.get_by_text(re.compile(r"\d+ of \d+ calls done")).inner_text()).group(1))
+    counted = sum(int(n) for n in page.locator(".ox-score dd").all_inner_texts())
+    rest = page.locator(".ox-rest")
+    counted += sum(int(n) for n in re.findall(r"\d+", rest.inner_text())) if rest.count() else 0
+    assert counted == done, f"{counted} calls counted of {done} done"
     uncovered(more)
     check(page, errors)
     shot(page, f"calls-results-{size}")
+    if phone:
+        pinned(page)
     if phone:
         page.get_by_text("Read the call").first.click()
         expect(page.locator(".ox-calls .ox-transcript").first).to_be_visible()
@@ -131,7 +154,31 @@ def offer(browser, size, project):
     check(page, errors)
     shot(page, f"price-stock-{size}")
     if size != "desktop":
+        pinned(page)
+        shot(page, f"price-stock-{size}-end")
+    if size != "desktop":
         page.screenshot(path=screenshots / f"price-stock-{size}-full.png", full_page=True)
+    page.close()
+
+
+def owner(browser):
+    """On a computer the owner's details and the edit form stay above a long grid of reels."""
+    page, errors = open_page(browser, "desktop", f"owner-{uuid4().hex}")
+    posts = [{**POSTS[0], "id": f"post_{i:020x}"} for i in range(8)]
+    page.route("**/v1/auth/session", lambda route: route.fulfill(json={"enabled": False}))
+    page.route("**/v1/business/page", lambda route: route.fulfill(json={"page": {"business": BUSINESS, "posts": posts}}))
+    page.route("**/v1/businesses/masala-co", lambda route: route.fulfill(json={"business": BUSINESS, "posts": posts}))
+    page.route("**/v1/feed/*/poster", lambda route: route.fulfill(body=POSTER, content_type="image/svg+xml"))
+    page.goto(base_url + "/b/masala-co")
+    edit = page.get_by_role("button", name="Edit your page")
+    expect(edit).to_be_in_viewport()
+    expect(page.get_by_role("heading", name=BUSINESS["name"])).to_be_in_viewport()
+    edit.click()
+    form = page.get_by_role("button", name="Save page")
+    expect(form).to_be_in_viewport()
+    assert form.bounding_box()["y"] < page.locator(".tile").first.bounding_box()["y"]
+    check(page, errors)
+    shot(page, "business-owner-desktop")
     page.close()
 
 
@@ -186,4 +233,6 @@ with sync_playwright() as playwright:
         offer(browser, size, project)
         feed(browser, size)
         print(f"ok {size}")
+    owner(browser)
+    print("ok owner")
     browser.close()

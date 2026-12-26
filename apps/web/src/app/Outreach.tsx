@@ -217,6 +217,13 @@ function OutreachFlow({ profile, onProfileSaved, step, setStep, onReplay }: {
   const reachable = (key: Step) => key === "find" || (key === "pick" && !!search) || (key === "pitch" && !!pitch && chosen.length > 0);
   const made = chosen.flatMap((p) => { const c = calls[p.id]; return c && c !== "ringing" ? [c] : []; });
   const count = (outcome: OutreachCall["outcome"]) => made.filter((c) => c.outcome === outcome).length;
+  const said = { interested: count("interested"), later: count("callback"), no: count("not_interested") + count("do_not_call") };
+  // calls that ended without an answer either way, so the line and the three counts add up to the calls done
+  const rest = [
+    [count("no_answer"), "did not answer"],
+    [count("wrong_number"), "reached a wrong number"],
+    [made.length - said.interested - said.later - said.no - count("no_answer") - count("wrong_number"), "did not finish"],
+  ].filter(([n]) => Number(n) > 0).map(([n, what]) => `${n} ${what}`);
   const showPhone = !!pitch && !!chosen[0] && (step === "pitch" || step === "calls");
   const showPreview = !!pitch && (step === "pitch" ? !!chosen[0] : !phone && (step === "find" || step === "pick"));
   const example = chosen[0]?.name ?? "Morning Batch";
@@ -370,10 +377,9 @@ function OutreachFlow({ profile, onProfileSaved, step, setStep, onReplay }: {
               <h2 ref={activeHeading} tabIndex={-1} className="sr-only">Rehearsal results</h2>
               <p className="ox-note" role="status">{rehearsing ? `Rehearsing ${made.length + 1} of ${chosen.length}…` : `${made.length} of ${chosen.length} calls done. Offer: “${pitch.offer}”`}</p>
               <dl className="ox-score">
-                <div><dt>interested</dt><dd>{count("interested")}</dd></div>
-                <div><dt>later</dt><dd>{count("callback")}</dd></div>
-                <div><dt>no</dt><dd>{count("not_interested") + count("do_not_call")}</dd></div>
+                {Object.entries(said).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}
               </dl>
+              {rest.length > 0 && <p className="ox-note ox-rest">Also: {rest.join(", ")}.</p>}
               <ul className="ox-calls" aria-live="polite">
                 {chosen.map((p: Prospect) => {
                   const c = calls[p.id];

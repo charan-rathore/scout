@@ -518,6 +518,10 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
+.ox-page .ox-calls summary,
+.ox-page .ox-answers summary {
+  padding-inline: 0;
+}
 .ox-calls summary {
   display: flex;
   align-items: center;

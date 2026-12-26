@@ -27,7 +27,7 @@
 .offer-until { color: var(--ink-3); font-size: var(--t-xs); }
 .offer-until input, .offer-field input, .offer-field select { min-width: 0; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: var(--r-control); background: var(--white); color: var(--ink); font: inherit; }
 .offer-grid details { border-top: 1px solid var(--rule); }
-.offer-grid details summary { min-height: 44px; align-content: center; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.offer-grid details summary { padding-inline: 0; min-height: 44px; align-content: center; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
 .offer-grid details > * + * { margin-top: 12px; }
 .offer-check { display: flex; align-items: start; gap: 12px; font-size: var(--t-sm); }
 .offer-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
