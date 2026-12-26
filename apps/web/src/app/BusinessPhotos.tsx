@@ -45,10 +45,12 @@ function Thumb({ id, label }: { id: string; label: string }) {
  * Pictures of the business. Scout marks the few it will show the image and video models.
  * During setup it asks for three, and looks online by itself while the owner carries on.
  */
-export default function BusinessPhotos({ setup, flow, lookNow, profileId, onFacts }: {
+export default function BusinessPhotos({ setup, flow, shop, lookNow, profileId, onFacts }: {
   setup: boolean; lookNow: boolean; profileId: string;
   /** Inside the setup steps: the step's title is the page's, and the best-seller leads. */
   flow?: boolean;
+  /** Inside the Shop page: the three slots lead cleanly without setup prose. */
+  shop?: boolean;
   /** How many photos came from where, for the voice guide. */
   onFacts?: (facts: PhotoFacts) => void;
 }) {
@@ -153,8 +155,15 @@ export default function BusinessPhotos({ setup, flow, lookNow, profileId, onFact
   const all = wanted ? state.photos.map((photo) => ({ ...photo, reference: wanted.includes(photo.id) })) : state.photos;
   const own = state.photos.filter((photo) => !FOUND.includes(photo.source)).length;
   const full = own >= state.limit;
-  const ordered = flow ? [SLOTS[1]!, SLOTS[0]!, SLOTS[2]!] : SLOTS;
-  const slots = setup ? ordered.map((slot) => ({ ...slot, photo: all.find((photo) => photo.source === slot.kind) })) : [];
+  const ordered = flow || shop ? [SLOTS[1]!, SLOTS[0]!, SLOTS[2]!] : SLOTS;
+  const showSlots = setup || Boolean(shop);
+  const slots = showSlots ? ordered.map((slot) => {
+    const direct = all.find((photo) => photo.source === slot.kind);
+    const lead = shop && slot.kind === "product" && !direct
+      ? all.find((photo) => photo.reference && photo.source !== "shopfront" && photo.source !== "inside")
+      : undefined;
+    return { ...slot, photo: direct ?? lead };
+  }) : [];
   const inSlot = new Set(slots.map((slot) => slot.photo?.id));
   const unslotted = all.filter((photo) => !inSlot.has(photo.id));
   const picked = all.filter((photo) => photo.reference).map((photo) => photo.id);
@@ -209,31 +218,36 @@ export default function BusinessPhotos({ setup, flow, lookNow, profileId, onFact
   );
 
   return (
-    <section className="bp-photos" aria-label={flow ? "Photos for your reel" : undefined} aria-labelledby={flow ? undefined : "bp-photos-title"}>
-      {!flow && <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>}
-      <p className="bp-photos-why">
-        {flow ? `Pick up to ${PICKS} photos. Your reel will look like these.` : `Tap up to ${PICKS}. The pictures and video in your reel will look like these.`}
-        {state.canImport && " Scout also looks on your website, Google Maps and Google Images; remove any that aren’t your shop."}
-      </p>
-      {state.photos.length > 0 && (
+    <section className={shop ? "bp-photos bp-photos-shop" : "bp-photos"} aria-label={flow || shop ? "Photos for your reel" : undefined} aria-labelledby={flow || shop ? undefined : "bp-photos-title"}>
+      {!flow && !shop && <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>}
+      {!shop && (
+        <p className="bp-photos-why">
+          {flow ? `Pick up to ${PICKS} photos. Your reel will look like these.` : `Tap up to ${PICKS}. The pictures and video in your reel will look like these.`}
+          {state.canImport && " Scout also looks on your website, Google Maps and Google Images; remove any that aren’t your shop."}
+        </p>
+      )}
+      {!shop && state.photos.length > 0 && (
         <p className="bp-photo-count" role="status"><b>{picked.length}</b> of {PICKS} picked</p>
       )}
-      {setup && (
+      {showSlots && (
         <ul className="bp-photo-slots">
           {slots.map(({ kind, label, photo }) => (
             <li key={kind}>
               {photo ? card(photo.id, photo.reference, `${label} photo`) : (
                 <label className="bp-photo-slot" aria-disabled={busy || full}>
                   <span aria-hidden="true">+</span>
-                  {flow && <b>{kind === "product" ? "Add your best seller" : label}</b>}
+                  {(flow || shop) && <b>{shop ? (kind === "product" ? "Best-seller" : kind === "inside" ? "Inside" : "Shopfront") : kind === "product" ? "Add your best seller" : label}</b>}
                   <input className="sr-only" type="file" accept={TYPES} aria-label={`Add a photo: ${label}`} disabled={busy || full}
                     onChange={(event) => upload(event, 1, kind)} />
                 </label>
               )}
-              <span className="bp-photo-from">{label}</span>
+              {!shop && <span className="bp-photo-from">{label}</span>}
             </li>
           ))}
         </ul>
+      )}
+      {shop && state.photos.length > 0 && (
+        <p className="bp-photo-count" role="status"><b>{picked.length}</b> of {PICKS} picked for reels</p>
       )}
       {rest.length > 0 && (
         <ul className="bp-photo-grid">
@@ -251,8 +265,8 @@ export default function BusinessPhotos({ setup, flow, lookNow, profileId, onFact
         </button>
       )}
       <div className="bp-photo-actions">
-        <label className={setup ? "text-link" : "btn btn-quiet"} aria-disabled={busy || full} data-guide="add_photos">
-          {setup ? "Add more photos" : "Add photos"}
+        <label className={setup || shop ? "text-link" : "btn btn-quiet"} aria-disabled={busy || full} data-guide="add_photos">
+          {setup || shop ? "Add more photos" : "Add photos"}
           <input className="sr-only" type="file" accept={TYPES} multiple disabled={busy || full}
             onChange={(event) => upload(event, state.limit - own)} />
         </label>

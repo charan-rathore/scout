@@ -336,24 +336,11 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 
 .creative-main h2 { font-size: var(--t-lg); line-height: 1.25; }
 .creative-main h3 { font-size: var(--t-sm); }
-.creative-fields { margin: 12px 0 0; }
-.creative-fields div {
-  display: grid;
-  grid-template-columns: minmax(100px, 28%) minmax(0, 1fr);
-  gap: 6px 18px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.creative-fields dt {
-  font-size: var(--t-sm);
-  font-weight: 600;
-}
-.creative-fields dd { margin: 0; }
-.creative-fields small, .creative-field small, .creative-main figcaption {
+.creative-field small, .creative-main figcaption {
   color: var(--ink-2);
   font-size: var(--t-xs);
 }
-.creative-fields small, .creative-field span small {
+.creative-field span small {
   display: inline-block;
   margin-inline-start: 6px;
 }
@@ -424,7 +411,6 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 @media (max-width: 480px) {
   .creative-header { gap: 0 14px; }
   .creative-main { width: calc(100% - 32px); }
-  .creative-fields div { grid-template-columns: minmax(0, 1fr); }
   .account-panel { gap: 18px; }
   .creative-header > nav { order: 3; flex-basis: 100%; }
 }

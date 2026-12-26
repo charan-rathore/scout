@@ -90,23 +90,6 @@
   align-content: start;
   gap: 18px;
 }
-.profile-receipts {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  padding: clamp(16px, 3vw, 24px);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-surface);
-  background: var(--white);
-}
-.profile-receipts > section + section {
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-}
-.bp-page .profile-receipts figure { margin-inline: 0; }
-.bp-page .creative-fields {
-  margin-top: 8px;
-}
 
 /* the way to edit sits on the heading row of what it edits; where the details were read from is one quiet line under them */
 .bp-page .bp-section-head {
@@ -192,44 +175,326 @@
   font-size: var(--t-sm);
 }
 
-/* making a reel starts by talking: Scout is the button */
-.bp-talk {
+/* ---- redesign step 7: Shop page (Figma P23 4:929, D13 6:737) */
+.bp-shop {
+  display: grid;
+  gap: 18px;
+}
+.shop-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(8px, 2vw, 24px);
-  margin-bottom: clamp(20px, 4vw, 32px);
-  padding: clamp(8px, 2vw, 16px) clamp(16px, 3vw, 32px);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-surface);
-  background: color-mix(in srgb, var(--rani) 6%, var(--white));
+  justify-content: space-between;
+  gap: 12px 20px;
 }
-/* Scout is drawn 320 px for the mic screen; in this card he is a button beside a sentence, and never listens here */
-.bp-talk > .voice-orb {
-  flex: none;
-  width: 168px;
-  height: 168px;
+.shop-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
 }
-.bp-talk > .voice-orb .bird {
-  width: 160px;
-  height: 160px;
-}
-.bp-talk .voice-halo {
-  display: none;
-}
-.bp-page .bp-talk h2 {
-  margin: 0 0 6px;
-  font: 500 var(--t-2xl) / 1.15 var(--serif);
+.bp-shop .shop-name {
+  margin: 0;
+  font: 800 var(--t-xl) / 1.15 var(--sans);
   letter-spacing: -0.02em;
 }
-.bp-page .bp-talk p {
+.shop-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.shop-meta {
   margin: 0;
   color: var(--ink-2);
+  font-size: var(--t-sm);
 }
-@media (max-width: 680px) {
-  .bp-talk {
+.bp-shop .shop-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+  align-items: start;
+  padding-top: 0;
+  border-top: 0;
+}
+.shop-main,
+.bp-shop .shop-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.bp-shop .creative-replay {
+  margin: 0;
+}
+.bp-page.bp-shop .bp-photos-shop {
+  padding: 0;
+  border: 0;
+}
+.bp-page.bp-shop .bp-photos-shop .bp-photo-slots {
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  max-width: none;
+  margin-bottom: 10px;
+}
+.bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-tile,
+.bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-slot {
+  aspect-ratio: auto;
+  height: clamp(180px, 22vw, 248px);
+  border-radius: var(--r-card);
+}
+.bp-page.bp-shop .bp-photos-shop .bp-photo-slot {
+  align-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: var(--white);
+  border-color: var(--ink-3);
+  color: var(--ink);
+  text-align: center;
+}
+.bp-page.bp-shop .bp-photos-shop .bp-photo-slot b {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.bp-page.bp-shop .bp-photos-shop .bp-photo-count {
+  margin: 0 0 8px;
+}
+
+/* details: 2-column white tiles on computers (D13), one ruled card on phones (P23) */
+.shop-details {
+  display: grid;
+  gap: 10px;
+}
+.shop-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.shop-fact {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.shop-fact.is-editing {
+  grid-column: 1 / -1;
+}
+.shop-fact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shop-fact-label {
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+.shop-fact-label small {
+  margin-inline-start: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+}
+.shop-fact-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -8px -12px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.shop-fact-edit span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shop-fact-edit .shop-chev {
+  display: none;
+}
+.shop-fact-value {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.shop-fact-form fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shop-fact-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.shop-details-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.shop-memory-link {
+  margin: 4px 0 0;
+}
+.shop-edit-card {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border-radius: var(--r-surface);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+/* what customers say: individual receipt cards */
+.shop-voice {
+  display: grid;
+  gap: 12px;
+}
+.bp-shop .shop-voice h2 {
+  margin: 0;
+  font: 700 var(--t-md) / 1.25 var(--sans);
+}
+.shop-quotes {
+  display: grid;
+  gap: 12px;
+}
+.bp-shop .shop-quote {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.shop-quote-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+.shop-quote-head.is-praise {
+  color: var(--indigo);
+}
+.bp-shop .shop-quote blockquote {
+  margin: 0;
+  font: 600 var(--t-md) / 1.35 var(--serif);
+  color: var(--ink);
+}
+.bp-shop .shop-quote figcaption {
+  margin: 0;
+  color: var(--ink-3);
+  font: 400 var(--t-xs) / 1.3 var(--mono);
+}
+.shop-empty-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+/* phone tools card (P23) */
+.shop-tools {
+  display: grid;
+  padding: 4px 16px;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+.shop-tool-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.shop-tool-row + .shop-tool-row {
+  border-top: 1px dashed var(--rule);
+}
+.shop-tool-row .shop-chev {
+  color: var(--ink-3);
+}
+
+.shop-extras {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.shop-extras .market {
+  margin-top: 0;
+}
+.shop-contacts h3 {
+  margin: 0 0 6px;
+}
+.shop-contacts ul {
+  margin: 0 0 6px;
+  padding-inline-start: 18px;
+}
+
+@media (max-width: 900px) {
+  .bp-shop .shop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .bp-shop .shop-name {
+    font-size: var(--t-2xl);
+  }
+  .shop-head-main {
     flex-direction: column;
-    padding-bottom: 20px;
-    text-align: center;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .bp-page.bp-shop .bp-photos-shop .bp-photo-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-tile,
+  .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-slot {
+    height: 112px;
+  }
+  .shop-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px 16px;
+    border-radius: var(--r-card);
+    background: var(--white);
+    box-shadow: var(--shadow-card);
+  }
+  .shop-fact {
+    padding: 12px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .shop-fact + .shop-fact {
+    border-top: 1px dashed var(--rule);
+  }
+  .shop-fact-edit span {
+    display: none;
+  }
+  .shop-fact-edit .shop-chev {
+    display: block;
+    color: var(--ink-3);
   }
 }
 

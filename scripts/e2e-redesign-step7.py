@@ -220,6 +220,43 @@ def feed(browser, size):
     page.close()
 
 
+def shop(browser, size, project):
+    """The Shop page at phone and desktop widths: photos, details, customer quotes, tools, and single-field edit."""
+    page, errors = open_page(browser, size, project)
+    phone = size != "desktop"
+    edits = []
+
+    def watch_edit(route):
+        if route.request.method == "PUT":
+            edits.append(route.request.post_data_json)
+        route.continue_()
+
+    page.route("**/v1/business/profile", watch_edit)
+    page.goto(base_url + "/app/profile")
+    expect(page.get_by_role("heading", name="Your shop", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Masala & Co. Café", exact=True)).to_be_visible()
+    expect(page.get_by_text("Confirmed", exact=True)).to_be_visible()
+    expect(page.get_by_text("Sells", exact=False).first).to_be_visible()
+    expect(page.get_by_role("heading", name="What customers say")).to_be_visible()
+    if phone:
+        expect(page.get_by_role("link", name="Price and stock offer")).to_be_visible()
+        expect(page.get_by_role("link", name="Business calls")).to_be_visible()
+    check(page, errors)
+    shot(page, f"shop-{size}")
+    if size == "390":
+        page.screenshot(path=screenshots / "shop-390-full.png", full_page=True)
+    # Editing one field sends only that field, never untouched lists.
+    page.get_by_role("button", name="Edit Tone").click()
+    tone_box = page.get_by_role("textbox", name="Tone")
+    expect(tone_box).to_be_visible()
+    tone_box.fill("Warm, crisp and local")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_text("Warm, crisp and local")).to_be_visible()
+    assert edits == [{"tone": "Warm, crisp and local"}], edits
+    check(page, errors)
+    page.close()
+
+
 expect.set_options(timeout=20_000)
 
 with sync_playwright() as playwright:
@@ -230,8 +267,9 @@ with sync_playwright() as playwright:
         headers = {"x-scout-project": project}
         seed = browser.new_context()
         assert seed.request.post(base_url + "/v1/business/profile", headers=headers, data={"link": SHOP_LINK}).ok
-        assert seed.request.put(base_url + "/v1/business/profile", headers=headers, data={"market": "b2b"}).ok
+        assert seed.request.put(base_url + "/v1/business/profile", headers=headers, data={"market": "b2b", "confirmed": True}).ok
         seed.close()
+        shop(browser, size, project)
         calls(browser, size, project)
         offer(browser, size, project)
         feed(browser, size)
