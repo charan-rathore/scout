@@ -24,7 +24,11 @@ const markSeen = (id: string) => {
   try { localStorage.setItem(seenKey(id), "1"); } catch { /* private mode: it may show again */ }
 };
 
-export function Coach({ id, steps, lang, onDone, voice = true }: { id: string; steps: CoachStep[]; lang: "en" | "hi"; onDone?: () => void; voice?: boolean }) {
+export function Coach({ id, steps, lang, onDone, voice = true, inline = false }: {
+  id: string; steps: CoachStep[]; lang: "en" | "hi"; onDone?: () => void; voice?: boolean;
+  /** Sits in the page where it is placed, and its bird is the way home. The page styles the ring on `.is-coached`. */
+  inline?: boolean;
+}) {
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   // Closed by its own buttons whatever the page does: a page that passed no onDone kept the coach on screen for good
@@ -48,7 +52,7 @@ export function Coach({ id, steps, lang, onDone, voice = true }: { id: string; s
       next();
       return;
     }
-    el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!inline) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     let raf = 0;
     const follow = () => {
       cancelAnimationFrame(raf);
@@ -89,7 +93,22 @@ export function Coach({ id, steps, lang, onDone, voice = true }: { id: string; s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!step || !rect) return null;
+  if (!step) return null;
+  const line = <>
+    <p lang={lang}>{step.say[lang]}</p>
+    <div className="coach-foot">
+      <span className="coach-n num">{i + 1}/{steps.length}</span>
+      <button type="button" className="coach-skip" onClick={end}>{lang === "hi" ? "रहने दीजिए" : "Skip"}</button>
+      <button type="button" className="coach-next" onClick={next}>{i + 1 < steps.length ? (lang === "hi" ? "आगे" : "Next") : lang === "hi" ? "ठीक है" : "Got it"}</button>
+    </div>
+  </>;
+  if (inline) {
+    return <div className="coach-inline" role="group" aria-live="polite" aria-label="Scout's guide">
+      <a className="coach-bird" href="/" aria-label="Scout home"><Bird size={36} tile={false} pose="stand" /></a>
+      {line}
+    </div>;
+  }
+  if (!rect) return null;
   const pad = 8;
   // the line sits below the control, or above it when the control is low on the screen
   const below = rect.bottom + 180 < innerHeight;
@@ -99,12 +118,7 @@ export function Coach({ id, steps, lang, onDone, voice = true }: { id: string; s
       <div className="coach-ring" style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} aria-hidden="true" />
       <div className={`coach-say ${below ? "is-below" : "is-above"}`} style={{ left, ...(below ? { top: rect.bottom + pad + 14 } : { bottom: innerHeight - rect.top + pad + 14 }) }}>
         <span className="coach-bird" aria-hidden="true"><Bird size={36} tile={false} pose="stand" /></span>
-        <p lang={lang}>{step.say[lang]}</p>
-        <div className="coach-foot">
-          <span className="coach-n num">{i + 1}/{steps.length}</span>
-          <button type="button" className="coach-skip" onClick={end}>{lang === "hi" ? "रहने दीजिए" : "Skip"}</button>
-          <button type="button" className="coach-next" onClick={next}>{i + 1 < steps.length ? (lang === "hi" ? "आगे" : "Next") : lang === "hi" ? "ठीक है" : "Got it"}</button>
-        </div>
+        {line}
       </div>
     </div>,
     document.body,

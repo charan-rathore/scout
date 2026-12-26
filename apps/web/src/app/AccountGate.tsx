@@ -1,19 +1,11 @@
 import { looksLikeSite } from "../lib/site-link";
 import { AccountMenu } from "./AccountMenu";
-import { Coach, coachSeen, type CoachStep } from "../lib/coach";
-import { readMoveIntent } from "../lib/move-reel";
-import { showLang } from "../landing/street-viz";
-
-/** Arriving from "Make this reel": Scout says the one step left, and what happens after it. */
-const SIGN_IN_STEPS: CoachStep[] = [
-  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगा और रील लिखूँगा।" } },
-];
 import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
 import { play } from "../lib/sound";
-import { PasswordSignIn, type PasswordMode } from "./PasswordSignIn";
+import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
@@ -23,7 +15,7 @@ import { useSetupGuide } from "./useSetupGuide";
 import { ScoutLoader } from "./ScoutLoader";
 import "../styles/workflow.css";
 
-/** Set by "See a demo workspace" on the sign-in page; the demo is read-only and needs no account. */
+/** Set by "See a demo shop first" on the sign-in page; the demo is read-only and needs no account. */
 const demoKey = "scout.demo";
 export const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
 /** Signing in from the demo leaves it first. */
@@ -293,7 +285,6 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
 }
 
 export function AccountGate({ children }: { children: ReactNode }) {
-  const [passwordMode, setPasswordMode] = useState<PasswordMode>("signin");
   const [session, setSession] = useState<AccountSession>();
   const [workspace, setWorkspace] = useState<WorkspaceSummary>();
   const [error, setError] = useState("");
@@ -379,11 +370,6 @@ export function AccountGate({ children }: { children: ReactNode }) {
     </div></AccountScreen>;
   }
   if (!session.signedIn) {
-    const signUp = passwordMode === "signup";
-    const returnTo = new URL(location.href);
-    const signInStatus = returnTo.searchParams.get("signin");
-    returnTo.searchParams.delete("signin");
-    const login = `/v1/auth/google?${new URLSearchParams({ returnTo: returnTo.pathname + returnTo.search })}`;
     if (session.demo && workspace && inDemo() && !signIn) {
       const demoControls = <div className="demo-pill">
         <span>Demo · {session.demo.name} · read-only</span>
@@ -391,22 +377,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
       </div>;
       return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
     }
-    return <AccountScreen title={signUp ? "Create your Scout account" : "Sign in to Scout"} variant="signin"><div className="account-signin">
-      <p>{signUp ? "Get started with Google or your email." : "Open your workspace with Google or your email."}</p>
-      {signInStatus === "failed" && <p className="creative-error" role="alert">Google sign-in didn’t finish. Try again.</p>}
-      {!signUp && signInStatus === "email-confirmation" && (
-        <p className="signin-note" role="status">If you confirmed your email, sign in with your password. Otherwise, open the confirmation link in the browser you used to sign up.</p>
-      )}
-      <a className="btn btn-primary signin-google" href={login} onClick={() => setDemo(false)}>Continue with Google</a>
-      {readMoveIntent() && !coachSeen("sign-in") && <Coach id="sign-in" lang={showLang()} steps={SIGN_IN_STEPS} />}
-      <PasswordSignIn mode={passwordMode} onModeChange={setPasswordMode}
-        returnTo={returnTo.pathname + returnTo.search} onStart={() => setDemo(false)} />
-      {session.demo && <>
-        <p className="demo-or">or look around first</p>
-        <a className="btn btn-quiet" href="/app" onClick={() => setDemo(true)}>See a demo workspace</a>
-        <p className="demo-note">A real business set up in Scout: its profile, research, storyboard, images and video. Read-only, no account needed.</p>
-      </>}
-    </div></AccountScreen>;
+    return <SignIn demo={Boolean(session.demo)} onDemo={setDemo} />;
   }
 
   const signOut = <button type="button" className="account-text-action" onClick={() => void logout()}>Sign out</button>;

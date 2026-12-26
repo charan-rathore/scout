@@ -124,6 +124,9 @@ importers:
       '@fontsource/figtree':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/google-sans':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/ibm-plex-mono':
         specifier: ^5.3.2
         version: 5.3.2
@@ -607,6 +610,9 @@ packages:
 
   '@fontsource/figtree@5.3.1':
     resolution: {integrity: sha512-gFL+iWf8pq4tHWaeRzPyQlZZF/0hqDOUhkg1y+6pRmVFmOUGn7GqasNFTmlWoiolxzAvEVjUdHD39Qio8zcK8Q==}
+
+  '@fontsource/google-sans@6.0.0':
+    resolution: {integrity: sha512-mow1H7r9LRyjLw7JGnUHXBccChg3R+eZ8CrkszbRxAkptoN0yIiqZtRuB5b19F1gPXB7kbomypIvEYODAlzerQ==}
 
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
@@ -2081,6 +2087,8 @@ snapshots:
   '@fontsource-variable/figtree@5.3.1': {}
 
   '@fontsource/figtree@5.3.1': {}
+
+  '@fontsource/google-sans@6.0.0': {}
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 

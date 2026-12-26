@@ -1,32 +1,199 @@
-/* Email and password under the Google button on the sign-in screen. Google is the one primary action; this is the quiet way in. */
-.signin-email {
+/* The signed-out screen (SignIn.tsx). Google is the one primary action; email swaps in place. */
+.signin {
+  /* Google's dark button theme, fixed by its branding rules */
+  --google-fill: #131314;
+  --google-stroke: #8e918f;
+  --google-text: #e3e3e3;
   display: grid;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--paper);
 }
-.signin-email .creative-field,
-.signin-email .creative-error {
-  width: 100%;
-  text-align: start;
-}
-.signin-email .signin-or {
-  margin: 0 0 4px;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
+.signin-photo { display: none; }
+
+.signin-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  width: min(100%, 408px);
+  margin-inline: auto;
+  padding: 24px 24px max(24px, env(safe-area-inset-bottom));
   text-align: center;
 }
-.account-signin .signin-note {
-  font-size: var(--t-sm);
+.signin-hero,
+.signin-actions,
+.signin form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
 }
-.signin-email .signin-switch {
-  justify-self: center;
+.signin h1 {
+  font: 800 var(--t-2xl) / 1.15 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.signin h1:focus { box-shadow: none; }
+.signin .is-email h1 { font-size: var(--t-xl); }
+.signin-lede { color: var(--ink-2); text-wrap: balance; }
+.signin-bird {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
   min-height: 44px;
+  border-radius: 50%;
+}
+
+.signin-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid var(--google-stroke);
+  border-radius: var(--r-card);
+  background: var(--google-fill);
+  color: var(--google-text);
+  font: 500 1.0625rem / 1.4 "Google Sans", Roboto, var(--sans);
+  text-decoration: none;
+}
+.signin-google img { width: auto; height: 24px; }
+
+/* second actions: text, no underline, a finger tall */
+.signin .text-link {
+  justify-content: center;
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.signin .text-link:hover { text-decoration: underline; }
+.signin button:disabled { cursor: not-allowed; color: var(--ink-3); }
+.signin-links { display: grid; justify-items: center; }
+.signin-demo-note { color: var(--ink-2); font-size: var(--t-xs); }
+
+.signin .creative-field { gap: 8px; text-align: start; }
+.signin .creative-field input {
+  min-height: 54px;
+  padding-inline: 16px;
+  border-radius: var(--r-card);
+}
+.signin .creative-field input:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.signin .creative-field input:disabled { color: var(--ink-3); }
+.signin .creative-field small { font-weight: 400; }
+.signin-password { position: relative; }
+.signin .signin-password input { padding-right: 80px; }
+.signin-password button {
+  position: absolute;
+  inset-block: 5px;
+  right: 6px;
+  min-width: 64px;
+  border: 0;
+  background: none;
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.signin-alert,
+.signin-note {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--r-card);
   font-size: var(--t-sm);
-  font-weight: 500;
-  cursor: pointer;
+  font-weight: 600;
+  text-align: start;
+}
+.signin-alert { border: 1.5px solid var(--rani-deep); background: var(--white); }
+.signin-note { background: var(--haldi-soft); }
+
+.signin .signin-submit {
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  border-radius: var(--r-card);
+  font-size: var(--t-md);
+  white-space: normal;
+}
+/* still solid while it works, so the dots read as progress and not as "off" */
+.signin .signin-submit:disabled { opacity: 1; color: var(--white); }
+.signin-dots { display: inline-flex; gap: 4px; }
+.signin-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: signin-dot 1.2s var(--out) infinite;
+}
+.signin-dots i:nth-child(2) { animation-delay: 0.2s; }
+.signin-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes signin-dot { 0%, 60%, 100% { opacity: 0.4; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .signin-dots i { animation: none; }
+}
+
+/* Scout's guide takes its own room above the Google button, so it never covers a link */
+.signin .coach-inline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  text-align: start;
+}
+.signin .coach-bird { display: grid; place-items: center; width: 44px; height: 44px; }
+.signin .coach-inline p[lang="hi"] { font-family: var(--deva); }
+.signin .coach-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.signin .coach-n { margin-right: auto; color: var(--ink-3); font-size: var(--t-xs); }
+.signin .coach-skip,
+.signin .coach-next {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.signin .signin-google.is-coached { outline: 3px solid var(--rani); outline-offset: 3px; }
+
+/* phones: Scout in the middle of the room that is left, the ways in under the thumb */
+@media (max-width: 640px) {
+  .signin-column:not(.is-email) .signin-hero { margin-block: auto; }
+  .signin-column.is-email { justify-content: flex-start; padding-top: clamp(16px, 6vh, 48px); }
+}
+/* keyboard up: the bird makes room and the form starts at the top */
+.signin.is-typing .signin-bird { display: none; }
+.signin.is-typing .signin-column { justify-content: flex-start; padding-top: 16px; }
+
+@media (min-width: 900px) {
+  .signin { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .signin-photo {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+    /* the top third of the three-shop strip: the block printer */
+    background: var(--paper-2) url(/shop-examples.jpg) 43% 0 / auto 300% no-repeat;
+  }
+  .signin-photo span {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    padding: 4px 12px;
+    border-radius: var(--r-chip);
+    background: var(--cream);
+    color: var(--ochre);
+    font-size: var(--t-xs);
+    font-weight: 500;
+  }
+  .signin-column { align-self: center; }
 }

@@ -90,6 +90,7 @@ with sync_playwright() as playwright:
         page.screenshot(path=screenshots / f"email-confirmation-{width}.png")
         page.goto(f"{base_url}/app/sign-in")
         expect(page.get_by_role("heading", name="Sign in to Scout")).to_be_visible()
+        page.get_by_role("button", name="Use email and password").click()
         expect(page.get_by_role("button", name="Sign in", exact=True)).to_be_visible()
         login_password = page.get_by_label("Password", exact=True)
         expect(login_password).to_have_attribute("autocomplete", "current-password")
