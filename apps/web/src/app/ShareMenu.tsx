@@ -49,7 +49,7 @@ export function ShareMenu({ url, language, post, instagram }: { url: string; lan
           dialog.current?.showModal();
         }}
       >
-        Share this reel
+        Share reel
       </button>
       {/* a tap on the dim area (the dialog element itself, outside its content) closes it */}
       <dialog ref={dialog} className="share-dialog" aria-labelledby="share-title" onClick={(e) => e.target === e.currentTarget && close()}>

@@ -111,8 +111,8 @@ export function useReelRender(board: Storyboard | null, ready: number[] | undefi
 export function RenderProgress({ job, slow }: { job: RenderJobView; slow: boolean }) {
   return (
     <div className="sbx-progress" role="status">
-      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} {slow ? "This takes a few minutes. Keep this page open." : "This takes about a minute."}</p>
       <progress max={100} value={job.progress} aria-label="Video progress" />
+      <p>{job.status === "queued" ? "Getting ready…" : `${job.step ?? "Working"}…`} {slow ? "A few minutes. Keep this page open." : "About a minute."}</p>
     </div>
   );
 }

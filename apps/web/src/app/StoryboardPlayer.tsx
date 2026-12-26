@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Storyboard, StoryShot } from "@scout/contracts";
 import { checkStoryboard, TARGET_WPS } from "@scout/creative/checks";
-import type { StoryboardImages } from "./StoryboardImages";
 
 export const BEAT: Record<StoryShot["beat"], string> = {
   hook: "Hook", problem: "Problem", product: "Product", proof: "Proof", offer: "Offer", cta: "Call to action",
@@ -10,16 +9,14 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const TICK_MS = 100;
 
 /**
- * The script behind the pictures: a phone that plays the stills with captions, beside every shot's voice-over,
- * the receipts for what it claims, and the checks the script passed.
+ * The preview behind the shot list: a phone that plays the stills with captions, and the checks the script passed.
  */
-export function ReelStage({ board, label, tag, stills, images, claims }: {
+export function ReelStage({ board, label, tag, stills, painting }: {
   board: Storyboard;
   label: string;
   tag?: string;
   stills: Record<number, string>;
-  images?: StoryboardImages;
-  claims: (shot: StoryShot) => ReactNode;
+  painting?: number;
 }) {
   const shots = useMemo(() => [...board.shots].sort((a, b) => a.n - b.n), [board]);
   const report = useMemo(() => checkStoryboard(board), [board]);
@@ -68,7 +65,7 @@ export function ReelStage({ board, label, tag, stills, images, claims }: {
                   {stills[shot.n]
                     ? <img key={shot.n} className={`sbx-still ${index % 2 ? "is-pull" : "is-push"}${playing ? " is-playing" : ""}`}
                         style={{ "--shot": `${shot.seconds}s` } as CSSProperties} src={stills[shot.n]} alt={shot.visual} width={720} height={1280} />
-                    : <p className="sbx-direction"><span>{images?.batch?.painting === shot.n ? "Making this picture…" : "Visual direction"}</span>{shot.visual}</p>}
+                    : <p className="sbx-direction"><span>{painting === shot.n ? "Making this picture…" : "Visual direction"}</span>{shot.visual}</p>}
                   <ol className="sbx-segs" aria-hidden="true">
                     {shots.map((s, i) => (
                       <li key={s.n} style={{ flexGrow: s.seconds }}><i style={{ transform: `scaleX(${i < index ? 1 : i === index ? into : 0})` }} /></li>
@@ -88,47 +85,6 @@ export function ReelStage({ board, label, tag, stills, images, claims }: {
             </div>
           </div>
 
-          <div className="sbx-script">
-            <ol className="sbx-shots" aria-label="Script, shot by shot">
-              {shots.map((s, i) => {
-                const pace = report.pace[i]!;
-                const on = i === index;
-                // Saved stills are kept as they are (the image route returns the saved one), so only a shot without a picture offers to make one.
-                const makeOne = !!images?.status?.available && !images.status.ready.includes(s.n);
-                return (
-                  <li key={s.n} id={`shot-${s.n}`} className={`sbx-shot${on ? " is-on" : ""}`} aria-current={on ? "step" : undefined}>
-                    <button type="button" className="sbx-jump" onClick={() => jump(i)}
-                      aria-label={`Shot ${s.n}, ${BEAT[s.beat]}, ${starts[i]} to ${starts[i]! + s.seconds} seconds: ${s.voiceover}`}>
-                      <span className="sbx-tc num">{starts[i]}–{starts[i]! + s.seconds} s</span>
-                      <span className="sbx-beat">{BEAT[s.beat]}</span>
-                      <span className="sbx-vo" lang={board.language}>{s.voiceover}</span>
-                      {on && playing && <i className="sbx-fill" style={{ transform: `scaleX(${into})` }} aria-hidden="true" />}
-                    </button>
-                    {((on && (stills[s.n] || makeOne)) || s.onScreenText || s.claims.length > 0 || pace.fast) && (
-                      <div className="sbx-shot-more">
-                        {on && stills[s.n] && <p className="sbx-visual">{s.visual}</p>}
-                        <div className="sbx-chips">
-                          {s.onScreenText && <span className="sbx-chip"><b>On screen</b> {s.onScreenText}</span>}
-                          {pace.fast && <span className="sbx-chip is-warn">{pace.words} words in {s.seconds} s · room for {pace.room}</span>}
-                        </div>
-                        {s.claims.length > 0 && (
-                          <details className="sbx-receipts" id={`shot-${s.n}-sources`}>
-                            <summary><span aria-hidden="true">✓</span> {s.claims.length} {s.claims.length === 1 ? "receipt" : "receipts"}</summary>
-                            <ul>{claims(s)}</ul>
-                          </details>
-                        )}
-                        {on && makeOne && (
-                          <button type="button" className="text-link sbx-redo" disabled={images?.batch?.busy} onClick={() => void images?.generateOne(s.n)}>
-                            {images?.batch?.painting === s.n ? "Making this picture…" : "Make this picture only"}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
         </div>
 
         <div className="sbx-foot">
