@@ -219,6 +219,29 @@ with sync_playwright() as p:
     m.screenshot(path=f"{T}/mobile-mic-feedback.png")
     mctx.close()
 
+    # ---------- phone: a call takes the whole screen ----------
+    cctx = b.new_context(viewport={"width": 390, "height": 844})
+    cctx.add_init_script(MOCK + "navigator.mediaDevices.getUserMedia = async () => new MediaStream();")
+    c = cctx.new_page()
+    c.route("**/v1/ai/capabilities", lambda route: route.fulfill(json={"transcribe": "off", "speak": "off", "understand": "off", "label": "test", "realtime": "on"}))
+    c.route("**/v1/ai/realtime", lambda route: None)  # never answered: the call stays on "connecting", with no provider
+    c.goto(f"{BASE}/app")
+    bar = c.get_by_role("navigation", name="Workspace", exact=True)
+    def call_hides_bar(start, name):
+        start.click()
+        c.locator(".ws.is-voice-session").wait_for()
+        check(f"{name}: the call starts and the tab bar is gone", bar.count() == 0)
+        c.get_by_role("button", name="End voice").click()
+        bar.wait_for()
+    call_hides_bar(bar.get_by_role("button", name="Tap Scout"), "Tap Scout tab")
+    c.get_by_role("button", name="Chat with Scout").click()
+    c.locator("#ask").fill("Find similar Indian sunscreen ads and check complaints about white cast.")
+    c.get_by_role("button", name="Investigate").click()
+    c.wait_for_selector(".card, .find", timeout=20000)
+    call_hides_bar(bar.get_by_role("button", name="Scout", exact=True), "Scout disc beside a result")
+    c.unroute_all(behavior="ignoreErrors")
+    cctx.close()
+
     # ---------- unsupported browser ----------
     uctx = b.new_context(viewport={"width": 1100, "height": 800})
     u = uctx.new_page()
