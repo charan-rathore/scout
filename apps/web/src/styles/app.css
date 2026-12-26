@@ -1258,3 +1258,16 @@
 .ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
 /* on a desktop the "Scout is listening" line sits above the field and needs its own room */
 @media (min-width: 641px) and (pointer: fine) { .ws .desk.is-fresh .ask.is-dock { padding-top: 20px; } }
+.ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
+@media (max-width: 980px) {
+  .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
+}
+
+/* Shop memory: the note that Scout filed something */
+.memory-toast { position: fixed; left: 50%; bottom: calc(var(--workspace-dock-height, 64px) + 16px); z-index: 30; transform: translateX(-50%);
+  max-width: min(92vw, 560px); margin: 0; padding: 10px 16px; border-radius: var(--r-chip); background: var(--ink); color: var(--white);
+  font-size: var(--t-sm); box-shadow: var(--shadow-lift); animation: think-in 280ms var(--out) both; }
+.memory-toast b { color: var(--haldi); margin-right: 6px; }
+
+/* After sign-in the Scout mark is bigger and the name reads at a glance. */
+.ws-brand, .creative-brand { gap: 10px; font-size: var(--t-lg); font-weight: 700; }
