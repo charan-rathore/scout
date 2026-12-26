@@ -153,7 +153,7 @@ export function stepNote(step: SetupStep, f: StepFacts): string | undefined {
   return [
     "Step on screen: Your details: a table of what you found, with 'Edit' beside each detail and the yes button under them.",
     f.call?.done ? "Their phone call is done and its answers are in the table." : "",
-    f.map ? "A map above the table has a pin on the address you found." : "",
+    f.map ? "A map below the table has a pin on the address you found." : "",
     f.rating ? `Their Google rating is ${f.rating.value.toFixed(1)} stars from ${times(f.rating.count, "review")}.` : "",
     street?.nearby ? `Cards below show ${times(street.nearby, "similar shop")} around them${street.middle === undefined ? "" : `, whose middle rating is ${street.middle.toFixed(1)}`}.` : "",
   ].filter(Boolean).join(" ");

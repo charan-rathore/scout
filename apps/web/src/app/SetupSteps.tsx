@@ -78,6 +78,9 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
   const [onCall, setOnCall] = useState(false);
   const [photos, setPhotos] = useState<PhotoFacts>();
   const root = useRef<HTMLDivElement>(null);
+  const editForm = useRef<HTMLFormElement>(null);
+  // Only when a field is opened: a re-render must not pull focus back from the field the owner moved to.
+  useEffect(() => { if (editing !== undefined) editForm.current?.querySelector<HTMLElement>(`[name="${editing}"]`)?.focus(); }, [editing]);
   const street = useShopStreet(profile, readStreet);
   const interviewed = profile.sources.some(({ kind }) => kind === "interview");
   const at = STEPS.findIndex(({ id }) => id === step);
@@ -206,7 +209,7 @@ export default function SetupSteps({ profile, lookNow, readStreet, nextPage, onP
             <section aria-label="Your details">
               {interviewed && <p className="su-why">Includes what you told Scout on the call.</p>}
               {editing !== undefined ? (
-                <form onSubmit={saveEdits} ref={(form) => { form?.querySelector<HTMLElement>(`[name="${editing}"]`)?.focus(); }}>
+                <form onSubmit={saveEdits} ref={editForm}>
                   <fieldset className="creative-edit" disabled={busy}>
                     <ProfileInputs profile={profile} />
                     <div className="shop-actions">
