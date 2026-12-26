@@ -59,6 +59,8 @@ export function failedBox(error: unknown, website: string, maps: string): "websi
   const unread = status === 502 && code === "provider_unavailable"; // the business couldn't be read from it
   if (!refused && !unread) return undefined;
   if (!website || !maps) return website ? "website" : maps ? "maps" : undefined;
-  // The reader's refusals of a listing always name Maps, the share link or the listing.
-  return refused ? (/maps|short link|share link|listing/i.test(message) ? "maps" : "website") : undefined;
+  // Refusals of a listing name Maps, the share link or the listing. "Not a website or a Maps link" is about the website:
+  // the Maps box was already checked here.
+  if (!refused) return undefined;
+  return !/look like a website/i.test(message) && /maps|short link|share link|listing/i.test(message) ? "maps" : "website";
 }

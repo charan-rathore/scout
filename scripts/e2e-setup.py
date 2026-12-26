@@ -268,20 +268,22 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("alert")).to_contain_text("name and area")
         page.close()
 
-        # A lost connection says nothing about the website: it stays, and the way on is another try.
-        for workspaces in [[], [{"projectId": "w1", "name": "Masala", "sourceLink": None, "language": "en-IN", "goal": "reels"}]]:
+        # A lost connection says nothing about either box: nothing is marked, and the way on is another try.
+        for workspaces, maps_link in [(w, m) for w in ([], [{"projectId": "w1", "name": "Masala", "sourceLink": None, "language": "en-IN", "goal": "reels"}]) for m in ("", MAPS)]:
             page, state = open_page(width, height), fresh(type="business", workspaces=workspaces)
             mock(page, state)
             route = "**/v1/business/profile" if workspaces else "**/v1/auth/workspaces"
             page.route(route, lambda r: r.abort() if r.request.method == "POST" else r.fallback())
             page.goto(f"{base_url}/app/onboarding" if workspaces else f"{base_url}/app/account/business")
-            website = page.get_by_label("Website")
             expect(page.get_by_role("heading", level=1)).to_have_text("Which shop is yours?")
+            website, maps = page.get_by_label("Website"), page.get_by_label("Google Maps link")
             website.fill("https://masala.example/")
+            maps.fill(maps_link)
             page.get_by_role("button", name="Let Scout read it").click()
             expect(page.get_by_role("alert")).to_be_visible()
             expect(website).to_have_value("https://masala.example/")
-            assert website.get_attribute("aria-invalid") is None
+            expect(maps).to_have_value(maps_link)
+            assert website.get_attribute("aria-invalid") is None and maps.get_attribute("aria-invalid") is None
             expect(page.get_by_role("button", name="Continue without the link")).to_have_count(0)
             page.close()
 

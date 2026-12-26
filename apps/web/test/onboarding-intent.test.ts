@@ -56,6 +56,7 @@ describe("failedBox", () => {
     for (const message of ["Could not open that short link.", "Could not read that Google Maps link.", "Google could not open that share link."]) {
       expect(failedBox(refused(message), ...both)).toBe("maps");
     }
+    expect(failedBox(refused("That does not look like a website or a Google Maps link."), ...both)).toBe("website");
     expect(failedBox(unread, ...both)).toBeUndefined();
   });
   it("blames no link for a lost connection or a server fault", () => {

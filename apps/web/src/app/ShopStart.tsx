@@ -23,8 +23,10 @@ export function ShopStart({ busy, replay, saved, error, cause, create, sample }:
   const edits = useRef(0);
   const unmatch = () => { edits.current += 1; setMatch(undefined); };
   const [wrong, setWrong] = useState("");
-  /** What the link boxes held on the last try, so a failure can be pinned on one of them. */
-  const [sent, setSent] = useState(() => ({ website: saved && !isMapsLink(saved) ? saved : "", maps: saved && isMapsLink(saved) ? saved : "" }));
+  /** The links of the last try, so a failure can be pinned on one. `listing`: the Maps one came from the name, not the box. */
+  const [sent, setSent] = useState(() => ({ website: saved && !isMapsLink(saved) ? saved : "", maps: saved && isMapsLink(saved) ? saved : "", listing: false }));
+  /** A newer try that never reached the server makes its last answer old news. */
+  const [dismissed, setDismissed] = useState(false);
   const field = (name: string) => form.current?.querySelector<HTMLInputElement>(`input[name="${name}"]`);
 
   /** Share text, or both links at once: each goes to its own box. */
@@ -45,14 +47,24 @@ export function ShopStart({ busy, replay, saved, error, cause, create, sample }:
     const maps = field("maps")!.value.trim();
     const name = field("shop")?.value.trim() ?? "";
     setWrong("");
-    setSent({ website: site, maps });
+    setDismissed(true);
+    const listing = !maps && match ? match.mapsUrl : "";
+    setSent({ website: site, maps: maps || listing, listing: Boolean(listing) });
+    const read = (link: string, mapsLink?: string) => { setDismissed(false); create(link, mapsLink); };
     if (maps && !isMapsLink(maps)) { setWrong(NOT_A_MAPS_LINK); return; }
-    if (site) { create(site, maps || (match ? match.mapsUrl : undefined)); return; }
-    if (maps || match) { create(maps || match!.mapsUrl); return; }
+    if (site) { read(site, maps || listing || undefined); return; }
+    if (maps || listing) { read(maps || listing); return; }
     if (replay || name.length < 3) { setWrong(replay ? "Paste a link, or use the sample shop." : "Type your shop’s name and area, or paste a link."); return; }
     setFinding(true);
     const asked = edits.current;
-    try { const found = await lookUpShop(name); if (asked === edits.current) setMatch(found); } catch (e) { setWrong((e as Error).message); } finally { setFinding(false); }
+    try {
+      const found = await lookUpShop(name);
+      if (asked === edits.current) setMatch(found);
+    } catch (e) {
+      if (asked === edits.current) setWrong((e as Error).message);
+    } finally {
+      setFinding(false);
+    }
   }
 
   /** The server couldn't open a link: try the rest without it. */
@@ -61,13 +73,17 @@ export function ShopStart({ busy, replay, saved, error, cause, create, sample }:
     form.current?.requestSubmit();
   }
 
-  const problem = wrong || error;
-  const failed = error ? failedBox(cause, sent.website, sent.maps) : undefined;
-  const bad = problem ? (!wrong && failed === "website" ? "website" : "maps") : undefined;
+  const refusal = dismissed ? "" : error;
+  const problem = wrong || refusal;
+  const blamed = refusal ? failedBox(cause, sent.website, sent.maps) : undefined;
+  // A listing found by name is in no box, so there is nothing of the owner's to mark or empty.
+  const failed = blamed === "maps" && sent.listing ? undefined : blamed;
+  /** The box the message is about. None for a lost connection, a server fault or a missing name. */
+  const bad = wrong ? (wrong === NOT_A_MAPS_LINK ? "maps" : undefined) : failed;
   const note = <p className="shop-bad" id="shop-error" role="alert">{problem}</p>;
   return (
     <div className="shop-panel">
-      <SayBubble>{problem ? failed || wrong ? "That didn’t work. Check the link, or just give me the shop’s name." : "That didn’t work. Try again in a moment." : replay ? "Paste your shop’s link, or use the sample shop." : "Type your shop’s name, or paste a link. I will read the rest."}</SayBubble>
+      <SayBubble>{problem ? bad ? "That didn’t work. Check the link, or just give me the shop’s name." : "That didn’t work. See what happened below." : replay ? "Paste your shop’s link, or use the sample shop." : "Type your shop’s name, or paste a link. I will read the rest."}</SayBubble>
       <h1>Which shop is yours?</h1>
       <form ref={form} className="account-form" onSubmit={(event) => void submit(event)} noValidate onInput={() => { unmatch(); setWrong(""); }}>
         <fieldset disabled={busy}>
@@ -86,13 +102,14 @@ export function ShopStart({ busy, replay, saved, error, cause, create, sample }:
           </label>
           {bad === "website" && note}
           {match && <ShopMatch shop={match} />}
+          {problem && !bad && note}
           <div className="shop-actions">
             <button className="btn btn-primary" disabled={busy || finding}>
-              {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : error ? "Try again" : "Let Scout read it"}
+              {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : refusal ? "Try again" : "Let Scout read it"}
             </button>
             {match && <button type="button" className="text-link" onClick={() => setMatch(undefined)}>Not my shop</button>}
             {failed && <button type="button" className="text-link" onClick={withoutLink}>Continue without the link</button>}
-            {replay && <button type="button" className="text-link" onClick={sample}>Use the sample shop</button>}
+            {replay && <button type="button" className="text-link" onClick={() => { setDismissed(false); sample(); }}>Use the sample shop</button>}
           </div>
         </fieldset>
       </form>

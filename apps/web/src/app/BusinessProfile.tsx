@@ -83,7 +83,7 @@ export function BusinessProfilePage() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
-    ? "Scout couldn’t read the business website. Check the link and try again." : "");
+    ? "Scout couldn’t read your shop’s link. Check it and try again." : "");
   /** What the last read threw; a setup that sent us here with `sourceError` could not read the link. */
   const [cause, setCause] = useState<unknown>(() => new URLSearchParams(location.search).has("sourceError")
     ? { status: 502, code: "provider_unavailable" } : undefined);

@@ -9,7 +9,7 @@ import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
-import { isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
+import { failedBox, isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
 import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, useGuideBubble } from "./Onboarding";
 import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type Gaze, type ShopFound } from "./SetupParts";
 import { useSetupGuide } from "./useSetupGuide";
@@ -192,7 +192,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
         const found = await lookUpShop(typedName);
         if (asked === edits.current) setMatch(found);
       } catch (e) {
-        setError((e as Error).message);
+        if (asked === edits.current) setError((e as Error).message);
       } finally {
         setFinding(false);
       }
@@ -233,10 +233,10 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
           await leave(setupDestination());
           return;
         }
-      } catch {
+      } catch (e) {
         const next = new URL(businessSetupHref(), location.origin);
-        // The link stays on the saved workspace. The next page can retry it.
-        next.searchParams.set("sourceError", "1");
+        // The link stays on the saved workspace. The next page can retry it, and says it was unreadable only if it was.
+        if (failedBox(e, site?.href ?? "", maps?.href ?? "") === (site ? "website" : "maps")) next.searchParams.set("sourceError", "1");
         await leave(next.pathname + next.search);
         return;
       }
