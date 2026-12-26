@@ -10,7 +10,7 @@ import "../styles/signin.css";
 
 /** Arriving from "Make this reel": Scout says the one step left, and what happens after it. */
 const COACH_STEPS: CoachStep[] = [
-  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगा और रील लिखूँगा।" } },
+  { sel: ".signin-google", say: { en: "One tap with Google and you're in. Scout never sees your password. Then I'll ask about your shop and write the reel.", hi: "Google से एक टैप में अंदर। आपका पासवर्ड Scout नहीं देखता। फिर मैं आपकी दुकान के बारे में पूछूँगी और रील लिखूँगी।" } },
 ];
 
 /** The email form is a history entry of the same address, so Back returns here and `returnTo` never changes. */
