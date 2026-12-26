@@ -4,6 +4,7 @@ import { useKeyboardOpen, useOwnerLang, usePhone } from "../lib/phone";
 import { inDemo, leaveDemo } from "./AccountGate";
 import { LockIcon } from "./LockIcon";
 import { TabIcon } from "./TabIcon";
+import { askForCall } from "../lib/call-intent";
 import { Bird } from "../landing/Bird";
 import "../styles/phone-nav.css";
 
@@ -36,7 +37,7 @@ function PhoneTabs({ page, research, talk, onTalk }: Props) {
             return (
               <li key={id}>
                 {href
-                  ? <a {...shared} href={href} onClick={id === "signin" ? leaveDemo : undefined}>{inside}</a>
+                  ? <a {...shared} href={href} onClick={id === "signin" ? leaveDemo : id === "scout" ? askForCall : undefined}>{inside}</a>
                   : <button {...shared} type="button" onClick={onTalk} data-space-ok>{inside}</button>}
               </li>
             );

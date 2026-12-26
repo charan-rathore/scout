@@ -18,7 +18,8 @@ export interface CallView {
   said: string;
   error?: string;
 }
-export type EndReason = "owner" | "done" | "landed" | "error";
+/** `no-mic`: the microphone could not be opened. `blocked`: a call that started by itself was refused mic or sound. */
+export type EndReason = "owner" | "done" | "landed" | "error" | "no-mic" | "blocked";
 
 export interface ToolResult {
   /** Facts for the model to say, sent as the function's output. */

@@ -1,0 +1,116 @@
+/* The talk screen, the live call, searching and the problem screens (Figma P01-P08b, D01, D02). */
+.talk, .talk-state { display: flex; flex-direction: column; align-items: center; flex: 1 0 auto; width: 100%; text-align: center; }
+.talk { --scout: clamp(112px, 100cqh - 390px, 232px); gap: 8px; padding-block: clamp(8px, 3cqh, 40px) 4px; }
+.talk.is-drop { background: var(--haldi-soft); border-radius: var(--r-surface); box-shadow: 0 0 0 2px var(--haldi); }
+.talk-intro, .talk-zone { display: flex; flex-direction: column; align-items: center; }
+.talk-intro { gap: clamp(6px, 1.4cqh, 12px); }
+.talk-zone { gap: 4px; margin-block: auto 0; }
+.talk h1 { max-width: 11em; margin: 0 auto; font: 500 clamp(1.9rem, min(1.4rem + 2.8vw, 7cqh), 3.6rem) / 1.12 var(--serif); letter-spacing: -0.03em; text-wrap: balance; }
+.talk-intro p { margin: 0; color: var(--ink-2); }
+.talk h1:lang(hi), .talk-state h1:lang(hi), .call-you p:lang(hi) { font-weight: 800; letter-spacing: 0; }
+.talk-past { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-chip); background: var(--paper-2); font-size: var(--t-sm); font-weight: 600; }
+.talk-tip { display: grid; justify-items: center; gap: 2px; padding: 12px 20px; border: 0; border-radius: var(--r-chip); background: var(--white); box-shadow: var(--shadow-card); font-weight: 700; }
+.talk-tip small { color: var(--ink-2); font-size: var(--t-xs); font-weight: 500; }
+@media (min-width: 641px) { .talk-tip { grid-auto-flow: column; align-items: center; gap: 12px; } }
+.talk-tip kbd { padding: 0 6px; border-radius: var(--r-tiny); background: var(--paper-2); font-family: var(--mono); }
+@media (hover: none), (max-width: 640px) { .talk-tip small { display: none; } }
+/* Scout on his disc, the haldi halo breathing round him: together they are --scout wide */
+.talk .voice-orb { width: calc(var(--scout) * 0.7); height: calc(var(--scout) * 0.7); margin: calc(var(--scout) * 0.15) 0; border-radius: 50%; background: var(--white);
+  box-shadow: 0 0 0 calc(var(--scout) * 0.08) color-mix(in srgb, var(--haldi) 24%, transparent), 0 0 0 calc(var(--scout) * 0.15) color-mix(in srgb, var(--haldi) 11%, transparent), var(--shadow-lift); }
+.talk .voice-orb .bird { width: 100%; height: 100%; }
+.talk .voice-halo { display: none; }
+.talk-status { margin: 0; color: var(--ink-2); font-weight: 600; }
+.talk .voice-note, .call .voice-note { max-width: min(100%, 48ch); margin: 0; overflow-wrap: anywhere; }
+.talk .voice-note-error, .call .voice-note-error { padding: 8px 12px; border-radius: var(--r-control); background: var(--plum-soft); color: var(--plum); }
+.talk-ways { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 32px; }
+.talk-way { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; }
+.talk-way span { text-decoration: underline; text-underline-offset: 3px; }
+.talk-way svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* "English · change": the words are drawn, the real select lies over them */
+.talk-lang { position: relative; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink-3); font-size: var(--t-xs); }
+.talk-lang select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.talk-lang:focus-within span { box-shadow: var(--focus); border-radius: var(--r-tiny); }
+
+/* What Scout says, or a small group of facts, on a white card */
+.talk-card { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); text-align: left; }
+.talk-card p { margin: 0; overflow-wrap: anywhere; }
+.talk-card b { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); }
+.talk-card small { color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }
+
+/* Typing: the greeting at the top, the box at the bottom */
+.talk.is-typing { justify-content: flex-start; align-items: stretch; width: min(100%, 720px); margin-inline: auto; }
+.talk.is-typing h1 { font-size: var(--t-2xl); }
+.talk.is-typing .mode { align-self: flex-start; }
+.talk-back { align-self: center; min-height: 44px; padding: 0; border: 0; background: none; }
+@media (max-width: 640px) {
+  .talk-chat-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .talk-back { display: none; }
+}
+.chat-bar { display: flex; align-items: center; gap: 12px; min-height: 44px; font: 700 var(--t-lg) / 1.2 var(--sans); }
+.chat-bar button { width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 50%; background: var(--white); font-size: var(--t-xl); line-height: 1; }
+
+/* Beside Scout on a wide screen */
+.talk-aside { display: none; }
+@container (min-width: 1000px) {
+  .talk:has(.talk-aside) { padding-inline: 352px; }
+  .talk-aside { position: absolute; top: 50%; right: 32px; display: grid; gap: 16px; width: 320px; transform: translateY(-50%); }
+}
+.talk-aside .talk-card { padding: 20px; }
+.talk-aside b { color: var(--ink-3); }
+.talk-aside .talk-last { font: 500 var(--t-xl) / 1.2 var(--serif); }
+.talk-aside .text-link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+
+/* The live call */
+.call { container-type: size; flex: 1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; width: 100%; height: 100%; min-height: 0;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom)); }
+.call-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.call-status { white-space: nowrap; display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 14px; border-radius: var(--r-chip); background: var(--white); box-shadow: var(--shadow-card); font-size: var(--t-sm); font-weight: 600; }
+.call-status i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.call-words { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; padding: 4px; }
+.call-words p { margin: 0; }
+.call-you b { color: var(--ink-3); font-size: var(--t-sm); }
+.call-you p { font: 500 var(--t-xl) / 1.2 var(--serif); overflow-wrap: anywhere; }
+.call-hint { color: var(--ink-2); }
+.call-found { display: none; }
+.call-zone { --disc: clamp(88px, 100cqh - 470px, 160px); display: grid; justify-items: center; gap: 8px; }
+.call-zone p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); text-align: center; }
+.call-bars { display: flex; align-items: center; gap: 4px; height: 32px; }
+.call-bars i { width: 4px; height: calc(var(--h) * (1px + var(--level, 0) * 2px)); border-radius: var(--r-tiny); background: var(--ink); }
+.call-end { justify-self: stretch; min-height: 54px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); font-weight: 700; }
+@media (min-width: 900px) {
+  .call { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); grid-template-rows: auto auto; grid-template-areas: "top words" "zone words"; align-content: center; column-gap: 32px; padding: 32px; }
+  .call-top { grid-area: top; justify-content: center; }
+  .call-zone { grid-area: zone; --disc: clamp(88px, 100cqh - 420px, 160px); }
+  .call-end { justify-self: center; width: 240px; }
+  .call-words { grid-area: words; contain: size; padding: 24px; border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-lift); }
+  .call-found { display: grid; gap: 12px; }
+  .call-found > b { color: var(--ink-3); font-size: var(--t-sm); }
+}
+
+/* Scout while he listens or works */
+.scout-disc { position: relative; display: grid; place-items: center; flex: none; width: var(--disc, 160px); height: var(--disc, 160px); margin: calc(var(--disc, 160px) * 0.2); border-radius: 50%; background: var(--white);
+  box-shadow: 0 0 0 calc(var(--disc, 160px) * (0.1 + var(--level, 0) * 0.08)) color-mix(in srgb, var(--haldi) 24%, transparent),
+    0 0 0 calc(var(--disc, 160px) * (0.2 + var(--level, 0) * 0.1)) color-mix(in srgb, var(--haldi) 11%, transparent), var(--shadow-card); }
+.scout-disc .bird { width: 100%; height: 100%; }
+.scout-disc > i { position: absolute; inset: calc(var(--disc, 160px) * -0.1); border: 3px solid var(--ink); border-radius: 50%; pointer-events: none; }
+.scout-disc:is([data-state="thinking"], [data-state="connecting"]) > i { border-color: transparent; border-top-color: var(--haldi); border-right-color: var(--haldi); animation: disc-turn 1.2s linear infinite; }
+@keyframes disc-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .scout-disc > i { animation: none !important; }
+  .call .scout-disc, .call-bars { --level: 0; }
+}
+
+/* Searching, and what went wrong */
+.talk-state { justify-content: center; gap: 14px; width: min(100%, 420px); margin: auto; padding-block: 16px; }
+.talk-state h1 { margin: 0; font: 500 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+.talk-state h1:focus-visible { box-shadow: none; }
+.talk-state p { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.talk-state.is-problem > svg { width: 88px; height: 88px; padding: 26px; border-radius: 50%; background: var(--plum-soft); fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.talk-state .btn { justify-content: center; align-self: stretch; min-height: 54px; }
+.talk-second { min-height: 44px; padding: 0 16px; border: 0; background: none; font-weight: 700; }
+.talk-tasks { align-self: stretch; margin: 0; padding: 4px 16px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); list-style: none; text-align: left; }
+.talk-tasks li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.talk-tasks i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--paper-2); }
+.talk-tasks .is-done i { background: var(--forest); }
+.talk-tasks .is-done i::after { content: ""; display: block; width: 5px; height: 9px; margin: 4px auto; border: solid var(--white); border-width: 0 2px 2px 0; rotate: 45deg; }
+.talk-tasks span { margin-left: auto; color: var(--ink-3); font: 400 var(--t-xs) var(--mono); }

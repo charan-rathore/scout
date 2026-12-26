@@ -422,7 +422,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
       </div>;
       return <AccountControls.Provider value={demoControls}>{children}</AccountControls.Provider>;
     }
-    return <SignIn demo={Boolean(session.demo)} onDemo={setDemo} />;
+    return <SignIn demo={Boolean(session.demo)} canReset={Boolean(session.passwordReset)} onDemo={setDemo} />;
   }
 
   const signOut = <button type="button" className="account-text-action" onClick={() => void logout()}>Sign out</button>;
