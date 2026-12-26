@@ -33,14 +33,14 @@
 
 .find { display: grid; gap: 8px; width: 100%; padding: 16px; border: 0; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); color: var(--ink); text-align: left; cursor: pointer; }
 .find:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (min-width: 1200px) { .find.is-sel { box-shadow: 0 0 0 1.5px var(--ink); } }
+@container findings (min-width: 880px) { .find.is-sel { box-shadow: 0 0 0 1.5px var(--ink); } }
 .find-src::after { content: ""; width: 7px; height: 7px; flex: none; margin-left: auto; margin-right: 3px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
 .find-src:has(.find-tags)::after { margin-left: 0; }
 .claim-anecdote .find-src-name { color: var(--indigo); }
 .claim-inferred_pattern .find-src-name, .claim-hypothesis .find-src-name { color: var(--ochre); }
+/* one line: a long place name gives way */
 .find-src {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
@@ -48,10 +48,10 @@
   line-height: 1.3;
 }
 .find-src .src-mark { width: 15px; height: 15px; vertical-align: 0; }
-.find-src-name { font-weight: 600; font-size: var(--t-sm); }
-.find-src-where { color: var(--ink-3); overflow-wrap: anywhere; }
+.find-src-name { flex: none; font-weight: 600; font-size: var(--t-sm); }
+.find-src-where { min-width: 0; overflow: hidden; color: var(--ink-3); white-space: nowrap; text-overflow: ellipsis; }
 .find-src-where::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
-.find-tags { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.find-tags { display: inline-flex; flex: none; gap: 8px; align-items: center; margin-left: auto; }
 .find-tags .badge { padding: 0; font-size: var(--t-xs); }
 .find-claim {
   padding: 2px 7px;

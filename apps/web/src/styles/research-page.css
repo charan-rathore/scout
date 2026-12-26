@@ -179,8 +179,11 @@
 
 .rp .fine { margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
 
-/* three columns only where the receipt in the middle keeps room to be read */
-@media (min-width: 1200px) {
+/* three columns only where the receipt in the middle keeps room to be read: the findings' own width, not the window's,
+   since the sidebar and the export panel take from it (Findings.tsx asks the same width). Not on phones, where size
+   containment would be a risk to the pinned next step. */
+@media (min-width: 641px) { .rp-box { container: findings / inline-size; min-width: 0; } }
+@container findings (min-width: 880px) {
   .rp { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.4fr) minmax(220px, 0.9fr); gap: 20px 24px; }
   .rp-head, .old-strip { grid-column: 1 / -1; }
   .rp-head .rp-head-replay { display: inline; }

@@ -696,6 +696,17 @@ export function Workspace() {
   }
   const typeInstead = () => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); };
   const closeChat = () => { voice.cancel(); setKeyboard(false); };
+  /** Leaves the research on screen for a new one. With words, they wait in the box for the owner to send. */
+  const startSearch = (words = "") => {
+    setView(null);
+    setViewing(null);
+    setText(words);
+    setKeyboard(!!words);
+    setNotice(null);
+    setTrouble(null);
+    wanted.current = null;
+    if (words) requestAnimationFrame(() => askRef.current?.focus());
+  };
 
   // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
@@ -1156,13 +1167,7 @@ export function Workspace() {
             disabled={opening}
             onClick={() => {
               rail.close();
-              setView(null);
-              setViewing(null);
-              setText("");
-              setKeyboard(false);
-              setNotice(null);
-              setTrouble(null);
-              wanted.current = null;
+              startSearch();
             }}
           >
             New investigation
@@ -1415,6 +1420,7 @@ export function Workspace() {
               change={inDemo() ? null : askForm}
               nextRef={nextRef}
               onAsk={typeInstead}
+              onSearchAgain={startSearch}
               onCreate={() => askForReel(view.investigation.id)}
               onBringBack={(n) => void bringBack(n)}
               onBackToCurrent={() => void openRevision(view.investigation.activeRevision)}

@@ -156,13 +156,24 @@ with sync_playwright() as playwright:
     page.close()
 
     # Between the phone and the three columns, the receipt is a sheet; where it is a column it is wide enough to read.
-    for width in (1024, 1200):
+    # The sidebar and the export panel both take width from the findings, so their own width decides the columns.
+    for width in (1000, 1024, 1100, 1200, 1280, 1440):
         page, errors = open_page(browser, project, path, width, 800)
         expect(page.locator(".rp-claim")).to_be_visible()
-        expect(page.locator(".rp-detail")).to_have_count(1 if width >= 1200 else 0)
-        if width >= 1200:
-            assert page.locator(".rp-detail").bounding_box()["width"] >= 340
-        check_page(page, errors, f"mid-{width}")
+        exporting = width >= 1280
+        if exporting:
+            page.locator(".research-export summary").click()
+            page.locator(".research-export button").first.click()
+            expect(page.locator(".inspector")).to_be_visible()
+        room = page.locator(".rp-box").bounding_box()["width"]
+        expect(page.locator(".rp-detail")).to_have_count(1 if room >= 880 else 0)
+        if room >= 880:
+            assert page.locator(".rp-detail").bounding_box()["width"] >= 340, (width, room)
+        side = page.locator(".rp-side").bounding_box()
+        box = page.locator(".rp-box").bounding_box()
+        assert side["x"] + side["width"] <= box["x"] + box["width"] + 1, (width, side, box)
+        assert page.evaluate("() => [...document.querySelectorAll('.desk-scroll')].every(n => n.scrollWidth <= n.clientWidth)"), width
+        check_page(page, errors, f"mid-{width}{'-export' if exporting else ''}")
         page.close()
 
     # This week's move leads with the pick when there is one, and asks Scout's question when there is not.
@@ -197,8 +208,25 @@ with sync_playwright() as playwright:
     page.get_by_role("textbox", name="What can you offer today?").fill("filter coffee")
     button(page, "Use this").click()
     expect(heading(page)).to_have_text("Try promoting filter coffee.")
-    expect(page.locator(".research-next")).to_have_count(0)
+    expect(page.get_by_role("link", name=re.compile("Create storyboard"))).to_have_count(0)
     check_page(page, errors, "move-answered")
+    button(page, "Search again with this").click()
+    expect(page.get_by_role("textbox", name=re.compile("."))).to_have_value("Find ads and customer posts about filter coffee")
+    page.close()
+
+    # The same on a move Scout did pick: the replaced product gets no reel, and Undo brings the button back.
+    picked = {**weekly, "revision": {**weekly["revision"], "street": street}}
+    page, errors = open_page(browser, project, path, view=picked)
+    expect(page.get_by_role("link", name="Create storyboard", exact=True)).to_be_visible()
+    button(page, "Change product").click()
+    page.get_by_role("textbox", name="What can you offer today?").fill("masala chai")
+    button(page, "Use this").click()
+    expect(heading(page)).to_have_text("Try promoting masala chai.")
+    expect(page.get_by_role("link", name=re.compile("Create storyboard"))).to_have_count(0)
+    expect(button(page, "Search again with this")).to_be_visible()
+    button(page, "Undo").click()
+    expect(page.get_by_role("link", name="Create storyboard", exact=True)).to_be_visible()
+    expect(button(page, "Search again with this")).to_have_count(0)
     page.close()
 
     # The demo can look, and is offered nothing that would write.
