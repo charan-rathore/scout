@@ -1,9 +1,9 @@
-"""The three setup steps, end to end, on a phone and on a desktop.
+"""Shop setup, end to end, on a phone and on a desktop.
 
     python3 scripts/e2e-setup.py <base-url> <screenshot-dir>
 
 The signed-in journey runs on synthetic answers (no account, provider or phone call); the last pass runs the real keyless
-replay server with its sample business.
+replay server with its sample shop.
 """
 import base64
 import json
@@ -19,14 +19,14 @@ base_url, out = sys.argv[1].rstrip("/"), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 MAPS = "https://maps.app.goo.gl/synthetic"
-ADDRESS = "12th Main Rd, Indiranagar, Bengaluru"
+SHOP = {"title": "Masala & Co. Café", "address": "12th Main Rd, Indiranagar, Bengaluru", "mapsUrl": MAPS}
 NOW = "2026-12-01T00:00:00.000Z"
 
 
 def profile():
     return {
         "id": "p1", "projectId": "w1", "name": "Masala & Co. Café", "category": "Café", "confirmed": False,
-        "location": {"address": ADDRESS, "city": "Bengaluru"}, "rating": {"value": 4.4, "count": 1280},
+        "location": {"address": SHOP["address"], "city": "Bengaluru"}, "rating": {"value": 4.4, "count": 1280},
         "offerings": ["Filter coffee", "Masala chai", "Ragi pancakes"], "tone": "Warm and unhurried",
         "audience": "Diners and students", "languages": ["English", "Hindi", "Kannada"], "competitors": [],
         "customerVoice": [], "sources": [], "fieldSources": {"rating": "maps"}, "createdAt": NOW, "updatedAt": NOW,
@@ -46,14 +46,26 @@ def mock(page, state):
         if path == "auth/session":
             return send({"enabled": True, "signedIn": True, "agencyName": None, "workspaces": state["workspaces"],
                          "accountType": state["type"]})
+        if path == "auth/workspaces":
+            state["workspaces"] = [{"projectId": "w1", "name": body["name"], "sourceLink": body["sourceLink"],
+                                    "language": body["language"], "goal": body["goal"]}]
+            state["type"] = body["accountType"]
+            return send({"projectId": "w1"})
         if path == "health":
             return send({"ok": True, "mode": "live"})
         if path == "business/contacts":
             return send(None)
         if path == "account/guide":
             return send({"realtime": "off"})
+        if path == "shop-lookup":
+            return send({"mode": "live", "shop": SHOP})
         if path == "business/profile" and method == "GET":
             return send(state["profile"]) if state["profile"] else fail("No profile", 404)
+        if path == "business/profile" and method == "POST":
+            if state.get("unreadable") and "goo.gl/broken" in json.dumps(body):
+                return fail("Scout could not open that link. Check it, or leave it empty.")
+            state["profile"] = profile()
+            return send(state["profile"])
         if path == "business/profile" and method == "PUT":
             state["profile"] = {**state["profile"], **body}
             return send(state["profile"])
@@ -109,12 +121,34 @@ with sync_playwright() as playwright:
 
     for width, height in [(1440, 900), (390, 844), (360, 780), (390, 660)]:
         size = f"{width}x{height}" if height == 660 else width
-        page, state = open_page(width, height), fresh(type="business", profile=profile(), refuse_call=1, workspaces=[
-            {"projectId": "w1", "name": "Masala", "sourceLink": MAPS, "language": "en-IN", "goal": "reels"}])
+        # Role, then the shop: a link that isn't Maps, a name instead of a link, and the match confirmed.
+        page, state = open_page(width, height), fresh(refuse_call=1)
         mock(page, state)
-        page.goto(f"{base_url}/app/onboarding")
-        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
+        page.goto(f"{base_url}/app")
+        expect(page.get_by_role("heading", level=1)).to_have_text("How will you use Scout?")
+        shot(page, size, "role")
+        page.get_by_role("listitem").filter(has_text="My own business").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Which shop is yours?")
+        shot(page, size, "shop")
+        read = page.get_by_role("button", name="Let Scout read it")
+        read.click()
+        expect(page.get_by_role("alert")).to_contain_text("name and area")
+        page.get_by_label("Shop name and area").fill("Masala & Co., Indiranagar")
+        page.get_by_label("Google Maps link").fill("example.com/not-maps")
+        read.click()
+        expect(page.get_by_role("alert")).to_contain_text("isn’t a Google Maps link")
+        shot(page, size, "link-error")
+        page.get_by_role("button", name="Continue without the link").click()
+        expect(page.get_by_role("group", name="Is this your shop?")).to_contain_text(SHOP["address"])
+        page.get_by_role("button", name="Not my shop").click()
+        expect(read).to_be_visible()
+        read.click()
+        page.get_by_role("button", name="Yes, this is my shop").click()
+
         # Photos: none picked, so the way on says so. A reload comes back to the step it was on.
+        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
+        assert sent(state, "POST", "auth/workspaces")[0]["sourceLink"] == MAPS
+        assert sent(state, "POST", "business/profile")[0] == {"link": MAPS}
         expect(page.get_by_text("Add your best seller")).to_be_visible()
         shot(page, size, "photos")
         state["photos"] = [{"id": "ph1", "source": "product", "reference": True}]
@@ -172,12 +206,45 @@ with sync_playwright() as playwright:
         assert sent(state, "PUT", "business/profile")[-1] == {"confirmed": True}
         page.close()
 
-    # The keyless replay server itself: the sample business, a sample call, and the check.
+        # A workspace with no profile: the link couldn't be opened, so try again without it.
+        page = open_page(width, height)
+        state = fresh(type="business", unreadable=True, workspaces=[
+            {"projectId": "w1", "name": "Masala", "sourceLink": "https://masala.example/", "language": "en-IN", "goal": "reels"}])
+        mock(page, state)
+        page.goto(f"{base_url}/app/onboarding")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Which shop is yours?")
+        # A share sheet's sentence, pasted whole: the link lands in the Maps box.
+        maps = page.get_by_label("Google Maps link")
+        maps.evaluate("""(el) => { const data = new DataTransfer(); data.setData('text', 'Masala! https://maps.app.goo.gl/broken');
+            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); }""")
+        expect(maps).to_have_value("https://maps.app.goo.gl/broken")
+        page.get_by_role("button", name="Let Scout read it").click()
+        expect(page.get_by_role("alert").filter(has_text="could not open that link")).to_be_visible()
+        expect(page.get_by_role("button", name="Try again")).to_be_visible()
+        shot(page, size, "unreadable")
+        page.get_by_role("button", name="Continue without the link").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
+        assert sent(state, "POST", "business/profile")[-1] == {"link": "https://masala.example/"}
+        page.close()
+
+        # A business with no workspace: a pasted Maps link needs no lookup.
+        page, state = open_page(width, height), fresh(type="business")
+        mock(page, state)
+        page.goto(f"{base_url}/app")
+        page.get_by_label("Google Maps link").fill(MAPS)
+        page.get_by_role("button", name="Let Scout read it").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
+        assert not sent(state, "POST", "shop-lookup")
+        page.close()
+
+    # The keyless replay server itself: the sample shop, a sample call, and the check.
     for width, height in [(1440, 900), (390, 844)]:
         page = open_page(width, height)
         page.add_init_script(f'localStorage.setItem("scout.project", "setup-{uuid4().hex}");')
         page.goto(f"{base_url}/app/onboarding")
-        page.get_by_role("button", name="Use sample business").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Which shop is yours?")
+        shot(page, width, "replay-shop")
+        page.get_by_role("button", name="Use the sample shop").click()
         expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop", timeout=30_000)
         page.get_by_role("button", name=re.compile("^Next")).click()
         page.get_by_label("Your mobile number").fill("9876543210")

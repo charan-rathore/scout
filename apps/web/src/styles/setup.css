@@ -1,17 +1,34 @@
-/* Setup (/app/onboarding), phone first: one step at a time, the one action at the bottom. Scoped to .su, so the Shop page keeps its own look. */
-.shop-why { margin: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; }
-.su .interview .creative-field input {
+/* Shop setup, phone first: one question or one step at a time, the one action at the bottom.
+   Everything is scoped to .shop-setup, .shop-main or .su, so sign-in, account management and the Shop page keep their own look. */
+
+/* ---------------------------------------------------------------- the shop questions (role, which shop) */
+.shop-setup { display: flex; flex-direction: column; }
+.shop-main { display: flex; flex: 1; flex-direction: column; align-items: center; padding: 20px 24px 0; }
+.shop-panel { display: flex; flex: 1; flex-direction: column; gap: 14px; width: min(100%, 520px); }
+.shop-panel h1 { margin: 0; font: 800 var(--t-2xl) / 1.15 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+.shop-panel .account-lede, .shop-why { margin: 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.45; }
+.shop-bad { margin: 0; color: var(--rani-deep); font-size: var(--t-sm); line-height: 1.45; }
+.shop-panel fieldset { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0 0 24px; border: 0; }
+.shop-panel .creative-field { gap: 8px; width: 100%; font-weight: 600; }
+.shop-panel .creative-field small { font-weight: 400; }
+.shop-panel .creative-field input, .su .interview .creative-field input {
   min-height: 54px; width: 100%; padding: 0 16px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); font-size: var(--t-md);
 }
-.su .interview .creative-field input:focus { border-color: var(--ink); }
-.su .btn { justify-content: center; min-height: 54px; border-radius: var(--r-card); font-size: var(--t-md); font-weight: 700; }
+.shop-panel .creative-field input:focus, .su .interview .creative-field input:focus { border-color: var(--ink); }
+.shop-panel .creative-field input[aria-invalid] { border-color: var(--rani); }
+.shop-setup .btn, .shop-main .btn, .su .btn { justify-content: center; min-height: 54px; border-radius: var(--r-card); font-size: var(--t-md); font-weight: 700; }
 .shop-actions { display: grid; justify-items: center; gap: 4px; }
 .shop-actions > .btn { width: 100%; justify-self: stretch; }
-.su button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.shop-panel .shop-actions .text-link { justify-self: center; }
+.shop-panel button.text-link, .su button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.shop-match { display: grid; gap: 4px; justify-self: stretch; padding: 16px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); text-align: left; }
+.shop-match p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+.shop-match a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-underline-offset: 3px; }
 
 /* Scout and its words: a bird in a ring, a white bubble beside it */
 .setup-say { display: flex; align-items: center; gap: 12px; }
 .setup-say-bird { display: grid; flex: 0 0 auto; place-items: center; width: 68px; height: 68px; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); }
+.setup-say.is-listening .setup-say-bird { border-color: var(--rani); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rani) 14%, transparent); }
 .setup-bubble { min-width: 0; padding: 12px 16px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); font-size: var(--t-sm); line-height: 1.45; }
 .setup-bubble p { margin: 0; }
 /* A live caption keeps one box, a whole number of lines, showing the newest words. */
@@ -19,16 +36,39 @@
 .setup-bubble.is-live > div { display: flex; flex-direction: column; justify-content: flex-end; height: 4.35em; overflow: hidden; }
 .setup-bubble.is-live > div > * { flex: none; margin: 0 0 auto; }
 
-/* ---------------------------------------------------------------- the call: Scout in a haldi ring */
-.su-calling { display: grid; justify-items: center; align-content: start; gap: 14px; width: min(100%, 420px); margin: 0 auto; padding-block: 24px; text-align: center; }
-.su-calling h2 { margin: 0; font: 800 var(--t-xl) / 1.2 var(--serif); }
-.su-calling p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
+/* who are you: three ruled rows */
+.shop-setup .onb-roles { gap: 0; }
+.shop-setup .onb-role {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; padding: 10px 0;
+  border-bottom: 1px dashed var(--rule); color: var(--ink); text-decoration: none; transition: opacity var(--base);
+}
+.shop-setup .onb-role-text { display: grid; gap: 2px; }
+.shop-setup .onb-role-text span { color: var(--ink-2); font-size: var(--t-xs); }
+.shop-setup .onb-role-text strong { font-weight: 500; }
+.shop-setup .onb-role-arrow { color: var(--ink-2); font-size: var(--t-xl); transition: transform var(--base) var(--out); }
+.shop-setup .onb-role:hover .onb-role-arrow { transform: translateX(4px); }
+.shop-setup .onb-role:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+.shop-setup .onb-role.is-picked strong { color: var(--rani-deep); font-weight: 700; }
+.shop-setup .onb-role.is-dim { opacity: 0.4; }
+.shop-setup .onb-roles + .onb-say { display: grid; justify-items: center; gap: 8px; padding-bottom: 24px; }
+.shop-setup .onb-roles + .onb-say .onb-mic { justify-content: center; width: 100%; min-height: 54px; border-color: var(--ink); border-radius: var(--r-card); background: var(--ink); color: var(--white); font-size: var(--t-md); }
+
+/* VoiceWelcome: its language choice */
+.shop-setup .welcome-lang { justify-content: flex-start; }
+.shop-setup .welcome-lang button { min-height: 44px; padding: 0 16px; border: 1px solid var(--rule); border-radius: var(--r-chip); background: none; font: 600 var(--t-sm) var(--sans); cursor: pointer; }
+.shop-setup .welcome-lang button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--white); }
+
+/* ---------------------------------------------------------------- the wait, and the call: Scout in a haldi ring */
+.shop-reading, .su-calling { display: grid; justify-items: center; align-content: start; gap: 14px; width: min(100%, 420px); margin: 0 auto; padding-block: 24px; text-align: center; }
+.shop-reading h2, .su-calling h2 { margin: 0; font: 800 var(--t-xl) / 1.2 var(--serif); }
+.shop-reading p, .su-calling p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 .setup-ring { position: relative; display: grid; place-items: center; width: 160px; height: 160px; margin: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-card), 0 0 0 18px var(--haldi-soft); }
 .setup-ring::after { content: ""; position: absolute; inset: -12px; border: 4px solid transparent; border-top-color: var(--haldi); border-right-color: var(--haldi); border-radius: 50%; animation: setup-spin 1.6s linear infinite; }
 @keyframes setup-spin { to { transform: rotate(1turn); } }
-.su-calling ul { display: grid; width: 100%; margin: 0; padding: 8px 18px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); list-style: none; text-align: left; }
-.su-calling li { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: var(--t-sm); }
-.su-calling li > span { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--paper-2); }
+.shop-reading ul, .su-calling ul { display: grid; width: 100%; margin: 0; padding: 8px 18px; border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); list-style: none; text-align: left; }
+.shop-reading li, .su-calling li { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: var(--t-sm); }
+.shop-reading li > span, .su-calling li > span { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--paper-2); }
+.shop-reading li small { margin-left: auto; color: var(--ink-3); font-family: var(--mono); }
 
 /* ---------------------------------------------------------------- the three steps */
 .su { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
@@ -138,9 +178,11 @@
   .bp-page .su .bp-photo-slots li:first-child > * { height: 210px; }
   .bp-page .su .bp-photo-slots li:not(:first-child) > * { height: 115px; }
   .interview-key { display: none; }
+  .shop-setup .onb-roles + .onb-say { margin-top: auto; }
 }
 .creative-onboarding .creative-main { padding-block: 24px 0; }
 .creative-onboarding .creative-replay { justify-self: start; }
+.bp-page.shop-main { padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .setup-ring::after, .bp-page .su [data-lit] { animation: none; }
 }
