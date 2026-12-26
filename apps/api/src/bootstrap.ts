@@ -10,7 +10,7 @@ import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { SqlMemoryLog } from "./memory-log.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
-import { verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
+import { resetLimits, verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
@@ -116,11 +116,7 @@ export async function bootstrap(o: BootstrapOptions) {
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
   const accounts = sql ? new Accounts(sql.db) : undefined;
-  const resetLimit = (name: string, perIpPerMinute: number, dailyCalls: number) => {
-    const limit = { name, perIpPerMinute, dailyCalls };
-    return sql ? createSqlLimits(sql.db, limit) : createLimits(limit);
-  };
-  const passwordReset = { perVisitor: resetLimit("reset-ip", 5, 1000), perEmail: resetLimit("reset-email", 2, 1000), perSave: resetLimit("reset-save", 10, 2000) };
+  const passwordReset = Object.fromEntries(Object.entries(resetLimits).map(([use, limit]) => [use, sql ? createSqlLimits(sql.db, limit) : createLimits(limit)]));
   const app = await buildApp({
     ...(guard ? { liveBudget: async () => ({ dailyCapMicroUsd: cfg.LIVE_DAILY_COST_MICRO_USD ?? 0, remainingMicroUsd: await guard!.remaining() }) } : {}),
     webEnrichment: Boolean(cfg.FIRECRAWL_API_KEY || cfg.TAVILY_API_KEY),

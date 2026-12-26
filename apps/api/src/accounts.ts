@@ -1,10 +1,13 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import type { SqlClient } from "@scout/rewind";
 import { z } from "zod";
 
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 const sessionLifetime = 7 * 24 * 60 * 60;
+/** How long an emailed code is accepted, and then how long there is to choose the password. */
+export const codeLifetime = 15 * 60;
 export const recoveryLifetime = 10 * 60;
+export const guessesPerCode = 5;
 const validToken = /^[\w-]{43}$/;
 
 // Only the cookie holds the key, so the database row alone cannot act on anybody's account.
@@ -80,29 +83,62 @@ export class Accounts {
     if (token) await this.db.query("delete from scout_sessions where token_hash = $1", [tokenHash(token)]);
   }
 
-  /** A reset in progress. It is not a session: it only allows choosing a new password, once, from the browser holding the token. */
-  async startRecovery(userId: string, accessToken: string, returnTo: string) {
+  private async saveRecovery(userId: string | null, secret: string, returnTo: string, lifetime: number) {
     const token = randomBytes(32).toString("base64url");
     await this.db.transaction(async (tx) => {
       await tx.query("delete from scout_recoveries where expires_at <= now()");
       await tx.query("insert into scout_recoveries(token_hash,user_id,sealed,return_to,expires_at) values ($1,$2,$3,$4,now() + make_interval(secs => $5))",
-        [tokenHash(token), userId, seal(token, accessToken), returnTo, recoveryLifetime]);
+        [tokenHash(token), userId, seal(token, secret), returnTo, lifetime]);
     });
     return token;
   }
 
-  /** Takes the reset out of the table, so two submissions cannot both use it. `restore` puts it back when nothing was changed. */
-  async claimRecovery(token?: string) {
+  /** Waiting for the emailed code. Kept for any email, so having a row says nothing about having an account. */
+  startCodeRequest(email: string, returnTo: string) {
+    return this.saveRecovery(null, email, returnTo, codeLifetime);
+  }
+
+  /** The code was accepted. Still not a session: it only allows choosing a new password from this browser. */
+  startRecovery(userId: string, accessToken: string, returnTo: string) {
+    return this.saveRecovery(userId, accessToken, returnTo, recoveryLifetime);
+  }
+
+  /** Counts a guess before it is checked, so requests sent together cannot get more than the allowance. */
+  async guessCode(token?: string) {
     if (!token || !validToken.test(token)) return undefined;
-    const { rows } = await this.db.query<{ user_id: string; sealed: string; return_to: string; expires_at: Date | string }>(
-      "delete from scout_recoveries where token_hash = $1 and expires_at > now() returning user_id, sealed, return_to, expires_at", [tokenHash(token)]);
+    const { rows } = await this.db.query<{ sealed: string; return_to: string; guesses: number }>(
+      `update scout_recoveries set guesses = guesses + 1 where token_hash = $1 and user_id is null and guesses < $2 and expires_at > now()
+       returning sealed, return_to, guesses`, [tokenHash(token), guessesPerCode]);
     const row = rows[0];
     if (!row) return undefined;
     return {
-      userId: row.user_id, returnTo: row.return_to, accessToken: unseal(token, row.sealed),
-      restore: async () => {
-        await this.db.query("insert into scout_recoveries(token_hash,user_id,sealed,return_to,expires_at) values ($1,$2,$3,$4,$5) on conflict do nothing",
-          [tokenHash(token), row.user_id, row.sealed, row.return_to, row.expires_at]);
+      email: unseal(token, row.sealed), returnTo: row.return_to, last: Number(row.guesses) >= guessesPerCode,
+      /** Supabase never saw it, so it was not a guess. */
+      refund: async () => { await this.db.query("update scout_recoveries set guesses = guesses - 1 where token_hash = $1", [tokenHash(token)]); },
+    };
+  }
+
+  async endRecovery(token?: string) {
+    if (token && validToken.test(token)) await this.db.query("delete from scout_recoveries where token_hash = $1", [tokenHash(token)]);
+  }
+
+  /**
+   * Takes the reset out of the table, so two submissions cannot both use it. `restore` puts it back when it is not
+   * finished; `attempted` remembers a password whose save got no answer, so sending it again can count as done.
+   */
+  async claimRecovery(token: string | undefined, password: string) {
+    if (!token || !validToken.test(token)) return undefined;
+    const { rows } = await this.db.query<{ user_id: string; sealed: string; return_to: string; attempted: string | null; expires_at: Date | string }>(
+      "delete from scout_recoveries where token_hash = $1 and user_id is not null and expires_at > now() returning user_id, sealed, return_to, attempted, expires_at",
+      [tokenHash(token)]);
+    const row = rows[0];
+    if (!row) return undefined;
+    const mark = createHmac("sha256", token).update(password).digest("hex");
+    return {
+      userId: row.user_id, returnTo: row.return_to, accessToken: unseal(token, row.sealed), sentBefore: row.attempted === mark,
+      restore: async (unanswered: boolean) => {
+        await this.db.query("insert into scout_recoveries(token_hash,user_id,sealed,return_to,attempted,expires_at) values ($1,$2,$3,$4,$5,$6) on conflict do nothing",
+          [tokenHash(token), row.user_id, row.sealed, row.return_to, unanswered ? mark : row.attempted, row.expires_at]);
       },
     };
   }
