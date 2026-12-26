@@ -101,7 +101,7 @@ The storyboard JSON the API validates (`Storyboard` in `packages/contracts`): `t
 | The preview page | `apps/web/src/app/StoryboardPlayer.tsx` |
 | Background and what was left out | `docs/architecture/storyboard-craft.md` |
 
-To change a rule: edit `craft.ts`, then run `UPDATE_SKILL=1 pnpm exec vitest run packages/creative/test/skill.test.ts` to refresh the block above. Without that, the test fails when this file and the code disagree.
+To change a rule: edit `craft.ts`, then run `UPDATE_SKILL=1 pnpm test packages/creative/test/skill.test.ts` to refresh the block above. Without that, the test fails when this file and the code disagree.
 
 ## Feedback
 

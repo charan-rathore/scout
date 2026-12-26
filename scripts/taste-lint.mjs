@@ -181,7 +181,7 @@ function lintBanned(file, src, cfg) {
     if (!b || !b.id || !b.pattern) continue;
     if (b.files && !new RegExp(b.files).test(file)) continue;
     const rule = `banned:${b.id}`;
-    RULES[rule] = { tier: b.tier || "reflex", says: b.says || `matches the banned pattern ${b.pattern}`, fix: b.fix || "see DESIGN.md" };
+    RULES[rule] = { tier: b.tier || "reflex", says: b.says || `matches the banned pattern ${b.pattern}`, fix: b.fix || "see docs/design/DESIGN.md" };
     let re;
     try { re = new RegExp(b.pattern, "g"); } catch { continue; }
     let m;

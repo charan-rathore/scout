@@ -108,7 +108,7 @@ Media worker tests: `cd workers/media && python -m pip install -e ".[dev]" && py
 | [workers/media](../../workers/media) | Offline FFmpeg/WhisperX processing |
 | [supabase/migrations](../../supabase/migrations) | Schema and access policies |
 | [evals](../../evals), [scripts](../../scripts) | Fixtures, replay evals, render and deck tooling |
-| [docs](../README.md), [plan.md](../../plan.md) | Runbooks and the living plan |
+| [docs](../README.md), [plan.md](../plan.md) | Runbooks and the living plan |
 
 
 ## Tests and evals

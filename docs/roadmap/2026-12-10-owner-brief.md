@@ -1,13 +1,13 @@
 # Owner brief, 10 Dec 2026: broken into workstreams
 
-Charan sent one long brief on 10 Dec (with screenshots of the landing page, the Google sign-in screen, onboarding and the Maritime dashboard). This file splits it into ordered workstreams so any agent can pick one up. Status and owners still go in [plan.md §8](../../plan.md#8-backlog); decisions go in [direction.md](../direction.md).
+Charan sent one long brief on 10 Dec (with screenshots of the landing page, the Google sign-in screen, onboarding and the Maritime dashboard). This file splits it into ordered workstreams so any agent can pick one up. Status and owners still go in [plan.md §8](../plan.md#8-backlog); decisions go in [direction.md](../direction.md).
 
 **Constraint that shapes the order:** the finale is 13 Dec and [direction.md](../direction.md) freezes features on 11 Dec ("if we can't demo it by 11 Dec, we don't build it"). Workstreams 1 to 3 fit before the freeze. Everything from 4 onward is research or post-finale work unless the owner moves the freeze.
 
 | # | Workstream | What the owner asked for | Done when | Before finale? |
 |---|---|---|---|---|
 | 1 | **First five minutes** | Fix the Google screen that says "continue to pnwmhscsgorqpvpmqgfs.supabase.co". Stop a new sign-up landing on "Ajanta Sweets & Bakes". Make Scout appear right after sign-up, started by holding or double-tapping Space. Clearer, friendlier buttons. | A fresh Google account sees "Scout" (or scout-cloud.vercel.app) on Google's screen, lands on an empty, voice-first setup, and can press Space to talk to Scout | Yes |
-| 2 | **Hero and page copy** | "Iss hafte kya promote karein? Ask about your own shop." reads half-translated. Rewrite it as a shopkeeper would say it; stop the page reading like AI copy. | Hero passes the [design-taste](../../DESIGN.md) check and a read-aloud test with one real shop owner | Yes |
+| 2 | **Hero and page copy** | "Iss hafte kya promote karein? Ask about your own shop." reads half-translated. Rewrite it as a shopkeeper would say it; stop the page reading like AI copy. | Hero passes the [design-taste](../design/DESIGN.md) check and a read-aloud test with one real shop owner | Yes |
 | 3 | **Clean repo** | Adversarial review of repo and product, clear patchy code, folder structure, configs and docs that read well on GitHub | [Review](../reviews/2026-12-10-adversarial-review.md) findings triaged into plan.md §8; structure PR merged | Review yes, large moves after the finale |
 | 4 | **Reel quality** | Study how [Render](https://tryrender.ai/) makes ads; stop relying on one raw Gemini call; read ~30 highly cited image and video generation papers (last 3 years); test open models on Hugging Face | A written pipeline (plan → shot list → per-shot model choice → edit → captions/music) with a measured side-by-side against today's reels | Research only |
 | 5 | **Compute on Maritime** | Use the Maritime account and its credits for heavy jobs (model tests, renders) instead of local disk | A Maritime VM runs one open video model end to end, with cost per clip recorded | After an owner OK on spend |
