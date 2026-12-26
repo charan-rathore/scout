@@ -37,6 +37,9 @@ const AppPage = path === "/app/offer" ? Offer : path === "/app/profile" || path 
 
 if (legacyEmailReturn) {
   location.replace("/app/sign-in?signin=email-confirmation");
+} else if ((path === "/app/profile" || path === "/app/onboarding") && location.hash === "#generated-reels") {
+  // Saved reels moved from the profile to the Reels tab; old links and bookmarks still arrive.
+  location.replace("/app/storyboard#generated-reels");
 } else if (path === "/outreach") {
   location.replace(`/app/outreach${location.search}${location.hash}`);
 } else {

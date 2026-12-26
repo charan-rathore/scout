@@ -1,11 +1,11 @@
-/* The reel (Figma P17-P22, D10-D12b): a list of shots, one step under it, the video when it is made.
+/* The reel (Figma P17-P22, D10-D12b): a list of shots, one step under it, the video when it is made, and the saved reels.
    Scoped to /app/storyboard. */
 
 .sbx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .sbx .sbx-head h1 { margin: 0 auto 0 0; }
 .reel-replay, .reel-chip { margin: 0; padding: 5px 12px; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font-size: var(--t-xs); font-weight: 500; }
 .reel-chip { justify-self: start; background: var(--paper-2); color: var(--ink-2); }
-.sbx-head .text-link, .reel-side .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.sbx-head .text-link, .reel-side .text-link, .saved .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 /* ---- the columns: shots (or the video) beside what to do with them */
 .reel-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); grid-template-rows: auto 1fr; align-items: start; gap: 20px 32px; }
 .reel-main { grid-column: 1; grid-row: 1; min-width: 0; }
@@ -23,7 +23,7 @@
 .reel-folds > details > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .reel-folds > details[open] > summary { margin-bottom: 8px; }
 /* ---- the shots */
-.shots, .shot-receipts, .reel-lines ul { margin: 0; padding: 0; list-style: none; }
+.shots, .shot-receipts, .reel-lines ul, .saved-grid { margin: 0; padding: 0; list-style: none; }
 .shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .shot-item, .shot.is-ghost { border-radius: var(--r-card); background: var(--white); box-shadow: var(--shadow-card); }
 .creative-workspace .shot-item summary.shot, .shot { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0; padding: 12px; border-radius: var(--r-card); color: var(--ink); font-weight: 400; list-style: none; }
@@ -113,6 +113,15 @@ p.reel-video { display: grid; place-items: center; font-size: var(--t-sm); }
 .reel-failed p.creative-error { color: var(--plum); font-size: var(--t-sm); }
 .reel-failed .text-link { min-height: 44px; }
 
+/* ---- saved reels */
+.saved { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 16px; }
+.saved p { margin: 0; }
+.saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 20px 12px; width: 100%; }
+.saved-grid li { display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.saved-grid video { width: 100%; aspect-ratio: 9 / 16; border-radius: var(--r-card); background: var(--black); }
+.sbx .saved-grid h2 { margin: 4px 0 0; font-size: var(--t-md); font-weight: 600; line-height: 1.35; }
+.saved-grid p { color: var(--ink-2); font-size: var(--t-xs); }
+.saved-grid div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 @media (max-width: 899px) {
   .reel-cols, .reel-cols.is-done { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .reel-cols > * { grid-column: 1; grid-row: auto; }
