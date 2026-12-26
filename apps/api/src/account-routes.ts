@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { Accounts, WorkspaceInput } from "./accounts.js";
+import { Accounts, recoveryLifetime, WorkspaceInput } from "./accounts.js";
+import { createLimits, type Limits } from "./ai/limits.js";
 
 export interface GoogleAuthConfig {
   origin: string;
@@ -13,9 +14,21 @@ export interface GoogleAuthConfig {
    * Without it, sign-in goes through Supabase's hosted Google flow as before.
    */
   google?: { clientId: string; clientSecret: string };
+  /** "Forgot password?" stays hidden, and its routes absent, until Supabase is set up for it (docs/operations/accounts.md). */
+  passwordReset?: boolean;
+}
+
+export interface ResetOptions {
+  /** Asking for a link and saving a password are counted per visitor; asking is also counted per email. */
+  perVisitor?: Limits;
+  perEmail?: Limits;
+  perSave?: Limits;
+  /** No answer to "send me a link" comes back sooner than this, so sending an email does not show in the timing. */
+  answerFloorMs?: number;
 }
 
 const callbackPath = "/v1/auth/callback";
+const recoveryPath = "/v1/auth/recovery/callback";
 const googleCallbackPath = "/v1/auth/google/callback";
 const googleAuthorize = "https://accounts.google.com/o/oauth2/v2/auth";
 const googleToken = "https://oauth2.googleapis.com/token";
@@ -25,15 +38,22 @@ const PkceCookie = z.object({ verifier: z.string().regex(opaqueToken), returnTo:
 const GoogleCookie = PkceCookie.extend({ state: z.string().regex(opaqueToken), nonce: z.string().regex(opaqueToken) });
 const GoogleToken = z.object({ id_token: z.string().min(1) });
 const AuthCode = z.uuid();
-const SupabaseUser = z.object({ id: z.uuid(), is_anonymous: z.boolean().optional() });
+const SupabaseUser = z.object({
+  id: z.uuid(), is_anonymous: z.boolean().optional(),
+  app_metadata: z.object({ providers: z.array(z.string()).optional() }).optional(),
+});
 const SupabaseToken = z.object({ access_token: z.string().min(1) });
+const Email = z.string().trim().max(254).pipe(z.email()).transform((value) => value.toLowerCase());
+const Password = z.string().min(8).max(72);
 /** Email and password. 72 is the longest password the hash behind Supabase Auth reads; anything past it would be silently ignored. */
 const PasswordInput = z.object({
   mode: z.enum(["signin", "signup"]),
-  email: z.string().trim().max(254).pipe(z.email()).transform((value) => value.toLowerCase()),
-  password: z.string().min(8).max(72),
+  email: Email,
+  password: Password,
   returnTo: z.string().optional(),
 });
+const RecoverInput = z.object({ email: Email, returnTo: z.string().optional() });
+const NewPasswordInput = z.object({ password: Password });
 const SupabaseError = z.object({ error_code: z.string().optional(), code: z.union([z.string(), z.number()]).optional() });
 
 function readCookie(value: string | undefined, name: string) {
@@ -64,15 +84,74 @@ function destination(value: unknown, origin: string) {
 const requestOptions = () => ({ signal: AbortSignal.timeout(8000), redirect: "error" as const });
 const challengeFor = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 
-/** Who this access token belongs to: the signed-in account's id, never an anonymous one. */
-async function identityOf(config: GoogleAuthConfig, accessToken: string, send: typeof fetch) {
+/** The account behind this access token, never an anonymous one. */
+async function userOf(config: GoogleAuthConfig, accessToken: string, send: typeof fetch) {
   const identity = await send(new URL("/auth/v1/user", config.supabaseUrl), {
     ...requestOptions(), headers: { apikey: config.publishableKey, Authorization: `Bearer ${accessToken}` },
   });
   if (identity.status >= 500) throw new Error("Supabase Auth is unavailable"); // an outage is not a bad token
   if (!identity.ok) return undefined;
   const user = SupabaseUser.parse(await identity.json());
-  return user.is_anonymous ? undefined : user.id;
+  return user.is_anonymous ? undefined : user;
+}
+
+const identityOf = async (config: GoogleAuthConfig, accessToken: string, send: typeof fetch) => (await userOf(config, accessToken, send))?.id;
+
+const errorCode = async (response: Response) => SupabaseError.safeParse(await response.json().catch(() => undefined)).data?.error_code;
+
+/**
+ * Ask Supabase to email a reset link. It only throttles, or fails to send, for an address that has an account, so
+ * none of that may change Scout's answer. What can: a limit on Scout's whole server, or Supabase being down, which
+ * is checked with a request that has no email in it.
+ */
+async function sendRecovery(config: GoogleAuthConfig, email: string, verifier: string, redirectTo: string, send: typeof fetch) {
+  const url = new URL("/auth/v1/recover", config.supabaseUrl);
+  url.searchParams.set("redirect_to", redirectTo);
+  const response = await send(url, {
+    ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code_challenge: challengeFor(verifier), code_challenge_method: "s256" }),
+  }).catch(() => undefined);
+  if (response?.ok) return { kind: "sent" as const };
+  const code = response && await errorCode(response);
+  if (code === "over_request_rate_limit") return { kind: "busy" as const, problem: code };
+  if (!response || response.status >= 500) {
+    const health = await send(new URL("/auth/v1/health", config.supabaseUrl), { ...requestOptions(), headers: { apikey: config.publishableKey } }).catch(() => undefined);
+    if (!health?.ok) return { kind: "down" as const, problem: code ?? response?.status ?? "unreachable" };
+  }
+  return { kind: "sent" as const, problem: code ?? response?.status ?? "unreachable" };
+}
+
+type Recovery = { state: "ready"; userId: string; accessToken: string } | { state: "google" | "expired" | "browser" | "retry" | "unavailable" };
+
+/** Trade the emailed code for Supabase's recovery session. Nobody is signed in to Scout by this. */
+async function openRecovery(config: GoogleAuthConfig, code: string, verifier: string, send: typeof fetch): Promise<Recovery> {
+  const response = await send(new URL("/auth/v1/token?grant_type=pkce", config.supabaseUrl), {
+    ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+  }).catch(() => undefined);
+  if (!response || response.status >= 500 || response.status === 429) return { state: "retry" }; // the code is still good
+  // A verifier that does not match means a newer link was asked for from somewhere else.
+  if (!response.ok) return { state: await errorCode(response) === "bad_code_verifier" ? "browser" : "expired" };
+  try {
+    const { access_token } = SupabaseToken.parse(await response.json());
+    const user = await userOf(config, access_token, send);
+    if (!user) return { state: "expired" };
+    // A Google-only account gets no password added to it: the person is sent to "Continue with Google".
+    if (!user.app_metadata?.providers?.includes("email")) {
+      await endSupabaseSessions(config, access_token, "local", send);
+      return { state: "google" };
+    }
+    return { state: "ready", userId: user.id, accessToken: access_token };
+  } catch {
+    return { state: "unavailable" }; // the code is spent, so only a new link helps
+  }
+}
+
+/** Best effort: revokes Supabase's refresh tokens. Access tokens it already issued last until they expire. */
+async function endSupabaseSessions(config: GoogleAuthConfig, accessToken: string, scope: "global" | "local", send: typeof fetch) {
+  await send(new URL(`/auth/v1/logout?scope=${scope}`, config.supabaseUrl), {
+    ...requestOptions(), method: "POST", headers: { apikey: config.publishableKey, Authorization: `Bearer ${accessToken}` },
+  }).catch(() => undefined);
 }
 
 type PasswordResult = { kind: "session"; userId: string } | { kind: "confirm"; verifier: string } | { kind: "refused"; status: number; message: string };
@@ -150,7 +229,7 @@ async function exchangeGoogle(config: GoogleAuthConfig, code: string, verifier: 
   return identityOf(config, token.access_token, send);
 }
 
-export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthConfig, accounts?: Accounts, send = fetch, demoProject?: string) {
+export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthConfig, accounts?: Accounts, send = fetch, demoProject?: string, reset: ResetOptions = {}) {
   const origin = config ? new URL(config.origin).origin : "";
   const secure = origin.startsWith("https:");
   const prefix = secure ? "__Host-" : "";
@@ -169,7 +248,7 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     const userId = await identify(req);
     if (userId) return { enabled: true, signedIn: true, ...await accounts.list(userId) };
     const demo = demoProject ? await accounts.summary(demoProject) : undefined;
-    return { enabled: true, signedIn: false, ...(demo ? { demo } : {}) };
+    return { enabled: true, signedIn: false, ...(demo ? { demo } : {}), ...(config.passwordReset ? { passwordReset: true } : {}) };
   });
   if (!config || !accounts) return undefined;
 
@@ -267,6 +346,109 @@ export function registerAccountRoutes(app: FastifyInstance, config?: GoogleAuthC
     }
     return privateReply(reply).header("Set-Cookie", headers).redirect(returnTo.href);
   });
+
+  if (config.passwordReset) registerResetRoutes();
+
+  function registerResetRoutes() {
+    const auth = config!, store = accounts!;
+    const redirectTo = new URL(recoveryPath, origin).href;
+    const verifierName = `${prefix}scout-recovery-pkce`;
+    const codeName = `${prefix}scout-recovery-code`;
+    const recoveryName = `${prefix}scout-recovery`;
+    const perVisitor = reset.perVisitor ?? createLimits({ perIpPerMinute: 5, dailyCalls: 1000 });
+    const perEmail = reset.perEmail ?? createLimits({ perIpPerMinute: 2, dailyCalls: 1000 });
+    const perSave = reset.perSave ?? createLimits({ perIpPerMinute: 10, dailyCalls: 2000 });
+    const floor = reset.answerFloorMs ?? 2500;
+    const refuse = (reply: FastifyReply, status: number, message: string, code: "unauthorized" | "validation_failed" | "upstream_unavailable" = "unauthorized") =>
+      reply.code(status).send({ error: { code, message } });
+    const tooMany = (reply: FastifyReply) => refuse(reply, 429, "Too many tries. Wait a minute and try again.");
+    const unavailable = (reply: FastifyReply) => refuse(reply, 502, "Password reset is unavailable right now. Try again in a moment.", "upstream_unavailable");
+    const verifierFrom = (req: FastifyRequest) => {
+      try { return PkceCookie.parse(JSON.parse(Buffer.from(cookie(req, verifierName) ?? "", "base64url").toString())); } catch { return undefined; }
+    };
+
+    app.post("/v1/auth/recover", async (req, reply) => {
+      privateReply(reply);
+      if (req.headers.origin !== origin) return refuse(reply, 403, "Open Scout to reset your password.");
+      const input = RecoverInput.safeParse(req.body);
+      if (!input.success) return refuse(reply, 400, "Enter a valid email address.", "validation_failed");
+      if (!(await perVisitor.check(req.ip)).ok || !(await perEmail.check(input.data.email)).ok) return tooMany(reply);
+      // One verifier per browser: a link already in the inbox keeps working after asking again.
+      const before = verifierFrom(req);
+      const verifier = before?.verifier ?? randomBytes(32).toString("base64url");
+      // Asking again from a "that link no longer works" screen keeps where the person was first headed.
+      const returnTo = destination(input.data.returnTo === "/app/sign-in" && before ? before.returnTo : input.data.returnTo, origin);
+      const floorReached = new Promise((done) => setTimeout(done, floor));
+      const result = await sendRecovery(auth, input.data.email, verifier, redirectTo, send);
+      // Supabase's error code or status only: never the address.
+      if ("problem" in result) app.log.warn({ supabase: result.problem, outcome: result.kind }, "password reset email");
+      await floorReached;
+      if (result.kind === "busy") return tooMany(reply);
+      if (result.kind === "down") return unavailable(reply);
+      return reply.header("Set-Cookie", setVerifier(verifierName, verifier, returnTo, emailVerifierMaxAge)).code(202).send({ status: "sent" });
+    });
+
+    app.get<{ Querystring: { code?: string; error?: string } }>(recoveryPath, { logLevel: "silent" }, async (req, reply) => {
+      const headers = [set(codeName, "", 0)];
+      // The trailing "#" stops the browser carrying Supabase's error fragment over to the page.
+      const show = (state: string) => privateReply(reply).header("Set-Cookie", headers).redirect(`${new URL(`/app/sign-in?signin=reset${state}`, origin).href}#`);
+      if (req.query.error) return show(req.query.error === "server_error" || req.query.error === "temporarily_unavailable" ? "-unavailable" : "-expired");
+      const flow = verifierFrom(req);
+      if (!flow) return show("-browser");
+      const code = AuthCode.safeParse(req.query.code ?? cookie(req, codeName));
+      if (!code.success) return show("-expired");
+      const opened = await openRecovery(auth, code.data, flow.verifier, send);
+      if (opened.state === "retry") {
+        headers[0] = set(codeName, code.data, 300);
+        return show("-retry");
+      }
+      if (opened.state !== "ready") return show(`-${opened.state}`);
+      try {
+        const token = await store.startRecovery(opened.userId, opened.accessToken, destination(flow.returnTo, origin).href.slice(origin.length));
+        headers.push(set(verifierName, "", 0), set(recoveryName, token, recoveryLifetime));
+      } catch {
+        return show("-unavailable");
+      }
+      return show("");
+    });
+
+    app.post("/v1/auth/recovery/password", async (req, reply) => {
+      privateReply(reply);
+      if (req.headers.origin !== origin) return refuse(reply, 403, "Open Scout to reset your password.");
+      if (!(await perSave.check(req.ip)).ok) return tooMany(reply);
+      const input = NewPasswordInput.safeParse(req.body);
+      if (!input.success) return refuse(reply, 400, "Use a password of 8 to 72 characters.", "validation_failed");
+      const gone = () => refuse(reply.header("Set-Cookie", set(recoveryName, "", 0)), 410, "That link no longer works. Ask for a new one.");
+      let claim;
+      try { claim = await store.claimRecovery(cookie(req, recoveryName)); } catch { return unavailable(reply); }
+      if (!claim) return gone();
+      const response = await send(new URL("/auth/v1/user", auth.supabaseUrl), {
+        ...requestOptions(), method: "PUT",
+        headers: { apikey: auth.publishableKey, Authorization: `Bearer ${claim.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ password: input.data.password }),
+      }).catch(() => undefined);
+      if (!response?.ok) {
+        const code = response && await errorCode(response);
+        const refused = code === "weak_password" ? "Choose a longer password that is harder to guess."
+          : code === "same_password" ? "Choose a password different from your old one." : undefined;
+        if (!refused && response && response.status < 500 && response.status !== 429) return gone();
+        await claim.restore().catch(() => undefined);
+        return refused ? refuse(reply, 400, refused, "validation_failed") : unavailable(reply);
+      }
+      // The password has changed. From here nothing may report a failure.
+      await endSupabaseSessions(auth, claim.accessToken, "global", send);
+      const cleared = set(recoveryName, "", 0);
+      try {
+        await store.endAllSessions(claim.userId);
+        const session = await store.startSession(claim.userId);
+        await store.endSession(getSession(req));
+        return reply.header("Set-Cookie", [cleared, set(sessionName, session.token, session.maxAge)]).send({ status: "signed-in", returnTo: claim.returnTo });
+      } catch {
+        app.log.error("password changed, but Scout's sessions could not be updated");
+        return reply.header("Set-Cookie", cleared).send({ status: "saved" });
+      }
+    });
+  }
 
   app.post("/v1/auth/logout", async (req, reply) => {
     privateReply(reply);

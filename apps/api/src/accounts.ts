@@ -1,9 +1,26 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import type { SqlClient } from "@scout/rewind";
 import { z } from "zod";
 
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 const sessionLifetime = 7 * 24 * 60 * 60;
+export const recoveryLifetime = 10 * 60;
+const validToken = /^[\w-]{43}$/;
+
+// Only the cookie holds the key, so the database row alone cannot act on anybody's account.
+const sealKey = (token: string) => createHash("sha256").update(`seal:${token}`).digest();
+function seal(token: string, value: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", sealKey(token), iv);
+  const body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
+}
+function unseal(token: string, sealed: string) {
+  const data = Buffer.from(sealed, "base64url");
+  const decipher = createDecipheriv("aes-256-gcm", sealKey(token), data.subarray(0, 12));
+  decipher.setAuthTag(data.subarray(12, 28));
+  return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8");
+}
 const browserProject = /^u-[a-f0-9]{20}$/;
 const scopedProject = /^(?:u-[a-f0-9]{20}|ws-[a-f0-9]{32})$/;
 const AccountType = z.enum(["business", "freelancer", "agency"]);
@@ -61,6 +78,41 @@ export class Accounts {
 
   async endSession(token?: string) {
     if (token) await this.db.query("delete from scout_sessions where token_hash = $1", [tokenHash(token)]);
+  }
+
+  /** A reset in progress. It is not a session: it only allows choosing a new password, once, from the browser holding the token. */
+  async startRecovery(userId: string, accessToken: string, returnTo: string) {
+    const token = randomBytes(32).toString("base64url");
+    await this.db.transaction(async (tx) => {
+      await tx.query("delete from scout_recoveries where expires_at <= now()");
+      await tx.query("insert into scout_recoveries(token_hash,user_id,sealed,return_to,expires_at) values ($1,$2,$3,$4,now() + make_interval(secs => $5))",
+        [tokenHash(token), userId, seal(token, accessToken), returnTo, recoveryLifetime]);
+    });
+    return token;
+  }
+
+  /** Takes the reset out of the table, so two submissions cannot both use it. `restore` puts it back when nothing was changed. */
+  async claimRecovery(token?: string) {
+    if (!token || !validToken.test(token)) return undefined;
+    const { rows } = await this.db.query<{ user_id: string; sealed: string; return_to: string; expires_at: Date | string }>(
+      "delete from scout_recoveries where token_hash = $1 and expires_at > now() returning user_id, sealed, return_to, expires_at", [tokenHash(token)]);
+    const row = rows[0];
+    if (!row) return undefined;
+    return {
+      userId: row.user_id, returnTo: row.return_to, accessToken: unseal(token, row.sealed),
+      restore: async () => {
+        await this.db.query("insert into scout_recoveries(token_hash,user_id,sealed,return_to,expires_at) values ($1,$2,$3,$4,$5) on conflict do nothing",
+          [tokenHash(token), row.user_id, row.sealed, row.return_to, row.expires_at]);
+      },
+    };
+  }
+
+  /** After a new password: every Scout session and every other pending reset for this account ends together. */
+  async endAllSessions(userId: string) {
+    await this.db.transaction(async (tx) => {
+      await tx.query("delete from scout_sessions where user_id = $1", [userId]);
+      await tx.query("delete from scout_recoveries where user_id = $1", [userId]);
+    });
   }
 
   /** The account and its workspaces, newest first, so a sign-in with no workspace chosen in this tab opens the shop set up last, not the oldest draft. */

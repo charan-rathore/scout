@@ -33,7 +33,7 @@ import { registerAiRoutes } from "./ai/routes.js";
 import type { RealtimeContext, RealtimeSecret } from "./ai/realtime.js";
 import { registerPhoneRoutes, verifySession } from "./phone.js";
 import { registerMoveCall, type MoveCallOptions } from "./move-call.js";
-import { registerAccountRoutes, type GoogleAuthConfig } from "./account-routes.js";
+import { registerAccountRoutes, type GoogleAuthConfig, type ResetOptions } from "./account-routes.js";
 import type { Accounts } from "./accounts.js";
 import { profileModel, registerOnboardingRoutes } from "./onboarding.js";
 import { registerStreetRoutes } from "./street.js";
@@ -120,6 +120,7 @@ export interface AppDeps {
   auth?: GoogleAuthConfig;
   accounts?: Accounts;
   authFetch?: typeof fetch;
+  passwordReset?: ResetOptions;
   allowedOrigins?: string[];
   composio?: ComposioConfig;
   /** AI ladder: own Sarvam key -> hosted Scout cloud -> off. Absent = rules and browser speech only. */
@@ -248,7 +249,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   if (deps.auth && !deps.accounts) throw new Error("Google sign-in needs the workspace account store.");
-  const browserAuth = registerAccountRoutes(app, deps.auth, deps.accounts, deps.authFetch, deps.demoProject);
+  const browserAuth = registerAccountRoutes(app, deps.auth, deps.accounts, deps.authFetch, deps.demoProject, deps.passwordReset);
   const scopes = new WeakMap<FastifyRequest, string>();
   const readProject = (req: FastifyRequest) => {
     const p = ProjectHeader.safeParse(req.headers["x-scout-project"] ?? "demo");
