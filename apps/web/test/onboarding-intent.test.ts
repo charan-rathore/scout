@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMapsLink, linksFromText, roleFromSpeech } from "../src/lib/onboarding-intent";
+import { failedBox, isMapsLink, linksFromText, roleFromSpeech } from "../src/lib/onboarding-intent";
 
 describe("roleFromSpeech", () => {
   it("hears a business owner in English, Hinglish and Hindi", () => {
@@ -40,5 +40,28 @@ describe("links in what the owner pasted or said", () => {
     expect(isMapsLink("https://goo.gl/other")).toBe(false);
     expect(isMapsLink("https://google.com.evil.example/maps")).toBe(false);
     expect(isMapsLink("https://www.google.com/search?q=maps")).toBe(false);
+  });
+});
+
+describe("failedBox", () => {
+  const refused = (message: string) => ({ status: 400, code: "validation_failed", message });
+  const unread = { status: 502, code: "provider_unavailable", message: "Could not read that business right now. Check the link, or try again in a moment." };
+  const both = ["https://a.example", "maps.app.goo.gl/x"] as const;
+  it("blames the only link filled in when the read failed", () => {
+    expect(failedBox(unread, "https://a.example", "")).toBe("website");
+    expect(failedBox(refused("Could not open that short link."), "", both[1])).toBe("maps");
+    expect(failedBox(unread, "", "")).toBeUndefined();
+  });
+  it("with both, goes by a refusal and blames neither otherwise", () => {
+    for (const message of ["Could not open that short link.", "Could not read that Google Maps link.", "Google could not open that share link."]) {
+      expect(failedBox(refused(message), ...both)).toBe("maps");
+    }
+    expect(failedBox(refused("That does not look like a website or a Google Maps link."), ...both)).toBe("website");
+    expect(failedBox(unread, ...both)).toBeUndefined();
+  });
+  it("blames no link for a lost connection or a server fault", () => {
+    for (const error of [{ status: 0, code: "provider_unavailable" }, { status: 500, code: "internal" }, { status: 502, code: "internal" }, new Error("Failed to fetch")]) {
+      expect(failedBox(error, "https://a.example", "")).toBeUndefined();
+    }
   });
 });

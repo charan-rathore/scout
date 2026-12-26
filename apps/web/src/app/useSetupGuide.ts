@@ -78,6 +78,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
         const target = typed && input(typed.box);
         if (!typed || !target) return { output: { error: "Nothing was typed. Ask them to type it themselves." } };
         target.value = typed.text;
+        // So the form hears it too: a listing found for the old words no longer stands.
+        target.dispatchEvent(new Event("input", { bubbles: true }));
         told.current = state();
         // The light moves on with Scout, whether or not the model remembers to point.
         const next = nextBox(values());
@@ -93,8 +95,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const noteSoon = useCallback((ms: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      // Once the loader has replaced the form there is nothing to report.
-      if (!form.current) return;
+      // While the shop is being read the form is out of sight and there is nothing to report.
+      if (!form.current || waiting.current) return;
       const now = latest.current.state();
       if (!latest.current.guide.view || now === told.current) return;
       told.current = now;
@@ -119,7 +121,7 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   /** Creating it failed and the form is back. */
   const failed = useCallback(() => {
     waiting.current = null;
-    latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to check the link and try again.");
+    latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to try again.");
   }, []);
 
   return { guide, pointed, noteTyped, noteSoon, reading, failed };

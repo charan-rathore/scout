@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { StreetReport } from "@scout/contracts";
 import { Bird } from "../landing/Bird";
-import { api } from "../lib/api";
-import { isMapsLink } from "../lib/onboarding-intent";
+import { linksFromText } from "../lib/onboarding-intent";
 import { speakSmart, stopSpeaking, useVoiceInput } from "../lib/voice";
 import { chirp } from "../lib/feel";
 import { bindSpaceHold } from "../lib/space-shortcut";
-import { ScoutMic } from "./ScoutMic";
+import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type ShopFound } from "./SetupParts";
 import { quickReply } from "../lib/turn-taking";
 import { LiveMap } from "../landing/LiveMap";
 import "../styles/voice-first.css";
@@ -15,8 +13,8 @@ type Language = "hi-IN" | "en-IN";
 type Step = "shop" | "confirm";
 type CreateInput = { name: string; sourceLink: string; language: Language; goal: string };
 const prompts = {
-  "hi-IN": { role: "नमस्ते! क्या यह आपकी अपनी दुकान है, या आप किसी और के लिए काम करते हैं?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "क्या यह आपकी दुकान है?", next: "आगे", yes: "हाँ, यही दुकान है" },
-  "en-IN": { role: "Hello! Is this your own shop, or do you work for another business?", shop: "Tell me your shop’s name and area.", confirm: "Is this your shop?", next: "Continue", yes: "Yes, this is my shop" },
+  "hi-IN": { title: "आपकी दुकान कौन सी है?", shop: "अपनी दुकान का नाम और इलाका बताइए।", confirm: "क्या यह आपकी दुकान है?", yes: "हाँ, यही दुकान है" },
+  "en-IN": { title: "Which shop is yours?", shop: "Tell me your shop’s name and area.", confirm: "Is this your shop?", yes: "Yes, this is my shop" },
 } as const;
 
 export function VoiceWelcome({ controls, onCreate }: {
@@ -25,15 +23,14 @@ export function VoiceWelcome({ controls, onCreate }: {
   const [lang, setLang] = useState<Language>("hi-IN");
   const [step, setStep] = useState<Step>("shop");
   const [draft, setDraft] = useState("");
-  const [report, setReport] = useState<Pick<StreetReport, "mode" | "shop">>();
+  const [maps, setMaps] = useState("");
+  const [shop, setShop] = useState<ShopFound>();
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState("");
   const [error, setError] = useState("");
   const [talking, setTalking] = useState(false);
   const request = useRef<{ key: string; id: string }>(undefined);
   const pending = useRef(false);
-  const lookup = useRef<AbortController>(undefined);
-  useEffect(() => () => lookup.current?.abort(), []);
   const p = prompts[lang];
   const voice = useVoiceInput({ lang, onInterim: setDraft, onFinal: (text, isFinal) => {
     setDraft(text);
@@ -80,30 +77,14 @@ export function VoiceWelcome({ controls, onCreate }: {
     if (step !== "shop" || answer.length < 3) return;
     pending.current = true; setBusy(true); setSearching(answer);
     try {
-      const controller = new AbortController();
-      lookup.current = controller;
-      const timer = window.setTimeout(() => controller.abort(), 12_000);
-      let found: Pick<StreetReport, "mode" | "shop">;
-      try { found = await api.shopLookup(answer, controller.signal); }
-      finally { window.clearTimeout(timer); }
-      if (controller.signal.aborted) return;
-      if (found.mode !== "live") {
-        setError("This server returned replay data, not a real shop. Use the demo or enter a link in manual setup.");
-        return;
-      }
-      if (!found.shop.mapsUrl || !isMapsLink(found.shop.mapsUrl)) {
-        setError("Scout couldn’t verify a Maps listing. Try the shop name and area again, or use manual setup.");
-        return;
-      }
-      setReport(found); setStep("confirm"); setDraft("");
-      say(found.shop.title + ". " + p.confirm);
-    } catch (e) { setError(e instanceof Error && e.name === "AbortError" ? "The lookup took too long. Try again or use manual setup." : e instanceof Error ? e.message : "Scout couldn’t find your shop. Try again."); }
+      const found = await lookUpShop(answer);
+      setShop(found); setStep("confirm"); setDraft("");
+      say(found.title + ". " + p.confirm);
+    } catch (e) { setError(e instanceof Error ? e.message : "Scout couldn’t find your shop. Try again."); }
     finally { pending.current = false; setBusy(false); setSearching(""); }
   }
-  function retryShop() { setStep("shop"); setReport(undefined); setDraft(""); setError(""); say(p.shop); }
-  async function confirm() {
-    if (pending.current || !report || report.mode !== "live" || !report.shop.mapsUrl || !isMapsLink(report.shop.mapsUrl)) return;
-    const input = { name: report.shop.title.slice(0, 100), sourceLink: report.shop.mapsUrl, language: lang, goal: "Find the next profitable growth action for this shop." };
+  function retryShop() { setStep("shop"); setShop(undefined); setDraft(""); setError(""); say(p.shop); }
+  async function create(input: CreateInput) {
     const key = JSON.stringify(input);
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
     pending.current = true; setBusy(true); setError("");
@@ -111,39 +92,61 @@ export function VoiceWelcome({ controls, onCreate }: {
     catch (e) { setError(e instanceof Error ? e.message : "Could not create the workspace."); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <div className="account-screen voice-welcome">
+  const goal = "Find the next profitable growth action for this shop.";
+  async function confirm() {
+    if (pending.current || !shop) return;
+    await create({ name: shop.title.slice(0, 100), sourceLink: shop.mapsUrl, language: lang, goal });
+  }
+  /** A pasted Maps link is the listing itself: no lookup. Share text around the link is fine. */
+  function send() {
+    const link = maps.trim() ? linksFromText(maps).maps : undefined;
+    if (maps.trim() && !link) { setError("That isn’t a Google Maps link. Check it, or leave it empty."); return; }
+    if (!link) { void submit(); return; }
+    if (pending.current) return;
+    const sourceLink = link.includes("://") ? link : `https://${link}`;
+    void create({ name: draft.trim().slice(0, 100) || "My business", sourceLink, language: lang, goal });
+  }
+  if (busy && !searching) return <div className="account-screen shop-setup">
     <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home"><Bird size={28} />Scout</a>{controls}</header>
-    <main className="welcome-main" aria-labelledby="welcome-title">
-      <div className="welcome-stage">
-      <h1 id="welcome-title">{p[step]}</h1>
+    <main className="shop-main"><ReadingShop name={shop?.title ?? draft.trim()} from="maps" /></main>
+  </div>;
+  return <div className="account-screen shop-setup voice-welcome">
+    <header className="creative-header"><a href="/" className="creative-brand" aria-label="Scout home"><Bird size={28} />Scout</a>{controls}</header>
+    <main className="shop-main" aria-labelledby="welcome-title">
+      <div className="shop-panel">
+      <SayBubble look={voice.listening ? "scan" : undefined} listening={voice.listening}>{step === "shop" ? p.shop : p.confirm}</SayBubble>
+      <h1 id="welcome-title">{p.title}</h1>
       <div className="welcome-lang" role="group" aria-label="Conversation language">
-        {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} className="btn btn-quiet" aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
+        {(["hi-IN", "en-IN"] as const).map(l => <button type="button" key={l} aria-pressed={lang === l} disabled={busy || voice.listening} onClick={() => { stopSpeaking(); setTalking(false); setLang(l); }}>{l === "hi-IN" ? "हिन्दी" : "English"}</button>)}
       </div>
-      <p className="welcome-status" role="status">{busy ? step === "confirm" ? "Setting up your workspace…" : "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : ""}</p>
-      {step === "confirm" && report ? <div className="welcome-match">
-        <strong>{report.shop.title}</strong><p>{report.shop.address ?? "Check the listing before continuing."}</p>
-        <a href={report.shop.mapsUrl} target="_blank" rel="noreferrer">Check Google Maps</a>
+      {step === "confirm" && shop ? <div className="shop-actions">
+        <ShopMatch shop={shop} />
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void confirm()}>{p.yes}</button>
-        <button type="button" className="btn btn-quiet" disabled={busy} onClick={retryShop}>Not my shop</button>
-        {voice.supported && <button type="button" className="btn btn-quiet" disabled={busy} aria-pressed={voice.listening} onClick={() => activate()}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
+        <button type="button" className="text-link" disabled={busy} onClick={retryShop}>Not my shop</button>
+        {voice.supported && <button type="button" className="text-link" disabled={busy} aria-pressed={voice.listening} onClick={() => activate()}>{voice.listening ? "Stop listening" : "Say yes or no"}</button>}
         {draft && <p role="status">{draft}</p>}
-      </div> : <>
-        <ScoutMic listening={voice.listening} pending={voice.pending} disabled={busy || !voice.supported} onToggle={(e) => activate(e.currentTarget)} />
-        <p className="welcome-hint">{voice.supported ? (lang === "hi-IN" ? "स्काउट को टैप करें, या स्पेस दबाकर रखें और बोलें।" : "Tap Scout, or hold Space and talk.") : "Type below, or dictate with Wispr Flow."}</p>
-        <button className="text-link welcome-hear" type="button" disabled={busy || voice.listening} onClick={() => say(p[step])}>Hear the question</button>
-      </>}
+      </div> : <form className="account-form" onSubmit={e => { e.preventDefault(); send(); }}>
+        <label className="creative-field">Shop name and area
+          <input id="welcome-answer" value={draft} maxLength={500} disabled={busy} onChange={e => setDraft(e.target.value)} placeholder="Masala & Co., Indiranagar" />
+        </label>
+        <div className="onb-say">
+          {voice.supported ? <button type="button" className={voice.listening ? "onb-mic is-on" : "onb-mic"} aria-pressed={voice.listening} disabled={busy} onClick={(e) => activate(e.currentTarget)}>
+            <span className="onb-mic-dot" aria-hidden="true" />{voice.listening ? "Listening… tap to stop" : "Or say it to Scout"}
+          </button> : <span className="shop-why">Type it, or dictate with Wispr Flow.</span>}
+          <button className="text-link" type="button" disabled={busy || voice.listening} onClick={() => say(p.shop)}>Hear the question</button>
+        </div>
+        <label className="creative-field"><span>Google Maps link <small>(optional)</small></span>
+          <input value={maps} inputMode="url" maxLength={500} disabled={busy} onChange={e => setMaps(e.target.value)} placeholder="maps.app.goo.gl/…" />
+        </label>
+        <p className="shop-why">Brings your real reviews.</p>
+        <div className="shop-actions"><button className="btn btn-primary" disabled={busy || voice.listening || (!draft.trim() && !maps.trim())}>{busy ? "Finding your shop…" : "Let Scout read it"}</button></div>
+      </form>}
+      <p className="welcome-status" role="status">{busy ? "Finding your business…" : voice.listening ? "Listening…" : talking ? "Scout is speaking…" : ""}</p>
       {step === "shop" && searching && <LiveMap query={searching} step="Finding your shop on Google Maps" />}
-      {step === "confirm" && report && <LiveMap query={report.shop.title} found={{ title: report.shop.title, address: report.shop.address }} />}
+      {step === "confirm" && shop && <LiveMap query={shop.title} found={{ title: shop.title, address: shop.address }} />}
       {(error || voice.error) && <p className="creative-error" role="alert">{error || voice.error}</p>}
       <a className="welcome-manual" href={"/app/account" + location.search}>Other business, agency or manual setup</a>
       </div>
-      {step !== "confirm" && (
-        <form className="welcome-form" onSubmit={e => { e.preventDefault(); void submit(); }}>
-          <label htmlFor="welcome-answer" className="sr-only">Your answer</label>
-          <input id="welcome-answer" value={draft} maxLength={500} disabled={busy} onChange={e => setDraft(e.target.value)} placeholder="Or type the shop name and area" />
-          <button className="btn btn-quiet" disabled={busy || voice.listening || !draft.trim()}>{p.next}</button>
-        </form>
-      )}
     </main>
   </div>;
 }

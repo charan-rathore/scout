@@ -18,6 +18,8 @@ import SetupSteps, { useShopStreet } from "./SetupSteps";
 import { StreetCards } from "../landing/StreetCharts";
 import { ScoutLoader } from "./ScoutLoader";
 import { MapsHelp } from "./Onboarding";
+import { ShopStart } from "./ShopStart";
+import { ReadingShop } from "./SetupParts";
 import { isMapsLink } from "../lib/onboarding-intent";
 import "../styles/profile.css";
 
@@ -81,7 +83,10 @@ export function BusinessProfilePage() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => new URLSearchParams(location.search).has("sourceError")
-    ? "Scout couldn’t read the business website. Check the link and try again." : "");
+    ? "Scout couldn’t read your shop’s link. Check it and try again." : "");
+  /** What the last read threw; a setup that sent us here with `sourceError` could not read the link. */
+  const [cause, setCause] = useState<unknown>(() => new URLSearchParams(location.search).has("sourceError")
+    ? { status: 502, code: "provider_unavailable" } : undefined);
   const [saved, setSaved] = useState(false);
   const [contacts, setContacts] = useState<WebsiteContacts | null>(null);
   const [building, setBuilding] = useState<"website" | "maps" | "both">();
@@ -122,6 +127,7 @@ export function BusinessProfilePage() {
   const contactSource = publicSource(contacts?.sourceUrl);
 
   async function createProfile(link: string, mapsLink?: string, keep?: BusinessProfile) {
+    setCause(undefined);
     const result = ProfileLinkInput.safeParse(mapsLink ? { link, mapsLink } : { link });
     if (!result.success) {
       setError("Enter a website or Google Maps link up to 500 characters.");
@@ -129,7 +135,7 @@ export function BusinessProfilePage() {
     }
     if (replay && result.data.link.replace(/\/$/, "") !== SAMPLE_LINK.replace(/\/$/, "")) {
       // This copy of Scout has no live data keys, so it cannot open a real listing. Say that, not something cryptic.
-      setError("This copy of Scout is running without its Google Maps key, so it can't read your shop yet. Choose Use sample business to see how the profile works; your link will work once the server's keys are on.");
+      setError("This copy of Scout is running without its Google Maps key, so it can't read your shop yet. Use the sample to see how the profile works; your link will work once the server's keys are on.");
       return;
     }
     setBuilding(mapsLink ? "both" : isMapsLink(result.data.link) ? "maps" : "website");
@@ -147,6 +153,7 @@ export function BusinessProfilePage() {
       setEditing(false);
     } catch (e) {
       setError((e as Error).message);
+      setCause(e);
     } finally {
       setBusy(false);
       setBuilding(undefined);
@@ -209,6 +216,21 @@ export function BusinessProfilePage() {
   const nextLabel = nextPage.startsWith("/app/outreach") ? "business calls" : nextPage.startsWith("/app/storyboard") ? "storyboard" : "research";
   const returnToJourney = guided && (nextLabel !== "research" || Boolean(research) || readMoveIntent());
   // A new business is walked through setup one step at a time; the full profile page is for afterwards.
+  // No profile yet: the one question is which shop this is. It stays in the page while the shop is read.
+  if (guided && profile === null && !inDemo()) {
+    return (
+      <WorkflowShell page="onboarding" research={research}>
+        <div className="bp-page shop-main">
+          {replay && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
+          {building && <ReadingShop from={building} sample={replay} />}
+          <div hidden={Boolean(building)}>
+            <ShopStart busy={busy} replay={replay} error={error} cause={cause} saved={replay ? undefined : currentWorkspace()?.sourceLink ?? undefined}
+              create={(link, mapsLink) => void createProfile(link, mapsLink)} sample={() => void createProfile(SAMPLE_LINK)} />
+          </div>
+        </div>
+      </WorkflowShell>
+    );
+  }
   if (guided && profile && !profile.confirmed && !building && !inDemo()) {
     return (
       <WorkflowShell page="onboarding" research={research}>
