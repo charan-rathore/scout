@@ -895,7 +895,6 @@
 .ws .ask[hidden],
 .ws .desk-scroll[hidden],
 .ws.is-voice-session .ws-top,
-.ws.is-voice-session .workspace-dock,
 .ws.is-voice-session .ws-body > .banner { display: none; }
 .ws.is-voice-session {
   min-height: 100dvh;

@@ -48,6 +48,7 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8080/v1/health
           python scripts/e2e-vercel.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-phone-nav.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
+          python scripts/e2e-rail.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-signin.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-findings.py http://127.0.0.1:8080 "$RUNNER_TEMP/scout-smoke"
           python scripts/e2e-reset.py "$RUNNER_TEMP/scout-smoke"
