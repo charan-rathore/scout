@@ -10,6 +10,7 @@ import { findingSource } from "./finding-source";
 import { ReceiptDetail } from "./ReceiptDetail";
 import { ResearchFindings, TAB_ORDER, type TaskState } from "./ResearchFindings";
 import { ResearchNext } from "./ResearchNext";
+import { receiptParts, summaryTone } from "./ResearchSheets";
 import { Sheet } from "./Sheet";
 
 /**
@@ -50,6 +51,9 @@ export interface FindingsProps {
   /** The box that changes this research; null in the read-only demo. */
   change: ReactNode;
   nextRef?: Ref<HTMLElement>;
+  /** Why the last "Bring back" did not work, shown beside its button. */
+  restoreError?: string;
+  onPanel: (panel: "past" | "history" | "export") => void;
   onAsk: () => void;
   /** Opens a new search with these words in the box, for the owner to send. */
   onSearchAgain: (words: string) => void;
@@ -59,7 +63,7 @@ export interface FindingsProps {
 }
 
 /** The findings of one research: what it comes to, the receipts behind it, and the one next step. */
-export function Findings({ view, viewing, running, busy, demo, grouped, stateOf, sourceMode, replayNote, provider, heard, change, nextRef, onAsk, onSearchAgain, onCreate, onBringBack, onBackToCurrent }: FindingsProps) {
+export function Findings({ view, viewing, running, busy, demo, grouped, stateOf, sourceMode, replayNote, provider, heard, change, nextRef, restoreError, onPanel, onAsk, onSearchAgain, onCreate, onBringBack, onBackToCurrent }: FindingsProps) {
   const [box, wide] = useWide();
   const [selected, setSelected] = useState<EvidenceView | null>(null);
   const [asking, setAsking] = useState(false);
@@ -115,7 +119,12 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
           </button>
         )}
         {!empty && sub && <p>{sub}{replayNote && <span className="rp-head-replay"> {replayNote === "sample" ? "Sample data, not a live search." : "Recorded data, not a live search."}</span>}</p>}
-        <p className="research-meta"><span>Revision {number}</span>{sourceMode}</p>
+        <p className="research-meta">{sourceMode}</p>
+        <div className="rp-tools" role="group" aria-label="This search">
+          <button type="button" aria-haspopup="dialog" onClick={() => onPanel("past")}>Past searches</button>
+          <button type="button" aria-haspopup="dialog" onClick={() => onPanel("history")}>Revision {number}</button>
+          <button type="button" aria-haspopup="dialog" onClick={() => onPanel("export")}>Export</button>
+        </div>
       </header>
 
       {empty ? (
@@ -177,6 +186,7 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
               <p>Your current work is still revision {view.investigation.activeRevision}.</p>
             </div>
             <div className="research-next-actions">
+              {restoreError && <p className="restore-error" role="alert">{restoreError}</p>}
               {!demo && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onBringBack(viewing)}>
                 {busy ? "Bringing it back…" : `Bring back revision ${viewing}`}
               </button>}
@@ -202,7 +212,7 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
               <div>
                 <dt>This revision</dt>
                 <dd className="diff" aria-label="What changed in this revision">
-                  {view.revision.summary.map((s) => <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>{s}</span>)}
+                  {view.revision.summary.map((s) => <span key={s} className={summaryTone(s)}>{s}</span>)}
                 </dd>
               </div>
             )}
@@ -210,13 +220,7 @@ export function Findings({ view, viewing, running, busy, demo, grouped, stateOf,
               <div>
                 <dt>Receipt</dt>
                 <dd className="receipt-line num" aria-label="Run receipt">
-                  <span>{running ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}</span>
-                  <span>{view.run.stats.externalCalls}{view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches</span>
-                  {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
-                  <span>{view.run.stats.reusedEvidence} reused</span>
-                  <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
-                  {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
-                  <span>{view.run.mode === "live" ? "live" : "replay"} · {provider ?? ""}</span>
+                  {receiptParts(view.run, provider).map((part) => <span key={part}>{part}</span>)}
                 </dd>
               </div>
             )}

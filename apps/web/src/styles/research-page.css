@@ -19,6 +19,9 @@
 .rp-ask-hint { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 /* on phones the replay or live label is the chip in the header */
 @media (max-width: 640px) { .rp-head .research-meta .mode { display: none; } }
+.rp-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.rp-tools button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-chip); background: var(--paper-2); color: var(--ink); font: 600 var(--t-sm) / 1.2 var(--sans); white-space: nowrap; cursor: pointer; }
+.restore-error { margin: 0; color: var(--plum); font-size: var(--t-sm); text-align: center; }
 .rp-claim { position: relative; min-height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-chip); background: var(--haldi-soft); color: var(--ochre); font: 500 var(--t-xs) / 1.3 var(--sans); cursor: pointer; }
 /* drawn as a small chip, pressed as a 44 px target */
 .rp-claim::after { content: ""; position: absolute; inset: -8px 0; }
@@ -187,6 +190,10 @@
   .rp { grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.4fr) minmax(220px, 0.9fr); gap: 20px 24px; }
   .rp-head, .old-strip { grid-column: 1 / -1; }
   .rp-head .rp-head-replay { display: inline; }
+  /* the toolbar sits at the top right, beside the answer */
+  .rp-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+  .rp-head > * { grid-column: 1; }
+  .rp-head > .rp-tools { grid-area: 1 / 2; align-self: start; margin-top: 0; }
   .rp-head h1 { max-width: 28ch; font-size: var(--t-2xl); }
   .rp-main:has(.move-card) { grid-column: span 2; }
   .rp.is-empty { grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -202,4 +209,5 @@
   /* the keyboard takes the bar away, and the pinned step with it goes back into the page */
   .ws:has(.phone-tabs[hidden]) .rp .research-next { position: static; padding: 0; border: 0; }
   .rp .research-next:has(.research-next-actions > :nth-child(2)) { padding-bottom: 36px; }
+  .desk.has-thread .desk-scroll:has(.restore-error) { padding-bottom: 210px; }
 }

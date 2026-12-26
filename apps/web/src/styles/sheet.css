@@ -16,3 +16,25 @@ html:has(.sheet[open]) { overflow: hidden; }
 @keyframes sheet-rise { from { translate: 24px 0; opacity: 0; } }
 @media (max-width: 640px) { @keyframes sheet-rise { from { translate: 0 100%; } } }
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+
+.sheet p { margin: 0; }
+.sheet > .sheet-body > p:not([role="alert"]):not(.sheet-note) { color: var(--ink-2); font-size: var(--t-sm); }
+.sheet-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; cursor: pointer; }
+.sheet-link:disabled { opacity: 0.5; cursor: not-allowed; }
+p .sheet-link { min-height: 0; text-decoration: underline; }
+.sheet-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.sheet-rows li { border-bottom: 1px dashed var(--rule); }
+.sheet-row { position: relative; display: grid; gap: 2px; width: 100%; min-height: 64px; align-content: center; padding: 10px 24px 10px 0; border: 0; background: none; color: var(--ink); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.sheet-row small { color: var(--ink-2); font-size: var(--t-xs); }
+.sheet-row::after { content: ""; position: absolute; top: calc(50% - 4px); right: 6px; width: 7px; height: 7px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.hist-open { display: grid; gap: 4px; margin-bottom: 8px; padding: 12px; border-radius: var(--r-control); background: var(--paper-2); font-size: var(--t-sm); }
+.hist-open b { font-size: var(--t-md); }
+.hist-open .diff { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; font: inherit; }
+.hist-open .diff span { padding: 0; font: inherit; color: var(--indigo); }
+.hist-open .diff .is-kept { color: var(--forest); }
+.hist-open .diff .is-run { color: var(--ochre); }
+.hist-receipt { color: var(--ink-2); font: 400 var(--t-xs) / 1.5 var(--mono); }
+.sheet-note { padding: 10px 12px; border-radius: var(--r-control); background: var(--indigo-soft); font-size: var(--t-xs); }
+.sheet-error { padding: 10px 12px; border-radius: var(--r-control); background: var(--plum-soft); color: var(--plum); font-size: var(--t-sm); }
+.sheet-files { margin: 0; padding: 12px; border-radius: var(--r-control); background: var(--paper-2); font: 400 var(--t-xs) / 1.6 var(--mono); list-style: none; }
+.sheet .brief { max-height: 38dvh; overflow: auto; padding: 12px; border-radius: var(--r-control); background: var(--paper-2); font-size: var(--t-sm); line-height: 1.5; }
