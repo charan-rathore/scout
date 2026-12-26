@@ -60,6 +60,9 @@
 
 /* ---------------------------------------------------------------- the wait, and the call: Scout in a haldi ring */
 .shop-reading, .su-calling { display: grid; justify-items: center; align-content: start; gap: 14px; width: min(100%, 420px); margin: 0 auto; padding-block: 24px; text-align: center; }
+/* While the shop is read it has the screen to itself; the form stays in the page for a failure to come back to. */
+.shop-panel:has(.shop-reading) > :not(.shop-reading) { display: none; }
+.shop-panel > .shop-reading { margin-block: auto; }
 .shop-reading h2, .su-calling h2 { margin: 0; font: 800 var(--t-xl) / 1.2 var(--serif); }
 .shop-reading p, .su-calling p { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 .setup-ring { position: relative; display: grid; place-items: center; width: 160px; height: 160px; margin: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-card), 0 0 0 18px var(--haldi-soft); }
