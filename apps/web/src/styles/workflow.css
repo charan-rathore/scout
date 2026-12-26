@@ -778,9 +778,8 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 .bar-title { flex: 1; min-width: 0; margin: 0; font: 700 var(--t-lg) / 1.3 var(--sans); letter-spacing: -0.01em; }
 .workspace-header:has(.bar-title) .header-end { margin-left: 0; }
 @media (max-width: 640px) {
-  .creative-header.workspace-header:has(.bar-title) { flex-wrap: nowrap; }
   /* the mark alone says Scout here; the page's name takes the words' place (the link keeps its name) */
-  html:has(.phone-tabs) header.workspace-header.workspace-header:has(.bar-title) .creative-brand { font-size: 0 !important; }
+  html:has(.phone-tabs) header.workspace-header.workspace-header:has(.bar-title) .creative-brand { font-size: 0 !important; /* taste-allow font-size-literal: hides the words, keeps the link name */ }
   .creative-main:has(.pin-action) { padding-bottom: 88px; }
   .pin-action {
     position: fixed;
