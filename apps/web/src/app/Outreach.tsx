@@ -3,6 +3,7 @@ import { ProspectSearchInput, type BusinessProfile, type OutreachCall, type Outr
 import { api } from "../lib/api";
 import { cleanAnswers, cleanPitch } from "../lib/outreach-pitch";
 import { play } from "../lib/sound";
+import { usePhone } from "../lib/phone";
 import { ScoutLoader } from "./ScoutLoader";
 import { WorkflowShell } from "./WorkflowShell";
 import "../styles/outreach.css";
@@ -59,30 +60,34 @@ export function OutreachPage() {
     return () => controller.abort();
   }, []);
 
+  const phone = usePhone();
+  const [step, setStep] = useState<Step>("find");
+  const [replay, setReplay] = useState(false);
+  const title = step === "calls" ? "Rehearsal" : "Business calls";
+  const chips = <>{replay && <span className="page-chip">Replay: sample</span>}{!phone && <span className="page-chip">Simulated calls</span>}</>;
+
   return (
-    <WorkflowShell page="outreach">
+    <WorkflowShell page="outreach" title={title} tag={replay ? <span className="page-chip">Replay: sample</span> : undefined}>
       <div className="ox-page">
-        <header className="ox-hero">
-          <div>
-            <h1>Crack your next deal</h1>
-            <p>Find businesses near {profile ? profile.name : "you"}, shape your offer and hear how the call goes before you make it.</p>
-          </div>
-          <span className="ox-ringer" aria-hidden="true"><PhoneIcon /></span>
-        </header>
+        {!phone ? <header className="page-head"><h1>{title}</h1><div>{chips}</div></header> : <p className="ox-sim"><span className="page-chip">Simulated calls</span></p>}
         {error && <p className="creative-error" role="alert">{error}</p>}
         {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
         {profile === null && <div className="creative-empty"><p>A business profile gives Scout a starting point for the search and script.</p><a className="btn btn-primary" href="/app/onboarding">Set up your profile</a></div>}
-        {profile && <OutreachFlow key={profile.id} profile={profile} onProfileSaved={setProfile} />}
+        {profile && <OutreachFlow key={profile.id} profile={profile} onProfileSaved={setProfile} step={step} setStep={setStep} onReplay={setReplay} />}
       </div>
     </WorkflowShell>
   );
 }
 
-function OutreachFlow({ profile, onProfileSaved }: {
+function OutreachFlow({ profile, onProfileSaved, step, setStep, onReplay }: {
   profile: BusinessProfile;
   onProfileSaved: (profile: BusinessProfile) => void;
+  step: Step;
+  setStep: (step: Step) => void;
+  onReplay: (replay: boolean) => void;
 }) {
-  const [step, setStep] = useState<Step>("find");
+  const phone = usePhone();
+  const [opened, setOpened] = useState<string>(); // the result being read, on computers
   const [busy, setBusy] = useState(false);
   const [rehearsing, setRehearsing] = useState(false);
   const [error, setError] = useState("");
@@ -100,6 +105,17 @@ function OutreachFlow({ profile, onProfileSaved }: {
   useEffect(() => {
     stopped.current = false;
     return () => { stopped.current = true; };
+  }, []);
+
+  // The script is built from the profile, at no cost, so it can sit beside the search from the start.
+  const adopt = (draft: Pitch) => {
+    savedAnswers.current = JSON.stringify(cleanAnswers(draft.answers) ?? null);
+    setPitch((current) => current ?? draft);
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    api.draftPitch("hi-IN", controller.signal).then((draft) => !controller.signal.aborted && adopt(draft), () => undefined);
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -126,6 +142,7 @@ function OutreachFlow({ profile, onProfileSaved }: {
       if (!sellsToBusinesses && market) onProfileSaved(await api.editProfile({ market }));
       const result = await api.findProspects(input.data);
       setSearch(result);
+      onReplay(result.mode === "replay");
       setPicked(new Set(result.prospects.filter((p) => p.phone).slice(0, 5).map((p) => p.id)));
       setStep("pick");
       play("done");
@@ -140,9 +157,7 @@ function OutreachFlow({ profile, onProfileSaved }: {
     setBusy(true);
     setError("");
     try {
-      const draft = pitch ?? (await api.draftPitch("hi-IN"));
-      if (!pitch) savedAnswers.current = JSON.stringify(cleanAnswers(draft.answers) ?? null);
-      setPitch(draft);
+      if (!pitch) adopt(await api.draftPitch("hi-IN"));
       setStep("pitch");
     } catch (e) {
       setError((e as Error).message);
@@ -203,29 +218,42 @@ function OutreachFlow({ profile, onProfileSaved }: {
   const made = chosen.flatMap((p) => { const c = calls[p.id]; return c && c !== "ringing" ? [c] : []; });
   const count = (outcome: OutreachCall["outcome"]) => made.filter((c) => c.outcome === outcome).length;
   const showPhone = !!pitch && !!chosen[0] && (step === "pitch" || step === "calls");
+  const showPreview = !!pitch && (step === "pitch" ? !!chosen[0] : !phone && (step === "find" || step === "pick"));
+  const example = chosen[0]?.name ?? "Morning Batch";
+  const reading = step === "calls" && !phone ? (made.find((c) => c.prospectId === opened) ?? made[0]) : undefined;
+  const readingName = chosen.find((p) => p.id === reading?.prospectId)?.name;
+  const invented = search?.mode === "replay";
+  const languages = pitch && (
+    <div className="ox-lang" role="group" aria-label="Call language">
+      {(["en-IN", "hi-IN"] as const).map((l) => (
+        <button key={l} type="button" className={pitch.language === l ? "is-on" : ""} aria-pressed={pitch.language === l} onClick={() => setLanguage(l)}>
+          {l === "hi-IN" ? "Hinglish" : "English"}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="ox-flow">
-      <div className="ox-flow-head">
+      {search && (
         <ol className="ox-progress" aria-label="Business calls progress">
           {order.map((key, i) => (
             <li key={key} data-done={i < at || undefined}>
               <button type="button" aria-current={step === key ? "step" : undefined}
                 disabled={step !== key && (!reachable(key) || busy || rehearsing)} onClick={() => setStep(key)}>
-                <span aria-hidden="true">{i < at ? "✓" : i + 1}</span>{CALL_STEPS[key]}
+                {CALL_STEPS[key]}
               </button>
             </li>
           ))}
         </ol>
-        <span className="ox-tag">{search?.mode === "replay" ? "Replay search · Simulated calls" : "Simulated calls"}</span>
-      </div>
+      )}
       {error && <p className="creative-error" role="alert">{error}</p>}
 
-      <div className={showPhone ? "ox-layout has-phone" : "ox-layout"}>
+      <div className={showPreview || showPhone || reading ? "ox-layout has-side" : "ox-layout"}>
         <div className="ox-main">
           {step === "find" && (
-            <section className="ox-card">
-              <h2 ref={activeHeading} tabIndex={-1}>Who do you want as a customer?</h2>
+            <section>
+              <h2 ref={activeHeading} tabIndex={-1}>Who should buy from you?</h2>
               <form className="ox-find" onSubmit={find}>
                 <fieldset disabled={busy}>
                   <ul className="ox-ideas" aria-label="Quick picks">
@@ -234,15 +262,15 @@ function OutreachFlow({ profile, onProfileSaved }: {
                     ))}
                   </ul>
                   <label className="creative-field ox-wide">
-                    <span>Kind of business</span>
+                    <span>Or describe them</span>
                     <input name="customers" required maxLength={200} placeholder="cafés and bakeries" value={customers} onChange={(e) => setCustomers(e.target.value)} />
                   </label>
-                  <label className="creative-field">
+                  <label className="ox-row">
                     <span>Where</span>
                     <input name="area" required maxLength={160} defaultValue={searchDraft?.area ?? areaFromAddress(profile.location?.address, profile.location?.city)} placeholder="HSR Layout, Bengaluru" />
                   </label>
-                  <label className="creative-field">
-                    <span>Distance</span>
+                  <label className="ox-row ox-choose">
+                    <span>How far</span>
                     <select name="radius" defaultValue={String(searchDraft?.radiusKm ?? 5)}>
                       {[2, 5, 10].map((km) => <option key={km} value={km}>{km} km</option>)}
                     </select>
@@ -258,7 +286,7 @@ function OutreachFlow({ profile, onProfileSaved }: {
                       <small>Saved to your business profile when you search.</small>
                     </label>
                   )}
-                  <button className="btn btn-primary btn-lg">{busy ? "Searching Google Maps…" : "Find businesses"}</button>
+                  <div className="ox-wide pin-action"><button className="btn btn-primary btn-lg">{busy ? "Searching Google Maps…" : "Find businesses"}</button></div>
                 </fieldset>
               </form>
             </section>
@@ -293,7 +321,7 @@ function OutreachFlow({ profile, onProfileSaved }: {
                   </li>
                 ))}
               </ul>
-              <div className="ox-selection">
+              <div className="ox-selection pin-action">
                 <p role="status">{chosen.length ? `${chosen.length} selected` : "Select businesses with a phone number."}</p>
                 <button type="button" className="btn btn-primary btn-lg" disabled={!chosen.length || busy} onClick={() => void toPitch()}>
                   {busy ? "Writing your pitch…" : "Review call script"}
@@ -306,13 +334,7 @@ function OutreachFlow({ profile, onProfileSaved }: {
             <section className="ox-card">
               <h2 ref={activeHeading} tabIndex={-1}>Approve what Scout says</h2>
               <form className="ox-pitch" onSubmit={(e) => void approve(e)}>
-                <div className="ox-lang" role="group" aria-label="Call language">
-                  {(["hi-IN", "en-IN"] as const).map((l) => (
-                    <button key={l} type="button" className={pitch.language === l ? "is-on" : ""} aria-pressed={pitch.language === l} onClick={() => setLanguage(l)}>
-                      {l === "hi-IN" ? "Hinglish" : "English"}
-                    </button>
-                  ))}
-                </div>
+                {phone && languages}
                 <label className="creative-field"><span>Calling for</span><input name="callerBusiness" value={pitch.callerBusiness} onChange={edit("callerBusiness")} maxLength={120} required /></label>
                 <label className="creative-field"><span>About you, in one line</span><input name="about" value={pitch.about ?? ""} onChange={edit("about")} maxLength={200} /></label>
                 <label className="creative-field"><span>Your offer</span><textarea name="offer" rows={2} value={pitch.offer} onChange={edit("offer")} maxLength={200} required /></label>
@@ -345,48 +367,61 @@ function OutreachFlow({ profile, onProfileSaved }: {
 
           {step === "calls" && pitch && (
             <section>
-              <h2 ref={activeHeading} tabIndex={-1}>Rehearsal results</h2>
-              <p className="ox-note">{rehearsing ? `Rehearsing ${made.length + 1} of ${chosen.length}…` : `Offer: “${pitch.offer}”`}</p>
+              <h2 ref={activeHeading} tabIndex={-1} className="sr-only">Rehearsal results</h2>
+              <p className="ox-note" role="status">{rehearsing ? `Rehearsing ${made.length + 1} of ${chosen.length}…` : `${made.length} of ${chosen.length} calls done. Offer: “${pitch.offer}”`}</p>
               <dl className="ox-score">
-                <div className="is-hot"><dt>Interested</dt><dd>{count("interested")}</dd></div>
-                <div><dt>Call back later</dt><dd>{count("callback")}</dd></div>
-                <div><dt>Calls done</dt><dd>{made.length}/{chosen.length}</dd></div>
+                <div><dt>interested</dt><dd>{count("interested")}</dd></div>
+                <div><dt>later</dt><dd>{count("callback")}</dd></div>
+                <div><dt>no</dt><dd>{count("not_interested") + count("do_not_call")}</dd></div>
               </dl>
               <ul className="ox-calls" aria-live="polite">
                 {chosen.map((p: Prospect) => {
                   const c = calls[p.id];
+                  const done = c && c !== "ringing" ? c : undefined;
                   return (
-                    <li key={p.id} data-state={c === "ringing" ? "ringing" : c ? c.outcome ?? c.status : "waiting"}>
+                    <li key={p.id} data-state={c === "ringing" ? "ringing" : done ? done.outcome ?? done.status : "waiting"} data-open={(!!reading && reading.prospectId === p.id) || undefined}>
                       <div className="ox-call-row">
-                        <span className="ox-avatar" aria-hidden="true">{c === "ringing" ? <PhoneIcon /> : initial(p.name)}</span>
-                        <span className="ox-name"><b>{p.name}</b><small>{c === "ringing" ? "Calling…" : c ? (c.mode === "simulated" ? "Simulated call" : "Real call") : "Waiting"}</small></span>
-                        {c && c !== "ringing" && <span className={`ox-outcome ox-${c.outcome ?? c.status}`}>{c.outcome ? OUTCOME[c.outcome] : c.status === "failed" ? "Failed" : ""}</span>}
+                        <b className="ox-name">{done && !phone && done.transcript.length > 0
+                          ? <button type="button" className="ox-open" aria-pressed={reading?.prospectId === p.id} onClick={() => setOpened(p.id)}>{p.name}</button>
+                          : p.name}</b>
+                        {done && <span className={`ox-outcome ox-${done.outcome ?? done.status}`}>{done.outcome ? OUTCOME[done.outcome] : done.status === "failed" ? "Failed" : ""}</span>}
                       </div>
-                      {c && c !== "ringing" && (c.summary || c.error) && <p className="ox-summary">{c.summary ?? c.error}</p>}
-                      {c && c !== "ringing" && c.transcript.length > 0 && (
+                      {done && (done.summary || done.error) && <p className="ox-summary">{done.summary ?? done.error}</p>}
+                      <p className="ox-source">
+                        {c === "ringing" ? "Calling…" : !done ? "Waiting" : `${invented ? "Invented business · " : ""}${done.mode === "simulated" ? "simulated call" : "real call"}`}
+                      </p>
+                      {done && phone && done.transcript.length > 0 && (
                         <details>
                           <summary>Read the call</summary>
-                          <Transcript lines={c.transcript} them={p.name} />
+                          <Transcript lines={done.transcript} them={p.name} />
                         </details>
                       )}
                     </li>
                   );
                 })}
               </ul>
-              {!rehearsing && <button type="button" className="text-link" onClick={() => setStep("pick")}>Call more businesses</button>}
+              {!rehearsing && <div className="pin-action"><button type="button" className="btn btn-primary btn-lg" onClick={() => setStep("pick")}>Call more businesses</button></div>}
             </section>
           )}
         </div>
 
-        {showPhone && (
+        {(showPreview || showPhone || reading) && (
           <div className="ox-side">
-            {step === "pitch" && (
-              <figure className="ox-preview">
-                <figcaption><span className="ox-avatar" aria-hidden="true">{initial(chosen[0]!.name)}</span><span>How the call to <b>{chosen[0]!.name}</b> opens</span></figcaption>
-                {opening(pitch!, chosen[0]!.name).map((line) => <p key={line}>{line}</p>)}
-              </figure>
+            {reading && readingName && (
+              <section className="ox-panel" aria-label={`The call to ${readingName}`}>
+                <header><h2>{readingName}</h2><span className="ox-source">{invented ? "Invented business · " : ""}simulated call</span></header>
+                <Transcript lines={reading.transcript} them={readingName} />
+              </section>
             )}
-            <TryOnPhone pitch={pitch!} prospect={chosen[0]!} />
+            {showPreview && (
+              <section className="ox-panel ox-preview" aria-labelledby="ox-say">
+                <header><h2 id="ox-say">What Scout will say</h2>{!phone && languages}</header>
+                {!chosen[0] && <p className="ox-note">Example with a sample business name</p>}
+                {opening(pitch!, example).map((line) => <p className="ox-bubble" key={line}><small>Scout</small>{line}</p>)}
+                {(step === "find" || step === "pick") && <label className="creative-field"><span>Your offer</span><input value={pitch!.offer} onChange={edit("offer")} maxLength={200} /></label>}
+              </section>
+            )}
+            {showPhone && <TryOnPhone pitch={pitch!} prospect={chosen[0]!} />}
           </div>
         )}
       </div>
@@ -523,13 +558,5 @@ function TryOnPhone({ pitch, prospect }: { pitch: Pitch; prospect: Prospect }) {
         </>
       )}
     </aside>
-  );
-}
-
-function PhoneIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">
-      <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1.1z" />
-    </svg>
   );
 }
