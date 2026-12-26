@@ -24,10 +24,10 @@ export function buildOffer(input: OfferInput, now: number, lang: "hi-IN" | "en-I
   const when = new Date(until).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) + " IST";
   const line = comparison ? (lang === "hi-IN"
     ? `दुकानदार द्वारा जाँची गई वस्तु की कीमत: ${input.comparisonSource.trim()} (${input.comparisonArea.trim()}) ${rupees(compare!)}। ${rupees(compare! - price)} कम। डिलीवरी/अन्य शुल्क शामिल नहीं।`
-    : `Owner-checked item price: ${input.comparisonSource.trim()} (${input.comparisonArea.trim()}) ${rupees(compare!)} — ${rupees(compare! - price)} less here. Delivery and other fees excluded.`) : "";
+    : `Owner-checked item price: ${input.comparisonSource.trim()} (${input.comparisonArea.trim()}) ${rupees(compare!)} - ${rupees(compare! - price)} less here. Delivery and other fees excluded.`) : "";
   const message = (lang === "hi-IN"
-    ? [`आज दुकान पर: ${product} — ${rupees(price)}`, line, `उपलब्ध स्टॉक तक, ${when} तक। दुकान से लें। रिज़र्व करने के लिए जवाब दें। ऑफ़र बंद करने के लिए STOP लिखें।`]
-    : [`At our shop: ${product} — ${rupees(price)}`, line, `Pickup only. While stocks last, until ${when}. Reply to reserve; reply STOP to stop offers.`]).filter(Boolean).join("\n");
+    ? [`आज दुकान पर: ${product} - ${rupees(price)}`, line, `उपलब्ध स्टॉक तक, ${when} तक। दुकान से लें। रिज़र्व करने के लिए जवाब दें। ऑफ़र बंद करने के लिए STOP लिखें।`]
+    : [`At our shop: ${product} - ${rupees(price)}`, line, `Pickup only. While stocks last, until ${when}. Reply to reserve; reply STOP to stop offers.`]).filter(Boolean).join("\n");
   return { message, contribution: price - cost, savings: comparison ? compare! - price : null, until, checkedUntil: comparison ? checked + 86400000 : null } as const;
 }
 export const offerShareLink = (message: string) => "https://wa.me/?text=" + encodeURIComponent(message);

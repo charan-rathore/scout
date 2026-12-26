@@ -4,6 +4,7 @@ import { api, apiUrl, ScoutApiError } from "../lib/api";
 import { feedHref, readHandle, seconds } from "../lib/feed";
 import { logoDataUrl } from "../lib/logo";
 import { Avatar } from "./Avatar";
+import { Bird } from "../landing/Bird";
 import { ownerOfPage } from "./owner";
 import "../styles/feed.css";
 
@@ -41,11 +42,8 @@ export function BusinessScreen() {
   if (load.kind === "ready") {
     const { business, posts } = load.page;
     return (
-      <main className="biz">
-        <header className="feed-bar">
-          <a className="feed-brand" href="/">Scout</a>
-          <a className="text-link" href={feedHref()}>Feed</a>
-        </header>
+      <main className="biz biz-ready">
+        <Bar />
         <section className="biz-head" aria-labelledby="biz-name">
           <Avatar business={business} size="lg" />
           <div>
@@ -56,7 +54,7 @@ export function BusinessScreen() {
             {own ? (
               <button type="button" className="text-link" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>{editing ? "Close" : "Edit your page"}</button>
             ) : (
-              <a className="text-link" href="/app/sign-in">Make your own reel</a>
+              <div className="pin-action biz-make"><a className="btn btn-primary" href="/app/sign-in">Make your own reel</a></div>
             )}
           </div>
         </section>
@@ -94,10 +92,7 @@ export function BusinessScreen() {
   }
   return (
     <main className="biz">
-      <header className="feed-bar">
-        <a className="feed-brand" href="/">Scout</a>
-        <a className="text-link" href={feedHref()}>Feed</a>
-      </header>
+      <Bar />
       {load.kind === "loading" && <p className="feed-note" role="status">Loading…</p>}
       {load.kind === "missing" && (
         <div className="feed-empty">
@@ -108,6 +103,15 @@ export function BusinessScreen() {
       )}
       {load.kind === "error" && <p className="feed-note" role="alert">{load.message}</p>}
     </main>
+  );
+}
+
+function Bar() {
+  return (
+    <header className="feed-bar">
+      <a className="feed-brand" href="/"><Bird size={28} />Scout</a>
+      <a className="text-link" href={feedHref()}>Feed</a>
+    </header>
   );
 }
 

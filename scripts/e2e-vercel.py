@@ -203,7 +203,7 @@ with sync_playwright() as playwright:
         page.get_by_label("Available units").fill("10")
         future = page.evaluate("new Date(Date.now()+3600000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)")
         page.get_by_label("Offer ends (your device time)").fill(future)
-        page.get_by_label("Language", exact=True).select_option("en-IN")
+        page.get_by_role("group", name="Language").get_by_role("button", name="English").click()
         page.get_by_label("I confirm the stock, price and terms", exact=False).check()
         page.get_by_role("button", name="Start measurable campaign").click()
         scope = page.get_by_role("region", name="Campaign measurement")
