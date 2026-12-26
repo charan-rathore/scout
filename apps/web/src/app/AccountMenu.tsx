@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { accountsApi, selectionKey, type WorkspaceSummary } from "../lib/accounts";
-import { usePhone } from "../lib/phone";
 import { ShopMemoryPanel, useShopMemory } from "./ShopMemoryPanel";
 import "../styles/phone-nav.css";
 
@@ -14,32 +13,6 @@ interface Props {
   onSignOut: () => void;
 }
 
-/** A dropdown in the header on a computer, a sheet from the bottom on a phone. Both hold the same things. */
-export function AccountMenu(props: Props) {
-  return usePhone() ? <AccountSheet {...props} /> : <AccountDropdown {...props} />;
-}
-
-function AccountDropdown(props: Props) {
-  const { workspaces, workspace, error, onSwitch, onSignOut } = props;
-  return (
-    <details className="account-menu">
-      <summary>Account <span aria-hidden="true">⌄</span></summary>
-      <div className="account-menu-panel">
-        <label className="creative-field">Workspace
-          <select value={workspace.projectId} onChange={(event) => onSwitch(event.target.value)}>
-            {workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
-          </select>
-        </label>
-        <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
-        <MemoryList key={`m-${workspace.projectId}`} />
-        <ManageLink {...props}>{props.managing ? "Back to research" : "Manage workspaces"}</ManageLink>
-        <button type="button" className="account-text-action" onClick={onSignOut}>Sign out</button>
-        {error && <p className="creative-error" role="alert">{error}</p>}
-      </div>
-    </details>
-  );
-}
-
 function MemoryList() {
   return <ShopMemoryPanel memory={useShopMemory()} />;
 }
@@ -50,7 +23,8 @@ function ManageLink({ managing, accountPage, children, className = "account-text
 
 type View = "menu" | "workspace" | "memory";
 
-function AccountSheet(props: Props) {
+/** One panel for every screen: a sheet on a phone, a card beside the rail or under the header on a computer. */
+export function AccountMenu(props: Props) {
   const { workspaces, workspace, error, onSwitch, onSignOut, managing } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -79,7 +53,8 @@ function AccountSheet(props: Props) {
   return (
     <>
       <button type="button" className="account-button" aria-haspopup="dialog" aria-label="Account" onClick={() => setOpen(true)}>
-        <span aria-hidden="true">{initial}</span>
+        <span className="account-initial" aria-hidden="true">{initial}</span>
+        <span className="account-name" aria-hidden="true">{workspace.name}</span>
       </button>
       {open && (
         <dialog ref={dialog} className="account-sheet" aria-labelledby="account-sheet-title" onKeyDown={trap}

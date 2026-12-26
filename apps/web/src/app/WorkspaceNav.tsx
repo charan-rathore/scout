@@ -1,12 +1,14 @@
-import { workflowHref, type ResearchLocation } from "../lib/workflow";
-import { phoneTabs, type WorkspacePage } from "../lib/tabs";
-import { useKeyboardOpen, useOwnerLang, usePhone } from "../lib/phone";
-import { inDemo, leaveDemo } from "./AccountGate";
-import { LockIcon } from "./LockIcon";
+import { useContext, useEffect, useLayoutEffect, useState } from "react";
+import { modeLabel, TALK_HREF, type ResearchLocation } from "../lib/workflow";
+import { phoneTabs, railItems, type WorkspacePage } from "../lib/tabs";
+import { useKeyboardOpen, useOwnerLang, useRailLayout } from "../lib/phone";
+import { api } from "../lib/api";
+import { AccountControls, AppBrand, inDemo, leaveDemo } from "./AccountGate";
 import { TabIcon } from "./TabIcon";
 import { askForCall } from "../lib/call-intent";
 import { Bird } from "../landing/Bird";
 import "../styles/phone-nav.css";
+import "../styles/side-rail.css";
 
 interface Props {
   page: WorkspacePage;
@@ -18,7 +20,66 @@ interface Props {
 }
 
 export function WorkspaceNav(props: Props) {
-  return usePhone() ? <PhoneTabs {...props} /> : <WorkflowDock {...props} />;
+  return useRailLayout() ? <SideRail {...props} /> : <PhoneTabs {...props} />;
+}
+
+/** The computer's left rail (Figma 2:638): the mark, Scout, the places, then what mode this is and whose shop. */
+function SideRail({ page, research, talk, onTalk }: Props) {
+  const account = useContext(AccountControls);
+  const lang = useOwnerLang();
+  const hi = lang === "hi";
+  const t = (en: string, deva: string) => (hi ? deva : en);
+  const replay = useReplayLabel();
+  // Toggling a class avoids Blink's stale :has() cache on body when resizing across 1024 px.
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("has-side-rail");
+    return () => document.documentElement.classList.remove("has-side-rail");
+  }, []);
+  const card = <>
+    <span className="side-disc" aria-hidden="true"><Bird size={52} tile={false} blink={false} /></span>
+    <span className="side-talk-words">
+      <strong>{t("Talk to Scout", "Scout से बात करें")}</strong>
+      <small>{page === "research" ? t("Tap, or hold Space", "दबाइए, या Space दबाए रखिए") : t("Tap to start", "शुरू करने के लिए दबाइए")}</small>
+    </span>
+  </>;
+  return (
+    <div className="side-rail" lang={hi ? "hi" : undefined}>
+      <AppBrand className="side-brand" />
+      <nav aria-label="Workspace">
+        {!talk && (onTalk && page === "research"
+          ? <button type="button" className="side-talk" onClick={onTalk} data-space-ok>{card}</button>
+          : <a className="side-talk" href={TALK_HREF} onClick={askForCall}>{card}</a>)}
+        <ul>
+          {railItems({ page, research, demo: inDemo(), talk }).map(({ id, label, href, current }) => {
+            const inside = <><TabIcon id={id} /><span>{label[lang]}</span></>;
+            const shared = { className: "side-item", "aria-current": current ? "page" as const : undefined };
+            return (
+              <li key={id}>
+                {href
+                  ? <a {...shared} href={href}>{inside}</a>
+                  : <button {...shared} type="button" onClick={onTalk} data-space-ok>{inside}</button>}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="side-foot">
+        {replay && <p className="side-mode">{replay}</p>}
+        {account}
+      </div>
+    </div>
+  );
+}
+
+/** Says so when the data on screen is recorded, on every page the rail is on. */
+function useReplayLabel() {
+  const [label, setLabel] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    api.health(controller.signal).then((health) => setLabel(health.mode === "replay" ? modeLabel(health) : ""), () => undefined);
+    return () => controller.abort();
+  }, []);
+  return label;
 }
 
 function PhoneTabs({ page, research, talk, onTalk }: Props) {
@@ -43,39 +104,6 @@ function PhoneTabs({ page, research, talk, onTalk }: Props) {
             );
           })}
         </ul>
-      </nav>
-    </footer>
-  );
-}
-
-function WorkflowDock({ page, research }: Props) {
-  const onTool = page === "outreach" || page === "offer";
-  return (
-    <footer className="workspace-dock">
-      <nav className="workspace-nav" aria-label="Workspace">
-        <ol aria-label="Reel workflow">
-          <li><a href={workflowHref("/app/profile", research)} aria-current={page === "profile" ? "page" : undefined}>Profile</a></li>
-          <li aria-hidden="true">→</li>
-          <li><a href={workflowHref("/app", research)} aria-current={page === "research" ? "page" : undefined}>Research</a></li>
-          <li aria-hidden="true">→</li>
-          <li>{research ? (
-            <a href={workflowHref("/app/storyboard", research)} aria-current={page === "storyboard" ? "page" : undefined}>Storyboard</a>
-          ) : (
-            <span className="is-locked" aria-disabled="true" title="Opens after you run research">
-              <LockIcon />Storyboard<span className="sr-only"> (available after research)</span>
-            </span>
-          )}</li>
-        </ol>
-        {!inDemo() && <>
-        <button type="button" className="workspace-tools" popoverTarget="workspace-tools"
-          data-active={onTool || undefined} aria-label={onTool ? `Tools · ${page === "outreach" ? "Business calls" : "Price & stock offer"}` : "Tools"}>
-          Tools <span aria-hidden="true">⌃</span>
-        </button>
-        <div id="workspace-tools" className="workspace-tools-menu" popover="auto">
-          <a href="/app/outreach" aria-current={page === "outreach" ? "page" : undefined}>Business calls</a>
-          <a href="/app/offer" aria-current={page === "offer" ? "page" : undefined}>Price &amp; stock offer</a>
-        </div>
-        </>}
       </nav>
     </footer>
   );

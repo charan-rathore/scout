@@ -75,7 +75,7 @@ with sync_playwright() as playwright:
         shot = lambda state: page.screenshot(path=out / f"{state}-{name}.png")
 
         page.goto(base_url + "/app/storyboard")
-        expect(page.get_by_role("link", name="Talk to Scout")).to_be_visible()
+        expect(page.get_by_role("link", name="Talk to Scout", exact=True)).to_be_visible()
         shot("empty")
         investigation = page.evaluate(SEED)
 
@@ -124,21 +124,23 @@ with sync_playwright() as playwright:
             assert brief["y"] + brief["height"] <= step["y"] + 1, (brief, step)
             page.evaluate("scrollTo(0, 0)")
         shot("pictures")
-        if width > 900:  # the step stays above the dock on load, beside the last shot on scroll, and clear of the header and openings
+        if width > 900:  # the step stays clear of the left rail and openings on load and scroll, and inside the viewport
             page.evaluate("scrollTo(0, 0)")
-            head, dock, side, openings, step = (
+            rail, side, openings, step = (
                 page.locator(css).bounding_box()
-                for css in (".workspace-header", ".workspace-dock", ".reel-side", ".reel-side .sbx-alts", ".reel-next")
+                for css in (".side-rail", ".reel-side", ".reel-side .sbx-alts", ".reel-next")
             )
-            assert openings["y"] + openings["height"] <= step["y"] and step["y"] + step["height"] <= dock["y"], (openings, step, dock)
+            assert side["x"] >= rail["x"] + rail["width"], (side, rail)
+            assert openings["y"] + openings["height"] <= step["y"] and step["y"] + step["height"] <= height, (openings, step)
             page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
             side, openings, step = (page.locator(css).bounding_box() for css in (".reel-side", ".reel-side .sbx-alts", ".reel-next"))
-            assert side["y"] >= head["y"] + head["height"], (side, head)
-            assert openings["y"] + openings["height"] <= step["y"] and step["y"] + step["height"] <= dock["y"], (openings, step, dock)
+            assert side["y"] >= 0, side
+            assert openings["y"] + openings["height"] <= step["y"] and step["y"] + step["height"] <= height, (openings, step)
             page.evaluate("scrollTo(0, 0)")
             page.set_viewport_size({"width": 800, "height": 900})
             expect(create).to_be_in_viewport()
             page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator(".side-rail")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways"
 
         create.click()

@@ -9,11 +9,11 @@ import { MarketChoice } from "./MarketChoice";
 import MemoryBook from "./MemoryBook";
 import BusinessPhotos from "./BusinessPhotos";
 import { readMoveIntent } from "../lib/move-reel";
-import { ScoutMic } from "./ScoutMic";
 import { inDemo } from "./AccountGate";
-import { usePhone } from "../lib/phone";
+import { usePhone, useRailLayout } from "../lib/phone";
 import { Interview } from "./Interview";
-import { PROFILE_FIELDS, ProfileFacts, ProfileInputs, profileChanges } from "./ProfileDetails";
+import { PROFILE_FIELDS, ProfileInputs, profileChanges } from "./ProfileDetails";
+import { ShopDetails } from "./ShopDetails";
 import SetupSteps, { useShopStreet } from "./SetupSteps";
 import { StreetCards } from "../landing/StreetCharts";
 import { ScoutLoader } from "./ScoutLoader";
@@ -76,6 +76,7 @@ function ProfileStreet({ profile, enabled }: { profile: BusinessProfile; enabled
 export function BusinessProfilePage() {
   const guided = location.pathname.replace(/\/$/, "") === "/app/onboarding";
   const phone = usePhone();
+  const rail = useRailLayout(); // the rail lists Price and stock itself
   const research = readResearchLocation();
   const [health, setHealth] = useState<Health>();
   const [profile, setProfile] = useState<BusinessProfile | null>();
@@ -188,6 +189,29 @@ export function BusinessProfilePage() {
     }
   }
 
+  async function saveSingleField(update: ProfileEditInput) {
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      setProfile(await api.editProfile(update));
+      play("done");
+      setSaved(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openMemory() {
+    const el = document.getElementById("memory");
+    if (el instanceof HTMLDetailsElement) {
+      el.open = true;
+      el.scrollIntoView({ block: "start" });
+    }
+  }
+
   const nextPage = guided ? setupDestination() : "/app";
   const nextLabel = nextPage.startsWith("/app/outreach") ? "business calls" : nextPage.startsWith("/app/storyboard") ? "storyboard" : "research";
   const returnToJourney = guided && (nextLabel !== "research" || Boolean(research) || readMoveIntent());
@@ -220,25 +244,59 @@ export function BusinessProfilePage() {
     );
   }
 
+  const demo = inDemo();
+  const showReplayChip = Boolean(replay || sampleProfile);
+  const metaParts = profile ? [
+    profile.category,
+    profile.location?.city,
+    profile.rating ? `${profile.rating.value} of 5` : undefined,
+  ].filter(Boolean).join(" · ") : "";
+
   return (
-    <WorkflowShell page={guided && !profile?.confirmed ? "onboarding" : "profile"} research={research}>
-      <div className="bp-page">
-      <div className="creative-intro">
-        <div>
-          <h1>{profile?.name ?? (guided ? <>Set up your <em>business profile</em></> : <>Business <em>profile</em></>)}</h1>
-          {profile ? <p>{[profile.category, profile.location?.city].filter(Boolean).join(" · ")}</p> :
-            <p>Start with a business website or Google Maps link.</p>}
+    <WorkflowShell
+      page={guided && !profile?.confirmed ? "onboarding" : "profile"}
+      research={research}
+      title={!guided ? "Your shop" : undefined}
+      tag={!guided && showReplayChip ? <span className="page-chip">Replay: sample</span> : undefined}
+    >
+      <div className={profile ? "bp-page bp-shop" : "bp-page"}>
+      {!phone && !guided && (
+        <div className="page-head">
+          <h1>Your shop</h1>
+          <div>
+            {showReplayChip && <span className="page-chip">Replay: sample</span>}
+          </div>
         </div>
-        {profile && <div className="bp-head-end">
-          <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>{profile.confirmed ? "Confirmed" : "Not checked yet"}</span>
-          {returnToJourney && profile.confirmed && !editing && !building &&
-            <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>}
-          {!guided && !profile.confirmed && !editing && !building && !inDemo() &&
-            <a className="btn btn-primary" href="/app/onboarding">Finish setup <span aria-hidden="true">→</span></a>}
-        </div>}
-      </div>
-      {phone && !inDemo() && !guided && <a className="shop-offer text-link" href="/app/offer">Price and stock offer</a>}
-      {(replay || sampleProfile) && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
+      )}
+      {guided && !profile && (
+        <div className="creative-intro">
+          <div>
+            <h1>Set up your <em>business profile</em></h1>
+            <p>Start with a business website or Google Maps link.</p>
+          </div>
+        </div>
+      )}
+      {profile && (
+        <div className="shop-head">
+          <div className="shop-head-main">
+            <h2 className="shop-name">{profile.name}</h2>
+            <div className="shop-sub">
+              <span className={profile.confirmed ? "creative-tag creative-verified" : "creative-tag"}>
+                {profile.confirmed ? "Confirmed" : "Not checked yet"}
+              </span>
+              {metaParts && <p className="shop-meta">{metaParts}</p>}
+            </div>
+          </div>
+          <div className="bp-head-end">
+            {returnToJourney && profile.confirmed && !editing && !building &&
+              <a className="btn btn-primary" href={nextPage}>Continue to {nextLabel} <span aria-hidden="true">→</span></a>}
+            {!guided && !profile.confirmed && !editing && !building && !demo &&
+              <a className="btn btn-primary" href="/app/onboarding">Finish setup <span aria-hidden="true">→</span></a>}
+          </div>
+        </div>
+      )}
+      {!rail && !demo && !guided && !profile && <a className="shop-offer text-link" href="/app/offer">Price and stock offer</a>}
+      {showReplayChip && <p className="creative-replay">Replay sample · Fictional business and customer reviews.</p>}
       {!!error && <p className="creative-error" role="alert">{error}</p>}
       {saved && <p className="creative-feedback" role="status">Profile saved and confirmed.</p>}
       {profile === undefined && !error && <ScoutLoader lines={["Opening your profile…"]} size={80} />}
@@ -307,94 +365,125 @@ export function BusinessProfilePage() {
       )}
 
       {profile && !building && (
-        <>
-        {!phone && !editing && !inDemo() && !returnToJourney && (
-          <section className="bp-talk" aria-labelledby="bp-talk-title">
-            <ScoutMic listening={false} label="Tell Scout the reel you want" describedBy="bp-talk-say" onToggle={() => location.assign("/app")} />
-            <div>
-              <h2 id="bp-talk-title">Tap Scout and say which reel you want</h2>
-              <p id="bp-talk-say">“Maine ek reel dekhi thi, mujhe waisi hi ek banani hai.”</p>
-            </div>
-          </section>
-        )}
-        {!editing && !inDemo() && (
-          <BusinessPhotos key={profile.id} profileId={profile.id} setup={!profile.confirmed} lookNow={!profile.confirmed && !sampleProfile && !replay} />
-        )}
-        <div className="creative-layout">
-          <section aria-labelledby="profile-details">
-            {/* the way to change the details sits with the details, not at the bottom of the page */}
-            <div className="bp-section-head">
-              <h2 id="profile-details">Business details</h2>
-              {!editing && <button type="button" className="text-link" disabled={busy} onClick={() => { setEditing(true); setSaved(false); setError(""); }}>Edit profile</button>}
-            </div>
+        <div className="shop-grid creative-layout">
+          <div className="shop-main">
+            {!editing && !demo && (
+              <BusinessPhotos key={profile.id} profileId={profile.id} setup={false} shop lookNow={!profile.confirmed && !sampleProfile && !replay} />
+            )}
             {editing ? (
-              <form onSubmit={confirmProfile}>
-                <fieldset className="creative-edit" disabled={busy}>
-                  <ProfileInputs profile={profile} />
-                  <div className="creative-actions">
-                    <button className="btn btn-primary">{busy ? "Saving…" : "Save and confirm"}</button>
-                    <button className="btn btn-quiet" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
-                  </div>
-                </fieldset>
-              </form>
+              <section className="shop-edit-card" aria-labelledby="profile-details">
+                <div className="bp-section-head">
+                  <h2 id="profile-details">Edit business details</h2>
+                </div>
+                <form onSubmit={confirmProfile}>
+                  <fieldset className="creative-edit" disabled={busy}>
+                    <ProfileInputs profile={profile} />
+                    <div className="creative-actions">
+                      <button className="btn btn-primary">{busy ? "Saving…" : "Save and confirm"}</button>
+                      <button className="text-link" type="button" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
+                    </div>
+                  </fieldset>
+                </form>
+              </section>
             ) : (
               <>
-                <ProfileFacts profile={profile} />
+                <ShopDetails
+                  profile={profile}
+                  busy={busy}
+                  readOnly={demo}
+                  onSaveField={saveSingleField}
+                  onEditAll={() => { setEditing(true); setSaved(false); setError(""); }}
+                  onError={setError}
+                />
                 {(website || maps) && <p className="bp-sources">
                   Read from {website && <a href={website} target="_blank" rel="noreferrer">the business website</a>}
                   {website && maps && " and "}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">the Google Maps listing</a>}
                 </p>}
-                <MarketChoice profile={profile} onSaved={setProfile} disabled={busy} />
-                {contacts && <section aria-labelledby="website-contacts-heading">
-                  <h3 id="website-contacts-heading">Public website contacts</h3>
-                  <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((phone) => <li key={phone}>{phone}</li>)}</ul>
-                  {contactSource && <a href={contactSource} target="_blank" rel="noreferrer">View source</a>}
-                </section>}
-                {!replay && !guided && <details className="creative-replace">
-                  <summary>Use a different business</summary>
-                  <LinkForm busy={busy} replay={false} create={(link, mapsLink) => void createProfile(link, mapsLink)} />
-                </details>}
+                {!phone && !demo && (
+                  <p className="shop-memory-link">
+                    <a className="text-link" href="#memory" onClick={openMemory}>Scout’s memory</a>
+                  </p>
+                )}
               </>
             )}
-          </section>
-          <aside className="creative-notes" aria-label="Interview and customer voice">
-            <section className="profile-receipts" aria-labelledby="customer-voice">
-            <h2 id="customer-voice">Customer voice</h2>
-            {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p>No verified customer quotes yet.</p> :
-              <form className="bp-add-maps" onSubmit={(event) => {
-                event.preventDefault();
-                const link = String(new FormData(event.currentTarget).get("maps") ?? "").trim();
-                if (!isMapsLink(link)) { setError("Paste a Google Maps link (maps.app.goo.gl/… or google.com/maps/…)."); return; }
-                const base = profile.website ?? currentWorkspace()?.sourceLink;
-                void (base && !isMapsLink(base) ? createProfile(base, link, profile) : createProfile(link, undefined, profile));
-              }}>
-                <p><b>Add your Google Maps listing</b> and Scout will quote what real customers say, word for word.</p>
-                <label className="creative-field"><span className="sr-only">Google Maps link</span>
-                  <input name="maps" inputMode="url" placeholder="maps.app.goo.gl/…" maxLength={500} required />
-                </label>
-                <MapsHelp />
-                <button className="btn btn-quiet" disabled={busy}>Bring in reviews</button>
-              </form>)}
-            {profile.customerVoice.map((theme, i) => (
-              <section key={i}>
-                <h3>{theme.theme}</h3>
-                {theme.quotes.map((quote, j) => (
-                  <figure key={j}>
-                    <blockquote>“{quote.text}”</blockquote>
-                    <figcaption>{quote.source}</figcaption>
-                  </figure>
-                ))}
-              </section>
-            ))}
+          </div>
+          <aside className="shop-side creative-notes" aria-label="What customers say and interview">
+            <section className="shop-voice" aria-labelledby="customer-voice">
+              <h2 id="customer-voice">What customers say</h2>
+              {profile.customerVoice.length === 0 && (maps || replay || sampleProfile ? <p className="shop-empty-note">No verified customer quotes yet.</p> :
+                <form className="shop-quote bp-add-maps" onSubmit={(event) => {
+                  event.preventDefault();
+                  const link = String(new FormData(event.currentTarget).get("maps") ?? "").trim();
+                  if (!isMapsLink(link)) { setError("Paste a Google Maps link (maps.app.goo.gl/… or google.com/maps/…)."); return; }
+                  const base = profile.website ?? currentWorkspace()?.sourceLink;
+                  void (base && !isMapsLink(base) ? createProfile(base, link, profile) : createProfile(link, undefined, profile));
+                }}>
+                  <p><b>Add your Google Maps listing</b> and Scout will quote what real customers say, word for word.</p>
+                  <label className="creative-field"><span className="sr-only">Google Maps link</span>
+                    <input name="maps" inputMode="url" placeholder="maps.app.goo.gl/…" maxLength={500} required />
+                  </label>
+                  <MapsHelp />
+                  <button className="btn btn-quiet" disabled={busy}>Bring in reviews</button>
+                </form>)}
+              <div className="shop-quotes">
+                {profile.customerVoice.flatMap((theme, i) =>
+                  theme.quotes.map((quote, j) => (
+                    <figure className="shop-quote" key={`${i}-${j}`}>
+                      <div className={theme.sentiment === "positive" ? "shop-quote-head is-praise" : "shop-quote-head"}>
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                          {theme.sentiment === "positive"
+                            ? <path d="M8 13.5S2.2 9.8 2.2 5.9A3.1 3.1 0 0 1 8 4.2a3.1 3.1 0 0 1 5.8 1.7c0 3.9-5.8 7.6-5.8 7.6Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                            : <path d="M2.5 3.5h11v7.5H6l-3.5 2.5V3.5Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />}
+                        </svg>
+                        <span>{quote.source.split(",")[0]} · {theme.theme}</span>
+                      </div>
+                      <blockquote>“{quote.text}”</blockquote>
+                      <figcaption>{quote.source}{showReplayChip ? " · sample" : ""}</figcaption>
+                    </figure>
+                  )),
+                )}
+              </div>
             </section>
-            {!guided && <Interview key={profile.id} onApplied={refreshProfile} />}
+            {phone && !demo && !guided && !editing && (
+              <nav className="shop-tools" aria-label="Shop tools">
+                <a className="shop-tool-row" href="/app/outreach">
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5.5 3.5h3l1.3 3.4-1.8 1.3a10 10 0 0 0 3.8 3.8l1.3-1.8 3.4 1.3v3a1.5 1.5 0 0 1-1.6 1.5A12.5 12.5 0 0 1 4 5.1 1.5 1.5 0 0 1 5.5 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+                  <span>Business calls</span>
+                  <svg className="shop-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </a>
+                <a className="shop-tool-row" href="/app/offer">
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10.5 3.5H4.5v6l6.8 6.8a1.5 1.5 0 0 0 2.1 0l3.9-3.9a1.5 1.5 0 0 0 0-2.1L10.5 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /></svg>
+                  <span>Price and stock offer</span>
+                  <svg className="shop-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </a>
+                <a className="shop-tool-row" href="#memory" onClick={openMemory}>
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 8.5 5.3 4h9.4L16 8.5M4.5 8.5v7.5h11V8.5M8 16v-4h4v4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+                  <span>Scout’s memory</span>
+                  <svg className="shop-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </a>
+              </nav>
+            )}
+            {!guided && !demo && <Interview key={profile.id} onApplied={refreshProfile} />}
           </aside>
         </div>
-        </>
       )}
-      {profile?.confirmed && !building && !editing && !inDemo() && <ProfileStreet key={profile.id} profile={profile} enabled={replay || !sampleProfile} />}
-      {profile !== undefined && !inDemo() && !editing && <MemoryBook />}
+      {profile && !building && !editing && !demo && (
+        <div className="shop-extras">
+          <MarketChoice profile={profile} onSaved={setProfile} disabled={busy} />
+          {contacts && <section className="shop-contacts" aria-labelledby="website-contacts-heading">
+            <h3 id="website-contacts-heading">Public website contacts</h3>
+            <ul>{contacts.emails.map((email) => <li key={email}>{email}</li>)}{contacts.phones.map((item) => <li key={item}>{item}</li>)}</ul>
+            {contactSource && <a href={contactSource} target="_blank" rel="noreferrer">View source</a>}
+          </section>}
+          {!replay && !guided && <details className="creative-replace">
+            <summary>Use a different business</summary>
+            <LinkForm busy={busy} replay={false} create={(link, mapsLink) => void createProfile(link, mapsLink)} />
+          </details>}
+        </div>
+      )}
+      {profile?.confirmed && !building && !editing && !demo && <ProfileStreet key={profile.id} profile={profile} enabled={replay || !sampleProfile} />}
+      {profile !== undefined && !demo && !editing && <MemoryBook />}
       </div>
     </WorkflowShell>
   );
