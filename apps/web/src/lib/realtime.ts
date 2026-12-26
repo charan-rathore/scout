@@ -16,6 +16,8 @@ export interface CallStart {
   guide?: { screen: "role" | "setup" | "steps"; accountType?: "business" | "freelancer" | "agency" };
   /** Read once the line is open; Scout speaks first, from this. */
   opening?: () => string;
+  /** Started by the page, not a tap on it: if the browser refuses mic or sound, end quietly as `blocked`. */
+  auto?: boolean;
 }
 
 const CALLS_URL = "https://api.openai.com/v1/realtime/calls";
@@ -35,14 +37,17 @@ interface Line {
   close: () => void;
 }
 
-async function dial(secret: string, mic: MediaStream, audio: HTMLAudioElement, on: { open: () => void; event: (e: { type: string }) => void; closed: () => void; remote: (s: MediaStream) => void }): Promise<Line> {
+async function dial(secret: string, mic: MediaStream, audio: HTMLAudioElement, on: { open: () => void; event: (e: { type: string }) => void; closed: () => void; remote: (s: MediaStream) => void; refused: () => boolean }): Promise<Line> {
   const peer = new RTCPeerConnection();
   for (const track of mic.getAudioTracks()) peer.addTrack(track, mic);
   peer.ontrack = (e) => {
     const stream = e.streams[0] ?? new MediaStream([e.track]);
     audio.srcObject = stream;
-    // A browser that won't play before a tap (a call that started by itself) gets its sound on the first one.
-    void audio.play().catch(() => addEventListener("pointerdown", () => void audio.play().catch(() => undefined), { once: true }));
+    // A browser may refuse sound without a tap. A call that started by itself gives up; any other gets sound on the next tap.
+    void audio.play().catch((error: Error) => {
+      if (error.name === "NotAllowedError" && on.refused()) return;
+      addEventListener("pointerdown", () => void audio.play().catch(() => undefined), { once: true });
+    });
     on.remote(stream);
   };
   const channel = peer.createDataChannel("oai-events");
@@ -160,7 +165,9 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
       try {
         call.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch (e) {
-        return finish(id, "error", voiceErrorMessage((e as Error).name === "NotFoundError" ? "audio-capture" : "not-allowed") ?? undefined);
+        const missing = (e as Error).name === "NotFoundError";
+        if (o.auto && !missing) return finish(id, "blocked");
+        return finish(id, "no-mic", voiceErrorMessage(missing ? "audio-capture" : "not-allowed") ?? undefined);
       }
       if (!current()) return void call.mic.getTracks().forEach((t) => t.stop());
       try {
@@ -187,6 +194,10 @@ export function useRealtimeScout(h: Omit<CallHandlers, "onView"> & { onLevel?: (
           event: (e) => void brain.handle(e),
           closed: () => brain.end("error", brain.over ? undefined : "The call dropped. Tap Scout to start again."),
           remote: (s) => call.meter?.add(s),
+          refused: () => {
+            if (o.auto) finish(id, "blocked");
+            return !!o.auto;
+          },
         });
         if (!current()) call.line.close();
       } catch (e) {

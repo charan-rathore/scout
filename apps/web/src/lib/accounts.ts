@@ -13,7 +13,7 @@ const apiBase = (import.meta.env.VITE_SCOUT_API as string | undefined) ?? "";
 
 export type AccountSession =
   | { enabled: false }
-  | { enabled: true; signedIn: false; demo?: WorkspaceSummary }
+  | { enabled: true; signedIn: false; demo?: WorkspaceSummary; passwordReset?: boolean }
   | { enabled: true; signedIn: true; accountType: AccountType | null; agencyName: string | null; workspaces: WorkspaceSummary[] };
 
 /** The workspace this tab last chose, kept in sessionStorage. */
@@ -38,7 +38,7 @@ export function openWorkspace(next: WorkspaceSummary | undefined, type?: Account
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase}/v1/auth/${path}`, options);
   const value = response.status === 204 ? undefined : await response.json();
-  if (!response.ok) throw new Error(value?.error?.message ?? "Scout could not load your account.");
+  if (!response.ok) throw Object.assign(new Error(value?.error?.message ?? "Scout could not load your account."), { status: response.status });
   return value as T;
 }
 
@@ -48,6 +48,18 @@ export const accountsApi = {
   /** Email and password: signs in or creates the account. The server sets the session cookie; "confirm" means check your email first. */
   password: (input: { mode: "signin" | "signup"; email: string; password: string; returnTo: string }) => request<PasswordResult>("password", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }),
+  /** "Forgot password?": the answer is the same whether or not the email has an account. */
+  recover: (input: { email: string; returnTo: string }) => request<{ status: "sent"; resendSeconds: number }>("recover", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }),
+  /** The code from the email, typed in the browser that asked. "google" means this account has no password to reset. */
+  verifyCode: (code: string) => request<{ status: "verified" | "google" }>("recovery/code", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }),
+  }),
+  /** Works only after the code was accepted. "saved" means changed, but not signed in. */
+  newPassword: (password: string) => request<{ status: "signed-in"; returnTo: string } | { status: "saved" }>("recovery/password", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
   }),
   session: (signal: AbortSignal) => request<AccountSession>("session", { signal }),
   logout: () => request<void>("logout", { method: "POST" }),

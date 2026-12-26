@@ -10,7 +10,7 @@ import { MemoryProfiles, SqlProfiles } from "./profiles.js";
 import { SqlMemoryLog } from "./memory-log.js";
 import { MemoryStoryboards, SqlStoryboards } from "./storyboards.js";
 import { Accounts } from "./accounts.js";
-import { verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
+import { resetLimits, verifyWorkspaceSession, type GoogleAuthConfig } from "./account-routes.js";
 import { geminiImageProvider, lyriaMusicProvider, omniVideoProvider } from "@scout/creative";
 import { SqlStoryboardImages } from "./storyboard-images.js";
 import { MemoryObjectStore, r2ObjectStore } from "./object-store.js";
@@ -56,6 +56,7 @@ export async function bootstrap(o: BootstrapOptions) {
   const sql = cfg.DATABASE_URL ? await postgres(cfg.DATABASE_URL, cfg.DATABASE_POOL_MAX, o.onPool) : await o.fallbackDb?.();
   const auth = cfg.SCOUT_AUTH_ORIGIN && cfg.SUPABASE_AUTH_URL && cfg.SUPABASE_AUTH_PUBLISHABLE_KEY ? {
     origin: cfg.SCOUT_AUTH_ORIGIN, supabaseUrl: cfg.SUPABASE_AUTH_URL, publishableKey: cfg.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    passwordReset: cfg.SCOUT_PASSWORD_RESET === "on",
     ...(cfg.GOOGLE_OAUTH_CLIENT_ID && cfg.GOOGLE_OAUTH_CLIENT_SECRET
       ? { google: { clientId: cfg.GOOGLE_OAUTH_CLIENT_ID, clientSecret: cfg.GOOGLE_OAUTH_CLIENT_SECRET } } : {}),
   } satisfies GoogleAuthConfig : undefined;
@@ -115,6 +116,7 @@ export async function bootstrap(o: BootstrapOptions) {
   const runCfg = { perIpPerMinute: cfg.RUN_PER_IP_PER_MINUTE, dailyCalls: cfg.RUN_DAILY_CALLS, name: "run" };
   const runLimits = cfg.RUN_LIMITS === "on" ? (sql ? createSqlLimits(sql.db, runCfg) : createLimits(runCfg)) : undefined;
   const accounts = sql ? new Accounts(sql.db) : undefined;
+  const passwordReset = Object.fromEntries(Object.entries(resetLimits).map(([use, limit]) => [use, sql ? createSqlLimits(sql.db, limit) : createLimits(limit)]));
   const app = await buildApp({
     ...(guard ? { liveBudget: async () => ({ dailyCapMicroUsd: cfg.LIVE_DAILY_COST_MICRO_USD ?? 0, remainingMicroUsd: await guard!.remaining() }) } : {}),
     webEnrichment: Boolean(cfg.FIRECRAWL_API_KEY || cfg.TAVILY_API_KEY),
@@ -124,6 +126,7 @@ export async function bootstrap(o: BootstrapOptions) {
     apiKey: cfg.SCOUT_API_KEY,
     accounts,
     auth,
+    passwordReset,
     allowedOrigins: cfg.ALLOWED_ORIGINS.split(",").map((s) => s.trim()),
     budget: { maxCalls: cfg.BUDGET_MAX_CALLS, maxCostMicroUsd: cfg.BUDGET_MAX_COST_MICRO_USD, taskTimeoutMs: 20_000, retries: 1 },
     firecrawlKey: cfg.FIRECRAWL_API_KEY?.trim() || undefined,

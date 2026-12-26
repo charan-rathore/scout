@@ -21,6 +21,7 @@ OUT = {"enabled": True, "signedIn": False, "demo": DEMO}
 MOVE = "/app/sign-in?q=Iss+hafte+kya+promote+karu%3F&move=1"
 CONFIRM_NOTE = "If you confirmed your email, sign in with your password."
 SENT_NOTE = "We sent you a link."
+RESETTABLE = {**OUT, "passwordReset": True}
 
 
 def open_page(browser, path, size="390", session=OUT, password=None, init=None):
@@ -203,6 +204,92 @@ def states(browser, size):
     page.close()
 
 
+def reset_states(browser, size):
+    """Forgot password: every screen, with each answer stubbed. e2e-reset.py runs the same path against the real API."""
+    page, seen = open_page(browser, "/app/sign-in", size, session=RESETTABLE)
+    asked, checks, saves = [], [], []
+    page.route("**/v1/auth/recover", lambda route: (asked.append(route.request.post_data_json), route.fulfill(status=202, json={"status": "sent", "resendSeconds": 2})))
+    codes = [(400, {"error": {"message": "That code isn’t right, or it has expired."}}), (200, {"status": "verified"})]
+    page.route("**/v1/auth/recovery/code", lambda route: (checks.append(route.request.post_data_json), route.fulfill(status=codes[0][0], json=codes.pop(0)[1])))
+    words = [(400, {"error": {"message": "Choose a longer password that is harder to guess."}}), (200, {"status": "signed-in", "returnTo": "/doubts"})]
+    page.route("**/v1/auth/recovery/password", lambda route: (saves.append(1), route.fulfill(status=words[0][0], json=words.pop(0)[1])))
+    open_email(page)
+    page.get_by_label("Email", exact=True).fill("meera@example.com")
+    shot(page, "forgot-link", size)
+    page.get_by_role("button", name="Forgot password?").click()
+    title(page, "Reset your password")
+    expect(page.get_by_label("Email", exact=True)).to_have_value("meera@example.com")
+    page.go_back()
+    title(page)
+    expect(page.get_by_label("Email", exact=True)).to_have_value("meera@example.com")
+    page.go_forward()
+    shot(page, "reset-ask", size)
+    page.get_by_role("button", name="Send code").click()
+    title(page, "Enter your code")
+    expect(page.get_by_role("status")).to_contain_text("If meera@example.com has an account, we sent it a code.")
+    assert asked == [{"email": "meera@example.com", "returnTo": "/app/sign-in"}], asked
+    assert "meera" not in page.url
+    field = page.get_by_label("Code from the email")
+    expect(field).to_have_attribute("inputmode", "numeric")
+    expect(field).to_have_attribute("autocomplete", "one-time-code")
+    expect(page.get_by_role("button", name="Send a new code in")).to_be_disabled()
+    shot(page, "reset-code", size)
+    # reading the email in another app may reload the tab: the step stays
+    page.reload()
+    title(page, "Enter your code")
+    page.get_by_role("button", name="Send a new code", exact=True).click()
+    expect(page.get_by_role("status")).to_contain_text("we sent it a new code")
+    field.fill("000 000")
+    page.get_by_role("button", name="Continue").click()
+    expect(page.get_by_role("alert")).to_have_text("That code isn’t right, or it has expired.")
+    shot(page, "reset-wrong-code", size)
+    field.fill("482913")
+    field.press("Enter")
+    title(page, "Choose a new password")
+    assert checks == [{"code": "000 000"}, {"code": "482913"}], checks
+    secret = page.get_by_label("New password", exact=True)
+    expect(secret).to_have_attribute("autocomplete", "new-password")
+    expect(page.get_by_text("At least 8 characters.")).to_be_visible()
+    secret.fill("synthetic-password")
+    page.get_by_role("button", name="Show password").click()
+    expect(secret).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Hide password").click()
+    shot(page, "reset-new", size)
+    page.get_by_role("button", name="Save password").click()
+    expect(page.get_by_role("alert")).to_have_text("Choose a longer password that is harder to guess.")
+    page.get_by_role("button", name="Save password").click()
+    title(page, "Password changed")
+    shot(page, "reset-done", size)
+    page.get_by_role("link", name="Continue to Scout").click()
+    page.wait_for_url(f"{base_url}/doubts")
+    assert not seen["errors"], seen["errors"]
+    page.close()
+
+    # the two endings a code can have besides a new password
+    for answer, heading, name in [((410, {"error": {"message": "Ask for a new code."}}), "Ask for a new code", "expired"),
+                                  ((200, {"status": "google"}), "Use Google for this account", "google")]:
+        page, seen = open_page(browser, "/app/sign-in", size, session=RESETTABLE)
+        page.route("**/v1/auth/recover", lambda route: route.fulfill(status=202, json={"status": "sent", "resendSeconds": 60}))
+        page.route("**/v1/auth/recovery/code", lambda route: route.fulfill(status=answer[0], json=answer[1]))
+        open_email(page)
+        page.get_by_role("button", name="Forgot password?").click()
+        page.get_by_label("Email", exact=True).fill("meera@example.com")
+        page.get_by_role("button", name="Send code").click()
+        page.get_by_label("Code from the email").fill("482913")
+        page.get_by_role("button", name="Continue").click()
+        title(page, heading)
+        shot(page, f"reset-{name}", size)
+        if name == "google":
+            expect(page.get_by_role("link", name="Continue with Google")).to_be_visible()
+        else:
+            page.get_by_role("button", name="Send a new code").click()
+            title(page, "Reset your password")
+        page.get_by_role("button", name="Back to sign in").click()
+        title(page)
+        assert not seen["errors"], seen["errors"]
+        page.close()
+
+
 def behaviour(browser):
     # Back returns from the email form to the main screen, and focus follows the swap
     page, seen = open_page(browser, "/app/sign-in?q=chai", "1440")
@@ -291,6 +378,7 @@ with sync_playwright() as playwright:
     chrome = playwright.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
     for size in SIZES:
         states(chrome, size)
+        reset_states(chrome, size)
         print("states ok", size)
     behaviour(chrome)
     chrome.close()
