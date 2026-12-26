@@ -189,7 +189,6 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 .account-signin { display: grid; gap: 24px; }
 .account-signin p { margin: 0; color: var(--ink-2); }
 .account-signin .btn { justify-content: center; width: 100%; }
-.account-signin .creative-error { color: var(--plum); }
 .account-back {
   display: inline-flex;
   justify-self: start;
@@ -719,8 +718,6 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
 .demo-pill { display: flex; align-items: center; gap: 10px; }
 .demo-pill span { padding: 6px 12px; border-radius: var(--r-chip); background: var(--haldi-soft); color: #6b4a00; font: 600 var(--t-xs)/1.2 var(--sans); white-space: nowrap; }
 .demo-pill .btn { min-height: 36px; padding: 0 14px; }
-.demo-or { margin: 18px 0 8px; color: var(--ink-3); font-size: var(--t-sm); text-align: center; }
-.demo-note { margin-top: 10px; color: var(--ink-3); font-size: var(--t-xs); line-height: 1.45; }
 @media (max-width: 760px) { .demo-pill span { white-space: normal; } }
 
 /* account loading: the bird, centred, fading in only if loading takes longer than half a second (it blinks and bobs on its own) */
