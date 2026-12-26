@@ -22,6 +22,7 @@
 .offer-value { grid-column: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
 .offer-value b { font-weight: 400; }
 .offer-value :is(input, textarea) { width: 100%; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-tiny); background: none; color: var(--ink); font: inherit; resize: none; }
+.offer-fact > .offer-until { grid-column: 1 / -1; }
 .offer-fact small { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--t-xs); }
 .offer-until, .offer-field { display: grid; grid-column: 1 / -1; gap: 6px; font-size: var(--t-sm); }
 .offer-until { color: var(--ink-3); font-size: var(--t-xs); }
@@ -29,6 +30,7 @@
 .offer-grid details { border-top: 1px solid var(--rule); }
 .offer-grid details summary { padding-inline: 0; min-height: 44px; align-content: center; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
 .offer-grid details > * + * { margin-top: 12px; }
+.offer-stock .offer-until input { padding-inline: 8px; }
 .offer-check { display: flex; align-items: start; gap: 12px; font-size: var(--t-sm); }
 .offer-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
 

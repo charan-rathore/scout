@@ -153,6 +153,9 @@ def offer(browser, size, project):
     page.evaluate("scrollTo(0, 0); document.activeElement.blur()")
     check(page, errors)
     shot(page, f"price-stock-{size}")
+    # the date and time field takes its row, so the time is not cut off under the calendar button
+    ends, tile = page.get_by_label("Offer ends (your device time)").bounding_box(), page.locator(".offer-stock").bounding_box()
+    assert ends["width"] >= tile["width"] - 34, (ends, tile)
     if size != "desktop":
         pinned(page)
         shot(page, f"price-stock-{size}-end")
