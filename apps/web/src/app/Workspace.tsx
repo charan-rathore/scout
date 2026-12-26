@@ -1196,7 +1196,8 @@ export function Workspace() {
             primary={{ label: trouble.kind === "mic" ? t("Try the mic again", "माइक फिर आज़माइए") : t("Try again", "फिर कोशिश कीजिए"), onClick: () => startCall() }}
             secondary={view
               ? { label: t("Back to findings", "नतीजों पर वापस"), onClick: () => setTrouble(null) }
-              : { label: t("Type instead", "लिखकर बताइए"), onClick: typeInstead }} />}
+              : { label: t("Type instead", "लिखकर बताइए"), onClick: typeInstead }}
+            past={listFailed || list?.length ? () => setPanel("past") : undefined} />}
           <div className="desk-thread" hidden={covered}>
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (

@@ -64,8 +64,8 @@ export function Searching({ lang, asked, view, note, sourceMode, onStop }: {
   );
 }
 
-/** Something went wrong: what, and the two ways on. */
-export function TalkProblem({ lang, icon, title, body, sourceMode, primary, secondary }: {
+/** Something went wrong: what, and the ways on. */
+export function TalkProblem({ lang, icon, title, body, sourceMode, primary, secondary, past }: {
   lang: ShowLang;
   icon: "mic" | "warn";
   title: string;
@@ -73,6 +73,7 @@ export function TalkProblem({ lang, icon, title, body, sourceMode, primary, seco
   sourceMode?: ReactNode;
   primary: { label: string; onClick: () => void };
   secondary: { label: string; onClick: () => void };
+  past?: () => void;
 }) {
   const heading = useHeading(title);
   return (
@@ -87,6 +88,7 @@ export function TalkProblem({ lang, icon, title, body, sourceMode, primary, seco
       {sourceMode}
       <button type="button" className="btn btn-primary" onClick={primary.onClick}>{primary.label}</button>
       <button type="button" className="talk-second" onClick={secondary.onClick}>{secondary.label}</button>
+      {past && <button type="button" className="talk-second" onClick={past} aria-haspopup="dialog">{lang === "hi" ? "पुरानी खोजें" : "Past searches"}</button>}
     </section>
   );
 }

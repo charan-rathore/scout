@@ -692,7 +692,7 @@
   font-weight: 400;
 }
 
-/* Grid children must shrink inside the brief inspector instead of forcing a wide scroll area. */
+/* Grid children must shrink inside markdown blocks instead of forcing a wide scroll area. */
 .md > * { min-width: 0; }
 
 /* ---------- capture: link, screen snapshot, pasted screenshot ---------- */
@@ -1038,7 +1038,6 @@
 .ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
 /* on a desktop the "Scout is listening" line sits above the field and needs its own room */
 @media (min-width: 641px) and (pointer: fine) { .ws .desk.is-fresh .ask.is-dock { padding-top: 20px; } }
-.ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
 }

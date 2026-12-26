@@ -306,19 +306,19 @@ with sync_playwright() as playwright:
     page.keyboard.press("Space")
     page.wait_for_timeout(600)
     assert page.evaluate("window.__dictations") == 0
-    # A past search picked from the sidebar replaces a problem screen.
+    # A past search picked from Past searches replaces a problem screen.
     page.get_by_role("button", name="See what was found").click()
     page.evaluate("sessionStorage.setItem('test.mic', 'no')")
     page.locator(".phone-tab-scout").click()
     expect(page.get_by_role("heading", name="Scout cannot hear you")).to_be_visible()
-    page.locator('[aria-controls="ws-rail"]').click()
-    page.locator(".rail-item").first.click()
+    page.get_by_role("button", name="Past searches").click()
+    page.get_by_role("dialog", name="Past searches").locator(".sheet-row").first.click()
     expect(page.get_by_role("heading", name="Scout cannot hear you")).to_have_count(0)
     page.goto(base_url + "/app")  # no research open: the problem screen still leads to past searches
     page.evaluate("sessionStorage.setItem('test.mic', 'no')")
     page.get_by_role("button", name="Start voice research").click()
-    page.locator('[aria-controls="ws-rail"]').click()
-    page.locator(".rail-item").first.click()
+    page.get_by_role("button", name="Past searches").click()
+    page.get_by_role("dialog", name="Past searches").locator(".sheet-row").first.click()
     expect(page.locator(".rp")).to_be_visible()
     page.context.unroute(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"))
 
