@@ -117,15 +117,105 @@ with sync_playwright() as playwright:
     page.get_by_text("What Scout searched").click()
     expect(page.locator(".rp-searched .diff")).to_be_visible()
 
-    # An old revision is read-only until it is brought back, which adds a new one.
-    page.goto(f"{base_url}{path}&revision=1")
+    # History spells out the revision on screen; an older one opens read-only, and bringing it back adds a new one.
+    button(page, "Revision 2").click()
+    sheet = page.get_by_role("dialog", name="History")
+    expect(sheet.locator(".hist")).to_have_count(2)
+    expect(sheet.locator(".hist.is-shown")).to_contain_text("Revision 2 · current")
+    expect(sheet.locator(".hist.is-shown")).to_contain_text("replay")
+    check_page(page, errors, "history")
+    sheet.get_by_role("button", name=re.compile("^Revision 1")).click()
     expect(page.locator(".old-strip")).to_contain_text("Your current work is still revision 2.")
     expect(heading(page)).to_have_text(view["investigation"]["title"])
     check_page(page, errors, "old-revision")
+    # A restore that fails says so beside its button, and can be tried again.
+    page.route("**/restore", lambda route: route.fulfill(status=503, json={"error": {"code": "provider_unavailable", "message": "Scout is busy."}}))
     button(page, "Bring back revision 1").click()
-    expect(page.get_by_text("Revision 3", exact=True)).to_be_visible()
+    expect(page.get_by_role("alert")).to_have_text("Revision 1 did not come back. Scout is busy.")
+    check_page(page, [], "restore-failed")
+    page.unroute("**/restore")
+    button(page, "Bring back revision 1").click()
+    expect(button(page, "Revision 3")).to_be_visible()
+    expect(page.get_by_text("Revision 1 is back, as revision 3.")).to_be_visible()
     expect(page.locator(".old-strip")).to_have_count(0)
     page.close()
+
+    # Past searches: every one of this workspace is offered, and a new search is one tap.
+    page, errors = open_page(browser, project, "/app?talk=1")
+    button(page, "Past searches").click()
+    sheet = page.get_by_role("dialog", name="Past searches")
+    check_page(page, errors, "past-searches")
+    sheet.get_by_role("button", name=re.compile(view["investigation"]["title"])).click()
+    expect(button(page, "Revision 3")).to_be_visible()
+    button(page, "Past searches").click()
+    expect(sheet.locator("[aria-current]")).to_contain_text("Open now")
+    sheet.get_by_role("button", name="New search").click()
+    expect(page.get_by_role("button", name="Start voice research")).to_be_visible()
+    page.close()
+
+    # A list that cannot be read is said to have failed, never to be empty.
+    page, errors = open_page(browser, project, "/app?talk=1")
+    page.route(re.compile(r"/v1/investigations$"), lambda route: route.fulfill(status=500, json={"error": {"code": "internal", "message": "No."}}))
+    page.reload()
+    button(page, "Past searches").click()
+    sheet = page.get_by_role("dialog", name="Past searches")
+    expect(sheet.get_by_role("alert")).to_contain_text("did not load")
+    expect(sheet).not_to_contain_text("No searches yet")
+    page.unroute(re.compile(r"/v1/investigations$"))
+    sheet.get_by_role("button", name="Try again").click()
+    expect(sheet.locator(".sheet-row")).to_have_count(1)
+    page.close()
+
+    # Export: the choice, the wait, a failure, the brief, the vault and the Google Docs results.
+    for width, height, name in ((390, 844, "phone"), (1440, 900, "desktop")):
+        page, errors = open_page(browser, project, path, width, height)
+        button(page, "Export").click()
+        sheet = page.get_by_role("dialog", name="Export")
+        expect(sheet).to_contain_text("Revision 3 of this search.")
+        check_page(page, errors, f"export-{name}")
+        held = []
+        page.route("**/export", lambda route: held.append(route))
+        sheet.get_by_role("button", name="Make the brief").click()
+        expect(sheet.get_by_role("button", name="Making the brief…")).to_be_disabled()
+        held[0].fulfill(status=500, json={"error": {"code": "internal", "message": "Try again in a minute."}})
+        expect(sheet.get_by_role("alert")).to_have_text("The export did not work. Try again in a minute.")
+        check_page(page, [], f"export-failed-{name}")
+        page.unroute("**/export")
+        sheet.get_by_role("button", name="Make the brief").click()
+        brief = page.get_by_role("dialog", name="Creative brief")
+        expect(brief.get_by_role("region", name="The brief")).to_contain_text("Replay data")
+        with page.expect_download() as download:
+            brief.get_by_role("button", name="Download brief.md").click()
+        assert download.value.suggested_filename == "scout-brief.md"
+        check_page(page, errors, f"brief-{name}")
+        brief.get_by_role("button", name="Close").click()
+        button(page, "Export").click()
+        with page.expect_download() as download:
+            page.get_by_role("button", name="Download Obsidian vault").click()
+        assert download.value.suggested_filename == "Scout-Vault.zip"
+        vault = page.get_by_role("dialog", name="Obsidian vault")
+        expect(vault).to_contain_text("Unzip it into your vault.")
+        expect(vault.locator(".sheet-files")).to_contain_text("notes)")
+        check_page(page, errors, f"vault-{name}")
+        page.close()
+
+    files = [{"path": "brief.md", "content": "# Creative brief\n\nReplay data."}]
+    docs = {"format": "google_docs", "url": "https://docs.google.com/document/d/sample", "files": files}
+    fallback = {"format": "markdown", "fallbackFrom": "google_docs", "reason": "Google Docs did not respond.", "files": files}
+    for result, name in ((docs, "google-docs"), (fallback, "fallback")):
+        page, errors = open_page(browser, project, path)
+        page.route("**/v1/health", lambda route: route.fulfill(json={**context.get(f"{base_url}/v1/health").json(), "googleDocs": True}))
+        page.route("**/export", lambda route, request, result=result: route.fulfill(json={"export": result}))
+        page.reload()
+        button(page, "Export").click()
+        button(page, "Send brief to Google Docs").click()
+        brief = page.get_by_role("dialog", name="Creative brief")
+        if result is docs:
+            expect(brief.get_by_role("link", name="Open in Google Docs")).to_have_attribute("href", docs["url"])
+        else:
+            expect(brief).to_contain_text("Google Docs did not respond. Here's the brief as Markdown instead.")
+        check_page(page, errors, name)
+        page.close()
 
     # Too little to pick: say so, ask again first, and keep the storyboard one quiet tap away.
     one = [e for e in view["evidence"] if e["taskKind"] == "consumer_discussions"][:1]
@@ -209,6 +299,10 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("button", name=re.compile("Bring back"))).to_have_count(0)
     expect(page.locator(".rp-ask")).to_have_count(0)
     check_page(page, errors, "demo")
+    button(page, "Export").click()
+    sheet = page.get_by_role("dialog", name="Export")
+    expect(sheet).to_contain_text("The demo is read-only.")
+    expect(sheet.get_by_role("button", name=re.compile("brief|vault"))).to_have_count(0)
     page.close()
 
     context.dispose()

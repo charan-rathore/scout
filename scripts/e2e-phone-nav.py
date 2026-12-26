@@ -113,7 +113,7 @@ with sync_playwright() as playwright:
         assert "investigation=" not in page.url, page.url
         expect(page.locator(".ws.is-voice-session")).to_have_count(0)
 
-    # the logo and the header stay put from tab to tab, with the sidebar button on Research
+    # the logo and the header stay put from tab to tab, as on every page
     heads = {}
     for path in ("/app?talk=1", "/app/storyboard", "/app/profile", "/app/offer"):
         page.goto(base_url + path)
@@ -311,7 +311,7 @@ with sync_playwright() as playwright:
     page.goto(base_url + "/app")
     past = page.get_by_role("button", name="Past searches")
     past.click()
-    expect(page.locator("#ws-rail")).to_be_visible()
+    expect(page.get_by_role("dialog", name="Past searches")).to_be_visible()
     page.keyboard.press("Escape")
     expect(past).to_be_focused()
     check_fits(page)
