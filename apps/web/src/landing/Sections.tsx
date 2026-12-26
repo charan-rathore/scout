@@ -45,28 +45,6 @@ export function Sayings() {
   );
 }
 
-/* ------------------------------------------------------------------ how it works */
-
-const HOW: Array<[title: string, body: string]> = [
-  ["Say it", "Tap Scout and talk, in English, Hindi or Hinglish."],
-  ["Scout checks", "Buyers, rival ads and prices, each with its source."],
-  ["Change your mind", "Only what changed is searched again."],
-  ["Get the reel", "Shots, voice and receipts, ready to post."],
-];
-
-export function HowSteps() {
-  return (
-    <ol className="how-steps">
-      {HOW.map(([title, body]) => (
-        <li key={title}>
-          <h3>{title}</h3>
-          <p>{body}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /* ------------------------------------------------------------------ who it's for */
 
 type Person = {

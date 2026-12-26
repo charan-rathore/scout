@@ -6,6 +6,8 @@ import { WeeklyMove } from "./WeeklyMove";
 import { Bird } from "./Bird";
 import { GaliBackdrop } from "../app/GaliBackdrop";
 import "../styles/voice-scene.css";
+import { CameraStory } from "./CameraStory";
+import { StoryMobile } from "./StoryMobile";
 import "../styles/voice-first.css";
 import "../styles/landing-v4.css";
 import "../styles/landing-v5.css";
@@ -13,7 +15,7 @@ import "../styles/landing-hero.css";
 import { Fold } from "./Fold";
 import { Contrast } from "./Contrast";
 import { BusinessCalls } from "./BusinessCalls";
-import { HowSteps, MadeFor, RewindExample, Sayings, WhoFor } from "./Sections";
+import { MadeFor, RewindExample, Sayings, WhoFor } from "./Sections";
 import { SiteFooter, SiteNav } from "./SiteChrome";
 import { businessCallsShown } from "../lib/features";
 
@@ -101,12 +103,6 @@ export function Landing() {
         {businessCallsShown && <BusinessCalls />}
 
         <WhoFor />
-        {!narrow && (
-          <section id="story" className="how-four" aria-labelledby="how-four-h">
-            <h2 id="how-four-h">How it works</h2>
-            <HowSteps />
-          </section>
-        )}
         <a className="inside-link" href="/how">
           <span>Under the hood, roadmap, team and questions</span>
           <b>
@@ -135,11 +131,9 @@ export function Landing() {
             <Contrast />
             <RewindExample />
           </Fold>
-          {narrow && (
-            <Fold id="story" title="How it works, in four steps" teaser="From one sentence to a reel with its receipts">
-              <HowSteps />
-            </Fold>
-          )}
+          <Fold id="story" title="How it works" teaser="One evening, from a reel she liked to her own reel, in four steps">
+            {narrow ? <StoryMobile /> : <CameraStory />}
+          </Fold>
         </div>
       </main>
 

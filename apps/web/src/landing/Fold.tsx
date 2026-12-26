@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * A section that waits behind one line until someone asks for it. The landing page leads with the use case; the longer
- * explanations (nine tabs vs one sentence, how it works) open on click, or straight away when a link points at them
+ * explanations (nine tabs vs one sentence, the scroll story) open on click, or straight away when a link points at them
  * (the nav's "How it works" goes to #story). Nothing inside renders until it is opened, so a closed fold costs nothing.
  */
 export function Fold({ id, title, teaser, children }: { id: string; title: string; teaser: string; children: ReactNode }) {
