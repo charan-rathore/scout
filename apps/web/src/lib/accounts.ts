@@ -50,10 +50,14 @@ export const accountsApi = {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   }),
   /** "Forgot password?": the answer is the same whether or not the email has an account. */
-  recover: (input: { email: string; returnTo: string }) => request<{ status: "sent" }>("recover", {
+  recover: (input: { email: string; returnTo: string }) => request<{ status: "sent"; resendSeconds: number }>("recover", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
   }),
-  /** Works only after the emailed link was opened in this browser. "saved" means changed, but not signed in. */
+  /** The code from the email, typed in the browser that asked. "google" means this account has no password to reset. */
+  verifyCode: (code: string) => request<{ status: "verified" | "google" }>("recovery/code", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }),
+  }),
+  /** Works only after the code was accepted. "saved" means changed, but not signed in. */
   newPassword: (password: string) => request<{ status: "signed-in"; returnTo: string } | { status: "saved" }>("recovery/password", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
   }),

@@ -74,6 +74,7 @@
 .signin button:disabled { cursor: not-allowed; color: var(--ink-3); }
 .signin-links { display: grid; justify-items: center; }
 .signin .signin-forgot { justify-self: end; margin-block: -8px; }
+.signin .creative-field input.signin-code { font-size: var(--t-xl); font-variant-numeric: tabular-nums; letter-spacing: 0.25em; }
 .signin-demo-note { color: var(--ink-2); font-size: var(--t-xs); }
 
 .signin .creative-field { gap: 8px; text-align: start; }

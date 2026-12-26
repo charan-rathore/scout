@@ -17,7 +17,8 @@ const COACH_STEPS: CoachStep[] = [
 
 /** The email form is a history entry of the same address, so Back returns here and `returnTo` never changes. */
 const onEmail = () => history.state?.signin === "email";
-const onForgot = () => history.state?.signin === "forgot";
+/** Where "Forgot password?" has got to. Kept in history, not the address, so a reload after reading the email stays on the step. */
+const forgotStep = () => history.state?.signin === "forgot" ? history.state as { step: ResetView; email?: string; resendAt?: number } : undefined;
 
 export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: boolean; onDemo: (on: boolean) => void }) {
   const address = new URL(location.href);
@@ -28,8 +29,10 @@ export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: bo
   const [email, setEmail] = useState(() => status === "email-confirmation" || onEmail());
   const [signUp, setSignUp] = useState(false);
   // "" is the sign-in page itself; anything else is a step of "Forgot password?".
-  const [view, setView] = useState<ResetView | "">(() => !canReset ? "" : status && status in resetTitles ? status as ResetView : onForgot() ? "ask" : "");
-  const [typed, setTyped] = useState("");
+  const [view, setView] = useState<ResetView | "">(() => canReset && forgotStep()?.step || "");
+  const [typed, setTyped] = useState(() => forgotStep()?.email ?? "");
+  const [resendAt, setResendAt] = useState(() => forgotStep()?.resendAt ?? 0);
+  const [resent, setResent] = useState(false);
   const [next, setNext] = useState(returnTo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,7 +58,7 @@ export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: bo
   }, []);
 
   useEffect(() => {
-    const moved = () => { setEmail(onEmail()); setView(onForgot() ? "ask" : ""); reset(); };
+    const moved = () => { setEmail(onEmail()); setView(forgotStep()?.step ?? ""); reset(); };
     addEventListener("popstate", moved);
     return () => removeEventListener("popstate", moved);
   }, []);
@@ -84,46 +87,58 @@ export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: bo
     else { setEmail(false); reset(); }
   };
 
-  const askForLink = () => {
-    setTyped(emailField.current?.value ?? typed);
-    history.pushState({ signin: "forgot", fromForm: true }, "");
+  const askForCode = () => {
+    const address = emailField.current?.value ?? typed;
+    setTyped(address);
+    history.pushState({ signin: "forgot", step: "ask", email: address }, "");
     reset();
     setView("ask");
   };
-  // From a "that link no longer works" screen: the address drops the status, so a reload stays here.
-  const askAgain = () => { history.replaceState({ signin: "forgot" }, "", returnTo); reset(); setView("ask"); };
-  const backToSignIn = () => {
-    if (history.state?.fromForm) return history.back();
-    // came from the emailed link: put the main screen behind the form, so Back finds it
-    history.replaceState(null, "", returnTo);
-    history.pushState({ signin: "email" }, "");
-    reset();
-    setView("");
-    setEmail(true);
+  const go = (step: ResetView, more: { email?: string; resendAt?: number } = {}) => {
+    history.replaceState({ ...history.state, ...more, step }, "");
+    setError("");
+    setView(step);
   };
 
-  async function submitReset(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  async function sendCode(address: string) {
+    setTyped(address);
+    const { resendSeconds } = await accountsApi.recover({ email: address, returnTo });
+    const until = Date.now() + resendSeconds * 1000;
+    setResendAt(until);
+    go("code", { email: address, resendAt: until });
+  }
+
+  /** One step of the reset at a time; `410` means the server no longer holds it. */
+  async function step(run: () => Promise<void>) {
     setBusy(true);
     setError("");
     try {
-      if (view === "ask") {
-        const address = String(form.get("email") ?? "");
-        setTyped(address);
-        await accountsApi.recover({ email: address, returnTo });
-        setSent(true);
-      } else {
-        const result = await accountsApi.newPassword(String(form.get("password") ?? ""));
-        if (result.status === "signed-in") setNext(result.returnTo);
-        setView(result.status === "signed-in" ? "done" : "saved");
-      }
+      await run();
     } catch (e) {
-      if ((e as { status?: number }).status === 410) setView("reset-expired");
+      if ((e as { status?: number }).status === 410) go("expired");
       else setError((e as Error).message);
     }
     setBusy(false);
   }
+
+  function submitReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void step(async () => {
+      if (view === "ask") {
+        setResent(false);
+        await sendCode(String(form.get("email") ?? ""));
+      } else if (view === "code") {
+        const { status: found } = await accountsApi.verifyCode(String(form.get("code") ?? ""));
+        go(found === "google" ? "google" : "password");
+      } else {
+        const result = await accountsApi.newPassword(String(form.get("password") ?? ""));
+        if (result.status === "signed-in") setNext(result.returnTo);
+        go(result.status === "signed-in" ? "done" : "saved");
+      }
+    });
+  }
+  const resend = () => void step(async () => { await sendCode(typed); setResent(true); });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -166,8 +181,8 @@ export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: bo
         {!small && <p className="signin-lede">Scout remembers your shop, so you say it once.</p>}
       </div>
       {view ? (
-        <ResetPassword view={view} email={typed} sent={sent} busy={busy} error={error} next={next} google={google}
-          onSubmit={(event) => void submitReset(event)} onAskAgain={askAgain} onBack={backToSignIn} onDone={() => onDemo(false)} />
+        <ResetPassword view={view} email={typed} resendAt={resendAt} resent={resent} busy={busy} error={error} next={next} google={google}
+          onSubmit={submitReset} onResend={resend} onAskAgain={() => go("ask")} onBack={() => history.back()} onDone={() => onDemo(false)} />
       ) : email ? (
         <form onSubmit={(event) => void submit(event)} aria-label={signUp ? "Create an account with email" : "Sign in with email"}>
           {note && <p className="signin-note" role="status">{note}</p>}
@@ -176,7 +191,7 @@ export function SignIn({ demo, canReset, onDemo }: { demo: boolean; canReset: bo
             <input ref={emailField} name="email" type="email" inputMode="email" autoComplete="email" maxLength={254} defaultValue={typed} required disabled={busy} />
           </label>
           <PasswordField key={signUp ? "new" : "current"} label={signUp ? "Choose a password" : "Password"} fresh={signUp} disabled={busy} inputRef={passwordField} />
-          {canReset && !signUp && <button type="button" className="text-link signin-forgot" disabled={busy} onClick={askForLink}>Forgot password?</button>}
+          {canReset && !signUp && <button type="button" className="text-link signin-forgot" disabled={busy} onClick={askForCode}>Forgot password?</button>}
           {error && <p className="signin-alert" role="alert">{error}</p>}
           <button className="btn btn-primary signin-submit" disabled={busy} aria-busy={busy}>
             {busy && <span className="signin-dots" aria-hidden="true"><i /><i /><i /></span>}
