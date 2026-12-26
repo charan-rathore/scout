@@ -37,7 +37,6 @@
 .move-card .move-street summary .src-mark, .move-card .move-street th .src-mark { margin-right: 7px; }
 .move-card .move-draft b .src-mark { margin-right: 7px; }
 
-
 /* A phone reads it top to bottom, so the entries close up and the whole answer stays short. */
 @media (max-width: 560px) {
   .move-card .move-meta { gap: 6px 10px; margin-top: 8px; }

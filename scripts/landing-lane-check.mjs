@@ -31,7 +31,7 @@ try {
       assert(await trigger.evaluate(el => el === document.activeElement));
       assert.equal(await trigger.getAttribute("aria-expanded"), "false");
     }
-    assert.equal(await page.locator("#main > .folds:last-child .fold-head[aria-expanded=false]").count(), 2);
+    assert.equal(await page.locator("#main > .folds:last-child .fold-head[aria-expanded=false]").count(), width <= 760 ? 2 : 1);
     assert.equal(await page.locator(".market-lane, .faq, .fold-body").count(), 0);
     await page.locator("#why .fold-head").click();
     const rewind = page.locator(".shift-rewind button");
@@ -43,9 +43,12 @@ try {
     await page.locator("#why .fold-head").click();
     if (width <= 860) await page.locator(".nav-browse").click();
     await page.locator('#shop-sections a[href="#story"]').click();
-    await page.locator("#story-body").waitFor({timeout: 3000});
-    await page.locator("#story .fold-head").click();
-    assert.equal(await page.locator(".fold-body").count(), 0);
+    if (width <= 760) { // phones: one folded line that a #story link opens
+      await page.locator("#story-body").waitFor({timeout: 3000});
+      await page.locator("#story .fold-head").click();
+      assert.equal(await page.locator(".fold-body").count(), 0);
+    } else await page.waitForFunction(() => Math.abs(document.getElementById("story").getBoundingClientRect().top - 94) < 4);
+    assert.deepEqual(await page.locator(".how-steps h3").allInnerTexts(), width <= 760 ? [] : ["Say it", "Scout checks", "Change your mind", "Get the reel"]);
     assert.equal(await page.locator(".who-card").first().evaluate(el => getComputedStyle(el, "::before").content), "none");
     const links = page.locator(".say-row li[aria-hidden=false] a");
     assert.equal(await links.count(), 10);
