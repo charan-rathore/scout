@@ -3,7 +3,7 @@ import { play } from "../lib/sound";
 import { StoryboardInput, type BusinessProfile, type InvestigationView, type Storyboard, type StoryClaim } from "@scout/contracts";
 import { api, type Health } from "../lib/api";
 import { currentAccountType, currentWorkspace } from "../lib/accounts";
-import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, workflowHref } from "../lib/workflow";
+import { publicSource, readResearchLocation, reelAskedFor, reelRequestTaken, TALK_HREF, workflowHref } from "../lib/workflow";
 import { readFromMove } from "../lib/move-reel";
 import { requestLanguage } from "@scout/creative/language";
 import { WorkflowShell } from "./WorkflowShell";
@@ -293,7 +293,7 @@ export function StoryboardPage() {
       <div className="sbx">
         <header className="sbx-head">
           <div className="sbx-title">
-            <h1>{title ?? (writing ? "Writing your reel…" : "Storyboard")}{current && <span>{current.shots.length} shots · {seconds} s · {languageName(current.language)}</span>}</h1>
+            <h1>{title ?? (writing ? "Writing your reel…" : id ? "Storyboard" : "Your reels")}{current && <span>{current.shots.length} shots · {seconds} s · {languageName(current.language)}</span>}</h1>
             {context && current && (
               <p className="sbx-meta">
                 From <a href={workflowHref("/app", research)}>{context.view.investigation.title}</a>
@@ -309,11 +309,12 @@ export function StoryboardPage() {
         {!!error && <p className="creative-error" role="alert">{error}</p>}
         {id && !context && !error && <p className="sbx-loading" role="status">Loading your storyboard…</p>}
         {!id && (
-          <div className="sbx-ask">
-            <h2>Start from research</h2>
-            <p>A reel is written from what Scout found, so open an investigation first.</p>
-            <a className="btn btn-primary" href="/app">Choose an investigation</a>
-          </div>
+          <section className="reels-empty">
+            <div aria-hidden="true"><i /><i /><i /></div>
+            <h2>No reel yet</h2>
+            <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
+            <a className="btn btn-primary" href={TALK_HREF}>Talk to Scout</a>
+          </section>
         )}
         {previous && <p className="sbx-meta"><a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open the storyboard saved for revision {previous.revision}</a></p>}
 

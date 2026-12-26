@@ -6,15 +6,15 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @scout/api --filter @scout/web dev",
     "dev:api": "pnpm --filter @scout/api dev",
     "dev:web": "pnpm --filter @scout/web dev",
     "build": "pnpm --filter @scout/web build",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --config config/vitest.config.ts",
+    "test:watch": "vitest --config config/vitest.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @scout/web typecheck",
     "demo:replay": "tsx --tsconfig tsconfig.json scripts/demo-replay.ts",
     "reel:render": "tsx --tsconfig tsconfig.json scripts/render-storyboard.ts",

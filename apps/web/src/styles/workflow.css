@@ -246,6 +246,20 @@ html:has(.workspace-dock) { scroll-padding-block: 72px 64px; }
   box-shadow: 0 12px 32px rgb(20 20 20 / 13%);
 }
 .account-menu-panel .creative-field { width: 100%; }
+/* Rename or remove the open workspace, inside the account menu. */
+.workspace-edit { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--rule); }
+.workspace-edit form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.workspace-remove { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* What Scout remembers, listed in the account menu. */
+.memory-panel { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.memory-panel h3 { margin: 0; font-size: var(--t-sm); }
+.memory-panel h3 small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+.memory-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
+.memory-panel li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: var(--t-sm); }
+.memory-kind { font-size: var(--t-xs); color: var(--ink-3); }
+.memory-text { overflow-wrap: anywhere; }
+.memory-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
 .account-form fieldset { display: grid; width: 100%; min-width: 0; gap: 12px; margin: 0; padding: 0; border: 0; }
 .account-form button { justify-self: start; }
 .account-panel form fieldset { gap: 18px; }

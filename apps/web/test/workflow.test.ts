@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { blocksUntilProfileConfirmed, businessSetupHref, lastResearch, rememberResearch, setupDestination } from "../src/lib/workflow";
 import { openWorkspace, type WorkspaceSummary } from "../src/lib/accounts";
+import { phoneTabs, type WorkspacePage } from "../src/lib/tabs";
 
 /** The helpers read the page address, so each case stands in for the page it is on. */
 function at(pathname: string, search = "") {
@@ -80,5 +81,43 @@ describe("the Storyboard step remembers research only for the workspace it was o
     expect(lastResearch()).toBeUndefined();
     openWorkspace(workspace("project-a"));
     expect(lastResearch()).toEqual({ id: "inv_1", revision: 2 });
+  });
+});
+
+describe("the phone tab bar", () => {
+  const research = { id: "inv_1", revision: 2 };
+  const ids = (tabs: ReturnType<typeof phoneTabs>) => tabs.map((t) => t.id);
+  const current = (tabs: ReturnType<typeof phoneTabs>) => tabs.filter((t) => t.current).map((t) => t.id);
+
+  it("reads Findings, Reels, Scout, Calls, Shop and keeps the open research", () => {
+    const tabs = phoneTabs({ page: "research", research });
+    expect(ids(tabs)).toEqual(["findings", "reels", "scout", "calls", "shop"]);
+    expect(tabs.map((t) => t.href)).toEqual([
+      "/app?investigation=inv_1&revision=2", "/app/storyboard?investigation=inv_1&revision=2", undefined,
+      "/app/outreach", "/app/profile?investigation=inv_1&revision=2",
+    ]);
+  });
+
+  it("marks one tab per route, and Price and stock belongs to Shop", () => {
+    const expected: Record<WorkspacePage, string> = { research: "findings", storyboard: "reels", outreach: "calls", profile: "shop", offer: "shop" };
+    for (const [page, tab] of Object.entries(expected)) expect(current(phoneTabs({ page: page as WorkspacePage, research }))).toEqual([tab]);
+  });
+
+  it("is Scout's own screen while the big bird is on stage", () => {
+    const tabs = phoneTabs({ page: "research", talk: true });
+    expect(current(tabs)).toEqual(["scout"]);
+    expect(tabs[2]!.label).toEqual({ en: "Tap Scout", hi: "बोलिए" });
+  });
+
+  it("opens Reels without any research instead of locking it, and sends Scout to the research page from elsewhere", () => {
+    const tabs = phoneTabs({ page: "profile" });
+    expect(tabs[1]!.href).toBe("/app/storyboard");
+    expect(tabs[2]!.href).toBe("/app?talk=1");
+  });
+
+  it("gives a demo visitor Sign in as the fifth slot, with no Calls", () => {
+    const tabs = phoneTabs({ page: "research", demo: true });
+    expect(ids(tabs)).toEqual(["findings", "reels", "scout", "shop", "signin"]);
+    expect(tabs[4]!.href).toBe("/app/sign-in");
   });
 });

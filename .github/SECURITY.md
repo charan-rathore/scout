@@ -11,6 +11,6 @@ Report vulnerabilities privately to the repository owner (GitHub: @charan-rathor
 - Media is processed only when owned, licensed or consented; fingerprints never authorise redistribution.
 - Supabase RLS (`supabase/migrations/0002_supabase_rls.sql`) protects any direct client access; the API uses the service role.
 
-## Known gaps (tracked in plan.md)
+## Known gaps (tracked in docs/plan.md)
 - SEC-01: shared API key instead of per-user auth.
 - EV-04: prompt-injection regression test for retrieved content.

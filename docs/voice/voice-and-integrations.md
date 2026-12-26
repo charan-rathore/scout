@@ -1,6 +1,6 @@
 # Voice and integrations
 
-This guide preserves the detailed operational explanation from the product README. See [voice research](../archive/voice-research.md) for proposed improvements and [the plan](../../plan.md) for verified status.
+This guide preserves the detailed operational explanation from the product README. See [voice research](../archive/voice-research.md) for proposed improvements and [the plan](../plan.md) for verified status.
 
 ## Wispr Flow
 

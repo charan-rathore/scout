@@ -1,5 +1,5 @@
 import { looksLikeSite } from "../lib/site-link";
-import { ShopMemoryPanel } from "./ShopMemoryPanel";
+import { AccountMenu } from "./AccountMenu";
 import { Coach, coachSeen, type CoachStep } from "../lib/coach";
 import { readMoveIntent } from "../lib/move-reel";
 import { showLang } from "../landing/street-viz";
@@ -26,6 +26,8 @@ import "../styles/workflow.css";
 /** Set by "See a demo workspace" on the sign-in page; the demo is read-only and needs no account. */
 const demoKey = "scout.demo";
 export const inDemo = () => { try { return sessionStorage.getItem(demoKey) === "on"; } catch { return false; } };
+/** Signing in from the demo leaves it first. */
+export const leaveDemo = () => setDemo(false);
 /** Once this tab has seen a workspace's profile confirmed, later pages skip the extra round trip that checks it. */
 const confirmedKey = "scout.confirmed";
 const knownConfirmed = (projectId: string) => { try { return sessionStorage.getItem(confirmedKey) === projectId; } catch { return false; } };
@@ -409,29 +411,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
 
   const signOut = <button type="button" className="account-text-action" onClick={() => void logout()}>Sign out</button>;
   const controls = workspace && !setup
-    ? <details className="account-menu">
-      <summary>Account <span aria-hidden="true">⌄</span></summary>
-      <div className="account-menu-panel">
-        <label className="creative-field">Workspace
-          <select value={workspace.projectId} onChange={(event) => {
-            remember(event.target.value);
-            location.assign("/app");
-          }}>
-            {session.workspaces.map((item) => <option key={item.projectId} value={item.projectId}>{item.name}</option>)}
-          </select>
-        </label>
-        <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
-        <ShopMemoryPanel key={`m-${workspace.projectId}`} />
-        <a className="account-text-action" href="/app/profile#generated-reels" onClick={(event) => {
-          event.currentTarget.closest("details")?.removeAttribute("open");
-          const reels = document.getElementById("generated-reels");
-          if (reels instanceof HTMLDetailsElement) reels.open = true;
-        }}>Generated reels</a>
-        <a className="account-text-action" href={managing ? "/app" : accountPage}>{managing ? "Back to research" : "Manage workspaces"}</a>
-        {signOut}
-        {error && <p className="creative-error" role="alert">{error}</p>}
-      </div>
-    </details>
+    ? <AccountMenu workspaces={session.workspaces} workspace={workspace} managing={managing} accountPage={accountPage} error={error}
+        onSignOut={() => void logout()} onSwitch={(projectId) => { remember(projectId); location.assign("/app"); }} />
     : <div className="account-header-action">{error && <p role="alert">{error}</p>}{signOut}</div>;
 
   // A new account has not said how it will use Scout, so that is the first question. The voice shop lookup is for an
@@ -462,37 +443,4 @@ export function AccountGate({ children }: { children: ReactNode }) {
       footer={managing && workspace ? <a className="account-back" href="/app/profile">View workspace profile</a> : undefined} />;
   }
   return <AccountControls.Provider value={controls}>{children}</AccountControls.Provider>;
-}
-
-/** Rename the open workspace, or take it off the list (two steps, no browser dialog). */
-function WorkspaceEdit({ projectId, name }: { projectId: string; name: string }) {
-  const [value, setValue] = useState(name);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const run = async (work: () => Promise<void>, after: () => void) => {
-    setBusy(true);
-    setError("");
-    try { await work(); after(); } catch (e) { setError(e instanceof Error ? e.message : "That didn’t work. Try again."); } finally { setBusy(false); }
-  };
-  return (
-    <div className="workspace-edit">
-      <form onSubmit={(e) => { e.preventDefault(); const next = value.trim(); if (next && next !== name) void run(() => accountsApi.rename(projectId, next), () => location.reload()); }}>
-        <label className="creative-field">Name
-          <input value={value} maxLength={100} onChange={(e) => setValue(e.target.value)} disabled={busy} />
-        </label>
-        <button type="submit" className="account-text-action" disabled={busy || !value.trim() || value.trim() === name}>Rename</button>
-      </form>
-      {confirming ? (
-        <p className="workspace-remove">
-          Remove “{name}” from your list?{" "}
-          <button type="button" className="account-text-action" disabled={busy} onClick={() => void run(() => accountsApi.remove(projectId), () => { try { sessionStorage.removeItem(selectionKey); } catch { /* storage off */ } location.assign("/app"); })}>Remove</button>{" "}
-          <button type="button" className="account-text-action" onClick={() => setConfirming(false)}>Keep</button>
-        </p>
-      ) : (
-        <button type="button" className="account-text-action" onClick={() => setConfirming(true)}>Remove from my list</button>
-      )}
-      {error && <p className="creative-error" role="alert">{error}</p>}
-    </div>
-  );
 }

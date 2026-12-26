@@ -39,7 +39,7 @@ import { useRealtimeScout, type CallView, type ToolResult } from "../lib/realtim
 import { replyLanguage, researchFacts } from "../lib/realtime-call";
 import { ownerLanguage } from "@scout/creative/language";
 import { WorkspaceNav } from "./WorkspaceNav";
-import { CallsInvite } from "./CallsInvite";
+import { usePhone } from "../lib/phone";
 import "../styles/workflow.css";
 import { currentWorkspace } from "../lib/accounts";
 import { AccountControls, AppBrand, inDemo } from "./AccountGate";
@@ -154,6 +154,7 @@ type Ran =
 export function Workspace() {
   const workspace = currentWorkspace();
   const account = useContext(AccountControls);
+  const phone = usePhone();
   const params = new URLSearchParams(location.search);
   const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
@@ -239,7 +240,7 @@ export function Workspace() {
         setList(r.investigations);
         // The demo opens on its research, not on an empty "New investigation"
         const latest = r.investigations[0];
-        if (!entry && inDemo() && latest) {
+        if (!entry && !params.has("talk") && inDemo() && latest) {
           history.replaceState(null, "", workflowHref("/app", { id: latest.id }));
           setOpening(true);
           setAutoId(latest.id);
@@ -1066,11 +1067,10 @@ export function Workspace() {
     <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
-        {hasRail && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
+        {hasRail && !phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <AppBrand className="ws-brand" />
+        {hasRail && phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         <div className="ws-actions">
-          <CallsInvite />
-          
           {view && <details className="research-export account-menu">
             <summary>Export</summary>
             <div className="account-menu-panel">
@@ -1086,7 +1086,7 @@ export function Workspace() {
         </div>
       </header>
 
-      <WorkspaceNav page="research" research={research ?? lastResearch()} />
+      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={!view && !opening} onTalk={startCall} />}
 
       <div className={!inCall && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
         {healthErr && (

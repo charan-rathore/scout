@@ -27,7 +27,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
-            Follow .github/REVIEW.md exactly. Read AGENTS.md and plan.md first.
+            Follow .github/REVIEW.md exactly. Read AGENTS.md and docs/plan.md first.
             Leave inline comments for concrete problems and one summary comment with a verdict:
             "ready", "ready after nits", or "changes needed".
           claude_args: "--max-turns 12"

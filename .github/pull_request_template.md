@@ -18,7 +18,7 @@ For a bug fix, include the reproduction, expected vs actual behaviour, failing b
 ## Not verified / known gaps
 
 ## Merge checklist
-- [ ] `plan.md` item status and run-log entry updated
+- [ ] `docs/plan.md` item status and run-log entry updated
 - [ ] No secrets, private data or unlabelled synthetic evidence
 - [ ] Required checks pass on the current candidate
 - [ ] Independent code-owner review received
