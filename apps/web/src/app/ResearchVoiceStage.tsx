@@ -1,4 +1,4 @@
-import type { DragEventHandler, ReactNode, RefObject } from "react";
+import type { DragEventHandler, ReactNode } from "react";
 import { VOICE_LANGS, isVoiceLang, type VoiceLang } from "../lib/voice-text";
 import type { ShowLang } from "../landing/street-viz";
 import { chirp } from "../lib/feel";
@@ -25,8 +25,8 @@ export default function ResearchVoiceStage({
   /** Opens the text box, or goes back to Scout. */
   onKeyboard: () => void;
   typing?: boolean;
-  /** Opens the past searches, where the header has no sidebar button. */
-  past?: { open: boolean; toggle: () => void; ref: RefObject<HTMLButtonElement | null> };
+  /** Opens the past searches, when there are some or the list could not be read. */
+  past?: () => void;
   aside?: ReactNode;
   sourceMode?: ReactNode;
   dropping?: boolean;
@@ -57,7 +57,7 @@ export default function ResearchVoiceStage({
         <h1 id="talk-title">{t("What will you sell this week?", "इस हफ़्ते क्या बेचना है?")}</h1>
         <p id="talk-direction">{t("Just say it, in any language.", "किसी भी भाषा में बस बोलिए।")}</p>
         {past && (
-          <button type="button" ref={past.ref} className="talk-past" onClick={past.toggle} aria-expanded={past.open} aria-controls="ws-rail">
+          <button type="button" className="talk-past" onClick={past} aria-haspopup="dialog">
             {t("Past searches", "पुरानी खोजें")}
           </button>
         )}

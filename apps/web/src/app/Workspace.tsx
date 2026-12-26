@@ -4,7 +4,6 @@ import { MOVE_QUESTION, readMoveIntent, withoutMoveIntent } from "../lib/move-re
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useScoutHotkey } from "../lib/hotkey";
 import { bindSpaceHold } from "../lib/space-shortcut";
-import { RailToggle, useRail } from "./rail";
 
 import {
   TASK_LABEL,
@@ -24,15 +23,11 @@ import {
   type Health,
 } from "../lib/api";
 import { download, zip } from "../lib/zip";
-import { Markdown } from "./Markdown";
+import { ExportSheet, History, PastSearches, type PastSearch } from "./ResearchSheets";
 import { grabScreen, imageFrom, linkSnapshot, type Capt, grabWatching } from "./capture";
-import { scopeChips } from "../lib/scope-chips";
 import { answerWith } from "../lib/clarify-option";
 import { askForReel, lastResearch, modeLabel, readResearchLocation, rememberResearch, RESEARCH_CALL_BUDGET, weeklyMoveStoryboardHref, workflowHref } from "../lib/workflow";
-import { ResearchNext } from "./ResearchNext";
-import { APPLICABILITY, CLAIM, ResearchFindings } from "./ResearchFindings";
-import { findingSource } from "./finding-source";
-import { SourceMark } from "../landing/SourceMark";
+import { Findings } from "./Findings";
 import ResearchVoiceStage from "./ResearchVoiceStage";
 import { CallStage } from "./CallStage";
 import { FoundSoFar, partlyFound, Searching, TalkAside, TalkProblem } from "./TalkStates";
@@ -155,9 +150,9 @@ export function Workspace() {
   const entry = readResearchLocation(params);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
-  const [list, setList] = useState<
-    Array<{ id: string; title: string; activeRevision: number }>
-  >([]);
+  const [list, setList] = useState<PastSearch[] | null>(null); // null until it has been read
+  const [listFailed, setListFailed] = useState(false);
+  const [panel, setPanel] = useState<"past" | "history" | "export" | null>(null);
   const [view, setView] = useState<InvestigationView | null>(null);
   const [viewing, setViewing] = useState<number | null>(null); // a past revision, read-only
   const [text, setText] = useState(params.get("q") ?? "");
@@ -182,19 +177,14 @@ export function Workspace() {
   useEffect(() => {
     if (moveCard) moveCardRef.current?.focus({ preventScroll: false });
   }, [moveCard]);
-  const [selected, setSelected] = useState<EvidenceView | null>(null);
-  const [exported, setExported] = useState<ExportResult | null>(null);
-  const [showOut, setShowOut] = useState(false);
+  /** The last export asked for, and which search and revision it belongs to: it is shown only over that one. */
+  const [exportJob, setExportJob] = useState<{ of: string; busy?: ExportResult["format"]; error?: string; result?: ExportResult } | null>(null);
+  const exportable = useRef("");
+  const [restoreError, setRestoreError] = useState("");
   const [linkDraft, setLinkDraft] = useState("");
   const [optsOpen, setOptsOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
-  const rail = useRail();
   const askRef = useRef<HTMLTextAreaElement>(null);
-  const inspectorRef = useRef<HTMLElement>(null);
-  // the panel scrolls by itself, so each new finding starts at its heading
-  useEffect(() => {
-    if (inspectorRef.current) inspectorRef.current.scrollTop = 0;
-  }, [selected, showOut]);
   // and sits right under the sticky bar, which wraps to two lines when the account controls don't fit
   const topRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -250,22 +240,28 @@ export function Workspace() {
   useEffect(() => {
     api.health().then(setHealth, (e: Error) => setHealthErr(e.message));
     void aiApi.capabilities().then(setCaps);
-    api.list().then(
-      (r) => {
-        setList(r.investigations);
-        // The demo opens on its research, not on an empty "New investigation"
-        const latest = r.investigations[0];
-        if (!entry && !params.has("talk") && inDemo() && latest) {
-          history.replaceState(null, "", workflowHref("/app", { id: latest.id }));
-          setOpening(true);
-          setAutoId(latest.id);
-        }
-      },
-      () => undefined,
-    );
+    loadList((latest) => {
+      // The demo opens on its research, not on an empty talk screen
+      if (!entry && !params.has("talk") && inDemo() && latest) {
+        history.replaceState(null, "", workflowHref("/app", { id: latest.id }));
+        setOpening(true);
+        setAutoId(latest.id);
+      }
+    });
     // entry is read once, from the URL the page opened with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function loadList(then?: (latest?: PastSearch) => void) {
+    setListFailed(false);
+    api.list().then(
+      (r) => {
+        setList(r.investigations);
+        then?.(r.investigations[0]);
+      },
+      () => setListFailed(true),
+    );
+  }
 
   const [autoId, setAutoId] = useState<string>();
   const entryId = entry?.id ?? autoId;
@@ -459,8 +455,8 @@ export function Workspace() {
         setView(v);
         setViewing(null);
         setHeard({ id: v.investigation.id, rev: v.revision.number, text: words });
-        setList((l) => [
-          { id: v.investigation.id, title: v.investigation.title, activeRevision: 1 },
+        setList((l) => l && [
+          { id: v.investigation.id, title: v.investigation.title, activeRevision: 1, updatedAt: v.investigation.updatedAt },
           ...l.filter((x) => x.id !== v.investigation.id),
         ]);
         return { kind: "view", view: v };
@@ -473,8 +469,10 @@ export function Workspace() {
         return { kind: "move", move, view: r };
       }
       if ("export" in r) {
-        setExported(r.export);
-        setShowOut(true);
+        // the words were said over this search; if another is on screen by now, its brief stays unshown
+        const of = view ? `${view.investigation.id}:${view.revision.number}` : "";
+        setExportJob({ of, result: r.export });
+        if (exportable.current === of) setPanel("export");
         return { kind: "export" };
       }
       setView(r);
@@ -621,7 +619,7 @@ export function Workspace() {
       setHeard({ id: r.view.investigation.id, rev: r.view.revision.number, text: ownerSaid.current });
     if (r.kind === "ask") return { output: { needs_more: r.question, options: r.options ?? [] } };
     if (r.kind === "error") return { output: { error: r.message } };
-    if (r.kind === "export") return { output: { brief_ready: true, where: "open on the right of the screen" } };
+    if (r.kind === "export") return { output: { brief_ready: true, where: "open on the screen" } };
     if (r.kind === "move") return { output: { weekly_move: r.move.spoken }, land: landOn(() => moveCardRef.current) };
     // A quick research is said in one go; a long one gets a "started" line now and its result as a message later.
     const quick = unfinished(r.view) ? await settle(r.view, call, 8) : r.view;
@@ -705,6 +703,17 @@ export function Workspace() {
   }
   const typeInstead = () => { handleKeyboard(); requestAnimationFrame(() => askRef.current?.focus()); };
   const closeChat = () => { voice.cancel(); setKeyboard(false); };
+  /** Leaves the research on screen for a new one. With words, they wait in the box for the owner to send. */
+  const startSearch = (words = "") => {
+    setView(null);
+    setViewing(null);
+    setText(words);
+    setKeyboard(!!words);
+    setNotice(null);
+    setTrouble(null);
+    wanted.current = null;
+    if (words) requestAnimationFrame(() => askRef.current?.focus());
+  };
 
   // Space: on the first screen a tap (or a hold) starts or ends the call; beside a result, holding it dictates into the box.
   const startHeld = () => {
@@ -754,42 +763,63 @@ export function Workspace() {
 
   const openRevision = async (n: number) => {
     if (!view) return;
-    const v = await refresh(view.investigation.id, n);
-    setViewing(n === v.investigation.activeRevision ? null : n);
-    setSelected(null);
+    setRestoreError("");
+    try {
+      const v = await refresh(view.investigation.id, n);
+      setViewing(n === v.investigation.activeRevision ? null : n);
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+    }
   };
 
   const bringBack = async (n: number) => {
     if (!view) return;
     setBusy(true);
+    setRestoreError("");
     try {
-      const v = await api.restore(
-        view.investigation.id,
-        view.investigation.activeRevision,
-        n,
-      );
+      const v = await api.restore(view.investigation.id, view.investigation.activeRevision, n);
       setView(v);
       setViewing(null);
+      setNotice({ tone: "info", text: `Revision ${n} is back, as revision ${v.revision.number}.` });
+      scrollTo(0, 0);
     } catch (e) {
-      setNotice({ tone: "error", text: (e as Error).message });
+      setRestoreError(`Revision ${n} did not come back. ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
 
+  const openSearch = (searchId: string) => {
+    setPanel(null);
+    setNotice(null);
+    setTrouble(null);
+    setRestoreError("");
+    refresh(searchId).then(() => setViewing(null), (e: Error) => setNotice({ tone: "error", text: e.message }));
+  };
+  const newSearch = () => {
+    setPanel(null);
+    startSearch();
+  };
+
   const doExport = async (format: ExportResult["format"]) => {
     if (!view) return;
-    const r = await api.exportBrief(
-      view.investigation.id,
-      view.revision.number,
-      format,
-    );
-    setExported(r.export);
-    setShowOut(true);
-    play("print");
-    if (r.export.format === "obsidian")
-      download("Scout-Vault.zip", zip(r.export.files));
+    const of = `${view.investigation.id}:${view.revision.number}`;
+    const settle = (next: { result?: ExportResult; error?: string }) =>
+      setExportJob((job) => job?.of !== of ? job : exportable.current === of ? { of, ...next } : null);
+    setExportJob({ of, busy: format });
+    try {
+      const r = await api.exportBrief(view.investigation.id, view.revision.number, format);
+      settle({ result: r.export });
+      // another search is on screen: nothing of this one is shown or saved there
+      if (exportable.current !== of) return;
+      play("print");
+      if (r.export.format === "obsidian") download("Scout-Vault.zip", zip(r.export.files));
+    } catch (e) {
+      settle({ error: (e as Error).message });
+    }
   };
+  exportable.current = view ? `${view.investigation.id}:${view.revision.number}` : "";
+  const exportShown = exportJob?.of === exportable.current ? exportJob : null;
 
   const grouped = useMemo(() => {
     const g = new Map<TaskKind, EvidenceView[]>();
@@ -942,15 +972,12 @@ export function Workspace() {
     </span>
   );
 
-  const hasRail = !!view || list.length > 0;
-
   const runState = view?.run?.status;
   const talkRun = !!view && !viewing && view.revision.number === 1 && fromTalk.current?.id === view.investigation.id;
   const searching = !inCall && !trouble && ((busy && (!view || retrying)) || (talkRun && running));
   const partly = !inCall && !trouble && !busy && !notice && talkRun && (runState === "partial" || runState === "failed") && view.run?.id !== seenRun;
   const covered = searching || partly || !!trouble; // one of those screens stands in for the thread; a notice brings the thread back
   const fresh = !view && !opening;
-  const headerToggle = hasRail && !(phone && fresh && !trouble); // the phone talk screen has "Past searches" instead
   const chat = fresh && keyboard && !covered;
   const tries = !view && !opening && !busy && (
     <div className="voice-tries" role="group" aria-label="Example investigations">
@@ -992,7 +1019,8 @@ export function Workspace() {
                 {voice.error}
               </p>
             )}
-            {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change this research"}</h2>}
+            {view && <h2 className="rp-card-title">{viewing ? "Start a new research" : "Change something?"}</h2>}
+            {view && !viewing && <p className="rp-ask-hint">Tell Scout, or type it here.</p>}
             {tries}
             <div className="ask-shell">
               <label htmlFor="ask" className="sr-only">
@@ -1124,115 +1152,26 @@ export function Workspace() {
     <div className={`ws${inCall ? " is-voice-session" : ""}`}>
       <a className="skip" href="#main">Skip to content</a>
       <header ref={topRef} className="ws-top workspace-header">
-        {headerToggle && !phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
         {phone && chat ? (
           <div className="chat-bar">
             <button type="button" aria-label="Back" onClick={closeChat}>‹</button>
             <span aria-hidden="true">{t("Type to Scout", "Scout को लिखिए")}</span>
           </div>
-        ) : <AppBrand className="ws-brand" />}
-        {headerToggle && phone && <RailToggle open={rail.open} toggle={rail.toggle} buttonRef={rail.toggleRef} />}
+        ) : <AppBrand className="ws-brand">{phone && view && !covered ? (view.revision.move ? "This week" : "Findings") : undefined}</AppBrand>}
         <div className="ws-actions">
-          {phone && !view && !chat && researchMode}
-          {view && <details className="research-export account-menu">
-            <summary>Export</summary>
-            <div className="account-menu-panel">
-              <button type="button" className="account-text-action" disabled={running} onClick={() => void doExport(health?.googleDocs ? "google_docs" : "markdown")}>
-                {health?.googleDocs ? "Send brief to Google Docs" : "Make the brief"}
-              </button>
-              <button type="button" className="account-text-action" disabled={running} onClick={() => void doExport("obsidian")}>
-                Download Obsidian vault
-              </button>
-            </div>
-          </details>}
+          {phone && !chat && researchMode}
           {account}
         </div>
       </header>
 
       {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={fresh || covered} onTalk={() => startCall()} />}
 
-      <div className={!inCall && hasRail && rail.open ? "ws-body has-rail" : "ws-body"}>
+      <div className="ws-body">
         {healthErr && (
           <div className="banner banner-error" role="alert">
             {healthErr}
           </div>
         )}
-        {rail.drawer && <div className="rail-scrim" aria-hidden="true" onClick={rail.close} />}
-        {hasRail && <aside id="ws-rail" className="rail" hidden={!rail.open} aria-label="Investigations and history">
-          <button
-            className="rail-new"
-            disabled={opening}
-            onClick={() => {
-              rail.close();
-              setView(null);
-              setViewing(null);
-              setSelected(null);
-              setText("");
-              setKeyboard(false);
-              setNotice(null);
-              setTrouble(null);
-              wanted.current = null;
-            }}
-          >
-            New investigation
-          </button>
-          {list.length > 0 && (
-            <nav className="rail-list" aria-label="Your investigations">
-              {list.map((i) => (
-                <button
-                  key={i.id}
-                  disabled={opening}
-                  className={`rail-item ${i.id === id ? "is-on" : ""}`}
-                  onClick={() => {
-                    rail.close();
-                    setTrouble(null);
-                    void refresh(i.id).then(() => setViewing(null));
-                  }}
-                >
-                  {i.title}
-                </button>
-              ))}
-            </nav>
-          )}
-          {view && (
-            <section className="history" aria-label="Revision history">
-              <h2>History</h2>
-              <ol>
-                {[...view.revisions].reverse().map((r) => {
-                  const active = r.number === view.investigation.activeRevision;
-                  const shown = r.number === view.revision.number;
-                  return (
-                    <li
-                      key={r.number}
-                      className={`hist ${active ? "is-active" : ""} ${shown ? "is-shown" : ""}`}
-                    >
-                      <button
-                        onClick={() => {
-                          rail.close();
-                          setTrouble(null);
-                          void openRevision(r.number);
-                        }}
-                        aria-current={shown ? "true" : undefined}
-                      >
-                        <span className="hist-node" aria-hidden />
-                        <span className="hist-body">
-                          <b>
-                            Revision {r.number}
-                            {active ? <em>current</em> : null}
-                          </b>
-                          {r.summary.slice(0, 3).map((s) => (
-                            <span key={s}>{s}</span>
-                          ))}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          )}
-        </aside>}
-
         <main className={`desk ${fresh || covered ? "is-fresh" : "has-thread"}`} id="main" tabIndex={-1}>
           {remembered.length > 0 && (
             <p className="memory-toast" role="status">
@@ -1255,7 +1194,8 @@ export function Workspace() {
             primary={{ label: trouble.kind === "mic" ? t("Try the mic again", "माइक फिर आज़माइए") : t("Try again", "फिर कोशिश कीजिए"), onClick: () => startCall() }}
             secondary={view
               ? { label: t("Back to findings", "नतीजों पर वापस"), onClick: () => setTrouble(null) }
-              : { label: t("Type instead", "लिखकर बताइए"), onClick: typeInstead }} />}
+              : { label: t("Type instead", "लिखकर बताइए"), onClick: typeInstead }}
+            past={listFailed || list?.length ? () => setPanel("past") : undefined} />}
           <div className="desk-thread" hidden={covered}>
           {opening && <p role="status">Opening investigation…</p>}
           {capture && (
@@ -1380,32 +1320,6 @@ export function Workspace() {
 
           {moveCard && <MoveCard report={moveCard.report} move={moveCard.move} reelHref={moveCard.reelHref} onClose={() => setMoveCard(null)} cardRef={moveCardRef} />}
 
-          {viewing && view && (
-            <div className="banner banner-info" role="status">
-              <p>
-                You're looking at revision {viewing}. Your current work is still
-                revision {view.investigation.activeRevision}.
-              </p>
-              <div className="banner-options">
-                <button
-                  className="btn btn-primary"
-                  onClick={() => void bringBack(viewing)}
-                  disabled={busy}
-                >
-                  Bring back revision {viewing}
-                </button>
-                <button
-                  className="btn btn-quiet"
-                  onClick={() =>
-                    void openRevision(view.investigation.activeRevision)
-                  }
-                >
-                  Back to current
-                </button>
-              </div>
-            </div>
-          )}
-
           {fresh && !inCall && !covered && (
             <ResearchVoiceStage
               lang={lang} typing={keyboard}
@@ -1415,8 +1329,8 @@ export function Workspace() {
               error={voice.error} available={!!caps && (callOk || micOk)} busy={busy} language={voiceLang} onLanguage={pickLang}
               onStart={() => startCall()} onCaptureTalk={typeof navigator.mediaDevices?.getDisplayMedia === "function" ? () => void captureAndTalk() : undefined}
               sourceMode={phone && !keyboard ? undefined : researchMode}
-              past={phone && list.length > 0 ? { open: rail.open, toggle: rail.toggle, ref: rail.toggleRef } : undefined}
-              aside={!phone && <TalkAside lang={lang} latest={list[0]?.id} />}
+              past={listFailed || list?.length ? () => setPanel("past") : undefined}
+              aside={!phone && <TalkAside lang={lang} latest={list?.[0]?.id} />}
               onKeyboard={keyboard ? closeChat : typeInstead}
               dropping={dropping}
               onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
@@ -1436,282 +1350,51 @@ export function Workspace() {
           )}
 
           {view && (
-            <div className="rp">
-              <header className="rp-head research-heading">
-                <h1>{view.investigation.title}</h1>
-                <p className="research-meta"><span>Revision {view.revision.number}</span>{researchMode}</p>
-              </header>
-              <aside className="rp-side" aria-label="Next step and what Scout searched">
-                {research && !running && !viewing && (
-                  <ResearchNext view={view} href={workflowHref("/app/storyboard", research)} cardRef={nextRef}
-                    onCreate={() => askForReel(research.id)}
-                    onAskAgain={typeInstead} />
-                )}
-                {askForm}
-                <section className="rp-card rp-searched heard" aria-label="What I understood">
-                  <h2 className="rp-card-title">What Scout searched</h2>
-                  <dl>
-                    {heard && heard.id === view.investigation.id && heard.rev === view.revision.number && (
-                      <div>
-                        <dt>You said</dt>
-                        <dd className="heard-said">“{heard.text}”</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Searched for</dt>
-                      <dd>
-                        <ul className="scope-chips rp-chips" aria-label="What I am searching for">
-                          {scopeChips(view.revision.scope).map((c) => <li key={c}>{c}</li>)}
-                        </ul>
-                      </dd>
-                    </div>
-                    {view.revision.number > 1 && (
-                      <div>
-                        <dt>This revision</dt>
-                        <dd className="diff" aria-label="What changed in this revision">
-                          {view.revision.summary.map((s) => (
-                            <span key={s} className={/retained|kept|Restored/i.test(s) ? "is-kept" : /refresh|will run/i.test(s) ? "is-run" : ""}>{s}</span>
-                          ))}
-                        </dd>
-                      </div>
-                    )}
-                    {view.run && (
-                      <div>
-                        <dt>Receipt</dt>
-                        <dd className="receipt-line num" aria-label="Run receipt">
-                          <span>{running ? "Searching" : view.run.status === "partial" ? "Partly finished" : view.run.status === "failed" ? "Couldn't finish" : "Done"}</span>
-                          <span>{view.run.stats.externalCalls}{view.run.stats.maxCalls ? ` of ${view.run.stats.maxCalls}` : ""} searches</span>
-                          {view.run.stats.cacheHits > 0 && <span>{view.run.stats.cacheHits} from cache</span>}
-                          <span>{view.run.stats.reusedEvidence} reused</span>
-                          <span>${(view.run.stats.costMicroUsd / 1e6).toFixed(4)} spent</span>
-                          {view.run.status !== "running" && <span>{(view.run.stats.durationMs / 1000).toFixed(1)} s</span>}
-                          <span>{view.run.mode === "live" ? "live" : "replay"} · {health?.provider ?? ""}</span>
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </section>
-              </aside>
-              <div className="rp-main">
-              {view.insights.length > 0 && (
-                <section
-                  className="insights"
-                  aria-label="What the evidence suggests"
-                >
-                  {view.insights.map((i) => (
-                    <article
-                      key={i.text}
-                      className={`insight insight-${i.claimType}`}
-                    >
-                      <p>{i.text}</p>
-                      <button
-                        className="insight-basis"
-                        onClick={() => {
-                          play("flip", 0.7);
-                          setSelected(view.evidence.find((e) => e.id === i.basis[0]) ?? null);
-                        }}
-                        aria-label={`Show the ${i.basis.length} sources behind this`}
-                      >
-                        {i.claimType === "hypothesis" ? "Hypothesis" : "Inferred"}
-                        {" · "}
-                        {i.basis.length} source{i.basis.length === 1 ? "" : "s"}
-                      </button>
-                    </article>
-                  ))}
-                </section>
-              )}
-
-              <ResearchFindings
-                key={view.investigation.id}
-                kinds={COLUMNS.filter((k) => plan.some((p) => p.kind === k) || (grouped.get(k)?.length ?? 0) > 0)}
-                grouped={grouped}
-                stateOf={taskState}
-                revision={view.revision.number}
-                running={running}
-                selectedId={selected?.id}
-                onSelect={(e) => { play("flip", 0.7); setSelected(e); }}
-              />
-              {replay && (
-                <p className="fine">
-                  Replay mode: these findings come from recorded data
-                  {health?.provider.includes("synthetic")
-                    ? " with invented brands"
-                    : ""}
-                  , not a live search. Same engine, same rules.
-                </p>
-              )}
-              </div>
-            </div>
+            <Findings
+              key={view.investigation.id}
+              view={view}
+              viewing={viewing}
+              running={running}
+              busy={busy}
+              demo={inDemo()}
+              grouped={grouped}
+              stateOf={taskState}
+              sourceMode={researchMode}
+              replayNote={replay ? (health?.provider.includes("synthetic") ? "sample" : "recorded") : undefined}
+              provider={health?.provider}
+              heard={heard && heard.id === view.investigation.id && heard.rev === view.revision.number ? heard.text : undefined}
+              change={inDemo() ? null : askForm}
+              nextRef={nextRef}
+              restoreError={restoreError}
+              onPanel={(next) => {
+                setExportJob((job) => job?.busy ? job : null);
+                if (next === "past") loadList();
+                setPanel(next);
+              }}
+              onAsk={typeInstead}
+              onSearchAgain={startSearch}
+              onCreate={() => askForReel(view.investigation.id)}
+              onBringBack={(n) => void bringBack(n)}
+              onBackToCurrent={() => void openRevision(view.investigation.activeRevision)}
+            />
           )}
           </div>
           </div>
           {!view && askForm}
         </main>
 
-        <aside
-          ref={inspectorRef}
-          className={`inspector ${selected || showOut ? "is-open" : ""}`}
-          aria-label="Details"
-        >
-          {showOut && exported ? (
-            <div className="out">
-              <header>
-                <h2>
-                  {exported.format === "obsidian"
-                    ? "Obsidian vault"
-                    : "Creative brief"}
-                </h2>
-                <button
-                  className="x"
-                  onClick={() => setShowOut(false)}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
-              </header>
-              {exported.fallbackFrom && (
-                <p className="banner banner-info">
-                  {exported.reason} Here's the brief as Markdown instead.
-                </p>
-              )}
-              {exported.url && (
-                <a
-                  className="btn btn-primary"
-                  href={exported.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open in Google Docs
-                </a>
-              )}
-              {exported.format === "obsidian" ? (
-                <>
-                  <p>
-                    Downloaded Scout-Vault.zip with {exported.files.length}{" "}
-                    files. Unzip it into your vault.
-                  </p>
-                  <ul className="files">
-                    {exported.files.map((f) => (
-                      <li key={f.path}>{f.path.replace("Scout-Vault/", "")}</li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="btn btn-quiet"
-                    onClick={() =>
-                      download(
-                        "scout-brief.md",
-                        new Blob([exported.files[0]!.content], {
-                          type: "text/markdown",
-                        }),
-                      )
-                    }
-                  >
-                    Download brief.md
-                  </button>
-                  <div className="brief">
-                    <Markdown source={exported.files[0]?.content ?? ""} />
-                  </div>
-                </>
-              )}
-            </div>
-          ) : selected ? (
-            <div className="insp">
-              <header>
-                <span
-                  className={`badge badge-${APPLICABILITY[selected.applicability].tone}`}
-                >
-                  {APPLICABILITY[selected.applicability].label}
-                </span>
-                <button
-                  className="x"
-                  onClick={() => setSelected(null)}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
-              </header>
-              <h2>{selected.title}</h2>
-              {selected.snippet && (
-                <p className="insp-snip">{selected.snippet}</p>
-              )}
-              {selected.note && <p className="card-note">{selected.note}</p>}
-              <dl>
-                <dt>Kind</dt>
-                <dd>{CLAIM[selected.claimType]}</dd>
-                {selected.attributes.brand && (
-                  <>
-                    <dt>Brand</dt>
-                    <dd>
-                      {selected.attributes.brand}
-                      {selected.attributes.brandOrigin &&
-                      selected.attributes.brandOrigin !== "unknown"
-                        ? `, ${selected.attributes.brandOrigin}`
-                        : ""}
-                    </dd>
-                  </>
-                )}
-                {selected.attributes.priceInr && (
-                  <>
-                    <dt>Price</dt>
-                    <dd className="num">
-                      ₹{selected.attributes.priceInr.toLocaleString("en-IN")}
-                    </dd>
-                  </>
-                )}
-                {selected.attributes.matchedTopics?.length ? (
-                  <>
-                    <dt>Mentions</dt>
-                    <dd>{selected.attributes.matchedTopics.join(", ")}</dd>
-                  </>
-                ) : null}
-                {selected.attributes.variants ? (
-                  <>
-                    <dt>Variants</dt>
-                    <dd>
-                      The same creative runs as {selected.attributes.variants}{" "}
-                      ads from this advertiser; shown once.
-                    </dd>
-                  </>
-                ) : null}
-                <dt>Source</dt>
-                <dd className="insp-src">
-                  {(({ mark, name, where }) => (
-                    <><SourceMark of={mark} />{name}{where ? ` · ${where}` : ""}</>
-                  ))(findingSource(selected))}
-                </dd>
-                <dt>Found by</dt>
-                <dd>
-                  {selected.provenance.provider} using{" "}
-                  {selected.provenance.endpoint}
-                </dd>
-                <dt>Retrieved</dt>
-                <dd className="num">
-                  {new Date(selected.provenance.retrievedAt).toLocaleString(
-                    "en-IN",
-                  )}
-                </dd>
-                <dt>Mode</dt>
-                <dd>
-                  {selected.provenance.mode === "live"
-                    ? "Live search"
-                    : "Recorded replay"}
-                </dd>
-              </dl>
-              <a
-                className="btn btn-quiet"
-                href={selected.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open the source
-              </a>
-            </div>
-          ) : null}
-        </aside>
       </div>
+      {panel === "past" && (
+        <PastSearches list={list} failed={listFailed} openId={id} onRetry={() => loadList()} onOpen={openSearch} onNew={newSearch} onClose={() => setPanel(null)} />
+      )}
+      {panel === "history" && view && (
+        <History view={view} provider={health?.provider} heard={heard && heard.id === view.investigation.id && heard.rev === view.revision.number ? heard.text : undefined}
+          onOpen={(n) => { setPanel(null); void openRevision(n); }} onClose={() => setPanel(null)} />
+      )}
+      {panel === "export" && view && (
+        <ExportSheet revision={view.revision.number} googleDocs={!!health?.googleDocs} demo={inDemo()} running={running}
+          busy={exportShown?.busy ?? null} error={exportShown?.error ?? ""} result={exportShown?.result ?? null} onExport={(format) => void doExport(format)} onClose={() => setPanel(null)} />
+      )}
     </div>
   );
 }

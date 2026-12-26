@@ -14,6 +14,7 @@ import { DownloadStoryboard, useStills, useStoryboardImages } from "./Storyboard
 import { RenderProgress, useReelRender } from "./RenderPanel";
 import { ReelStage } from "./StoryboardPlayer";
 import { claimSource, ShotList, shotTimes } from "./ShotList";
+import GeneratedReels from "./GeneratedReels";
 import { SnakeGame } from "./SnakeGame";
 import "../styles/storyboard.css";
 import "../styles/reel.css";
@@ -24,10 +25,23 @@ type Context = { health: Health; profile: BusinessProfile | null; view: Investig
 const reelCaption = (b: { title: string; idea: string }) => [b.title, b.idea].filter(Boolean).join("\n\n").slice(0, 2200);
 
 /**
- * The Reels tab before any research is picked in this tab, as in a new one. It doesn't know whether the owner has reels,
- * so it never says they have none. Finished videos are on the profile; a storyboard without one is reached through its research.
+ * The Reels tab with no reel to show. "No reel yet" is said only when the owner's saved list was read and is empty;
+ * signed out or in the demo there is no list to read.
  */
-function NoResearchPicked() {
+function NoReel({ known, latest }: { known?: boolean; latest?: string }) {
+  return (
+    <section className="reels-empty">
+      <div aria-hidden="true"><i /><i /><i /></div>
+      <h2>{known ? "No reel yet" : "Pick up a reel or start one"}</h2>
+      <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
+      <a className="btn btn-primary" href={TALK_HREF} onClick={askForCall}>Talk to Scout</a>
+      {latest && <a className="text-link" href={workflowHref("/app", { id: latest })}>Latest research</a>}
+    </section>
+  );
+}
+
+/** The Reels tab's list of finished videos, shown when no research is picked or the list is asked for by name. */
+function SavedReels() {
   const owner = !inDemo() && !!currentWorkspace();
   const [latest, setLatest] = useState<string>();
   useEffect(() => {
@@ -35,20 +49,19 @@ function NoResearchPicked() {
     // if the list can't be read, the link is left out
     api.list().then(({ investigations }) => setLatest(investigations[0]?.id), () => undefined);
   }, [owner]);
+  if (!owner) return <NoReel />;
   return (
-    <section className="reels-empty">
-      <div aria-hidden="true"><i /><i /><i /></div>
-      <h2>Pick up a reel or start one</h2>
-      <p>Tell Scout what you want to sell. It writes the shots from what it finds.</p>
-      <a className="btn btn-primary" href={TALK_HREF} onClick={askForCall}>Talk to Scout</a>
-      {owner && <a className="text-link" href="/app/profile#generated-reels">Saved reels</a>}
+    <GeneratedReels empty={<NoReel known latest={latest} />}>
       {latest && <a className="text-link" href={workflowHref("/app", { id: latest })}>Latest research</a>}
-    </section>
+    </GeneratedReels>
   );
 }
 
+const SAVED_HREF = "/app/storyboard#generated-reels";
+
 export function StoryboardPage() {
-  const requested = readResearchLocation();
+  const listed = location.hash === "#generated-reels";
+  const requested = listed ? undefined : readResearchLocation();
   const id = requested?.id;
   const revision = requested?.revision;
   const [context, setContext] = useState<Context>();
@@ -272,6 +285,7 @@ export function StoryboardPage() {
   const ownProfile = current && profile?.id === current.profileId ? profile ?? null : null;
   const stage = !current ? undefined : rendering ? "rendering" : made ? "done" : failed ? "failed" : "shots";
   const heading = !id ? "Your reels" : writing && !current ? "Writing your reel…" : stage === "done" ? "Ready to post" : "Your reel";
+  const owner = !inDemo() && !!currentWorkspace();
   const shots = current && <ShotList board={current} stills={stills} images={images} view={context!.view} profile={ownProfile} />;
   // the line the finished reel is remembered by: its proof, else its opening
   const best = current?.shots.find(({ beat }) => beat === "proof") ?? current?.shots[0];
@@ -328,11 +342,12 @@ export function StoryboardPage() {
           <h1>{heading}</h1>
           {tag && <p className="reel-replay">{tag}</p>}
           {replay && <p className="sr-only">{context?.health.creativeReplay ? "Replay sample: a scripted storyboard and replay sources." : "Replay research: the evidence comes from a saved dataset."}</p>}
+          {id && owner && <a className="text-link" href={SAVED_HREF}>All reels</a>}
         </header>
 
         {!!error && <p className="creative-error" role="alert">{error}</p>}
         {id && !context && !error && <p className="sbx-loading" role="status">Loading your storyboard…</p>}
-        {!id && <NoResearchPicked />}
+        {!id && <SavedReels />}
         {previous && <p className="sbx-meta"><a href={workflowHref("/app/storyboard", { id: previous.investigationId, revision: previous.revision })}>Open the storyboard saved for revision {previous.revision}</a></p>}
 
         {context && (

@@ -8,7 +8,7 @@ import { play } from "../lib/sound";
 import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
-import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
+import { blocksUntilProfileConfirmed, businessSetupHref, readResearchLocation, setupDestination } from "../lib/workflow";
 import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
 import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, ScoutStage, useGuideBubble, type Gaze } from "./Onboarding";
 import { useSetupGuide } from "./useSetupGuide";
@@ -29,8 +29,9 @@ const accountPage = "/app/account";
 type SignedIn = Extract<AccountSession, { signedIn: true }>;
 export const AccountControls = createContext<ReactNode>(null);
 
-export function AppBrand({ className = "creative-brand" }: { className?: string }) {
-  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={38} /> Scout</a>;
+/** The mark and, beside it, "Scout" or the name of the page a phone is on. */
+export function AppBrand({ className = "creative-brand", children = "Scout" }: { className?: string; children?: ReactNode }) {
+  return <a href="/" className={className} aria-label="Scout home" onPointerEnter={(e) => chirp(e.currentTarget)}><Mark size={38} /> {children}</a>;
 }
 
 const roles = {
@@ -327,11 +328,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
           location.replace(setupDestination());
           return;
         }
-        if (selected && !managing && !setup && !role && !knownConfirmed(selected.projectId)) {
+        // The Reels tab's list of saved reels needs no profile. Sign-in comes back without the hash, to the same list.
+        const savedReels = path === "/app/storyboard" && (!readResearchLocation() || location.hash === "#generated-reels");
+        if (selected && !managing && !setup && !role && !savedReels && !knownConfirmed(selected.projectId)) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            const section = path === "/app/profile" && /^#(generated-reels|memory)/.test(location.hash) ? location.hash : "";
+            const section = path === "/app/profile" && /^#memory/.test(location.hash) ? location.hash : "";
             location.replace(businessSetupHref() + section);
             return;
           }

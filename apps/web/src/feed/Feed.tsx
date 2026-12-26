@@ -3,6 +3,7 @@ import type { FeedPost } from "@scout/contracts";
 import { api, apiUrl, ScoutApiError } from "../lib/api";
 import { businessHref, readFeedLocation } from "../lib/feed";
 import { Avatar } from "./Avatar";
+import { Bird } from "../landing/Bird";
 import "../styles/feed.css";
 
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,9 +81,10 @@ export function FeedScreen() {
       <h1 className="sr-only">{only ? `${only.name} on Scout` : "Scout feed"}</h1>
       <header className="feed-bar">
         <a className="feed-brand" href={only ? businessHref(only.handle) : "/"}>
-          {only ? `← ${only.name}` : "Scout"}
+          <Bird size={28} />
+          {only ? `← ${only.name}` : "Scout feed"}
         </a>
-        {posts.length > 0 && <a className="text-link" href="/app/sign-in">Make your reel</a>}
+        <a className="text-link feed-signin" href="/app/sign-in">Sign in</a>
       </header>
       {load.kind === "loading" && <p className="feed-note" role="status">Loading reels…</p>}
       {load.kind === "error" && <p className="feed-note" role="alert">{load.message}</p>}
@@ -135,15 +137,17 @@ function Reel({ post, index, active, near, muted, reduced, onSound }: { post: Fe
             </span>
           </a>
           <p>{post.caption}</p>
-          <div className="reel-foot">
-            {post.replay && <span className="chip">Replay: sample data</span>}
-            {!reduced && (
-              <button type="button" className="reel-sound" aria-pressed={!muted} onClick={onSound}>
-                {muted ? "Sound off" : "Sound on"}
-              </button>
-            )}
-          </div>
+          {post.replay && <span className="chip">Replay: sample data</span>}
+          <a className="btn btn-primary" href="/app/sign-in">Make your reel</a>
         </div>
+        {!reduced && (
+          <button type="button" className="reel-sound" aria-pressed={!muted} aria-label={muted ? "Sound off" : "Sound on"} onClick={onSound}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+              <path d={muted ? "M16 9.5l5 5m0-5l-5 5" : "M16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11"} />
+            </svg>
+          </button>
+        )}
       </article>
     </li>
   );

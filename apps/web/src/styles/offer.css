@@ -1,30 +1,59 @@
-.offer-say { display: grid; justify-items: center; gap: 10px; text-align: center; }
-.offer-say p { margin: 0; color: var(--ink-2); }
-.offer-mic {
-  width: 84px; height: 84px; border: 0; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--ink); color: var(--paper); cursor: pointer;
-  box-shadow: var(--shadow-lift);
-  transition: transform var(--fast) var(--out), background var(--base) var(--out);
-}
-.offer-mic:hover { transform: scale(1.03); }
+/* Price and stock (/app/offer), redesign step 7 (Figma 4:1230, 6:1012): the four facts as rows on phones and tiles on
+   computers, with the WhatsApp message and the owner's approval beside them. */
+.creative-workspace:has(.offer-main) { background: var(--paper); }
+.offer-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.offer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.offer-grid section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; min-width: 0; }
+.offer-grid section h2 { margin: 0; font: 800 var(--t-xl)/1.2 var(--serif); letter-spacing: -0.02em; }
+.offer-grid p { margin: 0; }
+
+.offer-say { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px; border-radius: var(--r-surface); background: var(--paper-2); }
+.offer-say p { min-width: 0; color: var(--ink-2); }
+.offer-mic { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); transition: transform var(--fast) var(--out), background var(--base) var(--out); }
 .offer-mic:active { transform: scale(0.97); }
 .offer-mic.is-on { background: var(--haldi); color: var(--ink); }
 .offer-mic:focus-visible { outline: 2px solid var(--haldi); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .offer-mic { transition: none; } }
-.offer-main { max-width: 1040px; }
-.offer-main h1 { font: 500 clamp(2.3rem, 1.65rem + 2.1vw, 3.4rem)/1.05 var(--serif); letter-spacing: -0.035em; }
-.offer-main > p { color: var(--ink-2); margin: 12px 0 28px; }
-.offer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
-.offer-grid section { display: grid; align-content: start; gap: 14px; min-width: 0; }
-.offer-grid section[aria-label="Message preview"] { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--rule); border-radius: var(--r-surface); background: var(--paper-2); }
-.offer-field { display: grid; gap: 6px; font-size: var(--t-sm); }
-.offer-field input, .offer-field select { min-width: 0; width: 100%; font: inherit; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-control); background: var(--white); color: var(--ink); }
-.offer-grid details { display: grid; border-top: 1px solid var(--rule); padding-top: 12px; }
+
+.offer-facts { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px 16px; border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-lift); }
+.offer-fact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 2px 12px; padding-block: 10px; }
+.offer-fact + .offer-fact { border-top: 1px dashed var(--rule); }
+.offer-fact > label { grid-column: 1; color: var(--ink-3); font-size: var(--t-xs); font-weight: 500; }
+.offer-edit { grid-column: 2; grid-row: 1 / span 2; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--t-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.offer-value { grid-column: 1; display: flex; align-items: center; gap: 2px; min-width: 0; }
+.offer-value b { font-weight: 400; }
+.offer-value :is(input, textarea) { width: 100%; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: var(--r-tiny); background: none; color: var(--ink); font: inherit; resize: none; }
+.offer-fact > .offer-until { grid-column: 1 / -1; }
+.offer-fact small { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--t-xs); }
+.offer-until, .offer-field { display: grid; grid-column: 1 / -1; gap: 6px; font-size: var(--t-sm); }
+.offer-until { color: var(--ink-3); font-size: var(--t-xs); }
+.offer-until input, .offer-field input, .offer-field select { min-width: 0; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: var(--r-control); background: var(--white); color: var(--ink); font: inherit; }
+.offer-grid details { border-top: 1px solid var(--rule); }
+.offer-grid details summary { padding-inline: 0; min-height: 44px; align-content: center; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
 .offer-grid details > * + * { margin-top: 12px; }
-.offer-check { display: flex; align-items: start; gap: 8px; font-size: var(--t-sm); }
-.offer-message { white-space: pre-wrap; overflow-wrap: anywhere; padding: 18px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--white); }
-@media (max-width: 700px) { .offer-grid { grid-template-columns: 1fr; } }
+.offer-stock .offer-until input { padding-inline: 8px; }
+.offer-check { display: flex; align-items: start; gap: 12px; font-size: var(--t-sm); }
+.offer-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+
+.offer-grid section[aria-label="Message preview"] { padding: clamp(16px, 2.5vw, 24px); border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-lift); }
+.offer-grid section[aria-label="Message preview"] > p { color: var(--ink-2); font-size: var(--t-sm); }
+.offer-grid section[aria-label="Message preview"] header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.offer-grid section[aria-label="Message preview"] h2 { font-size: var(--t-lg); }
+.offer-lang { display: inline-flex; padding: 3px; border-radius: var(--r-chip); background: var(--paper-2); }
+.offer-lang button { min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-chip); background: none; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.offer-lang button[aria-pressed="true"] { background: var(--white); box-shadow: var(--shadow-card); }
+.offer-message { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border-radius: var(--r-card); background: var(--forest-soft); }
+.offer-grid .pin-action .btn { width: 100%; }
+
+@media (min-width: 701px) {
+  .offer-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; background: none; box-shadow: none; }
+  .offer-fact { padding: 16px; border-radius: var(--r-surface); background: var(--white); box-shadow: var(--shadow-card); }
+  .offer-fact + .offer-fact { border-top: 0; }
+  .offer-value { grid-column: 1 / -1; min-height: 72px; font: 800 var(--t-2xl)/1.2 var(--serif); }
+  .offer-product .offer-value { font-size: var(--t-lg); }
+  .offer-edit { grid-row: 1; }
+}
+@media (max-width: 700px) { .offer-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .offer-mic { transition: none; } }
 
 .offer-campaign { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; gap: 16px; }
 .offer-campaign p { color: var(--ink-2); }

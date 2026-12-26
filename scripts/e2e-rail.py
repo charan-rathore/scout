@@ -141,7 +141,6 @@ with sync_playwright() as playwright:
         card = panel.bounding_box()
         assert card["x"] >= 248 and card["width"] <= 360, card
         expect(panel.get_by_role("button", name=re.compile("What Scout remembers.*2 things about this shop"))).to_be_visible()
-        expect(panel.get_by_role("link", name=re.compile("Generated reels"))).to_be_visible()
         expect(panel.get_by_role("link", name=re.compile("Manage workspaces"))).to_be_visible()
         expect(panel.get_by_role("button", name="Sign out")).to_be_visible()
         for key in ["Tab"] * 9 + ["Shift+Tab"] * 9:

@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { TASK_LABEL, type EvidenceView, type TaskKind } from "@scout/contracts";
+import { type EvidenceView, type InvestigationView, type TaskKind } from "@scout/contracts";
 import { SourceMark } from "../landing/SourceMark";
 import { findingSource, sourcesOf, TAB_CLAIM, type FindingSource } from "./finding-source";
 import "../styles/research-findings.css";
@@ -21,13 +21,22 @@ export const CLAIM: Record<EvidenceView["claimType"], string> = {
 /** What one kind of search came to: a label and a tone, and why it failed when it did. */
 export type TaskState = { label: string; tone: string; why?: string } | null;
 
+/** The tabs in the order drawn: what customers said first. */
+export const TAB_ORDER: TaskKind[] = ["consumer_discussions", "comparable_ads", "search_trends", "price_check"];
+const TAB_NAME: Record<TaskKind, string> = {
+  consumer_discussions: "Customers",
+  comparable_ads: "Ads",
+  search_trends: "Searches",
+  price_check: "Prices",
+};
+
 /** Rows a tab shows before "Show all". */
 const FIRST = 5;
 
 /**
- * The findings as one card with a tab per kind of search (owner, 13 Dec: the columns "feel very messy"). Each tab carries the
- * marks of the sources it read and how many findings it holds; the panel lists them as rows split by dashed rules, each led by
- * its source's mark and name. The tab opened first is the first one with findings, so an empty search never takes the stage.
+ * The findings as receipt cards under one segmented tab per kind of search, with a count each. The tab opened first is
+ * the first one with findings, so an empty search never takes the stage. Conclusions that are not the headline follow
+ * the cards, marked as Scout's own.
  */
 export function ResearchFindings({
   kinds,
@@ -36,6 +45,7 @@ export function ResearchFindings({
   revision,
   running,
   selectedId,
+  notes,
   onSelect,
 }: {
   kinds: TaskKind[];
@@ -44,6 +54,7 @@ export function ResearchFindings({
   revision: number;
   running: boolean;
   selectedId?: string;
+  notes: InvestigationView["insights"];
   onSelect: (e: EvidenceView) => void;
 }) {
   const id = useId();
@@ -75,12 +86,10 @@ export function ResearchFindings({
   const from = sourcesOf(all);
 
   return (
-    <section className="rp-card finds" aria-label="What Scout found">
+    <section className="finds" aria-label="What Scout found">
       <div className="finds-tabs" role="tablist" aria-label="Kinds of research">
         {kinds.map((k, i) => {
           const list = grouped.get(k) ?? [];
-          // one mark per kind of source: two shops are one bag
-          const marks = [...new Map(sourcesOf(list).map((m) => [m.mark, m])).values()].slice(0, 2);
           const s = stateOf(k);
           const on = k === tab;
           return (
@@ -97,12 +106,7 @@ export function ResearchFindings({
               onClick={() => setPicked(k)}
               onKeyDown={(e) => move(e, i)}
             >
-              {marks.length > 0 && (
-                <span className="finds-marks" aria-hidden>
-                  {marks.map((m) => <SourceMark key={m.mark + m.name} of={m.mark} />)}
-                </span>
-              )}
-              <span className="finds-tab-name">{TASK_LABEL[k]}</span>
+              <span className="finds-tab-name">{TAB_NAME[k]}</span>
               {s?.tone === "run" && list.length === 0 ? (
                 <span className="finds-count is-run" aria-label="searching">…</span>
               ) : s?.tone === "out" ? (
@@ -116,7 +120,7 @@ export function ResearchFindings({
       </div>
 
       <div className="finds-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
-        {st && (all.length > 0 || st.tone === "run") && (
+        {st && st.label !== "Searched" && (all.length > 0 || st.tone === "run") && (
           <p className="finds-status">
             <b className={`state-${st.tone}`}>{st.label}</b>
             {from.length > 0 && <> · from <SourceList list={from} /></>}
@@ -143,6 +147,7 @@ export function ResearchFindings({
                   <button
                     type="button"
                     className={`find tone-${a.tone} claim-${e.claimType}${selectedId === e.id ? " is-sel" : ""}`}
+                    aria-current={selectedId === e.id ? "true" : undefined}
                     onClick={() => onSelect(e)}
                   >
                     <span className="find-src">
@@ -160,18 +165,13 @@ export function ResearchFindings({
                     </span>
                     <span className="find-title">{e.title}</span>
                     {e.snippet && <span className="find-snip">{e.snippet}</span>}
-                    {(e.attributes.priceInr || e.attributes.variants) && (
-                      <span className="find-meta">
-                        {e.attributes.priceInr ? (
-                          <b className="num">₹{e.attributes.priceInr.toLocaleString("en-IN")}</b>
-                        ) : null}
-                        {e.attributes.variants ? (
-                          <span>
-                            +{e.attributes.variants - 1} similar ad{e.attributes.variants - 1 === 1 ? "" : "s"}
-                          </span>
-                        ) : null}
-                      </span>
-                    )}
+                    <span className="find-meta">
+                      <span>{e.provenance.mode === "live" ? "live" : "replay"}</span>
+                      {e.attributes.priceInr ? <b>₹{e.attributes.priceInr.toLocaleString("en-IN")}</b> : null}
+                      {e.attributes.variants ? (
+                        <span>+{e.attributes.variants - 1} similar ad{e.attributes.variants - 1 === 1 ? "" : "s"}</span>
+                      ) : null}
+                    </span>
                     {e.note && <span className="find-note">{e.note}</span>}
                   </button>
                 </li>
@@ -196,6 +196,18 @@ export function ResearchFindings({
             {open ? "Show fewer" : `Show all ${all.length}`}
           </button>
         )}
+        {notes.map((n) => {
+          const first = [...grouped.values()].flat().find((e) => e.id === n.basis[0]);
+          return (
+            <button key={n.text} type="button" className="find claim-inferred_pattern" onClick={() => first && onSelect(first)}>
+              <span className="find-src">
+                <span className="find-src-name">{n.claimType === "hypothesis" ? "Scout's hypothesis" : "Scout inferred"}</span>
+              </span>
+              <span className="find-title">{n.text}</span>
+              <span className="find-meta"><span>from {n.basis.length} source{n.basis.length === 1 ? "" : "s"}</span></span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

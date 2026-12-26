@@ -35,22 +35,6 @@ function Source({ profile, field }: { profile: BusinessProfile; field: string })
   return source ? <small className={source === "manual" ? "creative-manual" : undefined}>{SOURCE_LABEL[source]}</small> : null;
 }
 
-export function ProfileFacts({ profile }: { profile: BusinessProfile }) {
-  const price = priceText(profile.priceRange);
-  return (
-    <dl className="creative-fields">
-      {PROFILE_FIELDS.map(({ key, label }) => {
-        const field = profile[key];
-        const value = Array.isArray(field) ? field.join(", ") : field;
-        return value ? <div key={key}><dt>{label}</dt><dd>{value} <Source profile={profile} field={key} /></dd></div> : null;
-      })}
-      {price && <div><dt>Price range</dt><dd>{price} <Source profile={profile} field="priceRange" /></dd></div>}
-      {profile.location?.address && <div><dt>Address</dt><dd>{profile.location.address} <Source profile={profile} field="location" /></dd></div>}
-      {profile.rating && <div><dt>Rating</dt><dd>{profile.rating.value} / 5 · {profile.rating.count.toLocaleString("en-IN")} reviews <Source profile={profile} field="rating" /></dd></div>}
-    </dl>
-  );
-}
-
 /** The inputs for a form; `profileChanges` reads them back. */
 export function ProfileInputs({ profile }: { profile: BusinessProfile }) {
   return PROFILE_FIELDS.map(({ key, label, list, max }) => {

@@ -17,16 +17,6 @@ function MemoryList() {
   return <ShopMemoryPanel memory={useShopMemory()} />;
 }
 
-function ReelsLink({ children, className = "account-text-action" }: { children: ReactNode; className?: string }) {
-  return (
-    <a className={className} href="/app/profile#generated-reels" onClick={(event) => {
-      event.currentTarget.closest("dialog")?.close();
-      const reels = document.getElementById("generated-reels");
-      if (reels instanceof HTMLDetailsElement) reels.open = true;
-    }}>{children}</a>
-  );
-}
-
 function ManageLink({ managing, accountPage, children, className = "account-text-action" }: Props & { children: ReactNode; className?: string }) {
   return <a className={className} href={managing ? "/app" : accountPage}>{children}</a>;
 }
@@ -95,7 +85,6 @@ export function AccountMenu(props: Props) {
               <MemoryList key={`m-${workspace.projectId}`} />
             </>}
             {view === "menu" && <>
-              <ReelsLink className="account-row"><small>Reels</small>Generated reels</ReelsLink>
               <ManageLink {...props} className="account-row"><small>Workspaces</small>{managing ? "Back to research" : "Manage workspaces"}</ManageLink>
               <button type="button" className="account-text-action account-signout" onClick={onSignOut}>Sign out</button>
               {error && <p className="creative-error" role="alert">{error}</p>}

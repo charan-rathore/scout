@@ -49,180 +49,19 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.research-export .account-menu-panel { z-index: 25; }
-.research-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-block: 8px 16px;
-  border-bottom: 1px solid var(--rule);
-}
-.research-heading h1 {
-  margin: 0;
-  font: 500 clamp(2rem, 1.45rem + 2.2vw, 3rem) / 1.06 var(--serif);
-  letter-spacing: -0.035em;
-}
-.research-heading p { margin: 8px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
 .research-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-/* The research page's one next step: write the storyboard from what was found. */
-.research-next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  margin-top: 16px;
-  padding: 20px 24px;
-  border-radius: var(--r-card);
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-card);
-  animation: rise 260ms var(--out) both;
-}
-.research-next:focus { outline: none; }
-.research-next:focus-visible { outline: 2px solid var(--haldi); outline-offset: 3px; }
-.research-next-copy { flex: 1 1 320px; min-width: 0; }
-.research-next h2 {
-  margin: 0;
-  font: 500 var(--t-xl) / 1.15 var(--serif);
-  letter-spacing: -0.02em;
-}
-.research-next-copy > p:last-child { margin: 6px 0 0; color: var(--ink-2); font-size: var(--t-sm); max-width: 60ch; }
-.research-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.research-next button.text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
-@media (max-width: 640px) {
-  .research-next { padding: 16px; }
-  .research-next-actions { width: 100%; }
-  .research-next-actions .btn { flex: 1 1 100%; justify-content: center; }
-}
 .ws-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 0;
 }
-.ws-body.has-rail { grid-template-columns: minmax(190px, 230px) minmax(0, 1fr) auto; }
 .ws-body > .banner {
   grid-column: 1 / -1;
 }
 @media (max-width: 980px) {
-  .ws-body,
-  .ws-body.has-rail {
+  .ws-body {
     grid-template-columns: 1fr;
   }
-}
-
-/* rail */
-.rail {
-  padding: 18px 14px;
-  border-right: 1px solid var(--rule);
-  display: grid;
-  align-content: start;
-  gap: 18px;
-}
-.rail-new {
-  padding: 9px 12px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule);
-  font-weight: 550;
-  font-size: var(--t-sm);
-  text-align: left;
-  transition: background-color var(--fast) var(--out);
-}
-.rail-new:hover {
-  background: var(--paper-2);
-}
-.rail-list {
-  display: grid;
-  gap: 2px;
-}
-.rail-item {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  font-size: var(--t-sm);
-  text-align: left;
-  color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rail-item:hover,
-.rail-item.is-on {
-  background: var(--paper-2);
-  color: var(--ink);
-}
-.history h2 {
-  margin: 0 0 10px 4px;
-  font-size: var(--t-xs);
-  font-weight: 600;
-  color: var(--ink-3);
-}
-.history ol {
-  position: relative;
-  display: grid;
-  gap: 4px;
-}
-.history ol::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  top: 14px;
-  bottom: 14px;
-  width: 2px;
-  background: var(--rule);
-}
-.hist button {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  text-align: left;
-  transition: background-color var(--fast) var(--out);
-}
-.hist button:hover {
-  background: var(--paper-2);
-}
-.hist.is-shown button {
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-.hist-node {
-  position: relative;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 2px var(--ink-3);
-}
-.hist.is-active .hist-node {
-  background: var(--forest);
-  box-shadow: 0 0 0 4px var(--forest-soft);
-}
-.hist-body {
-  display: grid;
-  gap: 2px;
-  font-size: var(--t-xs);
-  color: var(--ink-2);
-}
-.hist-body b {
-  font-size: var(--t-sm);
-  color: var(--ink);
-  font-weight: 600;
-}
-.hist-body em {
-  margin-left: 8px;
-  font-style: normal;
-  font-weight: 500;
-  color: var(--forest);
 }
 
 /* desk */
@@ -503,40 +342,6 @@
   color: var(--ochre);
 }
 
-.insights {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0;
-  margin: 4px 0 8px;
-}
-.insight {
-  position: relative;
-  padding: 16px 0 18px;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--rule);
-  background: none;
-  box-shadow: none;
-  animation: rise 260ms var(--out) both;
-}
-.insight p {
-  margin: 0 0 8px;
-  font: 500 1.7rem / 1.2 var(--serif);
-  letter-spacing: -0.02em;
-}
-.insight-basis {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: var(--mono);
-  font-size: var(--t-xs);
-  color: var(--ochre);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ochre) 40%, transparent);
-  text-underline-offset: 3px;
-}
-.insight-hypothesis .insight-basis { color: var(--plum); }
-
 .board {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
@@ -609,104 +414,11 @@
 .badge-check { background: none; color: var(--indigo); }
 .badge-out { background: none; color: var(--plum); }
 
-.card-note {
-  font-size: var(--t-micro);
-  color: var(--ink-3);
-}
-.tone-out .card-note,
-.tone-check .card-note {
-  color: var(--plum);
-}
 .fine {
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
 
-/* inspector */
-.inspector {
-  width: 0;
-  overflow: hidden;
-  border-left: 1px solid transparent;
-  transition: width var(--base) var(--drawer), border-color var(--base) var(--drawer);
-}
-.inspector.is-open {
-  width: min(400px, 100vw);
-  border-left-color: var(--rule);
-}
-/* keep the panel beside whatever card was clicked, however far down the board it is */
-@media (min-width: 981px) {
-  .inspector {
-    position: sticky;
-    top: var(--ws-top-h);
-    align-self: start;
-    height: calc(100dvh - var(--ws-top-h));
-  }
-  .inspector.is-open { overflow: hidden auto; }
-}
-@media (max-width: 980px) {
-  .inspector.is-open {
-    position: fixed;
-    inset: auto 0 0 0;
-    width: 100%;
-    max-height: 70vh;
-    overflow: auto;
-    z-index: 30;
-    background: var(--paper);
-    border-top: 1px solid var(--rule);
-    box-shadow: 0 -20px 40px -20px color-mix(in srgb, var(--black) 25%, transparent);
-  }
-}
-.insp,
-.out {
-  width: min(400px, 100vw);
-  padding: 18px 20px 40px;
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-.insp header,
-.out header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.insp h2,
-.out h2 {
-  font: 620 var(--t-xl) / 1.15 var(--display);
-  letter-spacing: -0.02em;
-}
-.insp .badge {
-  margin-left: 0;
-}
-.insp-snip {
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-}
-.insp dl {
-  display: grid;
-  grid-template-columns: 90px 1fr;
-  gap: 8px 12px;
-  margin: 0;
-  font-size: var(--t-sm);
-}
-.insp dt {
-  color: var(--ink-3);
-}
-.insp dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.brief {
-  max-height: 60vh;
-  overflow: auto;
-  padding: 14px;
-  border-radius: var(--r-control);
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--rule);
-  font-size: var(--t-sm);
-  line-height: 1.55;
-}
 .md {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -753,12 +465,6 @@
   padding: 1px 4px;
   border-radius: var(--r-tiny);
   background: var(--paper-2);
-}
-.files {
-  display: grid;
-  gap: 4px;
-  font-size: var(--t-xs);
-  color: var(--ink-2);
 }
 
 /* ---- Voice: the main way in ---------------------------------------- */
@@ -881,9 +587,6 @@
     padding: 10px 14px;
     gap: 10px;
   }
-  .research-heading h1 {
-    overflow-wrap: anywhere;
-  }
   .mic {
     width: 100%;
     justify-content: center;
@@ -989,7 +692,7 @@
   font-weight: 400;
 }
 
-/* Grid children must shrink inside the brief inspector instead of forcing a wide scroll area. */
+/* Grid children must shrink inside markdown blocks instead of forcing a wide scroll area. */
 .md > * { min-width: 0; }
 
 /* ---------- capture: link, screen snapshot, pasted screenshot ---------- */
@@ -1076,12 +779,9 @@
 .card { padding: 14px 2px 16px; gap: 4px; }
 
 /* findings read as the headline of the run */
-.insights { grid-template-columns: 1fr; }
-.insight p { font: 500 1.7rem / 1.2 var(--serif); letter-spacing: -0.02em; margin: 0 0 8px; }
 
 @media (max-width: 640px) {
   .cards[data-open="false"] li:nth-child(n + 4) { display: none; }
-  .insights { grid-template-columns: 1fr; }
 }
 
 /* ======================== v3: investigation workspace */
@@ -1102,22 +802,6 @@
 }
 .mode {
   border-radius: var(--r-chip) !important;
-}
-.rail {
-  gap: 14px;
-  background: color-mix(in srgb, var(--pure) 55%, transparent);
-}
-.rail-new {
-  border-radius: var(--r-card) !important;
-  border-style: dashed !important;
-}
-.rail-list::before {
-  content: "Your investigations";
-  display: block;
-  padding: 6px 10px;
-  font-size: var(--t-xs);
-  font-weight: 600;
-  color: var(--ink-3);
 }
 .ask {
   border-radius: var(--r-surface) !important;
@@ -1211,8 +895,6 @@
 .ws .ask[hidden],
 .ws .desk-scroll[hidden],
 .ws.is-voice-session .ws-top,
-.ws.is-voice-session .rail,
-.ws.is-voice-session .inspector,
 .ws.is-voice-session .ws-body > .banner { display: none; }
 .ws.is-voice-session {
   min-height: 100dvh;
@@ -1302,7 +984,6 @@
 }
 @media (min-width: 981px) {
   .ws { height: 100dvh; overflow: hidden; }
-  .rail { min-height: 0; overflow: auto; }
   .desk { overflow: hidden; }
 }
 @media (max-width: 980px) {
@@ -1341,29 +1022,12 @@
 
 .ws { padding-bottom: var(--workspace-dock-height); }
 
-/* The sidebar: a button by the logo hides and shows it. On a phone it is a menu that slides over the page, under the
-   header so the same button closes it. */
-.rail-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px -8px; padding: 0;
-  border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); cursor: pointer; }
-.rail-toggle:hover { background: var(--paper-2); }
-.rail-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-.rail[hidden] { display: none; }
 @media (max-width: 360px) { .ws-top.workspace-header.workspace-header { column-gap: 8px; padding-inline: 10px; } }
-@media (max-width: 980px) {
-  .ws .rail { position: fixed; inset: 0 auto var(--workspace-dock-height) 0; z-index: 18; width: min(300px, 84vw); overflow: auto;
-    padding-top: calc(var(--ws-top-h) + 14px); background: var(--paper); box-shadow: var(--shadow-lift);
-    animation: rail-in var(--base) var(--drawer) both; }
-  .rail-scrim { position: fixed; inset: 0 0 var(--workspace-dock-height) 0; z-index: 17; background: color-mix(in srgb, var(--ink) 28%, transparent); }
-}
-@keyframes rail-in { from { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .ws .rail { animation: none; } }
 
 /* The research screen before there is a thread, and while a voice session runs, is one screen that never scrolls: the
    map stays inside its pane and Scout takes the height that is left. Only extra content (a message, this week's move)
    makes the middle scroll. */
 .ws:has(.desk.is-fresh), .ws.is-voice-session { height: 100dvh; overflow: hidden; }
-/* the closed details panel must not take a row, or its full height, from the screen */
-.ws:has(.desk.is-fresh) .inspector:not(.is-open) { display: none; }
 .ws .desk.is-fresh, .ws.is-voice-session .desk { position: relative; isolation: isolate; min-height: 0; padding: 0; }
 .ws .desk.is-fresh { container-type: size; overflow: hidden; }
 .ws .desk.is-fresh .desk-scroll:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden auto; padding: 0 16px; }
@@ -1373,7 +1037,6 @@
 .ws .desk.is-fresh .ask.is-dock { padding: 8px 16px 12px; }
 /* on a desktop the "Scout is listening" line sits above the field and needs its own room */
 @media (min-width: 641px) and (pointer: fine) { .ws .desk.is-fresh .ask.is-dock { padding-top: 20px; } }
-.ws .inspector { max-height: calc(100dvh - var(--ws-top-h) - var(--workspace-dock-height)); }
 @media (max-width: 980px) {
   .ws .desk.has-thread .ask.is-dock { bottom: var(--workspace-dock-height); }
 }

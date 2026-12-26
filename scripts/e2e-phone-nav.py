@@ -113,7 +113,7 @@ with sync_playwright() as playwright:
         assert "investigation=" not in page.url, page.url
         expect(page.locator(".ws.is-voice-session")).to_have_count(0)
 
-    # the logo and the header stay put from tab to tab, with the sidebar button on Research
+    # the logo and the header stay put from tab to tab, as on every page
     heads = {}
     for path in ("/app?talk=1", "/app/storyboard", "/app/profile", "/app/offer"):
         page.goto(base_url + path)
@@ -306,19 +306,19 @@ with sync_playwright() as playwright:
     page.keyboard.press("Space")
     page.wait_for_timeout(600)
     assert page.evaluate("window.__dictations") == 0
-    # A past search picked from the sidebar replaces a problem screen.
+    # A past search picked from Past searches replaces a problem screen.
     page.get_by_role("button", name="See what was found").click()
     page.evaluate("sessionStorage.setItem('test.mic', 'no')")
     page.locator(".phone-tab-scout").click()
     expect(page.get_by_role("heading", name="Scout cannot hear you")).to_be_visible()
-    page.locator('[aria-controls="ws-rail"]').click()
-    page.locator(".rail-item").first.click()
+    page.get_by_role("button", name="Past searches").click()
+    page.get_by_role("dialog", name="Past searches").locator(".sheet-row").first.click()
     expect(page.get_by_role("heading", name="Scout cannot hear you")).to_have_count(0)
     page.goto(base_url + "/app")  # no research open: the problem screen still leads to past searches
     page.evaluate("sessionStorage.setItem('test.mic', 'no')")
     page.get_by_role("button", name="Start voice research").click()
-    page.locator('[aria-controls="ws-rail"]').click()
-    page.locator(".rail-item").first.click()
+    page.get_by_role("button", name="Past searches").click()
+    page.get_by_role("dialog", name="Past searches").locator(".sheet-row").first.click()
     expect(page.locator(".rp")).to_be_visible()
     page.context.unroute(re.compile(r".*/v1/investigations(/inv_[^/?]+)?$"))
 
@@ -348,7 +348,7 @@ with sync_playwright() as playwright:
     page.goto(base_url + "/app")
     past = page.get_by_role("button", name="Past searches")
     past.click()
-    expect(page.locator("#ws-rail")).to_be_visible()
+    expect(page.get_by_role("dialog", name="Past searches")).to_be_visible()
     page.keyboard.press("Escape")
     expect(past).to_be_focused()
     check_fits(page)
@@ -374,7 +374,7 @@ with sync_playwright() as playwright:
     sheet = page.get_by_role("dialog")
     expect(sheet.get_by_role("heading", name="Account")).to_be_focused()
     expect(sheet.get_by_role("button", name=re.compile("What Scout remembers.*2 things about this shop"))).to_be_visible()
-    expect(sheet.get_by_role("link", name=re.compile("Generated reels"))).to_be_visible()
+    expect(sheet.get_by_role("link", name=re.compile("reels", re.I))).to_have_count(0)  # they are on the Reels tab
     expect(sheet.get_by_role("link", name=re.compile("Manage workspaces"))).to_be_visible()
     expect(sheet.get_by_role("button", name="Sign out")).to_be_visible()
     for key in ["Tab"] * 9 + ["Shift+Tab"] * 9:
@@ -418,40 +418,51 @@ with sync_playwright() as playwright:
     assert not errors, errors
     page.close()
 
-    # A new tab has no research picked: an owner with saved reels is not told there are none, and can reach them.
+    # A new tab has no research picked: the Reels tab lists the saved reels, and says there are none only when the list is empty.
     reel = {"id": "render_" + "a" * 20, "projectId": WORKSPACES[0]["projectId"], "workspace": WORKSPACES[0]["name"],
             "title": "Filter coffee at 6 am", "completedAt": "2026-12-01T00:00:00.000Z", "durationSeconds": 12,
             "hasPoster": False, "replay": True}
     research = {"id": "inv_saved", "title": "Saved research", "activeRevision": 1, "updatedAt": "2026-12-01T00:00:00.000Z"}
-    for saved in ([research], []):
+
+    def reels_page(path, reels, saved=(), confirmed=True):
         page, errors = open_page(browser, "/app/account", session=session)
-        page.add_init_script(f'sessionStorage.setItem("scout.confirmed", "{WORKSPACES[0]["projectId"]}");')
-        page.route("**/v1/account/reels", lambda route: route.fulfill(json={"reels": [reel]}))
-        page.route("**/v1/investigations", lambda route: route.fulfill(json={"investigations": saved}))
-        page.goto(base_url + "/app/storyboard")
-        check_reels_empty(page)
-        link = page.get_by_role("link", name="Saved reels")
-        expect(link).to_be_visible()
+        if confirmed:
+            page.add_init_script(f'sessionStorage.setItem("scout.confirmed", "{WORKSPACES[0]["projectId"]}");')
+        else:
+            page.route("**/v1/business/profile*", lambda route: route.fulfill(status=404, json={"error": {"code": "not_found", "message": "none"}}))
+        page.route("**/v1/account/reels", lambda route: route.fulfill(json={"reels": reels}))
+        page.route("**/v1/investigations", lambda route: route.fulfill(json={"investigations": list(saved)}))
+        page.goto(base_url + path)
+        return page, errors
+
+    # the old profile link lands on the list, for a confirmed owner and for one whose profile is still a draft
+    for confirmed in (True, False):
+        page, errors = reels_page("/app/profile#generated-reels", [reel], [research], confirmed)
+        page.wait_for_url("**/app/storyboard#generated-reels")
+        listed = page.get_by_role("list", name="Finished reels")
+        expect(listed.get_by_role("heading", name=reel["title"])).to_be_visible()
+        expect(listed.get_by_text("Replay", exact=True)).to_be_visible()
+        expect(listed.get_by_role("link", name="Download video")).to_be_visible()
+        expect(bar(page).get_by_role("link", name="Reels")).to_have_attribute("aria-current", "page")
         past = page.get_by_role("link", name="Latest research")
-        if saved:
-            expect(past).to_have_attribute("href", "/app?investigation=inv_saved")
-            assert past.bounding_box()["height"] >= 44 and link.bounding_box()["height"] >= 44
-            page.screenshot(path=screenshots / "phone-reels-signed-in.png")
+        expect(past).to_have_attribute("href", "/app?investigation=inv_saved")
+        assert past.bounding_box()["height"] >= 44
+        check_fits(page)
+        if confirmed:
+            page.screenshot(path=screenshots / "phone-reels-saved.png")
             page.set_viewport_size({"width": 1440, "height": 900})
             expect(page.locator(".side-rail")).to_be_visible()
             check_fits(page)
-            page.screenshot(path=screenshots / "desktop-reels-signed-in.png")
-            page.set_viewport_size({"width": 390, "height": 844})
-            expect(page.locator(".phone-tabs")).to_be_visible()
-        else:
-            page.wait_for_load_state("networkidle")
-            expect(past).to_have_count(0)
-        check_fits(page)
-        link.click()
-        page.wait_for_url("**/app/profile#generated-reels")
-        expect(page.get_by_role("list", name="Finished reels").get_by_role("heading", name=reel["title"])).to_be_visible()
+            page.screenshot(path=screenshots / "desktop-reels-saved.png")
         assert not errors, errors
         page.close()
+    page, errors = reels_page("/app/storyboard", [])
+    expect(page.get_by_role("heading", name="No reel yet")).to_be_visible()
+    expect(page.get_by_role("link", name="Talk to Scout")).to_be_visible()
+    expect(page.get_by_role("link", name="Latest research")).to_have_count(0)
+    page.screenshot(path=screenshots / "phone-reels-none.png")
+    assert not errors, errors
+    page.close()
 
     # A computer uses the left rail and the Account panel instead of the phone tab bar.
     page = browser.new_page(viewport={"width": 1440, "height": 900})
