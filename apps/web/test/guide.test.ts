@@ -82,7 +82,7 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
     };
     expect(stepNote("photos", facts)).toBe("Step on screen: Photos. You took these photos from their website (4), their Google Maps listing (9). Picked for the reel: 3 of 3. 'Add more photos' and 'Next' are on screen.");
     expect(stepNote("call", facts)).toMatch(/'Call my phone'.*from 48 reviews/);
-    expect(stepNote("details", facts)).toMatch(/map above the table.*4\.4 stars from 1200 reviews.*8 similar shops.*middle rating is 4\.2/);
+    expect(stepNote("details", facts)).toMatch(/map below the table.*4\.4 stars from 1200 reviews.*8 similar shops.*middle rating is 4\.2/);
     expect(stepNote("details", { map: false })).not.toMatch(/map|rating|shop/i);
     expect(stepNote("photos", { map: false })).toBeUndefined(); // still loading
     expect(stepNote("call", { map: false })).toBeUndefined();
