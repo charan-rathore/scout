@@ -9,7 +9,7 @@ import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
 import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
-import { isMapsLink, linksFromText } from "../lib/onboarding-intent";
+import { failedBox, isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
 import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, useGuideBubble } from "./Onboarding";
 import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type Gaze, type ShopFound } from "./SetupParts";
 import { useSetupGuide } from "./useSetupGuide";
@@ -116,7 +116,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   /** A listing found from the shop's name, waiting for the owner's yes. */
   const [match, setMatch] = useState<ShopFound>();
   const [finding, setFinding] = useState(false);
-  const [badLink, setBadLink] = useState(false);
+  const [bad, setBad] = useState<"website" | "maps">();
   const [language, setLanguage] = useState<WorkspaceSummary["language"]>("hi-IN");
   const form = useRef<HTMLFormElement>(null);
   const help = useRef<HTMLDetailsElement>(null);
@@ -138,6 +138,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     if (!found.maps && (from === "maps" || !found.website)) return false;
     if (siteRef.current && found.website) siteRef.current.value = found.website;
     if (mapsRef.current && found.maps) mapsRef.current.value = found.maps;
+    setMatch(undefined); // set by code, so the form's onInput never hears it
     if (from === "site" && found.maps && !found.website && siteRef.current) siteRef.current.value = "";
     if (found.maps) hint(<>Got your Google Maps listing. That’s where your reviews live.</>, "Google Maps link मिल गया। आपके reviews वहीं से आएँगे।", "right");
     else hint(<>Got the website. Add the Maps link too, if you have one.</>, "Website मिल गई। Google Maps link हो तो वो भी डाल दीजिए।", "left");
@@ -151,23 +152,26 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     event.preventDefault();
     if (busy || finding) return;
     const data = new FormData(event.currentTarget);
-    let site: URL | null;
-    let maps: URL | null;
+    const typed = { website: String(data.get("source") ?? "").trim(), maps: String(data.get("maps") ?? "").trim() };
+    let site: URL | null = null;
+    let maps: URL | null = null;
+    let at: "website" | "maps" = "website";
     try {
-      site = readLink(String(data.get("source") ?? ""));
-      maps = readLink(String(data.get("maps") ?? ""));
+      site = readLink(typed.website);
+      at = "maps";
+      maps = readLink(typed.maps);
     } catch {
-      setBadLink(true);
+      setBad(at);
       setError("That doesn’t look like a website or a Google Maps link. Paste the full link, e.g. https://yourshop.com.");
       return;
     }
     if (site && isMapsLink(site.href) && !maps) { maps = site; site = null; }
     if (maps && !isMapsLink(maps.href)) {
-      setBadLink(true);
-      setError("That second link isn’t a Google Maps link. Put the website in the website box.");
+      setBad("maps");
+      setError(NOT_A_MAPS_LINK);
       return;
     }
-    setBadLink(false);
+    setBad(undefined);
     const typedName = String(data.get("shopName") ?? "").trim().slice(0, 100);
     // No link at all: the name and area are looked up, and the owner says whether the listing is theirs.
     if (!site && !maps && match) maps = new URL(match.mapsUrl);
@@ -234,7 +238,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
       await leave(businessSetupHref());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scout could not set up your workspace.");
-      setBadLink(Boolean(maps));
+      setBad(failedBox(e instanceof Error ? e.message : "", typed.website, typed.maps));
       onLook(hi ? hindi("यह नहीं हो पाया। Link check करके फिर कोशिश करें?") : <>That didn’t work. Check the link and try again?</>, undefined);
       announceFailure();
       setBusy(false);
@@ -242,13 +246,16 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   }
 
 
-  /** Drops the Maps link that wouldn't open and carries on with what else was typed. */
+  /** Drops the link that wouldn't open and carries on with what else was typed. */
   function withoutLink() {
-    if (mapsRef.current) mapsRef.current.value = "";
-    setBadLink(false);
+    const box = bad === "website" ? siteRef.current : mapsRef.current;
+    if (box) box.value = "";
+    setBad(undefined);
     setError("");
     form.current?.requestSubmit();
   }
+
+  const problem = bad && <p className="shop-bad" id="shop-error" role="alert">{error}</p>;
 
   // The form stays in the page while the shop is read, so a failure comes back to what was typed.
   return <>
@@ -276,18 +283,20 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
         <label className={box("maps")}>
           <span>Google Maps link <small>(optional)</small></span>
           <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
-            aria-invalid={badLink || undefined} aria-describedby={badLink ? "shop-error" : "maps-why"}
+            aria-invalid={bad === "maps" || undefined} aria-describedby={bad === "maps" ? "shop-error" : "maps-why"}
             onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
             onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
         </label>
-        {badLink ? <p className="shop-bad" id="shop-error" role="alert">{error}</p> : <p className="shop-why" id="maps-why">Brings your real reviews.</p>}
+        {bad === "maps" ? problem : <p className="shop-why" id="maps-why">Brings your real reviews.</p>}
         <MapsHelp ref={help} lang={language} />
         <label className={box("website")}>
           <span>{type === "business" ? "Your website" : "Brand website"} <small>(optional)</small></span>
           <input ref={siteRef} name="source" inputMode="url" maxLength={500} placeholder="your-business.com" autoComplete="url"
+            aria-invalid={bad === "website" || undefined} aria-describedby={bad === "website" ? "shop-error" : undefined}
             onFocus={() => hint(<>Your website tells me what you sell and how you talk.</>, "Website से मुझे पता चलता है कि आप क्या बेचते हैं और कैसे बात करते हैं।", "left")}
             onPaste={(event) => { if (sortPasted("site", event.clipboardData.getData("text"))) event.preventDefault(); }} />
         </label>
+        {bad === "website" && problem}
         <div className="creative-field" role="radiogroup" aria-label="Preferred language">
           <span>Scout speaks to you in</span>
           <div className="onb-lang">
@@ -302,13 +311,13 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
           </div>
         </div>
         {match && <ShopMatch shop={match} />}
-        {error && !badLink && <p className="creative-error" role="alert">{error}</p>}
+        {error && !bad && <p className="creative-error" role="alert">{error}</p>}
         <div className="shop-actions">
           <button className={pointed === "start" ? "btn btn-primary is-lit" : "btn btn-primary"} data-box="start" disabled={finding}>
-            {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : badLink ? "Try again" : "Let Scout read it"}
+            {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : bad ? "Try again" : "Let Scout read it"}
           </button>
           {match && <button type="button" className="text-link" onClick={() => setMatch(undefined)}>Not my shop</button>}
-          {badLink && <button type="button" className="text-link" onClick={withoutLink}>Continue without the link</button>}
+          {bad && <button type="button" className="text-link" onClick={withoutLink}>Continue without the link</button>}
         </div>
       </fieldset>
     </form>

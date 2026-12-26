@@ -46,3 +46,14 @@ export function isMapsLink(link: string): boolean {
     return false;
   }
 }
+
+export const NOT_A_MAPS_LINK = "This isn’t a Google Maps link. Put your website in the box below.";
+
+/**
+ * Which of the two boxes holds the link that couldn't be read. With one filled it is that one; with both, the reader's
+ * errors about a listing always name Maps, the share link or the listing. Undefined when neither box was used.
+ */
+export function failedBox(message: string, website: string, maps: string): "website" | "maps" | undefined {
+  if (!website || !maps) return website ? "website" : maps ? "maps" : undefined;
+  return /maps|short link|share link|listing/i.test(message) ? "maps" : "website";
+}

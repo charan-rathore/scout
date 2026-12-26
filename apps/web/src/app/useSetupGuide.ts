@@ -78,6 +78,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
         const target = typed && input(typed.box);
         if (!typed || !target) return { output: { error: "Nothing was typed. Ask them to type it themselves." } };
         target.value = typed.text;
+        // So the form hears it too: a listing found for the old words no longer stands.
+        target.dispatchEvent(new Event("input", { bubbles: true }));
         told.current = state();
         // The light moves on with Scout, whether or not the model remembers to point.
         const next = nextBox(values());

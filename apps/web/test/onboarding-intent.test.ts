@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMapsLink, linksFromText, roleFromSpeech } from "../src/lib/onboarding-intent";
+import { failedBox, isMapsLink, linksFromText, roleFromSpeech } from "../src/lib/onboarding-intent";
 
 describe("roleFromSpeech", () => {
   it("hears a business owner in English, Hinglish and Hindi", () => {
@@ -40,5 +40,19 @@ describe("links in what the owner pasted or said", () => {
     expect(isMapsLink("https://goo.gl/other")).toBe(false);
     expect(isMapsLink("https://google.com.evil.example/maps")).toBe(false);
     expect(isMapsLink("https://www.google.com/search?q=maps")).toBe(false);
+  });
+});
+
+describe("failedBox", () => {
+  it("blames the only link filled in, whatever the error says", () => {
+    expect(failedBox("Could not open that short link.", "https://a.example", "")).toBe("website");
+    expect(failedBox("Scout could not read that page.", "", "maps.app.goo.gl/x")).toBe("maps");
+    expect(failedBox("Anything", "", "")).toBeUndefined();
+  });
+  it("with both, goes by what the reader said", () => {
+    for (const message of ["Could not open that short link.", "Could not read that Google Maps link.", "Google could not open that share link."]) {
+      expect(failedBox(message, "https://a.example", "maps.app.goo.gl/x")).toBe("maps");
+    }
+    expect(failedBox("Scout could not read that page.", "https://a.example", "maps.app.goo.gl/x")).toBe("website");
   });
 });

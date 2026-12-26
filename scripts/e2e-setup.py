@@ -63,7 +63,9 @@ def mock(page, state):
             return send(state["profile"]) if state["profile"] else fail("No profile", 404)
         if path == "business/profile" and method == "POST":
             if state.get("unreadable") and "goo.gl/broken" in json.dumps(body):
-                return fail("Scout could not open that link. Check it, or leave it empty.")
+                return fail("Could not open that short link.")
+            if state.get("unreadable") and "broken-site" in json.dumps(body):
+                return fail("Scout could not read that page.")
             state["profile"] = profile()
             return send(state["profile"])
         if path == "business/profile" and method == "PUT":
@@ -143,6 +145,12 @@ with sync_playwright() as playwright:
         shot(page, size, "link-error")
         page.get_by_role("button", name="Continue without the link").click()
         expect(page.get_by_role("group", name="Is this your shop?")).to_contain_text(SHOP["address"])
+        # A link pasted after the listing was found replaces it: the old card must not name the new shop.
+        page.get_by_label("Google Maps link").evaluate("""(el) => { const data = new DataTransfer(); data.setData('text', 'https://maps.app.goo.gl/other');
+            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); }""")
+        expect(page.get_by_role("group", name="Is this your shop?")).to_have_count(0)
+        page.get_by_label("Google Maps link").fill("")
+        read.click()
         page.get_by_role("button", name="Not my shop").click()
         expect(read).to_be_visible()
         read.click()
@@ -227,12 +235,26 @@ with sync_playwright() as playwright:
             el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); }""")
         expect(maps).to_have_value("https://maps.app.goo.gl/broken")
         page.get_by_role("button", name="Let Scout read it").click()
-        expect(page.get_by_role("alert").filter(has_text="could not open that link")).to_be_visible()
+        expect(page.get_by_role("alert").filter(has_text="Could not open that short link")).to_be_visible()
         expect(page.get_by_role("button", name="Try again")).to_be_visible()
         shot(page, size, "unreadable")
         page.get_by_role("button", name="Continue without the link").click()
         expect(page.get_by_role("heading", level=1)).to_have_text("Show me your shop")
         assert sent(state, "POST", "business/profile")[-1] == {"link": "https://masala.example/"}
+        page.close()
+
+        # It was the website that failed: that is the box "Continue without the link" empties.
+        page = open_page(width, height)
+        state = fresh(type="business", unreadable=True, workspaces=[
+            {"projectId": "w1", "name": "Masala", "sourceLink": "https://broken-site.example/", "language": "en-IN", "goal": "reels"}])
+        mock(page, state)
+        page.goto(f"{base_url}/app/onboarding")
+        page.get_by_role("button", name="Let Scout read it").click()
+        website = page.get_by_label("Website")
+        expect(website).to_have_attribute("aria-invalid", "true")
+        page.get_by_role("button", name="Continue without the link").click()
+        expect(website).to_have_value("")
+        expect(page.get_by_role("alert")).to_contain_text("name and area")
         page.close()
 
         # A business with no workspace: a pasted Maps link needs no lookup.
