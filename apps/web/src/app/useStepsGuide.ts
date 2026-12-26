@@ -81,7 +81,9 @@ export function useStepsGuide({ root, step, facts, editing, onCall, accountType,
         const number = indianMobile(args.number);
         const input = root.current?.querySelector<HTMLInputElement>('input[name="phone"]');
         if (now.step !== "call" || !number || !input) return { output: { error: "Nothing was typed. Ask them to type their ten-digit number." } };
-        input.value = number.slice(3);
+        // Through the native setter, so the form hears it and Call my phone wakes up.
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, number.slice(3));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         light("phone");
         return { output: { filled: number.slice(3), next: "Ask them to check the number, tick the consent box and press Call my phone." } };
       }

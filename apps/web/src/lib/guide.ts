@@ -145,15 +145,15 @@ export function stepNote(step: SetupStep, f: StepFacts): string | undefined {
       "Step on screen: Quick call.",
       c.done ? "The call with them is already done and its notes were added; they can go on to check their details."
         : !c.available ? "The call isn't available right now; they can go on to check their details."
-          : c.sample ? "This is a sample copy: there is a consent box and a sample interview button, and no phone is called."
+          : c.sample ? "This is a sample copy: the consent box, mobile number box and 'Call my phone' button run a sample interview, and no phone is called."
             : "A consent box to tick, a mobile number box and the 'Call my phone' button are on screen.",
       street?.reviewsRead ? `Below are cards from ${times(street.reviewsRead, "review")}: what customers love and complain about${street.nearby ? ", and review counts beside nearby shops" : ""}.` : "",
     ].filter(Boolean).join(" ");
   }
   return [
-    "Step on screen: Your details: a table of what you found, with 'Edit details' and 'Yes, continue'.",
+    "Step on screen: Your details: a table of what you found, with 'Edit' beside each detail and the yes button under them.",
     f.call?.done ? "Their phone call is done and its answers are in the table." : "",
-    f.map ? "A map above the table has a pin on the address you found." : "",
+    f.map ? "A map below the table has a pin on the address you found." : "",
     f.rating ? `Their Google rating is ${f.rating.value.toFixed(1)} stars from ${times(f.rating.count, "review")}.` : "",
     street?.nearby ? `Cards below show ${times(street.nearby, "similar shop")} around them${street.middle === undefined ? "" : `, whose middle rating is ${street.middle.toFixed(1)}`}.` : "",
   ].filter(Boolean).join(" ");

@@ -20,7 +20,7 @@ const PATHS: Record<GuidePath, { label: Record<ShowLang, string>; steps: Step[] 
       { screen: "search", text: { en: "Open Google Maps and type your shop's name and area in the search bar.", hi: "गूगल मैप्स खोलिए और ऊपर सर्च में दुकान का नाम और इलाका लिखिए।" } },
       { screen: "sheet-share", text: { en: "Tap your shop. In the row of buttons under its name, tap Share.", hi: "अपनी दुकान पर टैप कीजिए। नाम के नीचे वाले बटनों में ‘शेयर’ दबाइए।" } },
       { screen: "share-copy", text: { en: "Tap Copy link.", hi: "‘कॉपी लिंक’ दबाइए।" } },
-      { screen: "paste", text: { en: "Come back here and tap Paste link. Scout does the rest.", hi: "यहाँ वापस आइए और ‘पेस्ट लिंक’ दबाइए। बाकी स्काउट करेगा।" } },
+      { screen: "paste", text: { en: "Come back here and tap Paste link. Scout does the rest.", hi: "यहाँ वापस आइए और ‘पेस्ट लिंक’ दबाइए। बाकी स्काउट करेगी।" } },
     ],
   },
   google: {

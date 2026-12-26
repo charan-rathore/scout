@@ -45,8 +45,10 @@ function Thumb({ id, label }: { id: string; label: string }) {
  * Pictures of the business. Scout marks the few it will show the image and video models.
  * During setup it asks for three, and looks online by itself while the owner carries on.
  */
-export default function BusinessPhotos({ setup, lookNow, profileId, onFacts }: {
+export default function BusinessPhotos({ setup, flow, lookNow, profileId, onFacts }: {
   setup: boolean; lookNow: boolean; profileId: string;
+  /** Inside the setup steps: the step's title is the page's, and the best-seller leads. */
+  flow?: boolean;
   /** How many photos came from where, for the voice guide. */
   onFacts?: (facts: PhotoFacts) => void;
 }) {
@@ -151,7 +153,8 @@ export default function BusinessPhotos({ setup, lookNow, profileId, onFacts }: {
   const all = wanted ? state.photos.map((photo) => ({ ...photo, reference: wanted.includes(photo.id) })) : state.photos;
   const own = state.photos.filter((photo) => !FOUND.includes(photo.source)).length;
   const full = own >= state.limit;
-  const slots = setup ? SLOTS.map((slot) => ({ ...slot, photo: all.find((photo) => photo.source === slot.kind) })) : [];
+  const ordered = flow ? [SLOTS[1]!, SLOTS[0]!, SLOTS[2]!] : SLOTS;
+  const slots = setup ? ordered.map((slot) => ({ ...slot, photo: all.find((photo) => photo.source === slot.kind) })) : [];
   const inSlot = new Set(slots.map((slot) => slot.photo?.id));
   const unslotted = all.filter((photo) => !inSlot.has(photo.id));
   const picked = all.filter((photo) => photo.reference).map((photo) => photo.id);
@@ -206,10 +209,10 @@ export default function BusinessPhotos({ setup, lookNow, profileId, onFacts }: {
   );
 
   return (
-    <section className="bp-photos" aria-labelledby="bp-photos-title">
-      <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>
+    <section className="bp-photos" aria-label={flow ? "Photos for your reel" : undefined} aria-labelledby={flow ? undefined : "bp-photos-title"}>
+      {!flow && <h2 id="bp-photos-title">{setup ? "Pick the photos for your reel" : "Business photos"}</h2>}
       <p className="bp-photos-why">
-        Tap up to {PICKS}. The pictures and video in your reel will look like these.
+        {flow ? `Pick up to ${PICKS} photos. Your reel will look like these.` : `Tap up to ${PICKS}. The pictures and video in your reel will look like these.`}
         {state.canImport && " Scout also looks on your website, Google Maps and Google Images; remove any that aren’t your shop."}
       </p>
       {state.photos.length > 0 && (
@@ -222,6 +225,7 @@ export default function BusinessPhotos({ setup, lookNow, profileId, onFacts }: {
               {photo ? card(photo.id, photo.reference, `${label} photo`) : (
                 <label className="bp-photo-slot" aria-disabled={busy || full}>
                   <span aria-hidden="true">+</span>
+                  {flow && <b>{kind === "product" ? "Add your best seller" : label}</b>}
                   <input className="sr-only" type="file" accept={TYPES} aria-label={`Add a photo: ${label}`} disabled={busy || full}
                     onChange={(event) => upload(event, 1, kind)} />
                 </label>

@@ -283,7 +283,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
         )}
         {done?.savedAt && (
           <p className="move-offline" role="status">
-            Internet kamzor hai. Pichli baar ka jawab dikha raha hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhega.
+            Internet kamzor hai. Pichli baar ka jawab dikha rahi hoon ({new Date(done.savedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). Signal aate hi Scout khud dobara poochhegi.
           </p>
         )}
         {/* Maps could not find it: perhaps it is not on Google yet. Show how to add it, or how to get its link. */}
@@ -305,7 +305,7 @@ export function WeeklyMove({ primary = false }: { primary?: boolean }) {
       {idleNudge && state.kind === "idle" && !text.trim() && primary && (
         <Coach id="hero-start" voice={false} lang={showLang()} onDone={() => setIdleNudge(false)} steps={[
           { sel: ".ha-row input", say: { hi: "Yahan dukaan ka naam aur area likhiye. Ya Scout pe tap karke bol dijiye.", en: "Type your shop's name and area here, or tap me and just say it." } },
-          { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leta hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
+          { sel: ".ha-here", say: { hi: "Abhi dukaan pe hain? Yeh dabaiye, main location se dhoondh leti hoon.", en: "At the shop right now? Tap this and I'll find it from your location." } },
         ]} />
       )}
       {/* The answer comes first; the street, the charts and the map below are its proof. */}
