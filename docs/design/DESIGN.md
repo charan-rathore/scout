@@ -49,7 +49,7 @@ The tokens above are the values; `apps/web/src/styles/tokens.css` is where code 
 
 Two registers, never a third:
 - **Paper & Ink** (clarity): hero, receipts, who it's for, roadmap, FAQ. Near-white paper, black type, colour only where it carries meaning.
-- **The Set** (story): the demo panel and the closing. A rani-pink stage with paper props.
+- **The Set** (story): the scroll story and the closing. A rani-pink stage with paper props and marigold thread.
 
 Technical material (the live architecture board, per-call provider costs) lives on `/how`, not on the landing page.
 
@@ -60,7 +60,7 @@ Technical material (the live architecture board, per-call provider costs) lives 
 | `paper`, `paper-2`, `rule` | the page, a sunk surface, a hairline | decoration |
 | `ink`, `ink-2`, `ink-3` | text, primary action, observations; secondary; tertiary | grey text on a coloured fill |
 | `haldi` | the moment she noticed: playhead, capture pin, progress, "new" | a background wash |
-| `rani`, `rani-deep` | The Set (the closing, and the panel the hero demo sits on) | small text on paper |
+| `rani`, `rani-deep` | The Set (the story stage, and the panel the hero demo sits on) | small text on paper |
 | `cream` | type and props on The Set | |
 | `indigo` | what customers said | anything Scout inferred |
 | `ochre` | what Scout inferred (patterns) | anything a customer said |
@@ -115,7 +115,7 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 - **Street report (one sheet):** the panels under the answer are entries on one white sheet, divided by hairlines, not separate cards (owner, 13 Dec). No coloured stripes, inner boxes, pills over photos or per-panel shadows. The one bold element is what customers say: each word large (indigo for praise, ink for complaints), a tally stroke per review, and one real review line under it. In bar charts only the shop's own bar is coloured. A list with nothing in it is left out. Styles live in `styles/street-charts.css`.
 - **Demo stage:** one hero per page. The demo is the headline's product shot, not a second introduction with its own headline and button. Below the headline and its one action, the hero demo sits as a paper prop on a `rani` panel (The Set), not on the page. Nothing there pretends to be a customer logo, a stat or an endorsement; the only badge is the real "Built for Bharat" one.
 - **Footer:** the tagline and three link columns (Product, Company, Resources), a hairline, then the copyright line with the made-for badge, over a band of block-print flowers drawn in code. Only real links; no invented social accounts.
-- **How it works:** four numbered steps (say it, Scout checks, change your mind, get the reel) as a plain section at `#story`. On phones it is one folded line. There is no scroll story (owner, 26 Dec: the playing demo stays and the scroll story goes).
+- **How it works:** a section of the landing page, never behind a click. The story is one more pink panel: the page column's width, `surface` radius, the hero panel's dotted rani and glow, held just under the nav while it plays. No scrim or vignette that makes it a different colour from the other panels (owner, 13 Dec).
 - **Built with strip:** on the landing page it closes the questions card, and on `/how` it follows the questions: a slow strip of the services Scout really calls (Treg, Gemini, Sarvam, Bolna, Vercel, Supabase and the rest, each with a three-word role). It is the honest answer to a "trusted by" row: no customer logos, no endorsements. Each name sits beside its own mark in `/public/brand/stack/`, all in one ink colour so the strip reads as a set: Simple Icons (CC0) where it has one, otherwise the icon file the service publishes on its own site. Marks are there only to say "we use this", never redrawn or recoloured per brand; a service without a real mark stays in plain type. It drifts at 70 s a loop, pauses under the pointer, and with reduced motion becomes a wrapped static list. Add a name only when the repo calls that service.
 - **Business calls:** the landing section for B2B outreach (`/app/outreach`): who to call, what Scout says, what came back. The call sheet uses invented businesses and says so. It states that calls are a rehearsal today (real dialling only to the team's test phones, until TRAI registration), so do not reword it into a promise.
 - **Workspace navigation (computers, over 640 px):** The bottom bar reads Profile → Research → Storyboard, with Business calls and Price & stock offer under Tools. Storyboard stays locked until there is research. The header has no calls pill (owner, 26 Dec); business calls open from Tools. The account is a dropdown in the header. This lasts until the desktop rail replaces it (redesign step 8).
@@ -133,7 +133,7 @@ Radii follow hierarchy: surface (22) > card (14) > control (10) > tiny (4); chip
 ## Do's and Don'ts
 
 Motion:
-- Do ease entrances out; never ease in. Hover and click responses stay at 280 ms or less. Demo beats and reveals of large elements may run longer, and say so in a comment.
+- Do ease entrances out; never ease in. Hover and click responses stay at 280 ms or less. Scroll-story beats and reveals of large elements may run longer, and say so in a comment.
 - Do give every loop a reduced-motion path that still tells the whole story.
 - Don't animate anything a person does dozens of times a day.
 - Don't let a stage that plays by itself move anything outside it. Give every state of the hero demo the same box: reserve the full sentence before it is typed, keep cards that haven't arrived in place but invisible, and stack alternative chip sets in one grid cell. Layout shift on the first screen should stay under 0.01 at 390 and 1440 px.

@@ -136,14 +136,3 @@
   }
   .landing .nav-links a.is-on { background: var(--map-paper); box-shadow: none; }
 }
-
-/* How it works: four plain steps. The number is real here, the steps happen in order. */
-.how-four { width: min(1200px, 100% - 48px); margin-inline: auto; padding-block: clamp(48px, 6vw, 96px); scroll-margin-top: 94px; }
-.how-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 32px; counter-reset: how; }
-.how-steps li { border-top: 2px solid var(--ink); padding-top: 20px; counter-increment: how; }
-.how-steps li::before { content: counter(how); font-size: var(--t-sm); color: var(--ink-2); }
-.how-steps h3 { margin: 8px 0; font-size: var(--t-xl); }
-.how-steps p { color: var(--ink-2); }
-@media (max-width: 760px) {
-  .how-steps { grid-template-columns: 1fr; margin-top: 8px; }
-}
