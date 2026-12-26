@@ -6,7 +6,6 @@ import { currentWorkspace } from "../lib/accounts";
 import { publicSource, readResearchLocation, setupDestination } from "../lib/workflow";
 import { WorkflowShell } from "./WorkflowShell";
 import { MarketChoice } from "./MarketChoice";
-import GeneratedReels from "./GeneratedReels";
 import MemoryBook from "./MemoryBook";
 import BusinessPhotos from "./BusinessPhotos";
 import { readMoveIntent } from "../lib/move-reel";
@@ -395,7 +394,6 @@ export function BusinessProfilePage() {
         </>
       )}
       {profile?.confirmed && !building && !editing && !inDemo() && <ProfileStreet key={profile.id} profile={profile} enabled={replay || !sampleProfile} />}
-      {profile !== undefined && currentWorkspace() && !inDemo() && !editing && <GeneratedReels />}
       {profile !== undefined && !inDemo() && !editing && <MemoryBook />}
       </div>
     </WorkflowShell>

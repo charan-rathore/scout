@@ -8,7 +8,7 @@ import { play } from "../lib/sound";
 import { SignIn } from "./SignIn";
 import { accountsApi, openWorkspace, selectionKey, selectWorkspace, type AccountSession, type AccountType, type WorkspaceSummary } from "../lib/accounts";
 import { api } from "../lib/api";
-import { blocksUntilProfileConfirmed, businessSetupHref, setupDestination } from "../lib/workflow";
+import { blocksUntilProfileConfirmed, businessSetupHref, readResearchLocation, setupDestination } from "../lib/workflow";
 import { failedBox, isMapsLink, linksFromText, NOT_A_MAPS_LINK } from "../lib/onboarding-intent";
 import { GuideButton, hindi, MapsHelp, ROLE_QUESTION, RolePicker, useGuideBubble } from "./Onboarding";
 import { lookUpShop, ReadingShop, SayBubble, ShopMatch, type Gaze, type ShopFound } from "./SetupParts";
@@ -373,11 +373,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
           location.replace(setupDestination());
           return;
         }
-        if (selected && !managing && !setup && !role && !knownConfirmed(selected.projectId)) {
+        // The Reels tab's list of saved reels needs no profile. Sign-in comes back without the hash, to the same list.
+        const savedReels = path === "/app/storyboard" && (!readResearchLocation() || location.hash === "#generated-reels");
+        if (selected && !managing && !setup && !role && !savedReels && !knownConfirmed(selected.projectId)) {
           const profile = await api.profile(signal);
           if (signal.aborted) return;
           if (blocksUntilProfileConfirmed(path, profile)) {
-            const section = path === "/app/profile" && /^#(generated-reels|memory)/.test(location.hash) ? location.hash : "";
+            const section = path === "/app/profile" && /^#memory/.test(location.hash) ? location.hash : "";
             location.replace(businessSetupHref() + section);
             return;
           }

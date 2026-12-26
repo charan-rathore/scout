@@ -14,12 +14,6 @@ interface Props {
   onSignOut: () => void;
 }
 
-/** Closes whichever menu holds this link: the desktop dropdown or the phone sheet. */
-function closeMenu(from: Element) {
-  from.closest("dialog")?.close();
-  from.closest("details")?.removeAttribute("open");
-}
-
 /** A dropdown in the header on a computer, a sheet from the bottom on a phone. Both hold the same things. */
 export function AccountMenu(props: Props) {
   return usePhone() ? <AccountSheet {...props} /> : <AccountDropdown {...props} />;
@@ -38,7 +32,6 @@ function AccountDropdown(props: Props) {
         </label>
         <WorkspaceEdit key={workspace.projectId} projectId={workspace.projectId} name={workspace.name} />
         <MemoryList key={`m-${workspace.projectId}`} />
-        <ReelsLink>Generated reels</ReelsLink>
         <ManageLink {...props}>{props.managing ? "Back to research" : "Manage workspaces"}</ManageLink>
         <button type="button" className="account-text-action" onClick={onSignOut}>Sign out</button>
         {error && <p className="creative-error" role="alert">{error}</p>}
@@ -49,16 +42,6 @@ function AccountDropdown(props: Props) {
 
 function MemoryList() {
   return <ShopMemoryPanel memory={useShopMemory()} />;
-}
-
-function ReelsLink({ children, className = "account-text-action" }: { children: ReactNode; className?: string }) {
-  return (
-    <a className={className} href="/app/profile#generated-reels" onClick={(event) => {
-      closeMenu(event.currentTarget);
-      const reels = document.getElementById("generated-reels");
-      if (reels instanceof HTMLDetailsElement) reels.open = true;
-    }}>{children}</a>
-  );
 }
 
 function ManageLink({ managing, accountPage, children, className = "account-text-action" }: Props & { children: ReactNode; className?: string }) {
@@ -127,7 +110,6 @@ function AccountSheet(props: Props) {
               <MemoryList key={`m-${workspace.projectId}`} />
             </>}
             {view === "menu" && <>
-              <ReelsLink className="account-row"><small>Reels</small>Generated reels</ReelsLink>
               <ManageLink {...props} className="account-row"><small>Workspaces</small>{managing ? "Back to research" : "Manage workspaces"}</ManageLink>
               <button type="button" className="account-text-action account-signout" onClick={onSignOut}>Sign out</button>
               {error && <p className="creative-error" role="alert">{error}</p>}
