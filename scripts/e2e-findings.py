@@ -182,6 +182,7 @@ with sync_playwright() as playwright:
             page.locator(".research-export summary").click()
             page.locator(".research-export button").first.click()
             expect(page.locator(".inspector")).to_be_visible()
+        page.wait_for_timeout(600)  # the export panel takes its width as it fills
         room = page.locator(".rp-box").bounding_box()["width"]
         expect(page.locator(".rp-detail")).to_have_count(1 if room >= 880 else 0)
         if room >= 880:
