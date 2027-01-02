@@ -197,8 +197,10 @@ export function BusinessProfilePage() {
       setProfile(await api.editProfile(update));
       play("done");
       setSaved(true);
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -400,7 +402,7 @@ export function BusinessProfilePage() {
                   {website && maps && " and "}
                   {maps && <a href={maps} target="_blank" rel="noreferrer">the Google Maps listing</a>}
                 </p>}
-                {!phone && !demo && (
+                {rail && !demo && (
                   <p className="shop-memory-link">
                     <a className="text-link" href="#memory" onClick={openMemory}>Scout’s memory</a>
                   </p>
@@ -445,7 +447,7 @@ export function BusinessProfilePage() {
                 )}
               </div>
             </section>
-            {phone && !demo && !guided && !editing && (
+            {!rail && !demo && !guided && !editing && (
               <nav className="shop-tools" aria-label="Shop tools">
                 <a className="shop-tool-row" href="/app/outreach">
                   <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5.5 3.5h3l1.3 3.4-1.8 1.3a10 10 0 0 0 3.8 3.8l1.3-1.8 3.4 1.3v3a1.5 1.5 0 0 1-1.6 1.5A12.5 12.5 0 0 1 4 5.1 1.5 1.5 0 0 1 5.5 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>

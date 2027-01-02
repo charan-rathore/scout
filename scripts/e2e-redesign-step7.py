@@ -250,10 +250,25 @@ def shop(browser, size, project):
     tone_box = page.get_by_role("textbox", name="Tone")
     expect(tone_box).to_be_visible()
     tone_box.fill("Warm, crisp and local")
+    # a save that fails keeps the editor open with the owner's words in it
+    def refuse(route):
+        if route.request.method == "PUT":
+            return route.fulfill(status=503, json={"error": {"code": "provider_unavailable", "message": "Could not save just now."}})
+        route.fallback()
+
+    page.route("**/v1/business/profile", refuse)
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_role("alert")).to_contain_text("Could not save just now.")
+    expect(tone_box).to_have_value("Warm, crisp and local")
+    page.unroute("**/v1/business/profile", refuse)
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text("Warm, crisp and local")).to_be_visible()
     assert edits == [{"tone": "Warm, crisp and local"}], edits
     check(page, errors)
+    # between the phone and the rail the tab bar has no place for Price and stock, so Shop still offers it
+    if phone:
+        page.set_viewport_size({"width": 800, "height": 900})
+        expect(page.get_by_role("link", name="Price and stock offer")).to_be_visible()
     page.close()
 
 

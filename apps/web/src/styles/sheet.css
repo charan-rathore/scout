@@ -17,6 +17,13 @@ html:has(.sheet[open]) { overflow: hidden; }
 @media (max-width: 640px) { @keyframes sheet-rise { from { translate: 0 100%; } } }
 @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
 
+/* On a computer the drawers are a little wider, and Export is a card under its button (D22), not a drawer. */
+@media (min-width: 1024px) {
+  .sheet { width: 440px; }
+  .sheet.is-card { position: fixed; inset: 88px max(clamp(24px, 3.4vw, 48px), calc((100vw - 248px - 1096px) / 2)) auto auto; width: 340px; height: fit-content; max-height: calc(100dvh - 112px); margin: 0; border: 1px solid var(--rule); border-radius: var(--r-surface); }
+  .sheet.is-card::backdrop { background: transparent; }
+}
+
 .sheet p { margin: 0; }
 .sheet > .sheet-body > p:not([role="alert"]):not(.sheet-note) { color: var(--ink-2); font-size: var(--t-sm); }
 .sheet-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; cursor: pointer; }

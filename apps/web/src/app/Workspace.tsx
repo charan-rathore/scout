@@ -194,7 +194,7 @@ export function Workspace() {
     const watch = new ResizeObserver(() => bar.parentElement?.style.setProperty("--ws-top-h", `${bar.offsetHeight}px`));
     watch.observe(bar);
     return () => watch.disconnect();
-  }, []);
+  }, [rail]); // the bar comes and goes with the rail as a window is resized
   const listening = useScoutHotkey(askRef, () => handleKeyboard());
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),
@@ -872,6 +872,8 @@ export function Workspace() {
   // Leaving the tab ends the call and closes the mic; Escape ends the call.
   const micStops = useRef<(escape: boolean) => void>(() => {});
   micStops.current = (escape) => {
+    // Escape in an open panel (the account card beside a call) closes the panel, not the call
+    if (escape && document.querySelector("dialog[open]")) return;
     if (realtime.view) return realtime.stop();
     if (escape) return;
     wanted.current = null;
@@ -1167,7 +1169,8 @@ export function Workspace() {
         </header>
       )}
 
-      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={fresh || covered} onTalk={() => startCall()} />}
+      {/* the tab bar leaves during a call; a computer keeps its rail (D02), with Talk as the current place */}
+      {(!inCall || rail) && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={inCall || fresh || covered} onTalk={() => startCall()} />}
 
       <div className="ws-body">
         {healthErr && (
