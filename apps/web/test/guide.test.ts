@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxText, formState, guideBox, guideCaption, guideRole, indianMobile, nextBox, readingNote, readyToRead, setupOpening, stepKey, stepNote, type StepFacts } from "../src/lib/guide";
+import { boxText, formState, foundShopNote, guideBox, guideCaption, guideRole, indianMobile, nextBox, pressOutcome, readingNote, setupOpening, stepKey, stepNote, type StepFacts } from "../src/lib/guide";
 import { roleFromSpeech } from "../src/lib/onboarding-intent";
 
 describe("the setup screens' voice guide (VOICE-ONB)", () => {
@@ -26,25 +26,30 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
 
   it("describes the form without quoting links", () => {
     const state = formState({ name: "Babai Tiffins", website: "", maps: "https://maps.app.goo.gl/abc" });
-    expect(state).toBe('Name box: "Babai Tiffins". Website box: empty. Google Maps link box: has a Google Maps link.');
+    expect(state).toBe('Shop name and area box: "Babai Tiffins". Google Maps link box: has a Google Maps link. Website box: empty.');
     expect(formState({ agency: "", name: "", website: "babaitiffins.com", maps: "hello" }))
-      .toBe("Agency name box: empty. Name box: empty. Website box: has a website link. Google Maps link box: has something that is not a Google Maps link.");
+      .toBe("Agency name box: empty. Shop name and area box: empty. Google Maps link box: has something that is not a Google Maps link. Website box: has a website link.");
   });
 
   it("lights the next empty box, then the button", () => {
     expect(nextBox({ name: "", website: "", maps: "" })).toBe("name");
     expect(nextBox({ agency: "", name: "", website: "", maps: "" })).toBe("agency");
-    expect(nextBox({ name: "Babai Tiffins", website: "", maps: "" })).toBe("website");
-    expect(nextBox({ name: "Babai Tiffins", website: "", maps: "maps.app.goo.gl/a" })).toBe("start");
+    expect(nextBox({ name: "Babai Tiffins", website: "", maps: "" })).toBe("maps");
+    expect(nextBox({ name: "Babai Tiffins", website: "", maps: "maps.app.goo.gl/a" })).toBe("website");
+    expect(nextBox({ name: "Babai Tiffins", website: "babaitiffins.com", maps: "" })).toBe("start"); // Maps was passed over
+    expect(nextBox({ name: "Babai Tiffins", website: "babaitiffins.com", maps: "maps.app.goo.gl/a" })).toBe("start");
+    expect(nextBox({ name: "", website: "", maps: "maps.app.goo.gl/a" })).toBe("website"); // a link is enough without a name
+    expect(nextBox({ agency: "Kiran Ads", name: "", website: "", maps: "" })).toBe("name");
   });
 
   it("carries on where it was after a trip to Google Maps, without asking about the website again", () => {
     const state = formState({ name: "Babai Tiffins", website: "", maps: "" });
-    const back = setupOpening("back", state, "maps");
+    const back = setupOpening("back", state, "website");
     expect(back).toContain(state);
-    expect(back).toMatch(/already answered about the website, so do not ask about it again/);
-    expect(setupOpening("arrive", state, "website")).toMatch(/You were on the website box\. Do not go back/);
-    expect(setupOpening("arrive", state, "website")).not.toMatch(/just arrived/);
+    expect(back).toMatch(/already answered about what comes before it \(Agency name, Shop name and area, Google Maps link\).*do not ask/);
+    expect(setupOpening("arrive", state, "maps")).toMatch(/You were on the Google Maps link box\./);
+    expect(setupOpening("arrive", state, "maps")).not.toMatch(/just arrived/);
+    expect(setupOpening("arrive", state, "start")).toContain('You had reached the "Let Scout read it" button.');
     expect(setupOpening("arrive", state, null)).toMatch(/just arrived.*first empty box/);
   });
 
@@ -57,13 +62,32 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
   });
 
   it("presses the form's button only when it would be accepted", () => {
-    expect(readyToRead({ name: "", website: "babaitiffins.com", maps: "" })).toBe(true);
-    expect(readyToRead({ name: "", website: "", maps: "https://maps.app.goo.gl/abc" })).toBe(true);
-    expect(readyToRead({ name: "Babai", website: "", maps: "" })).toBe(false);
-    expect(readyToRead({ name: "Babai", website: "my shop", maps: "" })).toBe(false);
-    expect(readyToRead({ name: "Babai", website: "babaitiffins.com", maps: "hello" })).toBe(false);
-    expect(readyToRead({ agency: "", name: "", website: "babaitiffins.com", maps: "" })).toBe(false);
+    expect(pressOutcome({ name: "", website: "babaitiffins.com", maps: "" })).toBe("read"); // website alone
+    expect(pressOutcome({ name: "", website: "", maps: "https://maps.app.goo.gl/abc" })).toBe("read"); // Maps alone
+    expect(pressOutcome({ name: "Babai", website: "babaitiffins.com", maps: "https://maps.app.goo.gl/abc" })).toBe("read"); // both
+    expect(pressOutcome({ name: "Babai Tiffins, Civil Lines", website: "", maps: "" })).toBe("lookup"); // a name only
+    expect(pressOutcome({ name: "Ba", website: "", maps: "" })).toBeNull(); // too short to look up
+    expect(pressOutcome({ name: "", website: "", maps: "" })).toBeNull();
+    expect(pressOutcome({ name: "Babai", website: "my shop", maps: "" })).toBeNull();
+    expect(pressOutcome({ name: "Babai", website: "babaitiffins.com", maps: "hello" })).toBeNull();
+    expect(pressOutcome({ agency: "", name: "", website: "babaitiffins.com", maps: "" })).toBeNull();
+    expect(pressOutcome({ agency: "", name: "Babai Tiffins", website: "", maps: "" })).toBeNull(); // the agency box comes first
+    expect(pressOutcome({ agency: "Kiran Ads", name: "Babai Tiffins", website: "", maps: "" })).toBe("lookup");
     expect(readingNote("maps")).toMatch(/reading their Google Maps listing.*takes a little while/);
+  });
+
+  it("asks them to check a found shop on screen, without being told which shop it is", () => {
+    expect(foundShopNote).toMatch(/You are not told its name or address, so never say or guess them/);
+    expect(foundShopNote).toMatch(/look at the name and address there.*Only their own clear yes or no/);
+    expect(foundShopNote).toContain('"Yes, this is my shop" and "Not my shop"');
+  });
+
+  it("asks about the found shop again after a redial in the middle", () => {
+    const state = formState({ name: "Babai Tiffins", website: "", maps: "" });
+    const back = setupOpening("back", state, "start", true);
+    expect(back).toContain(state);
+    expect(back).toContain(foundShopNote);
+    expect(back).not.toMatch(/just arrived|next empty box/);
   });
 
   it("takes an Indian mobile number however it is written, and nothing else", () => {
