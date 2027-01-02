@@ -17,7 +17,9 @@ base_url, out = sys.argv[1].rstrip("/"), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 MAPS = "https://maps.app.goo.gl/synthetic"
 SITE = "https://masala.example/"
-SHOP = {"title": "Masala & Co. Café", "address": "12th Main Rd, Indiranagar, Bengaluru", "mapsUrl": MAPS}
+# Distinctive, and unlike anything typed: none of it may reach the call.
+SHOP = {"title": "Zorbex Quillon Sweets", "address": "77 Vellichor Lane, Bengaluru 560999", "mapsUrl": MAPS}
+LISTING_WORDS = ("Zorbex", "Quillon", "Vellichor", "560999")
 NAME = "Masala & Co., Indiranagar"
 
 # A call that opens at once and records what the app sends; `__event` plays the model's side.
@@ -104,6 +106,16 @@ with sync_playwright() as playwright:
     def finish(page):
         page.evaluate("window.__event({ type: 'response.done', response: { status: 'completed', output: [] } })")
 
+    def no_listing_text(page, state):
+        """Everything sent to the session: openings, news and tool results on the data channel, and the key's request body."""
+        everything = json.dumps(page.evaluate("window.__sent")) + json.dumps(sent(state, "account/guide"))
+        assert not [word for word in LISTING_WORDS if word in everything], everything
+
+    def redial(page, dials):
+        for hidden in ("true", "false"):
+            page.evaluate(f"Object.defineProperty(document, 'hidden', {{ configurable: true, get: () => {hidden} }}); document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_function(f"window.__dials === {dials}")
+
     def speak(page):
         page.evaluate("window.__event({ type: 'input_audio_buffer.speech_started' })")
 
@@ -137,8 +149,7 @@ with sync_playwright() as playwright:
         assert tool(page, "fill_box", box="name", text=NAME)["lit_now"] == "maps"
         assert "error" in tool(page, "answer_shop", answer="yes"), "nothing is on screen yet"
         assert tool(page, "press_start")["pressed"]
-        note = told(page, "Listing name")
-        assert SHOP["title"] in note and SHOP["address"] in note and MAPS not in note
+        told(page, "found a shop")
         expect(page.get_by_role("group", name="Is this your shop?")).to_contain_text(SHOP["address"])
         expect(lit(page)).to_have_text("Yes, this is my shop")
         # The question is about the card, so it is on screen.
@@ -156,16 +167,20 @@ with sync_playwright() as playwright:
         speak(page)
         assert tool(page, "press_start")["pressed"]
         expect(page.get_by_role("group", name="Is this your shop?")).to_be_visible()
-        told(page, "Listing name")
+        told(page, "found a shop")
         # A trip to Google Maps and back: the call is dialled again and asks about the same listing.
-        page.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
-        page.evaluate("window.__sent = []; Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'))")
-        assert SHOP["title"] in told(page, "They left the page")
+        redial(page, 2)
+        assert "found a shop" in told(page, "They left the page")
         assert "error" in tool(page, "answer_shop", answer="yes"), "a redial is not their yes"
         speak(page)
         assert tool(page, "answer_shop", answer="yes")["confirmed"]
         body = created(page, state)
         assert (body["sourceLink"], body["name"]) == (MAPS, SHOP["title"]), body
+        # After the yes: the form comes back from the refused creation, and the call is dialled once more.
+        told(page, "Setting up didn't work")
+        redial(page, 3)
+        told(page, "They left the page")
+        no_listing_text(page, state)
         page.close()
 
     # The owner taps the answers themselves: Scout is told.
@@ -173,14 +188,28 @@ with sync_playwright() as playwright:
     page.get_by_label("Shop name and area").fill(NAME)
     told(page, "They typed or pasted")
     page.get_by_role("button", name="Let Scout read it").click()
-    told(page, "Listing name")
+    told(page, "found a shop")
     page.get_by_role("button", name="Not my shop").click()
     told(page, "was not their shop")
     page.get_by_role("button", name="Let Scout read it").click()
-    told(page, "Listing name")
+    told(page, "found a shop")
     page.get_by_role("button", name="Yes, this is my shop").click()
     told(page, "The button is pressed")
     assert created(page, state)["sourceLink"] == MAPS
+    no_listing_text(page, state)
+    page.close()
+
+    # "Not my shop" with the call off: a later call starts at the name again, not at the button.
+    page, state = open_form()
+    page.get_by_label("Shop name and area").fill(NAME)
+    page.get_by_role("button", name="Let Scout read it").click()
+    told(page, "found a shop")
+    page.get_by_role("button", name=re.compile("tap to stop")).click()
+    page.get_by_role("button", name="Not my shop").click()
+    page.get_by_role("button", name="Or say it to Scout").click()
+    page.wait_for_function("window.__dials === 2")
+    assert "You were on the Shop name and area box." in told(page, "talking with them again")
+    no_listing_text(page, state)
     page.close()
 
     # Each link alone, and both. No lookup, no question.
@@ -214,10 +243,11 @@ with sync_playwright() as playwright:
     assert tool(page, "fill_box", box="agency", text="Kiran Ads")["lit_now"] == "maps"
     speak(page)
     assert tool(page, "press_start")["pressed"]
-    told(page, "Listing name")
+    told(page, "found a shop")
     speak(page)
     tool(page, "answer_shop", answer="yes")
     assert created(page, state)["agencyName"] == "Kiran Ads"
+    no_listing_text(page, state)
     page.close()
 
     browser.close()

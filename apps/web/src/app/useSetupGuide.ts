@@ -2,7 +2,7 @@
 import { SETUP_BOXES } from "@scout/onboarding/setup-form";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { AccountType } from "../lib/accounts";
-import { boxText, formState, foundShopNote, guideBox, nextBox, noShopNote, notMineNote, pressOutcome, readingNote, setupOpening, type FormValues, type FoundShop, type GuideBox, type GuideLang } from "../lib/guide";
+import { boxText, formState, foundShopNote, guideBox, nextBox, noShopNote, notMineNote, pressOutcome, readingNote, setupOpening, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
 import { useGuide } from "./useGuide";
 
 const NAMES = Object.fromEntries(SETUP_BOXES.map((box) => [box.id, box.input])) as Record<(typeof SETUP_BOXES)[number]["id"], string>;
@@ -16,8 +16,8 @@ export function useSetupGuide({ form, help, type, lang, firstTime, found, findin
   type: AccountType;
   lang: GuideLang;
   firstTime: boolean;
-  /** The listing on screen waiting for their yes, and whether one is being looked for. */
-  found?: FoundShop;
+  /** The listing on screen waiting for their yes (never read here: its text stays out of the call), and whether one is being looked for. */
+  found?: object;
   finding: boolean;
   /** "Not my shop": takes the listing off the screen. */
   onNotMine: () => void;
@@ -65,7 +65,7 @@ export function useSetupGuide({ form, help, type, lang, firstTime, found, findin
     opening: (why) => {
       if (waiting.current) return waiting.current;
       told.current = state();
-      const listing = shop.current.found;
+      const listing = Boolean(shop.current.found);
       if (listing) show("start");
       else if (step.current) show(step.current, false);
       return setupOpening(why, told.current, step.current, listing);
@@ -87,8 +87,7 @@ export function useSetupGuide({ form, help, type, lang, firstTime, found, findin
         return { output: { pressed: true, now }, spent: true };
       }
       if (name === "answer_shop") {
-        const listing = shop.current.found;
-        if (!listing) return { output: { error: "There is no listing on screen to answer about." } };
+        if (!shop.current.found) return { output: { error: "There is no listing on screen to answer about." } };
         if (!asked) return { output: { error: "They haven't answered. Ask them whether it is their shop and wait." } };
         if (args.answer === "no") {
           shop.current.onNotMine();
@@ -146,11 +145,13 @@ export function useSetupGuide({ form, help, type, lang, firstTime, found, findin
     // Brought into view: they are asked about a card that can be below a phone's screen. With no call, nothing moves.
     if (!guide.view) return guide.wake();
     show("start");
-    guide.tell(foundShopNote(found));
+    guide.tell(foundShopNote);
   }, [found]);
 
   /** They tapped "Not my shop". */
   const declined = useCallback(() => {
+    // Remembered with or without a call, so a later redial starts at the name again, not at the button.
+    step.current = "name";
     if (!latest.current.guide.view) return;
     latest.current.show("name", false);
     latest.current.guide.tell(notMineNote);

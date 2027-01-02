@@ -110,7 +110,7 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
         expect(said.every((at) => at > 0)).toBe(true);
         expect(said).toEqual([...said].sort((a, b) => a - b));
         expect(text).toMatch(/With only a name, ask whether you should find their shop/);
-        expect(text).toMatch(/Call answer_shop only with their own clear yes or no.*Never answer for them/);
+        expect(text).toMatch(/You are not told its name or address.*Call answer_shop only with their own clear yes or no.*Never answer for them/);
         expect(text).toContain(lang === "hi-IN" ? "का नाम और इलाका बताइए" : "name and area");
       }
     }

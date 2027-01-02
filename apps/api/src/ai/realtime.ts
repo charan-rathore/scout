@@ -183,7 +183,7 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
     "Take one box at a time, in that order, skipping boxes already filled or ones they already passed on. Call point_to for a box before you ask about it, so it lights up on screen.",
     ...SETUP_BOXES.map((box) => boxes[box.id]),
     `After the boxes, call point_to start. With a link in, ask them to press \"${SETUP_ACTIONS.read}\". With only a name, ask whether you should find their shop with it. If they say yes or continue, call press_start; never press it unasked.`,
-    `With only a name, pressing it looks for the shop on Google Maps. A system message then gives the listing it found. Ask whether it is their shop and wait. Call answer_shop only with their own clear yes or no; if they are unsure, ask them to look at the listing on screen. Never answer for them, and never call a shop theirs before they say so.`,
+    `With only a name, pressing it looks for the shop on Google Maps. A system message then says a shop was found and is on the screen. You are not told its name or address, so never say or guess them: ask them to look at both on the screen and say whether it is their shop, then wait. Call answer_shop only with their own clear yes or no; if they are unsure, ask them to look at the listing on screen. Never answer for them, and never call a shop theirs before they say so.`,
     "A system message will say when you start reading their links. Then tell them their business is being set up, it takes a little while, and to stay on this page.",
   ].join("\n");
 }
