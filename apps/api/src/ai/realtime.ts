@@ -4,6 +4,8 @@
  * English, decides when they have finished, can be interrupted, and starts the research itself through a tool. The research
  * still runs through Scout's own API; the browser hands its result back to the model, which says it in the owner's language.
  */
+import { SETUP_ACTIONS, SETUP_BOXES } from "@scout/onboarding";
+import { SCOUT_INTERVIEW_PROMPT } from "../bolna.js";
 
 export const REALTIME = {
   model: "gpt-realtime-2.1",
@@ -79,6 +81,8 @@ export function realtimeInstructions(c: RealtimeContext): string {
 
 const choice = (name: string, description: string, properties: Record<string, object>, required: string[]) =>
   ({ type: "function" as const, name, description, parameters: { type: "object", properties, required, additionalProperties: false } });
+/** How many questions the quick call can ask: counted from the calling agent's own numbered list. */
+export const CALL_QUESTIONS = SCOUT_INTERVIEW_PROMPT.match(/^\d+\. /gm)?.length ?? 0;
 const endGuide = choice("end_conversation", "They don't want to talk, or said bye. Say a few warm words first, then call this.", {}, []);
 
 export const GUIDE_TOOLS = {
@@ -89,13 +93,15 @@ export const GUIDE_TOOLS = {
   ],
   setup: [
     choice("point_to", "Highlights one part of the form on screen. Call it before you ask about or explain that part.",
-      { box: { type: "string", enum: ["agency", "name", "website", "maps", "start"], description: "start is the 'Let Scout read it' button." } }, ["box"]),
+      { box: { type: "string", enum: [...SETUP_BOXES.map((box) => box.id), "start"], description: `start is the '${SETUP_ACTIONS.read}' button.` } }, ["box"]),
     choice("fill_box", "Types what they said into a box. Only when you heard it clearly; never a guess.",
       {
-        box: { type: "string", enum: ["agency", "name", "website"] },
-        text: { type: "string", description: "A name in English letters as an Indian signboard would write it (Babai Tiffins, Sharma Sweets), without words like 'mera naam hai'. A website as a bare address such as babaitiffins.com." },
+        box: { type: "string", enum: SETUP_BOXES.map((box) => box.id).filter((id) => id !== "maps") },
+        text: { type: "string", description: "A name in English letters as an Indian signboard would write it (Babai Tiffins, Sharma Sweets), without words like 'mera naam hai'; for the name box, add the area they said after a comma (Babai Tiffins, Indiranagar). A website as a bare address such as babaitiffins.com." },
       }, ["box", "text"]),
-    choice("press_start", "Presses 'Let Scout read it' for them. Call only when a link is in and they just said yes, continue or start.", {}, []),
+    choice("press_start", `Presses '${SETUP_ACTIONS.read}' for them: it reads the links, or with no link looks the shop up by its name. Call only when they just said yes, continue, search or start.`, {}, []),
+    choice("answer_shop", "Answers 'Is this your shop?' for the listing on screen. Call only with their own clear yes or no, never your guess.",
+      { answer: { type: "string", enum: ["yes", "no"] } }, ["answer"]),
     endGuide,
   ],
   steps: [
@@ -142,8 +148,8 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
         ? "Photos: say you took these photos from the places the message names (website, Google Maps, Google Images), they can add more or tap to choose different ones, and then say \"आगे चलो\"."
         : "Photos: say you took these photos from the places the message names (website, Google Maps, Google Images), they can add more or tap to choose different ones, and then say \"next\".",
       hindi
-        ? "Quick call: say, close to these words, \"मैं आपके phone पर call करूँगी, अपना mobile number दीजिए, और call उठा लीजिए। आपके business के बारे में चार छोटे सवाल पूछूँगी।\" They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. Only if they say their number, call fill_phone, then ask them to check it, tick the box and press the button."
-        : "Quick call: say you will call them on their phone to understand the business, so they should give their mobile number, pick up, and answer four short questions. They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. If they say their number, call fill_phone, then ask them to check it, tick the box and press the button.",
+        ? `Quick call: say, close to these words, \"मैं आपके phone पर call करूँगी, अपना mobile number दीजिए, और call उठा लीजिए। आपके business के बारे में ज़्यादा से ज़्यादा ${CALL_QUESTIONS} छोटे सवाल पूछूँगी।\" They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. Only if they say their number, call fill_phone, then ask them to check it, tick the box and press the button.`
+        : `Quick call: say you will call them on their phone to understand the business, so they should give their mobile number, pick up, and answer up to ${CALL_QUESTIONS} short questions. They tick the consent box and press \"Call my phone\" themselves; you cannot, so never say you are calling. If they say their number, call fill_phone, then ask them to check it, tick the box and press the button.`,
       hindi
         ? "Your details: ask them to check, and say: कुछ बदलना हो तो \"edit\" बोलिए, सब सही हो तो \"हाँ, आगे चलो\" बोलिए। To change something call edit_details; when they say it is right call confirm_details."
         : "Your details: ask them to check, and say \"edit\" to change something or \"yes, continue\" if it is right. To change something call edit_details; when they say it is right call confirm_details.",
@@ -152,19 +158,32 @@ export function guideInstructions(lang: RealtimeLang, g: GuideContext): string {
     ].join("\n");
   }
   const thing = g.accountType === "business" || !g.accountType ? "shop" : "brand";
+  const order = SETUP_BOXES.map((box) => `${box.label}${box.optional ? " (optional)" : ""}${box.id === "agency" ? " (only if the form has it)" : ""}`).join(", then ");
+  // One line of guidance per box, said in the order the form lists them.
+  const boxes: Record<(typeof SETUP_BOXES)[number]["id"], string> = {
+    agency: "Agency name: ask for their agency's name and call fill_box.",
+    name: [
+      hindi
+        ? `Name: ask \"अपनी ${thing === "shop" ? "दुकान" : "brand"} का नाम और इलाका बताइए\". When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say \"साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।\"`
+        : `Name: ask for the ${thing}'s name and area. When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say it wasn't clear and ask them to type it.`,
+      "Say a name wasn't clear only when they have just tried to say it, never because the box is empty. The name and area alone are enough to start, because you can look the shop up with them. If a link is already in, don't insist on a name.",
+    ].join(" "),
+    maps: [
+      "Google Maps link: it is optional, and brings their real customer reviews. Ask if they want to add it; to help, call point_to maps and explain,",
+      hindi
+        ? "close to these words: \"अपना Google Maps खोलिए, अपनी दुकान का नाम search कीजिए, दुकान पर tap कीजिए, फिर Share दबाइए, link copy कीजिए और यहाँ paste कर दीजिए।\""
+        : "in these steps: open Google Maps, search for the shop's name, tap the shop, tap Share, copy the link and paste it here.",
+      "If they get stuck, repeat one step at a time. If they say no or skip it, move on.",
+    ].join(" "),
+    website: "Website: also optional. Ask whether they have one; if yes, call point_to website and ask them to type or paste its link there. If not, move on.",
+  };
   return [
     ...voice,
-    `The screen is a form about their ${thing}: a name box, a website box, a Google Maps link box and the button "Let Scout read it". An agency may also see an agency name box, which comes first.`,
-    "Take one box at a time, in that order, skipping boxes already filled. Call point_to for a box before you ask about it, so it lights up on screen.",
-    hindi
-      ? `Name: ask \"अपनी ${thing === "shop" ? "दुकान" : "brand"} का नाम बताइए\". When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say \"साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।\"`
-      : `Name: ask for the ${thing}'s name. When you hear it clearly, call fill_box and repeat it in a few words. If it was noisy, cut off or you are unsure, do not fill anything: call point_to name and say it wasn't clear and ask them to type it.`,
-    "Say a name wasn't clear only when they have just tried to say it, never because the box is empty. The name is optional: if a link is already in, don't insist on it.",
-    "Website: ask whether they have a website; if yes, ask them to type or paste its link in the highlighted box.",
-    hindi
-      ? "No website (or after the website, if they also want their reviews): call point_to maps and explain, close to these words: \"अपना Google Maps खोलिए, अपनी दुकान का नाम search कीजिए, दुकान पर tap कीजिए, फिर Share दबाइए, link copy कीजिए और यहाँ paste कर दीजिए।\" If they get stuck, repeat one step at a time."
-      : "No website (or after the website, if they also want their reviews): call point_to maps and explain: open Google Maps, search for the shop's name, tap the shop, tap Share, copy the link and paste it here. If they get stuck, repeat one step at a time.",
-    "Once the website or the Maps link is in, call point_to start and ask them to press \"Let Scout read it\". A Maps link is optional when there is a website, but it brings their real customer reviews. If they say yes or continue, call press_start; never press it unasked.",
+    `The screen is a form about their ${thing}, in this order: ${order}, then the button "${SETUP_ACTIONS.read}".`,
+    "Take one box at a time, in that order, skipping boxes already filled or ones they already passed on. Call point_to for a box before you ask about it, so it lights up on screen.",
+    ...SETUP_BOXES.map((box) => boxes[box.id]),
+    `After the boxes, call point_to start. With a link in, ask them to press \"${SETUP_ACTIONS.read}\". With only a name, ask whether you should find their shop with it. If they say yes or continue, call press_start; never press it unasked.`,
+    `With only a name, pressing it looks for the shop on Google Maps. A system message then says a shop was found and is on the screen. You are not told its name or address, so never say or guess them: ask them to look at both on the screen and say whether it is their shop, then wait. Call answer_shop only with their own clear yes or no; if they are unsure, ask them to look at the listing on screen. Never answer for them, and never call a shop theirs before they say so.`,
     "A system message will say when you start reading their links. Then tell them their business is being set up, it takes a little while, and to stay on this page.",
   ].join("\n");
 }

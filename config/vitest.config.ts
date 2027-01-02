@@ -12,6 +12,7 @@ export default defineConfig({
       "@scout/research": p("packages/research/src/index.ts"),
       "@scout/exports": p("packages/exports/src/index.ts"),
       "@scout/onboarding/owner-answer": p("packages/onboarding/src/owner-answer.ts"),
+      "@scout/onboarding/setup-form": p("packages/onboarding/src/setup-form.ts"),
       "@scout/onboarding": p("packages/onboarding/src/index.ts"),
       "@scout/creative/checks": p("packages/creative/src/checks.ts"),
       "@scout/creative/language": p("packages/creative/src/language.ts"),

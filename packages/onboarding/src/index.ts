@@ -17,3 +17,4 @@ export * from "./nearby.js";
 export * from "./here.js";
 export * from "./near.js";
 export * from "./fundamentals.js";
+export * from "./setup-form.js";
