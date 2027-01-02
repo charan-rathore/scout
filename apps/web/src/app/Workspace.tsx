@@ -194,7 +194,7 @@ export function Workspace() {
     const watch = new ResizeObserver(() => bar.parentElement?.style.setProperty("--ws-top-h", `${bar.offsetHeight}px`));
     watch.observe(bar);
     return () => watch.disconnect();
-  }, []);
+  }, [rail]); // the bar comes and goes with the rail as a window is resized
   const listening = useScoutHotkey(askRef, () => handleKeyboard());
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() =>
     pref("scout.voiceLang", workspace?.language ?? "hi-IN", isVoiceLang),

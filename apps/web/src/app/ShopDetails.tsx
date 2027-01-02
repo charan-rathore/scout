@@ -75,7 +75,8 @@ export function ShopDetails({ profile, busy, readOnly, onSaveField, onEditAll, o
   profile: BusinessProfile;
   busy: boolean;
   readOnly: boolean;
-  onSaveField: (edit: ProfileEditInput) => Promise<void>;
+  /** False when the save failed, so the typed words stay in the box. */
+  onSaveField: (edit: ProfileEditInput) => Promise<boolean>;
   onEditAll: () => void;
   onError: (message: string) => void;
 }) {
@@ -101,8 +102,7 @@ export function ShopDetails({ profile, busy, readOnly, onSaveField, onEditAll, o
       onError(`Check ${spec.label.toLowerCase()}: ${parsed.error.issues[0]?.message}`);
       return;
     }
-    await onSaveField(update);
-    setActive(null);
+    if (await onSaveField(update)) setActive(null);
   }
 
   return (
