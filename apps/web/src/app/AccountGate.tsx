@@ -1,6 +1,7 @@
 import { looksLikeSite } from "../lib/site-link";
 import { AccountMenu } from "./AccountMenu";
-import { createContext, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MIN_SHOP_NAME, SETUP_ACTIONS, SETUP_BOXES, type SetupBox } from "@scout/onboarding/setup-form";
+import { createContext, Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Mark } from "../landing/Landing";
 import { VoiceWelcome } from "./VoiceWelcome";
 import { chirp } from "../lib/feel";
@@ -127,7 +128,9 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
   const siteRef = useRef<HTMLInputElement>(null);
   const mapsRef = useRef<HTMLInputElement>(null);
   const hi = language === "hi-IN";
-  const { guide, pointed, noteTyped, noteSoon, reading: announceReading, failed: announceFailure } = useSetupGuide({ form, help, type, lang: language, firstTime: session.workspaces.length === 0 });
+  const { guide, pointed, noteTyped, noteSoon, reading: announceReading, failed: announceFailure, declined, missed } = useSetupGuide({
+    form, help, type, lang: language, firstTime: session.workspaces.length === 0, found: match, finding, onNotMine: () => setMatch(undefined),
+  });
   useGuideBubble(guide, language, setupGreeting(language), onLook);
   /** A field's own hint, which would talk over a live caption. */
   const hint = (en: ReactNode, hiText: ReactNode, look: Gaze) => { if (!guide.view) onLook(hi ? hindi(hiText) : en, look); };
@@ -181,7 +184,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
     if (!site && !maps && match) maps = new URL(match.mapsUrl);
     const source = site ?? maps;
     if (!source) {
-      if (typedName.length < 3) {
+      if (typedName.length < MIN_SHOP_NAME) {
         setError("Type your shop’s name and area, or paste its Google Maps link.");
         hint(<>Your shop’s name and area is enough to start.</>, "दुकान का नाम और इलाका काफ़ी है।", undefined);
         return;
@@ -193,7 +196,10 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
         const found = await lookUpShop(typedName);
         if (asked === edits.current) setMatch(found);
       } catch (e) {
-        if (asked === edits.current) setError((e as Error).message);
+        if (asked === edits.current) {
+          setError((e as Error).message);
+          missed();
+        }
       } finally {
         setFinding(false);
       }
@@ -263,6 +269,45 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
 
   const problem = bad && <p className="shop-bad" id="shop-error" role="alert">{error}</p>;
 
+  /** The form's fields, put on screen in the order of the list Scout's guide reads too. */
+  const fields: Record<SetupBox, ReactNode> = {
+    agency: type === "agency" && !session.agencyName && <label className={pointed === "agency" ? "creative-field is-lit" : "creative-field"}>Agency name
+      <input name="agency" required maxLength={100} autoComplete="organization" />
+    </label>,
+    name: <>
+      <label className={pointed === "name" ? "creative-field is-lit" : "creative-field"}>
+        Shop name and area
+        <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Masala & Co., Indiranagar"
+          onFocus={() => hint(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "मैं आपसे बात करते हुए यही नाम लूँगी।", "left")} />
+      </label>
+      {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
+      {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>
+        <GuideButton guide={guide} idle={hi ? "Or say it to Scout" : "Or say it to Scout in English"} />
+      </div>}
+    </>,
+    maps: <>
+      <label className={box("maps")}>
+        <span>Google Maps link <small>(optional)</small></span>
+        <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
+          aria-invalid={bad === "maps" || undefined} aria-describedby={bad === "maps" ? "shop-error" : "maps-why"}
+          onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
+          onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
+      </label>
+      {bad === "maps" ? problem : <p className="shop-why" id="maps-why">Brings your real reviews.</p>}
+      <MapsHelp ref={help} lang={language} />
+    </>,
+    website: <>
+      <label className={box("website")}>
+        <span>{type === "business" ? "Your website" : "Brand website"} <small>(optional)</small></span>
+        <input ref={siteRef} name="source" inputMode="url" maxLength={500} placeholder="your-business.com" autoComplete="url"
+          aria-invalid={bad === "website" || undefined} aria-describedby={bad === "website" ? "shop-error" : undefined}
+          onFocus={() => hint(<>Your website tells me what you sell and how you talk.</>, "Website से मुझे पता चलता है कि आप क्या बेचते हैं और कैसे बात करते हैं।", "left")}
+          onPaste={(event) => { if (sortPasted("site", event.clipboardData.getData("text"))) event.preventDefault(); }} />
+      </label>
+      {bad === "website" && problem}
+    </>,
+  };
+
   // The form stays in the page while the shop is read, so a failure comes back to what was typed.
   return <>
     {busy && <ReadingShop {...reading} />}
@@ -274,35 +319,7 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
         noteTyped(field.name);
       }}>
       <fieldset disabled={busy}>
-        {type === "agency" && !session.agencyName && <label className={pointed === "agency" ? "creative-field is-lit" : "creative-field"}>Agency name
-          <input name="agency" required maxLength={100} autoComplete="organization" />
-        </label>}
-        <label className={pointed === "name" ? "creative-field is-lit" : "creative-field"}>
-          Shop name and area
-          <input name="shopName" maxLength={100} autoComplete="organization" placeholder="Masala & Co., Indiranagar"
-            onFocus={() => hint(<>This is the name I'll use when I talk to you, and the name on your workspace.</>, "मैं आपसे बात करते हुए यही नाम लूँगी।", "left")} />
-        </label>
-        {/* The row keeps its place while the server is asked about voice, so the fields don't jump. */}
-        {guide.available !== false && <div className="onb-say onb-say-form" style={guide.available ? undefined : { visibility: "hidden" }}>
-          <GuideButton guide={guide} idle={hi ? "Or say it to Scout" : "Or say it to Scout in English"} />
-        </div>}
-        <label className={box("maps")}>
-          <span>Google Maps link <small>(optional)</small></span>
-          <input ref={mapsRef} name="maps" inputMode="url" maxLength={500} placeholder="maps.app.goo.gl/…"
-            aria-invalid={bad === "maps" || undefined} aria-describedby={bad === "maps" ? "shop-error" : "maps-why"}
-            onFocus={() => hint(<>Your Maps listing has your rating and what customers actually say.</>, "Maps listing में आपकी rating है और customers जो सच में कहते हैं।", "right")}
-            onPaste={(event) => { if (sortPasted("maps", event.clipboardData.getData("text"))) event.preventDefault(); }} />
-        </label>
-        {bad === "maps" ? problem : <p className="shop-why" id="maps-why">Brings your real reviews.</p>}
-        <MapsHelp ref={help} lang={language} />
-        <label className={box("website")}>
-          <span>{type === "business" ? "Your website" : "Brand website"} <small>(optional)</small></span>
-          <input ref={siteRef} name="source" inputMode="url" maxLength={500} placeholder="your-business.com" autoComplete="url"
-            aria-invalid={bad === "website" || undefined} aria-describedby={bad === "website" ? "shop-error" : undefined}
-            onFocus={() => hint(<>Your website tells me what you sell and how you talk.</>, "Website से मुझे पता चलता है कि आप क्या बेचते हैं और कैसे बात करते हैं।", "left")}
-            onPaste={(event) => { if (sortPasted("site", event.clipboardData.getData("text"))) event.preventDefault(); }} />
-        </label>
-        {bad === "website" && problem}
+        {SETUP_BOXES.map(({ id }) => <Fragment key={id}>{fields[id]}</Fragment>)}
         <div className="creative-field" role="radiogroup" aria-label="Preferred language">
           <span>Scout speaks to you in</span>
           <div className="onb-lang">
@@ -320,9 +337,9 @@ function WorkspaceForm({ session, type, onLook }: { session: SignedIn; type: Acc
         {error && !bad && <p className="creative-error" role="alert">{error}</p>}
         <div className="shop-actions">
           <button className={pointed === "start" ? "btn btn-primary is-lit" : "btn btn-primary"} data-box="start" disabled={finding}>
-            {finding ? "Finding your shop…" : match ? "Yes, this is my shop" : bad ? "Try again" : "Let Scout read it"}
+            {finding ? "Finding your shop…" : match ? SETUP_ACTIONS.mine : bad ? "Try again" : SETUP_ACTIONS.read}
           </button>
-          {match && <button type="button" className="text-link" onClick={() => setMatch(undefined)}>Not my shop</button>}
+          {match && <button type="button" className="text-link" onClick={() => { setMatch(undefined); declined(); }}>{SETUP_ACTIONS.notMine}</button>}
           {bad && <button type="button" className="text-link" onClick={withoutLink}>Continue without the link</button>}
         </div>
       </fieldset>

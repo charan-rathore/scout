@@ -1,21 +1,29 @@
 /** The voice guide on the business setup form (VOICE-ONB): it lights up one box at a time, types names, and follows what the owner types. */
+import { SETUP_BOXES } from "@scout/onboarding/setup-form";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { AccountType } from "../lib/accounts";
-import { boxText, formState, guideBox, nextBox, readingNote, readyToRead, setupOpening, type FormValues, type GuideBox, type GuideLang } from "../lib/guide";
+import { boxText, formState, foundShopNote, guideBox, nextBox, noShopNote, notMineNote, pressOutcome, readingNote, setupOpening, type FormValues, type FoundShop, type GuideBox, type GuideLang } from "../lib/guide";
 import { useGuide } from "./useGuide";
 
-const NAMES = { agency: "agency", name: "shopName", website: "source", maps: "maps" } as const;
+const NAMES = Object.fromEntries(SETUP_BOXES.map((box) => [box.id, box.input])) as Record<(typeof SETUP_BOXES)[number]["id"], string>;
 /** Long enough that a link or a name being typed by hand is not reported half-written. */
 const LINK_MS = 1500;
 const NAME_MS = 2500;
 
-export function useSetupGuide({ form, help, type, lang, firstTime }: {
+export function useSetupGuide({ form, help, type, lang, firstTime, found, finding, onNotMine }: {
   form: RefObject<HTMLFormElement | null>;
   help: RefObject<HTMLDetailsElement | null>;
   type: AccountType;
   lang: GuideLang;
   firstTime: boolean;
+  /** The listing on screen waiting for their yes, and whether one is being looked for. */
+  found?: FoundShop;
+  finding: boolean;
+  /** "Not my shop": takes the listing off the screen. */
+  onNotMine: () => void;
 }) {
+  const shop = useRef({ found, finding, onNotMine });
+  shop.current = { found, finding, onNotMine };
   const [pointed, setPointed] = useState<GuideBox | null>(null);
   /** The box Scout had reached, kept when the call ends so a redial carries on from it. */
   const step = useRef<GuideBox | null>(null);
@@ -57,17 +65,40 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
     opening: (why) => {
       if (waiting.current) return waiting.current;
       told.current = state();
-      if (step.current) show(step.current, false);
-      return setupOpening(why, told.current, step.current);
+      const listing = shop.current.found;
+      if (listing) show("start");
+      else if (step.current) show(step.current, false);
+      return setupOpening(why, told.current, step.current, listing);
     },
     onTool: async (name, args, asked) => {
       if (name === "press_start") {
         if (!asked) return { output: { error: "They haven't said yes. Ask them first." } };
-        if (!readyToRead(values())) return { output: { error: "Something is still missing or isn't a link. Ask them to check the boxes." } };
-        voiced.current = true;
+        if (shop.current.finding) return { output: { error: "The shop is still being looked up. Wait for the listing." } };
+        if (shop.current.found) return { output: { error: "A listing is on screen. Ask whether it is their shop and use answer_shop." } };
+        const outcome = pressOutcome(values());
+        if (!outcome) return { output: { error: "Something is still missing or isn't a link. Ask them to check the boxes." } };
+        // A lookup only finds a listing; reading starts once they say it is theirs.
+        voiced.current = outcome === "read";
         // After this result has gone back, so the screen changes under a settled call.
         setTimeout(() => form.current?.requestSubmit(), 0);
-        return { output: { pressed: true, now: "You are reading their links and setting up the business, which takes a little while. Tell them that and ask them to stay on this page." }, spent: true };
+        const now = outcome === "read"
+          ? "You are reading their links and setting up the business, which takes a little while. Tell them that and ask them to stay on this page."
+          : "You are looking for their shop by its name. Say so in one short line and wait for what is found.";
+        return { output: { pressed: true, now }, spent: true };
+      }
+      if (name === "answer_shop") {
+        const listing = shop.current.found;
+        if (!listing) return { output: { error: "There is no listing on screen to answer about." } };
+        if (!asked) return { output: { error: "They haven't answered. Ask them whether it is their shop and wait." } };
+        if (args.answer === "no") {
+          shop.current.onNotMine();
+          show("name", false);
+          return { output: { listing_removed: true, now: notMineNote }, spent: true };
+        }
+        if (args.answer !== "yes") return { output: { error: "Only their yes or no. Ask them." } };
+        voiced.current = true;
+        setTimeout(() => form.current?.requestSubmit(), 0);
+        return { output: { confirmed: true, now: "You are reading their Google Maps listing and setting up the business, which takes a little while. Tell them that and ask them to stay on this page." }, spent: true };
       }
       if (name === "point_to") {
         const box = guideBox(args.box);
@@ -108,6 +139,25 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
   const view = guide.view;
   useEffect(() => { if (!view) setPointed(null); }, [view]);
 
+  // A listing arrived: Scout asks about it, dialling again if the call had gone quiet.
+  useEffect(() => {
+    if (!found) return;
+    const { guide, show } = latest.current;
+    // Brought into view: they are asked about a card that can be below a phone's screen. With no call, nothing moves.
+    if (!guide.view) return guide.wake();
+    show("start");
+    guide.tell(foundShopNote(found));
+  }, [found]);
+
+  /** They tapped "Not my shop". */
+  const declined = useCallback(() => {
+    if (!latest.current.guide.view) return;
+    latest.current.show("name", false);
+    latest.current.guide.tell(notMineNote);
+  }, []);
+  /** The lookup found nothing to show. */
+  const missed = useCallback(() => latest.current.guide.tell(noShopNote), []);
+
   /** The form was accepted: say what is happening while the business is created. */
   const reading = useCallback((from: "website" | "maps" | "both") => {
     clearTimeout(timer.current);
@@ -124,5 +174,5 @@ export function useSetupGuide({ form, help, type, lang, firstTime }: {
     latest.current.guide.tell("Setting up didn't work and the form is back. Ask them to try again.");
   }, []);
 
-  return { guide, pointed, noteTyped, noteSoon, reading, failed };
+  return { guide, pointed, noteTyped, noteSoon, reading, failed, declined, missed };
 }
