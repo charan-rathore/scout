@@ -40,14 +40,18 @@
   .has-side-rail .offer-fact { grid-template-rows: auto 1fr; min-height: clamp(160px, 28vh, 296px); }
   .has-side-rail .offer-value { align-self: center; }
   .has-side-rail .offer-fact:not(.offer-product) .offer-value { font-size: var(--t-3xl); }
-  .has-side-rail .offer-product .offer-value { font-size: var(--t-xl); }
   .has-side-rail .offer-message { padding: 20px; font: 700 var(--t-lg) / 1.35 var(--sans); }
 
   /* Your shop (D13): the photos fill the height, and share the column's edges with the details */
   .has-side-rail .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-tile,
   .has-side-rail .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-slot { height: clamp(220px, 44vh, 424px); }
 }
+/* narrower windows: the four tiles need the wider column, or a product name and an expiry are cut off */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .has-side-rail .offer-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; }
+}
 @media (min-width: 1280px) {
+  .has-side-rail .offer-product .offer-value { font-size: var(--t-xl); }
   .has-side-rail .ox-page .ox-preview .ox-bubble { font: 700 var(--t-lg) / 1.35 var(--sans); }
   .has-side-rail .ox-preview .ox-bubble small { font-size: var(--t-xs); font-weight: 400; }
 }
