@@ -1,0 +1,53 @@
+/* The wide layouts beside the rail (Figma D01-D03, D10-D16). Only from 1024 px up and only while the rail is on the page,
+   so phones and the tab bar widths keep their own rules. */
+@media (min-width: 1024px) {
+  /* one inset from the rail, and one line every page title sits on */
+  .has-side-rail { --page-inset: clamp(24px, 3.4vw, 48px); }
+  .has-side-rail .creative-workspace .creative-main { width: min(1096px, calc(100% - 2 * var(--page-inset))); padding-block: 32px 48px; }
+
+  /* Talk (D01): Scout's column is centred in what the side cards leave, and past searches sits at the top right */
+  .has-side-rail .ws .desk.is-fresh .talk:not(.is-typing) { justify-content: center; gap: clamp(16px, 4cqh, 40px); }
+  .has-side-rail .talk .talk-zone { margin-block: 0; }
+  .has-side-rail .talk .talk-past { position: absolute; top: 32px; right: var(--page-inset); z-index: 1; }
+
+  /* Live call (D02): the words take the panel's full height, Scout sits in the middle of the rest */
+  .has-side-rail .call { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-areas: ". words" "top words" "zone words" ". words"; align-content: stretch; row-gap: 16px; }
+  .has-side-rail .call .mode-replay { display: none; }
+
+  /* Findings (D03): the answer runs on one line where it can, with the three tools at the top right */
+  .has-side-rail .desk.has-thread .desk-scroll { padding: 28px var(--page-inset) 32px; }
+  .has-side-rail .rp { width: min(1096px, 100%); }
+  .has-side-rail .rp-head { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+  .has-side-rail .rp-head > * { grid-column: 1; }
+  .has-side-rail .rp-head > .rp-tools { grid-area: 1 / 2; align-self: start; flex-wrap: nowrap; margin-top: 0; }
+  .has-side-rail .rp-head h1 { max-width: 40ch; }
+
+  /* Finished reel (D12): the video is as tall as the window allows */
+  .has-side-rail .reel-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+  .has-side-rail .reel-cols.is-done { grid-template-columns: minmax(0, 405px) minmax(0, 400px); column-gap: 48px; }
+  .has-side-rail .reel-cols.is-rendering, .has-side-rail .reel-cols.is-failed { grid-template-columns: minmax(0, 1fr); }
+  .has-side-rail .is-done video.reel-video { width: min(100%, calc(min(100dvh - 180px, 720px) * 9 / 16)); }
+
+  /* Business calls (D15): what Scout will say is a full-height panel with the offer at its foot */
+  .has-side-rail .ox-side { top: 32px; max-height: calc(100dvh - 48px); margin-inline: -12px; padding: 0 12px 24px; }
+  .has-side-rail .ox-preview { display: flex; flex-direction: column; align-items: flex-start; }
+  /* full height only while nothing (the phone test) has to follow it */
+  .has-side-rail .ox-preview:only-child { min-height: calc(100dvh - 140px); }
+  .has-side-rail .ox-preview > .creative-field { margin-top: auto; }
+  .has-side-rail .ox-lang button.is-on { background: var(--white); color: var(--ink); box-shadow: var(--shadow-card); }
+
+  /* Price and stock (D16): four large tiles, and the message as it will arrive */
+  .has-side-rail .offer-fact { grid-template-rows: auto 1fr; min-height: clamp(160px, 28vh, 296px); }
+  .has-side-rail .offer-value { align-self: center; }
+  .has-side-rail .offer-fact:not(.offer-product) .offer-value { font-size: var(--t-3xl); }
+  .has-side-rail .offer-product .offer-value { font-size: var(--t-xl); }
+  .has-side-rail .offer-message { padding: 20px; font: 700 var(--t-lg) / 1.35 var(--sans); }
+
+  /* Your shop (D13): the photos fill the height, and share the column's edges with the details */
+  .has-side-rail .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-tile,
+  .has-side-rail .bp-page.bp-shop .bp-photos-shop .bp-photo-slots .bp-photo-slot { height: clamp(220px, 44vh, 424px); }
+}
+@media (min-width: 1280px) {
+  .has-side-rail .ox-page .ox-preview .ox-bubble { font: 700 var(--t-lg) / 1.35 var(--sans); }
+  .has-side-rail .ox-preview .ox-bubble small { font-size: var(--t-xs); font-weight: 400; }
+}

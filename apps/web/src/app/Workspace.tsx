@@ -872,6 +872,8 @@ export function Workspace() {
   // Leaving the tab ends the call and closes the mic; Escape ends the call.
   const micStops = useRef<(escape: boolean) => void>(() => {});
   micStops.current = (escape) => {
+    // Escape in an open panel (the account card beside a call) closes the panel, not the call
+    if (escape && document.querySelector("dialog[open]")) return;
     if (realtime.view) return realtime.stop();
     if (escape) return;
     wanted.current = null;
@@ -1167,7 +1169,8 @@ export function Workspace() {
         </header>
       )}
 
-      {!inCall && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={fresh || covered} onTalk={() => startCall()} />}
+      {/* the tab bar leaves during a call; a computer keeps its rail (D02), with Talk as the current place */}
+      {(!inCall || rail) && <WorkspaceNav page="research" research={research ?? lastResearch()} talk={inCall || fresh || covered} onTalk={() => startCall()} />}
 
       <div className="ws-body">
         {healthErr && (

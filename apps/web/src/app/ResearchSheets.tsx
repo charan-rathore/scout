@@ -136,7 +136,7 @@ export function ExportSheet({ revision, googleDocs, demo, running, busy, error, 
     const brief = result.files[0]?.content ?? "";
     const saveBrief = () => download("scout-brief.md", new Blob([brief], { type: "text/markdown" }));
     return (
-      <Sheet title={result.format === "obsidian" ? "Obsidian vault" : "Creative brief"} onClose={onClose}>
+      <Sheet card title={result.format === "obsidian" ? "Obsidian vault" : "Creative brief"} onClose={onClose}>
         {result.fallbackFrom && <p className="sheet-note" role="status">{result.reason} Here's the brief as Markdown instead.</p>}
         {result.format === "obsidian" ? (
           <>
@@ -161,7 +161,7 @@ export function ExportSheet({ revision, googleDocs, demo, running, busy, error, 
     );
   }
   return (
-    <Sheet title="Export" onClose={onClose}>
+    <Sheet card title="Export" onClose={onClose}>
       {demo ? (
         <p>The demo is read-only. <a href="/app/sign-in">Sign in</a> to export your own research.</p>
       ) : (

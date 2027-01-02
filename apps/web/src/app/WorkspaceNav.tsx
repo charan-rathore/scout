@@ -9,6 +9,7 @@ import { askForCall } from "../lib/call-intent";
 import { Bird } from "../landing/Bird";
 import "../styles/phone-nav.css";
 import "../styles/side-rail.css";
+import "../styles/desktop.css";
 
 interface Props {
   page: WorkspacePage;

@@ -186,6 +186,15 @@
 .creative-onboarding .creative-main { padding-block: 24px 0; }
 .creative-onboarding .creative-replay { justify-self: start; }
 .bp-page.shop-main { padding: 0; }
+/* the Shop page has a column of the same name: it keeps its own grid and the page's edges */
+.shop-grid > .shop-main { display: grid; align-items: normal; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .setup-ring::after, .bp-page .su [data-lit] { animation: none; }
+}
+
+/* On a computer the shop questions are centred under a large headline (D06, D23). */
+@media (min-width: 1024px) {
+  .shop-setup .shop-panel > :is(h1, .account-lede) { text-align: center; }
+  .shop-setup .shop-panel > h1 { font-size: var(--t-3xl); }
+  .shop-setup .shop-panel > .setup-say { justify-content: center; }
 }

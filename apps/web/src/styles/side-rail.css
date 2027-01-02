@@ -15,7 +15,7 @@
 }
 @media (min-width: 1024px) { .has-side-rail body { padding-left: 248px; } }
 @media (max-width: 1023px) { .side-rail { display: none; } }
-.side-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 8px; color: var(--ink); font: 700 var(--t-lg)/1 var(--sans); text-decoration: none; }
+.side-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 8px; color: var(--ink); font: 700 var(--t-xl)/1 var(--sans); text-decoration: none; }
 .side-rail nav { display: grid; gap: 16px; }
 .side-rail ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .side-talk,
@@ -27,19 +27,19 @@
   border-radius: var(--r-control);
   background: none;
   color: var(--ink-2);
-  font: 500 var(--t-sm)/1.35 var(--sans);
+  font: 500 var(--t-md)/1.35 var(--sans);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
   transition: color var(--fast) var(--out), background-color var(--fast) var(--out);
 }
-.side-item { gap: 12px; min-height: 44px; padding: 0 12px; }
+.side-item { gap: 12px; min-height: 48px; padding: 0 12px; }
 .side-item svg { flex: none; width: 20px; height: 20px; }
 .side-item:hover,
 .side-item[aria-current="page"] { background: var(--paper-2); color: var(--ink); }
 .side-item[aria-current="page"] { font-weight: 700; }
-.side-talk { box-sizing: border-box; gap: 12px; padding: 10px; background: var(--paper-2); color: var(--ink); }
-.side-disc { display: grid; place-items: center; flex: none; width: 56px; height: 56px; overflow: hidden; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); }
+.side-talk { box-sizing: border-box; gap: 12px; padding: 12px; background: var(--paper-2); color: var(--ink); }
+.side-disc { display: grid; place-items: center; flex: none; width: 64px; height: 64px; overflow: hidden; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); }
 .side-disc .bird .bird-bob { animation: none; }
 .side-talk-words { display: grid; gap: 2px; }
 .side-talk small { color: var(--ink-2); font-size: var(--t-xs); }
