@@ -55,7 +55,7 @@ describe("ShopDetails", () => {
       profile,
       busy: false,
       readOnly: false,
-      onSaveField: async () => undefined,
+      onSaveField: async () => true,
       onEditAll: () => undefined,
       onError: () => undefined,
     }));
@@ -69,7 +69,7 @@ describe("ShopDetails", () => {
       profile,
       busy: false,
       readOnly: true,
-      onSaveField: async () => undefined,
+      onSaveField: async () => true,
       onEditAll: () => undefined,
       onError: () => undefined,
     }));

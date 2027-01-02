@@ -19,6 +19,9 @@ export function useShopMemory() {
  * What Scout remembers: everything it keeps for this shop, each with where it came from, private to the workspace.
  * The owner can remove one fact or all of them. Shown in the account menu.
  */
+/** The setup steps have no memory page, and an unfinished shop is sent back to them, so the link would go nowhere. */
+const inSetupSteps = () => location.pathname.startsWith("/app/onboarding") && !document.getElementById("memory");
+
 export function ShopMemoryPanel({ memory: { facts, error, setFacts } }: { memory: ReturnType<typeof useShopMemory> }) {
   if (error) return <p className="memory-note">{error}</p>;
   if (!facts) return null;
@@ -48,9 +51,11 @@ export function ShopMemoryPanel({ memory: { facts, error, setFacts } }: { memory
           Forget everything
         </button>
       )}
-      <a className="account-text-action" href="/app/profile#memory" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); }}>
-        Open Scout's memory
-      </a>
+      {!inSetupSteps() && (
+        <a className="account-text-action" href="/app/profile#memory" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); }}>
+          Open Scout's memory
+        </a>
+      )}
     </section>
   );
 }
