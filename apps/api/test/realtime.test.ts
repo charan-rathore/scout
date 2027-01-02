@@ -5,7 +5,7 @@ import { ReplayProvider, type ReplayFixture } from "@scout/research";
 import { BusinessProfile } from "@scout/contracts";
 import { buildApp, MemoryCaptures, type AppDeps } from "../src/app.js";
 import { MemoryProfiles } from "../src/profiles.js";
-import { guideInstructions, mintRealtimeSecret, realtimeInstructions, realtimeSession, REALTIME, type RealtimeContext } from "../src/ai/realtime.js";
+import { CALL_QUESTIONS, guideInstructions, mintRealtimeSecret, realtimeInstructions, realtimeSession, REALTIME, type RealtimeContext } from "../src/ai/realtime.js";
 
 const research: ReplayFixture = JSON.parse(readFileSync(new URL("../../../packages/research/fixtures/synthetic-sunscreen.json", import.meta.url), "utf8"));
 const A = { "x-scout-project": "biz-a" };
@@ -94,11 +94,36 @@ describe("the setup screens' voice guide (VOICE-ONB)", () => {
 
   it("fills the form one box at a time, never guesses a name, and explains the Maps link", () => {
     const s = realtimeSession({ lang: "hi-IN", guide: { screen: "setup", accountType: "business" } });
-    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "fill_box", "press_start", "end_conversation"]);
+    expect(s.tools.map((t) => t.name)).toEqual(["point_to", "fill_box", "press_start", "answer_shop", "end_conversation"]);
     expect(s.instructions).toContain("साफ़ सुनाई नहीं दिया, यहाँ type कर दीजिए।");
     expect(s.instructions).toMatch(/Google Maps खोलिए.*Share.*paste/);
     expect(s.instructions).toMatch(/never press it unasked/);
     expect(guideInstructions("en-IN", { screen: "setup", accountType: "agency" })).toMatch(/Speak only plain Indian English/);
+  });
+
+  it("follows the form's own order and labels, in both languages and for every account type", () => {
+    for (const lang of ["hi-IN", "en-IN"] as const) {
+      for (const accountType of ["business", "freelancer", "agency"] as const) {
+        const text = guideInstructions(lang, { screen: "setup", accountType });
+        expect(text).toContain('in this order: Agency name (only if the form has it), then Shop name and area, then Google Maps link (optional), then website (optional), then the button "Let Scout read it".');
+        const said = ["Agency name: ask", "Name: ask", "Google Maps link: it is optional", "Website: also optional"].map((line) => text.indexOf(line));
+        expect(said.every((at) => at > 0)).toBe(true);
+        expect(said).toEqual([...said].sort((a, b) => a - b));
+        expect(text).toMatch(/With only a name, ask whether you should find their shop/);
+        expect(text).toMatch(/Call answer_shop only with their own clear yes or no.*Never answer for them/);
+        expect(text).toContain(lang === "hi-IN" ? "का नाम और इलाका बताइए" : "name and area");
+      }
+    }
+    const [point, fill, , answer] = realtimeSession({ lang: "hi-IN", guide: { screen: "setup" } }).tools;
+    expect(point!.parameters.properties).toMatchObject({ box: { enum: ["agency", "name", "maps", "website", "start"] } });
+    expect(fill!.parameters.properties).toMatchObject({ box: { enum: ["agency", "name", "website"] } });
+    expect(answer!.parameters.properties).toMatchObject({ answer: { enum: ["yes", "no"] } });
+  });
+
+  it("says how many questions the quick call can ask from the calling agent's own list", () => {
+    expect(CALL_QUESTIONS).toBe(7);
+    expect(guideInstructions("hi-IN", { screen: "steps" })).toContain("ज़्यादा से ज़्यादा 7 छोटे सवाल");
+    expect(guideInstructions("en-IN", { screen: "steps" })).toContain("answer up to 7 short questions");
   });
 
   it("walks the three setup steps, calls the phone only through the owner, and moves on only on their word", () => {
